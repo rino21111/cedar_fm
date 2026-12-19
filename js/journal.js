@@ -2,7 +2,13 @@
    notebook, catch or print. Empty leaves never get destination metadata. */
 window.Journal=(()=>{
  'use strict'
- const sections={days:'Days',places:'Places',birds:'Birds',fish:'Fish',finds:'Finds',pizza:'Pizza'}
+ const tabs={index:'Index',places:'Places',birds:'Birds',fish:'Fish',finds:'Finds',days:'Days'}
+ const groups={secrets:'Secrets',records:'Records',pantry:'Pantry',books:'Books'}
+ const titles={...tabs,...groups,index:'Field notes',books:'Puzzle books',secrets:'Secret items',saved:'Scrapbook'}
+ const verbs={places:'visited',birds:'photographed',fish:'caught',records:'on the shelf',pantry:'brought home',books:'found',secrets:'found'}
+ // Permanent plate numbers. New species follow the existing guide.
+ const order='jay swallow chickadee nutcracker nuthatch eagle robin flicker raven bufflehead kingfisher hummingbird osprey loon bluebird harlequin dipper owl tanager pileated egret rosyfinch ptarmigan'.split(' ')
+ const two=n=>String(n).padStart(2,'0')
  const siteName={home:'Home',trail:'Cedar trail',lake:'The lake',island:'One Pine Island',falls:'Fern Falls',saddle:'High saddle',
   yard:'Driveway',meadow:'Bluebell meadow',shed:'Signal works',halt:'Hollow Halt',haltline:'Hollow Halt',
   camp:'Camp Sundown',offshore:'Open water',summit:'Summit observatory',station:'Lower tram station',
@@ -53,12 +59,15 @@ window.Journal=(()=>{
    const earlier=[...new Set(d.visits||[])].filter(name)
    d.journal={places:earlier.map(room=>({room})),days:[],notes:{},catches:[]}
   }
-  return d.journal
+  const b=d.journal
+  b.places??=[];b.days??=[];b.catches??=[];b.notes??={}
+  return b
  }
  function remember(s,id,note,extra={}){
   const b=paper(s)
   if(b.days.some(p=>p.id===id))return
   b.days.unshift({id,note,...stamp(s),...extra})
+  FieldCollections.record(s,id)
   if(b.days.length>120){
    const removed=b.days.pop()
    // Always keep a way into a day with a personal note.
@@ -115,6 +124,8 @@ window.Journal=(()=>{
  function bird(s,id,shot){
   const q=CedarBirds.birds.find(a=>a.id===id),old=paper(s).days.find(a=>a.bird===id)
   if(!q)return
+  const log=s.birding.sightings[id]
+  if(log?.count===1)log.first??={day:s.day,minute:Math.floor(s.minute)}
   if(shot.hunt)paper(s).dive={id,shot:{...shot},time:s.elapsed}
   const site=shot.site||s.room,verb=shot.behavior
   if(old&&old.site===site&&old.day===s.day&&old.verb===verb)return
@@ -124,7 +135,10 @@ window.Journal=(()=>{
   const b=paper(s),f=CedarFish.fish.find(f=>f.id===c.id),h=s.fishing.best[c.id]
   b.catches.unshift({...stamp(s),...c})
   if(b.catches.length>60)b.catches.pop()
+  if(c.first)h.first??={day:s.day,minute:Math.floor(s.minute)}
   if(c.first||c.pb)h.day=s.day
+  // Keep the connection even after the rolling catch and day logs turn over.
+  if(c.bird&&names[c.bird])h.link={id:c.bird,day:s.day,minute:Math.floor(s.minute),at:b.dive?.id===c.bird?b.dive.shot?.minute:undefined,shotId:b.dive?.id===c.bird?b.dive.shot?.id:undefined}
   const q=c.bird&&names[c.bird]
   const note=q?'I cast where the '+q+' went in. A '+c.cm+' cm '+f.name.toLowerCase()+' took the '+CedarFish.bait[c.bait].toLowerCase()+'.':
    (c.pb?'My biggest yet. ':'')+CedarFish.sizeText(c.cm)+' on a '+CedarFish.bait[c.bait].toLowerCase()+(c.deep?', out on the boat.':', off the pier.')
@@ -142,41 +156,6 @@ window.Journal=(()=>{
  function canvas(parent,width,height,cls){
   const c=el(parent,'canvas',cls);c.width=width;c.height=height
   const g=c.getContext('2d');g.imageSmoothingEnabled=false;return g
- }
- function postcard(parent,p){
-  const holder=el(parent,'figure','fj-card')
-  const img=el(holder,'img')
-  img.alt=name(p.room)
-  const url=placePrint(p.room)
-  if(url?.startsWith('data:image/'))img.src=url
-  else{
-   const keys=Scene.lights[p.room]
-   const key=keys[p.minute<325||p.minute>=1110?2:p.minute<510?0:1]
-   const art=Scene.art(key)
-   img.src=art?.src||asset(key+'.png')
-  }
-  el(holder,'figcaption','',name(p.room))
-  const mark=el(holder,'aside','fj-stamp')
-  mark.innerHTML=UI.icon('logo')
-  el(mark,'small','','CEDAR')
- }
- function plate(parent,id,shot){
-  const i=CedarBirds.birds.findIndex(b=>b.id===id)
-  const holder=el(parent,'figure','fj-card fj-print')
-  const g=canvas(holder,224,148)
-  CedarBirds.photo(g,i,shot,224,148)
-
-  el(holder,'figcaption','',[shot.behavior,siteName[shot.site]||name(shot.room)].filter(Boolean).join('  ·  ')||CedarBirds.birds[i].name)
- }
- function specimen(parent,id){
-  const g=canvas(parent,320,144,'fj-specimen')
-  g.fillStyle='#905f403d'
-  for(let x=10;x<312;x+=5)g.fillRect(x,140,x%25?1:2,x%25?3:7)
-  FishArt.draw(g,id,160,67,id==='bluegill'?205:268)
- }
- function trophy(parent,item){
-  const g=canvas(parent,112,88,'fj-trophy')
-  item.paint?.(g)
  }
  function sprig(parent){
   const g=canvas(parent,92,50,'fj-sprig')
@@ -196,13 +175,86 @@ window.Journal=(()=>{
    line(ox,oy,ax,ay,'#75552c')
   }
  }
- function open(s,api,section='days',current){
-  const b=paper(s)
-  const favorites=b.pizzas??=[]
+ // Only the ink is cached. Photographs, catches, display choices and
+ // recordings are always read from the same sources as their activities.
+ const cutouts=new Map()
+ function silhouette(q){
+  if(cutouts.has(q.id))return cutouts.get(q.id)
+  const raw=CedarBirds.plumage(CedarBirds.birds.indexOf(q))
+  const {width:w,height:h}=raw,pixels=raw.getContext('2d').getImageData(0,0,w,h).data
+  let l=w,t=h,r=0,b=0
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   if(pixels[4*(y*w+x)+3]<36)continue
+   l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)
+  }
+  const c={raw,l:l-1,t:t-1,w:r-l+3,h:b-t+3}
+  cutouts.set(q.id,c);return c
+ }
+ function birdInk(parent,q,seen){
+  const {raw,l,t,w,h}=silhouette(q)
+  const g=canvas(parent,w,h,seen?'':'fj-shade')
+  g.drawImage(raw,l,t,w,h,0,0,w,h)
+  if(!seen){
+   g.globalCompositeOperation='source-in'
+   g.fillStyle='#8d6036';g.fillRect(0,0,w,h)
+  }
+ }
+ function signature(parent){
+  const g=canvas(parent,166,85,'fj-signature')
+  g.translate(60,46);g.scale(1.45,1.45)
+  paintPoodle(g,0,21,{pose:'sit',dir:'right',t:1})
+  for(let i=0;i<3;i++){
+   g.save();g.translate(30+15*i,13-9*i);g.rotate(.72+.51*(i%2))
+   g.globalAlpha=.38-.05*i;g.fillStyle='#723211'
+   for(const [x,y,w,h] of [[-4,-2,2,3],[-1,-4,2,3],[2,-3,2,3],[4,0,2,3],[-2,1,5,4]])g.fillRect(x,y,w,h)
+   g.restore()
+  }
+ }
+ function photo(parent,p){
+  const img=el(parent,'img')
+  img.alt=name(p.room)
+  const src=placePrint(p.room)
+  if(src){img.src=src;return}
+  const keys=Scene.lights[p.room]
+  const key=keys?.[p.minute<325||p.minute>=1110?2:p.minute<510?0:1]||keys?.[0]
+  if(key)img.src=Scene.art(key)?.src||asset(key+'.png')
+ }
+ function card(page,title,draw){
+  const holder=el(page,'figure','fj-card')
+  draw(holder)
+  el(holder,'figcaption','',title)
+  const mark=el(holder,'aside','fj-stamp')
+  mark.setAttribute('aria-hidden','true')
+  mark.innerHTML=UI.icon('logo')
+  el(mark,'small','','CEDAR')
+ }
+ function plate(page,q,shot){
+  card(page,q.name,holder=>{
+   const g=canvas(holder,392,245)
+   CedarBirds.photo(g,CedarBirds.birds.indexOf(q),shot)
+  })
+ }
+ function renderItem(holder,e,small=false){
+  if(e.recordId){
+   const g=canvas(holder,160,160,'fj-sleeve')
+   g.drawImage(Records.cover(e.recordId),0,0,160,160)
+  }else if(e.src){
+   const img=el(holder,'img')
+   img.src=e.src;img.alt=e.title
+  }else if(e.paint){
+   const g=e.play?canvas(holder,small?184:384,small?162:324):canvas(holder,112,88)
+   if(e.kind==='Module'&&!Scene.art('fieldkits')){
+    Scene.load('fieldkits').then(()=>{if(g.canvas.isConnected)e.paint(g)})
+   }else e.paint(g)
+  }
+ }
+ function chevron(parent,prev=false){
+  const mark=el(parent,'i','fj-chevron'+(prev?' fj-reverse':''))
+  mark.setAttribute('aria-hidden','true')
+ }
+ function open(s,api,section='index',current){
+  const b=paper(s),favorites=b.pizzas??=[]
   let draft=section==='pizza'&&current==='new-print'&&s.pizza.phase==='result'?PizzaPrint.capture(s):null
-  const tabs={...sections}
-  if(!draft&&!favorites.length)delete tabs.pizza
-  if(!Object.hasOwn(tabs,section))section='days'
   const rating=e=>(e.score/10).toFixed(1)+' / 10'
   if(!b.days.some(p=>p.day===s.day))remember(s,'d'+s.day,'',{place:true})
   api.fx('page',.58)
@@ -210,95 +262,211 @@ window.Journal=(()=>{
    const wrap=el(host,'div','fj')
    const shell=el(wrap,'article','fj-shell')
    const tabsBar=el(shell,'nav','fj-tabs')
+   tabsBar.setAttribute('aria-label','Journal sections')
    const spread=el(shell,'div','fj-spread')
    const left=el(spread,'section','fj-left'),right=el(spread,'section','fj-right')
-   let entries=[],idx=0,side=!!current,artChoice='favorite'
-   const indexTitle={days:'Field notes',places:'Places',birds:'Birds',fish:'Fishing log',finds:'Brought home',pizza:'Favorite pizzas'}
-   const tabButtons={},bookmarks={}
-   const compact=()=>matchMedia('(max-width: 650px) and (orientation:portrait), (max-width: 490px)').matches
+   right.setAttribute('aria-live','polite')
+   const tabButtons={},bookmarks={},scrolls={}
+   const compact=()=>matchMedia('(max-aspect-ratio:11/10)').matches
    const sound=()=>api.fx('page',.44)
-   const go=(key,id)=>{
-    bookmarks[section]=entries[idx]?.id;section=key
-    current=id||bookmarks[key];side=!!id;artChoice='favorite'
+   const birdList=CedarBirds.birds,fishList=CedarFish.fish
+   const species=new Map(birdList.map(q=>[q.id,q]))
+   const birdOrder=[...new Set([...order,...species.keys()])].map(id=>species.get(id)).filter(Boolean)
+   const totals=FieldCollections.totals
+   let shelves,items,linkedShot,entries=[],idx=0,side=!!current,artChoice='favorite',lastFind='secrets'
+   let controls=[],stopPreview,disposed=false,waiting=false
+   const isPizza=e=>e===draft||favorites.includes(e)
+   const findItem=id=>items.get(id)
+   const groupOf=id=>findItem(id)?.section
+   const slotOf=(key,id)=>shelves[key].findIndex(v=>v?.id===id)
+   const activeTab=()=>section in groups?'finds':section==='saved'?'days':section
+   const logDay=e=>e.day||b.days.find(d=>d.id===e.id)?.day||0
+   function refresh(){
+    const cat=FieldCollections.catalog(s),sightings=s.birding.sightings||{},fishBook=s.fishing.best||{}
+    const saved=[...(media??=Scrapbook.entries(s))]
+    for(const item of cat.other)if(!saved.some(m=>m.id===item.id))saved.push(item)
+    saved.push(...favorites)
+    saved.sort((a,c)=>logDay(c)-logDay(a)||(c.minute||0)-(a.minute||0))
+    if(draft)saved.unshift(draft)
+    shelves={
+     places:b.places.filter(p=>name(p.room)).map(p=>({...p,id:p.room,title:name(p.room)})),
+     birds:birdOrder.map(q=>{
+      const r=sightings[q.id]
+      return r?.best?{...r,q,id:q.id,title:q.name}:null
+     }),
+     fish:fishList.map(f=>{
+      const r=fishBook[f.id]
+      return r?{...r,f,id:f.id,title:f.name}:null
+     }),
+     records:cat.records,pantry:cat.pantry,books:cat.books,secrets:cat.secrets,saved
+    }
+    items=new Map()
+    for(const key of [...Object.keys(groups),'saved']){
+     for(const item of shelves[key])items.set(item.id,{section:key,item})
+    }
+    shelves.days=b.days.concat(Object.values(b.archive||{})).map(p=>{
+     const q=species.get(p.bird),f=fishList.find(q=>q.id===p.fish)
+     const title=findItem(p.pizza||p.id)?.item.title||q?.name||f?.name||name(p.room)
+     return {...p,title}
+    }).sort((a,c)=>c.day-a.day)
+   }
+   function target(p){
+    const key=p.bird?'birds':p.fish?'fish':p.place?'places':groupOf(p.pizza||p.id)
+    const id=p.bird||p.fish||p.pizza||(p.place?p.room:p.id)
+    const e=key&&shelves[key].find(v=>v?.id===id)
+    return e&&{key,e}
+   }
+   function feature(){
+    for(const p of shelves.days){
+     const t=target(p)
+     if(t&&(!p.place||p.id==='place-'+p.room))return t
+    }
+    return {key:'places',e:shelves.places.at(-1)}
+   }
+   function nav(parent,key,label,cls,fn){
+    const bt=button(parent,cls,label,fn||(()=>go(key)))
+    bt.dataset.section=key
+    return bt
+   }
+   function go(key,id,shot){
+    linkedShot=shot
+    if(key==='finds')key=groupOf(id)||lastFind
+    if(key==='pizza')key='saved'
+    bookmarks[section]=entries[idx]?.id
+    scrolls[section]=left.querySelector('.fj-list')?.scrollTop||0
+    section=key
+    current=id||bookmarks[key]
+    side=!!id&&slotOf(key,id)>=0;artChoice='favorite'
     sound();draw()
    }
-   for(const [key,label] of Object.entries(tabs)){
-    const bt=button(tabsBar,'fj-tab fj-'+key,label,()=>go(key))
-    tabButtons[key]=bt
-   }
-   function data(){
-    if(section==='pizza')return draft?[draft,...favorites]:favorites
-    const items=Discover.keepsakes(s)
-    const fish=CedarFish.fish,books=s.birding.sightings||{},fishBook=s.fishing.best||{}
-    const title=p=>(p.pizza&&favorites.find(e=>e.id===p.pizza)?.title)||items.find(k=>k.id===p.id)?.title||CedarBirds.birds.find(q=>q.id===p.bird)?.name||fish.find(f=>f.id===p.fish)?.name||name(p.room)
-    if(section==='days')return b.days.concat(Object.values(b.archive||{}).reverse()).map(p=>({...p,title:title(p)}))
-    if(section==='places')return b.places.map(p=>({...p,id:p.room,title:name(p.room)}))
-    if(section==='birds')return Object.keys(books).map(id=>{
-     const q=CedarBirds.birds.find(q=>q.id===id)
-     return q&&books[id]?.best&&{...books[id],id,q,title:q.name}
-    }).filter(Boolean)
-    if(section==='fish')return Object.keys(fishBook).map(id=>{
-     const f=fish.find(f=>f.id===id)
-     return f&&{...fishBook[id],id,f,title:f.name}
-    }).filter(Boolean)
-    const history=new Map(b.days.map((p,i)=>[p.id,i]))
-    return items.slice().sort((a,c)=>(history.get(a.id)??1e4)-(history.get(c.id)??1e4))
-   }
+   for(const [key,label] of Object.entries(tabs))tabButtons[key]=nav(tabsBar,key,label,'fj-tab fj-'+key)
    function choose(i,show=true){
-    if(i<0||i>=entries.length)return
-    sound();idx=i;current=entries[i].id;side=show;artChoice='favorite';detail()
+    if(!entries[i])return
+    linkedShot=null;sound();idx=i;current=entries[i].id;side=show;artChoice='favorite';detail()
+   }
+   function index(){
+    const list=el(left,'div','fj-contents')
+    for(const key of [...Object.keys(verbs),'saved']){
+     const row=nav(list,key,'','fj-row'),mini=el(row,'span','fj-mini')
+     const all=shelves[key].filter(Boolean),first=all[0]
+     mini.setAttribute('aria-hidden','true')
+     if(key==='saved')signature(mini)
+     else if(key==='places'&&first){
+      mini.classList.add('fj-land')
+      photo(mini,all.at(-1))
+     }else if(key==='birds')birdInk(mini,first?.q||birdOrder[0],!!first)
+     else if(key==='fish'){
+      const g=canvas(mini,220,106)
+      FishArt.draw(g,first?.id||'bluegill',110,53,186)
+      if(!first){
+       g.globalCompositeOperation='source-in';g.fillStyle='#976d44';g.fillRect(0,0,220,106)
+       g.canvas.className='fj-shade'
+      }
+     }
+     else if(first)renderItem(mini,first,true)
+     else if(key==='secrets')mini.classList.add('fj-mount')
+     else mini.innerHTML=UI.icon(({books:'book',pantry:'mug'})[key])
+     el(row,'span','fj-name',titles[key])
+     if(key!=='saved')el(row,'span','fj-tally',all.length+' / '+totals[key])
+     chevron(row)
+    }
+   }
+   function subnav(menu){
+    const strip=el(left,'nav','fj-sub')
+    for(const [k,label] of Object.entries(menu)){
+     const bt=nav(strip,k,label,'')
+     bt.setAttribute('aria-pressed',String(k===section))
+    }
+   }
+   function grid(){
+    const key=section,all=shelves[key]
+    const list=el(left,'div','fj-grid fj-grid-'+key)
+    const cols=({birds:5,fish:2,secrets:4,records:3,books:2,pantry:2})[key]
+    const count=Math.max(totals[key],all.length)
+    list.style.setProperty('--cols',cols)
+    list.style.setProperty('--rows',Math.ceil(count/cols))
+    for(let i=0;i<count;i++){
+     const entry=all[i],n=two(i+1),pos=controls.length
+     const bt=button(list,'fj-slot','',()=>choose(pos))
+     bt.setAttribute('aria-label',n+' · '+(entry?.title||'Undiscovered'))
+     const holder=el(bt,'span','fj-art')
+     holder.setAttribute('aria-hidden','true')
+     if(entry)controls.push(bt)
+     else bt.disabled=true
+     if(key==='birds')birdInk(holder,birdOrder[i],!!entry)
+     else if(!entry)holder.classList.add('fj-mount')
+     else if(key==='fish')FishArt.draw(canvas(holder,248,108),entry.id,124,54,205)
+     else renderItem(holder,entry,true)
+     el(bt,'span','fj-serial',n)
+    }
+    if(count%cols)sprig(list)
+   }
+   function listEntries(){
+    const list=el(left,'div','fj-list fj-list-'+section)
+    let last
+    for(const [i,e] of entries.entries()){
+     if(section==='days'&&last!==e.day){
+      last=e.day;el(list,'div','fj-day','Day '+e.day)
+     }
+     const row=button(list,section==='saved'?'fj-scrap':'fj-row','',()=>choose(i))
+     controls.push(row)
+     if(section==='saved'){
+      const holder=el(row,'span','fj-sample')
+      if(isPizza(e)){
+       if(e===draft)holder.innerHTML=UI.icon('camera')
+       else pizzaThumb(holder,e)
+      }else renderItem(holder,e,true)
+      const caption=el(row,'span','fj-sample-label')
+      el(caption,'small','',isPizza(e)?'Favorite pizza':e.kind)
+      el(caption,'span','',e===draft?'New photo':e.title)
+      chevron(row)
+     }else{
+      const label=section==='places'?two(i+1):Number.isFinite(e.minute)?UI.clock(e.minute):'·'
+      el(row,'small','fj-number',label)
+      el(row,'span','fj-name',e.title||'Field notes')
+      if(section==='places'&&e.day)el(row,'small','fj-type','Day '+e.day)
+     }
+    }
+    if(section==='places')for(let i=entries.length;i<totals.places;i++){
+     const row=el(list,'div','fj-row fj-empty')
+     el(row,'small','fj-number',two(i+1))
+     el(row,'span')
+    }
+    if(section!=='places'&&entries.length&&entries.length<=3)signature(list)
+    if(!entries.length)el(list,'p','fj-no-scraps','No keepsakes yet.')
+    list.scrollTop=scrolls[section]||0
    }
    function draw(){
-    entries=data()
-    idx=Math.max(0,entries.findIndex(a=>a.id===current))
-    for(const key in tabs)tabButtons[key].setAttribute('aria-pressed',key===section)
-    left.replaceChildren()
+    lazy.disconnect();refresh()
+    if(section==='pizza')section='saved'
+    if(section==='finds')section=groupOf(current)||lastFind
+    if(section in groups)lastFind=section
+    if(section!=='index'&&!shelves[section])section='index'
+    entries=shelves[section]?.filter(Boolean)||[]
+    const chosen=entries.findIndex(a=>a.id===current)
+    idx=chosen>=0?chosen:section==='places'?Math.max(0,entries.length-1):0
+    if(!entries.length||chosen<0)side=false
+    for(const key in tabs)tabButtons[key].setAttribute('aria-pressed',String(key===activeTab()))
+    controls=[];left.replaceChildren()
     const head=el(left,'div','fj-head')
-    el(head,'h2','',indexTitle[section])
-    if(section==='days')el(head,'small','','Day '+s.day)
-    else head.insertAdjacentHTML('beforeend',UI.icon('logo'))
-    const list=el(left,'div','fj-list')
-    let lastDay
-    for(const [i,e] of entries.entries()){
-     if(section==='days'&&lastDay!==e.day){
-      if(lastDay)el(list,'div','fj-day','Day '+e.day)
-      lastDay=e.day
-     }
-     const row=button(list,'fj-row','',()=>choose(i))
-     const lead=section==='days'?UI.clock(e.minute):String(i+1).padStart(2,'0')
-     el(row,'small','fj-number',lead)
-     el(row,'span',e.pizza||section==='pizza'?'fj-pie-title':'',e===draft?'New photo':e.title)
-     const sub=section==='pizza'?rating(e):section==='fish'?CedarFish.sizeText(e.cm):section==='birds'?e.count+'×':section==='finds'?e.kind:section==='places'&&e.day?'Day '+e.day:''
-     if(sub)el(row,'small','fj-type',sub)
-    }
-    if(section==='places')for(let n=entries.length;n<Object.keys(House.names).length;n++)el(list,'div','fj-empty').setAttribute('aria-hidden','true')
-    const foot=el(left,'div','fj-foot')
-    foot.innerHTML=UI.icon('logo')
-    el(foot,'span','','C E D A R   F M')
-    if(!entries.length){
-     el(list,'p','fj-empty-text',{birds:'No photographs yet.',fish:'No catches yet.',finds:'Nothing tucked away yet.',pizza:'No favorite pizzas yet.'}[section])
-     sprig(list)
-    }else if(section==='pizza'&&entries.length<5){
-     sprig(list)
-    }else if(entries.length<5&&section!=='places'){
-     const g=canvas(list,166,85,'fj-signature')
-     if(section==='days'){
-      g.translate(60,46)
-      g.scale(1.45,1.45)
-      paintPoodle(g,0,21,{pose:'sit',dir:'right',t:1})
-      for(let i=0;i<3;i++){
-       g.save();g.translate(30+15*i,13-9*i);g.rotate(.72+.51*(i%2))
-       g.globalAlpha=.38-.05*i
-       g.fillStyle='#723211'
-       for(const [x,y,w,h] of [[-4,-2,2,3],[-1,-4,2,3],[2,-3,2,3],[4,0,2,3],[-2,1,5,4]])g.fillRect(x,y,w,h)
-       g.restore()
-      }
-     }else if(section==='birds')g.drawImage(CedarBirds.plumage(CedarBirds.birds.indexOf(entries[0].q)),25,-7,116,98)
-     else if(section==='fish')FishArt.draw(g,entries[0].id,81,41,133)
-     else{g.translate(30,0);entries[0].paint?.(g)}
-    }
+    el(head,'h2','',titles[section])
+    if(section in verbs){
+     const total=el(head,'span','fj-total')
+     el(total,'b','',entries.length+' / '+totals[section])
+     total.append(' '+verbs[section])
+    }else el(head,'small','','Day '+s.day)
+    if(section in groups)subnav(groups)
+    if(activeTab()==='days')subnav({days:'All days',saved:'Scrapbook'})
+    if(section==='index')index()
+    else if(section==='places'||activeTab()==='days')listEntries()
+    else grid()
+    const foot=el(left,'div','fj-foot'),brand=el(foot,'span','fj-brand')
+    brand.innerHTML=UI.icon('logo');brand.append(' Cedar FM')
+    if(section==='index')el(foot,'span','fj-folio','Vol. 01')
+    else nav(foot,'index','‹ Index','fj-contents-link')
     detail()
    }
+
    function pizzaCard(page,e){
     const print=el(page,'figure','fj-card fj-pie')
     const g=canvas(print,816,604)
@@ -377,127 +545,333 @@ window.Journal=(()=>{
       if(archived?.pizza===e.id)delete b.archive[e.day]
       if(b.notes['d-'+e.day]&&!b.days.some(d=>d.day===e.day)&&!b.archive?.[e.day])
        (b.archive??={})[e.day]={day:e.day,minute:e.minute,room:'deck',place:true,id:'day-'+e.day,note:''}
-      current=favorites[Math.min(idx,favorites.length-1)]?.id
-      side=!!current;api.save();sound();draw()
+      current=null
+      side=false;api.save();sound();draw()
      })
     })
    }
-   function detail(){
-    shell.classList.toggle('detail',side)
-    const e=entries[idx],item=section==='days'?Discover.keepsakes(s).find(p=>p.id===e?.id):null
-    const rows=left.querySelectorAll('.fj-row')
-    rows.forEach((bt,i)=>bt.setAttribute('aria-current',String(i===idx)))
-    const row=rows[idx]
-    if(row){
-     const list=row.parentNode,y=row.offsetTop
-     if(y<list.scrollTop||y+row.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTop=y-list.clientHeight*.46
+   // One thumbnail per visible pie. Render on a full-sized peel so its
+   // scale and cuts agree with the picture saved after the last bake.
+   const thumbs=new WeakMap()
+   const lazy=new IntersectionObserver(records=>{
+    for(const rec of records)if(rec.isIntersecting){
+     const g=rec.target.getContext('2d'),e=thumbs.get(rec.target)
+     lazy.unobserve(rec.target)
+     if(!e||!rec.target.isConnected)continue
+     const c=document.createElement('canvas')
+     c.width=900;c.height=600
+     PizzaPrint.draw(c.getContext('2d'),e).then(()=>{
+      if(!rec.target.isConnected)return
+      g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high'
+      g.drawImage(c,0,0,150,100)
+     })
     }
-    right.replaceChildren()
-    if(!e){
-     const blank=el(right,'div','fj-quiet')
-     blank.innerHTML=UI.icon('logo')
-     return
-    }
+   })
+   function pizzaThumb(parent,e){
+    const c=canvas(parent,150,100).canvas
+    thumbs.set(c,e);lazy.observe(c)
+   }
+   const metaText=(key,e)=>{
+    if(key==='birds')return date(e[artChoice]||e.best)||e.count+(e.count===1?' photograph':' photographs')
+    if(key==='fish')return e.n+(e.n===1?' catch':' catches')
+    const recorded=date(e)||date(b.days.find(p=>p.id===e.id)||{})
+    if(recorded)return recorded
+    if(key in groups)return titles[key]+'  ·  '+two(slotOf(key,e.id)+1)
+    return e.kind||titles[key]
+   }
+   function meta(key,e){
     const top=el(right,'div','fj-meta')
-    button(top,'fj-index','‹ '+tabs[section],()=>{side=false;detail()})
-    const label=section==='birds'?e.count+(e.count===1?' photograph':' photographs'):section==='fish'?e.n+(e.n===1?' catch':' catches'):section==='finds'?e.kind:date(e)
-    el(top,'small','',label)
-    const prev=button(top,'fj-prev','‹',()=>choose(idx-1)),next=button(top,'fj-next','›',()=>choose(idx+1))
-    prev.disabled=!idx;next.disabled=idx===entries.length-1
-    prev.setAttribute('aria-label','Previous entry');next.setAttribute('aria-label','Next entry')
-    const page=el(right,'div','fj-leaf')
-    const title=t=>el(page,'h3','',t)
-    const note=t=>t&&el(page,'p','fj-lines',t)
-    const sub=t=>t&&el(page,'div','fj-fact',t)
-    const commands=()=>el(page,'div','fj-actions')
-    if(section==='pizza')pizzaPage(page,e)
-    else if(section==='places'||section==='days'){
-     const pizza=e.pizza&&favorites.find(a=>a.id===e.pizza)
-     if(pizza)pizzaCard(page,pizza)
-     else if(e.bird){plate(page,e.bird,e.shot);title(e.title)}
-     else if(e.fish){
-      if(e.dive){
-       const together=el(page,'div','fj-pair')
-       const snap=button(together,'fj-inset','',()=>go('birds',e.dive.id))
-       snap.setAttribute('aria-label','View '+CedarBirds.birds.find(q=>q.id===e.dive.id).name)
-       const g=canvas(snap,156,102)
-       CedarBirds.photo(g,CedarBirds.birds.findIndex(q=>q.id===e.dive.id),e.dive.shot,156,102)
-       specimen(together,e.fish)
-      }else specimen(page,e.fish)
-      title(e.title)
-     }
-     else if(item?.paint){trophy(page,item);title(e.title)}
-     else postcard(page,e)
-     note(e.note??lines[e.room])
-     if(pizza)button(commands(),'','Favorite pizzas',()=>go('pizza',pizza.id))
-     else if(section==='days'&&(item||e.bird||e.fish)){
-      const a=commands()
-      button(a,'',e.bird?'Photographs':e.fish?'Fishing log':'In my collection',()=>go(e.bird?'birds':e.fish?'fish':'finds',e.bird||e.fish||e.id))
-      if(e.bird&&e.shot&&e.shot.id!==s.birding.sightings[e.bird]?.favorite?.id)
-       button(a,'','Pin photo',()=>{s.birding.sightings[e.bird].favorite=e.shot;api.save();go('birds',e.bird)})
-      el(a,'small','',name(e.room))
-     }
-     const key=section==='places'?'p-'+e.id:'d-'+e.day
-     const input=el(page,'textarea','fj-write')
-     input.placeholder=section==='places'?'A note about this place…':'A note for day '+e.day+'…'
-     input.setAttribute('aria-label',input.placeholder);input.maxLength=240;input.rows=2;input.value=b.notes[key]||''
-     input.oninput=()=>{if(input.value)b.notes[key]=input.value;else delete b.notes[key]}
-     input.onchange=()=>api.save()
-    }else if(section==='birds'){
-     const same=(a,b)=>!!(a&&b&&(a===b||a.id&&a.id===b.id||!a.id&&!b.id&&a.x===b.x&&a.y===b.y&&a.rank===b.rank))
-     const chosenId=e[artChoice]?artChoice:'best',selected=e[chosenId]
-     plate(page,e.id,selected);title(e.title)
-     const variants=commands()
-     for(const [id,label] of [['favorite','Pinned'],['best','Best'],['latest','Latest']]){
-      if(!e[id])continue
-      const bt=button(variants,'',label,()=>{artChoice=id;detail()})
-      bt.setAttribute('aria-pressed',String(id===chosenId))
-     }
-     if(!same(selected,e.favorite))button(variants,'','Pin',()=>{
-      s.birding.sightings[e.id].favorite=selected;current=e.id;artChoice='favorite';api.save();draw()
-     })
-     if(same(selected,e.favorite))button(variants,'','Unpin',()=>{
-      delete s.birding.sightings[e.id].favorite;current=e.id;artChoice='best';api.save();draw()
-     })
-     button(variants,'','Listen',()=>api.fx(e.id,1))
-     const when=date(selected)||date(selected.sky||{})
-     if(when)sub(when)
-     note(e.q.note)
-     const sites=Object.keys(e.sites||{}).map(id=>siteName[id]).filter(Boolean)
-     if(sites.length>1)sub(sites.join('  ·  '))
-     const acts=Object.keys(e.behaviors||{})
-     if(acts.length>1)sub(acts.join('  ·  '))
-     const joint=b.days.find(z=>z.dive?.id===e.id)
-     if(joint)button(commands(),'','That catch',()=>go('days',joint.id))
-    }else if(section==='fish'){
-     specimen(page,e.id);title(e.title)
-     const {bait,depth,massText,sizeText}=CedarFish
-     sub('Best   '+sizeText(e.cm)+'  ·  '+massText(e.cm,e.f))
-     sub([e.day?'Day '+e.day:'',e.when,bait[e.bait],depth[e.depth]].filter(Boolean).join('  ·  '))
-     const kept=e.kept||0
-     note([Math.max(0,e.n-kept)+' released',kept?kept+' kept':'',e.grilled?e.grilled+' grilled':''].filter(Boolean).join('  ·  '))
-     const recent=b.catches.filter(a=>a.id===e.id)
-     const joint=b.days.find(z=>z.fish===e.id&&z.dive)
-     if(joint)button(commands(),'','With the '+names[joint.dive.id],()=>go('days',joint.id))
-     if(recent.length>1||recent[0]?.cm!==e.cm)
-      for(const p of recent.slice(0,8))sub(date(p)+'   /   '+sizeText(p.cm)+'   /   '+bait[p.bait]+'  ·  '+depth[p.depth]+(p.deep?'  ·  Boat':''))
+    if(section!=='index'){
+     const back=button(top,'fj-index','',()=>{side=false;detail()})
+     chevron(back,true);back.append(titles[section])
+    }
+    el(top,'small','',metaText(key,e))
+    if(section==='index'){
+     el(top,'small','fj-aside',key==='saved'?'From my scrapbook':key==='places'?'Places':'In my journal')
     }else{
-     if(e.paint)trophy(page,e)
-     title(e.title)
-     const logged=b.days.find(d=>d.id===e.id),room=e.room||logged?.room
-     sub([date(logged||e),name(room)].filter(Boolean).join('  ·  '))
-     note(e.note)
-     if(e.controls?.length){
-      const actions=commands()
-      for(const c of e.controls)button(actions,'',c.label,()=>{
-       current=e.id
-       if(!c.run(s,api)){api.save();draw()}
-      })
+     const arrows=el(top,'div','fj-arrows')
+     for(const delta of [-1,1]){
+      const bt=button(arrows,delta<0?'fj-prev':'fj-next','',()=>choose(idx+delta))
+      bt.disabled=!entries[idx+delta]
+      bt.setAttribute('aria-label',(delta<0?'Previous':'Next')+' entry')
+      chevron(bt,delta<0)
      }
     }
    }
+   function link(parent,label,key,id,shot){
+    if(id&&slotOf(key,id)<0)return
+    const bt=button(parent,'fj-link',label,()=>go(key,id,shot))
+    chevron(bt);return bt
+   }
+   function caption(page,primary,secondary,room){
+    const line=el(page,'div','fj-caption')
+    if(room&&slotOf('places',room)>=0)link(line,primary,'places',room)
+    else el(line,'span','',primary)
+    if(secondary)el(line,'small','',secondary)
+   }
+   const note=(page,text)=>text&&el(page,'p','fj-lines',text)
+   const actions=page=>el(page,'div','fj-actions')
+   const sub=(page,text)=>text&&el(page,'div','fj-fact',text)
+   const title=(page,t)=>el(page,'h3','',t)
+   function fold(page,bar,label){
+    const box=el(page,'div','fj-more')
+    box.hidden=true
+    const bt=button(bar,'',label,()=>{
+     box.hidden=!box.hidden
+     bt.setAttribute('aria-expanded',String(!box.hidden))
+     if(!box.hidden)page.scrollTop=box.offsetTop-page.clientHeight*.6
+    })
+    bt.setAttribute('aria-expanded','false')
+    return box
+   }
+   function editNote(page,e,place){
+    const id=place?'p-'+e.room:'d-'+e.day
+    const input=el(page,'textarea','fj-write')
+    input.placeholder=place?'A note about this place…':'A note for day '+e.day+'…'
+    input.setAttribute('aria-label',input.placeholder)
+    input.maxLength=240;input.rows=2;input.value=b.notes[id]||''
+    input.oninput=()=>{if(input.value)b.notes[id]=input.value;else delete b.notes[id]}
+    input.onchange=()=>api.save()
+   }
+   function placePage(page,e){
+    card(page,e.title,h=>photo(h,e))
+    if(section==='index')caption(page,'First visit','No. '+two(slotOf('places',e.room)+1))
+    note(page,lines[e.room])
+    const bar=actions(page)
+    if(section==='index'){link(bar,'All places','places',e.room);return}
+    // Link only observations already made here. Two windows on the same
+    // landscape stay a single habitat in the bird book.
+    const birds=shelves.birds.filter(v=>v&&(v.best.room===e.room||v.latest?.room===e.room||v.favorite?.room===e.room))
+    const fromHere=[...items.values()].filter(o=>o.item.room===e.room&&o.item.day)
+    if(birds.length)link(bar,birds[0].title,'birds',birds[0].id)
+    if(e.room==='lake'&&shelves.fish.some(Boolean))link(bar,'Fishing log','fish')
+    for(const {section:k,item} of fromHere.slice(0,2-bar.childElementCount))link(bar,item.title,k,item.id)
+    editNote(page,e,true)
+   }
+   function dayPage(page,e){
+    const t=target(e),q=species.get(e.bird)
+    if(t&&isPizza(t.e))pizzaCard(page,t.e)
+    else if(q&&e.shot)plate(page,q,e.shot)
+    else if(e.fish){
+     if(e.dive?.shot&&species.has(e.dive.id)){
+      const pair=el(page,'div','fj-pair')
+      const snap=button(pair,'fj-inset','',()=>go('birds',e.dive.id,e.dive.shot))
+      snap.setAttribute('aria-label','View '+species.get(e.dive.id).name)
+      CedarBirds.photo(canvas(snap,156,102),birdList.indexOf(species.get(e.dive.id)),e.dive.shot)
+      fishArt(pair,e.fish)
+     }else fishArt(page,e.fish)
+     title(page,e.title)
+    }else if(t?.e.paint){
+     renderItem(el(page,'div','fj-trophy'),t.e);title(page,e.title)
+    }else card(page,name(e.room),h=>photo(h,e))
+    note(page,e.note??lines[e.room])
+    if(t){
+     const bar=actions(page)
+     const label=({birds:'Photographs',fish:'Fishing log',places:'Places',saved:'Scrapbook'})[t.key]||'In my collection'
+     link(bar,label,t.key,t.e.id,t.key==='birds'?e.shot:null)
+     if(q&&e.shot&&e.shot.id!==s.birding.sightings[e.bird]?.favorite?.id)
+      button(bar,'','Pin photo',()=>{s.birding.sightings[e.bird].favorite=e.shot;api.save();go('birds',e.bird)})
+    }
+    editNote(page,e,false)
+   }
+   function soundButton(bar,label,run){
+    const bt=button(bar,'fj-listen','',run)
+    bt.innerHTML='<svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path fill="currentColor" d="M1 8h2v4H1zM5 4h2v12H5zM9 1h2v18H9zM13 6h2v8h-2zM17 4h2v12h-2z"/></svg>'
+    el(bt,'span','',label)
+    return bt
+   }
+   function birdPage(page,e){
+    const same=(a,c)=>!!(a&&c&&(a===c||a.id&&a.id===c.id||!a.id&&!c.id&&a.x===c.x&&a.y===c.y&&a.rank===c.rank))
+    const key=e[artChoice]?artChoice:'best',shot=e[key]
+    plate(page,e.q,shot)
+    const place=siteName[shot.site]||name(shot.room)||'Photograph'
+    caption(page,place,shot.behavior,shot.room)
+    note(page,e.q.note)
+    const bar=actions(page)
+    soundButton(bar,'Hear call',()=>api.fx(e.id,1))
+    if(section==='index'){link(bar,'Birds','birds',e.id);return}
+    const pinned=same(shot,e.favorite)
+    button(bar,'',pinned?'Unpin':'Pin',()=>{
+     const saved=s.birding.sightings[e.id]
+     if(pinned)delete saved.favorite
+     else saved.favorite=shot
+     current=e.id;artChoice=pinned?'best':'favorite';api.save();draw()
+    })
+    const pairs=shelves.fish.filter(a=>a?.link?.id===e.id)
+    const joint=pairs.find(a=>a.link.shotId&&a.link.shotId===shot.id)||pairs[0]
+    if(joint)link(bar,[joint.title,Number.isFinite(joint.link.minute)&&UI.clock(joint.link.minute)].filter(Boolean).join(' · '),'fish',joint.id)
+    else if(findItem('module-field'))link(bar,'Field sampler','secrets','module-field')
+    const variants=actions(page)
+    variants.classList.add('fj-variants')
+    for(const [id,label] of [['favorite','Pinned'],['best','Best'],['latest','Latest'],['linked','Linked']]){
+     if(!e[id]||id==='latest'&&e.count===1&&same(e.best,e.latest))continue
+     const bt=button(variants,'',label,()=>{artChoice=id;detail()})
+     bt.setAttribute('aria-pressed',String(id===key))
+    }
+    const more=fold(page,variants,e.count+(e.count===1?' photo':' photos'))
+    if(e.first)sub(more,'First photograph  ·  '+date(e.first))
+    const sites=[...new Set(Object.keys(e.sites||{}).map(id=>siteName[id]).filter(Boolean))]
+    sub(more,sites.join('  ·  '))
+    sub(more,Object.keys(e.behaviors||{}).join('  ·  '))
+    const event=b.days.find(z=>z.dive?.id===e.id)
+    if(event)link(more,'That catch','days',event.id)
+   }
+   function fishArt(parent,id){
+    const g=canvas(parent,320,144,'fj-specimen')
+    FishArt.draw(g,id,160,67,id==='bluegill'?205:268)
+    g.fillStyle='#795638b0'
+    for(let x=10;x<312;x+=6)g.fillRect(x,141,1,(x-10)%30?-4:-10)
+    g.fillRect(10,141,301,1)
+   }
+   function fishPage(page,e){
+    fishArt(page,e.id)
+    title(page,e.title)
+    const {bait,depth,massText,sizeText}=CedarFish
+    caption(page,sizeText(e.cm)+'  ·  '+massText(e.cm,e.f),[bait[e.bait],depth[e.depth]].filter(Boolean).join(' · '))
+    sub(page,['Best catch',e.day?'Day '+e.day:'',e.when].filter(Boolean).join('  ·  '))
+    const kept=e.kept||0
+    note(page,[Math.max(0,e.n-kept)+' released',kept?kept+' kept':'',e.grilled?e.grilled+' grilled':''].filter(Boolean).join('  ·  '))
+    const bar=actions(page)
+    if(section==='index'){link(bar,'Fish','fish',e.id);return}
+    const recent=b.catches.filter(a=>a.id===e.id)
+    const joint=b.days.find(z=>z.fish===e.id&&z.dive)
+    const pair=e.link||joint?.dive
+    if(pair&&slotOf('birds',pair.id)>=0){
+     // A personal best can replace the image on the bird page. Reopen
+     // the actual diving shot when any surviving entry still holds it.
+     const log=s.birding.sightings[pair.id]
+     const shotId=pair.shotId||pair.shot?.id
+     const shots=[log.favorite,log.best,log.latest,b.dive?.shot,
+      ...shelves.days.map(p=>p.dive?.shot||p.shot)]
+     const shot=shotId?shots.find(f=>f?.id===shotId):pair.shot
+     const at=shot?.minute
+     link(bar,[species.get(pair.id).name,Number.isFinite(at)&&UI.clock(at)].filter(Boolean).join(' · '),'birds',pair.id,shot)
+    }else if(slotOf('places','lake')>=0)link(bar,name('lake'),'places','lake')
+    if(e.first||recent.length||joint){
+     const more=fold(page,bar,'Catch log')
+     if(e.first)sub(more,'First catch  ·  '+date(e.first))
+     if(joint)link(more,'That day','days',joint.id)
+     for(const c of recent)sub(more,[date(c),sizeText(c.cm),bait[c.bait],depth[c.depth],c.deep?'Boat':''].filter(Boolean).join('  ·  '))
+    }
+   }
+   function itemPage(page,e){
+    if(e.src)card(page,e.title,h=>renderItem(h,e))
+    else{
+     const art=el(page,'div','fj-trophy')
+     if(e.recordId||e.kind==='Handmade record')art.classList.add('fj-record')
+     renderItem(art,e)
+     title(page,e.title)
+    }
+    const origin=e.room||b.days.find(d=>d.id===e.id)?.room
+    const tag=Number.isFinite(e.solved)?e.solved+' of 10 solved':e.duration?Math.floor(e.duration/60)+':'+two(Math.floor(e.duration%60)):e.kind
+    caption(page,name(origin)||e.kind,name(origin)?tag:tag===e.kind?'':tag,origin)
+    note(page,Number.isFinite(e.solved)?e.note.replace(/ \d+ of 10 finished\.$/,''):e.note)
+    const bar=actions(page)
+    if(section==='index'){link(bar,titles[groupOf(e.id)],groupOf(e.id),e.id);return}
+    if(e.play){
+     const label=e.kind==='Handmade record'?'Play record':'Play tape'
+     const bt=soundButton(bar,label,()=>{
+      if(stopPreview){stopPreview();end();return}
+      bt.setAttribute('aria-pressed','true');bt.lastChild.textContent='Stop'
+      stopPreview=e.play(end)
+     })
+     function end(error){
+      stopPreview=null;bt.setAttribute('aria-pressed','false');bt.lastChild.textContent=label
+      if(error)api.toast(error)
+     }
+    }
+    for(const c of e.controls||[])button(bar,'',c.label,()=>{
+     current=e.id
+     if(!c.run(s,api)){api.save();draw()}
+    })
+    if(e.id==='module-field'){
+     const bird=shelves.birds.find(Boolean)
+     if(bird)link(bar,bird.title,'birds',bird.id)
+    }
+    if(e.kind==='Pantry'){
+     const pizza=favorites.find(f=>uses(f,e.id))
+     if(pizza)link(bar,pizza.title,'saved',pizza.id)
+    }
+   }
+   function uses(p,id){
+    const k=id.slice(7),pie=p.pie
+    if(k==='tomato')return pie.heirloom||pie.spoon?.some(spoon=>spoon.gold)
+    if(k==='honey')return !!pie.honey?.length
+    return pie.toppings?.some(t=>t.kind===k)
+   }
+   function detail(){
+    stopPreview?.();stopPreview=null
+    shell.classList.toggle('detail',side)
+    controls.forEach((bt,i)=>bt.setAttribute('aria-pressed',String(i===idx)))
+    const row=controls[idx]
+    if(row&&row.parentElement.classList.contains('fj-list')){
+     const list=row.parentElement,y=row.offsetTop
+     if(y<list.scrollTop||y+row.offsetHeight>list.scrollTop+list.clientHeight)
+      list.scrollTop=y-Math.floor(list.clientHeight/row.offsetHeight*.55)*row.offsetHeight
+    }
+    right.replaceChildren()
+    const {key,e}=section==='index'?feature():{key:section,e:entries[idx]}
+    if(!e){
+     const blank=el(right,'div','fj-quiet')
+     signature(blank)
+     const empty={birds:'No photographs yet.',fish:'No catches yet.',books:'No puzzle books yet.',pantry:'No ingredients collected yet.',secrets:'Nothing tucked away yet.',saved:'No keepsakes yet.'}
+     el(blank,'p','',empty[section]||'')
+     return
+    }
+    if(key==='birds'&&linkedShot){
+     const match=['favorite','best','latest'].find(v=>e[v]&&e[v].id&&e[v].id===linkedShot.id)
+     if(!match)e.linked=linkedShot
+     if(artChoice==='favorite')artChoice=match||'linked'
+     linkedShot=null
+    }
+    meta(key,e)
+    const page=el(right,'div','fj-leaf')
+    page.dataset.page=key
+    if(key==='days')dayPage(page,e)
+    else if(key==='places')placePage(page,e)
+    else if(key==='birds')birdPage(page,e)
+    else if(key==='fish')fishPage(page,e)
+    else if(isPizza(e)){
+     if(section==='index'){
+      pizzaCard(page,e)
+      caption(page,'Covered deck','Favorite pizza','deck')
+      note(page,PizzaPrint.ingredients(e).join(', '))
+      link(actions(page),'Scrapbook','saved',e.id)
+     }else{
+      pizzaPage(page,e)
+      if(e!==draft){
+       const used=shelves.pantry.filter(o=>uses(e,o.id))
+       if(used.length){
+        const pantry=actions(page)
+        for(const o of used)link(pantry,o.title,'pantry',o.id)
+       }
+      }
+     }
+    }else itemPage(page,e)
+   }
+   function refreshShelf(){
+    if(disposed)return
+    if(right.contains(document.activeElement)&&document.activeElement.matches('input,textarea')){
+     if(!waiting){
+      waiting=true;document.activeElement.addEventListener('blur',()=>{
+       waiting=false;setTimeout(refreshShelf,80)
+      },{once:true})
+     }
+     return
+    }
+    media=null
+    if(section==='saved'){
+     current=entries[idx]?.id
+     scrolls[section]=left.querySelector('.fj-list')?.scrollTop||0
+     draw()
+    }
+   }
+   let media
    draw()
-   return {destroy(){api.save()},key(e){
+   const unsubscribe=Scrapbook.watch(refreshShelf)
+   return {destroy(){
+    disposed=true;unsubscribe();stopPreview?.();lazy.disconnect();api.save()
+   },key(e){
     if(e.target?.tagName==='TEXTAREA'||e.target?.tagName==='INPUT'){
      if(e.key==='Escape'){e.target.blur();return true}
      return false
@@ -505,11 +879,18 @@ window.Journal=(()=>{
     const k=e.key.toLowerCase()
     if(k==='j'){if(!e.repeat)api.close();return true}
     if(k==='escape'&&side&&compact()){side=false;detail();return true}
-    if(k==='arrowup'||k==='arrowdown'){choose(idx+(k==='arrowup'?-1:1),side);return true}
+    if(k==='arrowup'||k==='arrowdown'){
+     const step=k==='arrowup'?-1:1
+     if(section==='index'){
+      const opts=[...left.querySelectorAll('.fj-contents button')],n=opts.indexOf(document.activeElement)
+      opts[(n<0?0:(n+step+opts.length)%opts.length)].focus()
+     }else choose(idx+step,side)
+     return true
+    }
     if(k==='arrowright'||k==='arrowleft'){
      if(side&&compact()){if(k==='arrowleft'){side=false;detail()}return true}
      const keys=Object.keys(tabs)
-     go(keys[(keys.indexOf(section)+(k==='arrowleft'?keys.length-1:1))%keys.length]);return true
+     go(keys[(keys.indexOf(activeTab())+(k==='arrowleft'?keys.length-1:1))%keys.length]);return true
     }
     return false
    }}

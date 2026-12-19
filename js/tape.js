@@ -6,6 +6,12 @@
   const seconds = 30, count = 3, names = ['Window seat', 'Rain on cedar', 'After hours'];
   const colors = ['#ed9458', '#9dc4ab', '#f1c568'];
   const slots = Array(count).fill(null);
+  const shelfListeners = new Set();
+  const shelfChanged = () => {
+    for (const refresh of shelfListeners) {
+      try { refresh(); } catch (e) { console.warn('Journal refresh failed', e); }
+    }
+  };
   const n2 = x => String(x).padStart(2, '0');
   const clock = t => Math.floor(t / 60) + ':' + n2(Math.floor(t % 60));
   const title = i => slots[i]?.name || state.drafts?.[i] || autoTitle(i);
@@ -123,6 +129,7 @@
       if (tmp && (!slots[i] || tmp.stamp > slots[i].stamp)) slots[i] = tmp;
     }
     initialized = true; refresh();
+    if (slots.some(Boolean)) shelfChanged();
   }
   async function store(t) {
     slots[t.id] = t;
@@ -134,7 +141,7 @@
       try { localStorage.setItem(spareKey(t.id), pack(t)); }
       catch { t.temporary = true; }
     }
-    refresh();
+    refresh(); shelfChanged();
   }
   function status() {
     const run = capture || player;
@@ -601,6 +608,17 @@
   });
   window.Tape={
     init,open,stop,silence,status,wav,tap,detach,reel:i=>slots[i]||null,
+    onChange(fn){ shelfListeners.add(fn); return () => shelfListeners.delete(fn); },
+    // Read the original printed location on field tapes, including older
+    // cassettes. A mix tape doesn't have an in-game time or location.
+    shelf(){
+      return slots.flatMap((t,i)=>{
+        if (!t) return [];
+        const stamp=String(t.field?.stamp||'');
+        const room=Object.keys(locations).find(k=>stamp.startsWith(locations[k][0]+' · '));
+        return [{t,room,color:colors[i],face}];
+      });
+    },
     async alarm(){
       const request = ++alarmRequest;
       if (!initialized) await ready;

@@ -20,14 +20,16 @@ The deck spans both rooms. Walk to either end, swipe in portrait, or scroll with
 
 ## Your pocket journal
 
-Tap the book in the top right or press **J** while exploring. Select an entry to open it. On a phone, tap the section name above an entry to return to the list. On a keyboard, use left and right for sections and up and down for entries. Esc closes a page. If you opened it over an activity, you return to that activity.
+Open the book in the top right or press **J** while exploring. The **Index** shows the size of each collection. Select a row to turn to that section. On a phone, tap the section name above an entry to return to its list. On a keyboard, use left and right for tabs and up and down for entries. Esc goes back. If you opened the journal during an activity, closing it returns you there.
 
-* **Days** keeps recent memories in order. Add a personal note to the day. **Places** fills in on your first visit, with a separate space for a note about each place. An empty line carries no information.
-* **Birds** keeps your best and latest shots for each species. **Pin** keeps a favorite as other photographs come in. **Listen** plays its call. **Fish** records your catches, best lengths and rigs. The rod still has its own guide for setting tackle.
-* **Finds** lists only things you have collected. Select one to read more or change its place in the house. The bedroom box offers the same display choices.
-* **Pizza** appears when you save your first favorite. Each photo keeps the pizza’s name, ingredients and score. New bakes also record the launch temperature and number of turns. Open **Notes** under the photo to revisit the individual grades and tasting notes. Select a favorite to rename it or remove the photo. You can also find it on the day you baked it.
+* **Places** fills in as you visit. Blank lines give nothing away. You can leave a personal note on each page.
+* **Birds** gives each species a numbered silhouette. Photograph it to add the color portrait. **Hear call** plays its song. Choose your best or latest photo and **Pin** a favorite. Tap the photo count to see field notes.
+* **Fish** keeps a spot for every species. A release counts. Select a catch to see your best length and rig. **Catch log** shows the recent history. The rod still has its own guide for setting tackle.
+* **Finds** holds the records from the hi-fi shelf, pantry additions, puzzle books and secret items. Blank mounts keep surprises hidden. Use the controls under a keepsake to change its place in the house.
+* **Days** keeps recent memories in order, with a space to write about each day. Select **Scrapbook** here or in the index for developed prints, recordings, homemade records, saved pizzas and personal keepsakes. Tap **Play tape** or **Play record** to listen. Turning the page stops the preview.
+* Each favorite pizza keeps its name, ingredients, photo and score. Newer bakes include launch temperature and turns. Open **Notes** to revisit the grades. You can rename a pizza or remove the photo without losing your handwritten note for that day.
 
-The log keeps 120 recent moments and 60 recent catches, alongside the permanent records, photographs, visited places and personal notes. Postcards use a small separate cache. When storage gets tight the game saves the adventure first.
+The log keeps 120 recent moments and 60 recent catches. The collections and your own notes live beyond those lists. Returning to an older save fills in the guide quietly, leaving unknown dates blank. A few first discoveries get a short line in the center of the scene. There’s no need to dismiss it.
 
 ## A slow morning
 
@@ -225,7 +227,7 @@ Look under **Inserts** in the patch book. Listen with **Play**, or use **Load pa
 <details>
 <summary>Two things to try by the water</summary>
 
-Photograph a bird catching its meal. Look for a small school rippling near where it fed, and cast there while the fish are still rising. A successful catch puts the photograph and fish on the same journal page.
+Photograph a bird catching its meal. Look for a small school rippling near where it fed, and cast there while the fish are still rising. A successful catch puts the photograph and fish on the same journal page. Follow the link from the bird to your catch, or from the fish back to the dive.
 
 For trout at the shore grill, choose alder smoke before starting, or press S. Give both sides time on the cooler rim. Watch the color and the smoke before plating. A well-smoked catch gives the pizza oven a new ingredient.
 
@@ -245,7 +247,7 @@ The foreground planks and checkerboard tiles continue to the edge of each room i
 
 The driveway, scrolling trail and lake share the room renderer. The view down the hill in `js/inlet.js` uses separate layers for the skyline, water, headland and stands of firs. Only the camera changes the parallax. `js/woods.js` layers the scenery, weather and light. `js/boots.js` matches hiking boots to the character frames. Fetch and skipping stones live in `js/shore.js`, with the dog's water animation in `js/swimmer.js`. The binocular view and field notes live in `js/birding.js`. The rod, line, fish behavior and log are in `js/fishing.js`, with fish illustrations and animation in `js/fishart.js`. The shore grill uses `js/grill.js` for cooking, `js/coals.js` for the kettle and `js/cookfish.js` for the fish. The recorder in `js/tape.js` draws its field input from the ambience bus in `js/audio.js`.
 
-The pocket journal in `js/journal.js` links to existing bird and fish records and discoveries registered by the room scripts. The shared viewpoints are in `js/habitats.js`. See `js/pantry.js`, `js/sleeves.js`, `js/expansion.js`, `js/library.js` and `js/mementos.js` for finds that change the house.
+The pocket journal in `js/journal.js` reads permanent collections through `js/collections.js`. The media in `js/scrapbook.js` comes from the existing photo, tape and record stores. `js/notices.js` handles first visits and quiet discoveries. Run `node tests/journal.cjs` to check migration, history limits and notification timing. The shared viewpoints are in `js/habitats.js`. See `js/pantry.js`, `js/sleeves.js`, `js/expansion.js`, `js/library.js` and `js/mementos.js` for finds that change the house.
 
 The little objects in the house have separate scripts. The curtain lives in `js/linen.js`, the newspaper in `js/dispatch.js`, and the deck table and bird feeder in `js/patio.js` and `js/perch.js`.
 

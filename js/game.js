@@ -616,6 +616,7 @@ function arrive(from){
  // Called on a completed crossing and when resuming an old save.
  // A normal crossing already saves once the room has been set up.
  if(Records.reshelve(s)&&from===null)save()
+ FieldNotices.arrive(s,from)
  window.Journal?.arrive?.(s,from)
  if(!window.Discover)return
  const place=window.Discover.rooms[s.room]
@@ -1651,12 +1652,15 @@ function draw(ts){
  saveDelta+=dt;soundDelta+=dt
  if(saveDelta>3.3)save()
  if(soundDelta>.085){updateMix();updateUI()}
+ FieldNotices.tick(s,v,busy||v.t<motionTo||shore.active())
  if(!modal.open||['panel','tape','stereo'].includes(modal.dataset.type)&&Math.floor(v.t*8)!==Math.floor((v.t-dt)*8))Scene.render(s,v)
 }
 async function boot(){
  preferences()
  const [first]=await Promise.all([loadRoom(s.room),Sprites.ready,window.poodleReady,Pressing.restore(s)])
- Records.refresh();Records.reshelve(s)
+ Records.refresh()
+ FieldCollections.sync(s)
+ Records.reshelve(s)
  // Older sides have their date in the journal or in the transmitter's
  // log. Keep the earliest surviving entry, even if the disc airs again.
  const ledger=s.discover

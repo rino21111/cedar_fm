@@ -1020,5 +1020,5 @@ function tick(s,v,api){
  waiting=false
 }
 Discover.add({enter:furnishSeat,items:pickups,use:pickup,under:world,tick,keepsakes})
-return {open,supplement,hasBooks,drawer}
+return {open,supplement,hasBooks,drawer,get ids(){return books.map(b=>b.id)}}
 })()

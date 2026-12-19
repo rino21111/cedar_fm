@@ -41,7 +41,8 @@ def main():
     target.write_text(page, encoding='utf-8')
     archive = ROOT.parent / 'Cedar-FM-source.zip'
     paths = [ROOT / name for name in ('index.html', 'README.md', 'build.py')]
-    paths += sorted(ROOT.glob('*.css')) + sorted(ROOT.glob('js/*.js')) + sorted(ASSETS.glob('*'))
+    paths += sorted(ROOT.glob('*.css')) + sorted(ROOT.glob('js/*.js'))
+    paths += sorted(ROOT.glob('tests/*.cjs')) + sorted(ASSETS.glob('*'))
     with ZipFile(archive, 'w', ZIP_DEFLATED, compresslevel=5) as z:
         for file in paths:
             if file.is_file() and file.name not in RETIRED and not file.name.startswith('.'):

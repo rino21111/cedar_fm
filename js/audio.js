@@ -520,9 +520,12 @@
     level(out, document.hidden || s.muted || s.paused ? 0 : one(s.volume), .025);
     level(mono, s.mono ? 1 : 0, .014);
     level(side, s.mono ? 0 : 1, .014);
-    level(ambience, one(s.ambience));
+    // Let a journal clipping play over a little room tone. The turntable
+    // and the other instruments keep their position until the page turns.
+    const clipping = window.Scrapbook?.listening;
+    level(ambience, one(s.ambience) * (clipping ? .18 : 1));
     level(effects, one(s.fx));
-    level(instrument, (window.Spools?.mixed() || window.CedarLathe?.opened) ? 0 : one(s.music));
+    level(instrument, (clipping || window.Spools?.mixed() || window.CedarLathe?.opened) ? 0 : one(s.music));
     level(tracks.relay, s.source === 'fm' && !s.broadcast ? .89 : 0, .114);
     turntable(s);
     level(patches, desk ? 1 : 0, .04);

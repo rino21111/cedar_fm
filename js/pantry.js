@@ -429,5 +429,5 @@ window.Pantry=(()=>{
   })
  }
  Discover.add({items,use,under,over,furnishings,keepsakes})
- return {has,keep,variant,landscape}
+ return {has,keep,variant,landscape,get ids(){return Object.keys(names)}}
 })()
