@@ -52,9 +52,19 @@ function readSave(){
    }
   }catch{}
  }
+ // A recovery link opened in a different browser must never install a
+ // fresh game over a missing or temporarily inaccessible adventure.
+ if(CedarStart.returning)CedarStart.fail('No saved game found here. Open this link in the browser you used to play.')
  return start()
 }
 const s=readSave(),p=s.p,d=s.dog
+if(CedarStart.returning&&!CedarStart.failed){
+ // Move before loading any scene assets or invoking its entry hooks.
+ // This is the same visit, without sleeping or advancing the day.
+ s.room='bed';s.alarm=false
+ Object.assign(p,{x:284,y:281,dir:'right',seat:null})
+ Object.assign(d,{room:'bed',x:210,y:314,dir:'right',bed:false,couch:false})
+}
 // The bedroom is a picture window. Discard the old slider state on load.
 delete s.open.bed
 if(s.cup&&!['bed','kitchen','deck','music','hand'].includes(s.cup))s.cup='kitchen'
@@ -112,6 +122,7 @@ function sound(name,amount=1,pan=0){
  Sound.fx(name,amount,pan);if(!['paw','disc','peg','swim'].includes(name))caption(labels[name])
 }
 function unlock(){
+ if(!ready)return
  if(opened&&Sound.ctx?.state==='running')return
  updateMix();Sound.start();opened=true
  if(s.alarm&&!alarmPlaying){
@@ -659,7 +670,14 @@ function change(r,from,landing){
   if(wake)caption('Good morning')
  })
 }
+const homeRooms=['bed','kitchen','music','deck']
+function warmHouse(){
+ for(const room of homeRooms)Scene.lights[room].forEach(Scene.load)
+ Scene.load('oven');Scene.load('spring-portrait')
+ if(Expansion.installed(s.discover).length)Scene.load('fieldkits')
+}
 function arrive(from){
+ if(from&&homeRooms.includes(s.room)&&!homeRooms.includes(from))warmHouse()
  // Called on a completed crossing and when resuming an old save.
  // A normal crossing already saves once the room has been set up.
  if(Records.reshelve(s)&&from===null)save()
@@ -1779,6 +1797,7 @@ function syncRecords(){
  }
  if(Pressing.catalogReady&&s.discover.broadcast?.startsWith?.("cut-")&&!Pressing.find(s.discover.broadcast))s.discover.broadcast=null
 }
+let opening='assets'
 async function boot(){
  if(CedarStart.failed)return
  preferences()
@@ -1790,18 +1809,22 @@ async function boot(){
  }).catch(error=>console.warn('Record shelf',error))
  const [first]=await Promise.all([loadRoom(s.room),Sprites.ready,window.poodleReady])
  if(CedarStart.failed)return
- if(!first){CedarStart.fail('The room couldn’t load. Check your connection.');return}
+ if(!first){CedarStart.fail('The room couldn’t load. Check your connection.',null,opening);return}
+ opening='records'
  syncRecords()
+ opening='arrival'
  arrive(null)
- updatePlayer(.01);camera(1,true);updateUI();updateMix();Scene.render(s,v)
+ opening='controls'
+ updatePlayer(.01);camera(1,true);updateUI();updateMix()
+ opening='scene'
+ Scene.render(s,v)
  ready=true
+ if(CedarStart.returning)save()
  CedarStart.finish();lastFrame=performance.now();requestAnimationFrame(draw)
- for(const room of ['bed','kitchen','music','deck'])Scene.lights[room].forEach(Scene.load)
- Scene.load('oven');Scene.load('spring-portrait')
- if(Expansion.installed(s.discover).length)Scene.load('fieldkits')
+ if(homeRooms.includes(s.room))warmHouse()
 }
 boot().catch(error=>{
  const asset=error?.message?.match(/^Could not load ([a-z0-9-]+\.png)$/i)
- CedarStart.fail(asset?'Couldn’t load '+asset[1]+'. Check your connection.':'Couldn’t open the room. Your save hasn’t been changed.',error)
+ CedarStart.fail(asset?'Couldn’t load '+asset[1]+'. Check your connection.':'Couldn’t open the room. Your save hasn’t been changed.',error,opening)
 })
 })()
