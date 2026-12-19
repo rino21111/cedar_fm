@@ -21,7 +21,7 @@ window.Icefall=(()=>{
  const dock=i=>i===0||i===13
  const dirs={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]}
  let clock=0,scroll=0,riding=0,move=null,queue=null,lean=null,ring=-10,lastHop=-10
- let wake=[],floating=[],entry,petLanded,landed,art
+ let wake=[],floating=[],entry,landed,art
  function center(i,t=clock,calm=false){
   const [x,y,,w,span,period]=stones[i]
   if(!w)return {x,y}
@@ -109,9 +109,9 @@ window.Icefall=(()=>{
    return
   }
   const d=reach(here,b)
-  lean=null;petLanded=landed=false
+  lean=null;landed=false
   s.p.dir=direction(here,b)
-  move={from:riding,to:id,elapsed:0,duration:.39+.12*d}
+  move={from:riding,to:id,petFirst:s.p.dir==='left',elapsed:0,duration:.39+.12*d}
   api.fx('cloth',.21)
  }
  function key(key,e,s,v,api){
@@ -121,17 +121,23 @@ window.Icefall=(()=>{
   if(!e.repeat)head({dir,use},s,api)
   return true
  }
- function touch(pt,start,s,v,api){
-  const dx=pt.x-start.x,dy=pt.y-start.y
-  if(hypot(dx,dy)>31){head({dir:direction(start,pt)},s,api);return true}
+ function touch(pt,start,s,v,api,gesture){
+  const {dx,dy}=gesture??{dx:pt.x-start.x,dy:pt.y-start.y}
+  if(hypot(dx,dy)>31){head({dir:direction({x:0,y:0},{x:dx,y:dy})},s,api);return true}
+  if(gesture)pt=start
   const gate=pt.y>165&&pt.y<382?(abs(pt.x-299)<87?0:abs(pt.x-1426)<89?13:null):null
-  const id=gate??nearest(pt.x,pt.y)
+  const c=floating[16]
+  // The crystal tips reach into the touch area of the next floe.
+  const glass=hypot((pt.x-c.x-32)/27,(pt.y-c.y+22)/34)<1
+  const id=gate??(glass?16:nearest(pt.x,pt.y))
   const p=floating[id]
-  if(gate!=null||hypot((p.x-pt.x)/83,(p.y-pt.y)/53)<=1.1)head({id,gate},s,api)
+  if(gate!=null||glass||hypot((p.x-pt.x)/83,(p.y-pt.y)/53)<=1.1)head({id,gate},s,api)
   return true
  }
- function splash(i,s,api){
-  const p=floating[i]
+ function touchDown(pet,s,api){
+  if(pet){api.fx('paw',.43);return}
+  const i=riding=move.to,p=floating[i]
+  lastHop=clock
   if(!s.calm)wake.push({x:p.x,y:p.y+20,t:clock})
   api.fx('step',.57)
   if(!dock(i)){
@@ -146,21 +152,20 @@ window.Icefall=(()=>{
   // The pup travels on the left of his companion. Let him push off
   // first heading west, so the leading boots never pass through him.
   const first=smooth((z-.12)/.88),second=move?smooth((z-.31)/.86):1
-  const west=move&&s.p.dir==='left',f=west?second:first,q=west?first:second
+  const f=move?.petFirst?second:first,q=move?.petFirst?first:second
   const shift=lean?sin(PI*clamp((clock-lean.t)/.36)):0
   const walk=entry?smooth(entry.f/.35):0
   s.p.x=mix(a.x,b.x,f)+shift*(lean?.x||0)*6
   s.p.y=mix(a.y,b.y,f)+shift*(lean?.y||0)*4
-  const close=c=>c===16?25:-27
-  s.dog.x=mix(a.x+close(move?move.from:riding),b.x+close(move?move.to:riding),q)
+  s.dog.x=mix(a.x,b.x,q)-27
   s.dog.y=mix(a.y,b.y,q)+6
   if(entry){
    s.p.x=mix(b.x,entry.x,walk);s.p.y=mix(b.y,entry.y,walk);s.p.dir='up'
-   s.dog.x=mix(b.x-27,entry.x,walk);s.dog.y=mix(b.y+6,entry.y+9,walk)
+   s.dog.x=mix(b.x-27,entry.x-23,walk);s.dog.y=mix(b.y+6,entry.y+9,walk)
   }
   const settling=clock-lastHop<.57
   if(move||entry)s.dog.dir=s.p.dir
-  else if(!settling)s.dog.dir=riding===16?'left':'right'
+  else if(!settling)s.dog.dir='right'
   v.player={dir:s.p.dir,t:v.t,alpine:true,boots:true,jacket:true,calm:s.calm,
    pose:entry||move&&f>0&&f<1?'walk':'stand',stride:entry?walk*.68:.1+.8*f}
   v.pet={dir:s.dog.dir,pose:entry||move&&q>0&&q<1?'walk':move||settling?'stand':clock-ring<3?'tilt':'sit',
@@ -182,11 +187,10 @@ window.Icefall=(()=>{
   if(move){
    move.elapsed+=dt
    if(!landed&&move.elapsed>=move.duration){
-    landed=true;riding=move.to;lastHop=clock
-    splash(riding,s,api)
+    landed=true;touchDown(move.petFirst,s,api)
    }
-   if(!petLanded&&move.elapsed>=move.duration*1.17){
-    petLanded=true;api.fx('paw',.43)
+   if(move.elapsed>=move.duration*1.17){
+    touchDown(!move.petFirst,s,api)
     move=null
     if(queue){const next=queue;queue=null;head(next,s,api)}
    }
@@ -419,9 +423,11 @@ window.Icefall=(()=>{
   g.drawImage(tile,bx,by,w,h)
   if(i===16){
    const gleam=.12+.12*sin(t*2.4)+.69*clamp(1-(clock-ring)*.37)
-   g.drawImage(art.crystal,x-56,y-61,58.5,70.5)
+   // Keep the crystal on the open side of the slab so the pup
+   // can follow his own lane on the jump in and the return.
+   g.drawImage(art.crystal,x+5.25,y-57,54,65.25)
    g.save();g.globalCompositeOperation='screen'
-   shine(g,x-30,y-25,55,63,'#4aecff',gleam);g.restore()
+   shine(g,x+32,y-25,55,63,'#4aecff',gleam);g.restore()
   }
  }
  function landscape(g,tile,s,v,t,night){
@@ -513,7 +519,18 @@ window.Icefall=(()=>{
   // Every layer pivots at the same physical pixel below the feet.
   g.save();g.translate(snap(x),snap(y));g.imageSmoothingEnabled=true
   shine(g,0,0,pet?14:19,pet?4:6,'#080e34',.74-.017*z)
-  g.save();g.translate(0,snap(z)*.75);g.scale(h,-.75*h)
+  g.save()
+  // The reflected silhouette belongs to the water, beneath the ice.
+  const waterline=x<370||x>1360?410:365
+  g.beginPath();g.rect(-38,waterline-y,76,H-70-waterline);g.clip()
+  for(let i=1;i<stones.length;i++){
+   if(dock(i))continue
+   const p=floating[i],w=stones[i][3]
+   if(abs(p.x-x)>w*.5+36||p.y<y-39||p.y>y+134)continue
+   g.beginPath();g.rect(-38,-14,76,148);g.moveTo(p.x-x+w*.5,p.y-y+6)
+   g.ellipse(p.x-x,p.y-y+6,w*.5,w*.27,0,0,TAU);g.clip('evenodd')
+  }
+  g.translate(0,snap(z)*.75);g.scale(h,-.75*h)
   g.globalAlpha*=.115-.04*shade
   g.drawImage(b.canvas,-54,-144,108,156)
   g.restore()
@@ -523,7 +540,8 @@ window.Icefall=(()=>{
  }
  function actors(g,s,v){
   if(!v.iceAir)position(s,v)
-  draw(g,s,v,false);draw(g,s,v,true)
+  const dogBehind=s.dog.y<s.p.y
+  draw(g,s,v,dogBehind);draw(g,s,v,!dogBehind)
   return true
  }
  const room={

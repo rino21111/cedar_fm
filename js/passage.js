@@ -164,6 +164,11 @@ function openPanel(api,title,build,tall=0){
  })
 }
 const initial=[7,6,1,0],moves=[2,3,2,1],target=[1,5,6,2]
+function wheelAngles(history=[]){
+ const a=[0,0,0,0]
+ for(const turn of history)a[abs(turn)-1]+=Math.sign(turn)*PI*.5
+ return a
+}
 const col=i=>95+i*110,water=n=>239-n*15
 function brassMarker(g,x,y){
  const p=[x,y,x+10,y-6,x+22,y-6,x+22,y+6,x+10,y+6,x,y]
@@ -232,7 +237,7 @@ function works(s,api){
   casing(base,'WEST  •  BREAKWATER','WATER ORGAN    /    INTAKE No. 4')
   for(let i=0;i<4;i++)column(base,i)
   patina(base,28,93,455,300)
-  let current=a.slice(),aim=[0,0,0,0],spin=aim.slice(),red=-1,clear=0,pull=-10,message=''
+  let current=a.slice(),aim=wheelAngles(d.undo),spin=aim.slice(),red=-1,clear=0,pull=-10,message=''
   let held=null,focus=-1
   const state=()=>say('Levels '+a.join(', ')+'. Brass marks '+target.join(', ')+'. '+message)
   state()
@@ -333,7 +338,7 @@ function works(s,api){
 // brass cylinder gives twelve beats. The motor stays audible on the floor.
 const notes=[50,57,64,66,69,71,74,76],names=['D','A','E','F♯','A','B','D','E']
 const strike=Array(8).fill(-10)
-let beat=0,nextBeat=0,now=0
+let beat=0,nextBeat=0,now=0,wheelAngle=0,coast=0
 const pulse=()=>Sound.ctx?.currentTime??now
 const drum=new Map()
 function play(i,velocity=1,duration=.43){
@@ -373,10 +378,16 @@ function tick(s,v,api,dt){
    pipeNote(notes[i]+12,.54)
   }
  }
+ if(coast>0){
+  if(!s.calm)wheelAngle+=coast*dt
+  coast*=Math.exp(-5.5*dt)
+  if(coast<.02)coast=0
+ }
  if(!s.discover.sluiceOpen)return
  const d=s.discover
  if(!d.pipeRoll||document.hidden)return
  const t=pulse(),step=interval(d)
+ if(!s.calm)wheelAngle=(wheelAngle+dt*tau/(12*step))%tau
  if(t<nextBeat)return
  // Anchor to the audio clock even on slower phones. Don't replay a queue
  // of missed notes when coming back from a suspended browser tab.
@@ -436,13 +447,23 @@ function instrument(s,api){
   }
   label(g,260,468,'Pin a phrase • Hold the keys to play',15,ivory)
   g.restore()
-  function edit(j,i){
+  function edit(j,i,preview=true){
    if(!drag.seen.size)history.push(a.slice())
    if(history.length>40)history.shift()
    if(drag.seen.has(j*8+i))return
    drag.seen.add(j*8+i)
-   if(drag.add){a[j]|=1<<i;play(i,.66)}else{a[j]&=~(1<<i);api.fx('click',.4)}
-   say('Beat '+(j+1)+', pipe '+(i+1)+' '+(drag.add?'on':'off'))
+   if(drag.add){a[j]|=1<<i;if(preview)play(i,.66)}
+   else{a[j]&=~(1<<i);if(preview)api.fx('click',.4)}
+   if(preview)say('Beat '+(j+1)+', pipe '+(i+1)+' '+(drag.add?'on':'off'))
+  }
+  // A fast stroke may span several peg holes between pointer samples.
+  // Fill those too, auditioning just the finger's current position.
+  function stroke(j,i,valid){
+   if(!valid){drag.last=null;return}
+   const last=drag.last||{j,i}
+   const dx=j-last.j,dy=i-last.i,n=max(1,abs(dx),abs(dy))
+   for(let k=1;k<=n;k++)edit(round(last.j+dx*k/n),round(last.i+dy*k/n),k===n)
+   drag.last={j,i}
   }
   function op(i){
    api.fx('click',.5)
@@ -476,9 +497,12 @@ function instrument(s,api){
    description:'Hold keys 1 to 8 or touch several keys for a chord. Arrows select a peg. Enter inserts or removes it. Space starts and stops the drum. T changes speed. Z undoes.',
    touch(x,y,phase,t,id){
     keys=false
-    if(phase==='end'){cancel(id);return}
     const i=round((first-y)/row),j=round((x-108.5)/30)
     const valid=i>=0&&i<8&&j>=0&&j<12
+    if(phase==='end'){
+     if(drag?.id===id)stroke(j,i,valid)
+     cancel(id);return
+    }
     const key=round((x-66)/50)
     y-=extra
     if(phase==='start'){
@@ -486,7 +510,7 @@ function instrument(s,api){
      if(y>=412&&y<457&&x>=55&&x<=465){op(x<176?0:x<330?1:2);return}
     }
     if(drag?.id===id){
-     if(valid)edit(j,i)
+     stroke(j,i,valid)
     }else if(y>=326&&y<407)press(id,key)
     else release(id)
    },
@@ -503,7 +527,10 @@ function instrument(s,api){
     else if(k==='arrowright')cursor=(cursor+1)%12
     else if(k==='arrowup')line=(line+1)%8
     else if(k==='arrowdown')line=(line+7)%8
-    else if(k==='enter'){drag=startDrag(cursor,line);edit(cursor,line);drag=null;api.save()}
+    else if(k==='enter'){
+     if(e.repeat||drag)return true
+     drag=startDrag(cursor,line);edit(cursor,line);drag=null;api.save()
+    }
     else return false
     keys=true;return true
    },
@@ -801,7 +828,54 @@ function lightAndWater(g,s,v,t,night,dawn){
  }
  g.globalAlpha=1
 }
-function machinery(g,s,v,t,night,dawn){
+// The operator's log rests against the casing, behind the lip of the
+// plinth. Its four columns reproduce the brass marks from the real page.
+function book(g){
+ g.save();g.translate(441,316);g.rotate(-.09)
+ roundbox(g,-3,3,30,32,3,'#26111dc4')
+ roundbox(g,0,0,26,33,1.6,'#3e211d')
+ fill(g,1,1,24,30,'#9b572e')
+ fill(g,2,2,22,29,ramp(g,3,2,22,32,['#f1c073','#e2a656','#a3633a']))
+ fill(g,5,5,18,23,ramp(g,5,5,22,28,['#ffe9ad','#d59b51']))
+ fill(g,7,7,13,1.4,'#764323')
+ fill(g,7,10,10,1,'#ad6a38')
+ for(let i=0;i<4;i++){
+  const x=7+4*i
+  fill(g,x,14,2,8,'#866d4d')
+  fill(g,x,22-target[i],2,target[i],'#446d60')
+  fill(g,x,21-target[i],2,1,'#8a4223')
+ }
+ fill(g,7,24,11,1,'#bb8449')
+ for(let i=0;i<7;i++){
+  fill(g,-1,4+i*4,5,2,'#442521')
+  fill(g,-1,4+i*4,4,.8,'#e8b252')
+ }
+ fill(g,0,30,26,2,'#6b3c21')
+ fill(g,1,30,23,.75,'#f3ba65')
+ g.restore()
+}
+// Mask the painted spokes inside the original rim. The shaft turns
+// once per twelve divisions and stays where it stopped between starts.
+function flywheel(g){
+ g.save();g.translate(886.5,290.5)
+ disk(g,0,0,22,ramp(g,-10,-22,8,22,['#191525','#252021','#46362a','#161b22']))
+ g.save();g.rotate(wheelAngle)
+ for(let i=0;i<8;i++){
+  g.rotate(tau/8)
+  path(g,[0,-6,0,-22],'#281626',4.2)
+  path(g,[0,-6,0,-21],'#856637',2.8)
+  path(g,[.75,-7,.75,-21],'#f8cd75',.91)
+ }
+ disk(g,0,-18,1.9,'#bc4220')
+ g.restore()
+ ring(g,0,0,22,'#2c1e1a',1.8)
+ disk(g,0,0,9.8,'#241821')
+ disk(g,0,0,8.9,ramp(g,0,-9,0,9,['#ffcf74','#765022','#cc903c']))
+ disk(g,0,0,6.4,ramp(g,0,-6,0,6,['#2b4947','#8e9663','#2c423d']))
+ screw(g,0,0,3.7)
+ g.restore()
+}
+function machinery(g,s,t){
  const d=s.discover,on=d.sluiceOpen
  // Pressure replaces the painted needle in the face of the meter.
  g.save();g.translate(490,201)
@@ -820,8 +894,12 @@ function machinery(g,s,v,t,night,dawn){
  needle(g,0,0,pressure,35,'#39201a',1.8)
  disk(g,0,0,5,'#362017');disk(g,0,0,4,ramp(g,-2,-4,3,4,brass))
  screw(g,0,0,2.3);g.restore()
+ book(g)
+ flywheel(g)
+}
+function pipeLight(g,s,t){
+ const on=s.discover.sluiceOpen
  if(on){
-  const t0=s.calm?0:t
   for(let i=0;i<4;i++){
    const j=wheelCenters[i],age=now-max(strike[i],strike[i+4])
    const k=clamp(1-age*1.9)
@@ -834,15 +912,6 @@ function machinery(g,s,v,t,night,dawn){
     }
     g.restore()
    }
-  }
-  // Brass faces are stationary. Only the inner flywheel is keyed.
-  if(!s.calm&&d.pipeRoll){
-   g.save();g.translate(884,288);g.rotate(t0*.76)
-   for(let i=0;i<8;i++){
-    g.rotate(PI*.25);path(g,[0,-9,0,-23],'#6f491c',2)
-    path(g,[1,-10,1,-21],'#eee59e',1.1)
-   }
-   g.restore()
   }
  }
  if(!s.calm){
@@ -880,7 +949,7 @@ function use(id,s,api){
   case 'pipeMotor':
    api.hold('reach',.6);api.fx('plug',.74)
    if(d.sluiceOpen){motor(d);api.save()}
-   else pipeNote(38,.4)
+   else{coast=6.2;pipeNote(38,.4)}
    break
   default:return false
  }
@@ -889,14 +958,16 @@ function use(id,s,api){
 function under(g,s,v,t,night,dawn){
  if(s.room==='bed'&&s.discover.sluiceOpen)bedroom(g,s,night,dawn)
  if(s.room!=='passage')return
+ // All metal, including the moving hands, belongs under the same wash.
+ machinery(g,s,t)
  lightAndWater(g,s,v,t,night,dawn)
- machinery(g,s,v,t,night,dawn)
+ pipeLight(g,s,t)
 }
 Discover.add({rooms,items,use,tick,under,keepsakes,
  enter(s,api,from){
   if(s.room!=='passage'){silenceDrum();WaterOrgan.leave()}
   if(s.room==='passage'){
-   beat=0;nextBeat=0;strike.fill(-10);echo=null
+   beat=0;nextBeat=0;wheelAngle=0;coast=0;strike.fill(-10);echo=null
   }
  },
  edge(s,api,dx,dy){

@@ -1607,7 +1607,7 @@ canvas.onpointerdown=e=>{
  canvas.setPointerCapture(e.pointerId)
  const pt=at(e),item=hit(pt.x,pt.y)
  const pick=s.room==='lake'&&(item?.id==='ball'||item?.id==='stone')?item:null
- tap={point:pt,rods:item?.id==='chime'&&s.room==='deck'&&Math.abs(p.x-100)<122,linen:item?.id==='drape',id:e.pointerId,drag:false,last:0,client:e.clientX,camera:cameraX,pick,cast:shore.aiming(),start:performance.now()}
+ tap={point:pt,rods:item?.id==='chime'&&s.room==='deck'&&Math.abs(p.x-100)<122,linen:item?.id==='drape',id:e.pointerId,drag:false,last:0,client:e.clientX,clientY:e.clientY,camera:cameraX,pick,cast:shore.aiming(),start:performance.now()}
 }
 canvas.onpointermove=e=>{
  if(!ready||busy||modal.open)return
@@ -1652,7 +1652,14 @@ canvas.onpointerup=e=>{
  if(!tap.drag&&s.discover.binoculars&&Alpine.watchAt(s,v,tap.point)){
   tap=null;looking=false;actions.binoculars();return
  }
- if(Discover.rooms[s.room]?.touch?.(pt,tap.point,s,v,field)){tap=null;looking=false;return}
+ // The camera follows moving floes and ledges even while a finger is
+ // still. Measure the gesture in screen space, the target in world space.
+ const touchRoom=Discover.rooms[s.room]
+ if(touchRoom?.touch){
+  const scale=540/canvas.getBoundingClientRect().height
+  const gesture={dx:(e.clientX-tap.client)*scale,dy:(e.clientY-tap.clientY)*scale}
+  if(touchRoom.touch(pt,tap.point,s,v,field,gesture)){tap=null;looking=false;return}
+ }
  if(tap.rods&&tap.drag){tap=null;return}
  if(o?.id==='chime')o.tube=pt.x
  if(tap.linen&&tap.drag){Linen.release(s,true);save();tap=null;return}

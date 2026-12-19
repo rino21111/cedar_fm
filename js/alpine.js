@@ -343,7 +343,22 @@ window.Alpine=(()=>{
    // pool of warm light is projected in scene space, including on the
    // separately drawn near rail, which shares the same lighting pass.
    let wash=dye
-   if(['highwire','crag','fork'].includes(s.room)){
+   if(rooms[s.room]){
+    // Keep the contrast in the dirt, rock and snow. A cool multiply
+    // pass leaves moonlit edges bright enough to read under the haze.
+    g.save()
+    g.globalAlpha=blue
+    g.globalCompositeOperation='multiply'
+    g.fillStyle=high?'#6a84b5':s.room==='saddle'?'#667ead':'#657db1'
+    g.fillRect(0,0,W,540)
+    g.restore()
+    const veil=g.createLinearGradient(0,0,0,540)
+    veil.addColorStop(0,'#050b24e6')
+    veil.addColorStop(.32,'#0d1840a9')
+    veil.addColorStop(.65,high?'#0b174677':'#0a173985')
+    veil.addColorStop(1,high?'#09153c83':'#07112da0')
+    wash=veil
+   }else if(['highwire','crag','fork'].includes(s.room)){
     const rock=s.room==='crag',bridge=s.room==='highwire'
     const dir=s.p.dir==='left'?-1:s.p.dir==='right'?1:0
     const x=snap(s.p.x+(rock?0:dir*63))
@@ -380,6 +395,13 @@ window.Alpine=(()=>{
    b.globalCompositeOperation='source-over'
    g.globalCompositeOperation='screen'
    g.drawImage(c,0,0,W,165)
+   g.restore()
+  }
+  // Catch a little reflected light on the pale blazes and brass.
+  if(blue>.01){
+   g.save()
+   g.globalAlpha=blue*(.26-.07*s.rain)
+   waymarks(g,s,t)
    g.restore()
   }
   if(r==='crest'){

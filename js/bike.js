@@ -240,7 +240,7 @@ function grip(g,s,x,y,ux,uy,bend){
  const coat=!!s.jacket
  const shadow=coat?'#242112':'#1e1723',base=coat?'#41472a':'#3a3547',light=coat?'#585d36':'#4b465b'
  const dx=ux-x,dy=uy-y,d=max(1,hypot(dx,dy))
- const drop=min(11,Math.sqrt(max(1,19.65**2-d*d/4)))
+ const drop=Math.sqrt(max(1,19.65**2-d*d/4))
  const ex=bend>10?(x+ux)*.5-4:x+dx*.5-drop*dy/d
  const ey=bend>10?(y+uy)*.5+bend:y+dy*.5+drop*dx/d
  limb(g,x,y,ex,ey,ux,uy,false)
@@ -320,7 +320,7 @@ function leg(g,x,y,px,py,far,angle,boots){
  g.restore()
  g.save();g.translate(px,py);g.rotate(angle)
  g.imageSmoothingEnabled=true
- if(boots)g.drawImage(footwear(far),-28*.61,-31*.61,48*.61,36*.61)
+ if(boots)g.drawImage(footwear(far),-28*.61,-30*.61,48*.61,36*.61)
  else{
   const foot=new Path2D('M-9 -6.2 Q-11 -2 -8.7 -.5 Q-6 .9 -3 .25 L7 .2 Q8.6 -1.2 6.5 -2.6 L1 -4 Q-2 -5 -3.4 -7')
   g.lineWidth=2;g.strokeStyle=ink;g.stroke(foot)
@@ -401,21 +401,24 @@ function basketFront(g){
  }
  tube(g,38,-88,81,-88,2.7,'#945020','#f7b754')
 }
-function wicker(g,t,signal,empty,lift,wind){
+function wicker(g,t,signal,empty,lift,wind,age){
  if(!empty){
-  const pose=signal?3:t%8.6>7.84?2:t%7.4>6.5?1:0
+  // Hear the bell, face it, cock an ear and blink before looking ahead.
+  const listen=age<.08?0:age<.21?4:age<.98?3:age<1.1?4:age<1.23?5:age<1.38?4:3
+  const pose=signal?listen:t%8.6>7.84?2:t%7.4>6.5?1:0
   if(!pets[pose]){
    const c=pets[pose]=canvas(160,132),ctx=c.getContext('2d')
    ctx.scale(2.5,2.5);ctx.translate(29,49)
-   Sprites.dog(ctx,0,0,{pose:signal?'tilt':'sit',dir:signal?'down':'right',t:[0,2.4,5.45,0][pose]})
+   Sprites.dog(ctx,0,0,{pose:pose===3?'tilt':'sit',dir:pose>=3?'down':'right',t:[0,2.4,5.45,0,0,5.7][pose]})
   }
   g.save();g.beginPath();g.rect(33,-135,58,48);g.clip()
-  g.translate(signal?59:55,-75+lift);g.rotate(wind)
+  g.translate(pose>=3?60:55,-75+lift);g.rotate(wind)
   g.imageSmoothingEnabled=true
   g.drawImage(pets[pose],-29,-49,64,52.8);g.restore()
  }
  fixed(g,basketFront,33,-92,52,28)
- if(!empty)for(const x of [signal?52:56,signal?66:67]){
+ // Keep both paws hooked over the rim through every shift of weight.
+ if(!empty)for(const x of [54,66]){
   oval(g,x,-88,4.1,4,'#3c1911')
   oval(g,x,-89,3.4,3.2,'#a44e22')
   poly(g,'#9c3d12',x-3,-89,x-4,-94,x-2,-96,x+1,-94,x+2,-90)
@@ -426,6 +429,27 @@ function wicker(g,t,signal,empty,lift,wind){
   for(const dx of [-1.4,.8])rect(g,x+dx,-88,1,2,'#812e1a')
  }
 }
+function pedalFoot(g,hip,y,x,yPedal,far,pitch,boots,idle,park){
+ // The pedal hinges under the sole and hangs level when unloaded.
+ const k=far?clamp((idle-.1)/.9):clamp(idle/.93),ground=k*k*(3-2*k)
+ g.save();g.translate(x,yPedal);g.rotate(park?0:pitch*(1-ground))
+ box(g,-6.5,-1,13,4,1.35,ink)
+ rect(g,-4,.5,8,1.4,far?'#9e572c':'#e8a335')
+ g.restore()
+ if(park)return
+ // At rest straddle the frame, planting the near foot first. The
+ // opposing knee can never be trapped against a high stationary crank.
+ const toe=far?9:-12,road=far?-2.25:0
+ const bx=x+(toe-x)*ground,by=yPedal+(road-(boots?3:3.8)-yPedal)*ground-2.3*sin(PI*k)
+ const angle=pitch+((boots?.55:.4)-pitch)*ground
+ if(ground>.7){
+  g.save();g.globalAlpha*=clamp((ground-.7)/.3)
+  oval(g,toe+3,road,9,1.6,'#23112455')
+  oval(g,toe+5,road,5.5,.9,'#23112499')
+  g.restore()
+ }
+ leg(g,hip,y,bx,by,far,angle,boots)
+}
 function rider(g,s,t,phase,spin,light,ding,park=false,motion={}){
  // Local +X always faces forward. Tyre centres (-47, -32) + (48,-32).
  // Spin by distance / 32. Drive the 2:1 gear by distance / 64 when pedalling.
@@ -433,7 +457,10 @@ function rider(g,s,t,phase,spin,light,ding,park=false,motion={}){
  const pace=clamp((motion.velocity??190)/360),feet=s.boots!==false
  const sway=s.calm?0:power*sin(2*phase+.7)
  const breath=s.calm?0:sin(2.15*t)*(.28*idle+.1)
- const hip=-16+idle*9+brake*1.25,y=-74+idle*14+.34*sway
+ const rest=idle*idle*(3-2*idle)
+ const hip=-16+rest*10.5+brake*(1-rest)*1.25,y=-74+rest*14.8+.34*sway*(1-rest)
+ const age=ding&&!s.calm?motion.bellAge??.5:Infinity
+ const glance=clamp(age/.21)*clamp((1.38-age)/.33)
  const lean=.29+.056*power+.06*pace-.165*idle-.07*brake+.012*sway+.013*breath
  const lift=s.calm?0:.37*sin(t*2.81)+.89*pace*sin(spin*.73+.4)+.39*sway
  const px=-4+12*cos(phase),py=-32+12*sin(phase)
@@ -444,8 +471,7 @@ function rider(g,s,t,phase,spin,light,ding,park=false,motion={}){
  wheel(g,48,-32,29.5,spin+2.17,false)
  // Far crank and foot belong behind the diamond frame.
  tube(g,-4,-32,-8-px,-64-py,1.6,'#725443','#c59d68')
- box(g,-14-px,-65-py,12,3.5,1,ink)
- if(!park)leg(g,hip,y,-8-px,-64-py,true,.19-pitch,feet)
+ pedalFoot(g,hip,y,-8-px,-64-py,true,.19-pitch,feet,idle,park)
  fixed(g,steel,-70,-93,156,72)
  if(s.discover.posyPacked&&s.discover.posy?.length)packet(g,s,park?0:lift)
  // Bright links emerge from the chainring on the lower run.
@@ -456,21 +482,18 @@ function rider(g,s,t,phase,spin,light,ding,park=false,motion={}){
  ring(g,-4,-32,9.6,2.6,'#362026');ring(g,-4,-32,9.4,1.2,'#cfaf88')
  for(let i=0;i<5;i++)line(g,-4,-32,-4+9*cos(i*tau/5+phase),-32+9*sin(i*tau/5+phase),1.5,'#9d7f68')
  tube(g,-4,-32,px,py,2.2,'#90725a','#eee1c6')
- box(g,px-6.5,py-1,13,4,1.35,ink);rect(g,px-4,py+.5,8,1.4,'#e8a335')
  if(!park){
-  // Set a near foot on its toe to balance at rest, then find the pedal again.
-  const grounded=idle*idle*(3-2*idle)
-  const bx=px+(-5-px)*grounded,by=py+(-3-py)*grounded-2.3*sin(PI*idle)
-  const nod=.027+.025*pace-.053*idle+.09*turn+(ding?.086:0)+.005*sway+.02*breath
+  const nod=.027+.025*pace-.053*idle+.09*turn+.096*glance+.005*sway+.02*breath
   body(g,s,hip,y+breath,lean,false,nod,!s.calm&&t%5.73>5.57)
-  leg(g,hip,y,bx,by,false,pitch+(.55-pitch)*grounded,feet)
-  grip(g,s,hip+30*sin(lean)-1,y+breath-30*cos(lean),23.5,-83,6)
  }
+ pedalFoot(g,hip,y,px,py,false,pitch,feet,idle,park)
+ if(!park)grip(g,s,hip+30*sin(lean)-1,y+breath-30*cos(lean),23.5,-83,6)
  // Stem bell, lever and folding front basket.
  line(g,24,-79,29,-77,1.5,ink)
  oval(g,31,-87,4,3.3,ink);oval(g,31,-87.5,3,2.3,'#dea040')
  rect(g,30,-89,2,1.4,'#ffed9e')
- wicker(g,t,ding,park,lift,s.calm?0:.018*sin(spin*.61)*pace-.06*pace+.084*brake)
+ const perk=age<.42?sin(PI*age/.42):0
+ wicker(g,t,ding,park,lift-1.65*perk,s.calm?0:.018*sin(spin*.61)*pace-.06*pace+.084*brake,age)
  if(light){
   glow(g,80,-75,29,'#ffc652a1');poly(g,'#ffdd7231',82,-75,240,-40,287,11,180,9)
   glow(g,-66,-67,10,'#ff4f2777')
@@ -776,24 +799,50 @@ function miniTrain(g,x,y){
  glow(g,x+124,y+14,27,'#ffae3484');oval(g,x+124,y+14,3,3,'#fff7af')
 }
 function weather(g,w,s,t,q){
- const top=q?.upper||0,h=540+top+(q?.lower||0)
+ const top=q.upper||0,h=540+top+(q.lower||0)
  if(night(s)){
   g.save();g.globalCompositeOperation='multiply'
   rect(g,0,-top,w,h,'#526d9a');g.restore()
   rect(g,0,-top,w,h,'#101c493e')
-  if(!s.calm)for(let i=0;i<26;i++){
-   const x=pr(i+5)*(w+60)-30+13*sin(t+i),y=195+pr(i*4)*174+19*cos(t+i)
-   if(sin(i*3+t)>0){rect(g,x,y,2,2,'#fff188');glow(g,x,y,8,'#ffd76672')}
-  }
  }else if(s.minute<510||s.minute>1020)rect(g,0,-top,w,h,'#ff882521')
  if(s.rain>.05){
-  g.save();g.globalAlpha=s.rain;rect(g,0,-top,w,h,'#26336350')
-  if(!s.calm)for(let i=0;i<120;i++){
-   const x=pr(i+141)*(w+40)-20,y=(pr(i+819)*h+t*540)%h-top
-   line(g,x,y,x-7,y+18,1,'#c4e6ff6d')
-  }
-  g.restore()
+  g.save();g.globalAlpha=s.rain;rect(g,0,-top,w,h,'#26336350');g.restore()
  }
+}
+function rainfall(g,w,s,t,q,speed=q.speed){
+ if(s.rain<=.05||s.calm)return
+ const top=q.upper||0,h=540+top+(q.lower||0),cam=q.cam??q.pos
+ g.save();g.globalAlpha=s.rain
+ // Each drop has a continuous wind drift. Riding into the rain
+ // changes its apparent slant, with less drift on the far shore.
+ for(let i=0;i<w*h/4200;i++){
+  const k=.46+pr(i+493)*.68
+  const x=(pr(i+141)*(w+64)-(cam+145*t)*k)%(w+64)
+  const u=(x<0?x+w+64:x)-32,y=(pr(i+819)*(h+30)+t*540*k)%(h+30)-top-15
+  line(g,u,y,u-(speed+145)*.028*k,y+15*k,1,'#c4e6ff6d')
+ }
+ g.restore()
+}
+// One small light map in lamp coordinates. The lens spreads light
+// gradually, with the brightest reflection where it strikes the road.
+let beam
+function headlamp(g,wet){
+ if(!beam){
+  beam=canvas(260,114)
+  const pen=beam.getContext('2d')
+  for(let x=0;x<260;x++){
+   const center=8+x*.50,width=3+x*.295
+   const light=grad(pen,center-width,2*width,'#ffc46b00','#ffcf7d24','#fff2b987','#ffcb6562','#ffc05f00')
+   pen.globalAlpha=(1-x/260)**1.32
+   rect(pen,x,0,1,114,light)
+  }
+ }
+ g.drawImage(beam,81,-83)
+ g.save();g.translate(230,1);g.scale(1,.168)
+ glow(g,0,0,116,wet?'#ffe79984':'#ffce6961')
+ g.restore()
+ glow(g,81,-75,35,'#ffc044c5')
+ oval(g,82,-75,3,4,'#fffbc9');glow(g,-65,-68,11,'#ff3b278f')
 }
 function resizeRoad(P){
  const size=()=>{
@@ -817,12 +866,16 @@ function boardRide(s,api){
   const initial=origin==='halt'?-1:origin==='yard'?1:disc.roadDir===-1?-1:1
   const q={x:0,pos:stopAt[origin],dir:initial,speed:0,cam:stopAt[origin],hits:[]}
   const motion={power:0,idle:1,velocity:0,turn:0,brake:0}
+  let parkAt=q.pos
+  // Keep the bike's direction keys in step with the player's walking
+  // preferences. Physical arrows and the space bar always work.
+  const bindings=s.keys||{left:'a',right:'d',down:'s',use:'e'}
   const leaves=[], buffer=canvas(272,240),ink=buffer.getContext('2d')
   ink.imageSmoothingEnabled=false
   const camera=w=>clamp(q.cam,.185*w,stopAt.halt-.185*w)
   let view=P.w
   q.cam=camera(view);q.x=SceneRaster.snap(view*.5+q.pos-q.cam)
-  const controls={arrowright:'right',d:'right',arrowleft:'left',a:'left',' ':'brake',arrowdown:'brake',s:'brake'}
+  const controls={[bindings.left]:'left',[bindings.right]:'right',[bindings.down]:'brake',arrowright:'right',arrowleft:'left',' ':'brake',arrowdown:'brake'}
   const towards=(n,b,delta)=>n+clamp(b-n,-delta,delta)
   const current=()=>{
    for(const id of ['yard','shed','meadow','halt']){
@@ -842,13 +895,20 @@ function boardRide(s,api){
   function choose(id){
    if(!id||locked)return
    if(id==='meadow'&&!disc.bellPath){bell();return}
-   if(abs(stopAt[id]-q.pos)<65&&abs(q.speed)<45){finish(id);return}
+   // The gate is a stretch of road. If we are already alongside
+   // the sign, roll the last few feet to a stop without a U-turn.
+   const mark=stopAt[id],gap=(mark-q.pos)*q.dir
+   if(abs(gap)<65&&abs(q.speed)<45){finish(id);return}
+   const runout=q.speed*q.speed/(2*650)
+   const local=gap<=runout&&runout-gap<=min(167,P.w*.33)
+   parkAt=local?clamp(q.pos+q.dir*runout,0,stopAt.halt):mark
+   if(local&&abs(q.speed)<15){finish(id);return}
    aim=id;coast=0;parkTime=0
    api.fx('peg',.46)
   }
   function bell(touched=false){
    ding=t;api.fx('bikeBell',.84)
-   if(touched||abs(q.pos-stopAt.meadow)<=478){
+   if(touched||!disc.bellPath&&abs(q.pos-stopAt.meadow)<=478){
     if(!disc.bellPath){
      disc.bellPath=true;api.save();api.fx('chime',.72);api.fx('yip',.56)
     }
@@ -869,7 +929,7 @@ function boardRide(s,api){
   let brakingUntil=0
   function enter(){
    if(selected)choose(selected)
-   else if(abs(q.pos-stopAt.meadow)<220)bell()
+   else if(!disc.bellPath&&abs(q.pos-stopAt.meadow)<220)bell()
    else brake()
   }
   button(0,'bell','Bell','B',()=>bell())
@@ -908,18 +968,24 @@ function boardRide(s,api){
   cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=e=>press(e.pointerId,null,false)
   function advance(dt,w){
    const input=Number(active('right'))-Number(active('left'))
-   let k=aim?Math.sign(stopAt[aim]-q.pos):input||((t<coast)?stepDir:0)
+   let k=aim?Math.sign(parkAt-q.pos):input||((t<coast)?stepDir:0)
    const braking=!aim&&(active('brake')||t<brakingUntil)
    if(braking)k=0
    const dir=q.dir,prior=q.pos,prev=q.speed
    const reversing=k&&k!==dir
    const limit=stopAt.halt
    const end=k===-1?0:limit
-   const goal=aim?stopAt[aim]:end
+   const goal=aim?parkAt:end
    const left=abs(goal-q.pos)
+   // Quiet bearings carry the bike farther on the timber span.
+   // Wet boards give less braking grip. Sign rides start slowing
+   // early, and manual riders can coast or feather the brake.
+   const wood=CedarRoad.crossing(q.pos)
    const pace=clamp(w*.62,250,321)
-   const target=k*min(pace,Math.sqrt(2*410*left))
-   if(braking)q.speed=towards(prev,0,dt*845)
+   const resistance=wood?66:92
+   const grip=845-s.rain*(wood?196:105)
+   const target=k*min(pace,Math.sqrt(2*(aim&&parkAt!==stopAt[aim]?650:410)*left))
+   if(braking)q.speed=towards(prev,0,dt*grip)
    else if(reversing){
     q.speed=towards(prev,0,dt*560)
     if(!q.speed&&t>=turnTime){
@@ -927,8 +993,8 @@ function boardRide(s,api){
      if(!aim&&stepDir===k)coast=turnTime+.23
     }
    }else if(k&&t>=turnTime){
-    q.speed=towards(prev,target,dt*(abs(target)>abs(prev)?376:535))
-   }else q.speed=towards(prev,0,dt*(92+abs(prev)*.38))
+    q.speed=towards(prev,target,dt*(abs(target)>abs(prev)?376:aim?min(grip,704):535))
+   }else q.speed=towards(prev,0,dt*(resistance+abs(prev)*.38))
    q.pos=clamp(prior+(prev+q.speed)*.5*dt,0,limit)
    if(k&&!reversing&&q.speed*k>=0&&((goal-q.pos)*k<=0||left<.7)){
     q.pos=goal;q.speed=0
@@ -936,7 +1002,10 @@ function boardRide(s,api){
    const distance=abs(q.pos-prior)
    if(q.pos===0&&q.speed<0||q.pos===limit&&q.speed>0)q.speed=0
    const atEnd=q.pos===0&&k===-1||q.pos===limit&&k===1
-   if(aim&&abs(q.pos-goal)<1||atEnd){
+   if(aim&&abs(q.pos-goal)<1&&!reversing){
+    q.pos=goal;q.speed=0
+   }
+   if(aim&&q.pos===goal||atEnd){
     if(!parkTime)parkTime=t
     if(t-parkTime>.33){finish(aim||(q.pos===0?'yard':'halt'));return}
    }else if(!aim)parkTime=0
@@ -967,14 +1036,15 @@ function boardRide(s,api){
     sniffed=true;ding=t;api.fx('yip',.64)
    }
    if(disc.nightLine&&t-railNoise>14&&abs(q.trainX-q.x)<620){railNoise=t;api.fx('train',.54)}
-   const planks=CedarRoad.crossing(q.pos)
+   const planks=wood
    if(abs(q.pos-lastBird)>1750){lastBird=q.pos;api.fx('chickadee',.44)}
-   if(!s.calm&&!planks&&distance>1.6&&leaves.length<12&&pr(t*17)<distance*.023){
-    leaves.push({x:q.pos-q.dir*58,y:421,vy:-24-pr(t*3)*53,dx:-q.dir*44,phase:t*3})
+   const wet=s.rain>.24
+   if(!s.calm&&(!planks||wet)&&abs(q.speed)>110&&leaves.length<12&&pr(t*17)<distance*(wet?.038:.007)){
+    leaves.push({x:q.pos-q.dir*56,y:421,vy:-24-pr(t*3)*(wet?68:39),dx:-q.dir*44,phase:t*3,wet})
    }
    for(let j=leaves.length-1;j>=0;j--){
     let a=leaves[j]
-    a.x+=dt*a.dx;a.y+=a.vy*dt;a.vy+=dt*222
+    a.x+=dt*a.dx;a.y+=a.vy*dt;a.vy+=dt*(a.wet?364:222)
     if(a.y>428)leaves.splice(j,1)
    }
   }
@@ -985,12 +1055,13 @@ function boardRide(s,api){
    landscape(g,q,s,t,w)
    for(const a of leaves){
     const x=round(q.x+a.x-q.pos)
-    oval(g,x,a.y,1+abs(sin(t*10+a.phase))*2,1.8,a.phase%2>1?'#d39436':'#7c402a')
+    if(a.wet)rect(g,x,a.y,2,1.5,night(s)?'#899cbe':'#b8d4e8')
+    else oval(g,x,a.y,1+abs(sin(t*10+a.phase))*2,1.8,a.phase%2>1?'#d39436':'#7c402a')
    }
    g.save();g.translate(q.x,422)
    const z=CedarRoad.shade(q.pos)
-   if(!s.rain&&!night(s)&&z<.8){
-    g.globalAlpha=1-z
+   if(s.rain<.6&&!night(s)){
+    g.globalAlpha=(1-z)*(1-s.rain/.6)
     for(const x of [-47,48])oval(g,x-15,4,35,5,'#41233161')
     oval(g,-28,5,79,8,'#4924364f')
    }
@@ -998,9 +1069,10 @@ function boardRide(s,api){
    oval(g,0,1,87,5,'#28152d50')
    for(const x of [-47,48])oval(g,x,0,16,2,'#190f2485')
    ink.save();ink.clearRect(0,0,272,240);ink.translate(136,222);ink.scale(4/3,4/3)
+   motion.bellAge=s.calm?Infinity:t-ding
    rider(ink,s,s.calm?0:t,crank,spin,false,t-ding<1.38,false,motion)
    if(z>.01){
-    ink.globalCompositeOperation='source-atop';ink.globalAlpha=z*.20
+    ink.globalCompositeOperation='source-atop';ink.globalAlpha=z*.20*(1-.72*s.rain)
     rect(ink,-102,-167,204,180,'#121737')
    }
    ink.restore()
@@ -1013,14 +1085,10 @@ function boardRide(s,api){
    CedarRoad.glowNight(g,w,s,q)
    if(lamp){
     g.save();g.translate(q.x,422);g.scale(q.dir,1)
-    // A falloff along the beam, with a soft contact pool on the dirt.
-    const cone=g.createLinearGradient(83,-75,285,0)
-    cone.addColorStop(0,'#fff9b594');cone.addColorStop(.25,'#ffda6261');cone.addColorStop(.84,'#ffa72214');cone.addColorStop(1,'#ffa72200')
-    poly(g,cone,80,-75,345,-28,305,34,187,22)
-    g.save();g.translate(213,4);g.scale(1,.21);glow(g,0,0,108,'#ffce694e');g.restore()
-    glow(g,180,-9,99,'#f7c64c44');glow(g,81,-75,34,'#ffc044c5')
-    oval(g,82,-75,3,4,'#fffbc9');glow(g,-65,-68,11,'#ff3b278f');g.restore()
+    headlamp(g,s.rain>.24)
+    g.restore()
    }
+   rainfall(g,w,s,t,q)
    g.restore()
   }
   P.run(dt=>{
@@ -1045,7 +1113,7 @@ function boardRide(s,api){
     if(!e.repeat){press(k,id,true);id==='brake'?brake():pedal(id==='left'?-1:1)}
     return true
    }
-   if(k==='b'||k==='enter'||k==='arrowup'||k==='e'){
+   if(k==='b'||k==='enter'||k==='arrowup'||k===bindings.use){
     if(!e.repeat)k==='b'?bell():enter()
     return true
    }
@@ -1099,7 +1167,7 @@ function trolley(g,x,y,t,angle,s){
  }
  g.drawImage(platform,-90,-52,180,43)
  const dx=-62,dy=-43
- const lean=.14+angle*.12
+ const lean=.14-angle*.12
  body(g,s,dx,dy-50,lean,true)
  Sprites.dog(g,56,-47,{pose:'sit',dir:'left',t})
  for(const k of [-1,1]){
@@ -1121,7 +1189,7 @@ function trolley(g,x,y,t,angle,s){
   rect(g,k*29,-4,2,8,'#e4ab52')
  }
  g.restore()
- grip(g,s,dx-2+28*lean,dy-78,-32,-117-8.6*angle,14)
+ grip(g,s,dx-2+28*lean,dy-78,-34*cos(angle*.27),-117-34*sin(angle*.27),14)
  g.restore()
 }
 function slip(g,x,y,count,number,nightMode=false,errors=null){
@@ -1157,7 +1225,7 @@ function pumpRide(s,api){
   const {g,button,cv}=P,d=s.discover
   const next=()=>835*(q.stamps+1),practice=!!d.railTrack,errors=practice?[]:null
   const q={pos:practice?0:835*(d.haltStamps||0),slope:0,stamps:practice?0:(d.haltStamps||0)}
-  let t=0,moving=0,speed=0,side=-1,angle=-1,spin=0,braking=0,unstamp=0,previous=-.5,last=0,notice='',noticeTill=0,won=0
+  let t=0,moving=0,speed=0,side=-1,angle=1,spin=0,braking=0,unstamp=0,previous=-.5,last=q.pos,notice='',noticeTill=0,won=0
   const say=(str,secs)=>{notice=str;noticeTill=t+secs}
   const push=(n=side)=>{
    if(won||t-previous<.12||unstamp>0)return
@@ -1192,26 +1260,33 @@ function pumpRide(s,api){
   cv.onpointermove=e=>{
    if(!stroke||stroke.id!==e.pointerId)return
    const y=P.point(e)[1]
-   if(abs(y-stroke.y)>28&&t-previous>=.13){
-    const k=y>stroke.y?-1:1
-    if(k===side)push(k)
+   if(abs(y-stroke.y)>28){
+    stroke.moved=true
+    const k=(y>stroke.y?-1:1)*stroke.sign
+    if(k===side&&t-previous>=.13)push(k)
     stroke.y=y
    }
   }
-  cv.onpointercancel=cv.onlostpointercapture=cv.onpointerup=()=>{stroke=null}
+  cv.onpointercancel=cv.onlostpointercapture=e=>{if(stroke?.id===e.pointerId)stroke=null}
+  cv.onpointerup=e=>{
+   if(stroke?.id!==e.pointerId)return
+   if(!stroke.moved)push()
+   stroke=null
+  }
   cv.onpointerdown=e=>{
    if(won){api.close();return}
+   if(stroke)return
    const [x,y]=P.point(e)
    if(y>386&&speed>0||x>q.x+125)brake()
    else{
-    stroke={id:e.pointerId,y}
+    // Count a tap once, or drive the beam by either end.
+    stroke={id:e.pointerId,y,moved:false,sign:x>q.x?-1:1}
     cv.setPointerCapture?.(e.pointerId)
-    push()
    }
   }
   P.run(dt=>{
    const w=P.w;q.x=round(w*.41);t+=dt
-   angle+=(side-angle)*min(1,dt*12)
+   angle+=(-side-angle)*min(1,dt*12)
    braking=max(0,braking-dt)
    if(!won&&unstamp>0){
     speed=0
@@ -1247,19 +1322,22 @@ function pumpRide(s,api){
    landscape(g,q,s,t,w,true)
    trolley(g,q.x,436,spin,angle,s)
    CedarRoad.foreground(g,q,w,true)
-   weather(g,w,s,t)
+   weather(g,w,s,t,q)
+   rainfall(g,w,s,t,q,speed)
    if(practice){
     // White axle pin meets the red center line on the track.
     const cx=round(q.x+next()-q.pos)
     if(!won){rect(g,cx-2,438,5,20,'#631e1a');rect(g,cx-1,439,3,17,'#ff4c2b')}
-    poly(g,ink,q.x-8,425,q.x+8,425,q.x,439)
-    poly(g,'#ffffe1',q.x-6,426,q.x+6,426,q.x,436)
    }
+   rect(g,q.x-2,416,4,10,ink)
+   rect(g,q.x-1,416,2,10,brass)
+   poly(g,ink,q.x-8,425,q.x+8,425,q.x,439)
+   poly(g,'#ffffe1',q.x-6,426,q.x+6,426,q.x,436)
    slip(g,w*.5,26,q.stamps,targets,night(s),errors)
    let str=t<noticeTill?notice:won?(practice?'Inspection complete':'New track for the railway at home.'):abs(q.pos-next())<=97?'Brake over the yellow block':!moving?'Pump the handle. Stop at each post.':''
    if(practice){
     if(won)str='Total off center  '+errors.reduce((sum,n)=>sum+abs(n),0)+'cm  ·  Best  '+d.loopBest+'cm'
-    else if(t>noticeTill&&(!moving||abs(q.pos-next())<=97))str='Stop the axle on the red stripe.'
+    else if(t>noticeTill&&(!moving||abs(q.pos-next())<=97))str='Stop the pin on the red stripe.'
    }
    if(str&&(!moving||won||t<noticeTill||q.stamps===0)){
     const ww=min(365,w-24)
@@ -1384,10 +1462,11 @@ function switchbox(s,api){
    if(drag)return
    const [x,y]=P.point(e)
    if(solved||y<250){info();return}
-   if(y>398){
-    api.toast('A2 C1 adds two on A and one on C for each notch.',3400);return
-   }
    const i=clamp(round((x-89)/103),0,4)
+   if(y>398){
+    const labels=ratio[i].map((v,j)=>v?v+' on '+'ABC'[j]:'').filter(Boolean)
+    api.toast('Each notch adds '+labels.join(' and ')+'.',3400);return
+   }
    drag={id:e.pointerId,i,x,y,moved:false}
    focus=i;cv.setPointerCapture?.(e.pointerId)
   }
@@ -1490,8 +1569,8 @@ function items(s,A){
   return
  }
  if(!rooms[r])return
- A('rideExit','Ride the bicycle',0,275,190,137,142,422,'up')
- A('rideExit','To the forest road',0,126,107,164,55,422,'left')
+ A('rideExit','Ride the bicycle',0,275,r==='meadow'?222:190,137,142,422,'up')
+ A('rideExit','To the forest road',0,126,107,184,55,422,'left')
  if(r==='shed'){
   A('worksCrossing','Look at crossing',118,163,90,126,187,408)
   A('worksPanel',d.worksOpen?'Inspect the points':'Match the inspection slip',211,165,140,179,279,402)
@@ -1504,7 +1583,7 @@ function items(s,A){
   A('posy','Pick wildflowers',716,446,244,94,803,443,'down')
   A('posy','Pick wildflowers',0,446,221,94,157,437,'down')
   A('posy','Pick wildflowers',744,300,188,83,821,392,'up')
-  A('oakBell','Ring the wind bell',313,122,96,141,350,392)
+  A('oakBell','Ring the wind bell',314,122,65,199,307,391,'right')
  }else if(r==='halt'){
   A('haltBench','Take a seat',192,242,181,103,286,394)
   A('haltClock','Station clock',141,122,228,95,219,393)
@@ -1539,7 +1618,7 @@ function use(id,s,api){
    else if(!d.worksOpen)api.toast('“Each notch adds the numbers on its plate. Match all three dials.”',4200)
    else if(!d.railSignal)api.toast('The doors are unbolted.')
    else if(!d.calls?.shed)api.toast('A copper pair runs from the brass key inside to Hollow Halt.',3900)
-   else if(d.loopBest==null)api.toast('On the back of the card, “Second pass. Center the axle on the red stripe.”',4500)
+   else if(d.loopBest==null)api.toast('On the back of the card, “Second pass. Center the pin on the red stripe.”',4500)
    else api.toast('My best run. Off by '+d.loopBest+' cm across all three stops.',3700)
    break
   case 'semaphore':
@@ -1999,6 +2078,21 @@ function bellTree(g,s,v,t,dark){
  oval(g,0,25,16,3.1,metal[0]);oval(g,0,25,14.5,2.5,metal[3]);oval(g,0,25,13,1.7,metal[0])
  rect(g,2,26,8,.75,metal[4])
  g.translate(0,25)
+ // Pull the knotted end down to the outstretched hand.
+ g.save()
+ g.rotate(-wiggle)
+ const tug=s.calm?0:clamp(1-dt/.52)
+ const drift=s.calm?0:(1-tug)*gust*4+5*sin(dt*8)*clamp(1-dt/2)
+ const end=115+11*tug
+ line(g,0,6,drift,end,2.25,metal[0])
+ line(g,.4,6,drift+.4,end,.82,metal[4])
+ for(let j=48;j<end;j+=4)rect(g,drift*j/end-.8,j,1.7,.75,metal[2])
+ g.translate(drift,end)
+ oval(g,0,0,4,7,metal[0])
+ oval(g,0,-.5,3,5.5,metal[2])
+ rect(g,.6,-4,1,6,metal[4])
+ rect(g,-1,-6,2,1,metal[5])
+ g.restore()
  if(!s.calm)g.rotate(-wiggle*2+.36*sin(dt*13)*clamp(1-dt/4))
  oval(g,0,4,3.4,4,metal[1]);oval(g,1,3,2,2,metal[4])
  line(g,0,7,0,15,1.3,ink)

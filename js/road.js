@@ -472,15 +472,33 @@ function glowNight(g,w,s,q){
  }
 }
 // Small mountain lakeside details keep the exposed portions of the ride alive.
-function water(g,w,c,t){
- for(let i=0;i<80;i++){
-  const x=pr(i+44)*2050-170-c*.043
-  if(x<0||x>w)continue
-  const b=sin(i*51.32+t*2.1)
-  if(b>.24)rect(g,snap(x),snap(231+pr(143+i)*92),b*12,1.5,'#fffbcf9b')
+function water(g,w,c,t,top,light){
+ // Project the lake's surface through the same crop as the panorama.
+ const height=y=>snap(y+top*((y+68)*1.54/443-1))
+ if(light>.02){
+  g.save();g.globalAlpha=light
+  for(let i=0;i<70;i++){
+   const x=w*.5+pr(i+44)*1820-680-c*.043
+   if(x<0||x>w)continue
+   const b=sin(i*51.32+t*2.1)
+   if(b>.24)rect(g,snap(x),height(231+pr(143+i)*79),b*11,1.5,'#fffbcf9b')
+  }
+  g.restore()
  }
- const bx=w*.5+(.076*(5073-c))+20*sin(t*.04),by=253+sin(t*.8)
- if(bx> -20&&bx<w+20){
+ const bx=snap(w*.5+.076*(5073-c)+t*2.4),by=height(253+sin(t*1.2))
+ if(bx> -20&&bx<w+45){
+  // The sail and its reflection split into short strips in the swell.
+  for(let j=0;j<6;j++){
+   const u=2*sin(j*3.3+t*2.4),y=by+5+2.25*j
+   rect(g,snap(bx-9+j+u),y,10-j*1.5,1.5,'#ffedaf46')
+   rect(g,snap(bx+1-u),y,6-.9*j,1.5,'#b4433c57')
+  }
+  for(let j=0;j<5;j++){
+   const age=(t*.45+j*.2)%1
+   g.save();g.globalAlpha=1-age
+   rect(g,bx-11-32*age,by+2+age*4,6+age*9,1.1,'#b4dbefb0')
+   g.restore()
+  }
   polygon(g,'#1c3657',bx-9,by,bx+12,by,bx+6,by+3,bx-5,by+3)
   rect(g,bx,by-22,1,22,'#314365')
   polygon(g,'#d5dce4',bx-10,by-2,bx-1,by-2,bx-1,by-21)
@@ -501,7 +519,7 @@ function scenery(g,q,s,t,w,hand,extras){
  const top=q.upper||0
  g.drawImage(art.lake,snap(w/2-703-c*.035),-68-top,1788,443+top*1.54)
  if(q.lower>0)rect(g,0,539,w,q.lower+1,'#182d28')
- water(g,w,c,s.calm?0:t)
+ water(g,w,c,s.calm?0:t,top,s.minute>=1110||s.minute<325?0:clamp(1-1.6*s.rain))
  slopes(g,w,c,hand)
  extras.trestle?.(c)
  if(!hand){
@@ -527,6 +545,18 @@ function scenery(g,q,s,t,w,hand,extras){
   const species=[1,3,6,2,2,0,0,6,5][floor(pr(j+744)*9)]
   field(g,u,363+pr(j+3)*11,species,114+pr(j+19)*79,pr(j+10)<.5)
  }
+ if(!s.calm&&s.rain<.24&&(s.minute>=1110||s.minute<325)){
+  // Small pools of fireflies belong to the undergrowth. They pass
+  // with the bank and disappear behind buildings and signboards.
+  for(let j=floor((c-w*.65)/86);j*86<c+w*.65;j++){
+   const p=86*j+pr(j+81)*37,a=sin(j*3+t*1.5)
+   if(a<=0||crossing(p))continue
+   const x=snap(X(p,.91)+11*sin(t+j)),y=snap(278+pr(j*4)*74+13*cos(t+j))
+   g.save();g.globalAlpha=a*(1-s.rain/.24)
+   halo(g,x,y,12,'#ffdb5bb4');rect(g,x,y,3,2,'#fff7ab')
+   g.restore()
+  }
+ }
  wayside(g,q,w,s,t,X,hand)
  const o=snap(c-w/2)
  if(!hand&&X(bridge[0])<w&&X(bridge[1])>0){
@@ -537,7 +567,16 @@ function scenery(g,q,s,t,w,hand,extras){
  if(!hand&&X(bridge[0])<w&&X(bridge[1])>0)g.restore()
  for(const [p] of tall){
   const x=X(p)
-  if(!hand&&x> -200&&x<w+210&&!crossing(p)){g.globalAlpha=.52;g.drawImage(art.shadow,x-202,353,404,182);g.globalAlpha=1}
+  if(!hand&&x> -300&&x<w+300&&!crossing(p)){
+   // The trunk stands behind the verge. Project its shadow forward
+   // to road speed, keeping the far end rooted as the camera pans.
+   const root=X(p,.81)
+   g.save()
+   g.globalAlpha=(s.minute>=1110||s.minute<325?.14:.52)*(1-.78*s.rain)
+   g.transform(1,0,(x-root)/182,1,root-202,353)
+   g.drawImage(art.shadow,0,0,404,182)
+   g.restore()
+  }
  }
  // Anchor to the dirt tile origin, ahead of the slower woodland row.
  // Only the flowers rooted in this same verge can cover the rail feet.

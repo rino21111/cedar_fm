@@ -51,10 +51,17 @@ window.Highwire=(()=>{
  // The destination side matters. Selecting a distant exit cannot walk
  // through all three breaks. The dog can pick his own way around them.
  function route(origin,target){
-  const dog=origin!==walker,x0=origin.x,x1=clamp(target.x,26,W-26),dir=sign(x1-x0)
+  const dog=origin!==walker,x0=origin.x
+  let x1=clamp(target.x,26,W-26)
+  // A tap is in screen space. Undo the moving, fanned projection used by
+  // clip() so the tapped side lines up with the board underfoot. The dog
+  // already moves in the unloaded coordinates used by the save.
+  const unroll=x=>target.y==null?undefined:target.y-(dog?0:motion(x))
+  if(!dog)for(let i=0;i<7;i++)x1=clamp(target.x-fan(x1,relative(x1,unroll(x1))),26,W-26)
+  const dir=sign(x1-x0)
   const result=[]
   let x=x0,n=relative(x,origin.y)
-  const goal=relative(x1,(target.y??cross(x1)[0])-(dog?0:motion(x1)))
+  const goal=relative(x1,unroll(x1))
   function run(end,lane){
    // Split at the rock seams so neither route cuts across the lip
    // where the horizontal approach meets the loaded span.
@@ -66,7 +73,7 @@ window.Highwire=(()=>{
    for(let i=1;i<=count;i++)result.push(place(mix(start,end,i/count),mix(prev,lane,i/count)))
    x=end;n=lane
   }
-  if(!dir)return [point(x1,target.y)]
+  if(!dir)return [point(x1,unroll(x1))]
   for(const gap of dir>0?gaps:gaps.slice().reverse()){
    const before=dir>0?gap.left:gap.right,after=dir>0?gap.right:gap.left
    if((after-x)*dir<=0||(x1-before)*dir<=0)continue
@@ -148,12 +155,12 @@ window.Highwire=(()=>{
   const f=span(x)
   return sin(PI*f)*(weight+wind*(3.9*cue+1.9*sin(PI*2*f+time*3.73)))
  }
+ function fan(x,n){return skew(x)*n*.76*clamp(1+min(x-L,R-x)/82)}
  function clip(g,s,x,y,pet){
   if(!here(s))return
   // Project the two walking lanes into the fanned boards. Blend out on
   // the approaches, so an off-centre walker never jumps at a threshold.
-  const mixIn=clamp(1+min(x-L,R-x)/82)
-  if(mixIn)g.translate(snap(skew(x)*relative(x,y)*.76*mixIn),snap(motion(x)))
+  g.translate(snap(fan(x,relative(x,y))),snap(motion(x)))
  }
  function canvas(w,h){
   const c=document.createElement('canvas')
@@ -165,6 +172,10 @@ window.Highwire=(()=>{
  // of blue sky and snow out from between the needles along the tree line.
  const nearL=[[327,207],[332,218],[327,237],[311,258],[309,290],[295,306],[290,324],[273,358],[258,379],[253,412],[260,430],[268,433],[289,471],[288,488],[280,513],[275,540]]
  const nearR=[[1295,209],[1295,246],[1301,267],[1316,286],[1323,329],[1344,349],[1349,373],[1344,387],[1351,411],[1335,444],[1336,457],[1314,467],[1296,497],[1297,540]]
+ // Overscan the panorama by the full range of the camera. Only
+ // the outermost 72 units, under the firs, need a reflected edge.
+ const drift=v=>snap(clamp(((v.viewCenter??810)-810)*.32,-108,108))
+ const valley={left:445,width:1269,pixels:2256,height:1020,margin:96}
  function prepare(tile){
   const lip=canvas(tile.width,tile.height),g=lip.getContext('2d')
   const f=tile.width/W
@@ -193,16 +204,13 @@ window.Highwire=(()=>{
    }
    g.putImageData(data,0,0)
   }catch(e){if(e.name!=='SecurityError')throw e}
-  // Extend only the sky above the abutments. Its reflected margins stay
-  // behind the firs and well clear of the open mouth of the valley.
-  const far=canvas(2160,720),b=far.getContext('2d')
+  const {left,width,pixels,height,margin}=valley
+  const far=canvas(pixels+2*margin,720),b=far.getContext('2d')
   b.imageSmoothingEnabled=false
-  for(const side of [-1,0,1]){
-   b.save();b.translate(side===0?240:side<0?240:1920,0)
-   if(side)b.scale(-1,1)
-   b.drawImage(tile,445,0,1269,720,0,0,1680,825)
-   b.restore()
-  }
+  b.drawImage(tile,left,0,width,720,margin,0,pixels,height)
+  b.scale(-1,1)
+  b.drawImage(far,margin,0,margin,720,-margin,0,margin,720)
+  b.drawImage(far,pixels,0,margin,720,-far.width,0,margin,720)
   const boards=Array.from({length:N},(_,i)=>plank(Scene.art('roadbridge'),i))
   const lines=[braid(false),braid(true)]
   return {tile,far,lip,boards,lines}
@@ -213,14 +221,9 @@ window.Highwire=(()=>{
   [976,294,965,370,8],[929,406,915,479,3]]
  function gorge(g,tile,s,v,t){
   if(!backdrop||backdrop.tile!==tile)backdrop=prepare(tile)
-  const dx=snap(clamp(((v.viewCenter??810)-810)*.44,-164,164))
+  const dx=drift(v),left=dx-108
   g.imageSmoothingEnabled=false
-  g.drawImage(backdrop.far,dx,0,W,540)
-  if(dx){
-   g.save();g.translate(dx>0?dx:W+dx,0);g.scale(-1,1)
-   g.drawImage(backdrop.far,dx>0?0:-W,0,W,540)
-   g.restore()
-  }
+  g.drawImage(backdrop.far,left,0,backdrop.far.width*.75,540)
   if(!s.calm){
    g.fillStyle='#e6ffff'
    let k=0
@@ -229,9 +232,9 @@ window.Highwire=(()=>{
      const z=(seed(k)+t*(.39+.21*seed(k+374)))%1
      const x=x0+(x1-x0)*z+(seed(k+184)-.5)*w
      const y=y0+(y1-y0)*z*(.4+.6*z)
-     const u=dx+180+(x-333.75)*1680/1269
+     const u=left+.75*valley.margin+(x-.75*valley.left)*valley.pixels/valley.width
      g.globalAlpha=sin(PI*z)*(.29+.56*seed(77+k))
-     g.fillRect(snap(u),snap(y*825/720),.75,snap(3+z*9))
+     g.fillRect(snap(u),snap(y*valley.height/720),.75,snap(3+z*9))
     }
    }
    g.globalAlpha=1
@@ -444,7 +447,7 @@ window.Highwire=(()=>{
  function moonlight(g,v,t,blue){
   if(blue<.005)return
   for(const x of [L,R])lamp(g,x,blue)
-  const dx=clamp(((v.viewCenter??810)-810)*.44,-164,164)
+  const dx=drift(v)
   g.save()
   for(let i=0;i<106;i++){
    const x=165+seed(i)*1270+dx,y=seed(177+i)*60

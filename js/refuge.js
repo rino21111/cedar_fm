@@ -111,16 +111,21 @@
   }
   g.restore()
  }
+ // Carry the same light across the window and the close view.
+ const warmth=s=>lit(s)?clamp((s.elapsed-cabin(s).kindled)/3):0
+ function shade(s,heat=warmth(s)){
+  return clamp(.04+.09*(1-heat)+.64*(1-ValleyDay.at(s).daylight)+.11*s.rain)
+ }
  function under(g,s,v,t){
   if(s.room!=='refuge')return
-  const q=cabin(s),a=ValleyDay.at(s),night=1-a.daylight
+  const q=cabin(s)
   t=s.calm?0:t
   const active=lit(s)
-  const heat=active?clamp((s.elapsed-q.kindled)/3):0
+  const heat=warmth(s)
   const flicker=.93+.04*sin(t*7.5)+.03*sin(t*11.1+2)
   g.save()
   // Cool the wood away from the fire, retaining the original grain.
-  g.globalAlpha=clamp(.04+.09*(1-heat)+.64*night+.11*s.rain)
+  g.globalAlpha=shade(s,heat)
   box(g,0,0,960,540,'#091633')
   g.globalAlpha=1
   air(g,s,t)
@@ -305,8 +310,8 @@
    const nav=node(root,'div','bh-rests')
    node(nav,'span','','Day '+s.day+'  ·  '+clock(s))
    button(nav,'','Rest an hour',()=>wait(s.minute+60))
-   const dusk=s.minute>=370&&s.minute<1095
-   button(nav,'',dusk?'Stay until dusk':'Sleep until dawn',()=>wait(dusk?1118:s.minute>=370?1809:369))
+   const dawn=369,dusk=s.minute>=dawn&&s.minute<1095
+   button(nav,'',dusk?'Stay until dusk':'Sleep until dawn',()=>wait(dusk?1118:s.minute<dawn?dawn:1440+dawn))
   }
   function resize(){
    const r=c.getBoundingClientRect(),a=r.width/max(1,r.height)
@@ -324,7 +329,7 @@
    const y=172-c.height/scale/2
    g.setTransform(scale,0,0,scale,(w/2-x)*scale,-y*scale)
    g.drawImage(pic,0,0,960,540)
-   g.globalAlpha=(1-ValleyDay.at(s).daylight)*.69
+   g.globalAlpha=shade(s)
    box(g,0,0,960,540,'#091633')
    g.globalAlpha=1
    air(g,s,s.calm?0:t)

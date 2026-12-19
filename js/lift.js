@@ -554,7 +554,7 @@
   return cv
  }
  function panel(host,s,api){
-  const f=s.discover,cv=canvasView(host,'Line 04 starter. Toggle the four battery cells using keys 1 to 4. Set 18 volts and pull the starter with Enter.')
+  const f=s.discover,cv=canvasView(host,'Line 04 starter')
   const g=cv.getContext('2d'),base=face()
   let bits=f.liftTaps??2,lit=!!f.liftPower
   let voltage=volts(bits),speed=0,grip=lit?1:0,trip=0,done=-1
@@ -572,22 +572,27 @@
    rect(c,0,0,w,h,s.minute<325||s.minute>=1110?'#100e1cc5':'#260d196d')
    halo(c,w*.56,h*.39,h*.51,'#ff8a2733')
   }
+  function announce(){
+   const sw=focused<0?'':' Switch '+(focused+1)+', '+taps[focused]+' volts, '+(bits>>focused&1?'on.':'off.')
+   cv.setAttribute('aria-label',lit?'Line 04 running. Enter to return.':'Line 04 starter. '+volts(bits)+' of 18 volts.'+sw+' Toggle cells with 1 to 4, then press Enter.')
+  }
+  announce()
   function toggle(i){
    if(lit||drag)return
    bits^=1<<i
-   f.liftTaps=bits;trip=0;api.fx(bits&(1<<i)?'plug':'click',.85)
+   f.liftTaps=bits;trip=0;announce();api.fx(bits&(1<<i)?'plug':'click',.85)
    api.save()
   }
   function pull(){
-  if(lit){api.close();return}
+   if(lit){api.close();return}
    grip=1
    if(volts(bits)===18){
     f.liftPower=lit=true;done=clock
     api.fx('chargeIn');api.save()
    }else{
     api.fx('snap',.8);trip=.71
-    cv.setAttribute('aria-label',volts(bits)+' of 18 volts. Toggle 1–4, then press Enter.')
    }
+   announce()
   }
   function at(e){
    const r=cv.getBoundingClientRect()
@@ -624,7 +629,10 @@
    if(e.repeat)return true
    if(lit){if(k==='enter'||k===' ')api.close();return true}
    if(k>='1'&&k<='4'&&k.length===1)toggle(focused=Number(k)-1)
-   else if(k==='arrowright'||k==='arrowleft')focused=(focused+(k==='arrowright'?1:3))%4
+   else if(k==='arrowright'||k==='arrowleft'){
+    focused=k==='arrowright'?(focused+1)%4:focused<=0?3:focused-1
+    announce()
+   }
    else if(k===' '&&focused>=0)toggle(focused)
    else if(k==='enter'||k===' '||k==='arrowdown')pull()
    return true

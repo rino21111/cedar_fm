@@ -54,7 +54,7 @@ window.Crag=(()=>{
  const feetOf=a=>a.y+118
  const base={x:apron,y:floor-118,i:-1}
  const at=i=>i<0?base:ledges[i]
- const topX=784
+ const topX=784,ropeStart=bolt-22,ropeEnd=apron-21
  let yCam=below,mode='walk',line=[],move=null,walk=null,lean=null,buffer=null
  let onTop=false,stroll=0,pressed=0,dust=[],rope=null,probe=null
  const current=()=>line.at(-1)??-1
@@ -82,7 +82,7 @@ window.Crag=(()=>{
    const a=at(current())
    Object.assign(s.p,{x:a.x,y:feetOf(a),dir:'up'})
   }else{
-   s.p.x=onTop?clamp(s.p.x,bolt,936):clamp(s.p.x,22,apron)
+   s.p.x=onTop?clamp(s.p.x,ropeStart,936):clamp(s.p.x,22,apron)
    s.p.y=onTop?lip:floor
   }
   yCam=snap(goal(s))
@@ -137,7 +137,7 @@ window.Crag=(()=>{
   move=null
   if(n===summit||n<0){
    onTop=n===summit;mode='walk';line=[];buffer=null
-   const x=onTop?topX+14:apron-28
+   const x=onTop?topX:apron-28
    Object.assign(s.p,{x,y:onTop?lip:floor,dir:onTop?'right':'left'})
    Object.assign(s.dog,{x:x+(onTop?-47:48),y:s.p.y+5,dir:s.p.dir})
    api.fx('tag',.35)
@@ -180,7 +180,8 @@ window.Crag=(()=>{
    if(use&&current()===18)reach('up',s,api)
    else if(dir)reach(dir,s,api)
   }else if(onTop){
-   if(dir==='down'||use)walk={x:bolt,edge:-1}
+   if(dir==='down'||use)walk=use&&s.p.x>824?{x:932,edge:1}:{x:ropeStart,edge:-1}
+   else if(dir==='up')walk={x:932,edge:1}
   }else if(dir==='up'||use)walk={x:apron,edge:1}
   return true
  }
@@ -196,14 +197,20 @@ window.Crag=(()=>{
   if(!dir){probe=null;return}
   if(dir!==probe?.dir)probe={dir,time:v.t}
  }
- function touch(p,origin,s,v,api){
+ function touch(p,origin,s,v,api,gesture){
   if(mode==='rope')return true
-  const dx=p.x-origin.x,dy=p.y-origin.y
+  const {dx,dy}=gesture??{dx:p.x-origin.x,dy:p.y-origin.y}
+  // Keep the ledge that was under the finger as the climber rose.
+  if(gesture&&hypot(dx,dy)<=39)p=origin
   if(mode==='walk'){
    if(onTop){
-    walk=p.y>lip+31||p.x<bolt+29?{x:bolt,edge:-1}:p.x>866?{x:932,edge:1}:{x:p.x}
+    // The blaze leads on. Keep the descent tied to the rope, even
+    // when tapping below the skyline on a narrow screen.
+    const swipe=hypot(dx,dy)>39
+    const side=swipe?Math.sign(abs(dx)>abs(dy)?dx:-dy):p.x<bolt+32?-1:p.x>824?1:0
+    walk=side<0?{x:ropeStart,edge:-1}:side>0?{x:932,edge:1}:{x:p.x}
    }else{
-    walk=p.x<114&&p.y>floor-117?{x:26,edge:-1}:p.y<floor-45||p.x>apron-62?{x:apron,edge:1}:{x:p.x}
+    walk=p.x<114&&p.y>floor-137?{x:26,edge:-1}:p.y<floor-45||p.x>apron-62||abs(p.x-400)<40&&p.y<floor+14?{x:apron,edge:1}:{x:p.x}
    }
    return true
   }
@@ -238,14 +245,14 @@ window.Crag=(()=>{
    const dir=walk?Math.sign(walk.x-p.x):+axis('right')-axis('left')
    const speed=(s.slow?72:146)*(held.has('shift')?1.55:1)
    const dx=dir*min(dt*speed,walk?abs(walk.x-p.x):1e6)
-   const x=clamp(p.x+dx,onTop?bolt:26,onTop?932:apron)
+   const x=clamp(p.x+dx,onTop?ropeStart:26,onTop?932:apron)
    if(dir){
     moving=true;p.dir=dir>0?'right':'left'
     if(!pressed||Math.floor(stroll/47)!==Math.floor((stroll+abs(dx))/47))api.fx('step',.42)
     stroll+=abs(dx);pressed=dir
    }else pressed=0
    p.x=x
-   const target=clamp(x+(p.dir==='right'?-51:51),onTop?691:20,onTop?946:555)
+   const target=clamp(x+(p.dir==='right'?-51:51),onTop?ropeStart-44:20,onTop?946:555)
    d.dir=target>d.x?'right':'left'
    if(abs(target-d.x)>1)d.x+=clamp(target-d.x,-dt*243,dt*243)
    else d.dir=p.dir
@@ -253,16 +260,16 @@ window.Crag=(()=>{
    if(walk&&abs(x-walk.x)<1){
     const side=walk.edge;walk=null
     if(side)edge(side,s,api)
-   }else if(dir<0&&x<=(onTop?bolt:26)||dir>0&&x>=(onTop?932:apron))edge(dir,s,api)
+   }else if(dir<0&&x<=(onTop?ropeStart:26)||dir>0&&x>=(onTop?932:apron))edge(dir,s,api)
   }else if(mode==='rope'){
    rope.q=clamp(rope.q+dt/(s.calm?2.2:5.8))
    const q=rope.q,z=ease(q)
    p.y=mix(lip,floor,z)+sin(z*PI*16)*3
-   p.x=bolt-z*(bolt-488)
+   p.x=mix(ropeStart,ropeEnd,z)
    if(rope.last!==Math.floor(z*9)){api.fx('step',.27);rope.last=Math.floor(z*9)}
    if(q===1){
     rope=null;mode='walk';onTop=false;line=[]
-    Object.assign(p,{x:apron-32,y:floor,dir:'left'})
+    Object.assign(p,{x:ropeEnd,y:floor,dir:'left'})
     Object.assign(d,{x:apron+21,y:floor+6,dir:'left'})
     api.fx('tag',.47);rest(s);api.save()
    }
@@ -270,7 +277,7 @@ window.Crag=(()=>{
    const m=move,q=m.q=clamp(m.q+dt/m.duration)
    const a=m.a,b=m.b
    const u=ease((q-.08)/.84)
-   p.x=mix(a.x,b.i===summit?topX:b.x,u)
+   p.x=mix(a.x,b.i===summit?topX:b.i<0?apron-28:b.x,u)
    p.y=mix(feetOf(a),b.i===summit?lip:feetOf(b),u)
    if(!m.grasp&&q>.68){effect(b,api);m.grasp=true}
    if(q===1)finish(s,api)
@@ -374,14 +381,18 @@ window.Crag=(()=>{
   dot(g,4,-1,1.5,9,'#e5c499')
   g.restore()
  }
+ function lineX(j,t){
+  const x=bolt+1-j*(bolt-488)/(floor-lip)
+  if(!rope)return x+sin(j*.02)*2
+  return x+sin(j*.018+t*4)*min(4,j*.03)*abs(ease(rope.q)-j/(floor-lip))
+ }
  function handline(g,t){
-  const u=rope?ease(rope.q):0,len=rope?1:0
   if(!onTop&&!rope)return
   g.save()
   // The return rope is only uncoiled when walking down from the rim.
-  const z0=bolt+1,drop=rope?floor-lip:108
+  const drop=rope?floor-lip:108
   for(let j=0;j<drop;j+=1.5){
-   const x=z0-j*(bolt-488)/(floor-lip)+sin(j*.02)*2*(1-len)+sin(j*.018+t*4)*min(4,j*.03)*len*abs(u-j/drop)
+   const x=lineX(j,t)
    dot(g,x+4,lip+j+4,4,2,'#16133382')
    dot(g,x-2,lip+j,4.5,2,'#501f22')
    dot(g,x-1,lip+j,3,2,j%6?'#c2391a':'#873228')
@@ -424,7 +435,7 @@ window.Crag=(()=>{
   if(move&&(move.n<0||move.n===summit))return
   let options=mode==='walk'?[0]:[a.left,a.up,a.right].filter(i=>i!=null)
   if(move&&move.q<.4)options=[a.i]
-  if(!options.length&&a.i!==summit)options=[line.at(-2)??0]
+  if(!options.length&&a.i!==summit)options=[(move&&!move.back?current():line.at(move?-3:-2))??0]
   g.save()
   g.translate(0,-cam)
   for(const i of options){
@@ -481,25 +492,25 @@ window.Crag=(()=>{
    const high=test*(aside===h||(!aside&&h===(a.i%2?1:-1))?1:0)
    hands.push({x:p.x+h*28+vx*pull+high*aside*17,
                y:p.y-118+vy*pull-(early?7:0)*wave*rising-high*(aside?4:19)})
-   const start=a.i%3&&h===1?7:0,end=move?.n%3&&h===1?7:0
+   const start=a.i>0&&a.i%3&&h===1?7:0,end=move?.n>0&&move.n%3&&h===1?7:0
    feet.push({x:p.x+h*21+vx*push+h*wave*3,
               y:p.y+vy*push-(early?0:9)*wave-mix(start,end,move?ease(q):0)})
   }
+  // Crouch over the rim as weight transfers between boots and palms.
+  // Once the shoulders clear it, release before the arms overextend.
+  if(move?.n===summit||rope)y+=21*ease(1-(p.y-lip)/63)
   if(rope){
-   const cycle=rope.q*PI*18
-   for(let j=0;j<2;j++){
-    hands[j].x=p.x+16+6*j
-    hands[j].y=y-51-j*18+sin(cycle+PI*j)*6
-    feet[j].y-=9+9*sin(cycle+PI*j)
-   }
-   x-=8
+   // One palm slides along the actual handline. The free hand stays
+   // against the face rather than crossing behind the pack.
+   const cycle=ease(rope.q)*PI*18
+   hands[0].y=min(y-10,max(lip+2,y-60+sin(cycle)*6))
+   hands[1].y=max(lip-26,y-54-sin(cycle)*6)
+   hands[1].x=lineX(max(0,hands[1].y-lip),t)
+   for(let j=0;j<2;j++)feet[j].y-=(9+9*sin(cycle+PI*j))*ease((floor-p.y)/60)
+  }else if(move?.n===summit){
+   for(const hand of hands)hand.y=min(y-10,max(hand.y,lip+2))
   }
-  // On the last pull the palms stay on the rim as the shoulders come
-  // up over them. Once the hips clear it, weight shifts onto the knee.
-  if(move?.n===summit||rope&&p.y<lip+120){
-   for(const hand of hands)hand.y=max(hand.y,lip+2,y-18)
-   for(const foot of feet)foot.y=max(foot.y,lip+6)
-  }
+  if(move?.n===summit||rope)for(const foot of feet)foot.y=max(foot.y,lip+4)
   Scrambler.paint(g,{x,y,hands,feet,t:s.calm?0:t,night,dawn,minute:s.minute,rain:s.rain})
  }
  function actors(g,s,v,t,night,dawn){

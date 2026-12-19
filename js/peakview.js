@@ -412,12 +412,14 @@ window.PeakView=(()=>{
     api.fx('click',.22)
    }
   }
+  // The ring, split prism and keyboard use the same focal plane.
+  const fieldFocus=y=>clamp((y-70)/475)
   function click(a,b){
    const u=x+a*half/R,v=y+b*half/R,m=landmark(u,v,1.27)
    if(m)focus(m)
    else{
     free()
-    tx=u;ty=v;tf=clamp((v-49)/479)
+    tx=u;ty=v;tf=fieldFocus(v)
    }
   }
   function coord(e){
@@ -493,7 +495,7 @@ window.PeakView=(()=>{
    bounds()
    const ease=s.calm?1:1-Math.exp(-dt*(drag?34:target?5.4:12))
    x+=(tx-x)*ease;y+=(ty-y)*ease;f+=(tf-f)*ease
-   const m=center(),defocus=abs(f-(m?.f??clamp((y-70)/475)))
+   const m=center(),error=f-(m?.f??fieldFocus(y)),defocus=abs(error)
    const settling=hypot(tx-x,ty-y)<8&&defocus<.109&&!drag&&!k.size
    if(m!==old||!settling)steady=0
    const before=steady
@@ -519,9 +521,10 @@ window.PeakView=(()=>{
    if(post&&m===home&&before<1.82&&steady>=1.82){
     cueFor('I tucked a postcard into my journal.',4.2);post=false
    }
-   return {m,defocus}
+   return error
   }
-  function scene(defocus){
+  function scene(error){
+   const defocus=abs(error)
    const ratio=R/half,px=w/2-x*ratio,py=h/2-y*ratio
    g.save()
    g.translate(round(px),round(py));g.scale(ratio,ratio)
@@ -532,7 +535,7 @@ window.PeakView=(()=>{
    // above the centerline. Turning the ring brings the two halves home.
    if(defocus>.095){
     const diff=smooth((defocus-.095)*2.7)
-    const off=round((f-(old?.f??.5))*R*.046)
+    const off=round(error*R*.046)
     g.save()
     g.globalAlpha=diff*.18
     g.drawImage(canvas,round(off*.29),0)
@@ -572,8 +575,7 @@ window.PeakView=(()=>{
     const light=night(visit.minute)
     if(abs(light-dim)>.19){dim=light;resize()}
    }
-   const {defocus}=inspect(dt)
-   scene(defocus)
+   scene(inspect(dt))
   }
   function reply(e){
    const key=e.key.toLowerCase()
@@ -602,7 +604,7 @@ window.PeakView=(()=>{
     if(!e.repeat){
      const m=center()||landmark(x,y,2.3)
      if(m)focus(m)
-     else setFocus((y-57)/472)
+     else setFocus(fieldFocus(y))
     }
     return true
    }

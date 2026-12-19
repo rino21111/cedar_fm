@@ -1158,21 +1158,26 @@
  function loft(host,s,api,fromLens){
   const canvas=document.createElement('canvas'),g=canvas.getContext('2d')
   const day=api.art('summit'),evening=api.art('summit-night')
-  let w,h,buttons=[],raf,alive=true,start=0,oldDark=false,last=0
+  let w,h,buttons=[],raf,alive=true,start=0,before,last=0
   canvas.style.cssText='width:100%;height:100%;display:block;image-rendering:pixelated;cursor:pointer'
   canvas.tabIndex=0;canvas.setAttribute('role','application')
-  canvas.setAttribute('aria-label','The sleeping loft. Space to wait until night or Enter to sleep until dawn.')
+  canvas.setAttribute('aria-label',fromLens?'Enter or Space to wait for the stars.':'Sleeping loft. Space for the telescope after dusk. Enter to sleep until dawn.')
   host.appendChild(canvas)
   const resize=()=>{
    const r=host.getBoundingClientRect()
+   if(!r.width||!r.height)return
    const k=min(r.width/368,r.height/270)
-   w=canvas.width=round(r.width/k);h=canvas.height=round(r.height/k)
-   g.imageSmoothingEnabled=false
+   // Keep the controls in the same physical positions, but let the
+   // enlarged scene use the detail in the room art and the dog's cel.
+   w=round(r.width/k);h=round(r.height/k)
+   canvas.width=w*2;canvas.height=h*2
+   g.setTransform(2,0,0,2,0,0);g.imageSmoothingEnabled=false
+   PanelType.fit(canvas,r.width)
   }
   function advance(dusk){
    if(start)return
    if(dusk&&night(s.minute)){open();return}
-   oldDark=night(s.minute)
+   before={...s}
    const until=dusk?1170:368
    if(s.minute>=until)ValleyDay.nextDay(s)
    s.minute=until
@@ -1185,7 +1190,7 @@
    else api.act('summitLens')
   }
   function frame(now){
-   if(now-last>32){
+   if(w&&h&&now-last>32){
     last=now
     const p=start?(s.calm?1:min(1,max(0,(now-start)/1850))):1
     if(start&&p===1){
@@ -1193,11 +1198,14 @@
      if(night(s.minute)&&fromLens){open();return}
      if(!night(s.minute)){api.fx('bird',.35);api.close();return}
     }
-    const dark=night(s.minute),q=start?(oldDark?1-p:p):Number(dark)
+    const light=p<.5?before:s,dark=night(light.minute)
+    const q=start?Number(night(before.minute))*(1-p)+Number(night(s.minute))*p:Number(dark)
     const z=max(w/720,h/440,min(w/299,h/268)),x=w-955*z,y=min(0,(h-287*z)*.42)
     g.save();g.translate(x,y);g.scale(z,z)
     g.drawImage(day,0,0,960,540);g.globalAlpha=q;g.drawImage(evening,0,0,960,540);g.globalAlpha=1
-    if(dark&&lit(s))under(g,s,null,s.calm?0:now/1000,dark,false)
+    // Keep the real lake and bridge behind the same physical telescope.
+    // Change the valley light at the midpoint of the fade to black.
+    under(g,light,null,s.calm?1:now/1000,dark,!dark&&light.minute<510)
     // Lift a strip of the rail back over the dog.
     g.fillStyle='#20111ca8';g.beginPath();g.ellipse(862,123,31,5,0,0,TAU);g.fill()
     Sprites.dog(g,862,124,{dir:'left',pose:'sleep',t:s.calm?1:now/1000})

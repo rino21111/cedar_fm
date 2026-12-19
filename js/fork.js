@@ -136,11 +136,13 @@ window.Fork=(()=>{
   const out=range(a.line,a.u,first)
   let walked=abs(a.u-first)
   for(const {line,dir} of path){
-   if(walker===p&&walked>34)return out
+   const junction=dir>0?line.a:line.b
+   if(walker===p&&walked>34&&junction.ways.length>2)return out
    out.push(...range(line,dir>0?0:line.len,dir>0?line.len:0))
    walked+=line.len
   }
-  if(walker===p&&walked>34)return out
+  const junction=final?b.line.b:b.line.a
+  if(walker===p&&walked>34&&junction.ways.length>2)return out
   return out.concat(range(b.line,final,b.u))
  }
  function step(p,x,y){
@@ -169,7 +171,11 @@ window.Fork=(()=>{
    const before=sample(line,u-25),after=sample(line,u+25)
    const tangent=((after.x-before.x)*dx+(after.y-before.y)*dy)/dist(before,after)
    for(const sign of [1,-1]){
-    const n=max(score(line.key[sign===1?0:1]),tangent*sign*.89)
+    // On a tight bend a diagonal can point back along the very path
+    // it selected. Keep its chosen arm ahead of the local tangent.
+    // At the eastern elbow both keys can match. Uphill/downhill wins.
+    const key=line.key[sign===1?0:1]
+    const n=score(key)>.6?(keys[key][1]?1.1:1):tangent*sign*.89
     if(n>best){best=n;dir=sign}
    }
    // At walking pace a fork has a mouth several strides wide. Turn a
@@ -306,6 +312,13 @@ window.Fork=(()=>{
   g.drawImage(tile,380*f,140*f,150*f,84*f,380,140,150,84)
   g.restore()
  }
+ const blueWing={x:'#242544',b:'#39b6ff',v:'#608aff',o:'#c8f7ff'}
+ const wings=[
+  ['x','o','b','v','b','x'],
+  [' x',' o','bx','bx','vx','x'],
+  ['  x',' ox','bbx','bx','vbx','xx'],
+  ['  xx',' xobx','xbbbx','bbbx','vbx','vbx','xx']
+ ]
  function stream(g,t,s,night){
   if(scroll+540<424)return
   const k=s.calm?0:t
@@ -342,12 +355,19 @@ window.Fork=(()=>{
   for(let i=0;i<8;i++){
    const q=i*97.41,t0=k*(1.3+.35*cos(i))+q
    const x=174+29*cos(q)+sin(t0)*7+rise*34*cos(i*3.4),y=319+sin(q)*10-abs(cos(t0))*6-rise*(41+i*4)
-   const flap=2+Math.round((.5+.5*sin(t0*12))*5)
-   for(const dir of [-1,1]){
-    dot(x+dir*flap*.36,y,flap+2,7,'#212044')
-    dot(x+dir*flap*.36,y+.45,flap,4,'#39b6ff')
-    dot(x+dir*flap*.25,y+.35,1,2,'#c8f7ff')
+   const cx=snap(x*K),cy=snap(y*K)
+   const wing=wings[Math.round(1.5+1.5*sin(t0*12))]
+   // Open both wings around a stationary thorax on the scene grid.
+   for(let j=0;j<wing.length;j++)for(let a=0;a<wing[j].length;a++){
+    const c=wing[j][a]
+    if(c===' ')continue
+    g.fillStyle=blueWing[c]
+    const off=(a+1)*.75
+    g.fillRect(cx-off,cy+(j-3)*.75,.75,.75)
+    g.fillRect(cx+off,cy+(j-3)*.75,.75,.75)
    }
+   g.fillStyle=blueWing.x
+   g.fillRect(cx,cy-.75,.75,3)
   }
  }
  // A pressed sprig, drawn on the notebook's native 112 × 88 paper.
