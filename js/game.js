@@ -436,7 +436,7 @@ function controls(){
   lodge:'On the piano, the small letters are keyboard shortcuts. Record a take, then choose a score and film at the projector.',
   yard:'Tap the saddle to ride. Tap a sign for a stop, or hold left or right to pedal. Release to coast. Space brakes, B rings the bell, Enter parks at a stop.',
   trail:'Pan with a drag or the arrows. Hold a bird or press Space to photograph it. B opens your journal.',
-  lake:(shore.aiming()||House.nearbyThrow(s)?'Throw the ball with a swipe or use arrows and Space. For stones, drag up or hold Space. Release edge-on. ':'')+'Tap the rod and cast into rising rings. G or L opens the field guide between casts. Keep a fish with K to cook it at the red grill.'
+  lake:(shore.aiming()||House.nearbyThrow(s)?'Throw the ball with a swipe or use arrows and Space. Tap the stones and slide along the shore. Pick one and flick right across the lake. With keys, search with the arrows, press Enter to pick up, aim with ↑ ↓, then hold and release Space. ':'')+'Tap the rod and cast into rising rings. G or L opens the field guide between casts. Keep a fish with K to cook it at the red grill.'
  }[s.room]
  panel('Controls','book','<div class="helpgrid">'+
   (Discover.rooms[s.room]?.traverse?
@@ -545,6 +545,7 @@ const roomArt={
  music:['cuckoo'],kitchen:['planters','spring-portrait'],deck:['planters','harvest']
 }
 function loadRoom(r){
+ if(r==='yard')Scene.load(s.minute>=1110||s.minute<325?'music':'music-day')
  const choices=Scene.lights[r]
  const base=Scene.load(choices[s.minute>=1110||s.minute<325?2:s.minute<510?0:1])
  const room=Promise.all([base,...(roomArt[r]||[]).map(Scene.load)]).then(images=>images.every(Boolean)&&images[0])
@@ -936,11 +937,16 @@ function request(o){
  }
  if(o.id==='pet'&&fetching){callDog();return}
  if(o.id==='pet'&&s.duck.room==='hand'){toss();return}
+ if(atCupSeat()&&['table','mug'].includes(o.id)){
+  if(!eating())use(o)
+  return
+ }
  if(s.room==='kitchen'&&p.seat&&['dispatch','breakfast','juice'].includes(o.id)){use(o);return}
  if(s.room==='deck'&&p.seat==='resting'&&['supper','pizzaSlice','summerTable'].includes(o.id)){
   if(motion!=='supper'||motionTo<=v.t)use(o)
   return
  }
+ if(s.room==='basement'&&p.seat==='resting'&&o.id==='souvenirs'){use(o);return}
  if(s.room==='gameroom'&&p.seat==='resting'&&o.id==='bannerfolk'){use(o);return}
  if(s.room==='meadow'&&p.seat&&o.id==='meadowSwing'){use(o);return}
  if(s.room==='sauna'&&p.seat&&o.id==='teaWindow'){use(o);return}
@@ -953,13 +959,20 @@ function request(o){
   dogMood='tilt';moodEnd=v.t+3
  }
  const goal=nearest(s.room,o.x,o.y)
- if(dist(goal,p)<(['lamp','out','shut','go','side','path','fridge','freezer','bowl','stone','ball','fishing','grill','birding','pet','drape','flask','stormLight','supper','summerTable','seat','seatLeft','mug','chime','peakBell'].includes(o.id)?2:12)){use(o);return}
+ if(dist(goal,p)<(['lamp','out','shut','go','side','path','fridge','freezer','bowl','sink','kettle','toast','brew','stone','ball','fishing','grill','birding','pet','drape','flask','stormLight','supper','summerTable','seat','seatLeft','mug','feeder','chime','peakBell','garden','plant','basil'].includes(o.id)?2:12)){use(o);return}
  travel=route(s.room,p,goal)
  target=o
  if(!travel.length)interrupt()
 }
 function holdAction(pose='reach',dur=.6){motion=pose;motionTo=v.t+dur}
+// A seat and its side table are a single reachable place. Leave the
+// cup in hand until the player sets it down or needs a hand for food.
+function atCupSeat(){
+ return p.seat==='window'||p.seat==='kitchen'||p.seat==='music'||p.seat==='deck'||p.seat==='deckLeft'
+}
+function eating(){return motionTo>v.t&&['breakfast','drink','supper'].includes(motion)}
 function sip(){
+ if(s.cup!=='hand'||eating())return
  holdAction('drink',1.45);sound('sip');s.sips=(s.sips||0)+1
  if(s.sips>=3){
   if(!s.discover.serving)delete s.discover.brewName
@@ -971,7 +984,6 @@ function setCup(){
 }
 function sit(id){
  const key=id==='seatLeft'?'deckLeft':id==='rest'?'pier':id==='look'||s.room==='bed'?'window':s.room
- if(s.cup==='hand'&&!House.outdoors(s.room))setCup()
  Object.assign(p,{...seats[key],seat:key});sound('cloth');lastWalk=v.t;motionTo=0
  if(s.room===d.room&&!fetching){
   const spot={music:[585,404],kitchen:[302,422],deck:[141,330],deckLeft:[193,330],lake:[besideChair.x,besideChair.y],trail:[743,355],pier:[290,367],window:[93,386]}[key]
@@ -1011,7 +1023,7 @@ function use(o){
   holdAction();sound('click',.32);break
  }
  case 'plug':
-  s.plugged=!s.plugged;holdAction();sound(s.plugged?'chargeIn':'chargeOut')
+  s.plugged=!s.plugged;fx.plugChanged=v.t;holdAction();sound(s.plugged?'chargeIn':'chargeOut')
   toast((s.plugged?(s.battery>=100?'Charged':'Charging'):'Unplugged')+'  ·  '+Math.floor(s.battery)+'%',1450);break
  case 'bell':
   holdAction();sound('bikeBell',.86);react('note');fx.bellAt=v.t;break
@@ -1039,8 +1051,9 @@ function use(o){
  case 'pet':s.duck.room==='hand'?toss():doPet();break
  case 'duck':pickDuck();break
  case 'fan':s.fan=!s.fan;holdAction();sound('click')
-  if(!s.fan&&s.minute>=325&&s.minute<1110){
-   fx.swallows=v.t+9;runTimer(()=>{if(s.room==='bed'&&!s.fan)sound('bird',.48,.23)},880)
+  if(s.fan&&fx.swallows>v.t)fx.swallows=Math.min(fx.swallows,v.t+1.51)
+  if(!s.fan&&s.minute>=325&&s.minute<1110&&s.rain<.58){
+   fx.swallows=v.t+9;runTimer(()=>{if(s.room==='bed'&&!s.fan)sound('swallow',.34,.12)},1320)
   }
   break
  case 'out':actionDoor();break
@@ -1061,14 +1074,19 @@ function use(o){
   if(s.duck.room==='hand'){toast('Your hands are full.');break}
   s.cup='hand';sound('mug');break
  case 'brew':
-  if(s.cup==='hand'){sip();break}
+  if(s.cup==='hand'){p.dir='right';sip();break}
   if(s.cup){toast('Your mug is in the '+names[s.cup].toLowerCase()+'.');break}
   if(s.duck.room==='hand'||s.recordHand){toast('I need both hands for the kettle.');break}
   if(s.coffee==='ready'){
    s.coffee='idle';s.cup='hand';s.sips=0;sound('mug');s.brewCount++
   }else field.show('Pour-over coffee',host=>PourOver.open(host,s,field))
   break
- case 'water':case 'sink':case 'plant':case 'garden':case 'bowl':
+ case 'plant':case 'basil':case 'garden':
+  if(s.cup==='hand'||s.recordHand||s.duck.room==='hand'){toast('My hands are full.');break}
+  if(HousePlants.begin(s,v,o.id))holdAction('tend',2.24)
+  else toast('The soil is still damp.')
+  break
+ case 'water':case 'sink':case 'bowl':
   holdAction('reach',1.7);sound('water');fx.water=v.t+2.3;fx.waterRoom=s.room;fx.waterObject=o.id
   if(o.id==='bowl'){
    s.bowl=true;fx.water=v.t+1.65
@@ -1076,10 +1094,6 @@ function use(o){
     fx.laps=0;fx.watch=null;fx.drinkAt=fx.water
     dogDestination(bowl.x+59,bowl.y+27);react('food')
    }
-  }
-  else if(o.id==='plant'||o.id==='garden'){
-   if(s.watered[s.room]===s.day)toast('The soil is still damp.')
-   s.watered[s.room]=s.day
   }
   break
  case 'leash':sound('leash');callDog();break
@@ -1096,7 +1110,8 @@ function use(o){
  case 'breakfast':case 'juice':{
   const juice=o.id==='juice'
   if(!p.seat)sit('seat')
-  if(v.t<motionTo&&motion==='breakfast')break
+  if(eating())break
+  if(s.cup==='hand')setCup()
   s[o.id+'Day']=s.day
   fx.breakfast=juice?'juice':'toast'
   holdAction('breakfast',1.45)
@@ -1105,7 +1120,7 @@ function use(o){
   break
  }
  case 'toast':
-  if(s.toastReady){s.toastReady=false;sound('crunch');holdAction('eat',1);react('food');break}
+  if(s.toastReady){s.toastReady=false;p.dir='right';sound('crunch');holdAction('eat',1);react('food');break}
   if(s.toasting){toast('A little longer.');break}
   holdAction();sound('click');s.toasting=s.elapsed+4.2;break
  case 'lamp':s.lamps[s.room]=!s.lamps[s.room];sound('click');holdAction();break
@@ -1120,7 +1135,7 @@ function use(o){
  case 'chime':Perch.strike(s,v,field,o.tube);holdAction();break
  case 'feeder':
   holdAction();sound('cloth')
-  FieldActivities.start(s,'feeder');Perch.scatter(s,v,field);break
+  FieldActivities.start(s,'feeder');Perch.scatter(s,v,true);break
  }
  save();updateMix()
 }
@@ -1170,6 +1185,14 @@ function current(){
    if(dish)return dish
    if(motion==='supper'&&motionTo>v.t)return byId('summerTable')
   }
+  if(!p.seat&&p.y<365){
+   if(p.x>=1670&&p.x<=1735)return byId('feeder')
+   if(p.x>=1740)return byId('garden')
+   if(p.x>1304&&p.x<=1338)return byId('stormLight')
+   // Facing the flask from the side, reach for it again. Facing the
+   // table from the front, the same spot is the dinner plate.
+   if(p.dir==='right'&&p.y<333&&p.x>=1198&&p.x<1224)return byId('flask')
+  }
   // Give the stool and each plate the same reach on keys as by touch.
   // Otherwise the binoculars, which track the player, win along the rail.
   if(!p.seat&&p.x>=1072&&p.x<=1304&&p.y<382){
@@ -1177,8 +1200,13 @@ function current(){
    if(o&&['summerTable','pizzaSlice','supper','flask','stormLight'].includes(o.id))return o
   }
  }
+ if(s.room==='basement'&&p.seat==='resting')return byId('souvenirs')
  if(s.room==='gameroom'){
   if(p.seat==='resting'||p.y>=466&&p.x>306&&p.x<654&&p.dir==='up')return byId('bannerfolk')
+ }
+ if(p.seat==='kitchen'){
+  const food=byId('breakfast')||byId('juice')
+  if(food)return food
  }
  if(p.seat)return {id:'stand',label:'Stand up'}
  if(v.t<motionTo)return null
@@ -1189,7 +1217,7 @@ function current(){
  let best=87,found=null
  for(const o of items(s)){
   // From the stove the binoculars would otherwise capture the same key.
-  if(o.id==='look'&&s.room==='deck'&&p.x>=756&&p.x<=906&&p.y<415)continue
+  if(o.id==='look'&&s.room==='deck'&&((p.x>=756&&p.x<=906&&p.y<415)||(p.x>=223&&p.x<=308&&p.y<365)))continue
   const pickup=o.id==='ball'||o.id==='stone'||o.id==='poolBall'
   if(pickup&&(prop?.id!==o.id||!field.canThrow()))continue
   let delta=dist(pickup?prop:o,p)
@@ -1372,10 +1400,11 @@ function updatePlayer(dt){
  const supper=p.seat==='resting'&&s.room==='deck'&&motion==='supper'&&motionTo>v.t
  const hike=!!Discover.rooms[s.room]?.trail||s.room==='refuge'
  const alpine=hike&&s.room!=='ravine'
- v.player={dir:p.dir,alpine,jacket:s.jacket||alpine,boots:outdoors&&s.boots||hike,calm:s.calm,bed:p.seat==='bed',
+ const watering=HousePlants.update(s,v,motion==='tend'&&v.t<motionTo&&(!walk||action),sound)
+ v.player={dir:p.dir,watering,alpine,jacket:s.jacket||alpine,boots:outdoors&&s.boots||hike,calm:s.calm,bed:p.seat==='bed',
   pouring:s.room==='kitchen'&&fx.waterObject==='bowl'&&fx.water>v.t&&motion==='reach',
   listening:s.room==='music'&&s.source!=='off'&&(s.source!=='desk'||s.patch.step)&&v.t-lastWalk>11,
-  pose:p.seat?(sipLeft&&!outdoors&&s.room!=='sauna'&&s.room!=='deck'?'drink':'sit'):walk&&!action?'walk':motionTo>v.t?motion:'stand',
+  pose:watering?'reach':p.seat?(sipLeft&&!atCupSeat()&&!outdoors&&s.room!=='sauna'&&s.room!=='deck'?'drink':'sit'):walk&&!action?'walk':motionTo>v.t?motion:'stand',
   breakfast:p.seat==='kitchen'&&motion==='breakfast'&&motionTo>v.t?fx.breakfast:null,
   supper:supper?fx.supper:null,
   sipLeft:supper||motion==='breakfast'&&p.seat==='kitchen'?Math.max(0,motionTo-v.t):sipLeft,t:v.t,stride,record:s.recordHand,mug:s.cup==='hand',duck:s.duck.room==='hand'}

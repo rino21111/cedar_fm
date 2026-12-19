@@ -181,14 +181,16 @@ function items(s){
   A('seat',relax,2,373,112,153,83,393,'down')
   A('wardrobe',s.jacket?'Hang up jacket':'Wear jacket',789,283,149,222,773,325,'right')
   A('hikers',s.boots?'Leave boots at home':'Wear boots outside',800,421,63,60,773,325,'right')
-  A('plant','Water fern',803,107,92,138,849,272,'up')
+  A('plant','Water fern',799,106,103,144,763,264,'right')
   if(CedarLibrary.hasBooks(s)){
    A('books','Browse the bookshelf',119,441,138,45,185,395,'down')
    A('books','Browse the bookshelf',59,18,117,91,185,395,'down')
   }
  }else if(r==='kitchen'){
   const coffee=s.coffee==='ready'?'Take coffee':s.cup==='hand'?'Take a sip':s.cup?'Find mug':'Pour-over coffee'
-  A('brew',coffee,304,117,70,79,351,282,'up')
+  // Include both the gooseneck and the mug. Approach from beside each
+  // appliance so the player can still see the spout, water and toast.
+  A('brew',coffee,300,123,98,57,351,267,'up')
   const right=s.p.x>810
   A('board','Play with pup',660,300,183,222,right?889:624,414,right?'left':'right')
   A('seat',relax,25,344,233,173,294,416,'left')
@@ -199,10 +201,11 @@ function items(s){
   A('bowl','Fill water',bowl.x-20,bowl.y-8,42,28,bowl.x-49,bowl.y+22,'right')
   A('freezer','Take ice cream',213,78,87,83,220,264,'right')
   A('fridge','Take an apple',213,161,87,84,220,288,'right')
-  A('kettle',s.kettleUntil?'Check kettle':s.discover.teaFavorite&&s.discover.hotWater>s.elapsed&&s.cup!=='hand'?'Pour '+s.discover.teaFavorite.name:'Heat kettle',721,130,94,123,764,281,'up')
-  A('toast',s.toasting?'Check toast':s.toastReady?'Eat toast':'Make toast',406,128,69,52,439,281,'up')
-  A('plant','Water herbs',644,88,66,117,678,277,'up')
-  A('sink','Run tap',483,101,136,133,545,286,'up')
+  A('kettle',s.kettleUntil?'Check kettle':s.discover.teaFavorite&&s.discover.hotWater>s.elapsed&&s.cup!=='hand'?'Pour '+s.discover.teaFavorite.name:'Heat kettle',730,119,86,132,807,266,'up')
+  A('toast',s.toasting?'Check toast':s.toastReady?'Eat toast':'Make toast',398,120,49,60,394,266,'up')
+  A('plant','Water rosemary',608,106,61,79,704,263,'left')
+  A('basil','Water basil',452,115,36,67,402,263,'right')
+  A('sink','Run tap',497,125,91,90,522,265,'up')
   A('lamp',s.lamps.kitchen?'Lamp off':'Lamp on',124,306,72,55,191,316,'left')
  }else if(r==='music'){
   A('patch','Play synth',146,132,163,102,218,316,'up')
@@ -217,7 +220,7 @@ function items(s){
   A('lamp',s.lamps.music?'Lamp off':'Lamp on',789,247,85,68,789,312,'right')
   A('seat',relax,617,312,265,123,603,375,'right')
   if(s.cup==='hand')A('table','Set mug down',651,431,210,69,629,464,'right')
-  A('plant','Water plant',11,303,109,195,143,341,'left')
+  A('plant','Water plant',11,303,116,195,172,396,'left')
  }else if(r==='yard'){
   A('side','Music room',85,107,91,197,132,315,'up')
   A('charge','Check battery',429,165,383,150,594,339,'up')
@@ -244,8 +247,8 @@ function items(s){
   A('chime','Ring chimes',59,25,74,134,102,355,'up')
   A('seatLeft',relax,82,218,75,96,139,326,'up')
   A('seat',relax,157,218,66,96,193,324,'up')
-  A('feeder','Scatter seed',1730,45,122,99,1733,321,'up')
-  A('garden','Water flowers',1735,166,157,151,1756,351,'up')
+  A('feeder','Scatter seed',1730,45,122,99,1710,321,'right')
+  A('garden','Water flowers',1735,166,162,157,1872,334,'left')
   // The view extends to both ends. Look out where the player tapped.
   if(s.discover.binoculars)A('look','Binoculars',223,37,1496,202,Math.max(282,Math.min(s.p.x,1660)),313,'up')
   A('pizza','Pizza oven',764,166,134,145,831,341,'up')
@@ -253,6 +256,11 @@ function items(s){
  }
  if((r==='music'||r==='kitchen')&&s.open[r])A('shut','Close door',r==='kitchen'?143:477,r==='kitchen'?133:78,r==='kitchen'?27:39,139,r==='kitchen'?151:488,r==='kitchen'?278:269,'up')
  window.Discover?.each('items',s,A)
+ if(s.cup==='hand'&&(r==='bed'||r==='kitchen')){
+  const [x,y]=mugSpots[r]
+  if(r==='bed')A('table','Set mug down',x-35,y-21,58,36,222,390,'down')
+  else A('table','Set mug down',x-19,y-22,35,37,294,415,'left')
+ }
  if(s.cup===r&&mugSpots[r]){
   const [x,y]=mugSpots[r]
   const reach=r==='bed'?{x,y:395,dir:'down'}:r==='music'?{x:629,y:464,dir:'right'}:

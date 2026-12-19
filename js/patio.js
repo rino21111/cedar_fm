@@ -214,6 +214,7 @@
  const light=s=>s.lamps.porch??(s.minute>=1050||s.minute<348)
  const hot=s=>s.discover.flask>s.elapsed&&s.discover.flaskDay===s.day
  let pie,key
+ let lampOut=-Infinity
  // Leave room for both dishes. The near end holds a round maple board
  // and the enamel plate on the folded cloth holds the catch.
  function supper(g,s,n){
@@ -302,15 +303,29 @@
   supper(g,s,night)
   if(lit){
    const x=1277,y=232
+   const flicker=s.calm?0:sin(t*11)+.52*sin(t*17)
+   // The flame starts at the wick. Only its tip bends in the draft
+   // behind the glass. A warm sliver catches the side of the flask.
+   rect(g,x-.75+.75*round(flicker),y+1-round(flicker),1.5,4.5+round(flicker),'#fffcd0')
+   rect(g,1248.75,229,.75,14,'#ffb74290')
+   rect(g,1247.25,228,2.25,.75,'#ffdc7aaa')
    const glow=g.createRadialGradient(x,y,1,x,y,night?105:29)
    glow.addColorStop(0,night?'#fff598e0':'#ffdf7547');glow.addColorStop(.19,'#ff842545');glow.addColorStop(1,'#ff7d0b00')
-   g.globalAlpha=.94+.045*sin(6*t);rect(g,x-112,y-112,224,224,glow)
+   g.globalAlpha=.93+.045*flicker;rect(g,x-112,y-112,224,224,glow)
    if(night){
     Hearth.glow(g,1276,309,79,22,'#ff82152b')
     for(let j=0;j<9;j++){
      const dx=round(random(3*j)*43)-26
      rect(g,1274+dx,315+(j*5)%17,3+9*random(j),.75,'#ffa04322')
     }
+   }
+  }else if(!s.calm&&s.elapsed>=lampOut&&s.elapsed-lampOut<1.7){
+   // A short wisp escapes through the vents after blowing out the lamp.
+   for(let i=0;i<11;i++){
+    const p=s.elapsed-lampOut-i*.064
+    if(p<=0||p>1)continue
+    g.globalAlpha=.36*(1-p)
+    rect(g,1277+round(p*6+sin(p*9-i*.15)*3),220-round(p*33),1.5+round(p*3),3,night?'#d4ddff':'#e7ddd3')
    }
   }
   if(hot(s))for(let i=0;i<3;i++){
@@ -322,14 +337,16 @@
  const items=(s,A)=>{
   if(s.room!=='deck')return
   A('summerTable','Sit at the summer table',1072,227,226,94,1103,321,'right')
-  A('stormLight',light(s)?'Blow out lantern':'Light lantern',1255,195,49,75,1281,325)
-  A('flask',hot(s)?'Pour coffee':'Coffee flask',1224,206,32,56,1239,325)
+  // Reach in from the outside so the wick and the flask remain visible.
+  A('stormLight',light(s)?'Blow out lantern':'Light lantern',1255,195,49,75,1315,311,'left')
+  A('flask',hot(s)?'Pour coffee':'Coffee flask',1224,206,32,56,1205,318,'right')
   if(fish(s))A('supper','Eat '+fish(s).name,pizza(s)?1182:1138,226,pizza(s)?42:86,50,1103,321,'right')
   if(pizza(s))A('pizzaSlice','Take a slice',1138,226,fish(s)?44:86,50,1103,321,'right')
  }
  function use(id,s,api){
   if(id==='stormLight'){
    s.lamps.porch=!light(s);api.fx('click');api.hold()
+   lampOut=s.lamps.porch?-Infinity:s.elapsed
   }else if(id==='flask'){
    if(s.cup==='hand')api.sip()
    else if(!hot(s))api.toast('I can fill the flask at the pour-over stand.')

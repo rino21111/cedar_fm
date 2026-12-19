@@ -432,6 +432,7 @@ window.Windows=(()=>{
   draw(c,layers.trees)
   c.restore()
   WeatherArt.inside(c,s,t,night,2)
+  if(r==='bed')Scene.swallows(c,s,v,night)
   // The covered porch, glass, sill and bedroom linen all sit between
   // the viewer and the rain. Never lay streaks over the finished room.
   if(rain)rain()

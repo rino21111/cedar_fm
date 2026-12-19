@@ -1,4 +1,4 @@
-/* Three stones from the shingle. The throw and the whitecaps use the
+/* Stones from the shingle. The throw and the whitecaps use the
    same lake coordinates, in metres from the water's edge. */
 window.Skipping=(()=>{
  'use strict'
@@ -9,6 +9,31 @@ window.Skipping=(()=>{
   {name:'Shale',kind:2,seed:9,w:98,h:36,speed:18.5,carry:.908,lift:.012},
   {name:'Sandstone',kind:1,seed:6,w:91,h:45,speed:17.4,carry:.931,lift:-.011}
  ]
+ // A pocket of shingle mixes thin flakes, worn ovals and rounded stones.
+ // Shuffle whole pockets, even for a partial view, so revisiting a seed
+ // or revealing more of the same beach never changes an earlier find.
+ function finds(seed,n=9){
+  let state=(seed|0)^round((seed%1)*4294967295)
+  const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
+  const beach=[]
+  while(beach.length<n){
+   const layers=[0,0,1,1,1,2,2,Math.floor(3*rand()),Math.floor(3*rand())]
+   while(layers.length){
+    const [layer]=layers.splice(Math.floor(layers.length*rand()),1)
+    const mm=round(36+32*rand())
+    const thickness=clamp(round(mm*([.095,.18,.29][layer]+[.053,.085,.15][layer]*rand())),5,24)
+    const rough=round(100*(.02+.15*layer+.67*rand()))/100
+    // Shale splits along bedding planes more often, but any mineral
+    // here can be a good skipper. Use the volume of a worn ellipsoid.
+    const pick=rand(),kind=pick<.5-.15*layer?2:pick<.76-.09*layer?1:0
+    const density=[2.65,2.32,2.53][kind]
+    const grams=round(PI/6*mm*mm*.86*thickness*density/1000)
+    const w=round(mm*1.6),h=round(w*(.23+.78*thickness/mm))
+    beach.push({name:['Quartz','Sandstone','Shale'][kind],kind,seed:Math.floor(rand()*65536),w,h,mm,thickness,grams,rough})
+   }
+  }
+  return beach.slice(0,n)
+ }
  // The leading face is rising, the trailing face falls away. Each short
  // train crosses just part of the lake, leaving lanes of unbroken water.
  function waves(seed,wind){
@@ -49,13 +74,36 @@ window.Skipping=(()=>{
  }
  function spine(w,x){return w.z+(x-w.x)*w.slope+.07*(x-w.x)**2}
  const rate=180
+ // Weight costs release speed, especially on short strokes. A broad face
+ // holds momentum once it planes. A rounded rim or rough surface sheds
+ // more speed and spin at each contact and tolerates less chop.
+ function response(type,power){
+  const stone=typeof type==='number'?stones[type]:type
+  if(!stone.mm)return stone
+  const {mm,thickness,grams,rough}=stone
+  const rim=clamp((thickness/mm-.12)/.28)
+  const load=clamp((grams-10)/84)
+  return {
+   speed:20.3-load*(5+10*(1-power)),
+   carry:.932+.019*clamp((mm-45)/18,-.5,1)-.048*rough-.153*rim,
+   lift:.023-.042*rough-.116*rim-.014*load,
+   drag:.05*rough+.086*rim
+  }
+ }
  // Pitch is the exposed face, from edge-on (0) to broadside (1).
  // Low releases spin fastest. A heavy stone carries well but needs more
  // speed to plane. Integrate before drawing so frame drops can't add skips.
- function cast(type,water,t,aim,power,pitch){
-  const stone=stones[type],steps=[],impacts=[]
+ function cast(type,water,t,aim,power,pitch,launch){
+  const stone=response(type,power),steps=[],impacts=[]
   let speed=stone.speed*(.46+.54*power),spin=(.38+.62*power)*(1-.83*pitch)
   let h=.47+.29*pitch,vy=-.58-3.45*pitch,z=0,x=0,d=0,count=0,reason=''
+  // In profile, the direction of travel and the tilt of the stone in
+  // the hand are independent. A high arc returns to the water steeply.
+  if(launch){
+   const v=stone.speed*(.18+.82*power)
+   h=.51;vy=v*sin(launch.angle);speed=v*cos(launch.angle)
+   spin*=1-.86*pitch
+  }
   const dx=sin(aim*.57),dz=cos(aim*.57)
   steps.push({x,z,h})
   for(let i=1;i<=rate*8;i++){
@@ -66,376 +114,584 @@ window.Skipping=(()=>{
    if(h<=level){
     const rise=rate*(level-water.sample(x-speed*dx/rate,z-speed*dz/rate,now-1/rate))
     const incidence=(rise-vy)/speed
+    const margin=(launch ? .211+.089*spin : .245+.108*spin)+stone.lift-incidence
     h=level
     if(impacts.length&&i-impacts.at(-1).step<rate*.066)reason="Caught a wave"
-    else if(speed<4.4-stone.lift*22||spin<.13)reason=count?'Lost spin':'A little more speed'
-    else if(incidence>.245+.108*spin+stone.lift){
-     reason=rise/speed>.04?'Caught a wave':count?'Ran out of lift':power<.56?'A little more speed':'Too steep'
+    else if(speed<4.4-stone.lift*22||spin<.13)
+     reason=count||launch&&pitch>.53?'Lost spin':'A little more speed'
+    else if(margin<0){
+     if(rise/speed>.04)reason='Caught a wave'
+     else if(count)reason='Ran out of lift'
+     else if(power<.56)reason='A little more speed'
+     else if(!launch||abs(launch.angle)>.125)reason='Too steep'
+     else if(pitch>.38)reason='Lost spin'
+     else reason=stone.lift<-.07&&power>.78?'Too round':'A little more speed'
     }
     if(!reason)count++
     impacts.push({x,z,h,d,step:i,count,reason})
     if(reason){steps.push({x,z,h});break}
     // A head-on crest kicks the stone higher, costing forward speed.
     const cost=max(0,incidence-.14)
+    // Vertical energy on first entry, and a strike only just shallow
+    // enough to plane, soak up spin. A marginal skip rarely chains.
+    const entry=launch&&count===1?28*sin(launch.angle)**2:0
+    const bite=launch?clamp(max(1-margin/.036,5*(incidence-.194)+entry)):0
     vy=clamp(.46+.3*spin-.23*vy+.56*rise,.52,2.33)
     vy=max(vy,rise*.82+.62)
-    speed=speed*(stone.carry-.24*cost-.057*(1-spin)-.078*pitch-.67*abs(rise)/speed)-.19
-    spin*=.899-.35*cost-.65*abs(rise)/speed-.112*pitch
+    speed=speed*(stone.carry-.24*cost-.057*(1-spin)-.078*pitch-.67*abs(rise)/speed-.44*bite)-.19
+    spin*=.899-.35*cost-.65*abs(rise)/speed-.112*pitch-(stone.drag||0)-.56*bite
    }
    steps.push({x,z,h})
   }
   return {steps,impacts,count,d,reason}
  }
  const tilt=age=>abs(sin((age-.58)*PI/1.38))
- return {cast,waves,stones,tilt,rate,spine}
+ return {cast,waves,stones,tilt,rate,spine,finds}
 })()
 
 window.openSkipping=function(host,s,api,direct){
  'use strict'
  const {abs,cos,sin,sqrt,round,floor,hypot,max,min,PI}=Math
- const {stones,waves,cast,tilt,rate,spine}=Skipping
- const clamp=(n,a=0,b=1)=>max(a,min(b,n))
+ const {waves,cast,rate,spine}=Skipping
+ const clamp=(n,a=0,b=1)=>max(a,min(b,n)),ease=n=>(n=clamp(n),n*n*(3-2*n))
  const stage=document.createElement('div')
  stage.className='skim'
- stage.innerHTML='<canvas tabindex="-1" aria-label="Skipping stones. Drag up from a stone and release when it turns edge-on. Keys 1 to 3 choose a stone. Left and right aim. Hold and release Space to throw."></canvas><p class="skim-sum"></p><p class="skim-note" role="status"></p><button hidden>Three more</button>'
+ stage.innerHTML='<canvas tabindex="0" aria-label="Skipping stones. Swipe along the beach and tap to pick up. Flick right across the water. Use arrow keys to search, Enter to pick up, up or down to aim, then hold and release Space."></canvas><p class="skim-sum"></p><p class="skim-note" role="status"></p><div class="skim-pocket" hidden><canvas width="160" height="88" aria-hidden="true"></canvas><span></span><button>Put back</button></div>'
  host.append(stage)
- const [view,sum,note,again]=stage.children,g=view.getContext('2d',{alpha:false})
- const lake=CedarFish.lakeView(view,api),slow=api.reduced
- let W,H,S,span,base,sand,sandKey,last,raf,time=0,light,water
- let roundNo=0,record=0,selected=1,used=[],results=[],marks=[],grip,flight,hover=-1,heading=0
- let hintEnd=0,summary='',keys=false
+ const [view,sum,note,pocket]=stage.children,g=view.getContext('2d',{alpha:false})
+ const [sample,label,back]=pocket.children,inspect=sample.getContext('2d')
+ inspect.imageSmoothingEnabled=false
+ const pup=document.createElement('canvas')
+ pup.width=88;pup.height=72
+ const dog=pup.getContext('2d')
+ const lakeCanvas=document.createElement('canvas')
+ const lake=CedarFish.lakeView(lakeCanvas,api),slow=api.reduced
+ let beach=Shingle.day(s)
+ const weather=ValleyDay.at(s)
+ const water=waves(Math.random()*15,weather.still?.32:.83+.26*s.rain+.21*weather.storm)
+ let W,H,S,span,base,sand,bank,sandKey,light,last,raf,time=0
+ let hover,selected,grip,flight,cursor,keys=false,velocity=0,aim=.105
+ let near=[],sections=new Map(),pan=0,until=0,pickedAt=0,marks=[]
  const title=n=>n+(n===1?' skip':' skips')
- const total=()=>results.reduce((v,q)=>v+q.count,0)
- const pad=i=>({x:round(W/2+(i-1)*span),y:round(base+[6,-5,4][i]*S)})
- const project=(x,z,h=0)=>{
-  const f=8/(8+z)
-  return {x:round(W*(.5+x*f*.069)),y:round(H*(.31+f*(.508-h*.168))),f}
- }
+ const hash=Shingle.hash
  function point(e){
   const r=view.getBoundingClientRect()
-  return {x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}
+  return {x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H,t:e.timeStamp*.001}
  }
- function which(p){
-  if(p.y<.792*H)return -1
-  const i=round((p.x-W/2)/span)+1
-  return i>=0&&i<3&&!used[i]&&abs(p.x-pad(i).x)<span*.5?i:-1
+ function say(text,duration=4){
+  note.textContent=text;until=time+duration
  }
- function hint(text,duration=3.2){
-  note.textContent=text
-  hintEnd=time+duration
- }
- function advice(){
-  hint(keys?'Aim with ← →   ·   Hold Space and release edge-on':'Drag a stone up the lake. Release when it’s edge-on.',5.5)
- }
- function fill(){
-  roundNo++;again.hidden=true;selected=1;used=[];results=[];heading=0;summary='';record=s.skipSet||0
-  sum.textContent='';hover=-1;marks=[]
-  if(roundNo===1)advice()
-  else hint(s.skipSet?'Best three  ·  '+title(s.skipSet):'',2)
-  view.focus({preventScroll:true})
- }
- function start(p,id){
-  if(flight||grip||results.length===3)return
-  if(p){
-   const pick=which(p)
-   if(pick>=0)selected=pick
-   else if(p.y>.79*H)return
+ function page(n){
+  if(!sections.has(n)){
+   if(sections.size>7)sections.delete(sections.keys().next().value)
+   sections.set(n,Shingle.stretch(beach.seed,n))
   }
-  grip={start:time,id,pt:p,power:0,aim:p?0:heading}
-  note.textContent=sum.textContent=''
-  api.fx('disc',.58)
+  return sections.get(n)
  }
- function drag(p){
-  const x=p.x-grip.pt.x,y=grip.pt.y-p.y
-  grip.power=clamp(y/(H*.33))
-  grip.aim=clamp(x/max(H*.095,y*.73),-1,1)
+ function survey(){
+  near=[]
+  const middle=floor(beach.at)
+  for(let i=middle-2;i<=middle+2;i++)for(const p of page(i)){
+   p.x=round(W*.5+(i+p.u-beach.at)*span)
+   if(p.x<-110*S||p.x>W+110*S)continue
+   p.y=round(H*(.506+p.v*.422))
+   p.scale=S*(.84+.25*p.v)
+   p.used=beach.taken.includes(p.id)
+   near.push(p)
+  }
+  near.sort((a,b)=>a.y-b.y)
+ }
+ function closest(p,limit=true){
+  let hit,best=Infinity
+  for(const a of near){
+   if(a.used)continue
+   const dx=(p.x-a.x)/(max(85,a.stone.w)*a.scale),dy=(p.y-a.y)/(max(65,a.stone.h)*a.scale)
+   const d=hypot(dx,dy)
+   if(d<best&&(!limit||d<.72)){hit=a;best=d}
+  }
+  return hit
+ }
+ function scroll(d){
+  beach.at+=d/span
+  survey();hover=null
+ }
+ function pick(rock){
+  if(!rock||rock.used||flight)return
+  view.style.cursor=''
+  selected=rock;velocity=0;grip=null;hover=null;pickedAt=time
+  sum.textContent='';aim=.105
+  pocket.hidden=false
+  say(keys?'↑ ↓  Change angle   ·   Hold Space, release at full reach':'Flick right, low and fast',5)
+  api.fx('disc',.49)
+ }
+ function putBack(){
+  selected=null;grip=null;flight=null;velocity=0;marks=[];pan=0
+  sum.textContent='';pocket.hidden=true;say('')
+  survey();view.focus({preventScroll:true})
+  if(!near.some(q=>!q.used&&q.x>0&&q.x<W))say('Try a little farther along the shore')
  }
  function cancel(){
-  if(!grip)return
-  grip=null
-  if(!results.length)advice()
+  grip=null;velocity=0
  }
- function release(){
-  const {aim,power,start}=grip
-  grip=null
-  if(power<.11){hint(stones[selected].name+'   ·   '+(keys?'Hold Space longer':'Drag up to throw'),2.1);return}
-  launch(aim,power,tilt(time-start))
+ function launch(shot){
+  if(!shot){say('Flick to the right to throw');return}
+  const {angle,pitch,power}=shot
+  cursor=null
+  Shingle.taken(beach,selected.id)
+  const wind=slow?.09:.17
+  const start=time+wind,stone=selected.stone
+  flight={...cast(stone,water,start,0,power,pitch,{angle}),start,angle,power,wind,next:0,origin:SkimThrow.release(s,angle)}
+  note.textContent=sum.textContent='';pocket.hidden=true;marks=[];aim=angle
  }
- function launch(aim,power,pitch,delay=0){
-  const start=time+delay
-  flight={...cast(selected,water,start,aim,power,pitch),next:0,start,power}
-  used[selected]=true;hover=-1;note.textContent=sum.textContent=''
+ function finish(){
+  const {count,reason,d}=flight
+  const {best,record,run}=Shingle.log(s,count)
+  const why=best&&count>1?'New best':record&&run?'Best three · '+run:count<=2||reason==='Caught a wave'?reason:''
+  api.save()
+  sum.textContent=title(count)+'  ·  '+d.toFixed(1)+' m'
+  say(why,2.1)
+  flight.done=time
+ }
+ function keyboardStep(k){
+  if(!cursor||cursor.used||cursor.x<0||cursor.x>W)cursor=closest({x:W/2,y:H*.72},false)
+  const dir=k==='ArrowLeft'||k==='ArrowUp'?-1:1
+  const vertical=k==='ArrowDown'||k==='ArrowUp'
+  let next,best=Infinity
+  if(cursor)for(const q of near){
+   if(q.used||q===cursor)continue
+   const dx=q.x-cursor.x,dy=q.y-cursor.y
+   const side=vertical?dx:dy,along=dir*(vertical?dy:dx)
+   if(along<=0)continue
+   const dist=along+abs(side)*1.46
+   if(dist<best){next=q;best=dist}
+  }
+  if(next)cursor=next
+  else if(!vertical){
+   scroll(dir*span*.52);cursor=closest({x:W*.5,y:H*.72},false)
+  }
+  if(cursor){
+   scroll(cursor.x-clamp(cursor.x,W*.17,W*.83))
+   say(Shingle.describe(cursor.stone)+'   ·   Enter to pick up',3)
+  }
+ }
+ function windup(age){
+  const q=age/.62
+  return clamp(q<=1?q:.6+.4*cos((q-1)*PI*1.22))
+ }
+ function key(e){
+  if(e.target===back&&(e.key===' '||e.key==='Enter'))return false
+  if(e.target.id==='back'&&e.target.matches(':focus-visible')&&(e.key===' '||e.key==='Enter'))return false
+  const k=e.key
+  if(k==='Escape'){
+   if(grip){cancel();return true}
+   if(selected&&!flight){putBack();return true}
+   return false
+  }
+  if(!['ArrowLeft','ArrowRight','ArrowDown','ArrowUp',' ','Enter','Backspace','1','2','3','4','5','6','7','8','9'].includes(k))return false
+  if(flight?.done&&!e.repeat){putBack();return true}
+  if(flight||grip?.pt)return true
+  keys=true;velocity=0;hover=null
+  if(!selected){
+   if(k.startsWith('Arrow'))keyboardStep(k)
+   else if(k===' '||k==='Enter'){
+    if(!e.repeat)pick(cursor||closest({x:W/2,y:H*.72},false))
+   }else if(!e.repeat)pick(near.filter(a=>!a.used&&a.x>0&&a.x<W)[+k-1])
+  }else if(k==='Backspace'||k==='ArrowLeft'&&!grip)putBack()
+  else if(k==='ArrowUp'||k==='ArrowDown'){
+   aim=clamp(aim+(k==='ArrowUp'?.034:-.034),-.49,.49)
+   const degrees=round(aim*180/PI)
+   say((degrees?abs(degrees)+'° '+(degrees>0?'up':'down'):'Level')+'   ·   Hold Space, release at full reach',3)
+  }else if((k===' '||k==='Enter')&&!e.repeat){
+   grip={start:time,id:k}
+   note.textContent=''
+  }
+  return true
+ }
+ function up(e){
+  if(grip?.id!==e.key)return
+  const power=windup(time-grip.start);grip=null
+  if(power<.15){say('Hold Space to wind up');return}
+  launch({power,pitch:.045+.56*(1-power),angle:aim})
  }
  view.onpointerdown=e=>{
-  if(e.button||grip||flight||results.length===3)return
+  if(e.button||grip||!e.isPrimary)return
   view.focus({preventScroll:true})
-  keys=false;start(point(e),e.pointerId)
-  if(grip)view.setPointerCapture(e.pointerId)
+  if(flight?.done){putBack();return}
+  if(flight)return
+  keys=false;cursor=null;velocity=0
+  const pt=point(e)
+  grip={pt,id:e.pointerId,start:time,track:[pt],rock:selected?null:closest(pt),last:pt}
+  view.setPointerCapture(e.pointerId)
  }
  view.onpointermove=e=>{
   const p=point(e)
-  if(grip?.id===e.pointerId)drag(p)
-  else if(!flight&&!grip&&e.pointerType==='mouse'){hover=which(p);keys=false}
+  if(grip?.id!==e.pointerId){
+   if(!selected&&e.pointerType==='mouse'){hover=closest(p);keys=false;view.style.cursor=hover?'pointer':'grab'}
+   return
+  }
+  const a=grip.last,dx=p.x-grip.pt.x,dy=p.y-grip.pt.y
+  if(!selected){
+   if(abs(dx)>10*S){grip.pan=true;note.textContent=''}
+   if(grip.pan){
+    velocity=clamp((a.x-p.x)/max(.016,p.t-a.t),-W*1.9,W*1.9)
+    scroll(a.x-p.x)
+   }
+  }else{
+   if(hypot(dx,dy)>9*S)note.textContent=''
+   grip.track.push(p)
+   if(dx>0)aim=clamp(Math.atan2(-dy,max(dx,W*.09)),-.58,.58)
+  }
+  grip.last=p
  }
- view.onpointerleave=()=>{hover=-1}
+ view.onpointerleave=()=>{hover=null}
  view.onpointerup=e=>{
-  if(grip?.id===e.pointerId){drag(point(e));release()}
+  if(grip?.id!==e.pointerId)return
+  const a=grip,b=point(e)
+  grip=null
+  if(!selected){
+   if(!a.pan&&hypot(a.pt.x-b.x,a.pt.y-b.y)<25*S)pick(a.rock)
+   if(b.t-a.last.t>.08||slow)velocity=0
+   return
+  }
+  if(b.y-a.pt.y>H*.19&&b.x-a.pt.x<W*.08){putBack();return}
+  a.track.push(b)
+  launch(Shingle.release(a.track,W))
  }
  view.onlostpointercapture=view.onpointercancel=e=>{if(grip?.id===e.pointerId)cancel()}
- again.onclick=()=>{api.fx('disc',.56);fill()}
- function key(e){
-  if(e.key==='Escape'){if(grip){cancel();return true}return false}
-  if(e.target.id==='back'&&e.target.matches(':focus-visible')&&(e.key===' '||e.key==='Enter'))return false
-  const k=e.key
-  if(!['1','2','3','ArrowLeft','ArrowRight',' ','Enter'].includes(k))return false
-  if(flight||grip?.pt)return true
-  keys=true;hover=-1
-  if(results.length===3){
-   if(!e.repeat&&(k===' '||k==='Enter'))again.click()
-  }else if(k.startsWith('Arrow')){
-   heading=clamp(heading+(k==='ArrowLeft'?-.115:.115),-1,1)
-   if(grip)grip.aim=heading
-   else advice()
-  }else if(k===' '||k==='Enter'){
-   if(!e.repeat)start(null,k)
-  }else if(!grip&&!used[k-1]){selected=k-1;advice()}
-  return true
+ view.onwheel=e=>{
+  if(selected||e.ctrlKey)return
+  e.preventDefault();scroll((abs(e.deltaX)>abs(e.deltaY)?e.deltaX:e.deltaY)*.82)
  }
- function up(e){if(grip?.id===e.key)release()}
- function finish(){
-  const {count,reason,d}=flight,best=count>s.skipBest
-  s.skipBest=max(count,s.skipBest)
-  results.push({i:selected,count});flight=null
-  if(results.length===3){
-   s.skipSet=max(record,total())
-   summary=title(total())+' in three'+(total()>record&&record?'  ·  New best':'')
-   again.hidden=false
-  }else selected=stones.findIndex((_,i)=>!used[i])
-  api.save()
-  const why=reason==='Caught a wave'||!count?'  ·  '+reason:best&&count>1?'  ·  New best':''
-  hint(title(count)+'  ·  '+d.toFixed(1)+' m'+why,2.35)
-  sum.textContent=summary
- }
- function advance(){
-  if(grip&&!grip.pt)grip.power=clamp((time-grip.start)/.52)
-  if(hintEnd<time&&note.textContent){
-   note.textContent=''
-   if(results.length===3)note.textContent='Best three  ·  '+title(s.skipSet)
-   hintEnd=Infinity
+ back.onclick=()=>{api.fx('disc',.48);putBack()}
+ function advance(dt){
+  if(beach.day!==s.day&&!selected&&!grip){
+   beach=Shingle.day(s)
+   sections.clear();cursor=null;hover=null;velocity=0
+   survey()
   }
-  if(!flight||time<flight.start)return
+  if(until<time&&note.textContent)note.textContent=''
+  if(velocity&&!grip&&!selected){
+   scroll(dt*velocity);velocity*=Math.exp(-dt*5.4)
+   if(abs(velocity)<3)velocity=0
+  }
+  if(!flight)return
+  if(flight.done){if(time-flight.done>2.3)putBack();return}
+  if(time<flight.start)return
   const f=flight,step=floor((time-f.start)*rate)
-  if(!f.thrown){api.fx('toss',.65+f.power*.3);f.thrown=true}
+  if(!f.thrown){api.fx('toss',.53+f.power*.39);f.thrown=true}
   while(f.next<f.impacts.length&&f.impacts[f.next].step<=step){
-   const q=f.impacts[f.next++],p=project(q.x,q.z,q.h)
+   const q=f.impacts[f.next++]
    marks.push({...q,t:f.start+q.step/rate})
-   api.fx(q.reason?'splash':'skim',q.reason?.47:.84-q.count*.042,p.x/W-.5)
+   api.fx(q.reason?'splash':'skim',q.reason?.47:.83-q.count*.036,clamp(q.z/17-.4,-.45,.6))
    if(!q.reason)sum.textContent=title(q.count)
   }
-  if(step>f.steps.length+rate*.45)finish()
+  if(step>f.steps.length+rate*.52)finish()
  }
- // Bring the actual beach up close, feathering in only the translucent
- // shallows. The three stones use the same quartz, shale and sand palettes
- // and contact shadows as their tiny counterparts beside the tennis ball.
- function shore(){
-  const sky=api.sky(),rain=round(sky.rain*4)
-  const key=light+rain
-  if(key!==sandKey){
-   const a=Scene.art('lake')
-   if(!a)return
-   sandKey=key
-   const cropWidth=clamp((W/H)*.35,.205,.62),waterline=.702
-   const scale=a.width*cropWidth/W,level=round((waterline*a.height)/scale)
-   const y=round(H*.666),h=H-y
-   const sw=W*scale,sh=h*scale,sy=(level+y-round(.813*H))*scale
-   sand=SceneRaster.prepare(a,W,h,[a.width*.68-sw/2,sy,sw,sh])
-   const c=sand.getContext('2d')
-   if(light!=='Day'){
-    c.globalCompositeOperation='multiply'
-    c.fillStyle=light==='Night'?'#263964':light==='Dawn'?'#ffddb8':'#fbb6b1'
-    c.fillRect(0,0,W,h)
-   }
-   c.globalCompositeOperation='source-over'
-   if(light==='Night'){c.fillStyle='#0b214864';c.fillRect(0,0,W,h)}
-   if(rain){c.globalAlpha=rain*.11;c.fillStyle='#243851';c.fillRect(0,0,W,h);c.globalAlpha=1}
-   c.globalCompositeOperation='destination-in'
-   const wash=c.createLinearGradient(0,0,0,h*.41)
-   wash.addColorStop(0,'#0000');wash.addColorStop(1,'#000')
-   c.fillStyle=wash;c.fillRect(0,0,W,h)
-  }
-  g.drawImage(sand,0,H-sand.height)
+ function oval(x,y,w,h,c){
+  g.fillStyle=c;g.beginPath();g.ellipse(round(x),round(y),max(.1,w),max(.1,h),0,0,PI*2);g.fill()
  }
  function dot(x,y,w,h,c){
   g.fillStyle=c;g.fillRect(round(x),round(y),max(1,round(w)),max(1,round(h)))
  }
- function oval(x,y,w,h,c){
-  g.fillStyle=c;g.beginPath();g.ellipse(round(x),round(y),w,h,0,0,PI*2);g.fill()
- }
- function crest(w){
-  const dark=light==='Night'
-  const size=S*8/(8+w.z)
-  for(let i=-48;i<=48;i++){
-   const u=i/48,a=(1-u*u)**2
-   const x=w.x+u*w.width,z=spine(w,x)
-   if(z<.15)continue
-   const p=project(x,z,w.h*a),v=project(x+w.width/48,z,w.h*a)
-   if(v.x===p.x)continue
-   const width=v.x-p.x,k=.62+.24*sin(i*.45+w.x*2)+.14*cos(i*3.3)
-   const lip=round(p.y-size*(k-.45)*3)
-   g.globalAlpha=clamp(w.h*8*a*min(1,z)*min(1,(45-z)*.1))
-   dot(p.x,lip,width,20*size,'#04335b50')
-   dot(p.x,lip+2*size,width,7*size,'#08385072')
-   dot(p.x,lip-size,width,4*size,dark?'#6795b4':'#66dce2')
-   if(k>.53)dot(p.x,lip-size,width,size*3,dark?'#bfe1ff':'#fffbd8')
-   if(k>.69)dot(p.x-3,p.y+size*(10+k*4),width,size*2,'#bafaff92')
+ function strip(width,height,x,y,w,h){
+  const a=Scene.art('lake')
+  const tile=SceneRaster.prepare(a,width,height,[a.width*x,a.height*y,a.width*w,a.height*h])
+  const c=tile.getContext('2d')
+  if(light!=='Day'){
+   c.globalCompositeOperation='multiply'
+   c.fillStyle=light==='Night'?'#324c88':light==='Dawn'?'#ffdbb4':'#ffa898'
+   c.fillRect(0,0,width,height)
   }
-  g.globalAlpha=1
+  c.globalCompositeOperation='source-over'
+  const rain=round(api.sky().rain*4)
+  if(rain){c.globalAlpha=rain*(light==='Night'?.046:.089);c.fillStyle='#243851';c.fillRect(0,0,width,height)}
+  return tile
  }
- function piece(i,x,y,w,h,lifted=false){
-  const r=stones[i]
-  const tile=Mementos.stone(r.w,r.h,r.kind,r.seed,light==='Night',lifted)
+ function makeShore(){
+  const key=light+round(api.sky().rain*4)
+  if(sandKey===key)return
+  sandKey=key
+  // Join two sunlit stretches of sand under the shallows. Wrapping
+  // in one direction keeps tree shadows and sunlight on the same side.
+  const high=round(H*.7),length=round(span*1.5),overlap=round(length*.105)
+  const strand=strip(length+overlap,high,.386,.643,.49,.281)
+  sand=document.createElement('canvas')
+  sand.width=length;sand.height=high
+  const c=sand.getContext('2d')
+  c.drawImage(strand,0,0)
+  const tail=strand.getContext('2d')
+  const seam=tail.createLinearGradient(length,0,length+overlap,0)
+  seam.addColorStop(0,'#000');seam.addColorStop(1,'#0000')
+  tail.globalCompositeOperation='destination-in'
+  tail.fillStyle=seam;tail.fillRect(length,0,overlap,high)
+  c.drawImage(strand,length,0,overlap,high,0,0,overlap,high)
+  c.globalCompositeOperation='destination-in'
+  const blend=c.createLinearGradient(0,0,0,high*.18)
+  blend.addColorStop(0,'#0000');blend.addColorStop(1,'#000')
+  c.globalAlpha=1;c.fillStyle=blend;c.fillRect(0,0,sand.width,high)
+  // A low point of the same beach seen from along the waterline. Back
+  // light, shadows in the sand and the foam all come from the lake plate.
+  const bw=round(W*.62),bh=round(H*.55)
+  // The foot of the bank is at the player's feet, independent of the
+  // aspect ratio. Bend the foam out of frame rather than fading the land.
+  const beachH=round(H*.49)
+  const src=strip(bw,beachH,.414,.637,.36,.319)
+  const shore=src.getContext('2d')
+  const mask=shore.createLinearGradient(0,0,0,beachH*.176)
+  mask.addColorStop(0,'#0000');mask.addColorStop(.48,'#0005');mask.addColorStop(1,'#000')
+  shore.globalCompositeOperation='destination-in'
+  shore.fillStyle=mask;shore.fillRect(0,0,bw,beachH)
+  bank=document.createElement('canvas')
+  bank.width=bw;bank.height=bh
+  const d=bank.getContext('2d')
+  d.imageSmoothingEnabled=false
+  const bend=.255+.067*clamp(1.25-W/H)
+  for(let x=0;x<bw;x++){
+   const u=x/W,v=u/bend
+   const edge=.622+.038*v+.107*v*v+.012*sin(v*7)-.004*sin(v*17)
+   const sy=round(bh-H*(1-edge)-beachH*.217)
+   d.drawImage(src,x,0,1,beachH,x,sy,1,beachH)
+  }
+ }
+ function stone(r,x,y,w,h,air=false,turn=0,ctx=g){
+  const tile=Mementos.stone(r.w,r.h,r.kind,r.seed,light==='Night',air,r.rough)
   const dw=round(w*tile.width/r.w),dh=round(h*tile.height/r.h)
-  g.drawImage(tile,round(x-dw/2),round(y-h/2),dw,dh)
+  ctx.save()
+  ctx.translate(round(x),round(y));ctx.rotate(turn)
+  ctx.drawImage(tile,-round(dw/2),-round(h/2),dw,dh)
+  ctx.restore()
  }
- function tally(x,y,n){
-  const dark=light==='Night',sep=7*S
-  const width=sep*(n-floor(n/5)+.45*floor((n-1)/5)-1)
-  g.save();g.lineCap='round'
-  for(const lower of [1,0]){
-   g.strokeStyle=lower?(dark?'#6381a4a6':'#ffe7ada6'):(dark?'#060c21db':'#702b1abe')
-   g.lineWidth=2.9*S
-   g.beginPath()
-   const top=y-10*S+lower*S*2
-   if(!n)g.ellipse(x,top+10*S,6*S,9*S,.23,0,PI*2)
-   for(let i=0;i<n;i++){
-    const u=x-width/2+sep*(i-.55*floor(i/5))
-    if(i%5===4){
-     g.moveTo(u-4.65*sep,top+18*S);g.lineTo(u-.3*sep,top+1*S)
-    }else{
-     g.moveTo(u+2*S,top+cos(i*3)*S);g.lineTo(u-2*S,top+(19+sin(i*7))*S)
-    }
+ function sandbar(){
+  const shift=round(beach.at*span)
+  const offset=shift-W/2,first=floor(offset/sand.width)
+  g.save()
+  for(let i=first;i<=first+1+W/sand.width;i++){
+   const u=round(i*sand.width-offset)
+   g.drawImage(sand,u,H-sand.height)
+  }
+  const dark=light==='Night'
+  // Flecks and shadows follow the same sand when it slides past.
+  for(let n=floor(offset/span);n<=floor((offset+W)/span);n++){
+   for(let i=0;i<88;i++){
+    const k=n*233+i*11
+    const x=(n+hash(k))*span-offset,y=H*(.50+.50*hash(k+1))
+    const size=(.79+6*hash(k+2)**4)*S
+    oval(x+size*.2,y+1.1*S,size*1.05,size*.45,dark?'#0b1936b0':'#6b35259e')
+    oval(x,y,size,size*.48,dark?'#485977':hash(k+3)<.44?'#936553':'#cf9567')
+    dot(x-size*.49,y-size*.35,size*.64,S,dark?'#75879b':'#ffde9e')
    }
-   g.stroke()
+  }
+  for(const q of near){
+   const {x,y,scale,stone:r}=q
+   const chosen=q===(keys?cursor:grip?.rock||hover)&&!grip?.pan
+   const w=r.w*scale,h=r.h*scale
+   if(q.used||chosen){
+    // A little rolled lip of brighter sand at the low edge, wet grains
+    // on the shaded side. Leave no hard black hole at the old footprint.
+    g.save();g.translate(x,y+h*.19);g.rotate(q.turn)
+    oval(0,h*.07,w*.42,h*.28,dark?'#7891d122':'#ffdfa454')
+    oval(0,0,w*.46,h*.29,dark?'#07112954':'#682f1e42')
+    oval(-w*.04,-h*.04,w*.38,h*.22,dark?'#16223938':'#672a1922')
+    for(let i=0;i<16;i++){
+     const a=PI*2*hash(i+r.seed)
+     dot(cos(a)*w*(.43+hash(i)*.08),sin(a)*h*.35,S*(1+i%3),S,i%2?dark?'#6681ae7a':'#ffe1aa98':'#250d1c45')
+    }
+    g.restore()
+    if(q.used)continue
+   }
+   const lift=chosen?(slow?7:15+sin(time*4)*1.5)*S:0
+   stone(r,x,y-lift,w,h,chosen,q.turn)
   }
   g.restore()
  }
- function hand(){
-  for(const [i,r] of stones.entries()){
-   const {x,y}=pad(i)
-   if(used[i]){
-    // Scratch a tally into the wet sand where each stone was lying.
-    const n=results.find(result=>result.i===i)?.count
-    if(n!=null)tally(x,y,n)
-    continue
+ function rummage(){
+  const far=slow?.5:.5+.3*Math.atan((beach.at-.5)*1.7)
+  g.drawImage(lakeCanvas,round((W-lakeCanvas.width)*far),-round(H*.34))
+  sandbar()
+ }
+ function stoneInHand(){
+  const r=selected.stone,age=time-pickedAt
+  const turn=slow?1:.5-.5*cos(min(1,age/.55)*PI)
+  const roll=slow?1:turn*(.79+.21*cos(max(0,age-.55)*2.8))
+  const w=r.w*1.33,h=w*(.56*(1-roll)+r.thickness/r.mm*roll)
+  inspect.clearRect(0,0,160,88)
+  stone(r,80,44,w,h,true,slow?0:.055*sin(age*2.4),inspect)
+ }
+ function project(z,h=0){
+  const x=base.x+z*base.scale-pan
+  // Ease the highest part of an unusually high lob into the frame.
+  const above=h*base.scale,limit=H*.45
+  const lift=above>limit?limit+limit*.42*(1-Math.exp((limit-above)/(limit*.42))):above
+  return {x,y:base.y-lift}
+ }
+ function wash(){
+  for(const w of water.fronts(time)){
+   const z=spine(w,0),p=project(z,water.sample(0,z,time))
+   if(z<.85||p.x<-W*.18||p.x>W*1.2)continue
+   const height=base.y-p.y
+   if(height<.9)continue
+   // Break the crest into short irregular glints. Its actual ridge
+   // crosses the throwing line at the height used by the simulation.
+   const dark=light==='Night',dx=max(1,round(base.scale/26))
+   for(let j=-2;j<=2;j++){
+    const phase=w.x*2+j*3.72+time*2
+    for(let i=-26;i<=26;i++){
+     const a=i/26
+     const x=p.x+(a*1.04+j*.13)*base.scale
+     const ripple=sin(a*13+phase)+.42*sin(a*35+phase)
+     const y=base.y+S*(j*3+ripple)-height*(.5+.5*cos(PI*a))*(1-.068*abs(j))
+     const fade=(1-a*a)*(1-.34*abs(j))
+     g.globalAlpha=fade*.72
+     dot(x,y,dx+1,base.y-y+1,dark?'#10244eb0':'#053b6394')
+     dot(x,y,dx+1,S*2,dark?'#5086ac':'#6ed9db')
+     if(ripple>.22)dot(x,y-S,dx+1,S*1.42,dark?'#bbe0f3':'#fff9dd')
+    }
    }
-   if(i===selected&&grip)continue
-   const chosen=keys&&selected===i||hover===i
-   if(chosen)oval(x,y+9*S,r.w*.52*S,14*S,'#29162369')
-   piece(i,x,y-(chosen?10*S:0),r.w*S,r.h*S,chosen)
-  }
-  if((!grip&&!keys)||flight||results.length===3)return
-  const age=grip?time-grip.start:0
-  const pitch=tilt(age),power=grip?.power||0,aim=grip?.aim??heading
-  if(grip){
-   // A thin, wet glint along the lower edge at the instant the face
-   // disappears. The actual stone doubles as the release cue.
-   const w=stones[selected].w*S*(1.48-.35*power),h=w*(.123+.32*pitch)
-   const x=W*(.5+aim*.066),y=H*(.788-power*.055-pitch*.023)
-   oval(x,y+h*.59,w*.42,h*.27,'#13223966')
-   piece(selected,x,y,w,h,true)
-   if(pitch<.24){
-    g.globalAlpha=1-pitch/.24
-    dot(x-w*.29,y-h*.4,w*.58,2*S,'#fff6b7')
-    dot(x-w*.22,y-h*.43,5*S,3*S,'#fff')
-    g.globalAlpha=1
-   }
-  }
-  // A few glints give the direction and strength of the stroke. No
-  // predicted landing or path is shown over the moving water.
-  for(let i=0;i<4;i++){
-   const z=(2.4+.73*i)*(1+power*.4)
-   const p=project(z*sin(aim*.57),z*cos(aim*.57))
-   if(p.y>H*.677)continue
-   const w=(4-i*.45)*S
-   g.globalAlpha=.92-i*.14
-   dot(p.x-w,p.y+2*S,w*2,3*S,'#08224d')
-   dot(p.x-w,p.y,w*2,3*S,'#fff8d1')
   }
   g.globalAlpha=1
  }
- function trail(){
+ function shotScene(){
+  const f=flight,t=slow?0:time,dark=light==='Night'
+  const age=f?time-f.start:0
+  const step=max(0,floor(age*rate)),pos=f?.steps[min(f.steps.length-1,step)]
+  const scale=min(W/8.7,H/6.95)
+  const height=min(H*.322,max(1.76*scale,W<H?W*.30:0))
+  const x=round(W*.172),y=round(H*.751)
+  const power=f?f.power:grip?grip.pt?clamp((grip.last.x-grip.pt.x)/W*2.17):windup(time-grip.start):0
+  const follow=f?clamp(age/(age<0?f.wind:.71),-1,1):null
+  const angle=f?f.angle:aim
+  const camera=pos?max(0,pos.z*scale-W*.34):0
+  pan=max(camera*.91,camera-W*.22)
+  const far=(lakeCanvas.width-W)*clamp(pan/(scale*45))
+  g.drawImage(lakeCanvas,-round(far),0)
+  base={x:x+height*(f?.origin?.x??.48),y:y+height*.08,scale}
+  wash()
+  g.save();g.translate(-round(pan),0)
+  if(pan<bank.width){
+   g.drawImage(bank,0,H-bank.height)
+   for(let i=0;i<28;i++){
+    const x=hash(i+71)*W*.31
+    const xFrac=x/W,near=y+height*.2+hash(i+15)*H*.182
+    if(near<H*(.69+xFrac*xFrac*2.6))continue
+    const w=S*(1+hash(i*4+99)**3*7)
+    oval(x+1,near+w*.2,w*1.18,w*.44,'#32142280')
+    oval(x,near,w,w*.44,dark?'#475276':i%2?'#ab7863':'#896051')
+    dot(x-.46*w,near-w*.35,w*.82,S,dark?'#75879b':'#ffd7a1')
+   }
+   const dogX=round(x*.35)
+   oval(dogX,y+height*.09,height*.2,height*.036,'#26111d76')
+   dog.clearRect(0,0,88,72)
+   Sprites.dog(dog,44,68,{pose:age>.2&&age<2?'stand':grip?'tilt':'sit',dir:'right',t})
+   if(dark){
+    dog.globalCompositeOperation='source-atop'
+    dog.fillStyle='#25255777';dog.fillRect(0,0,88,72)
+    dog.globalCompositeOperation='source-over'
+   }
+   const unit=height/130
+   g.drawImage(pup,round(dogX-44*unit),round(y+height*.08-68*unit),round(88*unit),round(72*unit))
+   const hand=SkimThrow.draw(g,s,x,y,height,power,follow,angle,t,dark)
+   if(!f||age<0)stone(selected.stone,hand.x,hand.y,max(6,selected.stone.mm/1000*scale*1.4),4*S,true,angle)
+  }
+  g.restore()
+  if(!f||age<0)return
+  const origin=f.origin
   for(const m of marks){
    const age=time-m.t
-   if(age>=1.45)continue
-   const p=project(m.x,m.z,m.h),size=(.42+.82*p.f)*S*(m.reason?1.2:1)
-   const w=(6+sqrt(age)*58)*size
-   const glint=light==='Night'?'#b2dafa':'#fffdea'
+   if(age>=1.66)continue
+   const p=project(m.z,m.h),size=S*(m.reason?1.34:1)
+   if(p.x<-150*S||p.x>W+100*S)continue
+   const glint=dark?'#b2dafa':'#fffdea'
    g.save()
    for(let i=0;i<2;i++){
-    const r=w*(1-i*.44)
-    g.globalAlpha=clamp((1.45-age)*.8)*(1-i*.3)
+    const w=(5+sqrt(age)*45)*size*(1-i*.39)
+    g.globalAlpha=clamp((1.66-age)*.87)*(1-i*.28)
     for(const j of [1,0]){
      g.strokeStyle=j?'#00375c':glint
-     g.lineWidth=max(1,size*(j?2.7:2.2))
-     g.beginPath();g.ellipse(p.x,p.y+j*size*2,r,max(1,r*.22),0,0,PI*2);g.stroke()
+     g.lineWidth=max(1,size*(j?2.8:2.1))
+     g.beginPath();g.ellipse(p.x,p.y+j*size*2,w,max(1,w*.19),0,0,PI*2);g.stroke()
     }
    }
-   for(let i=0;i<(slow?4:14);i++){
-    const t=age/(.19+(i*13%8)*.029)
-    if(t>=1)continue
-    const x=p.x+cos(i*3.7)*size*(11+2*i)*t
-    const y=p.y-size*(t*(1-t)*(56+(i*33%70))+sin(i*2)*4*t)
-    dot(x,y,3*size,(5-3*t)*size,i%3?glint:'#9cf4fb')
+   for(let i=0;i<(slow?5:18);i++){
+    const u=age/(.16+(i*13%8)*.033)
+    if(u>=1)continue
+    const x=p.x+(cos(i*3.7)*22+6)*size*u
+    const y=p.y-size*u*(1-u)*(45+i*9)
+    dot(x,y,3*size,(5-3*u)*size,i%3?glint:'#9cf4fb')
    }
    g.restore()
   }
-  if(!flight)return
-  const f=flight.steps[floor((time-flight.start)*rate)]
-  if(!f)return
-  const p=project(f.x,f.z,f.h),ground=project(f.x,f.z)
-  const w=(5+p.f*10+36*max(0,1-f.z*.48)**2)*S
-  oval(p.x,ground.y,w*.9,w*.22,'#07152783')
-  oval(p.x,p.y,w,max(2,w*.22),'#21162a')
-  oval(p.x,p.y-1,w*.84,max(1,w*.14),['#e8b997','#9da1aa','#be7958'][selected])
-  dot(p.x-w*.66,p.y-w*.22,w,2*S,'#fff5c4')
+  if(step>=f.steps.length)return
+  const p=project(pos.z,pos.h)
+  // Transition from the near hand to lake scale along the first arc.
+  // Keep both the initial release direction and the first point of contact.
+  p.y+=(y+height*origin.y-project(0,.51).y)*(1-ease(step/f.impacts[0].step))
+  const w=max(11*S,selected.stone.mm*scale*.0022)
+  oval(p.x,base.y+(base.y-p.y)*.33,w*.68,2.6*S,'#07152782')
+  oval(p.x,p.y,w*.68,3.8*S,'#241829')
+  oval(p.x,p.y-1,w*.6,2.1*S,['#f6d0a1','#c59070','#b0adb7'][selected.stone.kind])
+  dot(p.x-w*.37,p.y-2.7*S,w*.68,S,'#fffad6')
  }
  function draw(){
   light=lake.draw(time)
-  for(const w of water.fronts(time))crest(w)
-  shore()
-  hand()
-  trail()
+  makeShore()
+  const show=!!(selected&&!grip&&!flight)
+  if(pocket.hidden===show)pocket.hidden=!show
+  if(show){
+   const text=Shingle.describe(selected.stone)
+   if(label.textContent!==text)label.textContent=text
+   stoneInHand()
+  }
+  if(selected)shotScene()
+  else rummage()
+  if(!slow&&s.rain>.08){
+   // Continue the rain over the near bank and the player's sleeves.
+   g.strokeStyle='#d2eef477';g.lineWidth=max(1,S);g.beginPath()
+   for(let i=0;i<round(35*s.rain);i++){
+    const x=W*(hash(i*97)+1-time*.13%1)%W
+    const y=H*((time*1.72+hash(i*7))%1)
+    if(y<H*.36||selected&&x+pan>W*.48)continue
+    g.moveTo(round(x),round(y));g.lineTo(round(x-3*S),round(y+13*S))
+   }
+   g.stroke()
+  }
  }
  function frame(ms){
   raf=requestAnimationFrame(frame)
   if(document.hidden||!stage.isConnected){last=0;return}
-  if(ms-last<15)return
-  if(last)time+=min(.085,(ms-last)/1000)*(slow?.72:1)
-  last=ms;advance();draw()
+  if(last&&ms-last<15)return
+  const dt=last?min(.085,(ms-last)/1000)*(slow?.72:1):0
+  last=ms;time+=dt;advance(dt);draw()
  }
  function resize(){
   const rect=stage.getBoundingClientRect(),aspect=clamp(rect.width/max(1,rect.height),.415,2.46)
   W=view.width=aspect<1?640:round(720*aspect)
   H=view.height=aspect<1?round(640/aspect):720
-  S=min(W/510,H/720);span=min(W*.291,H*.247);base=H*.898
+  S=min(W/500,H/720)
+  span=round(min(W*1.23,H*1.5))
+  lakeCanvas.width=round(min(1.9*W,max(W*1.2,H*1.78)))
+  lakeCanvas.height=H
   g.imageSmoothingEnabled=false;sandKey=''
+  survey()
  }
- const weather=ValleyDay.at(s)
- water=waves(Math.random()*15,weather.still?.32:.83+.26*s.rain+.21*weather.storm)
  const observer=new ResizeObserver(resize)
- observer.observe(stage);resize();fill()
- // A direct flick from the room is the opening throw. Its gesture length
- // and pace stand in for the close-up's extension and wrist timing.
+ observer.observe(stage);resize()
+ view.focus({preventScroll:true})
+ say('Slide along the shore. Pick up a stone.',5.3)
+ // A quick flick directly from the walking scene picks the nearest
+ // unexamined stone. The direction there is still up toward the water.
  if(direct&&direct.from.y-direct.pt.y>23){
   const y=direct.from.y-direct.pt.y
-  const aim=clamp((direct.pt.x-direct.from.x)/max(1,y*.73),-1,1)
-  launch(aim,clamp(y/185),clamp(abs(direct.ms/1000-.24)*2.1,.1,.95),slow?0:.4)
+  pick(closest({x:W*.5,y:H*.73},false))
+  if(selected)launch({power:clamp(y/212)*clamp(430/max(140,direct.ms)),pitch:clamp(.14+abs(direct.ms-240)/560),angle:clamp((direct.pt.x-direct.from.x)/max(y,35)*.58,-.58,.58)})
  }
  window.addEventListener('keyup',up)
  window.addEventListener('blur',cancel)
  document.addEventListener('visibilitychange',cancel)
  draw();raf=requestAnimationFrame(frame)
  return {key,destroy(){
+  // Closing during the follow-through still commits that throw. The
+  // completed trajectory is known, and the close handler saves it.
+  if(flight&&!flight.done)Shingle.log(s,flight.count)
   cancelAnimationFrame(raf);observer.disconnect()
   window.removeEventListener('keyup',up)
   window.removeEventListener('blur',cancel)

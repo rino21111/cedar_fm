@@ -96,26 +96,38 @@ window.Terrace=(()=>{
   tail(1405,1439,1429,1406,W);tail(1548,1587,1575,1549,W)
   // Brass rods, fine suspension wires and the clapper.
   restore([170,42,176,44,175,63,198,85,205,87,205,94,142,94,142,86,148,85,171,63])
-  // The bird feeder hangs on open chain links.
-  for(const [y,b] of [[43,62],[76,81],[88,95],[102,105],[120,126]])
-   strip(g,src,1449,y,3,b-y,W+1449,y)
-  for(const [y,r,h] of [[69,4,8],[85,3,4],[99,3,4],[112,6,8],[131,4,6]]){
-   g.save();g.beginPath()
-   for(const d of [0,2]){g.moveTo(W+1450+r-d,y);g.ellipse(W+1450,y,r-d,h-d,0,0,Math.PI*2)}
-   g.clip('evenodd');g.drawImage(src,W,0);g.restore()
-  }
-  restore([1447,135,1454,135,1467,143,1467,147,1502,166,1502,173,1398,173,1398,166,1435,146,1435,143],W)
-  for(const [x,w] of [[1414,10],[1435,8],[1453,10],[1476,10]])strip(g,src,x,172,w,45,W+x,172)
-  restore([
-   1405,216,1423,215,1426,210,1437,202,1446,197,1454,198,1466,200,1472,202,1479,214,1480,216,
-   1494,216,1494,226,1460,228,1450,244,1440,229,1405,226
-  ],W)
   for(const x of [68,2*W-68]){
    const glow=g.createRadialGradient(x,140,12,x,140,night?143:88)
    glow.addColorStop(0,night?'#ff8d2880':'#ffc14059');glow.addColorStop(1,'#ff660000')
    g.save();g.globalCompositeOperation='destination-over';g.fillStyle=glow
    g.fillRect(x-150,0,300,300);g.restore()
   }
+ }
+ // Preserve the open chain links and the gaps between the posts. Hang
+ // the whole assembly from the hook so the valley shows through as it rocks.
+ function feeder(src){
+  const g=surface(110,203)
+  g.translate(-1395,-42)
+  for(const [y,b] of [[43,62],[76,81],[88,95],[102,105],[120,126]])
+   strip(g,src,1449,y,3,b-y,1449,y)
+  for(const [y,r,h] of [[69,4,8],[85,3,4],[99,3,4],[112,6,8],[131,4,6]]){
+   g.save();g.beginPath()
+   for(const d of [0,2]){g.moveTo(1450+r-d,y);g.ellipse(1450,y,r-d,h-d,0,0,Math.PI*2)}
+   g.clip('evenodd');g.drawImage(src,0,0);g.restore()
+  }
+  for(const [x,w] of [[1414,10],[1435,8],[1453,10],[1476,10]])strip(g,src,x,172,w,45,x,172)
+  g.beginPath()
+  for(const p of [
+   [1447,135,1454,135,1467,143,1467,147,1502,166,1502,173,1398,173,1398,166,1435,146,1435,143],
+   [1405,216,1423,215,1426,210,1437,202,1446,197,1454,198,1466,200,1472,202,1479,214,1480,216,
+    1494,216,1494,226,1460,228,1450,244,1440,229,1405,226]
+  ]){
+   g.moveTo(p[0],p[1])
+   for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1])
+   g.closePath()
+  }
+  g.clip();g.drawImage(src,0,0)
+  return SceneRaster.prepare(g.canvas,84,155,null,true)
  }
  function frame(img,coffee){
   const src=img,g=surface(W*2,H)
@@ -224,6 +236,11 @@ window.Terrace=(()=>{
   if(rain)rain()
   WeatherArt.eaves(ctx,s,t,night)
   ctx.drawImage(art.front,0,0,1920,540)
+  HousePlants.lift(ctx,art.front,v.player?.watering,night)
+  ctx.save();ctx.imageSmoothingEnabled=false
+  ctx.translate(1793.25,24);ctx.rotate(Perch.sway(s,t))
+  ctx.drawImage(art.feeder??=feeder(img),-31.5,0,63,116.25)
+  ctx.restore()
   window.Perch?.tubes(ctx,s,v,t,img)
   Hearth.patio(ctx,t,night,s.rain,s.pizza?.fire||PizzaFire.cold())
  }

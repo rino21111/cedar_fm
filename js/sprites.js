@@ -189,14 +189,15 @@
     ctx.restore()
    }
   }
-  if(opt.liftSnack&&n===13){
+  const raise=opt.watering?.a??opt.liftSnack
+  if(raise&&n===13){
    // Hinge the reaching arm at the sleeve. Its hand follows the two
    // handles at their different heights, within the normal light pass.
    const k=.335,arm=atlases[+!!jacket]
    ctx.save()
    ctx.clearRect(9,-67,33,17)
    ctx.translate(8,-61)
-   ctx.rotate(-opt.liftSnack)
+   ctx.rotate(-raise)
    ctx.imageSmoothingEnabled=true
    ctx.drawImage(arm,425,1207,88,42,-.7,-6.67,88*k,42*k)
    ctx.restore()

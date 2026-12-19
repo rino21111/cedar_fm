@@ -87,15 +87,27 @@
   ctx.drawImage(squeaker(night),SceneRaster.snap(x-19.5),SceneRaster.snap(y-21),39,21.75)
   ctx.restore()
  }
- function bird(x,y,d=1,perched=false,t=0){
-  ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(d,1)
-  if(perched)block(-8,-11,['   ddd  ','   dcdg ','   dcdd ','  ddcg  ',' dddc   ','ddggg   ','   b    '],{d:'#142131',c:'#fff2ce',b:'#ae5927',g:'#c58550'},1.8)
-  else{
-   const f=Math.sin(t*14)>0
-   for(let i=-4;i<=4;i++)rect(i*1.7,(f?-1:.5)*Math.abs(i)*1.4,2,1.8,'#1d2835')
-   rect(-1,0,4,2.5,'#192333')
+ // The same barn swallows seen through the glasses. Each bird folds its
+ // wings only at touchdown and clears the sill before leaving the pane.
+ function swallows(g,s,v,night){
+  const until=v.fx.swallows
+  if(!until||night||v.t>=until)return
+  const sky=CedarBirds.skyAt(s.minute,s.rain)
+  for(const side of [1,-1]){
+   const perch=side>0?481:525
+   const age=v.t-until+9-(side>0?0:.36)
+   const left=until-v.t-(side>0?.44:0)
+   if(age<0||left<=0)continue
+   const start=age<1.23,end=left<1.07
+   const u=s.calm?0:start?1-age/1.23:end?1-left/1.07:0
+   const x=perch-side*(177*u+22*sin(pi*u))
+   const y=222-112*u*u-(end?35:10)*sin(pi*u)
+   const glance=age>3.2&&age<5.8
+   const f={x,y,face:(end||glance?-1:1)*side,size:.48,
+    air:u>0,flap:Math.floor(age*19)%6,blink:age%3.7<.1,
+    pose:u>0?'flight':!s.calm&&age%2.7>2.17?'dip':'rest'}
+   CedarBirds.paintBird(g,6,f,sky)
   }
-  ctx.restore()
  }
  const digits=['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001001001001','111101111101111','111101111001111']
  function display(m,t){
@@ -259,9 +271,8 @@
   ctx.restore()
  }
  // Match the creamware and pressed glass already painted in the booth.
- function breakfast(s,night){
+ function breakfast(s,night,player){
   if(s.breakfastDay!==s.day&&s.juiceDay!==s.day)return
-  ctx.save()
   if(s.breakfastDay===s.day){
    const x=195.3,y=403.1
    oval(x,y,19.6,11.4,'#482526')
@@ -276,7 +287,7 @@
     oval(x+u,y+w+.35,r*1.36,r,'#9c4a20');rect(x+u-r*.6,y+w-.3,r,.76,'#f49f40')
    }
   }
-  if(s.juiceDay===s.day){
+  if(s.juiceDay===s.day&&player.breakfast!=='juice'){
    const gold=night?'#efa533':'#c97834'
    rect(152.7,388.3,13.6,15.8,'#78341f')
    oval(159.5,388,6.8,3,'#753326')
@@ -292,10 +303,12 @@
    rect(152.25,385,1,10,'#ffffffaf');rect(164,393,1,8,'#ffd7808f')
   }
  }
- function mug(x,y,t,s){
+ function mug(x,y,t,s,held=false){
   const night=s.minute>=1110||s.minute<325
-  oval(x-.4,y+.2,9.6,2.4,'#28161d78')
-  oval(x,y-.4,6.2,1.4,'#1b101a90')
+  if(!held){
+   oval(x-.4,y+.2,9.6,2.4,'#28161d78')
+   oval(x,y-.4,6.2,1.4,'#1b101a90')
+  }
   if(!TeaLife.cup(ctx,s,x,y,18,15)){
    // Plain cream stoneware, lit from the window. Let the wood show
    // through the handle, and retain the dark glazed foot at the base.
@@ -319,7 +332,7 @@
    rect(-4.2,-13.3,2.5,.75,'#b66b3a');rect(-1.2,-12.75,1,.75,'#c68752')
    ctx.restore()
   }
-  steam(x,y-14,t)
+  if(!held)steam(x,y-14,t)
  }
  // Keep the wire guard, hub and outer chrome from the painting. Only
  // the spaces behind the wires receive the motion of the blades.
@@ -336,12 +349,22 @@
   if(opacity)guard.push([4*(i+j*68),opacity,a*3+.034*r,dx*.41-dy*.34])
  }
  let bladeFrame
- function fan(t,night){
-  const tick=Math.floor(t*20),key=tick*2+ +night
+ // Keep the rotor phase across switch changes. The grille stays fixed.
+ function motor(s,v){
+  const desired=+!!s.fan
+  let rotor=v.fx.rotor
+  if(!rotor||v.t-rotor.at>.3)rotor=v.fx.rotor={at:v.t,angle:0,speed:desired}
+  const dt=v.t-rotor.at
+  rotor.at=v.t
+  rotor.speed=s.calm?desired:rotor.speed+(desired-rotor.speed)*(1-Math.exp(-dt*(desired?3.7:1.75)))
+  if(!s.calm)rotor.angle+=dt*rotor.speed*17.4
+ }
+ function fan(motorState,night){
+  const tick=Math.round(motorState.angle*5),key=tick*2+ +night
   if(key!==bladeFrame){
    const d=blades.data
    for(const [i,coverage,angle,light] of guard){
-    const blade=clamp(.51+.54*sin(angle+tick*.87))
+    const blade=clamp(.51+.54*sin(angle+tick*.2))
     const v=(25+light+100*blade)*(night?.7:1)
     d[i]=v+17;d[i+1]=v-2;d[i+2]=v-6
     d[i+3]=(170+19*blade)*coverage
@@ -397,7 +420,8 @@
   const cx=23-Math.round(q*2),cy=-42-lift
   // The back arm reaches over the knee while the nearer hand braces on the seat.
   const elbow=17+Math.round(q*5),ey=-40-Math.round(q*7)
-  for(const [width,col,dy] of [[8,a,0],[6,b,0],[3,c,-1]]){
+  ctx.lineCap='round'
+  for(const [width,col,dy] of [[10,a,0],[8,b,0],[4,c,-1]]){
    ctx.beginPath();ctx.moveTo(9,-54+dy);ctx.lineTo(elbow,ey+dy);ctx.lineTo(cx-2,cy-4+dy)
    ctx.strokeStyle=col;ctx.lineWidth=width;ctx.lineJoin='round';ctx.stroke()
   }
@@ -413,9 +437,8 @@
    rect(-5,-14,10,14,a);rect(-4,-13,8,12,'#efa035')
    rect(-3,-13,6,pose.sipLeft<.7?9:4,'#9a654c');rect(-3,-13,1,11,'#ffe7c5')
    rect(-1,-14,5,1,'#fddb9b')
-  }else if(!TeaLife.cup(ctx,s,0,0,15,13)){
-  rect(-7,-13,14,13,a);rect(-6,-12,12,11,night?'#b7b1ac':'#fff2d2')
-  rect(-5,-12,10,2,'#5f2c20');rect(-5,-9,3,7,night?'#85726e':'#da9a66')
+  }else{
+   ctx.save();ctx.scale(-.88,.88);mug(0,0,t,s,true);ctx.restore()
   }
   rect(-9,-8,6,6,a);rect(-9,-7,5,4,c);rect(-8,-5,5,1,b)
   if(!pose.breakfast&&lift<15)steam(0,-11,t)
@@ -448,37 +471,48 @@
   const sky=ValleyDay.at(s)
   ctx.save();ctx.globalAlpha*=1-.7*sky.fog
   if(!night&&s.rain<.6&&BirdVisits.now('home',s)?.visit.i===6){
-   bird(x+width-28-(t*34%(width+300)),68+sin(t*.7)*9,-1,false,t)
+   CedarBirds.paintBird(ctx,6,{x:x+width-28-(t*34%(width+300)),y:68+sin(t*.7)*9,face:-1,size:.26,air:true,pose:'flight',flap:Math.floor(t*18)%6},CedarBirds.skyAt(s.minute,s.rain))
   }
   if(deck&&night&&s.rain<.34){
    for(let j=0;j<44;j++)rect(x+60+seed(j)*(width-120),29+seed(j+60)*58,1.45,1.45,'rgba(255,245,199,'+(.4+.4*sin(j+t))+')')
   }
   ctx.restore()
  }
+ function sinkWater(remain,t,night,calm){
+  // Keep a continuous stream attached to the chrome lip, ending just
+  // inside the basin. The falling tail drains after the valve closes.
+  const start=calm?0:clamp(1-remain/.16),y=143.25+27*start
+  rect(550.5,y,3,170.25-y,night?'#9bb5db91':'#a5dbf2b3')
+  rect(551.25,y,.75,170.25-y,'#fffee7da')
+  oval(552,170.25,6,1.5,'#a9e2f490')
+  if(calm)return
+  for(let j=0;j<8;j++){
+   const u=(t*3+j*.137)%1
+   if(u>=start)rect(552.75,143.25+u*26,.75,1.5,'#fff8d9b1')
+   rect(552+(j%2?1:-1)*u*8,169.5-sin(u*pi)*seed(j+7)*5,1,1,'#fffee9c9')
+  }
+ }
  function pour(s,t,fx,player,night){
   const remain=fx.water-t
   if(s.room!==fx.waterRoom||remain<=0)return
-  const tap=fx.waterObject==='sink',bowl=fx.waterObject==='bowl'
-  const [x,y]=tap?[552,169]:bowl?[House.bowl.x,House.bowl.y]:{bed:[845,193],music:[90,390],kitchen:[640,148],deck:[1821,240]}[s.room]
-  if(bowl){
-   if(player.pose!=='reach'||!player.pouring)return
-   // Tilt the enamel water jug into the player's outstretched fingers.
-   ctx.save();ctx.translate(x-10,y-59);ctx.rotate(1.16);ctx.scale(1.1,1.2)
-   const rim='#37212a'
-   rect(-7,-5,14,16,rim)
-   rect(-6,-4,12,14,night?'#a27e64':'#efcb91')
-   rect(-4,-4,5,14,night?'#c5a47f':'#ffefbe')
-   rect(-7,-6,15,2,rim);rect(7,-7,4,2,rim)
-   rect(-6,-5,14,1,night?'#607281':'#537982')
-   rect(-6,7,12,1,night?'#54576c':'#537982')
-   ctx.restore()
-  }
+  if(fx.waterObject==='sink')return sinkWater(remain,t,night,s.calm)
+  if(fx.waterObject!=='bowl'||player.pose!=='reach'||!player.pouring)return
+  const {x,y}=House.bowl
+  // Tilt the enamel water jug into the player's outstretched fingers.
+  ctx.save();ctx.translate(x-10,y-59);ctx.rotate(1.16);ctx.scale(1.1,1.2)
+  const rim='#37212a'
+  rect(-7,-5,14,16,rim)
+  rect(-6,-4,12,14,night?'#a27e64':'#efcb91')
+  rect(-4,-4,5,14,night?'#c5a47f':'#ffefbe')
+  rect(-7,-6,15,2,rim);rect(7,-7,4,2,rim)
+  rect(-6,-5,14,1,night?'#607281':'#537982')
+  rect(-6,7,12,1,night?'#54576c':'#537982')
+  ctx.restore()
   if(s.calm)return
-  const dx=tap?0:bowl?-1:x>600?-34:32,h=tap?28:bowl?49:40
-  for(let i=0;i<(tap?17:11);i++){
+  for(let i=0;i<11;i++){
    const q=(t*2+i*.091)%1
    if(remain<.4*(1-q))continue
-   const xx=x+(1-q)*dx+seed(i)*(tap?1:5),yy=y-(1-q)*h-(tap?0:sin(q*pi)*(bowl?0:16))
+   const xx=x-(1-q)+seed(i)*5,yy=y-(1-q)*49
    rect(Math.round(xx),Math.round(yy),2,3,i%2?'#acf1f7':'#94cbe3')
    if(q>.52)rect(x+(seed(i+4)-.5)*(q-.52)*53,y-sin((q-.52)*6)*9,2,2,'#fffbd7')
   }
@@ -571,6 +605,7 @@
    ctx.drawImage(raster.plate(a,null,width,place.furnishFor?.(s)??place.furnish),0,0,width,540)
   }else{
   const eye=Windows.view(s,v)
+  if(r==='bed')motor(s,v)
   function roomArt(g,img,details=true){
    // Paint precipitation into each exterior before compositing the room.
    // The old light plate in a crossfade has its own rendering context.
@@ -583,8 +618,20 @@
    }else{
     const plate=raster.plate(img,r==='music'?s:null,960,r==='bed'?SceneRaster.bedroom(s.discover,s.jacket):r==='kitchen'?BrewStation.select(s):place?.furnish)
     g.drawImage(plate,0,0,960,540)
+    if(r==='kitchen'&&player.breakfast==='juice'){
+     // The glass is in his hand. Continue the wood grain and seat seam
+     // from beside it on this light plate, including during a crossfade.
+     g.drawImage(plate,183,498,15,18,150.75,373.5,21,13.5)
+     g.drawImage(plate,187,516,9,36,147,387,24,27)
+     g.save()
+     g.beginPath();g.ellipse(159.5,405,8.5,3,0,.3,5.9)
+     g.strokeStyle='#93432369';g.lineWidth=1.2;g.stroke()
+     g.strokeStyle='#fff7ca99';g.lineWidth=.65
+     g.beginPath();g.ellipse(159.5,404.25,8.5,3,0,.8,2.55);g.stroke()
+     g.restore()
+    }
     Windows.paint(g,img,s,v,eye,t,night,dawn,details,flight,rain)
-    if(r==='bed')Linen.draw(g,plate,img.key,s,t)
+    if(r==='bed')Linen.draw(g,plate,img.key,s,t,fx.rotor.speed)
    }
    // Each side of the crossfade owns its furnishings. The room-wide
    // light tint then falls on props and surfaces together.
@@ -615,18 +662,11 @@
    if(!night&&window.Linen?.shade()&&art['bed-night']?.ok)Linen.floor(ctx,raster.plate(art['bed-night'],null,960,SceneRaster.bedroom(s.discover,s.jacket)),s,night)
    Relay.print(ctx,night,s.lamps.bed)
    display(s.minute,t)
-   if(s.fan)fan(t,night)
+   fan(fx.rotor,night)
    if(s.lamps.bed===false)unlit('bed',night)
    else glow(117,145,90,'#ffc33622')
    switchAt(249,179,s.lamps.bed)
-   if(fx.swallows>v.t&&!night){
-    const enter=s.calm?0:Math.max(0,fx.swallows-v.t-8)*42+Math.max(0,1-fx.swallows+v.t)*45
-    const x=504-enter,y=222-enter*2.6
-    ctx.save();Windows.clip(ctx,r,true)
-    bird(x,y,1,enter===0,t)
-    bird(x+24,y,-1,enter===0,t+.3)
-    ctx.restore()
-   }
+
   }
   if(r==='kitchen'){
    const deckArt=art[night?'deck-night':'deck']
@@ -635,7 +675,17 @@
     if(s.open.kitchen)edgeOfDoor(night)
    }
    if(window.BrewStation?.fill(ctx,s,night))steam(355,132,t)
-   if(s.kettleUntil>v.time||fx.boil>v.t)steam(760,143,t)
+   const heating=s.kettleUntil-s.elapsed
+   if(heating>0){
+    // Short blue jets beneath the enamel pot. Steam takes time to form.
+    for(let i=-4;i<=4;i++){
+     const x=782.25+3.75*i,y=169.5-Math.floor(i*i/6)*.75
+     const h=1.5+(sin(t*16+i*7)>.1?.75:0)
+     rect(x,y-h,2.25,h,'#4683ff')
+     rect(x+.75,y-h,.75,h,'#98f9fc')
+    }
+   }
+   if(heating>0&&heating<2.8||fx.boil>v.t)steam(760,143,t)
    let level=s.bowl?1:0
    if(level&&!s.calm){
     if(fx.waterObject==='bowl'&&fx.water>v.t)level=clamp((1.56-fx.water+v.t)/1.25)
@@ -646,7 +696,7 @@
     const rise=s.calm?0:Math.sin(pi*clamp((v.t-(fx.pop||-1))/.42))*17
     toastSlice(rise,night)
    }else if(s.toasting){rect(409,145,26,2,'#ff6226');glow(422,145,20,'#fe662d55')}
-   breakfast(s,night)
+   breakfast(s,night,player)
    if(s.lamps.kitchen===false)unlit('kitchen',night)
    switchAt(160,260,s.lamps.kitchen)
    roomBoard(ctx,s.board.table,{night,dawn,rain:s.rain})
@@ -690,6 +740,7 @@
   }
   Daylight.floor(ctx,s,night,dawn)
   }
+  HousePlants.beads(ctx,s,v)
   window.Discover?.paint('under',ctx,s,v,t,night,dawn)
   // On the island the panning panorama is laid in just above the beach.
   if(r==='island')WeatherArt.overlook(ctx,a,s,t,night)
@@ -735,8 +786,9 @@
    Daylight.actor(ctx,s,x,y,pose,false,p.seat,v)
    if(!place?.landscape&&(openAir||r==='deck')&&!path)WeatherArt.breath(ctx,s,pose,x,y,t)
    if(r==='lake')v.shore.hand(ctx,night)
+   if(pose.watering)HousePlants.stream(ctx,s,pose.watering,night)
    if(pose.breakfast&&pose.pose==='sit')seatedCoffee(x,y,pose,t,night,s)
-   else if(p.seat&&!pose.supper&&(openAir||r==='deck'||r==='sauna')&&(s.cup==='hand'||pose.sipLeft>.43)&&pose.pose==='sit')seatedCoffee(x,y,pose,t,night,s)
+   else if(p.seat&&!pose.supper&&(openAir||r==='deck'||r==='sauna'||p.seat==='window'||p.seat==='music'||p.seat==='kitchen')&&(s.cup==='hand'||pose.sipLeft>.43)&&pose.pose==='sit')seatedCoffee(x,y,pose,t,night,s)
    ctx.restore()
   }
   const pup=()=>{
@@ -772,5 +824,5 @@
   if(!place?.landscape)WeatherArt.flash(ctx,s,v,night)
   window.Journal?.frame(s,v,canvas)
  }
- window.Scene={load,lights,render,art:name=>art[name]?.ok?art[name]:null}
+ window.Scene={load,lights,render,swallows,musicPlate:(img,s)=>raster.plate(img,s),art:name=>art[name]?.ok?art[name]:null}
 })()

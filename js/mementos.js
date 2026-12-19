@@ -43,12 +43,20 @@ window.Mementos=(()=>{
   '3a2b34 50404a 675865 777d83 a2adb0 f0ecdb', // blue grey rind
   '51252a 793c30 a45231 c7733d e79a56 ffe09e'  // iron
  ].map(row=>row.split(' ').map(code=>parseInt(code,16)))
- function stone(w,h,kind,seed,night=false,lifted=false){
+ // The shoreline can be explored indefinitely. Bound its generated
+ // sprites separately from keepsakes that live for the entire session.
+ const beachCache=new Map()
+ function stone(w,h,kind,seed,night=false,lifted=false,rough=0){
   const ag=kind>2,back=kind===4
-  const name=['rock',w,h,kind,seed,+night,+lifted].join('/')
-  if(tiles[name])return tiles[name]
+  const name=['rock',w,h,kind,seed,+night,+lifted,rough].join('/')
+  if(beachCache.has(name)){
+   const sprite=beachCache.get(name)
+   beachCache.delete(name);beachCache.set(name,sprite)
+   return sprite
+  }
   const pad=Math.ceil(w*.22),W=w+pad*2,H=h+Math.ceil(h*.32)
   const c=sprite(W*2,H*2),data=c.createImageData(W*2,H*2)
+  let grain=seed|0
   // Light comes over the lake. A rock cuts a wedge of light out of the
   // sand on its near side, darkest and sharpest just under its foot.
   for(let j=0;j<H*2;j++)for(let i=0;i<W*2;i++){
@@ -56,9 +64,11 @@ window.Mementos=(()=>{
    const x=(i+.5-2*pad)/w-1,y=(j+.5)/h-1
    const u=x*(1-.074*y),v=y+.08*sin(3*x+seed)+.055*x*cos(seed)
    const a=Math.atan2(v,u)
-   const edge=.948+.037*sin(a*3+seed)+.016*cos(a*6-.67*seed)
+   const edge=.948+.037*sin(a*3+seed)+.016*cos(a*6-.67*seed)+rough*(.049*sin(a*5+seed)+.024*cos(a*8-seed)+.013*sin(a*18+seed))
    const r=hypot(u,v*(1-.058*x*x))/edge
-   const fleck=sin(i*37+j*25)*cos(i*1.5-j*2)
+   // Seeded mineral specks stay put while the stone turns. Periodic
+   // detail would alias into diagonal bands at different phone scales.
+   const fleck=rough?(grain=Math.imul(grain,1664525)+1013904223|0)/2147483648:sin(i*37+j*25)*cos(i*1.5-j*2)
    if(r>1){
     if(lifted)continue
     const shade=hypot((x-.16)*.97,(y-.84)*2.29)
@@ -72,7 +82,7 @@ window.Mementos=(()=>{
    }
    const height=Math.sqrt(1-r*r),ridge=.037*sin(9*x+seed)+.031*cos(7*x-2*v)
    const facet=v-ridge+.13*u
-   let light=.14+.52*height-.45*v-.10*u+fleck*.046
+   let light=.14+.52*height-.45*v-.10*u+fleck*(.046+rough*.18)
    if(facet>.21)light-=.15
    if(facet>.48)light-=.065
    if(r>.91&&v>-.33)light-=.095
@@ -92,6 +102,13 @@ window.Mementos=(()=>{
     light+=.042*cos(seam*39)+.02*sin(62*seam)
     if(hypot(x+.38,(v+.53)*1.3)<.128)light=1
    }else{
+    if(rough){
+     // Natural differences within a mineral, with bedding lines on
+     // the chipped edges of shale and a few milky seams in quartz.
+     light+=.078*sin(seed*1.7)-.06*kind
+     if(kind===2&&facet>.15)light+=.095*sin(facet*31+u*2)
+     if(kind===0&&Math.abs(.24*cos(u*3+seed)+v-.18)<.066)light+=.14
+    }
     if(sin(x*7+seed)+cos(2*v+seed)>.97)light+=.088
     if(seed%2&&Math.abs(v+.36+u*.42+ridge)<.08)light+=.16
    }
@@ -107,26 +124,40 @@ window.Mementos=(()=>{
    pixels[k]=R;pixels[k+1]=G;pixels[k+2]=B;pixels[k+3]=255
   }
   c.putImageData(data,0,0)
-  return tiles[name]=SceneRaster.prepare(c.canvas,W,H,null,true)
+  const rockTile=SceneRaster.prepare(c.canvas,W,H,null,true)
+  if(beachCache.size>=104)beachCache.delete(beachCache.keys().next().value)
+  beachCache.set(name,rockTile)
+  return rockTile
  }
  function rock(g,x,y,w,h,kind,seed,night){
   const scale=SceneRaster.scale,tile=stone(w,h,kind,seed,night)
   const u=round(x*scale-tile.width/2),v=round(y*scale)-h
   g.drawImage(tile,u/scale,v/scale,tile.width/scale,tile.height/scale)
  }
+ let scatter
  function terrain(g,s){
   if(s.room!=='lake')return
-  // A loose scatter of flat stones rather than a balanced cairn.
-  // The lake plate applies the same weather and moonlight to all of them.
+  const beach=Shingle.day(s)
+  if(scatter?.seed!==beach.seed){
+   const places=Shingle.stretch(beach.seed,0).sort((a,b)=>a.v-b.v)
+   scatter={seed:beach.seed,places}
+  }
   g.imageSmoothingEnabled=false
   const {x,y}=House.skippingStones
-  const shingle=[
-   [-16,-8,12,6,0],[14,-7,16,8,1],[3,-5,21,9,2],
-   [27,-3,8,5,1],[-10,-1,17,7,2],[10,3,19,8,1],
-   [23,5,13,6,0],[-22,7,8,4,0],[-7,12,22,10,1],
-   [5,14,8,4,2],[-16,16,11,5,0]
-  ]
-  shingle.forEach(([u,v,w,h,kind],i)=>rock(g,x+u,y+v,w,h,kind,i+1))
+  const dusk=min(1,max(0,(s.minute-1064)/46,(373-s.minute)/48))
+  function pebbles(night){
+   // The small fragments at the edge mark the shingle when this patch
+   // has been picked clean. The player can still search farther along.
+   for(const [u,v,w,h,kind] of [[-31,7,9,5,0],[-25,-6,7,4,2],[29,11,9,5,0],[33,7,7,4,1],[27,-7,7,4,2]])
+    rock(g,x+u,y+v,w,h,kind,w+u,night)
+   for(const p of scatter.places){
+    if(beach.taken.includes(p.id))continue
+    const a=p.stone,w=round(a.w*(.146+.026*p.v))
+    rock(g,x+(p.u-.5)*59,y-10+p.v*29,w,round(w*a.h/a.w),a.kind,a.seed,night)
+   }
+  }
+  if(dusk<1)pebbles(false)
+  if(dusk>0){g.globalAlpha=dusk;pebbles(true)}
  }
  function specimen(g,back){
   const tile=stone(93,50,back?4:3,3)

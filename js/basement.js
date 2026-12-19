@@ -516,12 +516,22 @@
   g.save()
   g.globalCompositeOperation='screen'
   g.globalAlpha=late?.84:.26
-  soft(g,1451,690,72,'#ffa9287a')
+  if(s.lamps.album!==false)soft(g,1451,690,72,'#ffa9287a')
   soft(g,1480,812,91,'#e6690f54')
   soft(g,1182,365,67,'#f2b74362')
   soft(g,953,374,111,'#eb873035')
   if(!off)soft(g,1548,236,94,'#ffca6482')
   g.restore()
+  if(s.lamps.album===false){
+   // Keep the smaller amber votive alight when the reading lamp is off.
+   soft(g,1432,697,late?218:169,late?'#120e27f0':'#25152cca')
+   soft(g,1404,768,113,'#261831a8')
+   g.save();g.translate(1441,691);g.rotate(.45)
+   oval(g,0,0,30,8,'#793b1c')
+   oval(g,0,0,27,6,'#251923')
+   oval(g,-2,-2,9,4,'#996043')
+   g.restore()
+  }
   if(off){
    soft(g,1546,245,257,'#100e29ea')
    soft(g,1588,489,131,'#10102891')
@@ -630,11 +640,17 @@
    g.restore()
   }
  }
+ let albumSource,albumPrint
+ function openPage(d){
+  const page=d.albumPage
+  if(Number.isInteger(page)&&memories[page])return memories[page]
+  return d.frames?.find(f=>f.fixed&&f.id===page)||d.frames?.findLast(f=>f.fixed)||memories[0]
+ }
  function printsAtHome(g,s){
   const d=s.discover,film=window.CedarFilm
-  if(!film||!d.frames?.length)return
-  const latest=d.frames.findLast(f=>f.fixed)
-  const mounted=d.frames.find(f=>f.fixed&&f.id===d.denPrint)
+  if(!film)return
+  const prints=d.frames||[]
+  const mounted=prints.find(f=>f.fixed&&f.id===d.denPrint)
   const picture=film.image(mounted)
   if(picture){
    g.save()
@@ -645,13 +661,24 @@
    px(g,388,111,73,67,grad(g,388,111,460,175,'#ffd16421','#984b2120','#49101e42'))
    g.restore()
   }
-  const fresh=film.image(latest)
-  if(fresh){
+  // An old page keeps its original sequence number. A developed print
+  // keeps its own ID even when newer photographs are added or removed.
+  const page=openPage(d),memory=Array.isArray(page)?page:null
+  const source=memory?Discover.art(memory[0]):film.image(page)
+  // Two different old pages can come from different crops of the
+  // same painting. The frame, not the room, identifies the thumbnail.
+  if(source){
+   if(albumSource!==(memory||source)){
+    albumSource=memory||source
+    albumPrint??=canvas(120,80)
+    expose(albumPrint.getContext('2d',{willReadFrequently:true}),source,memory||[null,0,0,1,1],!!memory)
+   }
    g.save()
-   g.transform(1,-.114,.21,.97,768,776)
-   px(g,-1,-1,82,47,'#ffedc6')
-   g.drawImage(fresh,1,1,78,43)
-   px(g,1,1,78,43,'#9a452c40')
+   g.transform(1,-.10,.215,.96,764,773)
+   px(g,-2,2,89,53,'#5c281fa6')
+   px(g,-2,-2,89,54,'#ffedc6')
+   g.drawImage(albumPrint,0,0,85,49)
+   px(g,0,0,85,49,grad(g,0,0,85,49,'#ffbb6545','#9a452c40','#61282a70'))
    g.restore()
   }
  }
@@ -855,11 +882,17 @@
   A('modelRail','Valley railway',307,89,323,203,467,318)
   A('meteorLake','Play Meteor Lake',634,118,91,174,676,316)
   A('cabinetTV','Play Dusk Line',730,154,166,126,809,306)
-  A('floorLight','Reading lamp',857,83,87,78,903,300,'up')
+  A('floorLight','Floor lamp',857,83,87,78,903,300,'up')
+  A('albumLight','Reading lamp',800,352,86,62,862,343,'down')
+  A('albumSwitch','Reading lamp',858,414,36,64,862,343,'down')
   A('starlight','Star projector',731,87,78,61,750,300)
   A('pitLeft','Sit by the album',180,377,276,162,325,356,'down')
   A('pitRight','Sit by the blanket',455,377,306,162,629,356,'down')
-  A('souvenirs','Photo album',373,424,222,66,484,357,'down')
+  A('souvenirs','Photo album',408,425,175,65,484,357,'down')
+ }
+ function sitInPit(left,api){
+  api.sit(left?355:589,475,left?'right':'left')
+  api.dog(left?389:572,359)
  }
  function use(id,s,api){
   if(s.room==='music'&&id==='master'){
@@ -881,12 +914,7 @@
   if(s.room!=='basement')return false
   switch(id){
   case 'upstairs':api.fx('door');api.go('music',831,298,'down');break
-  case 'pitLeft':case 'pitRight':{
-   const left=id==='pitLeft'
-   api.sit(left?355:589,475,left?'right':'left')
-   api.dog(left?389:572,359)
-   break
-  }
+  case 'pitLeft':case 'pitRight':sitInPit(id==='pitLeft',api);break
   case 'postbag':
    api.fx('page',.65)
    api.show('The mail bundle',host=>openPost(host,s,api))
@@ -895,7 +923,11 @@
   case 'meteorLake':Meteor.open(s,api);break
   case 'cabinetTV':api.show('Dusk Line',host=>openCRT(host,s,api));break
   case 'deskPrint':api.show('Photo album',host=>openAlbum(host,s,api,true));break
-  case 'souvenirs':api.show('Photo album',host=>openAlbum(host,s,api));break
+  case 'souvenirs':
+   if(!s.p.seat)sitInPit(true,api)
+   api.show('Photo album',host=>openAlbum(host,s,api))
+   break
+  case 'albumLight':case 'albumSwitch':api.fx('click');s.lamps.album=s.lamps.album===false;api.save();break
   case 'planet':api.fx('click');s.discover.dial=!s.discover.dial;api.save();break
   case 'floorLight':api.fx('click');s.discover.floorDark=!s.discover.floorDark;api.save();break
   case 'starlight':
@@ -924,6 +956,8 @@
   if(from==='music')Spools.exit()
   if(s.room==='basement'){
    Scene.load('worktop')
+   const page=openPage(s.discover)
+   if(Array.isArray(page))Scene.load(page[0])
    // The original couch sat a little higher. Settle a resumed seat on
    // its cushion without changing the side or disturbing the dog.
    if(s.p.seat==='resting'&&s.p.y===458){
@@ -1168,6 +1202,24 @@
   ['hobby',.712,.14,.214,.31,'DECEMBER 1985','Stars indoors','He wired the little sky machine to the TV. Eighteen stars and a safe ride all the way home.'],
   ['hobby',.317,.174,.332,.288,'FEBRUARY 1986','The Night Line','It took all winter to build the valley. I tied the postcards with red string and left them under the lamp.']
  ]
+ // Frame the same part of the photograph on the table and in close-up.
+ function expose(g,img,[,x,y,w,h],aged){
+  const {width:W,height:H}=g.canvas,aspect=460/308
+  const width=min(w*img.width,h*img.height*aspect),height=width/aspect
+  g.fillStyle='#5f3a23';g.fillRect(0,0,W,H)
+  g.drawImage(img,(x+w*.5)*img.width-width/2,(y+h*.5)*img.height-height/2,width,height,0,0,W,H)
+  if(!aged)return
+  const film=g.getImageData(0,0,W,H),a=film.data
+  let seed=47
+  for(let k=0;k<a.length;k+=4){
+   seed=seed*16807%2147483647
+   const l=(a[k]*.28+a[k+1]*.58+a[k+2]*.14)*.62+seed/2147483647*16
+   a[k]=l*1.17+a[k]*.19+31
+   a[k+1]=l+a[k+1]*.19+17
+   a[k+2]=l*.79+a[k+2]*.19+16
+  }
+  g.putImageData(film,0,0)
+ }
  // Keep the old pages in sequence. Every print has a writable back, a
  // matching spot in the book and an actual frame above the workbench.
  function openAlbum(host,s,api,fromWall=false){
@@ -1176,12 +1228,15 @@
   root.className='bas-album'
   root.innerHTML='<article><button class="bas-print" aria-label="Next photograph"><canvas width="460" height="308"></canvas><span></span></button><div class="bas-note"><h2></h2><p></p><div class="bas-own" hidden><textarea rows="3" maxlength="80" aria-label="Photograph caption" placeholder="Write on the back…"></textarea><div><button class="bas-hang"></button><a class="bas-copy">Keep a copy</a></div></div><nav><button aria-label="Previous photograph">‹</button><small></small><button aria-label="Next photograph">›</button></nav></div></article><button class="bas-tab">My prints</button>'
   host.append(root)
-  const el=q=>root.querySelector(q),c=el('canvas'),g=c.getContext('2d')
+  const el=q=>root.querySelector(q),c=el('canvas'),g=c.getContext('2d',{willReadFrequently:true})
+  if(s.lamps.album===false)el('article').style.filter='brightness(.86) saturate(.88)'
   const card=el('.bas-print'),book=el('.bas-own'),tab=el('.bas-tab'),caption=el('textarea'),hang=el('.bas-hang'),copy=el('.bas-copy')
   const total=memories.length+newer.length
   let index=0,current,closed=false,self,dirty=false
   tab.hidden=!newer.length
   if(fromWall&&newer.length)index=memories.length+max(0,newer.findIndex(f=>f.id===d.denPrint))
+  else if(Number.isInteger(d.albumPage)&&memories[d.albumPage])index=d.albumPage
+  else if(newer.length)index=memories.length+max(0,newer.findIndex(f=>f.id===d.albumPage))
   function mark(){
    hang.textContent=self?.id===d.denPrint?'Take down':'Hang by desk'
   }
@@ -1206,7 +1261,8 @@
    if(step)api.fx('page')
    index=(index+total+step)%total
    self=newer[index-memories.length]
-   const [name,x,y,w,h,date,title,text]=self?[self.room,0,0,1,1,'DAY '+self.day+'   /   '+self.time,film.roomName(self),'']:memories[index]
+   const frame=self?[self.room,0,0,1,1,'DAY '+self.day+'   /   '+self.time,film.roomName(self),'']:memories[index]
+   const [name,,,,,date,title,text]=frame
    book.hidden=!self;el('p').hidden=!!self
    tab.textContent=self?'Old prints':'My prints'
    if(self){
@@ -1223,32 +1279,23 @@
    c.setAttribute('aria-label',title)
    function develop(img){
     if(closed||img!==current)return
-    const aspect=460/308
-    const width=min(w*img.width,h*img.height*aspect)
-    const height=width/aspect
-    g.fillStyle='#5f3a23';g.fillRect(0,0,460,308)
-    g.drawImage(img,(x+w*.5)*img.width-width/2,(y+h*.5)*img.height-height/2,width,height,0,0,460,308)
-    if(!self){
-     const film=g.getImageData(0,0,460,308),a=film.data
-     let seed=47
-     for(let k=0;k<a.length;k+=4){
-      seed=seed*16807%2147483647
-      const l=(a[k]*.28+a[k+1]*.58+a[k+2]*.14)*.62+seed/2147483647*16
-      a[k]=l*1.17+a[k]*.19+31
-      a[k+1]=l+a[k+1]*.19+17
-      a[k+2]=l*.79+a[k+2]*.19+16
-     }
-     g.putImageData(film,0,0)
-    }
+    expose(g,img,frame,!self)
     if(!s.calm)card.animate?.([{opacity:.52,transform:'rotate(-3deg) translateY(-6px)'},{opacity:1}],{duration:265})
    }
    current=self?film.image(self):Discover.art(name)
    if(current?.naturalWidth)develop(current)
-   else{
+   else if(self){
     const img=current=new Image()
     g.fillStyle='#613f2d';g.fillRect(0,0,460,308)
     img.onload=()=>develop(img)
-    img.src=self?self.url:asset(name+'.png')
+    img.src=self.url
+   }else{
+    const pending=current=Scene.load(name)
+    g.fillStyle='#613f2d';g.fillRect(0,0,460,308)
+    pending.then(img=>{
+     if(!img||current!==pending||closed)return
+     current=img;develop(img)
+    })
    }
   }
   turn(0)
@@ -1266,7 +1313,11 @@
    else return false
    return true
   }
-  return {key,destroy(){closed=true;save();root.remove()}}
+  return {key,destroy(){
+   closed=true
+   if(!fromWall){d.albumPage=self?.id??index;dirty=true}
+   save();root.remove()
+  }}
  }
  // DUSK LINE. The miniature television in the room runs the very same
  // attract screen. The car rides a slack cable and leans as it brakes.

@@ -40,6 +40,8 @@ The log keeps 120 recent moments and 60 recent catches. The collections and your
 * Sit down for breakfast. Try the folded newspaper. The three puzzles in each issue grow from five squares across to seven. Visit each square once and take the numbered stops in order. Use the arrows or draw the route. Back up over a line to erase it. Page Up and Page Down move between puzzles. You can leave your pencil marks and come back later.
 * The chimes at the kitchen end of the deck play with a tap or keys 1–5. Put seed out at the far end. Come back to see which birds visit.
 * The long deck table has a coffee flask. Tap a dish to sit down and eat, or sit on the stool and press E or Space for each bite. The table holds both pizza and fish. Leftovers stay there when you leave.
+* Water the indoor plants and kitchen herbs. The soil stays damp for the day.
+* The basement photo album remembers your page. You can read it from either end of the sofa.
 
 ### Pour-over coffee
 
@@ -48,7 +50,7 @@ Tap the copper kettle or red V60 beside the kitchen fridge. Choose beans on the 
 1. Crank the hand mill clockwise, trace the folded edge of the filter, pull the sheet open and nest the paper in the dripper.
 2. Rinse, set the kettle down and tip the water out of the server. Drag the grounds into the filter. Nudge the cone to level the bed, set the kettle temperature and choose **Brew**.
 3. Hold to pour and release to pause. The recipe card gives the water weight, bloom and total time. The timer runs at four times real speed. Aim by moving the spout, adjust the flow and watch the bed swell and drain.
-4. Choose **Drain** when you finish pouring. Wait for the last drops or lift the cone early. Tap each mark on the tasting card for a note about the result. **Take cup** gives you a mug to carry. **Fill flask** sends the coffee to the deck. **Again** starts another batch.
+4. Choose **Drain** when you finish pouring. Wait for the last drops or lift the cone early. Tap each mark on the tasting card for a note about the result. **Take cup** gives you a mug to carry. **Fill flask** sends the coffee to the deck. **Again** starts another batch. You can set a cup down while seated at home and pick it back up before leaving.
 
 On a keyboard use B to change beans, − and + for the current setting, and hold Space for each hand movement. Release between steps. Aim with the arrows, then press Enter to advance when a button appears. You can step away mid-brew and come back. The mill remembers your best cup for each bean. Your first serving and new overall bests go into **Days**.
 
@@ -71,7 +73,7 @@ Two dry days expose the old stonework to the left of the pier the following morn
 
 ## Going outside
 
-Take the door on the far-right wall of the music room, past the record shelf. The wide glass doors still lead onto the deck. The charger, bike and woodpile all respond to a tap. Tap the saddle to ride with your poodle in the basket. Tap the handlebars to ring the bell. Follow the little wooden signs or walk off the end of the path. Bring coffee if you like. Tap the mug at the bottom or press V to take a sip, even while sitting on the bench or the pier.
+Take the door on the far-right wall of the music room, past the record shelf. The wide glass doors still lead onto the deck. The charger, bike and woodpile all respond to a tap. Tap the saddle to ride with your poodle in the basket. Tap the handlebars to ring the bell. Follow the little wooden signs or walk off the end of the path. Bring coffee if you like. Tap the mug at the bottom or press V to take a sip, even from a seat at home, on the bench or on the pier.
 
 * **Cedar Trail** — Let the dog explore the edges of the path. If he stops, sniffs and turns to look at you, take a closer look where his nose was. A little distance and a quiet seat are good for watching wildlife.
 * **Birdwatching** — Tap the binoculars at the bottom or press **N** at a viewpoint. The windows and deck at home share one view, including the feeder. You can also watch from the boat, from windows at the tea house and refuge, at the bike stops, and along the hike. A visit follows the game clock, even with the glasses down. Give the view a little time. You’ll hear fewer calls in heavy rain, and some ridges are silent all night. Drag to look around, tap to zoom and hold a bird to photograph it. With a keyboard, pan with arrows or WASD and hold Space. Use + and − for zoom, R to recenter and B or J for the journal. Different birds visit as the light changes.
@@ -79,9 +81,10 @@ Take the door on the far-right wall of the music room, past the record shelf. Th
 * **Fishing keys** — T opens tackle. Use 1–3 for bait and up or down for depth. Aim or steer with left and right. Hold and release Space to cast, tap Space to strike and hold it to reel. Down adds a turn. R retrieves the line. G or L opens the field guide. J opens your fishing log between casts. T fits the suggested tackle from an entry. K keeps a catch you can cook. Sturgeon go into the field guide and swim away.
 * **Shore grill** — Tap the fish to turn it. Drag it toward the cooler rim when the skin browns faster than the center cooks. Watch the flesh on both sides, then choose **Plate it**. On a keyboard, use Space to turn, the arrows to move and Enter to plate. Leaving the grill pauses cooking. Larger catches give you a fillet or steak. Eat by the lake, or choose **Pack for the deck** (P) and tap the fish at the long table back home. There are three forkfuls. You can pack one fish at a time.
 * **Fetch** — Swipe from the tennis ball into the lake. You can also pick up the ball and tap the water, or use E, aim with the arrows and press Space. Whistle if your dog decides to keep it.
-* **Skipping stones** — Tap the flat stones on the beach. Drag up from a stone to build speed, angle left or right to find smooth water and release as the thin edge catches the light. A wave can lift a stone or stop it early. Light quartz is forgiving, flat shale skips easily and heavy sandstone carries far with a strong throw. A swipe straight from the beach counts as your first throw.
-  * With a keyboard, choose a stone with **1–3**, aim with **← →**, hold **Space** to build speed and release edge-on. Press Escape to put it back.
-  * The marks in the sand tally skips for each stone. After three throws, tap **Three more** or press Enter for another round. Your best single throw and best three-stone total are in the journal under Activities.
+* **Skipping stones** — Tap the stones by the water. Drag along the sand to search the shore, then tap one to turn it on edge. **Put back** leaves it where you found it. Each morning brings a fresh beach.
+  * In the side view, flick right across the lake. A quick, straight stroke keeps the stone spinning. Look for a thin, smooth stone, keep your release low and watch the approaching ripples. You can also swipe up from the stones while walking to throw the nearest one without looking it over.
+  * On a keyboard, search with the arrows and pick up with **Enter**. Adjust your angle with **↑ ↓**. Hold **Space** and release at the end of the backswing. **Escape** sets the stone down.
+  * Keep exploring as long as you like. The journal saves your best single throw and your best three consecutive throws in a day under Activities.
 * **Field recordings** — Open the cassette recorder outdoors with R or the cassette button. The Field input records up to 30 seconds of the game's outdoor sounds. F switches between Field and Mix in the recorder. Play a field recording and use **Loop** or L to keep it going. You can take the sound of the lake home and wake up to it.
 
 ### Hiking Bellweather Peak

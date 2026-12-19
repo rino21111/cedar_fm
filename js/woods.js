@@ -221,7 +221,6 @@ window.Woods=(()=>{
    for(const [u,v] of [[-19,-17],[-9,8],[30,-5]])glow(g,u,v,10,'#301527ba')
    g.restore()
    props(g,0,x-35,y-83,72,89)
-   window.Discover?.paint('terrain',g,{room:r})
   }
   // Place finds in the painting before the sun, rain, and the conversion
   // to moonlight. The driveway alone uses a reflected background.
@@ -287,23 +286,26 @@ window.Woods=(()=>{
    props(g,1,863,256,104,65,night);g.restore()
   }
   const lit=s.plugged,full=s.battery>=100
+  const elapsed=s.calm||v.fx.plugChanged==null?1:clamp((v.t-v.fx.plugChanged)/.45)
+  const ease=elapsed*elapsed*(3-2*elapsed),reach=lit?ease:1-ease
+  const lift=4*reach*(1-reach),plugX=549-32*reach,plugY=241-11*lift
   g.save()
   // Weight in the loop of rubber, with its shadow on the bumper
   // and gravel. In the stored position both ends hang at the dock.
   const metal=night?'#485675':'#868c80',shine=night?'#8596b3':'#f3e8be',ink='#161522'
   g.lineCap=g.lineJoin='round'
-  if(lit)oval(g,542,304,22,3,'#190f2199')
+  oval(g,555-13*reach,303,8+14*reach,2.6,'#190f2178')
   g.beginPath();g.moveTo(560,241)
-  if(lit){
-   g.bezierCurveTo(560,269,562,291,554,299)
-   g.bezierCurveTo(546,307,531,306,525,297)
-   g.bezierCurveTo(518,286,517,265,517,249)
-  }else g.bezierCurveTo(565,298,548,299,549,245)
+  // The connector lifts clear of its socket before the lower loop
+  // comes off the gravel. One continuous curve works in both directions.
+  const low=294+10*reach*reach-6*lift,mid=555-14*reach
+  g.bezierCurveTo(561,272,563,low,mid,low)
+  g.bezierCurveTo(plugX-2,low,plugX,268,plugX,plugY+8)
   g.strokeStyle='#090b1b99';g.lineWidth=6;g.shadowColor='#10091f8a';g.shadowBlur=3
   g.shadowOffsetX=2;g.shadowOffsetY=3;g.stroke();g.shadowColor='transparent'
   g.strokeStyle=ink;g.lineWidth=5;g.stroke();g.strokeStyle=night?'#283046':'#48464a';g.lineWidth=2.9;g.stroke()
   g.strokeStyle=metal;g.lineWidth=.8;g.stroke()
-  if(lit){
+  if(reach>.08){
    // Raised body-coloured flap, recessed socket and orange latch.
    const green=night?'#2a4059':'#8eaa90'
    oval(g,519,242,8.7,8.6,ink);oval(g,519,241,8,7,metal)
@@ -311,60 +313,120 @@ window.Woods=(()=>{
    stroke(g,[512,236,525,236,528,233,514,233,511,235],ink,2)
    stroke(g,[512,235,525,235,527,233,514,233],green,2)
    stroke(g,[513,233,526,233],shine,1)
-   stroke(g,[521,242,518,242,516.5,245,517,253],ink,8)
-   stroke(g,[521,241,518,241,516,244,516.5,252],metal,5)
-   stroke(g,[521,242,518,242,516,245,516,251],'#363742',3.3)
-   fill(g,519,240,1.8,5,night?'#ad7046':'#ed8531')
-   fill(g,519,240,1.6,1,shine)
-   for(let j=0;j<3;j++)fill(g,514.4,251+j*1.9,5,1,ink)
-   stroke(g,[517,239,514,241,514,246],shine,.7)
-  }else{
-   oval(g,549,241,4,6,ink);fill(g,548,238,2,7,metal);fill(g,547,240,3,1,'#df7636')
   }
+  oval(g,549,241,3,5,ink)
+  g.save();g.translate(plugX,plugY);g.scale(.78+.22*reach,1);g.translate(-517,-241)
+  stroke(g,[521,242,518,242,516.5,245,517,253],ink,8)
+  stroke(g,[521,241,518,241,516,244,516.5,252],metal,5)
+  stroke(g,[521,242,518,242,516,245,516,251],'#363742',3.3)
+  fill(g,519,240,1.8,5,night?'#ad7046':'#ed8531')
+  fill(g,519,240,1.6,1,shine)
+  for(let j=0;j<3;j++)fill(g,514.4,251+j*1.9,5,1,ink)
+  stroke(g,[517,239,514,241,514,246],shine,.7)
+  g.restore()
   oval(g,560,241,3,4,ink);fill(g,559,239,2,6,metal)
   for(let j=0;j<3;j++)fill(g,557.8,243+j*1.7,4.6,.9,ink)
   fill(g,551,216,12,17,ink);fill(g,552,217,10,15,night?'#142137':'#27363a')
   fill(g,552,217,9,1,metal);fill(g,551,218,.8,13,'#161923');fill(g,557,232,5,.75,shine)
-  const col=lit?full?'#b9e9ff':'#7dffbe':'#ff8b44'
+  const charging=lit&&elapsed===1
+  const col=charging?full?'#b9e9ff':'#7dffbe':'#ff8b44'
+  const bars=Math.floor(s.battery/25),pulse=s.calm?.48:.48+.34*sin(t*4)
   for(let i=0;i<4;i++){
-   const y=229-i*3,active=!(i===3&&!full&&lit&&t%1<.42||!lit&&i>0)
-   fill(g,554,y-1,5.8,2,active?col:'#183e3e')
-   if(active)fill(g,554,y-1,3.5,.8,'#f6ffd7')
-  }
-  glow(g,557,225,13,lit?'#3dff9c66':'#ff4a1750')
-  g.restore()
-  // Looking back in through the east door reveals the lamplit desk.
-  // Leave some of the reflected cedar in the glass until it opens.
-  const inside=Scene.art(night?'music':'music-day')
-  if(inside){
-   const shift=Math.round(((v.viewCenter??200)-200)*.12)
-   g.save()
-   g.globalAlpha=night?.8:.67
-   g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high'
-   g.drawImage(inside,165+shift,93,195,517,806,130,42,126)
+   const y=228-i*3
+   fill(g,554,y,5.8,2,'#183e3e')
+   if(i>(charging?bars:0))continue
+   if(charging&&i===bars)g.globalAlpha=pulse
+   fill(g,554,y,5.8,2,col)
+   fill(g,554,y,3.5,.8,'#f6ffd7')
    g.globalAlpha=1
-   fill(g,806,130,42,126,night?'#ff8c2134':'#101f3661')
-   g.restore()
   }
+  glow(g,557,225,13,charging?'#3dff9c66':'#ff4a1750')
+  g.restore()
+  eastDoor(g,s,v,night)
+  // Brass bell on the stem. Only the thumb lever and clapper move.
+  const age=v.fx.bellAt==null?1:v.t-v.fx.bellAt
+  const strike=!s.calm&&age>=0&&age<.4?sin(age*45)*Math.exp(-age*8)*3:0
+  stroke(g,[707,210,707,206,712,206],ink,2.5)
+  stroke(g,[709,207,714+strike,205-strike],metal,1.5)
+  oval(g,714+strike,205-strike,1.5,1.25,ink)
+  oval(g,707,204.5,5,3.75,ink)
+  oval(g,707,204.5,4,3,night?'#77534a':'#ae5b21')
+  oval(g,708,203.5,2.8,2,night?'#978782':'#ecad4e')
+  fill(g,708,202,1.5,1.5,shine)
+  stroke(g,[702,206,712,206],ink,1.5)
+  // Rear reflector and its little bracket sit on the end of the rack.
+  fill(g,616,226,5.25,2.25,ink)
+  fill(g,615,225,4.5,6,ink)
+  fill(g,615.75,225.75,2.25,4,night?'#6d3544':'#9e3925')
+  fill(g,615.75,225.75,2.25,.75,night?'#b07265':'#ffa451')
   oval(g,736,225,5.6,3.8,'#19121a')
   fill(g,733,222.5,5,1.5,metal);oval(g,739,225,2.1,3.2,metal)
   oval(g,739.5,225,1.5,2.5,night?'#485778':'#94c2bc')
   fill(g,739,223,1.1,1.7,shine)
   if(s.bikeLight){
-   const beam=g.createLinearGradient(734,228,870,294)
-   beam.addColorStop(0,'#fffbc28c');beam.addColorStop(1,'#ffc97500')
-   g.beginPath();g.moveTo(733,225);g.lineTo(907,238);g.lineTo(849,331);g.fillStyle=beam;g.fill()
-   glow(g,737,226,42,'#ffe74e98');glow(g,738,226,14,'#ffffb4ee')
-   fill(g,733,223,7,6,'#ffffed');glow(g,604,227,10,'#f42809bb');fill(g,604,226,3,2,'#ff5530')
+   g.save()
+   g.globalAlpha=night?1:.56
+   // A narrow lens, light in the damp air and a pool on the drive.
+   // The headlamp points down, away from the cabin wall.
+   g.save();g.translate(740,225);g.rotate(.51);g.scale(1,.24)
+   glow(g,54,0,79,s.rain>.35?'#fff4ae4c':'#fffaaf29');g.restore()
+   g.save();g.translate(868,312);g.scale(1,.24)
+   glow(g,0,0,74,'#ffe98869');g.restore()
+   glow(g,740,225,31,'#ffe74e96');glow(g,740,225,10,'#ffffb4ee')
+   oval(g,740,225,2,3,'#ffffed')
+   glow(g,617,227,10,'#f42809bb');fill(g,615.75,225.75,2.25,3,'#ff5530')
+   g.restore()
   }
-  if(v.fx.openSide!=null||v.crossing?.side){
-   const f=openFraction(v)
-   fill(g,794,120,64*f,157,'#2c1a1a')
-   if(inside&&f>0){
-    g.drawImage(inside,125,65,280*f,654,797,122,60*f,150)
-    fill(g,797,122,60*f,150,'#1d152950')
-   }
-   glow(g,821,240,95,'#ffbc5c69')
+ }
+ let leaf
+ function eastDoor(g,s,v,night){
+  const img=Scene.art(night?'music':'music-day'),f=openFraction(v)
+  // Sample one view through the whole doorway. The window is a crop
+  // of that view, right down to the player's patches on the desk.
+  if(!img&&!f)return
+  const inside=img&&Scene.musicPlate(img,s)
+  const x=149+Math.round(((v.viewCenter??480)-480)*.075)
+  function room(){
+   g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high'
+   g.drawImage(inside,x,49,191,456,796.5,119.25,66,157.5)
+  }
+  if(inside){
+   g.save();g.beginPath();g.rect(806.25,129.75,43.5,125.25);g.clip()
+   g.globalAlpha=night?.91:.72;room()
+   g.globalAlpha=1
+   fill(g,806,129,44,127,night?'#ff8c2120':'#101f3640')
+   g.restore()
+  }
+  if(!f)return
+  // The handle is on the left from outdoors. Turn the painted panel
+  // into the room around its right stile, preserving both fixed jambs.
+  // Copy only the leaf, in the unmirrored coordinates of the stage.
+  if(!leaf){
+   leaf=document.createElement('canvas');leaf.width=88;leaf.height=210
+  }
+  leaf.getContext('2d').drawImage(g.canvas,130,159,88,210,0,0,88,210)
+  const angle=f*f*(3-2*f)*1.49,w=Math.round(88*Math.cos(angle))
+  const depth=sin(angle)
+  g.save()
+  fill(g,796.5,119.25,66,157.5,'#2c1a1a')
+  if(inside)room()
+  fill(g,796.5,119.25,66,157.5,night?'#3819233f':'#1d15294c')
+  fill(g,796.5,119.25,66,3,'#26111ec4')
+  fill(g,859.5,119.25,3,157.5,'#411f1c')
+  fill(g,796.5,274.5,66,2.25,night?'#a35f30':'#d68e45')
+  g.translate(796.5,119.25);g.scale(.75,.75)
+  g.imageSmoothingEnabled=false
+  for(let i=0;i<w;i++){
+   const z=depth*i/w
+   g.drawImage(leaf,87-Math.floor((i+.5)*88/w),0,1,210,i,Math.round(z*6),1,210-Math.round(z*32))
+  }
+  fill(g,w,6*depth,6*depth,210-32*depth,'#37191a')
+  fill(g,w,7*depth,2*depth,210-33*depth,'#97502c')
+  fill(g,w,106,4*depth,9,'#c98b43')
+  g.restore()
+  if(night){
+   g.save();g.globalAlpha=depth;g.translate(835,288);g.scale(1,.43)
+   glow(g,0,0,66,'#ffab4687');g.restore()
   }
  }
  // Ripples on the water use the same texture as the still image. Move
@@ -431,7 +493,12 @@ window.Woods=(()=>{
   if(dusk){
    g.globalAlpha=dusk;g.drawImage(plate(r,img,true,s),0,0,w,540);g.globalAlpha=1
   }
-  if(r==='lake')lake(g,dusk>.45?plate(r,img,true,s):day,s,v,t,night)
+  if(r==='lake'){
+   lake(g,dusk>.45?plate(r,img,true,s):day,s,v,t,night)
+   // A handful of stones can change between visits to the same bank.
+   // Paint them before the shared light, without rebuilding the lake.
+   window.Discover?.paint('terrain',g,s,v,t,night)
+  }
   if(r==='yard'&&Aurora.active(s,night))Aurora.driveway(g,day,s.calm?0:t,1-.5*s.rain)
   if(r==='yard')wagon(g,s,v,t,night)
   if(!night&&sun){

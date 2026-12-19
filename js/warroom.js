@@ -269,7 +269,29 @@ window.BannerTable=(()=>{
    else copse(g,x,841,.37+noise(x)*.23)
   }
  }
- let stateId,board
+ let stateId,board,backRank
+ // The flags move with the saved position. Build the silhouette above
+ // the far lip from the actual pieces, once per board, including gaps.
+ function backdrop(c){
+  const path=new Path2D()
+  path.rect(0,0,960,540)
+  const w=c.width,h=Math.ceil(c.height*34/146)
+  const pixels=c.getContext('2d').getImageData(0,0,w,h).data
+  const left=tx*(bx-209*1.09),top=ty*(by-34*1.23)
+  const dx=418*1.09*tx/w,dy=146*1.23*ty/c.height
+  for(let row=0;row<h;row++){
+   let start=-1
+   for(let i=0;i<=w;i++){
+    if(i<w&&pixels[4*(row*w+i)+3]>104){
+     if(start<0)start=i
+    }else if(start>=0){
+     path.rect(left+dx*start,top+row*dy,(i-start)*dx,dy)
+     start=-1
+    }
+   }
+  }
+  return path
+ }
  function stamp(x,y,w,h,paint){
   const c=canvas(w,h),a=c.getContext('2d')
   a.translate(-x,-y);paint(a)
@@ -280,6 +302,7 @@ window.BannerTable=(()=>{
   const key=JSON.stringify(pieces)
   if(key!==stateId){
    board=stamp(628,714,418,146,q=>paintField(q,pieces))
+   backRank=backdrop(board)
    stateId=key
   }
   g.drawImage(board,628,714,418,146)
@@ -500,6 +523,7 @@ window.BannerTable=(()=>{
    root.style.cssText='position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 60% 36%,#783a21aa,#100919e6),url("'+asset('worktop.png')+'") center/cover'
    box.style.cssText='position:relative;max-width:100%;filter:drop-shadow(0 18px 12px #10040bc2)'
    c.style.cssText='width:100%;height:100%;display:block;image-rendering:pixelated'
+   if(s.lamps.paint===false)c.style.filter='brightness(.84) saturate(.86)'
    host.append(root);root.append(box);box.append(c)
    box.setAttribute('role','group');box.setAttribute('aria-label','Bannerfolk miniatures')
    const choices=new Map()
@@ -764,6 +788,15 @@ window.BannerTable=(()=>{
   g.save();g.scale(tx,ty)
   g.drawImage(setting,220,457,1232,430)
   medals(g,d,night)
+  if(s.lamps.paint===false){
+   pool(g,1440,244,154,150,night?'#0e1028ec':'#20182ec9')
+   pool(g,1406,307,162,65,night?'#131329bb':'#23264560')
+   g.save();g.translate(1450,230);g.rotate(.43)
+   oval(g,0,0,23,6,'#7e4327')
+   oval(g,0,0,20,4,'#291d29')
+   oval(g,-1,-1,7,3,'#a17155')
+   g.restore()
+  }
   g.restore()
  }
  // Hide only the portion crossing the near edge of the table. The seated
@@ -772,6 +805,7 @@ window.BannerTable=(()=>{
   if(s.room!=='gameroom'||x<225||x>735)return
   const seated=s.p.seat==='resting'&&!pet
   if(!seated&&y>=443)return
+  if(!seated&&backRank&&y<374)g.clip(backRank,'evenodd')
   g.beginPath();g.rect(0,0,960,540)
   g.moveTo(349,334)
   g.lineTo(609,334);g.lineTo(625,406);g.lineTo(625,424)
@@ -788,6 +822,8 @@ window.BannerTable=(()=>{
   const approach=right?708:252
   A('bannerFigures','Painted miniatures',734,42,143,45,796,311,'up')
   A('bannerDesk','Painted miniatures',725,109,165,163,796,311,'up')
+  A('paintLight','Painting lamp',809,100,75,49,866,305,'up')
+  A('paintSwitch','Painting lamp',851,149,37,39,866,305,'up')
   A('benchLeft','Sit by the board',265,335,69,115,252,446,'right')
   A('benchRight','Sit by the board',626,335,69,115,708,446,'left')
   A('bannerfolk','Play Bannerfolk',334,326,292,109,approach,423,right?'left':'right')
@@ -798,7 +834,9 @@ window.BannerTable=(()=>{
  }
  function use(id,s,api){
   if(s.room!=='gameroom')return false
-  if(id==='bannerFigures'||id==='bannerDesk')tray(s,api)
+  if(id==='paintLight'||id==='paintSwitch'){
+   api.fx('click');s.lamps.paint=s.lamps.paint===false;api.save()
+  }else if(id==='bannerFigures'||id==='bannerDesk')tray(s,api)
   else if(id==='benchLeft'||id==='benchRight'){
    settling=0
    sit(s,api,id==='benchRight')

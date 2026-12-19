@@ -79,7 +79,7 @@ window.Linen=(()=>{
  // aligned with the moving linen. The weather is already behind it.
  let view
  function clipView(g){if(view)g.clip(view)}
- function draw(g,plate,key,s,t){
+ function draw(g,plate,key,s,t,wind){
   view=null
   if(!slide)return
   const tile=linen(plate,key),q=slide
@@ -95,7 +95,7 @@ window.Linen=(()=>{
   g.setTransform(1,0,0,1,0,0)
   for(let v=0;v<rows.length;v++){
    const [edge,,,end]=rows[v],h=v/rows.length
-   const breeze=s.fan&&!s.calm?3*h*h*sin(2.7*t-h*5)*sin(PI*q):0
+   const breeze=!s.calm?wind*3*h*h*sin(2.7*t-h*5)*sin(PI*q):0
    const x=round(edge+(377-edge)*q+breeze)
    if(x!==previous){
     const y=(33+v)*.75

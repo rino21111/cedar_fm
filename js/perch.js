@@ -9,7 +9,8 @@ window.Perch=(()=>{
  const notes=[0,1,3,2,4]
  const wind=(t)=>.026*sin(1.6*t)+.017*sin(2.84*t)
  let signal=0,called=false
- function scatter(s,v,api){
+ function scatter(s,v,byHand=false){
+  if(byHand&&!s.calm)v.fx.seedToss={at:v.t,x:s.p.x+37,y:s.p.y-73}
   const b=s.birding
   const day= s.minute>=338&&s.minute<1098
   b.seedUntil=s.elapsed+210
@@ -36,7 +37,7 @@ window.Perch=(()=>{
   const night=s.minute<338||s.minute>=1098
   if(s.birdLeft>0&&night)s.birdLeft=0
   if(s.birdLeft<=0&&b.seedDay===s.day&&!night&&s.elapsed<b.seedUntil&&s.elapsed>=(b.nextVisit||0)){
-   scatter(s,v,api);b.seedUntil=s.elapsed+18
+   scatter(s,v);b.seedUntil=s.elapsed+18
   }
   if(s.birdLeft>0&&s.birdLeft<12.4&&!called){
    called=true
@@ -55,14 +56,30 @@ window.Perch=(()=>{
   const pose=flight?'flight':a<2.6?'song':q%3.66<.95?'dip':q%3.66>2.22?'catch':'rest'
   return {i,flight,pose,flap:flight?Math.floor(s.elapsed*22)%6:0,face:q<1.6?-1:1}
  }
+ function sway(s,t){
+  if(s.calm)return 0
+  const age=s.birdLeft>0?14-s.birdLeft:15
+  const impulse=a=>a<0||a>2.4?0:sin(7*a)*Math.exp(-1.84*a)
+  return wind(t)*(.1+.87*ValleyDay.at(s).wind)-.039*impulse(age-1.47)+.03*impulse(age-12.4)
+ }
+ function rail(g,s,v){
+  const toss=v.fx.seedToss,age=toss?v.t-toss.at:2
+  const dark=s.minute<325||s.minute>=1110
+  for(let i=0;i<15;i++){
+   const stop=1748+(i*17)%33
+   const u=s.calm?1:clamp((age-i*.011)/(.52+i%5*.036))
+   if(!u)continue
+   const x=u===1?stop:toss.x+(stop-toss.x)*u
+   const y=196+i%3+(u===1?0:(toss.y-196)*(1-u)-(175+8*(i%6))*u*(1-u))
+   const px=SceneRaster.snap(x),py=SceneRaster.snap(y)
+   g.fillStyle='#48211d';g.fillRect(px,py,2.25,1.5)
+   g.fillStyle=dark?'#bf8d59':i%3?'#ffcf75':'#fff2c4';g.fillRect(px,py,1.5,.75)
+  }
+ }
  function paint(g,s,v,t){
   if(!s.birding)return
   const b=s.birding,q=s.birdLeft
-  if(s.elapsed<b.seedUntil&&b.seedDay===s.day){
-   for(let i=0;i<9;i++){
-    g.fillStyle=i%2?'#faba60':'#b76238';g.fillRect(1774+i*3.9,123+round(sin(17*i)),2,1.6)
-   }
-  }
+  if(s.elapsed<b.seedUntil&&b.seedDay===s.day)rail(g,s,v)
   // A watered flower box draws a visitor down to the rail. Use the very
   // same circuit of red flowers, bill position and wing beat as the lens.
   if(s.watered?.deck===s.day&&window.CedarHabitat){
@@ -77,7 +94,8 @@ window.Perch=(()=>{
   const f=visitor(s)
   if(!f)return
   const {i,flight,face,flap,pose}=f
-  const x=1773-flight*(q<1.6?405:296),y=125-flight*(q<1.6?18:77)-12*sin(8*flight)
+  const a=sway(s,t)*(1-flight)
+  const x=1773-101*a-flight*(q<1.6?405:296),y=125-20*a-flight*(q<1.6?18:77)-12*sin(8*flight)
   CedarBirds.paintBird(g,i,{x,y,face,size:.42,pose,air:flight>0,flap},CedarBirds.skyAt(s.minute,s.rain))
  }
  function tubes(g,s,v,t,img){
@@ -104,5 +122,5 @@ window.Perch=(()=>{
   g.restore()
  }
  Discover.add({tick})
- return {scatter,paint,tubes,strike,visitor}
+ return {scatter,paint,tubes,strike,visitor,sway}
 })()

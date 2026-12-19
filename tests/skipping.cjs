@@ -7,7 +7,77 @@ const {join}=require('node:path')
 const source=name=>readFileSync(join(__dirname,'../js/'+name+'.js'),'utf8')
 const window={}
 runInNewContext(source('skipping'),{window})
-const {cast,tilt,waves,stones,rate,spine}=window.Skipping
+const {cast,tilt,waves,stones,rate,spine,finds}=window.Skipping
+
+test('each patch has a mix of stones, and a longer search preserves earlier finds',()=>{
+ const seed=73.31,beach=finds(seed,270)
+ assert.equal(finds(seed,0).length,0)
+ assert.equal(beach.length,270)
+ assert.deepEqual(beach.slice(0,13),finds(seed,13))
+ assert.notDeepEqual(finds(seed),finds(seed+.1))
+ const positions=new Set()
+ for(let i=0;i<beach.length;i+=9){
+  const patch=beach.slice(i,i+9)
+  const thin=patch.filter(q=>6*q.thickness<=q.mm)
+  const round=patch.filter(q=>q.thickness/q.mm>.275)
+  assert.ok(thin.length>=2&&round.length>=2)
+  assert.ok(Math.max(...thin.map(q=>q.h/q.w))<Math.min(...round.map(q=>q.h/q.w)))
+  for(const q of thin)positions.add(patch.indexOf(q))
+  for(const q of patch){
+   assert.equal(q.name,['Quartz','Sandstone','Shale'][q.kind])
+   assert.ok([q.seed,q.w,q.h,q.mm,q.thickness,q.grams].every(Number.isInteger))
+   assert.ok(q.mm>=36&&q.mm<=68&&q.thickness>=5&&q.thickness<=24)
+   assert.ok(q.grams>5&&q.grams<140&&q.rough>=0&&q.rough<=1)
+  }
+ }
+ assert.equal(positions.size,9)
+})
+
+test('shape, finish and weight affect the same throw without a hidden quality roll',()=>{
+ const glass=waves(7,0)
+ const flick=(q,power=1)=>cast(q,glass,0,0,power,.08,{angle:0})
+ const flat={mm:55,thickness:7,grams:24,rough:.24}
+ const rough={...flat,rough:.93},chunk={...flat,thickness:21,grams:77}
+ assert.ok(flick(flat).count>flick(rough).count)
+ assert.ok(flick(rough).count>flick(chunk).count)
+ assert.equal(flick(chunk).reason,'Too round')
+ const small={mm:40,thickness:8,grams:14,rough:.3}
+ const large={mm:65,thickness:13,grams:61,rough:.3}
+ assert.ok(flick(small,.7).count>=4)
+ assert.equal(flick(large,.7).count,0)
+ assert.ok(flick(large).count>=6)
+ const q=finds(87).find(q=>q.mm>=6*q.thickness)
+ assert.deepEqual(flick(q),flick({...q,seed:1,name:'Other',kind:0}))
+ assert.deepEqual(flick(stones[0]),flick(0))
+})
+
+test('a low sidearm release beats a lob or a spike, independently of wrist tilt',()=>{
+ const glass=waves(.83,0),q={mm:55,thickness:7,grams:24,rough:.24}
+ const flick=(degrees,pitch=.04)=>cast(q,glass,0,0,1,pitch,{angle:degrees*Math.PI/180})
+ const flat=flick(0),high=flick(10),lob=flick(20),spike=flick(-20)
+ assert.equal(flat.steps[0].h,.51)
+ assert.ok(flick(-3).count>=8&&flick(4).count>=8)
+ assert.ok(flat.count>=high.count+4&&high.count>0)
+ assert.ok(flat.count>flick(0,.55).count)
+ assert.equal(flick(0,.8).reason,'Lost spin')
+ assert.ok(lob.impacts[0].d>flat.impacts[0].d&&spike.impacts[0].d<flat.impacts[0].d)
+ assert.equal(lob.count,0)
+ assert.equal(spike.count,0)
+})
+
+test('a chosen pebble interacts with moving wave fronts on the side view',()=>{
+ const water=waves(1.78,.88),q=finds(1.44).find(q=>q.thickness/q.mm<.15)
+ const scores=new Set()
+ for(let i=0;i<18;i++){
+  const t=i*.53
+  const f=cast(q,water,t,0,.94,.11,{angle:.05})
+  scores.add(f.count)
+  assert.ok(f.reason&&f.d>0&&f.d<45)
+  assert.equal(f.impacts.length,f.count+1)
+  for(const a of f.impacts)assert.equal(a.h,water.sample(a.x,a.z,t+a.step/rate))
+ }
+ assert.ok(scores.size>2)
+})
 
 test('an edge-on release and a long throw matter for every kind of stone',()=>{
  const glass=waves(7,0),scores=new Set()

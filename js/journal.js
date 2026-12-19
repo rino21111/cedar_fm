@@ -648,7 +648,7 @@ window.Journal=(()=>{
     if(Number.isFinite(best))sub(page,'Personal best · '+rating({score:best}))
     const score={pinball:d.meteorScores?.[0]?.score,dusk:d.duskBest,stones:s.skipBest}[e.id]
     if(score>0)sub(page,'Personal best · '+score+(e.id==='stones'?' skips':' points'))
-    if(e.id==='stones'&&s.skipSet>0)sub(page,'Three stones · '+s.skipSet+' skips')
+    if(e.id==='stones'&&s.skipSet>0)sub(page,'Best three in a row · '+s.skipSet+' skips')
     const group={birds:'birds',fishing:'fish',grill:'fish',puzzles:'books',turntable:'records',pizza:'pantry'}[e.id]
     if(group&&shelves[group].some(Boolean))link(actions(page),titles[group],group)
     const keepsake={film:'print-',prints:'print-',tape:'tape-',lathe:'sleeve-'}[e.id]
