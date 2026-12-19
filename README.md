@@ -4,6 +4,12 @@ An unhurried morning in a house above the trees. Explore in any order. Headphone
 
 [Play Cedar FM](https://rino21111.github.io/cedar_fm/)
 
+## Bedroom art trial
+
+On this branch the hybrid bedroom starts enabled. Run `python3 -m http.server 8000` here and open [the local game](http://localhost:8000/). Press **H** in the bedroom or use **Settings → Hybrid bedroom** to compare the same scene. The preference is saved with the game. If H is bound to a control, use Settings.
+
+Try **T → Morning** for the daylight palette, drag the curtain, then call the dog with **C** and throw the duck. The trial keeps the existing movement, interactions and view through the window. Leaving the bedroom restores the normal artwork.
+
 ## Start here
 
 Use the play link above or build and open **Cedar-FM.html** for offline play. Each hosting domain keeps its own local save. The optional Bannerfolk table needs a connection on first use. It keeps the last working version in browser storage when available. To run this source folder instead, use `python3 -m http.server 8000 --bind 127.0.0.1` in the folder and go to `http://127.0.0.1:8000/`. The source version loads its sound files over HTTP. It needs no package installation or accounts.

@@ -242,7 +242,7 @@ function actor(ctx,s,x,y,o,pet=false,seat=null,v={}){
  if(o.duck&&window.Mementos?.toy(s))o={...o,mallard:true}
  if(!pet&&(o.mug||o.pose==='drink')&&s.discover?.pottery?.cups?.length)o={...o,cupState:s}
  const feetY=pet?Y-(o.lift||0):Y
- const styled=s.room==='bed'&&window.BedroomStyle?.enabled(s)&&window.BedroomActors?.draw(body,X,feetY,o,pet)
+ const styled=BedroomStyle.enabled(s)&&BedroomActors.draw(body,X,feetY,o,pet)
  if(!styled){
   if(pet)Sprites.dog(body,X,feetY,o)
   else if(o.dance)CedarDance.person(body,X,Y,o)

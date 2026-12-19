@@ -7,7 +7,7 @@ window.BedroomStyle=(()=>{
  let art,inventory,day,summer
  async function load(){
   if(art)return
-  const [room,actors]=await Promise.all([Scene.load('bedroom-hybrid'),BedroomActors.ready])
+  const [room,actors]=await Promise.all([Scene.load('bedroom-hybrid'),Scene.load('bedroom-portraits')])
   if(room&&actors)art=room
  }
  const available=()=>!!art

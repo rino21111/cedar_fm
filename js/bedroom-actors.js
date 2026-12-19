@@ -2,14 +2,7 @@
    gestures. Cache only unlit drawings so that sunlight can still move. */
 window.BedroomActors=(()=>{
  'use strict'
- const sheet=new Image(),cache=new Map()
- let loading,loaded=false
- async function load(){
-  sheet.src=window.asset('bedroom-portraits.png')
-  try{await sheet.decode()}catch{return false}
-  loaded=true
-  return true
- }
+ const cache=new Map()
 
  // Narrow material ramps keep the small shapes readable on a lit floor.
  function palette(r,g,b,pet,hair){
@@ -90,7 +83,7 @@ window.BedroomActors=(()=>{
   g.scale(.236,.236)
   g.translate(look?-247:-819,look?-211:-305)
   g.clip(look?down:level)
-  g.drawImage(sheet,0,0)
+  g.drawImage(Scene.art('bedroom-portraits'),0,0)
   if(pose==='stand'&&frame){
    g.fillStyle='#fbb270';g.fillRect(308,136,26,27)
    g.fillStyle='#2c2037';g.fillRect(311,153,18,5)
@@ -125,7 +118,7 @@ window.BedroomActors=(()=>{
    g.translate(walk?16:14,walk?-26+frame%2:-27);g.rotate(walk?.33:.22)
   }
   g.scale(-.193,.193);g.translate(-1433,-271)
-  g.clip(scarf);g.drawImage(sheet,0,0)
+  g.clip(scarf);g.drawImage(Scene.art('bedroom-portraits'),0,0)
   if(!duck&&pose==='stand'&&frame===3){
    g.fillStyle='#ec9352';g.fillRect(1409,159,24,25)
    g.fillStyle='#302037';g.fillRect(1411,173,19,6)
@@ -141,7 +134,7 @@ window.BedroomActors=(()=>{
   ctx.setTransform(left?-1:1,0,0,1,Math.round(a*x+e),Math.round(d*y+f))
  }
  function draw(ctx,x,y,o,pet){
-  if(!loaded||o.watering||o.snack||o.dance||o.boots||o.listening)return false
+  if(o.snack||o.dance||o.boots||o.listening)return false
   const {pose,dir,t=0,stride=0,calm}=o
   const side=dir==='left'||dir==='right'
   let frame=0,rise=0,shift=0
@@ -179,7 +172,7 @@ window.BedroomActors=(()=>{
 
   // Keep the actual sleeve, glazed cup or toy and its grip. The live draw
   // preserves right-reading record art even when the actor faces left.
-  if(!pet&&(o.record||o.mug||o.duck||pose==='drink')){
+  if(!pet&&(o.record||o.mug||o.duck||o.watering||pose==='drink')){
    if(!side)return false
    Sprites.person(ctx,x,y,o)
    ctx.save();place(ctx,x,y,dir==='left')
@@ -221,5 +214,5 @@ window.BedroomActors=(()=>{
   ctx.restore()
   return true
  }
- return {draw,get ready(){return loading??=load()}}
+ return {draw}
 })()
