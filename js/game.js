@@ -15,7 +15,7 @@ const seats={
  lake:House.beachChair,pier:{x:312,y:340,dir:'right'}
 }
 const start=()=>({
- room:'bed',minute:372,day:1,alarm:true,hold:false,rain:0,weather:'drift',elapsed:0,
+ room:'bed',minute:372,day:1,alarm:true,hold:false,rain:0,weather:'drift',elapsed:0,bedroomHybrid:true,
  p:{...seats.bed,seat:'bed'},dog:{room:'bed',x:165,y:240,dir:'right',bed:true},
  duck:{room:'bed',x:492,y:354},open:{},fan:true,lamps:{bed:true,kitchen:true,music:true},
  coffee:'idle',cup:null,kettleUntil:0,birdLeft:0,jacket:false,toasting:0,toastReady:false,
@@ -416,7 +416,7 @@ function sky(){
 function controls(){
  const keys=[s.keys.up,s.keys.left,s.keys.down,s.keys.right].join('').toUpperCase()
  const outdoor={
-  bed:'Drag the curtain across the window.',
+  bed:'Drag the curtain across the window. Compare bedroom art in Settings'+(Object.values(s.keys).includes('h')?'.':' or press H.'),
   music:'Choose a record from the shelf to the right of the turntable, then tap the platter. The paper tabs open liner notes. At the lathe beside the guitar, choose a recording and a photo you developed downstairs. The four-track is there if you want to mix several parts.',
   kitchen:'The freezer holds ice cream. Open the lower door for an apple. Use the red cone for pour-over coffee. At the newspaper, drag between squares or use the arrows. Backspace retraces a step. Page Up and Page Down turn the page.',
   deck:'Tap the chimes from left to right or use 1–5. At the table, tap a plate to eat or the flask to pour coffee.',
@@ -469,6 +469,7 @@ function controls(){
 function settings(){
  const ranges=[['volume','Main volume'],['music','Music'],['ambience','Outdoors'],['fx','House sounds']]
  const toggles=[['muted','Mute'],['mono','Mono audio'],['calm','Less motion'],['captions','Sound captions'],['slow','Slow walk']]
+ if(s.room==='bed'&&BedroomStyle.available())toggles.push(['bedroomHybrid','Hybrid bedroom'])
  const sliders=ranges.map(([k,label])=>'<label class="h-row">'+label+'<input type="range" data-setting="'+k+'" min="0" max="100" value="'+Math.round(s[k]*100)+'"></label>').join('')
  const checks=toggles.map(([k,label])=>'<label><input type="checkbox" data-setting="'+k+'" '+(s[k]?'checked':'')+'>'+label+'</label>').join('')
  panel('Settings','gear',block('Mix',sliders)+block('Comfort','<div class="h-opts">'+checks+'</div>')+
@@ -559,6 +560,7 @@ function loadRoom(r){
  const choices=Scene.lights[r]
  const base=Scene.load(choices[s.minute>=1110||s.minute<325?2:s.minute<510?0:1])
  const room=Promise.all([base,...(roomArt[r]||[]).map(Scene.load)]).then(images=>images.every(Boolean)&&images[0])
+ if(r==='bed')return Promise.all([room,BedroomStyle.load()]).then(([original])=>original)
  // Fetch the next stretch of the walk while the player explores. This
  // keeps the lake and trail paintings out of the bedroom's first load.
  const place=window.Discover?.rooms[r]
@@ -1737,6 +1739,14 @@ document.addEventListener('keydown',e=>{
   return
  }
  if(e.repeat)return
+ if(key==='h'&&s.room==='bed'&&!Object.values(s.keys).includes(key)){
+  e.preventDefault()
+  if(!BedroomStyle.available()){toast('The hybrid bedroom could not load.');return}
+  s.bedroomHybrid=!s.bedroomHybrid
+  toast(s.bedroomHybrid?'Hybrid bedroom':'Original bedroom')
+  save()
+  return
+ }
  if(key==='z'&&s.room==='music'){e.preventDefault();dance();return}
  const action={j:actions.journal,...(s.discover.binoculars?{n:actions.binoculars}:{}),...(s.cup==='hand'?{v:sip}:{}),t:sky,...(s.discover.recorder?{r:actions.tape}:{}),...(s.discover.camera?{p:actions.camera}:{}),f:fullscreen,m:actions.sound,'?':controls,[s.keys.call]:callDog,[s.keys.use]:interact,' ':interact,enter:interact}
  if(action[key]){e.preventDefault();action[key]()}

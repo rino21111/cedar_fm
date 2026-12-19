@@ -241,9 +241,13 @@ function actor(ctx,s,x,y,o,pet=false,seat=null,v={}){
  body.clearRect(0,0,W,H)
  if(o.duck&&window.Mementos?.toy(s))o={...o,mallard:true}
  if(!pet&&(o.mug||o.pose==='drink')&&s.discover?.pottery?.cups?.length)o={...o,cupState:s}
- if(pet)Sprites.dog(body,X,Y-(o.lift||0),o)
- else if(o.dance)CedarDance.person(body,X,Y,o)
- else if(o.pose!=='reach'||!Discover.rooms[s.room]?.reach?.(body,s,X,Y,o))Sprites.person(body,X,Y,o)
+ const feetY=pet?Y-(o.lift||0):Y
+ const styled=s.room==='bed'&&window.BedroomStyle?.enabled(s)&&window.BedroomActors?.draw(body,X,feetY,o,pet)
+ if(!styled){
+  if(pet)Sprites.dog(body,X,feetY,o)
+  else if(o.dance)CedarDance.person(body,X,Y,o)
+  else if(o.pose!=='reach'||!Discover.rooms[s.room]?.reach?.(body,s,X,Y,o))Sprites.person(body,X,Y,o)
+ }
  const height=pet?(o.pose==='sleep'?28:46)+(o.lift||0):seat?94:Sprites.height
  const L=getLight(s,x,y,height*.74*z,v)
  mask.clearRect(0,0,W,H)

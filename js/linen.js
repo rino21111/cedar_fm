@@ -25,8 +25,9 @@ window.Linen=(()=>{
  const fold=(q,y)=>round((1-q)*rows[round(y*(rows.length-1))][0]*.75+q*283)
  const textures=new Map()
  const width=620
- function linen(plate,key){
-  if(textures.has(key))return textures.get(key)
+ function linen(plate,key,hybrid){
+  const id=hybrid?key+'-hybrid':key
+  if(textures.has(id))return textures.get(id)
   const tile=document.createElement('canvas')
   tile.width=width;tile.height=rows.length
   const c=tile.getContext('2d')
@@ -51,7 +52,7 @@ window.Linen=(()=>{
     const hem=round(286+3*sin(1.45*j)+2*cos(4.12*j))
     if(y>hem+6)continue
     const sway=sin(h*PI)*(sin(j*3.9)*8+sin(j*1.91+h*4)*4)
-    const sy=min(272,round(33+(y-33)*(239/(hem-2))+sway))
+    const sy=min(hybrid?262:272,round(33+(y-33)*(239/(hem-2))+sway))
     const [start,a,b,z]=rows[sy-33]
     const band=bands[j]
     const u=j<0?start+3:band===2?b:a
@@ -72,7 +73,7 @@ window.Linen=(()=>{
    c.fillStyle='#442421';c.fillRect(0,v,1,1)
    c.fillStyle=key==='bed-night'?'#f0b16d':'#fff2d2';c.fillRect(1,v,1,1)
   }
-  textures.set(key,tile)
+  textures.set(id,tile)
   return tile
  }
  // Wildlife visits are composited after the room. Keep their mask
@@ -82,7 +83,7 @@ window.Linen=(()=>{
  function draw(g,plate,key,s,t,wind){
   view=null
   if(!slide)return
-  const tile=linen(plate,key),q=slide
+  const tile=linen(plate,key,BedroomStyle.enabled(s)),q=slide
   view=new Path2D()
   let previous
   view.moveTo(0,0)
