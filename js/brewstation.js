@@ -9,6 +9,7 @@ window.BrewStation=(()=>{
  function plate(art,clear=false){
   const c=document.createElement('canvas'),g=c.getContext('2d')
   c.width=art.naturalWidth;c.height=art.naturalHeight;g.drawImage(art,0,0)
+  SpringPortrait.nook(g,art)
   SpringPortrait.mount(g,art,Scene.art('spring-portrait'))
   const night=art.key==='kitchen-night'
   function sample(x,y,w,h,X,W){g.drawImage(art,x,y,w,h,X,y,W,h)}

@@ -82,7 +82,7 @@
   const shift=walk&&!side&&!calm?Math.round(Math.sin(phase*Math.PI*2))/SceneRaster.scale:0
   const bob=walk&&!calm?Math.round(Math.cos(stride*Math.PI*4))*px:0
   const sleeve=record&&window.Records?.cover(record)
-  const held=(duck||mug||sleeve)&&['stand','walk','reach'].includes(pose)
+  const held=!opt.snack&&!opt.pouring&&(duck||mug||sleeve)&&['stand','walk','reach'].includes(pose)
   let n=walk?legs:base
   if(pose==='pet')n=!calm&&t%1>.4?29:12
   else if(sit)n=bed&&!calm&&t%15>12.9&&t%15<14.3?28:3
@@ -188,6 +188,47 @@
     head(15)
     ctx.restore()
    }
+  }
+  if(opt.liftSnack&&n===13){
+   // Hinge the reaching arm at the sleeve. Its hand follows the two
+   // handles at their different heights, within the normal light pass.
+   const k=.335,arm=atlases[+!!jacket]
+   ctx.save()
+   ctx.clearRect(9,-67,33,17)
+   ctx.translate(8,-61)
+   ctx.rotate(-opt.liftSnack)
+   ctx.imageSmoothingEnabled=true
+   ctx.drawImage(arm,425,1207,88,42,-.7,-6.67,88*k,42*k)
+   ctx.restore()
+  }
+  if(opt.snack&&opt.inHand&&(n===13||n===30)){
+   // The same snack moves from the outstretched hand to the eating cel.
+   const dark='#37181b',cream=opt.snack==='cream'
+   const box=(x,y,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(x,y,w,h)}
+   ctx.save()
+   if(n===13){
+    ctx.translate(8,-61);ctx.rotate(-opt.liftSnack);ctx.translate(24,0)
+    ctx.rotate(opt.liftSnack);ctx.translate(0,cream?-5.8:-5)
+   }else{
+    ctx.translate(jacket?17.4:17.9,jacket?-74.4:-75.1)
+    ctx.clearRect(-5.6,-5.9,12,10)
+   }
+   if(cream){
+    box(-6,-6,13,11,dark)
+    box(-5,-5,11,9,'#7b3825')
+    box(-5,-5,11,1,'#c87c45')
+    box(-5,-3,11,5,'#e67869')
+    box(-5,-3,11,3,'#fff9cc')
+    for(const x of [-4,-1,2,5])box(x,2,1,1,dark)
+   }else{
+    box(-6,-3,13,5,dark);box(-5,-5,11,8,dark);box(-4,-6,9,10,dark);box(-3,4,7,1,dark)
+    box(-5,-3,11,5,'#941e19');box(-4,-4,9,7,'#b32614')
+    box(-3,-5,3,5,'#fd5425');box(2,-5,2,3,'#eb4820')
+    box(-4,-3,6,5,'#ed4315');box(-3,-3,2,2,'#ffcf75')
+    box(0,-8,1,4,dark);box(1,-8,3,2,'#39411c');box(3,-9,3,1,'#39411c');box(2,-8,3,1,'#9fa83b')
+   }
+   ctx.restore()
+   if(n===30)fingers([11,-71,16,-71,18,-72,19,-70,21,-71,26,-74,25,-65,11,-65])
   }
   // The same fired cup travels with the player. Register the rim and
   // the holding hand to each cel before projecting light and shadow.

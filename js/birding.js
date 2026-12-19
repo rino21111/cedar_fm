@@ -622,8 +622,8 @@
    g.restore()
   }else specks(g,sky,t,x,y,W,H)
  }
- // Keep small contact prints with their in-memory shots. The seven
- // window planes are temporary and never occupy space in a saved game.
+ // Keep small contact prints with their in-memory shots. The
+ // old window planes are only needed for prints made before the valley update.
  const prints=new WeakMap()
  let windowPrint,releasePrint
  function photo(g,i,f,w=g.canvas.width,h=g.canvas.height){
@@ -654,7 +654,7 @@
    prints.set(f,p.canvas)
    g.drawImage(p.canvas,0,0,w,h)
   }
-  const layers=CedarHabitat.layers(id)
+  const layers=CedarHabitat.layers(id,f)
   if(layers.some(name=>!Scene.art(name))){
    g.fillStyle='#c4ac80';g.fillRect(0,0,w,h)
    paintBird(g,i,{...f,x:w*.5,y:h*.72,size:z*f.size||z},sky)
@@ -664,14 +664,15 @@
  }
  function watch(host,state,api,id,look,subject){
   const s=api.state,skyNow=()=>{
-   const {minute,rain}=api.sky(),sky=skyAt(minute,rain)
+   const {minute,rain,sceneTime}=api.sky(),sky=skyAt(minute,rain)
    // Photographs keep the weather at shutter time, including a flash
    // caught over the ridge. Earlier photographs have no atmosphere data.
    const w=ValleyDay.at(s)
    sky.air={}
    for(const k of ['fog','dew','cold','storm','heat','still','wind','flash'])sky.air[k]=round(w[k]*100)/100
    if(id==='summit')Object.assign(sky,{lights:Aurora.active(s,true),lamps:{...s.lamps}})
-   if(look)Object.assign(sky,{echo:!!look.echo,lights:!!api.lights?.(),seed:state.seedDay===s.day&&s.elapsed<state.seedUntil})
+   if(look)Object.assign(sky,{pass:true,liftPower:!!s.discover.liftPower,railTime:sceneTime,calm:!!s.calm,
+    echo:!!look.echo,lights:Aurora.active(s,true),seed:state.seedDay===s.day&&s.elapsed<state.seedUntil})
    return sky
   }
   const {width=1672,height=941}=CedarHabitat.sites[id]
@@ -761,7 +762,7 @@
    guard=true;abort()
   }
   function fit(pt,k=zoom){
-   if(home)return {x:clamp(pt.x,-305,305),y:clamp(pt.y,-106,102)}
+   if(home)return home.fit(pt,H/(2*k*unit))
    const x=W/(2*k),y=H/(2*k)
    return {x:clamp(pt.x,x,width-x),y:clamp(pt.y,y,height-y)}
   }
@@ -799,11 +800,11 @@
     const fresh=visible.find(f=>f.feed||birds[f.i].id===subject)||(!home&&visible[0])
     const start=fresh||visible.find(f=>!seen(f.i))||visible[0]||flock[0]
     const nearby=flock.some(f=>abs(f.aimX-prefs.x)<W*.39/z&&abs(f.aimY-prefs.y)<H*.38/z)
-    const saved=Number.isFinite(prefs.x)&&Number.isFinite(prefs.y)&&(home||nearby)
+    const saved=Number.isFinite(prefs.x)&&Number.isFinite(prefs.y)&&(home?prefs.pass&&prefs.window===s.room:nearby)
     const view={ravine:[1480,797],timberline:[1610,658],fork:[1330,692],crest:[2200,496],saddle:[1550,469],
      meadow:[1240,420],camp:[520,507],summit:[965,391],crag:[1220,390]}[id]
     const stillView=view?fit({x:view[0],y:view[1]}):{x:width*.5,y:height*.5}
-    const end=saved?fit(prefs):start?raise(start):home?{x:0,y:0}:stillView
+    const end=saved?fit(prefs):start?raise(start):home?fit(home.origin(s)):stillView
     goal=cam=fresh?raise(fresh):end
    }
    if(!at(capture))abort()
@@ -855,7 +856,7 @@
     zoom=1
     if(!home&&flock[0]){
      goal=raise(flock[0])
-    }else goal=fit(home?{x:0,y:0}:{x:width/2,y:height/2})
+    }else goal=fit(home?home.origin(s):{x:width/2,y:height/2})
    }else{
     if(action==='cycle')zoom=zoom<1.99?min(2,zoom+.5):1
     else zoom=clamp(zoom+action*.5,1,2)
@@ -1039,7 +1040,10 @@
   return {key,destroy(){
    stopped=true;cancelAnimationFrame(raf);observer.disconnect()
    document.removeEventListener('keyup',release);window.removeEventListener('blur',cancel)
-   if(goal){prefs.x=round(goal.x);prefs.y=round(goal.y);prefs.zoom=2*(zoom-1)}
+   if(goal){
+    if(home){prefs.pass=true;prefs.window=s.room}
+    prefs.x=round(goal.x);prefs.y=round(goal.y);prefs.zoom=2*(zoom-1)
+   }
    root.remove();api.save()
   }}
  }

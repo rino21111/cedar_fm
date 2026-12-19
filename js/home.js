@@ -21,6 +21,11 @@ const yardPath={
 const beachChair={x:700,y:445,dir:'left'}
 const chairFront=[beachChair.x-59,beachChair.y+4]
 const skippingStones={id:'stone',x:400,y:406,r:20,aspect:.66}
+// Align the cup's foot with the same surface used for pickup. In the
+// bedroom the low shelf by the reading cushion has room beside the glasses.
+const mugSpots={bed:[236,423],music:[709,446],kitchen:[132,411],deck:[239,274]}
+// One anchor for the rim of the dish, the pour and the dog's nose.
+const bowl={x:191,y:260,drink:{x:212,y:265}}
 const instrumentRack=[0,404,316,540]
 const bounds={
  yard:[37,300,938,510,[383,0,850,323],[192,0,382,306],[0,0,98,337],[827,432,960,540],[877,412,960,540],[0,462,118,540]],
@@ -30,7 +35,7 @@ const bounds={
  // Keep a shoulder's width beside the dresser. The path to the hall
  // runs behind its mirror and the clothes rail.
  bed:[55,245,900,511,[0,0,262,351],[255,0,342,253],[724,0,902,253],[618,352,950,540],[782,304,948,540],[0,413,272,540]],
- kitchen:[58,262,900,510,[181,246,284,300],[0,342,277,540],[650,335,856,540],[715,318,791,339]],
+ kitchen:[58,262,900,510,[bowl.x-26,246,bowl.drink.x-1,bowl.y+21],[0,342,277,540],[650,335,856,540],[715,318,791,339]],
  music:[58,251,900,510,[84,220,326,290],[103,260,173,308],[605,218,960,271],[886,0,960,284],[0,363,125,540],instrumentRack,[619,339,922,444],[652,444,867,506],[863,309,960,444]],
  deck:[40,295,1882,512,[0,0,110,317],[110,0,211,314],[206,0,268,311],[756,0,906,312],[1079,0,1137,313],[1141,0,1297,312],[1742,0,1920,333],[1655,0,1721,316]]
 }
@@ -46,16 +51,59 @@ function coords(r,x,y){
  return (x>=l&&x<=b&&y>=t&&y<=d&&!blocks.some(([x1,y1,x2,y2])=>x>=x1&&x<=x2&&y>=y1&&y<=y2))
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
-function nearest(r,x,y){
+function nearest(r,x,y,allowed=coords){
  const trail=Discover.rooms[r]?.trail
  if(trail)return trail.point(x,y)
- if(coords(r,x,y))return {x,y}
+ if(allowed(r,x,y))return {x,y}
  let best=Infinity,pt
  for(let b=Math.min(245,bounds[r][1]);b<=510;b+=6)for(let a=32;a<=bounds[r][2];a+=6){
   const n=(a-x)**2+(b-y)**2
-  if(n<best&&coords(r,a,b)){best=n;pt={x:a,y:b}}
+  if(n<best&&allowed(r,a,b)){best=n;pt={x:a,y:b}}
  }
  return pt
+}
+// Walkers can pass behind a mirror, chair or instrument. A floor toy
+// needs a clear silhouette and a visible shadow so it can be picked up.
+// These are the projected edges that rise above the walking footprints.
+const toyCover={
+ bed:[[0,0,298,344],[0,375,119,540],[117,393,263,540],
+      [638,349,791,540],[666,286,729,357],[791,291,960,540]],
+ kitchen:[[0,301,195,540],[189,334,268,540],[665,327,849,540],[708,299,775,328]],
+ music:[[0,317,143,540],[128,354,249,540],[254,365,307,540],
+        [632,330,887,437],[654,312,861,337],[796,253,906,338],[650,425,858,504]],
+ deck:[],
+ basement:[[0,339,147,540],[800,351,960,540]],
+ gameroom:[[268,333,692,460]],
+ lake:[[212,347,242,389],[319,347,345,389],[643,344,748,451],[773,349,877,442]],
+ sauna:[[108,335,179,389]]
+}
+function toyClear(r,x,y){
+ if(!coords(r,x,y))return false
+ // Preserve a clear tap on each beach toy, even on a narrow screen.
+ if(throws[r]?.some(o=>Math.abs(x-o.x)<22+o.r/(o.aspect||1)&&y>o.y-o.r-5&&y<o.y+o.r+22))return false
+ if(!toyCover[r])return true
+ // Include both ducks, their contact shadows and the moving sax stand.
+ const overlaps=([l,t,b,d])=>x+22>=l&&x-22<=b&&y+5>=t&&y-4<=d
+ if(bounds[r].slice(4).some(overlaps)||toyCover[r].some(overlaps))return false
+ return r!=='music'||instrumentRack[2]===316||x<304||x>395||y<386
+}
+function toySpot(r,x,y,p,d){
+ if(p&&d){
+  // After a retrieve, leave clear space for feet and paws. On a narrow
+  // trail the toy has to sit alongside them instead of in front.
+  if(Discover.rooms[r]?.trail){
+   const side=d.x<p.x?1:-1
+   for(const dx of [56*side,-56*side,-114*side]){
+    const spot=nearest(r,p.x+dx,p.y)
+    if(Math.abs(spot.x-p.x)>45&&Math.abs(spot.x-d.x)>45)return spot
+   }
+  }
+  const spot=nearest(r,x,y,(room,u,v)=>
+   (Math.abs(u-p.x)>45||v>p.y+23)&&
+   (Math.abs(u-d.x)>45||v>d.y+23||v<d.y-55)&&toyClear(room,u,v))
+  if(spot)return spot
+ }
+ return nearest(r,x,y,toyClear)
 }
 function visible(r,a,b){
  const n=Math.ceil(dist(a,b)/4)
@@ -134,7 +182,10 @@ function items(s){
   A('wardrobe',s.jacket?'Hang up jacket':'Wear jacket',789,283,149,222,773,325,'right')
   A('hikers',s.boots?'Leave boots at home':'Wear boots outside',800,421,63,60,773,325,'right')
   A('plant','Water fern',803,107,92,138,849,272,'up')
-  if(CedarLibrary.hasBooks(s))A('books','Browse the bookshelf',59,18,117,91,83,393,'down')
+  if(CedarLibrary.hasBooks(s)){
+   A('books','Browse the bookshelf',119,441,138,45,185,395,'down')
+   A('books','Browse the bookshelf',59,18,117,91,185,395,'down')
+  }
  }else if(r==='kitchen'){
   const coffee=s.coffee==='ready'?'Take coffee':s.cup==='hand'?'Take a sip':s.cup?'Find mug':'Pour-over coffee'
   A('brew',coffee,304,117,70,79,351,282,'up')
@@ -145,8 +196,9 @@ function items(s){
   if(s.juiceDay!==s.day)A('juice','Drink juice',146,370,28,40,294,378,'left')
   A('out',door,70,65,96,185,115,274,'up')
   A('leash','Whistle',169,112,44,82,155,280,'up')
-  A('bowl','Fill water',239,272,48,29,221,314,'right')
-  A('fridge','Look at portrait',217,91,85,159,265,314,'up')
+  A('bowl','Fill water',bowl.x-20,bowl.y-8,42,28,bowl.x-49,bowl.y+22,'right')
+  A('freezer','Take ice cream',213,78,87,83,220,264,'right')
+  A('fridge','Take an apple',213,161,87,84,220,288,'right')
   A('kettle',s.kettleUntil?'Check kettle':s.discover.teaFavorite&&s.discover.hotWater>s.elapsed&&s.cup!=='hand'?'Pour '+s.discover.teaFavorite.name:'Heat kettle',721,130,94,123,764,281,'up')
   A('toast',s.toasting?'Check toast':s.toastReady?'Eat toast':'Make toast',406,128,69,52,439,281,'up')
   A('plant','Water herbs',644,88,66,117,678,277,'up')
@@ -201,12 +253,18 @@ function items(s){
  }
  if((r==='music'||r==='kitchen')&&s.open[r])A('shut','Close door',r==='kitchen'?143:477,r==='kitchen'?133:78,r==='kitchen'?27:39,139,r==='kitchen'?151:488,r==='kitchen'?278:269,'up')
  window.Discover?.each('items',s,A)
- if(s.cup===r&&['bed','kitchen','music','deck'].includes(r)){
-  const [x,y]={bed:[317,192],music:[709,442],kitchen:[132,405],deck:[239,267]}[r]
-  const seat=r==='music'?{x:629,y:464}:points.find(o=>o.id===(r==='bed'?'clock':r==='kitchen'?'seat':'table'))
-  A('mug','Take mug',x-18,y-19,36,33,seat.x,seat.y,'up')
+ if(s.cup===r&&mugSpots[r]){
+  const [x,y]=mugSpots[r]
+  const reach=r==='bed'?{x,y:395,dir:'down'}:r==='music'?{x:629,y:464,dir:'right'}:
+   points.find(o=>o.id===(r==='kitchen'?'seat':'table'))
+  A('mug','Take mug',x-18,y-23,36,33,reach.x,reach.y,reach.dir)
  }
- if(s.duck.room===r)A('duck','Pick up duck',s.duck.x-27,s.duck.y-28,54,39,s.duck.x+32,s.duck.y+15,'left')
+ if(s.duck.room===r){
+  // Reach from the open side instead of leaning through a cabinet.
+  const {x,y}=s.duck,side=s.p.x>x?1:-1
+  const offset=[32*side,-32*side].find(dx=>coords(r,x+dx,y+10))||0
+  A('duck','Pick up duck',x-27,y-28,54,39,x+offset,y+(offset?10:0),offset>0?'left':'right')
+ }
  if(s.dog.room===r){
   const d=s.dog
   // Choose a side with room to kneel. Try the opposite shoulder
@@ -227,5 +285,5 @@ function passage(dest,dir,x){
  const right=dir==='right'
  return {id:'go',dest,dir,x:dir==='down'?x:right?896:64,y:dir==='down'?494:right?299:304}
 }
-window.House={saxStand,beachChair,chairFront,skippingStones,outdoors,width,passage,coords,nearest,dist,route,items,pickupAt,nearbyThrow,names,exits,yardPath}
+window.House={bowl,saxStand,toyClear,toySpot,beachChair,chairFront,skippingStones,mugSpots,outdoors,width,passage,coords,nearest,dist,route,items,pickupAt,nearbyThrow,names,exits,yardPath}
 })()

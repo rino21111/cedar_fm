@@ -75,9 +75,17 @@ window.Linen=(()=>{
   textures.set(key,tile)
   return tile
  }
+ // The weather, swallows and the visiting deer are drawn later than
+ // the room. Keep their window mask aligned with this frame's moving hem.
+ let view
+ function clipView(g){if(view)g.clip(view)}
  function draw(g,plate,key,s,t){
+  view=null
   if(!slide)return
   const tile=linen(plate,key),q=slide
+  view=new Path2D()
+  let previous
+  view.moveTo(0,0)
   g.save()
   // The bedside clock, cabinet and fan stand in front of the window.
   g.beginPath();g.moveTo(281,24);g.lineTo(741,24);g.lineTo(704,151)
@@ -89,9 +97,16 @@ window.Linen=(()=>{
    const [edge,,,end]=rows[v],h=v/rows.length
    const breeze=s.fan&&!s.calm?3*h*h*sin(2.7*t-h*5)*sin(PI*q):0
    const x=round(edge+(377-edge)*q+breeze)
+   if(x!==previous){
+    const y=(33+v)*.75
+    if(v)view.lineTo(previous*.75,y)
+    view.lineTo(x*.75,v?y:0)
+    previous=x
+   }
    const src=round((end-x)*(1+q*(1-q)*.88))
    g.drawImage(tile,0,v,src,1,x,33+v,end-x,1)
   }
+  view.lineTo(previous*.75,225);view.lineTo(0,225);view.closePath()
   g.restore()
   if(q>.2){
    g.save()
@@ -150,5 +165,5 @@ window.Linen=(()=>{
   wanted=value(s)
  }
  Discover.add({items,use,tick,enter(s){awake=false;held=false;slide=wanted=value(s)}})
- return {covers,grab,release,draw,floor,shade:()=>slide}
+ return {covers,grab,release,draw,floor,clipView,shade:()=>slide}
 })()

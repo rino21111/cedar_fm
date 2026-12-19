@@ -143,6 +143,10 @@ window.DeckValley=(()=>{
    [-654,5,-374,482,1],[-429,75,278,416,0],[-229,12,247,476,0],[-43,79,239,420,1],
    [112,79,-204,422,0],[218,133,181,358,1],[347,99,217,404,0],[446,151,177,343,1],
    [524,84,181,410,1],[602,168,162,327,0],[669,243,150,247,1],[732,290,119,201,0],
+   // Firs below the pass hide the reflected slivers of overhead line
+   // that filled gaps between the original porch rails.
+   [682,209,94,287,1],[705,228,108,270,0],[766,298,127,208,0],[827,324,111,181,1],
+   [884,345,94,169,0],[942,341,112,183,1],[1002,330,118,188,0],[1079,292,139,216,1],
    [1112,263,134,228,1],[1219,178,187,316,1],[1325,82,218,414,0],[1383,158,171,337,1],
    [1480,81,204,408,1],[1614,155,-198,358,0],[1732,122,228,366,0],[1913,-22,338,510,1],
    [2114,38,304,454,0],[2361,-33,353,521,0]
@@ -226,10 +230,14 @@ window.DeckValley=(()=>{
   right.restore()
   return [bake(left,.62),bake(right,.565)]
  }
+ const cache=new WeakMap()
  function build(img){
+  if(cache.has(img))return cache.get(img)
   const night=img.key==='deck-night'
   const pine=firs(img,night)
-  return {sky:skyline(img,night),pass:crossing(img,night,pine),canopy:[slopes(pine,night),stand(pine,night),...cedars(img,night)]}
+  const art={sky:skyline(img,night),pass:crossing(img,night,pine),canopy:[slopes(pine,night),stand(pine,night),...cedars(img,night)]}
+  cache.set(img,art)
+  return art
  }
  function draw(c,art,s,v,t,night,dawn,details,flight){
   // Camera travel on screen is 1:1 for the deck. Compensate for the
@@ -256,7 +264,7 @@ window.DeckValley=(()=>{
     left?l:r-w,0,w,279)
    c.restore()
   }
-  WeatherArt.deck(c,s,t,night,peak,0)
+  WeatherArt.deck(c,s,t,night,peak,0,v.air)
   if(Aurora.active(s,night)){
    Aurora.sky(c,peak-710,-32,2410,174,s.calm?0:t,1-s.rain*.5)
   }
@@ -268,16 +276,17 @@ window.DeckValley=(()=>{
   const bridge=show(art.pass)
   if(details){
    c.save();c.translate(bridge,0)
+   CedarOverlook.west(c,s,t,night)
    ValleyRail(c,s,v)
    c.restore()
    if(flight)flight(peak)
-   window.ValleyMeteors?.(c,s,t,peak+423,night)
+   if(!v.print)window.ValleyMeteors?.(c,s,t,peak+423,night)
    window.CedarLift?.pass(c,s,v,t,night,dawn,bridge)
   }
-  WeatherArt.deck(c,s,t,night,bridge,1)
+  WeatherArt.deck(c,s,t,night,bridge,1,v.air)
   for(const part of art.canopy){
    show(part)
-   if(part===art.canopy[0])WeatherArt.deck(c,s,t,night,bridge,2)
+   if(part===art.canopy[0])WeatherArt.deck(c,s,t,night,bridge,2,v.air)
   }
   c.restore()
  }

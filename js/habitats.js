@@ -8,7 +8,7 @@ window.CedarHabitat=(()=>{
  const sites={
   ...BirdVisits.locations,
   saddle:{image:'saddle',width:3240,height:1080},
-  home:{image:'roadlake',near:'roadtrees'},trail:{image:'canopy',extra:'cove'},
+  home:{image:'deck',near:'deck-night'},trail:{image:'canopy',extra:'cove'},
   lake:{image:'fishwater'},island:{image:'island',near:'offshore',width:1532,height:640},falls:{image:'fernpool',near:'roadcanopy',width:1134,height:670}
  }
  // The action bar and the shortcut use the same line of sight.
@@ -16,6 +16,13 @@ window.CedarHabitat=(()=>{
   sauna:'falls',boathouse:'offshore',refuge:'crag'}
  function site(s){
   const {room,p,discover}=s
+  // Use one line-of-sight test for the shortcut and the pocket bar.
+  if(room==='bed'){
+   const nook=p.seat==='window'||!p.seat&&p.x<=226&&p.y>=362
+   const pane=!p.seat&&p.x>=330&&p.x<=710&&p.y<=333&&!Linen.covers(p.x,110)
+   if(!nook&&!pane)return null
+  }
+  if(room==='deck'&&!(p.seat==='deck'||p.seat==='deckLeft'||!p.seat&&p.y<=380&&(p.x<756||p.x>906)))return null
   if(room==='crag'&&!Discover.rooms.crag.viewpoint())return null
   if(room==='halt'&&discover.nightLine)return 'haltline'
   if(room==='kitchen'&&(p.x<298||p.x>713||p.y>358))return null
@@ -92,7 +99,7 @@ window.CedarHabitat=(()=>{
    put(10,x,y+h*p,.97,a<8?face:-face,peek?'dip':'rest',{tilt:a<8?PI*.5:-PI*.5,behavior:a<8?'Climbing headfirst':'Climbing back up'})
   }
   function swallow(slot){
-   const x=slot?-25:-51,y=CedarOverlook.wire(x)
+   const {x,y}=CedarOverlook.perch(slot)
    const a=t-(s.look?.swallows?.[slot]??-90)
    const turn=(t+slot*19.5)%39
    const midges=weather.heat>.61&&turn>=13&&turn<19
@@ -209,7 +216,10 @@ window.CedarHabitat=(()=>{
     behavior:pose==='catch'?'With a sunflower seed':pose==='dip'?'Picking a seed':'At the feeder'})
   }else if(home){
    if(i===6)swallow(event.number%2)
-   else if(i===2)put(2,141,90,.51,-1,t%6<1.25?'dip':'rest')
+   else if(i===2){
+    const {x,y}=CedarOverlook.perch(2)
+    put(2,x,y,.42,-1,t%6<1.25?'dip':'rest',{d:1})
+   }
    else if(i===12)hum()
    else perch(i,i===0?.55:i===5?.56:.6)
   }else if(site==='saddle'){
@@ -420,11 +430,12 @@ window.CedarHabitat=(()=>{
  }
  // Keep a new album from fetching twenty landscapes when waking up.
  // The journal loads prints on demand and the lens warms its own plate.
- const layers=id=>{
+ const layers=(id,shot)=>{
+  if(id==='home'&&shot?.x!=null&&!shot.sky?.pass)return ['roadlake','roadtrees']
   const {image,extra,near}=sites[id]||{}
   return [image,extra,near,id==='summit'&&'valley'].filter(Boolean)
  }
- const preload=shot=>Promise.all(layers(shot?.site||'trail').map(Scene.load))
+ const preload=shot=>Promise.all(layers(shot?.site||'trail',shot).map(Scene.load))
  Discover.add({enter(s){
   const id=site(s)
   if(id&&s.discover.binoculars)preload({site:id})

@@ -153,15 +153,23 @@
    rect(412,147.5,14,1,'#fdd496')
   }
  }
- function waterBowl(t,night){
-  oval(261.3,280.2,12.5,4.9,night?'#211426':'#37232c')
-  oval(261.3,280.8,11.6,3.9,night?'#3e3647':'#516977')
-  oval(261.8,281.3,11,3.1,night?'#4a4459':'#93a7a7')
-  oval(261.2,281.6,9.2,2.4,night?'#3c3145':'#6b8794')
-  rect(254,281.5,1,1,'#f3deba')
-  rect(256,281.5,4,1,night?'#b39275':'#f2f7ea')
-  rect(264+Math.round(sin(t*2)),279.5,5,.75,night?'#9f7a69':'#bdd2ce')
-  rect(264,282,2,1,'#fff0af')
+ function waterBowl(t,night,level){
+  ctx.save();ctx.translate(House.bowl.x,House.bowl.y)
+  oval(0,0,12.5,4.9,night?'#211426':'#37232c')
+  // The original painting showed kibble. Keep the steel interior
+  // visible as the stream fills it and the dog laps the water away.
+  oval(0,.8,11,3.6,night?'#392330':'#684639')
+  oval(0,1.7,8.5,2.2,night?'#52313a':'#977155')
+  if(!level){ctx.restore();return}
+  ctx.translate(0,1.7*(1-level));ctx.scale(.7+.3*level,.43+.57*level)
+  oval(0,.6,11.6,3.9,night?'#3e3647':'#516977')
+  oval(.5,1.1,11,3.1,night?'#4a4459':'#93a7a7')
+  oval(-.1,1.4,9.2,2.4,night?'#3c3145':'#6b8794')
+  rect(-7,1.3,1,1,'#f3deba')
+  rect(-5,1.3,4,1,night?'#b39275':'#f2f7ea')
+  rect(3+Math.round(sin(t*2)),-.7,5,.75,night?'#9f7a69':'#bdd2ce')
+  rect(3,1.8,2,1,'#fff0af')
+  ctx.restore()
  }
  function switchAt(x,y,lit){
   rect(x-4.5,y-6.5,9,13,'#1e1218')
@@ -394,16 +402,30 @@
   rainfall(s,t,night);highSky(s,t,night)
   ctx.restore()
  }
- function pour(s,t,fx){
+ function pour(s,t,fx,player,night){
   const remain=fx.water-t
-  if(s.room!==fx.waterRoom||remain<=0||s.calm)return
+  if(s.room!==fx.waterRoom||remain<=0)return
   const tap=fx.waterObject==='sink',bowl=fx.waterObject==='bowl'
-  const [x,y]=tap?[552,169]:bowl?[262,282]:{bed:[845,193],music:[90,390],kitchen:[640,148],deck:[1821,240]}[s.room]
-  const dx=tap?0:bowl?21:x>600?-34:32,h=tap?28:bowl?32:40
+  const [x,y]=tap?[552,169]:bowl?[House.bowl.x,House.bowl.y]:{bed:[845,193],music:[90,390],kitchen:[640,148],deck:[1821,240]}[s.room]
+  if(bowl){
+   if(player.pose!=='reach'||!player.pouring)return
+   // Tilt the enamel water jug into the player's outstretched fingers.
+   ctx.save();ctx.translate(x-10,y-59);ctx.rotate(1.16);ctx.scale(1.1,1.2)
+   const rim='#37212a'
+   rect(-7,-5,14,16,rim)
+   rect(-6,-4,12,14,night?'#a27e64':'#efcb91')
+   rect(-4,-4,5,14,night?'#c5a47f':'#ffefbe')
+   rect(-7,-6,15,2,rim);rect(7,-7,4,2,rim)
+   rect(-6,-5,14,1,night?'#607281':'#537982')
+   rect(-6,7,12,1,night?'#54576c':'#537982')
+   ctx.restore()
+  }
+  if(s.calm)return
+  const dx=tap?0:bowl?-1:x>600?-34:32,h=tap?28:bowl?49:40
   for(let i=0;i<(tap?17:11);i++){
    const q=(t*2+i*.091)%1
    if(remain<.4*(1-q))continue
-   const xx=x+(1-q)*dx+seed(i)*(tap?1:5),yy=y-(1-q)*h-(tap?0:sin(q*pi)*16)
+   const xx=x+(1-q)*dx+seed(i)*(tap?1:5),yy=y-(1-q)*h-(tap?0:sin(q*pi)*(bowl?0:16))
    rect(Math.round(xx),Math.round(yy),2,3,i%2?'#acf1f7':'#94cbe3')
    if(q>.52)rect(x+(seed(i+4)-.5)*(q-.52)*53,y-sin((q-.52)*6)*9,2,2,'#fffbd7')
   }
@@ -503,7 +525,7 @@
     Terrace.paint(g,img,s.cup==='deck'&&!s.discover?.pottery?.cups?.length,s,v,t,night,dawn,details,
      x=>highSky(s,t,night,x),()=>rainfall(s,t,night))
    }else{
-    const plate=raster.plate(img,r==='music'?s:null,960,r==='bed'?SceneRaster.bedroom(s.discover):r==='kitchen'?BrewStation.select(s):place?.furnish)
+    const plate=raster.plate(img,r==='music'?s:null,960,r==='bed'?SceneRaster.bedroom(s.discover,s.jacket):r==='kitchen'?BrewStation.select(s):place?.furnish)
     g.drawImage(plate,0,0,960,540)
     Windows.paint(g,img,s,v,eye,t,night,dawn,details)
     if(r==='bed')Linen.draw(g,plate,img.key,s,t)
@@ -534,7 +556,7 @@
    if(s.rain)rect(0,0,width,540,'rgba(31,47,84,'+s.rain*.23+')')
   }
   if(r==='bed'){
-   if(!night&&window.Linen?.shade()&&art['bed-night']?.ok)Linen.floor(ctx,raster.plate(art['bed-night'],null,960,SceneRaster.bedroom(s.discover)),s,night)
+   if(!night&&window.Linen?.shade()&&art['bed-night']?.ok)Linen.floor(ctx,raster.plate(art['bed-night'],null,960,SceneRaster.bedroom(s.discover,s.jacket)),s,night)
    Relay.print(ctx,night,s.lamps.bed)
    display(s.minute,t)
    if(s.fan)fan(t,night)
@@ -558,7 +580,12 @@
    }
    if(window.BrewStation?.fill(ctx,s,night))steam(355,132,t)
    if(s.kettleUntil>v.time||fx.boil>v.t)steam(760,143,t)
-   if(s.bowl)waterBowl(t,night)
+   let level=s.bowl?1:0
+   if(level&&!s.calm){
+    if(fx.waterObject==='bowl'&&fx.water>v.t)level=clamp((1.56-fx.water+v.t)/1.25)
+    else if(fx.laps)level=clamp((fx.laps-v.t)/1.94)
+   }
+   waterBowl(t,night,level)
    if(s.toastReady){
     const rise=s.calm?0:Math.sin(pi*clamp((v.t-(fx.pop||-1))/.42))*17
     toastSlice(rise,night)
@@ -598,7 +625,7 @@
     if(sin(j*3+t*1.1)>.32){glow(x,y,9,'#fdef5f77');rect(SceneRaster.snap(x),SceneRaster.snap(y),2.25,2.25,'#feffae')}
    }
   }
-  pour(s,v.t,fx)
+  pour(s,v.t,fx,player,night)
   if(r!=='deck')outside(s,t,night)
   Windows.slider(ctx,r,eye,night)
   if(r!=='deck'&&!s.calm)for(let j=0;j<38;j++){
@@ -614,18 +641,20 @@
   if(!place?.landscape)WeatherArt.airlight(ctx,s,t,night)
   ctx.save()
   if(place?.viewY)ctx.translate(0,-place.viewY(s,v))
-  if(s.duck.room===r)duck(s.duck.x,s.duck.y,night,s)
-  if(s.cup===r){
-   if(r==='music'){
-    if(s.discover?.pottery?.cups?.length)mug(709,446,t,s)
-    else steam(709,426,t)
-   }
-   if(r==='deck'){
-    if(s.discover?.pottery?.cups?.length)mug(239,274,t,s)
-    else steam(239,261,t)
-   }
-   if(r==='bed')mug(319,190,t,s)
-   if(r==='kitchen')mug(132,411,t,s)
+  // Occlusion follows floor depth. The high point of the arc changes
+  // the toy's screen height without bringing it in front of furniture.
+  function drawToy(x,y,depth){
+   ctx.save()
+   if(!place)behind(r,x,depth,false,s.discover)
+   window.Discover?.each('clip',ctx,s,x,depth,true)
+   duck(x,y,night,s)
+   ctx.restore()
+  }
+  if(s.duck.room===r)drawToy(s.duck.x,s.duck.y,s.duck.y)
+  if(s.cup===r&&House.mugSpots[r]){
+   const [x,y]=House.mugSpots[r]
+   if((r==='music'||r==='deck')&&!s.discover?.pottery?.cups?.length)steam(x,y-(r==='music'?20:13),t)
+   else mug(x,y,t,s)
   }
   const char=()=>{
    let {x,y}=p,pose=player
@@ -678,8 +707,8 @@
    layers.sort((a,b)=>a[0]-b[0]).forEach(([,draw])=>draw())
   }else if(p.y>(pet.y??dog.y)){pup();char()}else{char();pup()}
   if(fx.flying){
-   const {x0,y0,x1,y1,begin}=fx.flying,part=clamp((v.t-begin)/.7)
-   duck(x0+(x1-x0)*part,y0+(y1-y0)*part-90*Math.sin(pi*part),night,s)
+   const {x0,y0,x1,y1,ground,begin}=fx.flying,part=clamp((v.t-begin)/.7)
+   drawToy(x0+(x1-x0)*part,y0+(y1-y0)*part-90*Math.sin(pi*part),ground+(y1-ground)*part)
   }
   ctx.restore()
   window.Discover?.paint('over',ctx,s,v,t,night,dawn)

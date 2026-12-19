@@ -373,7 +373,11 @@ window.Windows=(()=>{
  }
  function clip(c,r,open,s){
   const mask=s?glass(s):specs[r].mask
-  if(r!=='kitchen'){c.clip(mask);return}
+  if(r!=='kitchen'){
+   c.clip(mask)
+   if(r==='bed')Linen.clipView(c)
+   return
+  }
   const both=new Path2D(mask)
   both.addPath(open?doorway:pane);c.clip(both)
  }
@@ -415,7 +419,9 @@ window.Windows=(()=>{
   }
   if(details&&r!=='kitchen'){
    Relay.ridge(c,s,t,night,dawn)
+   CedarOverlook.west(c,s,t,night)
    ValleyRail(c,s,v)
+   CedarOverlook.phoneLine(c,s,night)
   }
   if(details&&(r==='bed'||r==='music'))CedarLift.pass(c,s,v,t,night,dawn)
   WeatherArt.inside(c,s,t,night,1)

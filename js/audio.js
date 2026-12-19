@@ -1589,6 +1589,24 @@
         play(wood(),.083,.74);
         play(sample('china',.45,t=>(sin(1365*t)+.4*sin(2079*t)+.29*sin(3510*t))*env(t,.001,.071)),.064,rnd(.94,1.05));
         break;
+      case 'appleBite':
+        play(rub('snap',.09,.002,.02,.04),.14,1.1);
+        for(let j=0;j<5;j++)play(rub('fruit',.069,.004,.013,.035),.093,rnd(.91,1.42),.03+j*.027);
+        break;
+      case 'iceBite':
+        play(rub('wafer',.19,.025,.057,.043),.086,.95);
+        play(rub('wafer',.19,.025,.057,.043),.059,1.16,.084);
+        break;
+      case 'fridgeOpen':
+        play(thud(),.107,1.34);
+        play(rub('doorSeal',.227,.012,.044,.109),.104,.91,.03);
+        play(sharp(),.045,1.17,.086);
+        break;
+      case 'fridgeClose':
+        play(thud(),.157,.79);
+        play(sharp(),.052,1.1,.023);
+        play(wood(),.041,.93,.088);
+        break;
       case 'door': case 'slider': {
         const trail = name==='slider';
         const roll=sample('runner',.85,((a,b)=>(t,w)=>{

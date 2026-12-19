@@ -2,7 +2,7 @@
 (() => {
 'use strict'
 const {$,clock,toast,modal,icon,close,indicator}=UI
-const {dist,coords,nearest,route,items,names,exits}=House
+const {dist,coords,nearest,route,items,names,exits,bowl}=House
 const storeKey='cedarFM.house.1'
 const keysPreset={left:'a',right:'d',up:'w',down:'s',use:'e',call:'c'}
 // Seated cels are anchored below the pelvis at foot level. Reapply the
@@ -62,11 +62,11 @@ if(p.seat==='lake'&&p.x<250&&d.room==='lake'&&d.x<250)Object.assign(d,{...beside
 if(p.seat&&seats[p.seat])Object.assign(p,seats[p.seat])
 // Older saves could put either walker in the former wall recess.
 if(p.seat==='resting'&&s.room!=='deck'&&!window.Discover?.rooms[s.room])p.seat=null
+House.saxStand(!!s.discover.instruments?.sax)
 if(!p.seat)Object.assign(p,nearest(s.room,p.x,p.y))
 if(!d.bed&&!d.couch)Object.assign(d,nearest(d.room,d.x,d.y))
 if(s.duck.room==='air')s.duck.room=s.room
 if(s.duck.room==='dog')s.duck={room:d.room,x:d.x,y:d.y+6}
-if(['music','lake'].includes(s.duck.room))Object.assign(s.duck,nearest(s.duck.room,s.duck.x,s.duck.y))
 const fx={heart:0,water:0},v={p,dog:d,player:{},pet:{},t:0,dt:0,time:0,fade:0,fx}
 const stage=$('#stage'),canvas=stage.querySelector('canvas')
 const held=new Set()
@@ -94,7 +94,7 @@ function updateMix(){
  Sound.update({caption,room,air:ValleyDay.at(s),fernOpen:!!s.discover.fernOpen,fernHeat:TeaLife.heat(s),broadcast:s.discover.broadcast,dock:room==='lake'&&p.y<390||room==='station'||room==='halt'||room==='boathouse',dogDock:room==='lake'&&d.y<390||room==='station'||room==='halt'||room==='boathouse',charging:s.plugged&&s.battery<100,recordLoaded:s.recordLoaded,minute,x:p.x,y:p.y,rain,source,patch,muted,volume,ambience,fx,music,mono,fan,open:!!s.open[room],paused:document.hidden})
  soundDelta=0
 }
-const labels={thunder:'Thunder rolls across the valley',kindle:'A match strikes',splitWood:'Wood crackles',tearDough:'The dough tears',campBell:'The camp bell rings',chargeIn:'The charger clicks in',chargeOut:'The cable comes free',bikeBell:'A bicycle bell rings',seaplane:'A floatplane passes overhead',splash:'A splash',swim:'Paws paddling',shake:'A shower of droplets',shutter:'Shutter clicks',bell:'The oven bell rings',wheel:'Crust crackles',peel:'The peel slides over stone',yip:'A little yip',train:'Distant train',pop:'Toast pops up',crunch:'Toast crunches',biscuit:'The pup crunches a treat',clack:'Wooden discs clack',pet:'A soft huff',door:'Latch clicks',alarm:'Two gentle notes',paw:'Little paws on the floor',tag:'Dog tag jingles',duck:'The plush duck squeaks',chime:'Wind chimes ring',whistle:'A soft whistle',slider:'Glass slides open',kettle:'Kettle whistles',bird:'Birds call',eagle:'A thin, falling whistle',ptarmigan:'Low clucks among the rocks',nutcracker:'A nasal kraa',rosyfinch:'A rattling chirp',raven:'A deep croak',harlequin:'A squeak over the current',bufflehead:'A low chatter',tanager:'Bright phrases',bluebird:'A falling whistle',pileated:'Drumming on wood',brew:'Coffee drips',mug:'Cup touches wood',sip:'A sip',water:'Water splashes',plug:'Cable clicks into place',leash:'Leash jingles',disc:'Wood brushes wood',drop:'A hollow thunk',peg:'A peg ticks',tape:'Tape clicks'}
+const labels={fridgeOpen:'The fridge opens',fridgeClose:'A soft thunk',appleBite:'An apple crunches',iceBite:'A bite of ice cream',thunder:'Thunder rolls across the valley',kindle:'A match strikes',splitWood:'Wood crackles',tearDough:'The dough tears',campBell:'The camp bell rings',chargeIn:'The charger clicks in',chargeOut:'The cable comes free',bikeBell:'A bicycle bell rings',seaplane:'A floatplane passes overhead',splash:'A splash',swim:'Paws paddling',shake:'A shower of droplets',shutter:'Shutter clicks',bell:'The oven bell rings',wheel:'Crust crackles',peel:'The peel slides over stone',yip:'A little yip',train:'Distant train',pop:'Toast pops up',crunch:'Toast crunches',biscuit:'The pup crunches a treat',clack:'Wooden discs clack',pet:'A soft huff',door:'Latch clicks',alarm:'Two gentle notes',paw:'Little paws on the floor',tag:'Dog tag jingles',duck:'The plush duck squeaks',chime:'Wind chimes ring',whistle:'A soft whistle',slider:'Glass slides open',kettle:'Kettle whistles',bird:'Birds call',eagle:'A thin, falling whistle',ptarmigan:'Low clucks among the rocks',nutcracker:'A nasal kraa',rosyfinch:'A rattling chirp',raven:'A deep croak',harlequin:'A squeak over the current',bufflehead:'A low chatter',tanager:'Bright phrases',bluebird:'A falling whistle',pileated:'Drumming on wood',brew:'Coffee drips',mug:'Cup touches wood',sip:'A sip',water:'Water splashes',plug:'Cable clicks into place',leash:'Leash jingles',disc:'Wood brushes wood',drop:'A hollow thunk',peg:'A peg ticks',tape:'Tape clicks'}
 function caption(text){
  if(!s.captions||!text)return
  clearTimeout(captionTimer);$('#caption').textContent=text
@@ -163,7 +163,7 @@ function northernLights(){
  return Aurora.active(s,s.minute>=1110||s.minute<325)
 }
 function api(overrides={}){
- return {state:s,journal:(section,id)=>Journal.open(s,field,section,id),fx:sound,react,save:()=>{save();updateMix()},toast,bindTap,note:(n,vel,k)=>{Sound.note(n,vel,k);if(n===62||n===50)react('note')},phase:Sound.phase,close,sky:()=>({room:s.room,day:s.day,weather:s.weather,calm:s.calm,elapsed:s.elapsed,ambience:s.ambience,minute:s.minute,rain:s.rain,muted:s.muted||!s.music||!s.volume}),turntable:()=>device('turntable'),synth:()=>device('patch'),reduced:s.calm,...overrides}
+ return {state:s,journal:(section,id)=>Journal.open(s,field,section,id),fx:sound,react,save:()=>{save();updateMix()},toast,bindTap,note:(n,vel,k)=>{Sound.note(n,vel,k);if(n===62||n===50)react('note')},phase:Sound.phase,close,sky:()=>({room:s.room,sceneTime:v.t,day:s.day,weather:s.weather,calm:s.calm,elapsed:s.elapsed,ambience:s.ambience,minute:s.minute,rain:s.rain,muted:s.muted||!s.music||!s.volume}),turntable:()=>device('turntable'),synth:()=>device('patch'),reduced:s.calm,...overrides}
 }
 // Room interactions use the same travel graph, input reset, audio and save
 // path as the house. Close-ups never need a second player or a local save.
@@ -380,7 +380,7 @@ function controls(){
  const outdoor={
   bed:'Drag the curtain across the window.',
   music:'Choose a record from the shelf to the right of the turntable, then tap the platter. The paper tabs open liner notes. At the lathe beside the guitar, choose a recording and a photo you developed downstairs. The four-track is there if you want to mix several parts.',
-  kitchen:'Use the red cone for pour-over coffee. At the newspaper, drag between squares or use the arrows. Backspace retraces a step. Page Up and Page Down turn the page.',
+  kitchen:'The freezer holds ice cream. Open the lower door for an apple. Use the red cone for pour-over coffee. At the newspaper, drag between squares or use the arrows. Backspace retraces a step. Page Up and Page Down turn the page.',
   deck:'Tap the chimes from left to right or use 1–5. At the table, tap a plate to eat or the flask to pour coffee.',
   passage:'Turn the red wheels or press 1–4. Z undoes a turn. Space tests the pipes.',
   glasshouse:'Choose a flower with 1–3. Aim with the arrows, hold Shift for finer steps and press Space to drop a pebble.',
@@ -634,6 +634,8 @@ function arrive(from){
   if(!seen.includes(s.room))seen.push(s.room)
  }
  window.Discover.each('enter',s,field,from)
+ // Old throws can be behind a mirror, or in the space the sax now occupies.
+ if(s.duck.room===s.room)Object.assign(s.duck,House.toySpot(s.room,s.duck.x,s.duck.y))
 }
 function stand(){
  if(!p.seat)return
@@ -731,10 +733,10 @@ function toss(){
  FieldActivities.start(s,'duck')
  sound('duck');motion='throw';motionTo=v.t+.6
  const range=narrow.matches?Math.min(230,game.clientWidth*roomWidth()/stage.clientWidth*(s.calm ? .38 : .72)):268
- const landing=nearest(s.room,p.x>roomWidth()/2?Math.max(142,p.x-range):Math.min(roomWidth()-152,p.x+range),Math.max(316,Math.min(p.y+30,412)))
+ const landing=House.toySpot(s.room,p.x>roomWidth()/2?Math.max(142,p.x-range):Math.min(roomWidth()-152,p.x+range),Math.max(316,Math.min(p.y+30,412)))
  p.dir=landing.x>p.x?'right':'left'
  const height=Sprites.height
- fx.flying={x0:p.x+(p.dir==='left'?-1:1)*height*.33,y0:p.y-height*.78,x1:landing.x,y1:landing.y,begin:v.t}
+ fx.flying={x0:p.x+(p.dir==='left'?-1:1)*height*.33,y0:p.y-height*.78,ground:p.y,x1:landing.x,y1:landing.y,begin:v.t}
  s.duck={room:'air',...landing};fetching=true;dogRoute=[];takeDogOff()
 }
 function landDuck(){
@@ -744,13 +746,8 @@ function landDuck(){
  sound('cloth',.7);dogDestination(s.duck.x,s.duck.y)
 }
 function dropToy(){
- // Leave the toy in reach, clear of the dog's paws and the player's feet.
- const side=d.x<p.x?-1:1
- for(const [u,v] of [[22,43],[-22,43],[62,36],[-58,22],[-64,-9],[90,-6],[0,63],[-63,-40]]){
-  const x=p.x+u*side,y=p.y+v
-  if(coords(s.room,x,y)&&dist(d,{x,y})>39)return {room:s.room,x,y}
- }
- return {room:s.room,...nearest(s.room,p.x-60*side,p.y+34)}
+ const x=(p.x+d.x)/2,y=Math.max(p.y,d.y)+28
+ return {room:s.room,...House.toySpot(s.room,x,y,p,d)}
 }
 function doPet(){
  if(fetching){sound('whistle',.35);return}
@@ -784,10 +781,11 @@ function updateDog(dt,walking,pace,velocity){
   followAt=v.t+(walking&&!fetching?.12:.37-.25*pace)
   if(fetching){
    if(s.duck.room==='dog'){
-    if(distance<65){
+    const back=p.seat?nearest(s.room,p.x,p.y):p
+    if(dist(d,back)<65){
      s.duck=dropToy();fetching=false;dogRoute=[]
      sound('duck',.55);fx.heart=v.t+1.6;react('pet')
-    }else dogDestination(p.x+(p.x>d.x?-31:31),p.y+7)
+    }else dogDestination(back.x+(back.x>d.x?-31:31),back.y+7)
    }else if(s.duck.room===s.room){
     if(dist(s.duck,d)<25){s.duck.room='dog';sound('duck',.5);dogDestination(p.x,p.y)}
     else if(!dogRoute.length)dogDestination(s.duck.x,s.duck.y)
@@ -880,7 +878,7 @@ function updateDog(dt,walking,pace,velocity){
   }
  }else{
   if(fx.watch?.room===s.room&&fx.watch.until>v.t&&!fetching&&!(motion==='pet'&&v.t<motionTo)){
-   d.dir=Math.abs(d.x-fx.watch.x)<28?'up':d.x<fx.watch.x?'right':'left'
+   d.dir=fx.watch.dir||(Math.abs(d.x-fx.watch.x)<28?'up':d.x<fx.watch.x?'right':'left')
    dogMood=fx.watch.pose||'tilt';moodEnd=Math.max(moodEnd,v.t+.19)
   }else if((v.t-lastTrot>.65&&!following||fetching||v.t<moodEnd)&&Math.abs(p.x-d.x)>25)d.dir=p.x>d.x?'right':'left'
  }
@@ -922,7 +920,7 @@ function request(o){
   dogMood='tilt';moodEnd=v.t+3
  }
  const goal=nearest(s.room,o.x,o.y)
- if(dist(goal,p)<(['lamp','out','shut','go','side','path','stone','ball','fishing','grill','birding','pet','drape','flask','stormLight','supper','summerTable','seat','seatLeft','mug','chime'].includes(o.id)?2:12)){use(o);return}
+ if(dist(goal,p)<(['lamp','out','shut','go','side','path','fridge','freezer','bowl','stone','ball','fishing','grill','birding','pet','drape','flask','stormLight','supper','summerTable','seat','seatLeft','mug','chime'].includes(o.id)?2:12)){use(o);return}
  travel=route(s.room,p,goal)
  target=o
  if(!travel.length)interrupt()
@@ -1039,8 +1037,11 @@ function use(o){
  case 'water':case 'sink':case 'plant':case 'garden':case 'bowl':
   holdAction('reach',1.7);sound('water');fx.water=v.t+2.3;fx.waterRoom=s.room;fx.waterObject=o.id
   if(o.id==='bowl'){
-   s.bowl=true
-   if(!fetching){dogDestination(298,310);react('water');fx.drinkAt=v.t+8}
+   s.bowl=true;fx.water=v.t+1.65
+   if(!fetching){
+    fx.laps=0;fx.watch=null;fx.drinkAt=fx.water
+    dogDestination(bowl.x+59,bowl.y+27);react('food')
+   }
   }
   else if(o.id==='plant'||o.id==='garden'){
    if(s.watered[s.room]===s.day)toast('The soil is still damp.')
@@ -1076,7 +1077,12 @@ function use(o){
  case 'lamp':s.lamps[s.room]=!s.lamps[s.room];sound('click');holdAction();break
  case 'wardrobe':sound('cloth');s.jacket=!s.jacket;holdAction('reach',.48);break
  case 'books':sound('page');sit('seat');CedarLibrary.open(s,field);break
- case 'fridge':SpringPortrait.inspect(s,field);break
+ case 'freezer':case 'fridge':
+  if(fx.snack&&v.t<motionTo&&motion==='snack')break
+  fx.snack={ice:o.id==='freezer',at:v.t}
+  holdAction('snack',2.31);sound('fridgeOpen',.87)
+  if(!fetching){fx.drinkAt=0;fx.laps=0;fx.watch=null;dogDestination(296,316);react('food')}
+  break
  case 'chime':Perch.strike(s,v,field,o.tube);holdAction();break
  case 'feeder':
   holdAction();sound('cloth')
@@ -1317,6 +1323,7 @@ function updatePlayer(dt){
  const hike=!!Discover.rooms[s.room]?.trail||s.room==='refuge'
  const alpine=hike&&s.room!=='ravine'
  v.player={dir:p.dir,alpine,jacket:s.jacket||alpine,boots:outdoors&&s.boots||hike,calm:s.calm,bed:p.seat==='bed',
+  pouring:s.room==='kitchen'&&fx.waterObject==='bowl'&&fx.water>v.t&&motion==='reach',
   listening:s.room==='music'&&s.source!=='off'&&(s.source!=='desk'||s.patch.step)&&v.t-lastWalk>11,
   pose:p.seat?(sipLeft&&!outdoors&&s.room!=='sauna'&&s.room!=='deck'?'drink':'sit'):walk&&!action?'walk':motionTo>v.t?motion:'stand',
   breakfast:p.seat==='kitchen'&&motion==='breakfast'&&motionTo>v.t?fx.breakfast:null,
@@ -1354,11 +1361,17 @@ function houseTick(dt){
   }
  }
  if(s.birdLeft>0)s.birdLeft=Math.max(0,s.birdLeft-dt)
- if(s.room==='kitchen'&&d.room==='kitchen'&&s.bowl&&!fetching&&fx.drinkAt>v.t&&Math.hypot(d.x-298,d.y-310)<9){
-  fx.watch={x:260,until:v.t+2,pose:'sniff',room:s.room};fx.drinkAt=0;fx.laps=v.t+2.13;fx.lap=v.t+.32
+ // Wait until the stream stops before putting his nose into the dish.
+ if(s.room!=='kitchen'||fetching){fx.drinkAt=0;fx.laps=0}
+ if(s.bowl&&fx.drinkAt&&v.t>=fx.drinkAt&&d.room==='kitchen'){
+  if(v.t-fx.drinkAt>8)fx.drinkAt=0
+  else if(dist(d,bowl.drink)<2){
+   fx.watch={dir:'left',until:v.t+2,pose:'sniff',room:s.room};fx.drinkAt=0;fx.laps=v.t+2.13;fx.lap=v.t+.32
+  }else if(!dogRoute.length){dogDestination(bowl.drink.x,bowl.drink.y);react('water')}
  }
- if(s.room==='kitchen'&&fx.laps&&s.bowl&&!fetching){
-  if(v.t>fx.laps){s.bowl=false;fx.laps=0;react('pet')}
+ if(fx.laps&&s.bowl){
+  if(dist(d,bowl.drink)>4)fx.laps=0
+  else if(v.t>fx.laps){s.bowl=false;fx.laps=0;react('pet')}
   else if(v.t>fx.lap){sound('sip',.33,-.3);fx.lap+=.47}
  }
  if(s.kettleUntil>0&&s.elapsed>=s.kettleUntil){

@@ -17,16 +17,6 @@ window.QuickTools=(()=>{
   const tip=shortcut?hint+'  ·  '+shortcut:hint
   if(b.title!==tip)b.title=tip
  }
- // Standing in a room doesn't imply a view of the habitat. Use the
- // open stretch of rail, the window, the overlook or the water's edge.
- function viewpoint(s){
-  const {x,y,seat}=s.p
-  switch(s.room){
-   case 'bed':return seat==='window'||!seat&&(x<=226&&y>=362||x>=330&&x<=710&&y<=333)
-   case 'deck':return seat==='deck'||seat==='deckLeft'||!seat&&y<=380&&(x<756||x>906)
-   default:return !!CedarHabitat.site(s)
-  }
- }
  function refresh(s,shore,canThrow,target,dance){
   const duck=s.duck.room==='hand',drink=s.cup==='hand',call=s.keys.call.toUpperCase()
   const active=shore.active(),aiming=shore.aiming(),picking=shore.picking()
@@ -61,7 +51,7 @@ window.QuickTools=(()=>{
    const disabled=!!(selected&&(picking||target))
    if(b.disabled!==disabled)b.disabled=disabled
   }
-  tool('binoculars',s.discover.binoculars&&!active&&!target&&viewpoint(s))
+  tool('binoculars',s.discover.binoculars&&!active&&!target&&!!CedarHabitat.site(s))
   // Pocket tools can capture a throw or a swim while the dog is out.
   tool('camera',s.discover.camera)
   tool('tape',s.discover.recorder)

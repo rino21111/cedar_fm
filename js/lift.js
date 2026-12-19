@@ -50,7 +50,7 @@
  function pass(g,s,v,t,night,dawn,bridge=0){
   const view=ValleyRail.crossingView(s.room)
   if(!view)return
-  const deck=s.room==='deck'
+  const deck=s.room==='deck'&&!v.optics
   if(deck)deckCar=[]
   const powered=s.discover?.liftPower
   const phase=s.calm ? .23 : ((v.time||0)+12)%54/54

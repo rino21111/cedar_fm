@@ -734,7 +734,7 @@ window.Mementos=(()=>{
   if(active(s,'mailBookmark')){
    const card=display(s,'mailBookmark')
    if(card){
-    g.save();g.translate(198,409);g.transform(.43,-.023,-.048,.30,0,0)
+    g.save();g.translate(177,409);g.transform(.39,-.023,-.048,.30,0,0)
     px(g,2,4,100,60,'#35141475')
     cardArt(g,card)
     px(g,0,0,100,60,night?'#40152b66':dawn?'#ac501132':'#91350913')

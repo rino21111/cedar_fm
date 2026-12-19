@@ -142,8 +142,11 @@ window.WeatherArt=(()=>{
   if(!w||w.fog<.02)return
   bank(g,cloudInk(night,gold),left,width,h-stretch*.21,stretch*.69,cx+t*3.7,w.fog*.62)
  }
+ // Looking down from the house, most of the fog sits in the hollow.
+ // Keep the bridge visible above it, including through the binoculars.
+ const hillside=w=>w?.fog?{...w,fog:w.fog*.56}:w
  function inside(g,s,t,night,layer){
-  const w=air(s)
+  const w=hillside(air(s))
   if(!w)return
   const gold=!night&&(s.minute<510||s.minute>1020)
   const [x,y,z,l]=s.room==='music'?[515,103,24,81]:s.room==='kitchen'?[490,100,46,68]:[510,106,23,110]
@@ -160,8 +163,8 @@ window.WeatherArt=(()=>{
   if(speed===.145)low(g,w,t,night,gold,-210,1880,x,164,196)
   if(speed===.42)middle(g,w,t,night,gold,-210,1880,x,210,130)
  }
- function deck(g,s,t,night,peak,layer){
-  const w=air(s)
+ function deck(g,s,t,night,peak,layer,weather=air(s)){
+  const w=hillside(weather)
   if(!w)return
   const gold=!night&&(s.minute<510||s.minute>1020),x=peak+530
   if(layer===0)high(g,w,t,night,gold,0,1920,x,145,30)

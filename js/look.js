@@ -326,7 +326,7 @@
     }
     box(c,-15,25,32,2,beam);
     box(c,-14,-20,29,20,beam);box(c,-13,-18,27,17,shade);
-    for(let x=-12;x<14;x+=5){
+    for(let x=-12;x<12;x+=5){
       box(c,x,-17,4,9,'#e99959');box(c,x+.5,-17,3.5,4,'#ffcf7a');
       box(c,x,-17,4,1,iron);box(c,x+2,-16,.5,8,'#6e4228');
       box(c,x,-7,4,4,p[12]);box(c,x,-6,4,.5,p[6]);
@@ -627,39 +627,20 @@
   // The same coordinates are used to paint points of interest, identify
   // the object under the reticle, and center an object picked by touch.
   const depth=[.79,.79,.87,.94,1,1.13,1.31];
-  const stills=[
-    [36,60,1,11,41,'Cedar relay'],
-    [-245,78,3,21,22,'Fire lookout'],
-    [-214,23,1,27,20,'Snowcap'],
-    [-97,109,4,16,18,'Utility pole'],
-    [132,96,4,16,18,'Utility pole'],
-    [250,41,1,24,21,'East ridge']
-  ];
-  function create() {
-    let shade='',env,layers,change,spots=stills;
-    function paint(c,W,H,cam,z,frames,lightNow,second,reduced,instant=false){
+  // Older journal prints still use the ridge, perches and lighting from
+  // the day they were made. Never substitute the live valley for them.
+  function archive() {
+    let shade='',env,layers;
+    function paint(c,W,H,cam,z,frames,lightNow,second,reduced){
       const {minute,rain,lights,echo,seed}=lightNow;
       const t=clamp(minute,0,1440),wet=clamp(+rain||0,0,1);
       const night=t>=1110||t<325,px=cam.x,py=cam.y,X=W/2,Y=H/2;
       c.save();
       const sample=round(t/5)+'/'+round(wet*20)+'/'+!!(Scene.art('roadlake')&&Scene.art('roadtrees'));
-      // Paint one new plane per frame, then swap the full set together. No
-      // half-lit trees or a hitch in panning as the sun crosses a cloud.
-      if(sample!==shade && !change) {
-        const next=light(t,wet);
-        next.ready=!!(Scene.art('roadlake')&&Scene.art('roadtrees'));
+      if(sample!==shade){
         shade=sample;
-        if(!layers||instant) {
-          env=next; layers=paints.map((_,i)=>plane(i,env));
-        } else if(env.pal.some((color,i)=>color!==next.pal[i])||env.ready!==next.ready) {
-          change={env:next,layers:[]};
-        } else env=next;
-      }
-      if(change) {
-        change.layers.push(plane(change.layers.length,change.env));
-        if(change.layers.length===paints.length) {
-          env=change.env; layers=change.layers; change=null;
-        }
+        env=light(t,wet);
+        layers=paints.map((_,i)=>plane(i,env));
       }
       function pane(i,anim) {
         const ox=round(X-(ORIGIN+px*depth[i])*z), oy=round(Y-(HORIZON+TOP+py*depth[i])*z);
@@ -757,14 +738,164 @@
         c.globalAlpha=1;
       }
       c.restore();
-      spots=[...stills,[bx,by-7,2,15,14,'Little sailboat']];
-      if(wet<.7) spots.push([sunX,sunY,0,16,16,moon?'Moon':'Sun']);
+    }
+    return {paint};
+  }
+  // Angular coordinates in the glass map to a slice of the deck pass.
+  // The bridge is the datum. Landmarks, autofocus and the puzzle all
+  // use this one transform, even after a phone rotation or journal crop.
+  const unit=.62,axis=522,level=123;
+  const westX=395,westY=108;
+  const angle=(x,y)=>({x:round((x-axis)/unit),y:round((y-level)/unit)});
+  const sights=[
+    [624,86,16,39,'Cedar relay'],
+    [westX,westY-7,16,15,'Fire lookout'],
+    [522,148,61,7,'Rail bridge'],
+    [581,171,12,14,'Utility pole']
+  ];
+  const perches=[[601,166],[556,180],[574,166]];
+  function perch(slot){
+    const p=angle(...perches[slot]);
+    p.y+=HORIZON;
+    return p;
+  }
+  const outposts=new Map();
+  function west(c,s,t,night){
+    const view=ValleyRail.crossingView(s.room);
+    if(!view)return;
+    const gold=!night&&(s.minute<510||s.minute>=1020);
+    const key=night?'night':gold?'gold':'day';
+    if(!outposts.has(key)){
+      const tile=surface(96,208);
+      tile.grid=2;tile.translate(48,80);tile.scale(2,2);
+      lookout(tile,light(night?1230:gold?390:720,0).pal);
+      // The window lights only come on in response to the relay.
+      for(let x=-12;x<12;x+=5){
+        tile.fillStyle=night?'#193263':'#6589a8';tile.fillRect(x,-17,4,9);
+        tile.fillStyle=night?'#132348':'#365573';tile.fillRect(x,-17,4,2);
+        tile.fillStyle=night?'#28457c':'#bbd9e3';tile.fillRect(x,-15,1,5);
+      }
+      tile.globalCompositeOperation='source-atop';
+      tile.fillStyle=night?'#06164266':'#5983ad73';
+      tile.fillRect(-24,-40,48,104);
+      // The downhill legs disappear in the same stand of firs seen
+      // from the house. Break the skyline up below the last cross-brace.
+      tile.globalCompositeOperation='source-over';
+      const rand=random(145);
+      for(let i=0;i<10;i++){
+        const color=night?'#102859':gold?'#62647d':'#285784';
+        fir(tile,-20+i*4,69,13+round(rand()*21),color,color,night?'#0d2148':gold?'#85879a':'#42729c',rand);
+      }
+      tile.globalCompositeOperation='destination-in';
+      const fade=tile.createLinearGradient(0,46,0,64);
+      fade.addColorStop(0,'#fff');fade.addColorStop(1,'#fff0');
+      tile.fillStyle=fade;tile.fillRect(-24,-40,48,104);
+      outposts.set(key,tile.canvas);
+    }
+    c.save();c.imageSmoothingEnabled=false;
+    c.translate(view.x+(westX-axis)*view.z,view.y+(westY-148)*view.z);
+    c.scale(.57*view.z,.57*view.z);
+    c.globalAlpha=1-s.rain*.38;
+    c.drawImage(outposts.get(key),-24,-40,48,104);
+    if(night&&s.look?.echo){
+      const bright=s.calm||t%4<1.9;
+      glow(c,0,-13,bright?29:17,bright?'#ffb337bd':'#ff914c68');
+      for(let x=-12;x<12;x+=5)box(c,x,-17,4,9,bright?'#fffbc4':'#efac5e');
+    }
+    c.restore();
+  }
+  // The pole in the deck painting also peeks through the tree line
+  // below the bridge in the bedroom. The music room rail cuts it off.
+  function phoneLine(c,s,night){
+    if(s.room!=='bed')return;
+    const view=ValleyRail.crossingView(s.room);
+    c.save();
+    c.translate(view.x+48*view.z,view.y+18*view.z);
+    c.scale(view.z,view.z);
+    const ink=night?'#061739':'#153657';
+    const fade=c.createLinearGradient(0,0,0,31);
+    fade.addColorStop(0,ink);fade.addColorStop(.45,ink+'ac');fade.addColorStop(1,ink+'00');
+    c.globalAlpha=night ? .72 : .55-s.rain*.16;
+    c.fillStyle=fade;c.fillRect(-1,-4,2,36);c.fillRect(-12,0,24,2);
+    for(const x of [-11,-7,5,9])c.fillRect(x,-1,1.5,2);
+    c.lineWidth=.75;c.strokeStyle=fade;c.beginPath();
+    for(const x of [-11,10]){
+      c.moveTo(x,1);
+      c.quadraticCurveTo(x-16,x<0?24:18,x-99,40);
+      c.moveTo(x,1);
+      c.quadraticCurveTo(x+37,x<0?16:8,x+70,x<0?3:-9);
+    }
+    c.stroke();
+    c.restore();
+  }
+  function origin(s){
+    return {x:s.room==='kitchen'?-282:s.room==='music'?73:0,y:0};
+  }
+  function fit(pt,half){
+    // Keep the top edge below the eaves and the lower edge in the
+    // forest. Portrait screens can look farther up and down on zoom.
+    return {x:clamp(pt.x,-305,305),y:clamp(pt.y,Math.max(-106,half+(37-level)/unit),Math.min(102,(274-level)/unit-half))};
+  }
+  function create(){
+    let old,branch,shade,pass;
+    function paint(c,W,H,cam,z,frames,sky,second,reduced,print=false){
+      if(print&&!sky.pass){
+        (old??=archive()).paint(c,W,H,cam,z,frames,sky,second,true);
+        return;
+      }
+      const {minute,rain,echo,lights,liftPower,air}=sky;
+      const night=minute>=1110||minute<325,dawn=!night&&minute<510&&rain<.32;
+      const img=Scene.art(night?'deck-night':'deck');
+      if(!img)return;
+      const clock=sky.railTime??second;
+      const s={room:'deck',minute,rain,elapsed:second,calm:sky.calm??reduced,look:{echo},
+        discover:{liftPower,broadcast:lights?'northlight':null}};
+      const v={optics:true,print,t:clock,time:second,viewCenter:960,air};
+      const ox=round(W/2-cam.x*z),oy=round(H/2-cam.y*z);
+      c.save();c.imageSmoothingEnabled=false;
+      // Rasterize the moving hardware on a fixed grid with the ridge.
+      // Reuse this crop as the lens pans. No CSS scaling of individual props.
+      const density=2, left=480+axis-344, top=34;
+      pass??=surface(688*density,243*density);
+      pass.setTransform(density,0,0,density,-left*density,-top*density);
+      DeckValley.draw(pass,DeckValley.build(img),s,v,s.calm?1:clock,night,dawn,true);
+      c.resetTransform();
+      c.drawImage(pass.canvas,ox-344*z/unit,oy-(level-top)*z/unit,688*z/unit,243*z/unit);
+      if(!night&&(dawn||minute>=1020)){
+        c.fillStyle='#ee702020';c.fillRect(0,0,W,H);
+      }
+      if(rain){
+        c.fillStyle='rgba(31,47,84,'+rain*(night?.11:.52)+')';c.fillRect(0,0,W,H);
+      }
+      c.setTransform(z,0,0,z,ox,oy-HORIZON*z);
+      for(const f of frames)if(f.d===1)CedarBirds.paintBird(c,f.i,f,sky);
+      // Only the boughs and feeder move faster than the distant view.
+      const key=(night?'n':dawn?'a':minute>=1020?'g':'d')+round(rain*4);
+      if(key!==shade){
+        shade=key;
+        branch=plane(6,light(night?1230:dawn?400:minute>=1020?1080:720,round(rain*4)/4));
+      }
+      c.setTransform(z,0,0,z,round(W/2-1.31*cam.x*z),round(H/2-(HORIZON+1.31*cam.y)*z));
+      c.drawImage(branch,-ORIGIN,branch.offsetY,branch.width/branch.grid,branch.height/branch.grid);
+      if(sky.seed)for(let k=0;k<8;k++)box(c,306+2*k,151-(k%3===0),2,1,'#ffe6a4');
+      for(const f of frames)if(f.d===1.31)CedarBirds.paintBird(c,f.i,f,sky);
+      c.resetTransform();
+      if(rain>.015){
+        const rnd=random(1302);
+        c.globalAlpha=.24+.28*rain;
+        for(let i=0;i<round(143*rain);i++){
+          const speed=71+rnd()*75;
+          const y=(rnd()*H+second*speed)%H;
+          const x=(rnd()*W-second*speed*.23-cam.x*1.1)%W;
+          line(c,(x+W)%W,y,(x+W)%W-1,y+round(speed*.037),'#d8f0fd');
+        }
+      }
+      c.restore();
     }
     function match(cam,u=0,v=0){
-      const chosen=spots.find(([x,y,i,w,h])=>abs(u-(x-cam.x*depth[i]))<=w&&abs(v-(y-HORIZON-cam.y*depth[i]))<=h);
-      if(!chosen)return null;
-      const [x,y,i]=chosen;
-      return {x:x/depth[i],y:(y-HORIZON)/depth[i],name:chosen[5],d:depth[i]};
+      const x=axis+unit*(cam.x+u),y=level+unit*(cam.y+v);
+      const hit=sights.find(([a,b,w,h])=>abs(x-a)<=w&&abs(y-b)<=h);
+      return hit?{...angle(hit[0],hit[1]),name:hit[4],d:1}:null;
     }
     function inscription(api,state,cam,z){
       const minute=api.sky().minute,night=minute>=1110||minute<325;
@@ -780,9 +911,9 @@
       }
       return '';
     }
-    return {paint,match,inscription};
+    return {paint,match,inscription,fit,origin};
   }
-  window.CedarOverlook={create,wire};
+  window.CedarOverlook={create,perch,west,phoneLine};
   window.openLook=function(host,state,api){
     return CedarBirds.watch(host,api.state.birding,api,'home',state);
   };

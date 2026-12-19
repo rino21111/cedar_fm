@@ -36,6 +36,7 @@ The log keeps 120 recent moments and 60 recent catches. The collections and your
 
 * Drag the bedroom curtain. A postcard you choose to display goes on the low shelf by the window.
 * Browse the bedroom bookshelf. Its contents change as you explore. Pencil marks, unfinished pages and completed puzzles stay with each book. Finish an entire volume to earn a gold star on its cover.
+* Tap the freezer door with the photo for an ice cream sandwich, or open the lower door for an apple.
 * Sit down for breakfast. Try the folded newspaper. The three puzzles in each issue grow from five squares across to seven. Visit each square once and take the numbered stops in order. Use the arrows or draw the route. Back up over a line to erase it. Page Up and Page Down move between puzzles. You can leave your pencil marks and come back later.
 * The chimes at the kitchen end of the deck play with a tap or keys 1–5. Put seed out at the far end. Come back to see which birds visit.
 * The long deck table has a coffee flask. Bake a pizza or bring back a grilled fish and sit on the stool to eat.
@@ -101,7 +102,7 @@ Follow the striped posts uphill. Hold **Shift** to jog on foot. Tap the clock fo
 
 ## Off the path
 
-Your dog sometimes stops to investigate something in the woods. Give him a moment. Listen for machinery above the trees, keep an eye on the shallows and take a closer look when you pull a record off the shelf. You can follow any of these leads first. Tap the portrait on the kitchen fridge for a closer look.
+Your dog sometimes stops to investigate something in the woods. Give him a moment. Listen for machinery above the trees, keep an eye on the shallows and take a closer look when you pull a record off the shelf. You can follow any of these leads first.
 
 The **Controls** panel has tips for wherever you are standing. You can always come back later. Discoveries are saved in the same browser as your records, catches and tapes.
 

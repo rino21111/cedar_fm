@@ -104,7 +104,7 @@ window.SceneRaster=(()=>{
  // Pickup artwork is part of the original room. Continue the grain in
  // painting coordinates, before sampling the three lighting plates. The
  // same cached variant is used under the curtains and during a crossfade.
- function clearBedroom(art,glasses,recorder){
+ function clearBedroom(art,glasses,recorder,jacket){
   const c=document.createElement('canvas')
   c.width=art.naturalWidth;c.height=art.naturalHeight
   const g=c.getContext('2d')
@@ -188,13 +188,50 @@ window.SceneRaster=(()=>{
    copy(34,46,14,7,49,46,27,7)
    g.restore()
   }
+  if(jacket){
+   // Complete the white shirt behind the parka, and keep its empty
+   // wooden hanger on the original hook. Sample the lit side of the rack.
+   ox=1340;oy=468
+   g.save();g.translate(ox,oy)
+   g.clip(new Path2D('M183 102L194 79H202L211 71L224 70V68H233V70H244L263 82L269 92L272 118V221H267V250H184V238H181V220H168V196Z'))
+   copy(91,62,5,19,168,62,105,20)
+   copy(86,252,78,19,168,82,105,168)
+   for(const x of [189,227,263]){
+    area(x,82,2,168,'#2d0d107a');area(x+2,82,1,168,'#db743322')
+    for(let i=0;i<12;i++)area(x-2-i*3,104+i*7%42,1,13+i*11%70,'#31111815')
+   }
+   const shadow=g.createLinearGradient(0,81,0,250)
+   shadow.addColorStop(0,'#2e10195e');shadow.addColorStop(.18,'#35151e42')
+   shadow.addColorStop(.64,'#230c1755');shadow.addColorStop(1,'#170e1300')
+   area(168,81,105,170,shadow)
+   area(266,81,5,169,'#1b08166b')
+   const stroke=(color,w,d)=>{
+    g.strokeStyle=color;g.lineWidth=w;g.stroke(new Path2D(d))
+   }
+   const hanger='M191 106L219 86L224 77H232L237 86L264 103V107H191'
+   stroke('#180e1999',7,'M191 114L229 89L266 113H191')
+   stroke('#240f11',6,hanger);stroke('#b16432',3,hanger)
+   stroke('#f6b366',1,'M191 104L219 84L224 75H232L237 84L264 101M193 106H264')
+   copy(221,65,13,15,221,65)
+   const sleeve='M178 104L194 81L207 98L217 108L221 131L229 205L206 209L206 241L169 244L169 190Z'
+   stroke('#23101b61',10,sleeve)
+   stroke('#25121e',3,sleeve)
+   g.save();g.clip(new Path2D(sleeve))
+   g.translate(361,0);g.scale(-1,1)
+   copy(132,81,49,167,132,81)
+   g.restore()
+   // The two sleeves overlap the cloth down the middle.
+   copy(162,120,7,123,169,117,18,125)
+   area(172,119,1,115,'#34162252')
+   if(art.key==='bed-night')area(162,66,111,184,'#220e2854')
+   else if(art.key==='bed')area(162,66,111,184,'#ba48151a')
+   g.restore()
+  }
   return c
  }
- // Stable function identities let the plate cache distinguish all four
- // inventory states without rebuilding a room on every frame.
- const bedrooms=[art=>clearBedroom(art,false,false),art=>clearBedroom(art,true,false),
-  art=>clearBedroom(art,false,true),art=>clearBedroom(art,true,true)]
- function bedroom(d){return bedrooms[(d?.binoculars?1:0)+(d?.recorder?2:0)]}
+ // Stable identities let the plate cache reuse each inventory state.
+ const bedrooms=Array.from({length:8},(_,i)=>art=>clearBedroom(art,i&1,i&2,i&4))
+ function bedroom(d,jacket){return bedrooms[(d?.binoculars?1:0)+(d?.recorder?2:0)+(jacket?4:0)]}
  function stageRaster(ctx){
   const cache=[]
   const canvas=ctx.canvas
