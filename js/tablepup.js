@@ -1,167 +1,194 @@
-/* The same red poodle at the far side of the crokinole board.
-   The face, kerchief, raised paw and outstretched leg are registered to
-   the original sitting and walking drawings on the fetch sheet. */
+/* Crokinole uses one pixel per board unit. Prepare the pup on that grid
+   once, then place whole cels with the rail and discs as the anchors. */
 window.TablePup=(()=>{
  'use strict'
  const atlas=new Image()
  atlas.src=asset('pup-fetch.png')
-
- // Each portrait is anchored just above the forehead. The neckline
- // follows the embroidered point of the kerchief, between the paws.
- const normal=new Path2D('M-100 -4H100V124H47L41 120L35 135L19 151L4 162L0 163L-6 161L-23 148L-36 135L-42 121L-47 124H-100Z')
- const faces={
-  watch:[190,648,normal],
-  blink:[1080,648,normal],
-  tilt:[477,648,new Path2D('M-100 -4H100V108H51L48 123L42 137L29 155L22 159L16 157L-24 132H-100Z')],
-  happy:[777,649,new Path2D('M-100 -4H100V124H47L43 120L37 138L23 153L14 161L7 159L-22 137L-33 124H-100Z')]
- }
- const paw=new Path2D('M139 238Q140 219 156 215L170 212L178 214L187 221L191 232L191 245L186 256L175 264L155 264L146 257Z')
- const arm=new Path2D('M1022 207Q1024 186 1031 185L1065 216L1071 240L1071 261L1031 261Z')
+ const {sin,cos,round,hypot}=Math
  const clamp=v=>Math.max(0,Math.min(1,v))
  const smooth=v=>{const q=clamp(v);return q*q*(3-2*q)}
- function shadow(c,x,y,w,h,color){
-  c.save();c.translate(x,y);c.scale(w,h)
-  const fill=c.createRadialGradient(0,0,0,0,0,1)
-  fill.addColorStop(0,color);fill.addColorStop(.55,color+'a0');fill.addColorStop(1,color+'00')
-  c.fillStyle=fill;c.fillRect(-1,-1,2,2);c.restore()
- }
- function chest(c,frame,x,y,flip){
-  const [cx,cy,neck]=faces[frame]
-  c.save()
-  c.translate(x,y);c.scale(flip*.414,.414)
-  c.save()
-  c.beginPath();c.rect(-36,134,75,35);c.clip()
-  c.strokeStyle='#391912';c.lineWidth=4;c.stroke(neck);c.restore()
-  c.clip(neck)
-  c.drawImage(atlas,cx-104,cy-4,208,168,-104,-4,208,168)
-  c.restore()
- }
- function leg(c,side,x,y){
-  // The leg unfolds between the shoulder and the planted paw.
-  const shoulderX=side*17,shoulderY=42
-  const dx=(x-shoulderX)*-side,dy=y-shoulderY
-  c.save();c.translate(shoulderX,shoulderY);c.scale(-side,1)
-  c.rotate(-Math.atan2(dx,dy));c.scale(.426,Math.hypot(dx,dy)/69)
-  c.translate(-1047,-189)
-  c.strokeStyle='#441c16';c.lineWidth=4;c.stroke(arm);c.clip(arm)
-  c.drawImage(atlas,1015,180,60,88,1015,180,60,88)
-  c.restore()
- }
- function foot(c,side,x,y,lift){
-  c.save()
-  c.translate(x,y);c.scale(-side*.43,.43)
-  c.rotate(.05+.1*lift)
-  c.translate(-165,-239);c.strokeStyle='#401b12';c.lineWidth=5;c.stroke(paw);c.clip(paw)
-  c.drawImage(atlas,135,210,60,57,135,210,60,57)
-  c.restore()
- }
-
- // The cracker in the tin and the one between the paws use the same cel.
- const colors={X:'#431b19',a:'#803123',o:'#c96219',c:'#ed8e26',y:'#ffbe45',p:'#ffdf83',w:'#fff6ce',b:'#ae2532',r:'#f43d46',h:'#ff8571'}
- function cel(rows){
-  const tile=document.createElement('canvas')
-  tile.width=rows[0].length;tile.height=rows.length
-  const g=tile.getContext('2d')
-  rows.forEach((row,y)=>{
-   for(let x=0;x<row.length;x++)if(colors[row[x]]){
-    g.fillStyle=colors[row[x]];g.fillRect(x,y,1,1)
+ const frames=new Map()
+ function cut(area,w,h,outline,light){
+  const c=document.createElement('canvas')
+  c.width=area[2];c.height=area[3]
+  const g=c.getContext('2d')
+  g.clip(new Path2D(outline))
+  g.drawImage(atlas,-area[0],-area[1])
+  const tile=SceneRaster.prepare(c,w,h,[0,0,c.width,c.height],true)
+  const ctx=tile.getContext('2d')
+  // Keep warm clusters of curls, dark contours and catchlights. Sample
+  // once so the highlights never crawl as the player moves a disc.
+  let frame
+  try{frame=ctx.getImageData(0,0,w,h)}catch(e){if(e.name==='SecurityError')return tile;throw e}
+  const d=frame.data,src=d.slice(),night=light==='lamplight'
+  for(let i=0;i<d.length;i+=4){
+   if(src[i+3]<100){d[i+3]=0;continue}
+   d[i+3]=255
+   const edge=[-4,4,-4*w,4*w].some(n=>!(src[i+n+3]>90))
+   const k=edge?.58:night?.91:light==='cloud'?.95:1
+   for(let j=i;j<i+3;j++){
+    const v=src[j]
+    d[j]=round(((v-92)*1.16+92)*k/13)*13+(j===i+2?9:2)
    }
-  })
+  }
+  ctx.putImageData(frame,0,0)
   return tile
  }
- const cracker=cel([
-  '..XXX...........XXX..',
-  '.XpppX.........XpppX.',
-  'XpwpppXXXXXXXXXppwpwX',
-  'XpwyywppppppppwpyywpX',
-  'XypcypwwwwwwwwwpyycyX',
-  '.XcyypcyaycyaycyyycX.',
-  'XoycyyaycyaycyayycyoX',
-  'XoypyccyyyyyyccyypcoX',
-  'XacycooooooooooocycaX',
-  '.XoooXXXXXXXXXXXoooX.',
-  '..XXX...........XXX..'
- ])
- const love=cel([
-  '.XXX.XXX.',
-  'XhhhXrrrX',
-  'XhwrrrrrX',
-  'XhrrrrrbX',
-  '.XrrrrbX.',
-  '..XrrbX..',
-  '...XbX...',
-  '....X....'
- ])
- function biscuit(c,x,y,scale=1,angle=0){
-  c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale)
-  c.imageSmoothingEnabled=false
-  c.save();c.globalAlpha*=.5
-  c.drawImage(cracker,-10.5,-4.5);c.restore()
-  c.drawImage(cracker,-10.5,-5.5);c.restore()
+ function prepare(light){
+  if(frames.has(light))return frames.get(light)
+  const head='M0 0H208V128H149L140 140L108 166H101L69 143L59 127H0Z'
+  const watch=cut([86,644,208,168],76,62,head,light)
+  const happy=cut([673,645,208,168],76,62,head,light)
+  const tilt=cut([373,644,208,168],76,62,'M0 0H208V112H155L147 141L126 163L120 161L80 138H0Z',light)
+  const paw=cut([135,210,60,57],21,20,'M4 28Q5 9 21 5L35 2L43 4L52 11L56 22V35L51 46L40 54H20L11 47Z',light)
+  const leg=foreleg(light)
+  const blink=document.createElement('canvas')
+  blink.width=76;blink.height=62
+  const g=blink.getContext('2d')
+  g.drawImage(watch,0,0)
+  // Replace only the eyelids. The muzzle, kerchief and ears stay still.
+  const shut=cut([976,644,208,168],76,62,head,light)
+  for(const x of [25,42])g.drawImage(shut,x,21,11,10,x,21,11,10)
+  const set={watch,happy,tilt,blink,paw,leg}
+  frames.set(light,set)
+  return set
  }
- function reaction(c,u,x,y,motion){
-  const raise=smooth(u/.28),bite=smooth((u-.32)/.11)
-  if(motion&&bite<1){
-   biscuit(c,x+1,y+56-14*raise,1.4*(1-bite),-.2+.3*raise)
-  }
-  if(motion&&u>.35&&u<.8){
-   c.save()
-   for(let i=0;i<10;i++){
-    const t=clamp((u-.35-.025*(i%3))/.37)
-    if(t<=0)continue
-    const dx=(i%2?1:-1)*(6+t*(10+i))
-    const dy=48+22*t*t-(5+i%4*4)*Math.sin(t*Math.PI)
-    c.globalAlpha=1-smooth((t-.45)/.55)
-    c.fillStyle=i%3?colors.p:colors.c
-    c.fillRect(Math.round(dx),Math.round(dy),i%2?1:2,1.5)
+ // A continuous strip of curls. Reveal more of it as the paw reaches
+ // forward, keeping both the fur and the toes the same size.
+ function foreleg(light){
+  const strip=document.createElement('canvas')
+  strip.width=16;strip.height=96
+  const g=strip.getContext('2d')
+  const colors=['#390e11','#6a2014','#923116','#b5481a','#d76427','#f08740','#ffa65a']
+  for(let y=0;y<strip.height;y++){
+   const inset=[5,3,2,1,1][y]??0
+   const wave=round(sin(y*1.3)*.72)
+   for(let x=inset;x<16-inset;x++){
+    const edge=Math.min(x,15-x)-inset
+    const tuft=(x+wave+Math.floor(y/5)*2)%5
+    const curl=(y+(tuft===2?1:0))%5
+    const shade=5.4-Math.abs(x-5)*.43+(curl===1?.9:curl===4?-1:0)
+    g.fillStyle=colors[edge===0?0:Math.min(6,edge+1,Math.max(1,round(shade)))]
+    g.fillRect(x,y,1,1)
    }
-   c.restore()
   }
-  if(!motion||u>.45){
-   const rise=motion?smooth((u-.45)/.55):.5
-   c.save()
-   c.imageSmoothingEnabled=false
-   if(motion)c.globalAlpha*=smooth((u-.45)/.08)*(1-smooth((u-.81)/.19))
-   c.drawImage(love,Math.round(30+6*rise),Math.round(17-15*rise),13.5,12)
-   c.restore()
-  }
+  g.fillStyle=light==='lamplight'?'#320b2336':light==='cloud'?'#26162a22':'#47121b0c'
+  g.globalCompositeOperation='source-atop'
+  g.fillRect(0,0,16,strip.height)
+  return strip
  }
-
- function draw(c,{phase='watch',t=0,aim=0,progress=0,motion=true,treat}={}){
+ function shadow(c,x,y,w,h,alpha){
+  c.save();c.translate(round(x),round(y));c.scale(w,h)
+  const fill=c.createRadialGradient(0,0,0,0,0,1)
+  fill.addColorStop(0,'#240f18');fill.addColorStop(.5,'#240f18b0');fill.addColorStop(1,'#240f1800')
+  c.globalAlpha=alpha;c.fillStyle=fill;c.fillRect(-1,-1,2,2);c.restore()
+ }
+ // The two paws step separately around the circular rim. A shot starts
+ // with the toes behind the blue disc, even on a sideways biscuit miss.
+ function draw(c,{light,phase,t,plan,age,after,tracking,motion,treat,interrupted}){
   if(!atlas.naturalWidth)return
-  const flick=phase==='flick', happy=phase==='happy',thinking=phase==='aim'
-  const eating=Number.isFinite(treat)&&!flick
-  const u=eating?clamp(treat):0
-  const hold=eating&&motion&&!thinking?smooth(u/.26)*(1-smooth((u-.35)/.26)):0
-  const side=aim<0?-1:1
-  const reach=flick&&motion?smooth((progress-.12)/.33)*(1-smooth((progress-.49)/.5)):0
-  const lift=motion?(thinking?.85:flick?1-smooth((progress-.08)/.15):0):0
-  const look=!eating&&(phase==='tilt'||thinking)
-  const blink=motion&&(t%5.7>5.5||t%5.7>2.1&&t%5.7<2.22)
-  const face=eating?(!motion||u>=.54?'happy':u>.29?'blink':'watch'):
-   happy?'happy':look?'tilt':blink?'blink':'watch'
-  const headX=motion&&!eating?Math.round(aim*(thinking?4:2)+side*reach):0
-  const nod=4*Math.sin(Math.PI*smooth((u-.25)/.2))+2*Math.sin(Math.PI*smooth((u-.45)/.14))
-  const headY=!motion?3:eating?3+Math.round(nod-2*Math.sin(Math.PI*smooth((u-.55)/.31))):
-    2+Math.round(happy?2+2*Math.sin(t*14):1+Math.cos(t*2.6)+reach*2)
-  c.save()
-  c.imageSmoothingEnabled=true
-  c.imageSmoothingQuality='high'
-  shadow(c,2,60,46,16,'#251415')
-  shadow(c,2,53,53,18,'#371418')
-  const paws=[]
+  const cel=prepare(light)
+  const eating=treat!==null, u=treat||0
+  const release=interrupted&&eating?1-smooth(u/.28):0
+  if(release){plan=interrupted.plan;age=interrupted.age}
+  const firing=plan&&after!==null
+  const bearing=plan?Math.atan2(plan.x,-plan.y):0
+  const side=plan&&Math.abs(bearing)>.12?Math.sign(bearing):plan&&sin(plan.angle)>0?-1:1
+  const step=delay=>!plan?0:!motion?Number(age>=0&&(!firing||after<120)):
+   firing?1-smooth((after-205-delay)/280):smooth((age-60-delay)/378)*(release||1)
+  const stride=step(48),turn=(bearing-side*.113)*stride
+  const reach=!plan?0:!motion?Number(age>=330&&(!firing||after<120)):
+   firing?1-smooth((after-74)/225):smooth((age-560)/279)*(release||1)
+  const wind=plan&&!firing&&motion?smooth((age-815)/60)*(1-smooth((age-875)/72)):0
+  const push=!plan?0:!motion?1:firing?1+1.25*smooth(after/80):smooth((age-875)/72)
+  const bite=eating&&motion?sin(Math.PI*smooth((u-.27)/.2))*4+sin(Math.PI*smooth((u-.48)/.15))*2:0
+  const nod=motion?round(bite+reach*3+cos(t*2.9)*.65):0
+  const lean=motion?round(4*tracking+reach*side*2):0
+  const cx=round(181*sin(turn)),cy=round(-181*cos(turn))
+  const hx=cx+lean,hy=cy-37+nod
+  const blink=motion&&(t%5.7>5.56||t%5.7>2.1&&t%5.7<2.21)
+  const face=eating?(u>.54?'happy':u>.32?'blink':'watch'):(!plan||firing&&after>340)&&phase==='happy'?'happy':
+   phase==='tilt'&&!plan?'tilt':blink&&!reach?'blink':'watch'
+  const feet=[]
+  c.save();c.imageSmoothingEnabled=false
+  shadow(c,cx+3,cy+8,43,19,.68)
   for(const sign of [-1,1]){
    const active=sign===side
-   const x=sign*(20-5*hold)+(active?(aim*35-sign*20)*reach+sign*lift*3:0)
-   const y=59-5*hold+(active?reach*16.5-lift*5:0)
-   shadow(c,x+1,y+7,15,7,'#1c0e15')
-   leg(c,sign,x,y)
-   paws.push([sign,x,y,active?lift:0])
+   const pace=step(active?0:100),a=(bearing-side*.113)*pace+sign*.112
+   const hop=motion?sin(Math.PI*pace)*4:0
+   let x=161*sin(a),y=-161*cos(a)-hop
+   if(active&&reach){
+    const back=24+wind*3-9*push
+    x+=(plan.x-sin(plan.angle)*back-x)*reach
+    y+=(plan.y-cos(plan.angle)*back-y)*reach
+   }
+   x=round(x);y=round(y)
+   shadow(c,x+1,y+6,13,6,hop?.42:.88)
+   const shoulder=cx+sign*15
+   const dx=x-shoulder,dy=y-(cy-3)
+   // The forearm disappears up behind the head instead of stretching.
+   c.save();c.translate(x,y);c.rotate(-Math.atan2(dx,dy))
+   c.scale(-sign,1)
+   const length=round(hypot(dx,dy))+6
+   c.drawImage(cel.leg,0,0,16,length,-8,-length,16,length)
+   c.restore()
+   feet.push({sign,x,y})
   }
-  chest(c,face,headX,headY,look?side:1)
-  for(const pos of paws)foot(c,...pos)
-  if(eating)reaction(c,u,headX,headY,motion)
+  // Occlude the chest behind the actual curved rail. Only paws cross it.
+  c.save();c.beginPath();c.rect(-170,-236,340,236);c.moveTo(163,0);c.arc(0,0,163,0,Math.PI*2)
+  c.clip('evenodd')
+  c.translate(hx,hy)
+  if(face==='tilt'&&tracking<0)c.scale(-1,1)
+  c.drawImage(cel[face],-38,0)
   c.restore()
+  for(const {sign,x,y} of feet){
+   c.save();c.translate(x,y);c.scale(-sign,1)
+   c.drawImage(cel.paw,-10,-10)
+   c.restore()
+  }
+  if(eating&&motion&&u>.39&&u<.79){
+   const v=(u-.39)/.4
+   c.globalAlpha=1-smooth((v-.48)/.52)
+   for(let i=0;i<7;i++){
+    c.fillStyle=i%2?'#ffe99c':'#ef9230'
+    c.fillRect(round(hx+(i-3)*(2+v*4)),round(hy+39+20*v*v-(i%3+1)*4*sin(Math.PI*v)),i%2+1,1)
+   }
+  }
+  c.restore()
+  return {x:hx,y:hy+36}
+ }
+
+ // Biscuit baked at table scale, including the toasted edge and dimples.
+ function biscuit(g){
+  const rows=[
+   '....xxx...................xxx....',
+   '..xxwwpxx...............xxpwwxx..',
+   '.xwpppppyx.............xypppppwx.',
+   '.xwpyyyypxxxxxxxxxxxxxxxpyyyypwx.',
+   'xwpyycyyyppppwwwwwwwppppyyycyypyx',
+   'xpcyyoyyyyyyyyyyyyyyyyyyyyyoyyypx',
+   'xpyycyyycyycoyycoyycoyycyyycyyypx',
+   '.xyyyyyyyyyypyyypyyypyyyyyyyyyyx.',
+   '..xcyyyyyyyyyyyyyyyyyyyyyyyyycx..',
+   '.xpyycyycyycoyycoyycoyycyycyyypx.',
+   'xpyyoyyyyyyypyyypyyypyyyyyyoyyypx',
+   'xpyyyyyyycccccccccccccccyyyyyycyx',
+   'xycyyycocoooooooooooooooccyyyycxx',
+   '.xcccccoxxxxxxxxxxxxxxxxxcccccox.',
+   '.xooooxx.................xxoooox.',
+   '..xxxxx...................xxxxx..'
+  ]
+  const colors={x:'#401619',o:'#a34418',c:'#db6d1a',y:'#ffac37',p:'#ffda72',w:'#fff2b1'}
+  const tile=document.createElement('canvas')
+  tile.width=33;tile.height=16
+  const pen=tile.getContext('2d')
+  rows.forEach((row,j)=>[...row].forEach((key,i)=>{
+   if(colors[key]){pen.fillStyle=colors[key];pen.fillRect(i,j,1,1)}
+  }))
+  g.save();g.translate(24,23);g.rotate(-.37)
+  g.imageSmoothingEnabled=false
+  g.drawImage(tile,-16,-8)
+  g.restore()
  }
  return {draw,biscuit}
 })()

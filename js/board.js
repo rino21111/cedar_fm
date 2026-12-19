@@ -531,7 +531,7 @@
       <canvas class="ck-desk" aria-hidden="true"></canvas>
       <canvas class="ck-table" width="680" height="680" tabindex="0" role="application"
         aria-label="Crokinole with your poodle. Six red shots against six blue shots. Touch blue if present. Pull back and release the bright disc, or tap a spot to shoot. Tap the near arc to place. A and D move, arrows aim and set power. Space shoots, B offers one biscuit per round to distract the pup, Z undoes, R resets."></canvas>
-      <canvas class="ck-pup" width="480" height="270" aria-hidden="true"></canvas>
+      <canvas class="ck-pup" width="340" height="198" aria-hidden="true"></canvas>
       <canvas class="ck-spares ck-blue" width="192" height="126" aria-hidden="true"></canvas>
       <canvas class="ck-spares ck-red" width="192" height="126" aria-hidden="true"></canvas>
       <div class="ck-paper" aria-hidden="true">
@@ -543,17 +543,16 @@
       <div class="ck-tools">
         <button type="button" class="ck-undo" aria-label="Undo shot" title="Undo (Z)">${glyph('M8 3L2 9l6 6M2 9h11a4 4 0 0 1 0 8H9')}</button>
         <button type="button" class="ck-rack" aria-label="Reset table" title="Reset table (R)">${glyph('M3 10a7 7 0 1 0 2-5l-2 3M3 2v6h6')}</button>
-        <button type="button" class="ck-treat" data-ck="treat" aria-label="Give a treat to distract the pup for his next shot" aria-keyshortcuts="B" title="Bribe with a treat · once per round (B)"><canvas width="30" height="24" aria-hidden="true"></canvas><span>Treat</span></button>
       </div>
+      <button type="button" class="ck-treat" data-ck="treat" aria-label="Give the pup a biscuit to distract him for one shot" aria-keyshortcuts="B"><canvas width="48" height="48" aria-hidden="true"></canvas><span aria-hidden="true">Bribe?</span></button>
       <div class="ck-live"  role="status"></div>`;
     host.appendChild(root);
     const find=(s)=>root.querySelector(s);
     const surface=find('.ck-table'), g=surface.getContext('2d'), desk=find('.ck-desk');
     const live=find('.ck-live'),treat=find('.ck-treat');
     const biscuit=treat.querySelector('canvas').getContext('2d');
-    window.TablePup?.biscuit?.(biscuit,15,12,1.1,-.35);
-    const treatLabel=treat.querySelector('span');
-    let treatAt=-Infinity,crunched=false;
+    TablePup.biscuit(biscuit);
+    let treatAt=-Infinity,crunched=false,interrupted=null;
     const undo=find('.ck-undo'), rack=find('.ck-rack');
     if(painted&&!paintedWood)paintedWood=paintedTexture();
     const wood=painted?paintedWood:surfaceArt(closeup,light);
@@ -561,8 +560,6 @@
     const resolution=painted?2:1;
     if(!painted){
       surface.width=surface.height=SIZE;
-      const portrait=find('.ck-pup');
-      portrait.width=192;portrait.height=108;
       for(const tray of root.querySelectorAll('.ck-spares')){tray.width=64;tray.height=42}
     }
     const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches && api.reduced!==true;
@@ -584,7 +581,15 @@
       const u=size/SIZE,top=wide?(h-size)/2+size*.088:Math.round((h-size+size*.19-card*.74-12)/2);
       const edge=(w-size)/2,mid=w/2;
       place(surface,edge,top,size);
-      place(pup,mid,0,160*u*1.2);
+      place(pup,edge,top-66*u,size);
+      // On wide tables the biscuit rests between the mug and red stack.
+      // When space is tight, tuck it into the near corner outside the rim.
+      const span=clamp(48*u,48,95);
+      const beside=wide&&edge>span+12;
+      const bx=beside?mid-Math.min(225*u,size/2+edge*.50):mid+size*.403;
+      const by=beside?top+size*.51:top+size*.895;
+      place(treat,bx,by,span);
+      Object.assign(layout,{bx,by,mid});
       const scoreX=wide?w-edge*.50:mid,scoreY=wide?h*.65:top+size+card*.37+6;
       place(paper,scoreX,scoreY,card);
       place(again,wide?scoreX:mid+card*.57,wide?scoreY+card*.43:scoreY,card*.88);
@@ -656,35 +661,44 @@
       again.hidden=!done;placeResult();
       live.textContent=hint+'. You '+total[1]+', pup '+total[0]+'. '+(done?'Press R to play again.':left[1]+' red shots left.')
     }
-    // Put the active paw at the actual launch position. The head follows
-    // the disc along the far arc, then settles back as the shot rolls.
+    // Draw on a stationary continuation of the board grid. Fire only
+    // after the contact pose has been drawn, including on a slow frame.
+    let tracking=0,previous=0;
     function companion(now){
       if(closing)return;
       const plan=data.reply;
-      const age=now-thinkAt,after=now-shotAt;
+      const age=now-thinkAt,after=rolling?Math.max(0,now-shotAt):null;
       const elapsed=(now-treatAt)/1250;
       const nibble=elapsed>=0&&elapsed<1?elapsed:null;
       if(nibble!==null&&nibble>.42&&!crunched){
-        crunched=true;effect('biscuit',.45);
+        crunched=true;effect('biscuit',.45)
       }
-      const flick=!!plan&&(rolling?after<253:age>=740);
-      const progress=flick?clamp(rolling?.45+after/460:(age-740)/460,0,1):0;
-      const phase=flick?'flick':plan&&!rolling?'aim':now<poseUntil?pose:finished()?'happy':'watch';
-      const mix=plan?motion?clamp(rolling?1-(after-250)/380:age/540,0,1):1:0;
-      const ease=mix*mix*(3-2*mix);
-      const aim=plan?clamp(plan.x/74,-1,1):ready?ready.x/100:0;
-      const dx=plan?(plan.x-aim*42)*ease:0;
-      const dy=plan?(plan.y+LINE)*ease:0;
-      pup.style.transform='translate3d('+((dx-96)*layout.u)+'px,'+(layout.top+(dy+HALF-LINE-86*1.2)*layout.u)+'px,0)';
-      dogCtx.setTransform(pup.width/160,0,0,pup.height/90,pup.width/2,0);
-      dogCtx.clearRect(-80,0,160,90);
-      window.TablePup?.draw(dogCtx,{phase,t:now/1000,progress,aim,motion,treat:nibble});
+      const target=rolling?pieces.find(d=>d.hit&&!d.out):plan||ready;
+      const look=nibble!==null?Math.sign(layout.bx-layout.mid)*(1-clamp(elapsed*3,0,1)):clamp((target?.x||0)/74,-1,1);
+      tracking+=(look-tracking)*(1-Math.exp(-Math.max(0,now-previous)/102));
+      previous=now;
+      const phase=now<poseUntil?pose:finished()?'happy':'watch';
+      dogCtx.clearRect(0,0,pup.width,pup.height);
+      dogCtx.save();
+      dogCtx.translate(HALF,236);
+      const mouth=TablePup.draw(dogCtx,{light,phase,t:now/1000,plan,age,after,tracking,motion,treat:nibble,interrupted});
+      dogCtx.restore();
+      if(data.treat&&!treat.hidden){
+        if(motion&&mouth&&elapsed<.44){
+          const q=clamp(elapsed/.36,0,1),u=q*q*(3-2*q);
+          const x=(layout.mid+mouth.x*layout.u-layout.bx)*u;
+          const y=(layout.top+(HALF+mouth.y)*layout.u-layout.by)*u-36*layout.u*Math.sin(q*Math.PI);
+          const shrink=1-clamp((elapsed-.36)/.08,0,1);
+          biscuit.canvas.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px) scale('+shrink+')';
+        }else treat.hidden=true;
+      }
       if(plan&&!rolling){
         if(age>=(motion?947:490))launch(plan,0);
         else redraw()
       }
       dogFrame=requestAnimationFrame(companion)
     }
+
     function spot(degrees) {
       for(let k=0;k<=90;k++) {
         for(const value of [degrees+k,degrees-k]) {
@@ -710,7 +724,7 @@
       redraw();updateUI()
     }
     function restore(){
-      data=snapshot();missed=false;poseUntil=0;treatAt=-Infinity;
+      data=snapshot();missed=false;poseUntil=0;treatAt=-Infinity;interrupted=null;
       startTurn();
       if(data.flight)launch(data.flight,data.flight.red,true)
     }
@@ -724,6 +738,8 @@
       treatAt=performance.now();crunched=false;
       data.treat='queued';
       if(pupTurn()){
+        // Finish the current reach before looking back for the biscuit.
+        if(motion&&data.reply)interrupted={plan:data.reply,age:treatAt-thinkAt};
         data.reply=replyPlan();
         if(!data.reply)startTurn();
         else thinkAt=treatAt+1050;
@@ -735,9 +751,8 @@
     }
     function updateUI() {
       treat.disabled=!!data.treat||finished()||rolling&&pupTurn();
-      treatLabel.textContent=data.treat==='queued'?'Bribed':data.treat?'Spent':'Treat';
-      treat.dataset.state=data.treat||'ready';
-      treat.title=data.treat==='queued'?'His next shot will miss':data.treat?'One biscuit per round':'Bribe with a treat · once per round (B)';
+      treat.hidden=finished()||!!data.treat&&(!motion||performance.now()-treatAt>=550);
+      if(!data.treat)biscuit.canvas.style.transform='';
       undo.disabled=!state.history.length;
       rack.disabled=rolling||pupTurn();
       surface.setAttribute('aria-busy',String(rolling||pupTurn()));
@@ -801,7 +816,7 @@
         }else puck(g,d.x,d.y,d.red,false)
       }
       if(ready){markDisc();puck(g,ready.x,ready.y,1,true)}
-      if(data.reply&&!rolling){
+      if(data.reply&&!rolling&&performance.now()>=thinkAt){
         const {x,y}=data.reply;
         const q=motion?clamp((performance.now()-thinkAt)/420,0,1):1;
         const up=y-17*(1-q)*(1-q);
