@@ -744,6 +744,9 @@ window.Voyage=(()=>{
     if(x>=1901&&x<2078&&y>=min(322,307+abs(x-1926)*.35))cover=1
     if(y>422)cover=max(cover,clip((y-423)/22)*clip((180-b)/43))
     if(x>=1681&&x<1726&&(x<1703||x>1706)&&y>287&&y<310)cover=0
+    // Remove an isolated length of the old halyard left hanging in
+    // the sky when the mountains and the shore move independently.
+    if(x>=1691&&x<1697&&y>354&&y<375)cover=0
     if(x>=1703&&x<=1706&&y>291&&y<400)cover=1
     p[i+3]=round(255*max(cover,clip((y-limit+7)/14),clip((y-442)/10)))
    }
@@ -770,22 +773,40 @@ window.Voyage=(()=>{
   if(rain)box(g,0,0,W,456,'rgba(27,47,77,'+rain*.102+')')
   return g.canvas
  }
+ const bulbs=['#ff882b','#ffdc78','#84d1b4','#ff7162']
+ function strand(g,x,x2,y,drop,count,night){
+  const at=u=>y+sin(u*PI)*drop
+  line(g,'#35252f',1,...Array.from({length:9},(_,i)=>[mix(x,x2,i/8),at(i/8)]))
+  for(let i=1;i<=count;i++){
+   const u=i/(count+1),a=round(mix(x,x2,u)),b=round(at(u))+1
+   const color=bulbs[(i+count)%4]
+   if(night)glow(g,a,b,6,color+'a6')
+   box(g,a-1,b,2,2,color)
+   if(night)box(g,a-1,b,1,1,'#fff4b7')
+  }
+ }
  function pennant(g,s,t,night){
-  // Closing night is still visible on the way home. The lanterns hang
-  // from the same veranda and pilings as at the camp.
   if(s.discover.campLights){
-   for(let i=0;i<24;i++){
-    const x=1855+i*7,y=384+sin(PI*(i%4)/4)*2
-    if(night)glow(g,x,y,7,'#ff8e4180')
-    box(g,x-1,y,2,2,night?'#ffe882':'#ffc85d')
+   const posts=[1859,1893,1924,1965,2009]
+   for(let i=1;i<posts.length;i++){
+    strand(g,posts[i-1],posts[i],379,4,[0,6,5,6,6][i],night)
    }
   }
+  // Two halyards on this pole. The worn gold flag stays up when
+  // the striped one below it is lowered, just as on the beach.
+  for(let i=0;i<21;i++){
+   const h=round(10-i*.43),y=round(301+i*.1+sin(t*4.6-i*.19)*.12*i)
+   box(g,1706+i,y-h,1,h,night?'#6c5936':'#e59729')
+   box(g,1706+i,y-h,1,1,night?'#9b7850':'#ffdd73')
+  }
   if(!s.discover.flag)return
-  for(let i=0;i<33;i++){
-   const x=1704+i,y=round(293+sin(t*3-i*.24)*(.7+i*.08)),h=round((33-i)*.28)
-   box(g,x,y-h,1,2*h,night?'#963e2f':'#e75828')
-   box(g,x,y-h*.46,1,h*.6,night?'#17223e':'#1d334b')
-   box(g,x,y+.1*h,1,h*.4,night?'#d49143':'#ffd463')
+  for(let i=0;i<24;i++){
+   const x=1706+i,y=round(311+sin(t*2.6-i*.3)*i*.08),h=round((24-i)*.28)
+   box(g,x,y-h,1,2*h+1,night?'#963e2f':'#ce4721')
+   box(g,x,y-h,1,1,night?'#9b7051':'#ffcd73')
+   box(g,x,y-h*.8,1,1,night?'#17223e':'#1d334b')
+   box(g,x,y-h*.14,1,1+h*.27,night?'#d49143':'#ffd463')
+   box(g,x,y+h*.7,1,1,night?'#17223e':'#1d334b')
   }
  }
  function lighting(base,s,night,low,rain){
@@ -795,8 +816,13 @@ window.Voyage=(()=>{
    g.globalCompositeOperation='multiply';box(g,0,0,W,H,'#344775')
    g.globalCompositeOperation='source-over'
    box(g,0,0,W,H,wash(g,0,0,0,H,'#030d2eea','#101c4240','#0616306c'))
-   glow(g,1811,301,13,'#ef77244f')
-   box(g,1810,300,2,2,'#ffb56a')
+   if(s.discover.campFinale){
+    glow(g,1811,301,18,'#ef772493')
+    for(const x of [1805,1809,1813,1817])box(g,x,299,2,4,'#ffdb88')
+   }else{
+    glow(g,1811,301,13,'#ef77244f')
+    box(g,1810,300,2,2,'#ffb56a')
+   }
    for(let i=0;i<195;i++){
     const X=hash(i)*W,Y=hash(i+17)*160
     box(g,X,Y,i%7?1:2,i%7?1:2,i%3?'#b1e2ff9b':'#ffefbedd')
@@ -930,19 +956,22 @@ window.Voyage=(()=>{
    const dx=round((1+4*z)*sin(t*2.2+i*7.3))
    g.drawImage(plate,x,round(y),w,2,projected+dx,round(y),w,2)
   }
-  for(let i=0;i<370;i++){
-   const x=project(hash(i+66)*W,461+hash(i+152)*255)
+  // Catch the light on short sections of the painted ripples. Long
+  // white crosses used to blink everywhere, even in the shaded coves.
+  g.save()
+  for(let i=0;i<298;i++){
+   const wx=hash(i+66)*W,y=461+hash(i+152)*255
+   const x=project(wx,y)
    if(x<cam-20||x>cam+width)continue
-   const y=461+hash(i+152)*255
-   const a=sin(t*2.54+i+y*.13)
-   const sparkle=a>.93&&rain<1
-   if(a<.5)continue
-   box(g,x,y,4+hash(i)*15,1.4,night?'#70bbee66':'#dbffff83')
-   if(sparkle){
-    const k=night?'#d6eaffab':'#ffffdc'
-    box(g,x+2,y-2,2,6,k);box(g,x-2,y,10,2,k)
-   }
+   const a=sin(t*(1.98+hash(i+21)*1.5)+i+y*.13)
+   if(a<.35)continue
+   const sun=clip(1-abs(wx-1472)/(194+(y-461)*.76))
+   const w=3+hash(i)*11
+   g.globalAlpha=((a-.35)/.65)**2*(.36+.64*sun)*(1-.21*rain)
+   box(g,x-w*.5,y,w,1,night?'#90c9e9':'#e5fffe')
+   if(a>.9)box(g,x-1,y-1,3,1,night?'#a5cde8':'#fffee5')
   }
+  g.restore()
  }
  function washTrail(g,foam,night,project){
   for(const f of foam){
@@ -1051,16 +1080,26 @@ window.Voyage=(()=>{
     return {x:unproject(u,v),y:v,px:e.clientX,py:e.clientY,u,at:cam}
    }
    function hit(p){
+    // Work in the same projected coordinates as launch(). The hull
+    // narrows to its beam when pointing at shore. Its near edge, the
+    // passengers and the buoy can all cover an otherwise tappable dock.
+    const size=scale()/292,z=sin(yaw),c=abs(cos(yaw))
+    const u=(p.u-project(x,y))*(cos(yaw)<0?-1:1)/size,v=(p.y-y)/size
+    const atBuoy=abs(p.x-buoy.x)<43&&abs(p.y-buoy.y+21)<54
+    if(atBuoy&&y<buoy.y)return 'buoy'
+    const length=clip((u*c+(v+22)*z*.244)/(c*c+z*z*.244*.244),-140,144)
+    const hull=abs(u-length*c)<14+39*abs(z)&&abs(v+22-length*z*.244)<34+10*c
+    const helm=abs(u)<25&&v>=-107&&v<0
+    const dog=abs(u+67*c+6*z)<25&&abs(v+47+16*z)<28
+    if(hull||helm||dog)return 'boat'
+    if(atBuoy)return 'buoy'
     if(p.y<=467){
      return Object.keys(areas).find(id=>p.u>=areas[id].l&&p.u<=areas[id].r&&p.y>=areas[id].y-(id==='boathouse'?105:0))
     }
-    if(abs(p.x-buoy.x)<43&&abs(p.y-buoy.y+21)<54)return 'buoy'
-    if(abs(p.u-project(x,y))<scale()*.51&&p.y>y-scale()*.34&&p.y<y+24)return 'boat'
     const school=shoalHere()
     if(school&&hypot(p.x-school.x,(p.y-school.y)*1.45)<78)return 'fish'
    }
-   function tap(p){
-    const id=hit(p)
+   function tap(p,id){
     if(areas[id])land(id)
     else if(id==='boat')cast()
     else if(id==='buoy')cast(buoy.x-76,buoy.y+25)
@@ -1071,7 +1110,7 @@ window.Voyage=(()=>{
     if(!ready||e.button!==0||touch||!alive)return
     canvas.setPointerCapture(e.pointerId)
     const p=world(e)
-    touch={id:e.pointerId,start:p,point:p,when:clock,drag:false}
+    touch={id:e.pointerId,start:p,point:p,pick:hit(p),when:clock,drag:false}
     keys.clear();target=null
    }
    canvas.onpointermove=e=>{
@@ -1085,9 +1124,9 @@ window.Voyage=(()=>{
    canvas.onpointercancel=e=>{if(touch?.id===e.pointerId)touch=null}
    canvas.onpointerup=e=>{
     if(touch?.id!==e.pointerId)return
-    const {drag,start,when}=touch
+    const {drag,start,when,pick}=touch
     touch=null
-    if(!drag&&clock-when<.28)tap(start)
+    if(!drag&&clock-when<.28)tap(start,pick)
    }
    const steering={left:'a',right:'d',up:'w',down:'s'}
    for(const dir of Object.keys(steering))steering[dir]=s.keys?.[dir]||steering[dir]
@@ -1284,14 +1323,25 @@ window.Voyage=(()=>{
     if(school)shoal(g,project(school.x,school.y),school.y,reduced?4.57:school.age,night)
     washTrail(g,waves,night,project)
     if(s.discover.campFinale){
-     for(let j=0;j<3;j++)for(let i=0;i<6;i++){
-      const u=1661+46*j+i*6,v=435+j*3+sin(t+i)*.7
-      if(night)glow(g,u,v,8,'#ff9a415c')
-      box(g,u,v,3,3,night?'#ffda71':'#df8728')
-      if(night)for(let k=0;k<5;k++){
-       const y=454+k*4+hash(i*8+k)*7
-       box(g,project(u,y)+3*sin(t+k+i),y,2+hash(i+2*j)*4,1,'#ffbd768b')
+     // The swimming line sits just off the rocks, west of the pier.
+     // Its posts stay still while their broken reflections move.
+     for(let i=0;i<3;i++){
+      const x=1640+i*41
+      box(g,x-1,446,3,14,night?'#221829':'#5e372f')
+      box(g,x-1,446,1,12,night?'#765452':'#e99a52')
+      box(g,x-2,446,4,1,night?'#d2964c':'#ffe3a4')
+      oval(g,x,460,6,1.5,'#091b3877')
+      box(g,x-4,459,7,1,night?'#6c86ab':'#eee4ca')
+      for(let n=0;n<4;n++)box(g,x-2+sin(t+n)*1.5,462+n*2,3,1,'#2b192b7c')
+      if(i===2)continue
+      strand(g,x,x+41,447,3,6,night)
+      if(night)for(let j=1;j<=6;j++)for(let k=0;k<6;k++){
+       const y=461+k*3+hash(j+k*8+i)*3
+       const u=project(x+41*j/7,y)+sin(t*1.6+k+j)*2
+       g.globalAlpha=(1-k/6)*(.52+.32*sin(t*2+k*1.37+j*i+j))
+       box(g,u,y,2+hash(k+2*j)*3,1,bulbs[(j+6)%4])
       }
+      g.globalAlpha=1
      }
     }
     const marker=()=>fishFloat(g,project(buoy.x,buoy.y),buoy.y,t,night)
@@ -1812,5 +1862,5 @@ window.Voyage=(()=>{
    }}
   })
  }
- return {open,moored,race,cradle,times,stamp,runs}
+ return {open,moored,race,cradle,times,stamp,runs,bulbs}
 })()

@@ -21,16 +21,28 @@ test('each patch has a mix of stones, and a longer search preserves earlier find
   const thin=patch.filter(q=>6*q.thickness<=q.mm)
   const round=patch.filter(q=>q.thickness/q.mm>.275)
   assert.ok(thin.length>=2&&round.length>=2)
-  assert.ok(Math.max(...thin.map(q=>q.h/q.w))<Math.min(...round.map(q=>q.h/q.w)))
   for(const q of thin)positions.add(patch.indexOf(q))
   for(const q of patch){
    assert.equal(q.name,['Quartz','Sandstone','Shale'][q.kind])
    assert.ok([q.seed,q.w,q.h,q.mm,q.thickness,q.grams].every(Number.isInteger))
    assert.ok(q.mm>=36&&q.mm<=68&&q.thickness>=5&&q.thickness<=24)
+   // A resting stone projects at least its edge, up to its full face.
+   assert.ok(q.h>=Math.round(q.w*q.thickness/q.mm)&&q.h<=Math.round(q.w*.86))
    assert.ok(q.grams>5&&q.grams<140&&q.rough>=0&&q.rough<=1)
   }
  }
  assert.equal(positions.size,9)
+})
+
+test('the resting angle gives clues without sorting each beach by thickness',()=>{
+ let thinnest=0
+ for(let seed=1;seed<=100;seed++){
+  const stones=finds(seed)
+  const lowest=stones.reduce((a,b)=>a.h/a.w<b.h/b.w?a:b)
+  const edge=stones.reduce((a,b)=>a.thickness/a.mm<b.thickness/b.mm?a:b)
+  if(lowest===edge)thinnest++
+ }
+ assert.ok(thinnest>12&&thinnest<70)
 })
 
 test('shape, finish and weight affect the same throw without a hidden quality roll',()=>{

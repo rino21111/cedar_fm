@@ -9,7 +9,7 @@ game.window=game
 for(const name of ['skipping','shingle']){
  runInNewContext(readFileSync(join(__dirname,'../js/'+name+'.js'),'utf8'),game)
 }
-const {day,stretch,taken,log,describe,release}=game.Shingle
+const {day,stretch,taken,log,release}=game.Shingle
 
 test('reopening a save keeps the same stretch and missing stones until the next day',()=>{
  const s={day:4,skipBest:9,skipSet:24}
@@ -67,8 +67,6 @@ test('both directions along the shore give stable positions, distinct IDs and ro
   assert.deepEqual(found,stretch(seed,page))
  }
  assert.notDeepEqual(stretch(seed,0),stretch(seed+1,0))
- const flat=stretch(seed,0).find(q=>q.stone.thickness/q.stone.mm<.155)
- assert.match(describe(flat.stone),/flat/)
 })
 
 test('taps and reverse drags stay in hand, and a right flick keeps its direction at phone scale',()=>{
@@ -101,6 +99,23 @@ test('a slow swipe does not gain power when a phone delivers fewer pointer sampl
   assert.ok(Math.abs(sparse.power-dense.power)<.001,
    `${samples} movement samples gave ${sparse.power} power, expected ${dense.power}`)
  }
+})
+
+test('a repeated pointer sample preserves the stroke and the selected stone keeps its identity',()=>{
+ const beach=day({day:2})
+ beach.seed=73
+ const patch=stretch(beach.seed,-1)
+ const chosen=patch.find(p=>patch.some(q=>q.id!==p.id&&q.stone.kind===p.stone.kind))
+ const path=[{x:50,y:170,t:0},{x:440,y:151,t:.16},{x:593,y:159,t:.25}]
+ const shot=release(path,1000)
+ assert.deepEqual(release([...path,path.at(-1)],1000),shot)
+ const skim=stone=>game.Skipping.cast(stone,game.Skipping.waves(9,0),0,0,shot.power,shot.pitch,shot)
+ const flight=skim(Object.freeze(chosen.stone))
+ const revisited=stretch(beach.seed,-1).sort((a,b)=>a.v-b.v)
+ assert.deepEqual(skim(revisited.find(p=>p.id===chosen.id).stone),flight)
+ assert.equal(beach.taken.length,0)
+ taken(beach,chosen.id)
+ assert.deepEqual(revisited.filter(p=>beach.taken.includes(p.id)),patch.filter(p=>p.id===chosen.id))
 })
 
 test('speed through release and a steady wrist matter on the water',()=>{

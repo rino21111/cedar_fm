@@ -45,11 +45,9 @@ window.Shingle=(()=>{
   s.skipSet=max(run,s.skipSet||0)
   return {best,record,run}
  }
- function describe(r){
-  const ratio=r.thickness/r.mm
-  const shape=ratio<.155?'flat':ratio<.28?'oval':'round'
-  const feel=r.rough>.66?'gritty':r.rough<.32?'smooth':r.grams>57?'heavy':r.grams<21?'light':'worn'
-  return r.name+'  ·  '+shape+', '+feel
+ // The silhouette stays recognisable from the sand to the fingertips.
+ function rimAt(a,seed,rough){
+  return .948+.037*sin(a*3+seed)+.016*Math.cos(a*6-.67*seed)+rough*(.049*sin(a*5+seed)+.024*Math.cos(a*8-seed)+.013*sin(a*18+seed))
  }
  // Estimate speed from the last part of a real stroke. A wandering wrist
  // costs spin even if the release point lines up with the starting point.
@@ -76,5 +74,5 @@ window.Shingle=(()=>{
   const pitch=clamp(.055+.36*abs(angle)+2.6*penalty/(width*path)+1.7*(1-hypot(b.x-a.x,b.y-a.y)/path))
   return {angle,power,pitch}
  }
- return {day,stretch,taken,log,describe,release,hash}
+ return {day,stretch,taken,log,rimAt,release,hash}
 })()

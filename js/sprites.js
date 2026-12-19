@@ -84,7 +84,8 @@
   const sleeve=record&&window.Records?.cover(record)
   const held=!opt.snack&&!opt.pouring&&(duck||mug||sleeve)&&['stand','walk','reach'].includes(pose)
   let n=walk?legs:base
-  if(pose==='pet')n=!calm&&t%1>.4?29:12
+  if(pose==='pet')n=!calm&&(opt.patTime==null?t%1>.4:opt.patTime%.74<.35)?29:12
+  else if(pose==='kneel')n=29
   else if(sit)n=bed&&!calm&&t%15>12.9&&t%15<14.3?28:3
   else if(pose==='drink')n=14
   else if(pose==='eat')n=30

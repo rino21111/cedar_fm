@@ -28,8 +28,13 @@ window.Skipping=(()=>{
     const pick=rand(),kind=pick<.5-.15*layer?2:pick<.76-.09*layer?1:0
     const density=[2.65,2.32,2.53][kind]
     const grams=round(PI/6*mm*mm*.86*thickness*density/1000)
-    const w=round(mm*1.6),h=round(w*(.23+.78*thickness/mm))
-    beach.push({name:['Quartz','Sandstone','Shale'][kind],kind,seed:Math.floor(rand()*65536),w,h,mm,thickness,grams,rough})
+    // A pebble can sit on a slope or nestle into the sand. Project
+    // its two short axes at that resting angle. Derive it from the
+    // existing seed without changing the sequence in a saved beach.
+    const seed=Math.floor(rand()*65536)
+    const slope=.265+.32*(.5+.5*sin(seed*14.34))
+    const w=round(mm*1.6),h=round(w*hypot(.86*sin(slope),thickness/mm*cos(slope)))
+    beach.push({name:['Quartz','Sandstone','Shale'][kind],kind,seed,w,h,mm,thickness,grams,rough})
    }
   }
   return beach.slice(0,n)
@@ -156,11 +161,10 @@ window.openSkipping=function(host,s,api,direct){
  const clamp=(n,a=0,b=1)=>max(a,min(b,n)),ease=n=>(n=clamp(n),n*n*(3-2*n))
  const stage=document.createElement('div')
  stage.className='skim'
- stage.innerHTML='<canvas tabindex="0" aria-label="Skipping stones. Swipe along the beach and tap to pick up. Flick right across the water. Use arrow keys to search, Enter to pick up, up or down to aim, then hold and release Space."></canvas><p class="skim-sum"></p><p class="skim-note" role="status"></p><div class="skim-pocket" hidden><canvas width="160" height="88" aria-hidden="true"></canvas><span></span><button>Put back</button></div>'
+ stage.innerHTML='<canvas tabindex="0" aria-label="Skipping stones. Search with the arrows and pick up with Enter. Turn with the arrows or drag, then choose Ready. Flick right or aim with up and down, then hold and release Space."></canvas><p class="skim-sum"></p><p class="skim-note" role="status"></p><div class="skim-pocket" hidden><button>Put back</button><button>Ready</button></div>'
  host.append(stage)
  const [view,sum,note,pocket]=stage.children,g=view.getContext('2d',{alpha:false})
- const [sample,label,back]=pocket.children,inspect=sample.getContext('2d')
- inspect.imageSmoothingEnabled=false
+ const [back,change]=pocket.children
  const pup=document.createElement('canvas')
  pup.width=88;pup.height=72
  const dog=pup.getContext('2d')
@@ -171,7 +175,15 @@ window.openSkipping=function(host,s,api,direct){
  const water=waves(Math.random()*15,weather.still?.32:.83+.26*s.rain+.21*weather.storm)
  let W,H,S,span,base,sand,bank,sandKey,light,last,raf,time=0
  let hover,selected,grip,flight,cursor,keys=false,velocity=0,aim=.105
- let near=[],sections=new Map(),pan=0,until=0,pickedAt=0,marks=[]
+ let near=[],sections=new Map(),pan=0,until=0,marks=[]
+ let looking=false,held=null,tutorial=true
+ const quarter=PI/2
+ function turn(dx,dy){
+  if(!dx&&!dy)return
+  held.roll+=dx;held.tilt+=dy
+  note.textContent=''
+  tutorial=false
+ }
  const title=n=>n+(n===1?' skip':' skips')
  const hash=Shingle.hash
  function point(e){
@@ -201,10 +213,13 @@ window.openSkipping=function(host,s,api,direct){
   }
   near.sort((a,b)=>a.y-b.y)
  }
+ function visible(a){
+  return a&&!a.used&&a.x>=0&&a.x<W&&near.includes(a)
+ }
  function closest(p,limit=true){
   let hit,best=Infinity
   for(const a of near){
-   if(a.used)continue
+   if(a.used||!limit&&!visible(a))continue
    const dx=(p.x-a.x)/(max(85,a.stone.w)*a.scale),dy=(p.y-a.y)/(max(65,a.stone.h)*a.scale)
    const d=hypot(dx,dy)
    if(d<best&&(!limit||d<.72)){hit=a;best=d}
@@ -215,28 +230,45 @@ window.openSkipping=function(host,s,api,direct){
   beach.at+=d/span
   survey();hover=null
  }
- function pick(rock){
+ function examine(on){
+  if(!selected||grip||flight)return
+  looking=on
+  stage.dataset.phase=on?'inspect':'ready'
+  change.textContent=on?'Ready':'Inspect'
+  view.focus({preventScroll:true})
+  if(on){
+   held.at=time
+   say(tutorial?(keys?'Arrows to turn  ·  Enter when ready':'Drag to turn the stone'):'',3.5)
+  }else{
+   say(keys?'↑ ↓  Change angle   ·   Hold Space, release at full reach':'Flick right, low and fast',4)
+  }
+ }
+ function pick(rock,quick=false){
   if(!rock||rock.used||flight)return
   view.style.cursor=''
-  selected=rock;velocity=0;grip=null;hover=null;pickedAt=time
+  selected=rock;velocity=0;grip=null;hover=null
   sum.textContent='';aim=.105
-  pocket.hidden=false
-  say(keys?'↑ ↓  Change angle   ·   Hold Space, release at full reach':'Flick right, low and fast',5)
+  if(!quick){
+   held={paint:StoneView.hold(rock.stone),tilt:PI/6,roll:rock.turn,at:time}
+   examine(true)
+  }
   api.fx('disc',.49)
  }
  function putBack(){
+  looking=false;held=null;stage.dataset.phase='shore'
   selected=null;grip=null;flight=null;velocity=0;marks=[];pan=0
   sum.textContent='';pocket.hidden=true;say('')
   survey();view.focus({preventScroll:true})
-  if(!near.some(q=>!q.used&&q.x>0&&q.x<W))say('Try a little farther along the shore')
+  if(!near.some(visible))say('Try a little farther along the shore')
  }
  function cancel(){
   grip=null;velocity=0
  }
  function launch(shot){
+  if(looking)return
   if(!shot){say('Flick to the right to throw');return}
   const {angle,pitch,power}=shot
-  cursor=null
+  cursor=null;held=null
   Shingle.taken(beach,selected.id)
   const wind=slow?.09:.17
   const start=time+wind,stone=selected.stone
@@ -249,11 +281,11 @@ window.openSkipping=function(host,s,api,direct){
   const why=best&&count>1?'New best':record&&run?'Best three · '+run:count<=2||reason==='Caught a wave'?reason:''
   api.save()
   sum.textContent=title(count)+'  ·  '+d.toFixed(1)+' m'
-  say(why,2.1)
+  say(why==='Too round'?'Sank on contact':why,2.1)
   flight.done=time
  }
  function keyboardStep(k){
-  if(!cursor||cursor.used||cursor.x<0||cursor.x>W)cursor=closest({x:W/2,y:H*.72},false)
+  if(!visible(cursor))cursor=closest({x:W/2,y:H*.72},false)
   const dir=k==='ArrowLeft'||k==='ArrowUp'?-1:1
   const vertical=k==='ArrowDown'||k==='ArrowUp'
   let next,best=Infinity
@@ -271,7 +303,7 @@ window.openSkipping=function(host,s,api,direct){
   }
   if(cursor){
    scroll(cursor.x-clamp(cursor.x,W*.17,W*.83))
-   say(Shingle.describe(cursor.stone)+'   ·   Enter to pick up',3)
+   say('Enter to pick up',2)
   }
  }
  function windup(age){
@@ -279,7 +311,7 @@ window.openSkipping=function(host,s,api,direct){
   return clamp(q<=1?q:.6+.4*cos((q-1)*PI*1.22))
  }
  function key(e){
-  if(e.target===back&&(e.key===' '||e.key==='Enter'))return false
+  if((e.target===back||e.target===change)&&(e.key===' '||e.key==='Enter'))return false
   if(e.target.id==='back'&&e.target.matches(':focus-visible')&&(e.key===' '||e.key==='Enter'))return false
   const k=e.key
   if(k==='Escape'){
@@ -287,16 +319,26 @@ window.openSkipping=function(host,s,api,direct){
    if(selected&&!flight){putBack();return true}
    return false
   }
-  if(!['ArrowLeft','ArrowRight','ArrowDown','ArrowUp',' ','Enter','Backspace','1','2','3','4','5','6','7','8','9'].includes(k))return false
+  if(!['ArrowLeft','ArrowRight','ArrowDown','ArrowUp',' ','Enter','Backspace','i','I','1','2','3','4','5','6','7','8','9'].includes(k))return false
   if(flight?.done&&!e.repeat){putBack();return true}
   if(flight||grip?.pt)return true
   keys=true;velocity=0;hover=null
   if(!selected){
    if(k.startsWith('Arrow'))keyboardStep(k)
    else if(k===' '||k==='Enter'){
-    if(!e.repeat)pick(cursor||closest({x:W/2,y:H*.72},false))
-   }else if(!e.repeat)pick(near.filter(a=>!a.used&&a.x>0&&a.x<W)[+k-1])
-  }else if(k==='Backspace'||k==='ArrowLeft'&&!grip)putBack()
+    if(!e.repeat){
+     const rock=visible(cursor)?cursor:closest({x:W/2,y:H*.72},false)
+     if(rock)pick(rock)
+     else say('Try a little farther along the shore')
+    }
+   }else if(!e.repeat)pick(near.filter(visible)[+k-1])
+  }else if(looking){
+   if(k==='Backspace')putBack()
+   else if(k==='ArrowLeft'||k==='ArrowRight')turn(k==='ArrowLeft'?-PI/12:PI/12,0)
+   else if(k==='ArrowUp'||k==='ArrowDown')turn(0,k==='ArrowUp'?PI/12:-PI/12)
+   else if((k===' '||k==='Enter'||k.toLowerCase()==='i')&&!e.repeat)examine(false)
+  }else if(k.toLowerCase()==='i'&&!e.repeat)examine(true)
+  else if((k==='Backspace'||k==='ArrowLeft')&&!grip)putBack()
   else if(k==='ArrowUp'||k==='ArrowDown'){
    aim=clamp(aim+(k==='ArrowUp'?.034:-.034),-.49,.49)
    const degrees=round(aim*180/PI)
@@ -312,6 +354,11 @@ window.openSkipping=function(host,s,api,direct){
   const power=windup(time-grip.start);grip=null
   if(power<.15){say('Hold Space to wind up');return}
   launch({power,pitch:.045+.56*(1-power),angle:aim})
+ }
+ function rotateTo(p){
+  const delta=PI/min(W*.61,H*.53)
+  turn((p.x-grip.last.x)*delta,(grip.last.y-p.y)*delta)
+  grip.last=p
  }
  view.onpointerdown=e=>{
   if(e.button||grip||!e.isPrimary)return
@@ -329,6 +376,7 @@ window.openSkipping=function(host,s,api,direct){
    if(!selected&&e.pointerType==='mouse'){hover=closest(p);keys=false;view.style.cursor=hover?'pointer':'grab'}
    return
   }
+  if(looking){rotateTo(p);return}
   const a=grip.last,dx=p.x-grip.pt.x,dy=p.y-grip.pt.y
   if(!selected){
    if(abs(dx)>10*S){grip.pan=true;note.textContent=''}
@@ -347,22 +395,31 @@ window.openSkipping=function(host,s,api,direct){
  view.onpointerup=e=>{
   if(grip?.id!==e.pointerId)return
   const a=grip,b=point(e)
+  if(looking){
+   rotateTo(b);grip=null
+   return
+  }
   grip=null
   if(!selected){
    if(!a.pan&&hypot(a.pt.x-b.x,a.pt.y-b.y)<25*S)pick(a.rock)
    if(b.t-a.last.t>.08||slow)velocity=0
    return
   }
-  if(b.y-a.pt.y>H*.19&&b.x-a.pt.x<W*.08){putBack();return}
+  if(b.y-a.pt.y>H*.19&&abs(b.x-a.pt.x)<W*.08){putBack();return}
   a.track.push(b)
   launch(Shingle.release(a.track,W))
  }
  view.onlostpointercapture=view.onpointercancel=e=>{if(grip?.id===e.pointerId)cancel()}
  view.onwheel=e=>{
-  if(selected||e.ctrlKey)return
-  e.preventDefault();scroll((abs(e.deltaX)>abs(e.deltaY)?e.deltaX:e.deltaY)*.82)
+  if(e.ctrlKey||grip||flight)return
+  e.preventDefault()
+  if(looking){turn(e.deltaX*.006,e.deltaY*.006);return}
+  if(selected)return
+  cursor=null;keys=false;velocity=0
+  scroll((abs(e.deltaX)>abs(e.deltaY)?e.deltaX:e.deltaY)*.82)
  }
- back.onclick=()=>{api.fx('disc',.48);putBack()}
+ back.onclick=()=>{if(!grip&&!flight){api.fx('disc',.48);putBack()}}
+ change.onclick=()=>examine(!looking)
  function advance(dt){
   if(beach.day!==s.day&&!selected&&!grip){
    beach=Shingle.day(s)
@@ -453,13 +510,13 @@ window.openSkipping=function(host,s,api,direct){
    d.drawImage(src,x,0,1,beachH,x,sy,1,beachH)
   }
  }
- function stone(r,x,y,w,h,air=false,turn=0,ctx=g){
+ function stone(r,x,y,w,h,air=false,turn=0){
   const tile=Mementos.stone(r.w,r.h,r.kind,r.seed,light==='Night',air,r.rough)
   const dw=round(w*tile.width/r.w),dh=round(h*tile.height/r.h)
-  ctx.save()
-  ctx.translate(round(x),round(y));ctx.rotate(turn)
-  ctx.drawImage(tile,-round(dw/2),-round(h/2),dw,dh)
-  ctx.restore()
+  g.save()
+  g.translate(round(x),round(y));g.rotate(turn)
+  g.drawImage(tile,-round(dw/2),-round(h/2),dw,dh)
+  g.restore()
  }
  function sandbar(){
   const shift=round(beach.at*span)
@@ -485,7 +542,7 @@ window.openSkipping=function(host,s,api,direct){
    const {x,y,scale,stone:r}=q
    const chosen=q===(keys?cursor:grip?.rock||hover)&&!grip?.pan
    const w=r.w*scale,h=r.h*scale
-   if(q.used||chosen){
+   if(q.used||chosen||q===selected){
     // A little rolled lip of brighter sand at the low edge, wet grains
     // on the shaded side. Leave no hard black hole at the old footprint.
     g.save();g.translate(x,y+h*.19);g.rotate(q.turn)
@@ -497,25 +554,36 @@ window.openSkipping=function(host,s,api,direct){
      dot(cos(a)*w*(.43+hash(i)*.08),sin(a)*h*.35,S*(1+i%3),S,i%2?dark?'#6681ae7a':'#ffe1aa98':'#250d1c45')
     }
     g.restore()
-    if(q.used)continue
+    if(q.used||q===selected)continue
    }
    const lift=chosen?(slow?7:15+sin(time*4)*1.5)*S:0
    stone(r,x,y-lift,w,h,chosen,q.turn)
   }
   g.restore()
  }
- function rummage(){
+ function rummage(lift=0){
   const far=slow?.5:.5+.3*Math.atan((beach.at-.5)*1.7)
-  g.drawImage(lakeCanvas,round((W-lakeCanvas.width)*far),-round(H*.34))
-  sandbar()
+  g.drawImage(lakeCanvas,round((W-lakeCanvas.width)*far),-round(H*.34*(1-lift)))
+  g.save();g.translate(0,round(H*.34*lift));sandbar();g.restore()
  }
- function stoneInHand(){
-  const r=selected.stone,age=time-pickedAt
-  const turn=slow?1:.5-.5*cos(min(1,age/.55)*PI)
-  const roll=slow?1:turn*(.79+.21*cos(max(0,age-.55)*2.8))
-  const w=r.w*1.33,h=w*(.56*(1-roll)+r.thickness/r.mm*roll)
-  inspect.clearRect(0,0,160,88)
-  stone(r,80,44,w,h,true,slow?0:.055*sin(age*2.4),inspect)
+ function inspect(){
+  // Look up across the same water. The finger span stays constant, so
+  // size is judged against the hand even when changing the viewport.
+  const lift=slow?1:ease((time-held.at)/.31)
+  rummage(lift)
+  g.save()
+  g.globalAlpha=lift*.2
+  dot(0,0,W,H,'#101d2c')
+  g.globalAlpha=1
+  const unit=min(W/290,H/282)
+  const x=round(.49*W),y=round(H*(.45+.89*(1-lift)))
+  g.translate(x,y);g.scale(unit,unit)
+  // A small detent makes it possible to stop at a true edge with a
+  // fingertip. It is the same angle for every stone.
+  const edge=quarter+PI*round((held.tilt-quarter)/PI)
+  const tilt=abs(held.tilt-edge)<.052?edge:held.tilt
+  held.paint(g,tilt,held.roll,light,!!s.jacket)
+  g.restore()
  }
  function project(z,h=0){
   const x=base.x+z*base.scale-pan
@@ -634,14 +702,10 @@ window.openSkipping=function(host,s,api,direct){
  function draw(){
   light=lake.draw(time)
   makeShore()
-  const show=!!(selected&&!grip&&!flight)
+  const show=!!(selected&&!flight&&(looking||!grip))
   if(pocket.hidden===show)pocket.hidden=!show
-  if(show){
-   const text=Shingle.describe(selected.stone)
-   if(label.textContent!==text)label.textContent=text
-   stoneInHand()
-  }
-  if(selected)shotScene()
+  if(looking)inspect()
+  else if(selected)shotScene()
   else rummage()
   if(!slow&&s.rain>.08){
    // Continue the rain over the near bank and the player's sleeves.
@@ -649,7 +713,7 @@ window.openSkipping=function(host,s,api,direct){
    for(let i=0;i<round(35*s.rain);i++){
     const x=W*(hash(i*97)+1-time*.13%1)%W
     const y=H*((time*1.72+hash(i*7))%1)
-    if(y<H*.36||selected&&x+pan>W*.48)continue
+    if(y<H*.36||selected&&!looking&&x+pan>W*.48)continue
     g.moveTo(round(x),round(y));g.lineTo(round(x-3*S),round(y+13*S))
    }
    g.stroke()
@@ -664,7 +728,9 @@ window.openSkipping=function(host,s,api,direct){
  }
  function resize(){
   const rect=stage.getBoundingClientRect(),aspect=clamp(rect.width/max(1,rect.height),.415,2.46)
-  W=view.width=aspect<1?640:round(720*aspect)
+  const width=aspect<1?640:round(720*aspect)
+  if(grip&&(width!==W||H!==(aspect<1?round(640/aspect):720)))cancel()
+  W=view.width=width
   H=view.height=aspect<1?round(640/aspect):720
   S=min(W/500,H/720)
   span=round(min(W*1.23,H*1.5))
@@ -681,7 +747,7 @@ window.openSkipping=function(host,s,api,direct){
  // unexamined stone. The direction there is still up toward the water.
  if(direct&&direct.from.y-direct.pt.y>23){
   const y=direct.from.y-direct.pt.y
-  pick(closest({x:W*.5,y:H*.73},false))
+  pick(closest({x:W*.5,y:H*.73},false),true)
   if(selected)launch({power:clamp(y/212)*clamp(430/max(140,direct.ms)),pitch:clamp(.14+abs(direct.ms-240)/560),angle:clamp((direct.pt.x-direct.from.x)/max(y,35)*.58,-.58,.58)})
  }
  window.addEventListener('keyup',up)

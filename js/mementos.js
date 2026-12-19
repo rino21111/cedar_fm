@@ -64,7 +64,7 @@ window.Mementos=(()=>{
    const x=(i+.5-2*pad)/w-1,y=(j+.5)/h-1
    const u=x*(1-.074*y),v=y+.08*sin(3*x+seed)+.055*x*cos(seed)
    const a=Math.atan2(v,u)
-   const edge=.948+.037*sin(a*3+seed)+.016*cos(a*6-.67*seed)+rough*(.049*sin(a*5+seed)+.024*cos(a*8-seed)+.013*sin(a*18+seed))
+   const edge=Shingle.rimAt(a,seed,rough)
    const r=hypot(u,v*(1-.058*x*x))/edge
    // Seeded mineral specks stay put while the stone turns. Periodic
    // detail would alias into diagonal bands at different phone scales.
@@ -833,5 +833,5 @@ window.Mementos=(()=>{
   }
  }
  Discover.add({items,use,tick,enter,under,terrain,keepsakes})
- return {stone,kitchenCup,drawToy,toy,duckCel,printed,fired,frame,framed,discarded,displayPostcard,postcardOnShelf,keepsakes,open}
+ return {stone,rockColors,kitchenCup,drawToy,toy,duckCel,printed,fired,frame,framed,discarded,displayPostcard,postcardOnShelf,keepsakes,open}
 })()

@@ -436,7 +436,7 @@ function controls(){
   lodge:'On the piano, the small letters are keyboard shortcuts. Record a take, then choose a score and film at the projector.',
   yard:'Tap the saddle to ride. Tap a sign for a stop, or hold left or right to pedal. Release to coast. Space brakes, B rings the bell, Enter parks at a stop.',
   trail:'Pan with a drag or the arrows. Hold a bird or press Space to photograph it. B opens your journal.',
-  lake:(shore.aiming()||House.nearbyThrow(s)?'Throw the ball with a swipe or use arrows and Space. Tap the stones and slide along the shore. Pick one and flick right across the lake. With keys, search with the arrows, press Enter to pick up, aim with ↑ ↓, then hold and release Space. ':'')+'Tap the rod and cast into rising rings. G or L opens the field guide between casts. Keep a fish with K to cook it at the red grill.'
+  lake:(shore.aiming()||House.nearbyThrow(s)?'Throw the ball with a swipe or use arrows and Space. Tap the stones and slide along the shore. Drag to turn a stone in your hand. Choose Ready, then flick right. With keys, use arrows to search and turn, Enter to pick up and confirm, I to inspect again, then ↑ ↓ to aim and Space to throw. ':'')+'Tap the rod and cast into rising rings. G or L opens the field guide between casts. Keep a fish with K to cook it at the red grill.'
  }[s.room]
  panel('Controls','book','<div class="helpgrid">'+
   (Discover.rooms[s.room]?.traverse?
@@ -780,7 +780,10 @@ function dropToy(){
 }
 function doPet(){
  if(fetching){sound('whistle',.35);return}
- fx.watch=null;motion='pet';motionTo=v.t+1.48
+ // Wait for him to cross the quilt before reaching out. As with a
+ // normal approach, walking away or choosing another action cancels it.
+ if(d.bed&&!p.seat&&dogRoute.length){target=byId('pet');return}
+ fx.watch=null;fx.pat=v.t;holdAction('pet',1.48)
  if(!p.seat)p.dir=d.x>p.x?'right':'left'
  d.dir=d.x>p.x?'left':'right'
  if(!d.bed&&!d.couch){
@@ -920,7 +923,10 @@ function updateDog(dt,walking,pace,velocity){
   if(s.room!=='kitchen'||fetching||(!modal.open&&v.t>moodEnd&&dist(d,{x:742,y:315})>5))fx.tableVisit=false
   else if(!moving&&Math.abs(d.x-742)<3&&Math.abs(d.y-315)<3){d.dir='down';pose='sit'}
  }
- v.pet={t:moving?dogTime:v.t,stride:moving?(dogTime/.42)%1:undefined,poised:following||v.t-lastTrot<.65,dir:d.dir,pose,duck:s.duck.room==='dog'}
+ // Start his response with the actual stroke. The happy profile has
+ // a steady head under the hand, then he looks up as the hand lifts.
+ const responding=pose==='happy'&&v.t-fx.pat<2.6
+ v.pet={t:moving?dogTime:responding?v.t-fx.pat:v.t,stride:moving?(dogTime/.42)%1:undefined,poised:following||v.t-lastTrot<.65,dir:d.dir,pose,duck:s.duck.room==='dog'}
  if(jump<1&&!s.calm){
   v.pet.x=fx.hop.x+(d.x-fx.hop.x)*jump
   v.pet.y=fx.hop.y+(d.y-fx.hop.y)*jump-Math.sin(jump*Math.PI)*34
@@ -955,11 +961,11 @@ function request(o){
  }
  stand();stopAlarm()
  if(o.id==='pet'){
-  dogRoute=d.bed?[{x:209,y:250}]:[]
+  dogRoute=d.bed?[House.quiltEdge]:[]
   dogMood='tilt';moodEnd=v.t+3
  }
  const goal=nearest(s.room,o.x,o.y)
- if(dist(goal,p)<(['lamp','out','shut','go','side','path','fridge','freezer','bowl','sink','kettle','toast','brew','stone','ball','fishing','grill','birding','pet','drape','flask','stormLight','supper','summerTable','seat','seatLeft','mug','feeder','chime','peakBell','garden','plant','basil'].includes(o.id)?2:12)){use(o);return}
+ if(dist(goal,p)<(['lamp','out','shut','go','side','path','fridge','freezer','bowl','sink','kettle','teaSink','toast','brew','stone','ball','fishing','grill','birding','pet','drape','flask','stormLight','supper','summerTable','seat','seatLeft','mug','feeder','chime','peakBell','garden','plant','basil'].includes(o.id)?2:12)){use(o);return}
  travel=route(s.room,p,goal)
  target=o
  if(!travel.length)interrupt()
@@ -1030,9 +1036,9 @@ function use(o){
  case 'bikeLight':
   holdAction();s.bikeLight=!s.bikeLight;sound('click');break
  case 'hikers':
-  s.boots=!s.boots;holdAction();sound('cloth');toast(s.boots?'Boots for the walk.':'I’ll leave my boots here.',1500);break
+  s.boots=!s.boots;holdAction('kneel',.62);sound('cloth');toast(s.boots?'Boots for the walk.':'I’ll leave my boots here.',1500);break
  case 'logs':
-  p.dir='left';s.boots=!s.boots;holdAction('pet',.62);sound('cloth',.65);break
+  p.dir='left';s.boots=!s.boots;holdAction('kneel',.62);sound('cloth',.65);break
  case 'rest':sit('rest');break
  case 'stone':device('stones',o.throwTo);break
  case 'ball':
@@ -1368,6 +1374,8 @@ function updatePlayer(dt){
     p.dir='up';change('deck','door')
    }
   }
+ }else if(target?.id==='pet'&&!travel.length&&!dogRoute.length&&!modal.open&&!busy){
+  action=target;interrupt()
  }else if(travel.length&&!modal.open&&!busy){
   moveObj(p,travel,speed*1.18,dt)
   if(!travel.length){action=target;interrupt()}
@@ -1401,7 +1409,7 @@ function updatePlayer(dt){
  const hike=!!Discover.rooms[s.room]?.trail||s.room==='refuge'
  const alpine=hike&&s.room!=='ravine'
  const watering=HousePlants.update(s,v,motion==='tend'&&v.t<motionTo&&(!walk||action),sound)
- v.player={dir:p.dir,watering,alpine,jacket:s.jacket||alpine,boots:outdoors&&s.boots||hike,calm:s.calm,bed:p.seat==='bed',
+ v.player={dir:p.dir,watering,alpine,patTime:motion==='pet'&&motionTo>v.t&&v.t-fx.pat<1.48?v.t-fx.pat:null,jacket:s.jacket||alpine,boots:outdoors&&s.boots||hike,calm:s.calm,bed:p.seat==='bed',
   pouring:s.room==='kitchen'&&fx.waterObject==='bowl'&&fx.water>v.t&&motion==='reach',
   listening:s.room==='music'&&s.source!=='off'&&(s.source!=='desk'||s.patch.step)&&v.t-lastWalk>11,
   pose:watering?'reach':p.seat?(sipLeft&&!atCupSeat()&&!outdoors&&s.room!=='sauna'&&s.room!=='deck'?'drink':'sit'):walk&&!action?'walk':motionTo>v.t?motion:'stand',

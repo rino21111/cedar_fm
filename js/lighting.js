@@ -243,7 +243,7 @@ function actor(ctx,s,x,y,o,pet=false,seat=null,v={}){
  if(!pet&&(o.mug||o.pose==='drink')&&s.discover?.pottery?.cups?.length)o={...o,cupState:s}
  if(pet)Sprites.dog(body,X,Y-(o.lift||0),o)
  else if(o.dance)CedarDance.person(body,X,Y,o)
- else Sprites.person(body,X,Y,o)
+ else if(o.pose!=='reach'||!Discover.rooms[s.room]?.reach?.(body,s,X,Y,o))Sprites.person(body,X,Y,o)
  const height=pet?(o.pose==='sleep'?28:46)+(o.lift||0):seat?94:Sprites.height
  const L=getLight(s,x,y,height*.74*z,v)
  mask.clearRect(0,0,W,H)

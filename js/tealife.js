@@ -6,7 +6,7 @@ window.TeaLife=(()=>{
  const clamp=(v,a=0,b=1)=>min(b,max(a,v)),ease=k=>k*k*(3-2*k)
  const seed=n=>abs(sin(n*666.443+67.13)*14342.229)%1
  const room={title:'Fern Falls hideaway',art:'teastudio',width:1620,outside:false,
-  bounds:[36,350,1582,514,[0,385,314,540],[280,446,407,540],[1530,343,1620,370]],
+  reach,bounds:[36,350,1582,514,[0,385,314,540],[280,446,407,540],[1530,343,1620,370]],
   arrival:[419,364,'down'],needs:['fallsview','roadcanopy','roadflora']}
  const leaves=['teawater','whitehart','wildlife',...Blends.assets]
  // A slow connection should never make the whole room wait for a
@@ -49,11 +49,11 @@ window.TeaLife=(()=>{
   A('teaBowls',d.railBridge?'The old photograph':'The three bowls',951,250,242,94,1067,356)
   A('teaKettle','Brew tea',1195,201,202,126,1251,356)
   A('teaJars','Choose leaves',1271,146,116,56,1341,354)
-  A('teaSink','Pump spring water',1397,165,103,115,1435,354)
+  A('teaSink','Pump spring water',1397,165,112,115,1476,350)
   A('fernLight','Kitchen lights',1203,68,136,77,1170,358)
   A('fernLightRight','Kitchen lights',1398,77,62,68,1389,355)
   A('teaClock','Clock',1464,86,83,79,1494,355)
-  A('fernPlant','Water the fern',1500,173,120,176,1533,378)
+  A('fernPlant','Water the fern',1509,173,111,176,1526,373)
   A('teaBook','Tea notebook',121,374,192,85,222,381,'down')
   A('teaCup','Choose a cup',60,388,69,66,99,380,'down')
  }
@@ -74,7 +74,7 @@ window.TeaLife=(()=>{
     s.lamps[k]=!s.lamps[k];api.fx('click',.65);api.hold();break
    }
    case 'teaSink':
-    water=s.elapsed;api.hold('reach',1.38);api.fx('water',.61)
+    water=s.elapsed;api.hold('reach',1.6);api.fx('water',.61)
     if(d.kettleBrew?.moveAt==null){
      const k=d.kettleBrew??={clock:0,tea:-1}
      k.fillAt=k.clock;k.song=false;d.stoveEnd=s.elapsed+156
@@ -374,6 +374,186 @@ window.TeaLife=(()=>{
   }
   g.save();g.globalAlpha=dusk;g.drawImage(matte,0,0);g.restore()
  }
+ // Lift the actual iron handle out of the painting. Reuse the grain
+ // immediately above and below it, keeping the brass pivot stationary.
+ let pumpPlate,pumpHandle
+ function preparePump(){
+  const art=Discover.art('teastudio')
+  if(!art)return
+  const crop=[1395,168,117,90].map(x=>round(x*art.width/1620))
+  pumpPlate=SceneRaster.prepare(art,156,120,crop)
+  pumpHandle=document.createElement('canvas')
+  pumpHandle.width=156;pumpHandle.height=120
+  const a=pumpHandle.getContext('2d')
+  a.scale(4/3,4/3);a.translate(-1395,-168)
+  a.beginPath()
+  poly(a,[1455,182,1460,177,1465,183,1475,201,1482,208,1491,215,1501,220,1507,226,1509,236,1506,239,1502,238,1501,231,1496,226,1485,222,1475,215,1467,206,1456,187])
+  a.clip()
+  a.drawImage(pumpPlate,1395,168,117,90)
+ }
+ // Drive the wrist and the iron lever from the same pivot. Resolve
+ // the elbow on the outside of the shoulder-to-wrist line.
+ function pulse(age,start,duration){
+  return sin(PI*clamp((age-start)/duration))**2
+ }
+ function lever(s){
+  const t=s.elapsed-water
+  return s.calm?0:-.32*(pulse(t,.13,.64)+pulse(t,.8,.66))
+ }
+ function reach(g,s,X,Y,o){
+  const age=s.elapsed-water
+  if(age>1.6||o.dir!=='up'||abs(s.p.x-1476)>11||abs(s.p.y-350)>11)return
+  // Leave the right arm free. The cup stays in the other hand.
+  const carrying=o.mug||o.duck||o.record
+  g.save()
+  if(carrying){g.translate(X*2,0);g.scale(-1,1)}
+  Sprites.person(g,X,Y,o)
+  g.restore()
+  const a=lever(s),grip=s.calm?1:ease(clamp(min(age,1.6-age)/.13))
+  const hx=1458.75+46*cos(a)-46*sin(a)-s.p.x
+  const hy=185.25+46*sin(a)+46*cos(a)-s.p.y
+  const x=snap(21+(hx-21)*grip),y=snap(-91+(hy+91)*grip)
+  const dx=x-12,dy=y+83,r=Math.hypot(dx,dy)
+  const bend=Math.sqrt(max(0,30*30-r*r*.25))/max(25,r)
+  const ex=snap(12+dx*.5-dy*bend),ey=snap(-83+dy*.5+dx*bend)
+  const coat=o.jacket
+  g.save();g.translate(X,Y)
+  // Remove the old bent arm from the isolated cel, keeping the
+  // opposite hand braced on the cabinet. Lighting is applied after.
+  g.clearRect(13.5,-92.25,18,carrying?54:27)
+  const ink='#281a22',skin='#dd905e',lit='#ffc68e',shadow='#99492e'
+  const fabric=coat?'#4c4b30':'#424156',fold=coat?'#373524':'#302d40'
+  const seam=coat?'#736738':'#605971'
+  function patch(c,...p){g.fillStyle=c;g.beginPath();poly(g,p);g.fill()}
+  function stroke(c,w,...p){
+   g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(p[0],p[1])
+   for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1])
+   g.stroke()
+  }
+  // Close the side seam where the old arm obscured the coat and shorts.
+  if(carrying){
+   if(coat){
+    patch(ink,11,-79,14,-74,15,-64,17,-52,15,-50,15,-38,11,-38)
+    patch(fabric,10,-79,13,-74,14,-63,15,-53,10,-52)
+    patch(fold,12,-66,15,-64,15,-58,13,-62,10,-63)
+    patch(seam,11,-66,14,-65,14,-63)
+    patch('#765039',10,-51,13.75,-51,13.75,-38,10,-38)
+   }else stroke(ink,1.4,12,-78,13,-69,12,-62,13,-55,12,-49)
+  }else if(coat)stroke(ink,1.5,12,-78,13,-70,13,-65)
+  // Each sleeve is painted in the arm's local coordinates. Folds
+  // stay on the inside of the elbow as the hand moves up and down.
+  function limb(x,y,u,v){
+   g.save();g.translate(x,y);g.rotate(Math.atan2(v-y,u-x))
+   g.scale(Math.hypot(u-x,v-y)/30,1)
+  }
+  g.lineCap=g.lineJoin='round'
+  stroke(ink,10,12,-82,ex,ey,x,y)
+  stroke(shadow,7.8,12,-82,ex,ey,x,y)
+  stroke(skin,6.5,12,-83,ex,ey-1,x,y)
+  limb(ex,ey,x,y)
+  patch(skin,-2,-3,8,-4,18,-3.2,27,-2,27,2,14,3,3,3)
+  patch(lit,1,-3,8,-4,15,-3,9,-2,4,-2)
+  patch('#f8ae72',11,-2,17,-3,26,-2,24,-1,12,-1)
+  patch(shadow,0,3,5,2,7,3.5,1,4,-1,3.5)
+  if(coat){
+   patch(ink,-5,-5,7,-6,10,-5,13,-6,18,-5,20,-6,24,-5,23,4,20,6,14,5,9,6,0,7,-5,4)
+   patch(fabric,-4,-4,7,-5,10,-4,13,-5,20,-4,20,5,15,4,8,5,0,6,-5,3)
+   patch(fold,-3,4,4,4,15,1,12,3,19,2,19,4,12,4,0,6)
+   patch(fold,2,-4,8,0,4,-4,12,-3,5,-5)
+   patch(seam,8,-4,14,-5,18,-4,15,-3,12,-3,15,-1)
+   patch(fold,18,-4,23,-4,22,4,19,4)
+   patch(seam,19,-4,22,-4,21,-2,19,1)
+  }
+  g.restore()
+  limb(12,-82,ex,ey)
+  const end=coat?30:18
+  patch(ink,0,-6,4,-7,11,-6,13,-7,end,-6,end+2,5,end-2,7,13,6,7,7,3,6,-3,7)
+  patch(fold,-3,-4,6,-6,11,-5,15,-6,end-1,-5,end+1,5,end-2,6,11,5,7,6,2,4,-4,4)
+  patch(fabric,-5,-3,2,-6,8,-6,12,-4,14,-5,end-2,-4,end-1,4,11,3,8,4,4,3,-5,4)
+  patch(seam,1,-5,7,-6,10,-5,6,-4,10,-2,5,-3)
+  patch(fold,3,3,11,0,8,3,15,2,9,5)
+  patch(seam,11,-4,14,-5,end-2,-4,end-5,-3,14,-3,16,-1)
+  if(coat){
+   patch(fold,19,4,25,1,22,-3,29,2,26,2,23,5)
+   patch(fold,26,-5,30,-5,29,0)
+   patch(seam,21,-4,25,-5,26,-2,23,-3)
+  }else{
+   stroke(ink,1.2,19,4,18,-4)
+   patch(lit,19,-3,24,-3,28,-2,22,-1)
+  }
+  g.restore()
+  // Back of the hand, knuckles around the handle and a hooked thumb.
+  g.translate(x,y);g.rotate(a)
+  patch(ink,-5,1,-5,-4,-2,-6,4,-5,6,-2,5,3,3,6,-3,5)
+  patch(skin,-4,1,-4,-3,-1,-5,3,-4,5,-2,4,3,1,5,-3,4)
+  patch(shadow,-2,4,2,3,5,0,4,4,2,5)
+  stroke(ink,4.7,-3,1,-5,-2,-3,-4)
+  stroke(lit,2.5,-3,1,-5,-2,-3,-4)
+  for(let i=-1;i<3;i++){
+   const k=i*2.25-2
+   stroke('#703826',1.5,k,-4,k+.75,-2)
+   stroke(lit,1.5,k+.75,-4,k+1.5,-3)
+  }
+  g.restore()
+  return true
+ }
+ function pump(g,s,t){
+  if(!pumpPlate)preparePump()
+  if(!pumpPlate)return
+  const age=s.elapsed-water
+  const angle=lever(s)
+  if(angle<-.001){
+   g.save()
+   // Keep both the hanging leaves and the bracket attached to the wall.
+   g.beginPath()
+   poly(g,[1461,181,1467,187,1476,202,1486,212,1500,219,1508,227,1509,239,1501,239,1499,232,1492,227,1481,221,1471,212,1464,200,1460,191])
+   g.clip()
+   // The narrow sliver below the grip is clear of both the lever
+   // and the fern. Continue the same vertical boards behind the arc.
+   for(const [x,y,w,h] of [[85,69,25,27],[110,82,16,15],[126,91,13,9],[139,98,15,4]]){
+    g.drawImage(pumpPlate,x,y,w,h,1395+x*.75,178.5,w*.75,62.25)
+   }
+   g.restore()
+   g.save()
+   g.translate(1458.75,185.25);g.rotate(angle)
+   g.drawImage(pumpHandle,-63.75,-17.25,117,90)
+   g.restore()
+  }
+  // The first lift primes the pump. Each stroke releases water just
+  // before the handle bottoms out, with a short tail into the sink.
+  const flow=s.calm?(age<1.55?1:0):clamp(pulse(age,.36,.88)+pulse(age,1.01,1.02))
+  const fall=clamp((age-.36)*6),height=33*fall
+  // Match the cedar boards behind the original painted stream and
+  // continue the sink rim across its old splash mark.
+  g.drawImage(pumpPlate,34,75,10,44,1407.75,224.25,12,33)
+  if(flow>.01){
+   const w=1.5+3.5*flow
+   rect(g,1415-w/2,224,w,height,'#aad7dc98')
+   rect(g,1415-w/2,224,.75,height,'#fff9ddaa')
+   for(let i=0;i<14;i++){
+    const k=(seed(i)+t*2.7)%1
+    const x=snap(1415+w*(seed(i+43)-.5))
+    rect(g,x,snap(224+k*max(0,height-3)),.75,2.25,'#eefaf6c0')
+    if(fall===1)rect(g,snap(1415+(seed(i+110)-.5)*17*flow),snap(256-sin(PI*k)*6*flow),1.5,.75,'#c6ece8bb')
+   }
+  }else if(!s.calm&&t%6<.53)rect(g,1414.5,224+snap((t%6)**2*105),1.5,2.25,'#ccebf7d9')
+ }
+ function wetLeaves(g,s){
+  const age=s.elapsed-waterPlant
+  if(age>8)return
+  // Drops collect along ribs, run down to the leaf tips and fall from
+  // there. The wet glaze outlasts the player's short watering gesture.
+  g.save();g.globalAlpha=clamp(age*3)*clamp((8-age)/5)
+  ellipse(g,1535,222,13,1.5,'#1e160fc9')
+  for(const [i,[x,y,u,v]] of [[1516,187,1508,194],[1524,195,1516,203],[1534,193,1537,210],[1544,184,1550,190],[1557,196,1561,205],[1531,209,1525,216]].entries()){
+   const f=s.calm?.9:clamp((age-.1*i)*.78)
+   const a=snap(x+(u-x)*f),b=snap(y+(v-y)*f)
+   ellipse(g,a,b,1.3,1.65,'#263924b0');rect(g,a-.75,b-.75,1.5,.75,'#faffd7c9')
+   const drop=age-1.28-.1*i
+   if(i%2===0&&!s.calm&&drop>0&&drop<.48)rect(g,a,snap(v+(247-v)*(drop/.48)**2),.75,2.25,'#d6f0ecda')
+  }
+  g.restore()
+ }
  function embers(g,s,t){
   if(!s.lamps.pottery){
    // A fire doesn't keep burning unattended. Leave the brickwork in
@@ -385,14 +565,8 @@ window.TeaLife=(()=>{
    for(let i=0;i<10;i++)rect(g,103+round(30*seed(i)),281-round(seed(i+2)*4),3,1.5,'#913617')
   }
   if(!s.lamps.coals)rect(g,1214,248,67,8,'#311318a5')
-  if(s.elapsed-water>1.9){
-   rect(g,1408,225,10,23,'#773916')
-   rect(g,1408,225,6,23,'#95471b')
-   rect(g,1411,227,1,22,'#592b1376')
-   rect(g,1409,249,8,2,'#fec069')
-   rect(g,1408,251,10,5,'#ac7841')
-   if(t%6<.6)rect(g,1412,225+round(t%6*39),1.5,3,'#ccf3fa')
-  }
+  pump(g,s,t)
+  wetLeaves(g,s)
  }
  // The pull is a cast echo of the Fern Falls span. When the water
  // catches the light each little inlay matches its bowl in close-up.
@@ -508,12 +682,6 @@ window.TeaLife=(()=>{
   if(f>0)for(let i=0;i<14;i++){
    const a=seed(i+13),k=(t*(.33+a*.42)+seed(i))%1
    glow(g,1220+sin(i+t+k*2)*7,214-k*62,3+9*k,4+11*k,'#fbfce0',(.045+.24*f)*(1-k))
-  }
-  for(let i=0;i<14;i++){
-   const k=(seed(i)+t*1.9)%1
-   if(s.elapsed-water<1.9)rect(g,1411+round(sin(i+k*2)),223+round(k*29),1,2,'#bbf0f9a5')
-   if(s.elapsed-water<1.7)rect(g,1412+round((seed(i+110)-.5)*16),249+round(sin(PI*k)*-7),2,1,'#b7edffa9')
-   if(s.elapsed-waterPlant<1.8)rect(g,1519+round(seed(i+77)*33),159+round(k*55),1.5,4,'#b7edffa9')
   }
   if(!s.calm)for(let i=0;i<64;i++){
    const x=round(22+seed(i+3)*1580+sin(t*.53+i)*11),y=round(85+(seed(i)*325+t*(1+seed(i+10)*2.6))%325)

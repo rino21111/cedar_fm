@@ -24,6 +24,9 @@ const skippingStones={id:'stone',x:400,y:406,r:20,aspect:.66}
 // Align the cup's foot with the same surface used for pickup. In the
 // bedroom the low shelf by the reading cushion has room beside the glasses.
 const mugSpots={bed:[236,423],music:[709,446],kitchen:[132,411],deck:[239,274]}
+// When called to the edge of the quilt he moves over to the hand.
+// Keep his standing spot and the player's approach together.
+const quiltEdge={x:216,y:261}
 // One anchor for the rim of the dish, the pour and the dog's nose.
 const bowl={x:191,y:260,drink:{x:212,y:265}}
 const instrumentRack=[0,404,316,540]
@@ -37,7 +40,9 @@ const bounds={
  bed:[55,245,900,511,[0,0,262,351],[255,0,342,253],[724,0,902,253],[618,352,950,540],[782,304,948,540],[0,413,272,540]],
  kitchen:[58,262,900,510,[bowl.x-26,246,bowl.drink.x-1,bowl.y+21],[0,342,277,540],[650,335,856,540],[715,318,791,339]],
  music:[58,251,900,510,[84,220,326,290],[103,260,173,308],[605,218,960,271],[886,0,960,284],[0,363,125,540],instrumentRack,[619,339,922,444],[652,444,867,506],[863,309,960,444]],
- deck:[40,295,1882,512,[0,0,110,317],[110,0,211,314],[206,0,268,311],[756,0,906,312],[1079,0,1137,313],[1141,0,1297,312],[1742,0,1920,333],[1655,0,1721,316]]
+ // The potted mint shares the bench footprint. The narrow gaps beside
+ // the stool and between the barrel and planter aren't walking paths.
+ deck:[40,295,1882,512,[0,0,110,317],[110,0,211,314],[206,0,319,311],[756,0,906,312],[1079,0,1301,313],[1742,0,1920,333],[1646,0,1742,316]]
 }
 for(const [key,place] of Object.entries(window.Discover?.rooms||{})){
  names[key]=place.title
@@ -179,8 +184,10 @@ function items(s){
   if(!s.discover.recorder)A('takeRecorder','Pick up recorder',690,343,95,63,615,404,'right')
   if(!s.discover.binoculars)A('takeBinoculars','Pick up binoculars',122,389,56,54,153,395,'down')
   A('seat',relax,2,373,112,153,83,393,'down')
-  A('wardrobe',s.jacket?'Hang up jacket':'Wear jacket',789,283,149,222,773,325,'right')
-  A('hikers',s.boots?'Leave boots at home':'Wear boots outside',800,421,63,60,773,325,'right')
+  // Step toward the foot of the rack for the boots. Keyboard selection
+  // uses the nearest standing spot and previously always chose the coat.
+  A('wardrobe',s.jacket?'Hang up jacket':'Wear jacket',789,283,149,222,773,311,'right')
+  A('hikers',s.boots?'Leave boots at home':'Wear boots outside',800,421,63,60,773,347,'right')
   A('plant','Water fern',799,106,103,144,763,264,'right')
   if(CedarLibrary.hasBooks(s)){
    A('books','Browse the bookshelf',119,441,138,45,185,395,'down')
@@ -209,7 +216,7 @@ function items(s){
   A('lamp',s.lamps.kitchen?'Lamp off':'Lamp on',124,306,72,55,191,316,'left')
  }else if(r==='music'){
   A('patch','Play synth',146,132,163,102,218,316,'up')
-  A('patchbook','Patch book',280,206,34,23,218,316,'up')
+  A('patchbook','Patch book',277,204,39,28,296,303,'up')
   if(s.discover.instruments?.sax)A('guitar','Play guitar',243,364,68,146,278,393,'down')
   else A('guitar','Play guitar',243,364,68,146,326,427,'left')
   A('stereo','Hi-fi',650,138,169,118,687,289,'up')
@@ -278,8 +285,8 @@ function items(s){
   // Choose a side with room to kneel. Try the opposite shoulder
   // before settling for an approach from behind a chair or a wall.
   const side=s.p.x>=d.x?1:-1
-  let pt
-  for(const dx of [49,42,38])for(const dy of [-4,5,-15,19])for(const dir of [side,-side]){
+  let pt=d.bed?{x:quiltEdge.x+49,y:quiltEdge.y-4}:null
+  for(const dy of [-4,5,-15,19])for(const dx of [49,42,38])for(const dir of [side,-side]){
    const x=d.x+dx*dir,y=d.y+dy
    if(!pt&&coords(r,x,y))pt={x,y}
   }
@@ -293,5 +300,5 @@ function passage(dest,dir,x){
  const right=dir==='right'
  return {id:'go',dest,dir,x:dir==='down'?x:right?896:64,y:dir==='down'?494:right?299:304}
 }
-window.House={bowl,saxStand,toyClear,toySpot,beachChair,chairFront,skippingStones,mugSpots,outdoors,width,passage,coords,nearest,dist,route,items,pickupAt,nearbyThrow,names,exits,yardPath}
+window.House={bowl,quiltEdge,saxStand,toyClear,toySpot,beachChair,chairFront,skippingStones,mugSpots,outdoors,width,passage,coords,nearest,dist,route,items,pickupAt,nearbyThrow,names,exits,yardPath}
 })()

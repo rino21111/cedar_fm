@@ -800,7 +800,7 @@
    Daylight.actor(ctx,s,x,y,{...pet,t:s.calm&&pet.pose!=='walk'?0:pet.t},true,null,v)
    if(!place?.landscape&&(openAir||r==='deck'))WeatherArt.breath(ctx,s,pet,x,y,t,true)
    ctx.restore()
-   if(fx.heart>v.t)block(x-10,y-54-Math.floor((1.6-(fx.heart-v.t))*14),[' aa aa ','aaaaaaa','abaaaaa',' aaaaa ','  aaa  ','   a   '],{a:'#ff785d',b:'#ffda9f'},3)
+   if(fx.heart>v.t)block(x-7,y-57-Math.floor((1.6-(fx.heart-v.t))*14),[' aa aa ','aaaaaaa','abaaaaa',' aaaaa ','  aaa  ','   a   '],{a:'#ff785d',b:'#ffda9f'},2)
    if(pet.pose==='sleep'&&!s.calm&&t%8<3){
     const z=t%8
     ctx.fillStyle='#ffeed9';ctx.font='15px Cedar';ctx.fillText('z',x+14,y-29-z*4)

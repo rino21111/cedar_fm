@@ -380,7 +380,7 @@
   g.strokeStyle='#2a1c20';g.lineWidth=1.32*size;g.stroke()
   for(let i=1;i<=n;i++){
    const u=i/(n+1),cy=dy(u),cx=x+length*u
-   const col=['#ff882b','#ffdc78','#84d1b4','#ff7162'][(i+n)%4]
+   const col=Voyage.bulbs[(i+n)%4]
    g.save();g.translate(round(cx),round(cy));g.scale(size,size)
    rect(g,-1,0,3,5,'#2a1d1c');rect(g,-1,2,2,1,'#947451')
    if(lit)light(g,0,6,15+sin(t+i),col)
