@@ -1557,7 +1557,7 @@ function use(id,s,api){
    break
   case 'lineBells':bellBox(s,api);break
   case 'posy':bouquet(s,api);break
-  case 'meadowSwing':swingSeat(s,api);break
+  case 'meadowSwing':FieldActivities.start(s,'swing');swingSeat(s,api);break
   case 'oakBell':
    oakAt=s.elapsed;api.fx('chime',.9);api.hold()
    d.oakChime=true;api.save();break

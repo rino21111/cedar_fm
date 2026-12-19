@@ -283,6 +283,7 @@
  let bell=-10,flagAt=-10,dug=-10,now=0,cairn=-10,locker=-10,answer=-10
  let started=null,scoreAt=-1,scoreStart=0,playing=null,reel=[],homeMovies=false
  function roll(s,api){
+  FieldActivities.start(s,'cinema')
   started=now+1.9;scoreAt=-1;scoreStart=0;playing=scoreFor(s.discover);api.fx('tape')
   if(api.act)api.act('watchHall')
   else api.sit(292,458,'right')

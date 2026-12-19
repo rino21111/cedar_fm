@@ -10,6 +10,7 @@ window.FieldCollections=(()=>{
   'mountainAir','lupine','grottoEcho','windFeather','summitSeal','peakCard','weatherGlass'
  ])
  const totals={
+  activities:FieldActivities.total,
   get places(){return Object.keys(House.names).length},
   get birds(){return CedarBirds.birds.length},
   get fish(){return CedarFish.fish.length},
@@ -123,6 +124,7 @@ window.FieldCollections=(()=>{
    b.places.push({room,...date(arrival),...(arrival&&{rain:arrival.rain})})
   }
   wildlife(s,b)
+  FieldActivities.recover(s)
 
   // Two earlier editions unlocked books before the bedroom shelf was
   // added. Mirror CedarLibrary's unlock rules without a new pickup event.

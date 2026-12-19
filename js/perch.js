@@ -23,6 +23,7 @@ window.Perch=(()=>{
  function strike(s,v,api,x=100){
   const n=Math.min(4,Math.max(0,round((x-87)/6)))
   if(v.t-ages[n]<.11)return
+  FieldActivities.start(s,'chimes')
   ages[n]=v.t;signal=v.t
   api.note(scale[n],.55,'bell')
   if(!s.calm)v.fx.stroke={at:v.t}

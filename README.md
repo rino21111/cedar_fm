@@ -23,6 +23,7 @@ The deck spans both rooms. Walk to either end, swipe in portrait, or scroll with
 Open the book in the top right or press **J** while exploring. The **Index** shows the size of each collection. Select a row to turn to that section. On a phone, tap the section name above an entry to return to its list. On a keyboard, use left and right for tabs and up and down for entries. Esc goes back. If you opened the journal during an activity, closing it returns you there.
 
 * **Places** fills in as you visit. Blank lines give nothing away. You can leave a personal note on each page.
+* **Activities** fills in when you try something, even if you leave before finishing. Each page keeps a space for your notes. Older saves recover activities from past play without inventing dates.
 * **Birds** gives each species a numbered silhouette. Photograph it to add the color portrait. **Hear call** plays its song. Choose your best or latest photo and **Pin** a favorite. Tap the photo count to see field notes.
 * **Fish** keeps a spot for every species. A release counts. Select a catch to see your best length and rig. **Catch log** shows the recent history. The rod still has its own guide for setting tackle.
 * **Finds** holds the records from the hi-fi shelf, pantry additions, puzzle books and secret items. Blank mounts keep surprises hidden. Use the controls under a keepsake to change its place in the house.

@@ -623,6 +623,7 @@ function open(s,api,volume=-1){
    row.firstElementChild.focus({preventScroll:true})
   }
   function read(i){
+   FieldActivities.start(s,'puzzles')
    tidy();z=i;entry=list[books[i].id];book=books[i]
    root.style.setProperty('--cloth',book.cloth)
    setPage(entry.page)

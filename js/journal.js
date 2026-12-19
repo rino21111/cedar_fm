@@ -2,10 +2,10 @@
    notebook, catch or print. Empty leaves never get destination metadata. */
 window.Journal=(()=>{
  'use strict'
- const tabs={index:'Index',places:'Places',birds:'Birds',fish:'Fish',finds:'Finds',days:'Days'}
+ const tabs={index:'Index',places:'Places',activities:'Activities',birds:'Birds',fish:'Fish',finds:'Finds',days:'Days'}
  const groups={secrets:'Secrets',records:'Records',pantry:'Pantry',books:'Books'}
  const titles={...tabs,...groups,index:'Field notes',books:'Puzzle books',secrets:'Secret items',saved:'Scrapbook'}
- const verbs={places:'visited',birds:'photographed',fish:'caught',records:'on the shelf',pantry:'brought home',books:'found',secrets:'found'}
+ const verbs={places:'visited',activities:'discovered',birds:'photographed',fish:'caught',records:'on the shelf',pantry:'brought home',books:'found',secrets:'found'}
  // Permanent plate numbers. New species follow the existing guide.
  const order='jay swallow chickadee nutcracker nuthatch eagle robin flicker raven bufflehead kingfisher hummingbird osprey loon bluebird harlequin dipper owl tanager pileated egret rosyfinch ptarmigan'.split(' ')
  const two=n=>String(n).padStart(2,'0')
@@ -290,6 +290,7 @@ window.Journal=(()=>{
     if(draft)saved.unshift(draft)
     shelves={
      places:b.places.filter(p=>name(p.room)).map(p=>({...p,id:p.room,title:name(p.room)})),
+     activities:FieldActivities.list(s),
      birds:birdOrder.map(q=>{
       const r=sightings[q.id]
       return r?.best?{...r,q,id:q.id,title:q.name}:null
@@ -351,6 +352,7 @@ window.Journal=(()=>{
      const all=shelves[key].filter(Boolean),first=all[0]
      mini.setAttribute('aria-hidden','true')
      if(key==='saved')signature(mini)
+     else if(key==='activities')mini.innerHTML=UI.icon('paw')
      else if(key==='places'&&first){
       mini.classList.add('fj-land')
       photo(mini,all.at(-1))
@@ -403,6 +405,7 @@ window.Journal=(()=>{
    }
    function listEntries(){
     const list=el(left,'div','fj-list fj-list-'+section)
+    const numbered=section==='places'||section==='activities'
     let last
     for(const [i,e] of entries.entries()){
      if(section==='days'&&last!==e.day){
@@ -421,19 +424,19 @@ window.Journal=(()=>{
       el(caption,'span','',e===draft?'New photo':e.title)
       chevron(row)
      }else{
-      const label=section==='places'?two(i+1):Number.isFinite(e.minute)?UI.clock(e.minute):'·'
+      const label=numbered?two(i+1):Number.isFinite(e.minute)?UI.clock(e.minute):'·'
       el(row,'small','fj-number',label)
       el(row,'span','fj-name',e.title||'Field notes')
-      if(section==='places'&&e.day)el(row,'small','fj-type','Day '+e.day)
+      if(numbered&&e.day)el(row,'small','fj-type','Day '+e.day)
      }
     }
-    if(section==='places')for(let i=entries.length;i<totals.places;i++){
+    if(numbered)for(let i=entries.length;i<totals[section];i++){
      const row=el(list,'div','fj-row fj-empty')
      el(row,'small','fj-number',two(i+1))
      el(row,'span')
     }
-    if(section!=='places'&&entries.length&&entries.length<=3)signature(list)
-    if(!entries.length)el(list,'p','fj-no-scraps','No keepsakes yet.')
+    if(!numbered&&entries.length&&entries.length<=3)signature(list)
+    if(!numbered&&!entries.length)el(list,'p','fj-no-scraps','No keepsakes yet.')
     list.scrollTop=scrolls[section]||0
    }
    function draw(){
@@ -444,7 +447,7 @@ window.Journal=(()=>{
     if(section!=='index'&&!shelves[section])section='index'
     entries=shelves[section]?.filter(Boolean)||[]
     const chosen=entries.findIndex(a=>a.id===current)
-    idx=chosen>=0?chosen:section==='places'?Math.max(0,entries.length-1):0
+    idx=chosen>=0?chosen:['places','activities'].includes(section)?Math.max(0,entries.length-1):0
     if(!entries.length||chosen<0)side=false
     for(const key in tabs)tabButtons[key].setAttribute('aria-pressed',String(key===activeTab()))
     controls=[];left.replaceChildren()
@@ -458,7 +461,7 @@ window.Journal=(()=>{
     if(section in groups)subnav(groups)
     if(activeTab()==='days')subnav({days:'All days',saved:'Scrapbook'})
     if(section==='index')index()
-    else if(section==='places'||activeTab()==='days')listEntries()
+    else if(section==='places'||section==='activities'||activeTab()==='days')listEntries()
     else grid()
     const foot=el(left,'div','fj-foot'),brand=el(foot,'span','fj-brand')
     brand.innerHTML=UI.icon('logo');brand.append(' Cedar FM')
@@ -624,14 +627,33 @@ window.Journal=(()=>{
     bt.setAttribute('aria-expanded','false')
     return box
    }
-   function editNote(page,e,place){
-    const id=place?'p-'+e.room:'d-'+e.day
+   function editNote(page,e){
+    const place=section==='places',activity=section==='activities'
+    const id=activity?'a-'+e.id:place?'p-'+e.room:'d-'+e.day
     const input=el(page,'textarea','fj-write')
-    input.placeholder=place?'A note about this place…':'A note for day '+e.day+'…'
+    input.placeholder=activity?'A note about '+e.title+'…':place?'A note about this place…':'A note for day '+e.day+'…'
     input.setAttribute('aria-label',input.placeholder)
     input.maxLength=240;input.rows=2;input.value=b.notes[id]||''
     input.oninput=()=>{if(input.value)b.notes[id]=input.value;else delete b.notes[id]}
     input.onchange=()=>api.save()
+   }
+   function activityPage(page,e){
+    const d=s.discover
+    if(name(e.room)){
+     card(page,e.title,h=>photo(h,e))
+     caption(page,name(e.room),'No. '+two(idx+1),e.room)
+    }else title(page,e.title)
+    note(page,e.note)
+    const best={pizza:s.pizza.best,coffee:d.bestBrew}[e.id]
+    if(Number.isFinite(best))sub(page,'Personal best · '+rating({score:best}))
+    const score={pinball:d.meteorScores?.[0]?.score,dusk:d.duskBest,stones:s.skipBest}[e.id]
+    if(score>0)sub(page,'Personal best · '+score+(e.id==='stones'?' skips':' points'))
+    const group={birds:'birds',fishing:'fish',grill:'fish',puzzles:'books',turntable:'records',pizza:'pantry'}[e.id]
+    if(group&&shelves[group].some(Boolean))link(actions(page),titles[group],group)
+    const keepsake={film:'print-',prints:'print-',tape:'tape-',lathe:'sleeve-'}[e.id]
+    const sample=keepsake&&shelves.saved.find(p=>p.id?.startsWith(keepsake))
+    if(sample)link(actions(page),'Scrapbook','saved',sample.id)
+    editNote(page,e)
    }
    function placePage(page,e){
     card(page,e.title,h=>photo(h,e))
@@ -646,7 +668,12 @@ window.Journal=(()=>{
     if(birds.length)link(bar,birds[0].title,'birds',birds[0].id)
     if(e.room==='lake'&&shelves.fish.some(Boolean))link(bar,'Fishing log','fish')
     for(const {section:k,item} of fromHere.slice(0,2-bar.childElementCount))link(bar,item.title,k,item.id)
-    editNote(page,e,true)
+    const here=shelves.activities.filter(a=>a.room===e.room)
+    if(here.length){
+     const links=fold(page,bar,'Activities · '+here.length)
+     for(const a of here)link(links,a.title,'activities',a.id)
+    }
+    editNote(page,e)
    }
    function dayPage(page,e){
     const t=target(e),q=species.get(e.bird)
@@ -672,7 +699,7 @@ window.Journal=(()=>{
      if(q&&e.shot&&e.shot.id!==s.birding.sightings[e.bird]?.favorite?.id)
       button(bar,'','Pin photo',()=>{s.birding.sightings[e.bird].favorite=e.shot;api.save();go('birds',e.bird)})
     }
-    editNote(page,e,false)
+    editNote(page,e)
    }
    function soundButton(bar,label,run){
     const bt=button(bar,'fj-listen','',run)
@@ -814,7 +841,7 @@ window.Journal=(()=>{
     if(!e){
      const blank=el(right,'div','fj-quiet')
      signature(blank)
-     const empty={birds:'No photographs yet.',fish:'No catches yet.',books:'No puzzle books yet.',pantry:'No ingredients collected yet.',secrets:'Nothing tucked away yet.',saved:'No keepsakes yet.'}
+     const empty={activities:'Things I try will appear here.',birds:'No photographs yet.',fish:'No catches yet.',books:'No puzzle books yet.',pantry:'No ingredients collected yet.',secrets:'Nothing tucked away yet.',saved:'No keepsakes yet.'}
      el(blank,'p','',empty[section]||'')
      return
     }
@@ -829,6 +856,7 @@ window.Journal=(()=>{
     page.dataset.page=key
     if(key==='days')dayPage(page,e)
     else if(key==='places')placePage(page,e)
+    else if(key==='activities')activityPage(page,e)
     else if(key==='birds')birdPage(page,e)
     else if(key==='fish')fishPage(page,e)
     else if(isPizza(e)){

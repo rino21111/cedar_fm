@@ -27,7 +27,7 @@ function book(){
    {kind:'Record',id:'sleeve-home'},
    ...Object.keys(s.discover.keeps||{}).map(id=>({kind:'Souvenir',id}))
   ]}
- },'collections','journal')
+ },'activities','collections','journal')
 }
 
 test('old receipts recover missing inventory without awarding unrelated items or dates',()=>{
@@ -117,4 +117,54 @@ test('a notice waits for a settled view, never replays, and yields to other UI',
  s.room='icefall';enter(null);s.discover.grottoEcho=true
  step(50);step(570);assert.equal(line.textContent,'Singing ice discovered')
  step(21000);enter(null);step(650);assert.equal(line.textContent,'')
+})
+
+test('first attempts are permanent, quiet and independent of pickups and completion',()=>{
+ const {FieldActivities:a,FieldCollections:f}=book()
+ const s={room:'bed',day:3,minute:575.9,discover:{visits:['bed','lake'],binoculars:true,recorder:true,camera:true}}
+ f.sync(s)
+ a.panel(s,'Bedroom bookshelf')
+ a.start(s,'records')
+ assert.equal(a.list(s).length,0)
+ a.start(s,'birds')
+ a.panel(s,'Line 04 starter')
+ s.room='lake';s.day++;s.minute=760
+ a.panel(s,'Birdwatching')
+ a.panel(s,'Ascent to the observatory')
+ a.panel(s,'Descent to the forest')
+ a.start(s,'stones')
+ const j=s.discover.journal
+ assert.equal(j.days.length,0)
+ assert.equal(j.activities.birds.room,'bed')
+ assert.equal(j.activities.birds.minute,575)
+ assert.equal(j.activities.birds.day,3)
+ j.notes['a-birds']='The first call of the morning.'
+ const copy=JSON.parse(JSON.stringify(s))
+ f.sync(copy)
+ assert.deepEqual(Array.from(a.list(copy),x=>x.id),['birds','tram','stones'])
+ assert.equal(copy.discover.journal.notes['a-birds'],j.notes['a-birds'])
+ assert.equal(f.totals.activities,a.total)
+})
+
+test('legacy activities require evidence and never invent a visit or first date',()=>{
+ const scope=book(),{FieldActivities:a,FieldCollections:f}=scope
+ scope.Pressing={desk:()=>({tracks:[{source:'field'}]})}
+ const s={room:'bed',day:20,minute:540,skipBest:6,fishing:{best:{rainbow:{n:1,cm:32,grilled:1}}},
+  discover:{visits:['lake'],journal:{pizzas:[{}],notes:{'d-2':'Windy'}},meteorScores:[{score:40}],
+   parts:{guitar:{}},skyNotes:{},railFitted:2,peakBells:1,blooms:2,sluiceOpen:true,
+   pipeRoll:true,pipePins:[1,0,4,0,16,0,8,0,2,0,4,0]}}
+ f.sync(s)
+ const j=s.discover.journal,entries=a.list(s)
+ assert.deepEqual(Array.from(entries,e=>e.id).sort(),
+  ['fishing','garden','gates','grill','guitar','pinball','pizza','railway','reel','stones','trailBells'])
+ assert.equal(j.activities.grill.room,'lake')
+ assert.equal(j.activities.guitar.room,undefined)
+ assert.equal(j.places.length,1)
+ assert.equal(j.notes['d-2'],'Windy')
+ assert(entries.every(e=>e.day===undefined&&e.minute===undefined))
+ const before=JSON.stringify(s)
+ f.sync(s)
+ assert.equal(JSON.stringify(s),before)
+ a.start(s,'fishing')
+ assert.equal(j.activities.fishing.day,undefined)
 })

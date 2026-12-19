@@ -192,7 +192,11 @@ const field=api({
   return true
  },
  canThrow(){return !fetching&&s.cup!=='hand'&&s.duck.room!=='hand'&&!s.recordHand},
- page:(title,draw,type)=>{if(!modal.open)resetInput();UI.page(title,'journal',draw,type)},
+ page:(title,draw,type)=>{
+  if(!modal.open)resetInput()
+  UI.page(title,'journal',draw,type)
+  if(type==='birding')FieldActivities.start(s,'birds')
+ },
  perform(k){
   if(k==='patch'||k==='guitar')device(k)
   else use(byId('found-'+k))
@@ -204,7 +208,10 @@ const field=api({
   close()
   change(room,'discovery',Number.isFinite(x)?[x,y,dir||'up']:undefined)
  },
- show(title,fn){dialog(title,'sun',fn,'','discover')},
+ show(title,fn){
+  dialog(title,'sun',fn,'','discover')
+  FieldActivities.panel(s,title)
+ },
  sit(x,y,dir='down'){
   interrupt()
   Object.assign(p,{x,y,dir,seat:'resting'})
@@ -221,7 +228,7 @@ const field=api({
 Object.defineProperty(field,'reduced',{get:()=>s.calm})
 // A previously opened menu, recordings and sightings are independent
 // of the physical pickups. Keep those collections intact on older saves.
-Tape.init(s.tape,api())
+const tapeReady=Tape.init(s.tape,api())
 const shore=Shore.setup(s,v,{sound,toast,save,holdAction,interrupt,returnDog(){
  dogMood='happy';moodEnd=v.t+2;nextDog=v.t+9;dogRoute=[];fx.heart=v.t+1.4
 }})
@@ -293,6 +300,7 @@ function device(which,spot){
  if(which==='look')actions.lights=northernLights
  if(which==='guitar')actions.relay=s.look
  dialog(spec[0],spec[1],host=>spec[2](host,spec[3],api(actions),spot),'',which)
+ FieldActivities.start(s,which==='look'||which==='birding'?'birds':which)
  if(fromRoom&&spot!=='deep'&&(which!=='birding'||s.room==='trail'))focusView(which)
 }
 const button=(id,label,state,attr='')=>'<button type="button" data-do="'+id+'" '+(state==null?'':'aria-pressed="'+state+'" ') +attr+'>'+label+'</button>'
@@ -618,6 +626,7 @@ function arrive(from){
  if(Records.reshelve(s)&&from===null)save()
  FieldNotices.arrive(s,from)
  window.Journal?.arrive?.(s,from)
+ if(from&&s.room==='ravine')FieldActivities.start(s,'hike')
  if(!window.Discover)return
  const place=window.Discover.rooms[s.room]
  if(place){
@@ -719,6 +728,7 @@ function toss(){
  looking=false;interrupt()
  if(p.seat)stand()
  if(d.room!==s.room)enterDog()
+ FieldActivities.start(s,'duck')
  sound('duck');motion='throw';motionTo=v.t+.6
  const range=narrow.matches?Math.min(230,game.clientWidth*roomWidth()/stage.clientWidth*(s.calm ? .38 : .72)):268
  const landing=nearest(s.room,p.x>roomWidth()/2?Math.max(142,p.x-range):Math.min(roomWidth()-152,p.x+range),Math.max(316,Math.min(p.y+30,412)))
@@ -983,6 +993,7 @@ function use(o){
  case 'rest':sit('rest');break
  case 'ball':case 'stone':
   if(d.room!==s.room)enterDog()
+  FieldActivities.start(s,o.id==='ball'?'fetch':'stones')
   dogRoute=[];shore.pick(o.id,o.throwTo);break
  case 'grill':case 'fishing':case 'birding':device(o.id);break
  case 'go':change(o.dest,'edge');return
@@ -1069,7 +1080,7 @@ function use(o){
  case 'chime':Perch.strike(s,v,field,o.tube);holdAction();break
  case 'feeder':
   holdAction();sound('cloth')
-  Perch.scatter(s,v,field);break
+  FieldActivities.start(s,'feeder');Perch.scatter(s,v,field);break
  }
  save();updateMix()
 }
@@ -1182,6 +1193,7 @@ function beginDance(){
  const song=Sound.danceClock?.(s)
  if(!song||s.room!=='music'||s.room!==d.room)return
  p.dir='left';following=false
+ FieldActivities.start(s,'dance')
  v.dance={id:song.id}
  dogDestination(p.x-72,p.y+3)
 }
@@ -1636,7 +1648,7 @@ function draw(ts){
 }
 async function boot(){
  preferences()
- const [first]=await Promise.all([loadRoom(s.room),Sprites.ready,window.poodleReady,Pressing.restore(s)])
+ const [first]=await Promise.all([loadRoom(s.room),Sprites.ready,window.poodleReady,Pressing.restore(s),tapeReady])
  Records.refresh()
  FieldCollections.sync(s)
  Records.reshelve(s)

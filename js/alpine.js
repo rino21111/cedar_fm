@@ -559,6 +559,7 @@ window.Alpine=(()=>{
  function ring(s,api){
   if(!bells[s.room])return
   const index=Object.keys(bells).indexOf(s.room)
+  FieldActivities.start(s,'trailBells')
   lastBell=s.room;stroke=tickTime
   api.hold('reach',.51);api.react('note')
   soundBell(s,index)
