@@ -1,0 +1,192 @@
+/* The sleeves and the turntable share one walnut worktop. */
+.lp-room{position:absolute;inset:0;isolation:isolate;overflow:hidden;display:grid;justify-items:center;
+ align-content:center;gap:clamp(10px,5dvh,48px);padding:4dvh max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));font-family:var(--pixel)}
+.lp-room canvas{pointer-events:none;display:block;width:100%;height:auto;image-rendering:pixelated}
+.lp-room .lp-background{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.lp-stage{display:flex;align-items:center;justify-content:center;gap:3.2vw}
+.lp-choice,.lp-sleeve{display:block;position:relative;isolation:isolate;flex:none;aspect-ratio:1;transform:rotate(var(--lean,-4deg));touch-action:none;box-shadow:0 3px #4a2d25,0 6px #1b1214,0 11px 8px -2px #1f0c13c9,3px 22px 25px #1c081570;transition:transform .18s}
+.lp-art{position:relative}
+/* Leave room for the grooved edges above each row. */
+.lp-room:has(.lp-bin){container-type:size}
+.lp-bin{
+ --cols:var(--wide-cols);--rows:var(--wide-rows);
+ --size:min(54cqh,36cqw,calc(85cqw / var(--cols)),calc(75cqh / var(--rows)));
+ display:flex;flex-wrap:wrap;gap:calc(.29 * var(--size)) calc(.115 * var(--size));
+ width:calc((var(--cols) * 1.115 - .1) * var(--size));padding-top:calc(.16 * var(--size))
+}
+@media(min-aspect-ratio:19/10){
+ .lp-bin{--cols:var(--panorama-cols);--rows:var(--panorama-rows)}
+}
+.lp-choice{width:100%}
+.lp-slot{position:relative;width:var(--size);container-type:inline-size;--lean:-3deg}
+.lp-slot:nth-child(3n+2){--lean:2deg}
+.lp-slot:nth-child(3n){--lean:-1deg}
+.lp-slot:nth-child(4n){--lean:3deg}
+.lp-slot:has(:focus-visible),.lp-slot:hover{z-index:1}
+.lp-room:has(.lp-divider):not(:has(.lp-find)){padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+.lp-divider{
+ position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%) rotate(-1deg);
+ display:flex;align-items:center;gap:4px;border-radius:2px;color:#392524;white-space:nowrap;
+ font:700 clamp(14px,2vw,19px)/1 var(--pixel);background:linear-gradient(120deg,#eabb79,#ffe8b7 34%,#ebc68a);
+ box-shadow:0 2px #905231,0 5px 5px #200a11aa,inset 0 1px #fff5d0
+}
+.lp-bin[hidden]~.lp-divider{display:none}
+.lp-divider button{width:46px;height:36px;position:relative;display:grid;place-items:center;color:inherit}
+.lp-divider button:before{content:"";width:8px;height:8px;border:solid;border-width:0 3px 3px 0;transform:rotate(135deg)}
+.lp-divider button:last-child:before{transform:rotate(-45deg)}
+.lp-divider button:after{content:"";position:absolute;inset:-5px 0}
+.lp-divider button:is(:hover,:active){color:#af401b}
+.lp-divider span{padding:3px 13px;border-inline:1px dashed #a86e50}
+.lp-choice span{position:absolute;background:#ffedbe;color:#321a20;padding:.34em .7em;top:56%;left:50%;font-size:clamp(12px,7cqw,19px);transform:translateX(-50%) rotate(-3deg);white-space:nowrap;box-shadow:0 3px #2d1a2b91}
+.lp-choice .lp-disc,.lp-sleeve .lp-disc{z-index:-1;position:absolute;width:97%;left:1.5%;top:-14%;transition:top .23s,opacity .15s;filter:drop-shadow(0 5px 5px #25162b80)}
+.lp-choice:focus-visible{transform:translateY(-5%) scale(1.05)}
+.lp-choice:focus-visible .lp-disc{top:-22%}
+@media(hover:hover){
+ .lp-choice:hover{transform:translateY(-5%) scale(1.05)}
+ .lp-choice:hover .lp-disc{top:-22%}
+ .lp-sleeve:hover{transform:rotate(-1deg) scale(1.03)}
+}
+.lp-choice:active,.lp-sleeve:active{transform:scale(.99)}
+.lp-station{gap:4.5vw}
+.lp-casing{position:relative;flex:none}
+.lp-sleeve{width:min(31vw,54dvh)}
+.lp-sleeve .lp-disc{left:14%;top:1.5%}
+.lp-carry .lp-sleeve{cursor:grab}
+.lp-sleeve.lp-drag .lp-disc{opacity:0}
+.lp-room .lp-ghost{position:absolute;z-index:3;transform:translate(-50%,-50%);filter:drop-shadow(0 20px 11px #090819ad)}
+.lp-deck{position:relative;width:min(54vw,94dvh);aspect-ratio:332/248;filter:drop-shadow(0 12px 5px #1e0d13ab);container-type:inline-size}
+.lp-empty .lp-deck{width:min(88vw,94dvh)}
+.lp-platter{position:absolute;top:2.419%;left:4.819%;width:66.265%;border-radius:50%;aspect-ratio:1}
+.lp-over .lp-platter,.lp-platter:focus-visible{outline:3px solid #ffeeae;outline-offset:4px}
+.lp-platter .lp-label{position:absolute;width:32.727%;left:33.636%;top:33.636%;animation:lp-spin 1.8s linear infinite paused}
+.lp-platter:has(.lp-label)::after{content:'';position:absolute;inset:48.8%;background:#ded2bb;border-radius:50%;box-shadow:1px 2px 0 #3e3032;border-top:1px solid white}
+.lp-on .lp-label{animation-play-state:running}
+@keyframes lp-spin{to{transform:rotate(360deg)}}
+.lp-deck .lp-arm{position:absolute;left:75.90%;top:9.68%;width:16.266%;transform-origin:48.148% 23.529%;transition:transform .55s ease-in-out;filter:drop-shadow(1px 6px 2px #180e1c6e)}
+.lp-on .lp-arm{transform:rotate(25deg)}
+.lp-still .lp-arm,.lp-still .lp-sleeve{transition:none}
+.lp-still .lp-label{animation:none}
+.lp-name{position:absolute;top:36%;left:74%;font:700 2.25cqw var(--pixel);text-transform:uppercase;color:#564044;writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.08em}
+.lp-switch,.lp-eject{position:absolute;left:74%;width:19%;height:9.45%;font:700 clamp(12px,3.6cqw,23px)/1 var(--pixel);background:linear-gradient(#494044,#2f292e);box-shadow:0 .55cqw #15131d,0 .8cqw .5cqw #301a2457,inset 0 .35cqw #716568;border-radius:.5cqw}
+.lp-switch{top:67.5%;color:#fff5ce}
+.lp-switch:before{content:'';display:inline-block;background:#17161e;width:1.5cqw;height:1.5cqw;margin-right:1.3cqw;border-radius:50%;vertical-align:middle;box-shadow:0 .1cqw #9c8b69}
+.lp-on .lp-switch:before{background:#ffcd57;box-shadow:0 0 1cqw #ff6e26}
+.lp-eject{top:79%;background:linear-gradient(#fff3d6,#deb483);color:#392329;box-shadow:0 .52cqw #715044,0 .8cqw .55cqw #7d553d80,inset 0 .35cqw #fff3dd}
+.lp-switch::after,.lp-eject::after{content:"";position:absolute;inset:-10% -7%}
+.lp-switch::after{top:-45%}
+.lp-eject::after{bottom:-45%}
+.lp-deck button:disabled{opacity:.48}
+.lp-switch:active,.lp-eject:active{translate:0 .45cqw}
+.lp-switch:focus-visible,.lp-eject:focus-visible{outline-color:#422732}
+@media(max-aspect-ratio:1/1){
+ .lp-room{gap:4dvh;padding-top:max(52px,env(safe-area-inset-top))}
+ .lp-bin{--cols:var(--tall-cols);--rows:var(--tall-rows);
+  --size:min(69cqw,calc(88cqw / var(--cols)),calc(75cqh / var(--rows)))}
+ .lp-station{flex-direction:column;gap:4dvh}
+ .lp-sleeve{width:min(48vw,28dvh)}
+ .lp-deck{width:min(92vw,56dvh)}
+}
+@media(max-height:460px) and (orientation:landscape){
+ .lp-room{padding-top:32px;gap:3dvh}
+ .lp-deck,.lp-empty .lp-deck{width:min(54vw,91dvh)}
+}
+
+@container (max-width:400px){
+ .lp-switch,.lp-eject{left:73%;width:20%;height:11.2%;font-size:clamp(12px,4.1cqw,16px)}
+ .lp-switch{top:65%}
+ .lp-eject{top:78%}
+}
+
+/* Window bars travel across the sleeves and the wood on the same plane. */
+.bench-light{--lamp-x:88%;--lamp-y:22%;--slant:116deg}
+.bench-light[data-place="guitar"]{--lamp-x:76%;--lamp-y:63%;--slant:113deg}
+.bench-light::before,.bench-light::after{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:1
+}
+.bench-light::before{
+ background:
+  linear-gradient(var(--slant),transparent 8%,rgb(255 209 128 / calc(.085 * var(--sun))) 8.7% 23%,transparent 23.7% 27%,rgb(255 209 128 / calc(.103 * var(--sun))) 27.7% 54%,transparent 54.7%),
+  linear-gradient(var(--slant),transparent 10%,rgb(255 130 42 / calc(.27 * var(--gold))) 39%,transparent 87%),
+  radial-gradient(ellipse 62% 78% at var(--lamp-x) var(--lamp-y),rgb(255 165 73 / calc(.23 * var(--lamp))),transparent 95%);
+ mix-blend-mode:screen
+}
+/* A sunbeam catches the strings without filling the soundhole. */
+.pg-parlor.bench-light::before{mix-blend-mode:overlay}
+.bench-light::after{
+ background:radial-gradient(ellipse 92% 110% at var(--lamp-x) var(--lamp-y),#ffdfc4,#dbc2b1 36%,#8c86a7 78%,#626488 100%);
+ mix-blend-mode:multiply;opacity:var(--shade)
+}
+.bench-light[data-lamp="off"]::after{
+ background:radial-gradient(ellipse 75% 87% at 43% 18%,#bab8ce,#777f9e 70%,#575473)
+}
+
+/* Liner notes. The stamped end of a folded sheet peeks out of its jacket. */
+.lp-insert{position:absolute;right:-2%;top:-8%;display:flex;gap:5px;
+ align-items:center;justify-content:center;padding:4px 6px;min-height:36px;
+ color:var(--ink);background:linear-gradient(110deg,#fff6cf 30%,var(--paper) 60%);
+ box-shadow:1px 2px #6e3925,2px 5px 6px #270b148a;transform:rotate(7deg);
+ font:700 clamp(12px,1.35vw,17px)/1 var(--pixel);transition:transform .2s}
+/* Keep the lettering clear on jackets with titles along the top. */
+:is(.lp-sleeve,.lp-choice):is([data-album="afterhours"],[data-album="switchback"],[data-album="tide"],[data-album="firline"],[data-album="cup"]) + .lp-insert{top:auto;bottom:-6%}
+.lp-insert::after{content:"Notes"}
+.lp-insert::before{content:"";position:absolute;left:0;top:-7px;right:-5px;bottom:-6px}
+.lp-room .lp-insert canvas{width:clamp(21px,2.5vw,31px)}
+.lp-insert:is(:hover,:focus-visible){transform:translateY(-9%) rotate(3deg);color:#401d20}
+@container (max-width:155px){
+ .lp-slot .lp-insert{padding:3px 5px;min-height:29px}
+ .lp-slot .lp-insert::after{content:none}
+ .lp-slot .lp-insert canvas{width:22px}
+}
+.lp-find{display:flex;align-items:center;justify-content:center;gap:min(7vw,13dvh)}
+.lp-wrap,.lp-page{position:relative;isolation:isolate}
+.lp-wrap{width:min(35vw,58dvh);aspect-ratio:1;transform:rotate(-5deg)}
+.lp-wrap .lp-art{box-shadow:0 3px #6e3e37,0 6px #2a1719,1px 10px 8px #1d0f15bb,6px 18px 22px #240e1c8f}
+.lp-wrap.can-take{cursor:pointer}
+.lp-wrap .lp-disc{position:absolute;z-index:-1;top:1.5%;left:14%;width:97%;filter:drop-shadow(0 6px 6px #140a1bd9)}
+.lp-page{width:min(40vw,74dvh);aspect-ratio:300/276;container-type:inline-size}
+/* Tilt only the illustrated sheet, so small type stays on the screen grid. */
+.lp-page .lp-paper{inset:0;z-index:-1;transform:rotate(1.6deg);
+ filter:drop-shadow(0 2px #6c4329) drop-shadow(1px 8px 6px #290d19b5)}
+.lp-page>*{position:absolute;left:7%;margin:0;color:#432425;text-align:left}
+.lp-page h2{top:6%;font:700 7.2cqw/1 var(--pixel);color:var(--ink)}
+.lp-page small{top:21.5%;font:700 max(12px,4cqw)/1 var(--pixel);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.lp-page p{top:31%;width:87%;font:400 max(13px,4.9cqw)/1.28 var(--pixel);text-wrap:pretty}
+.lp-page em{top:72%;font:400 max(12px,3.95cqw)/1.05 var(--pixel);color:var(--ink)}
+.lp-page b{top:89.6%;left:26%;font:700 max(12px,3.8cqw)/1 var(--pixel);color:var(--ink)}
+.lp-page button{top:85.3%;left:48%;width:41%;height:11.5%;display:grid;place-items:center;
+ color:#fffada;background:var(--ink);box-shadow:0 .85cqw #5b3929;font:700 max(13px,5cqw)/1 var(--pixel)}
+.lp-page button:after{content:"";position:absolute;inset:-18% -7%}
+.lp-page button:hover{filter:brightness(1.1)}
+.lp-page button:active{translate:0 .65cqw;box-shadow:none}
+.lp-page button:focus-visible{outline-color:#522c29}
+.lp-page.lp-original h2{
+ top:1%;width:71%;height:17%;display:grid;align-content:center;
+ overflow-wrap:anywhere;line-height:1.02
+}
+.lp-page.lp-original p{
+ top:29%;height:45%;white-space:pre-wrap;overflow-wrap:anywhere;
+ line-height:1.19;overflow:auto;scrollbar-width:thin;touch-action:pan-y
+}
+.lp-page.lp-original em{top:77%;font-size:max(12px,3.65cqw)}
+.lp-page.lp-original .lp-air{
+ top:75%;transform:rotate(-1.5deg);padding:.45cqw 1.6cqw;color:#973819;border:1px solid currentColor;
+ border-radius:.38cqw;font-style:normal;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+ mix-blend-mode:multiply;box-shadow:inset 0 0 1px #bb664b90
+}
+.lp-page.lp-original button{left:61%;width:29%;font-size:max(12px,4.3cqw)}
+.lp-page.lp-original button.lp-export{left:25%;width:31%;background:#f4dab3;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.lp-page.lp-original button.lp-export:hover{background:#fff2d6}
+@media (max-height:505px) and (orientation:landscape),(max-width:665px) and (orientation:landscape){
+ .lp-find{gap:min(5vw,9dvh)}
+ .lp-page{width:min(49vw,84dvh)}
+ .lp-wrap{width:min(33vw,54dvh)}
+}
+@media (max-aspect-ratio:1/1) {
+ .lp-find{flex-direction:column;gap:4dvh}
+ .lp-wrap{width:min(59vw,31dvh)}
+ .lp-page{width:min(85vw,48dvh)}
+}
+@media (max-width:550px),(max-height:460px){
+ .lp-insert{font-size:12px;gap:3px;padding:2px 5px;min-height:29px}
+}
+@media(prefers-reduced-motion:reduce){.lp-insert{transition:none}}

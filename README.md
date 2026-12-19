@@ -1,0 +1,262 @@
+# Cedar FM
+
+An unhurried morning in a house above the trees. Explore in any order. Headphones make it easier to hear the difference between standing by the synth, crossing the kitchen and stepping onto the deck.
+
+[Play Cedar FM](https://rino21111.github.io/cedar_fm/)
+
+## Start here
+
+Use the play link above or build and open **Cedar-FM.html** for offline play. Each hosting domain keeps its own local save. The optional Bannerfolk table needs a connection on first use. It keeps the last working version in browser storage when available. To run this source folder instead, use `python3 -m http.server 8000 --bind 127.0.0.1` in the folder and go to `http://127.0.0.1:8000/`. The source version loads its sound files over HTTP. It needs no package installation or accounts.
+
+Your first tap or keypress enables sound. Tap the bedside clock to snooze for six more minutes, or tap the floor to get up. Tap any object to walk over and use it.
+
+Tap the small clock for time and weather. The journal stays in the top-right corner as you explore. Open **…** for sound, fullscreen, controls or settings.
+
+The small row at the bottom changes as you explore. Hover or hold a button to see its name. Tap the binoculars on the low bedroom shelf by the window seat to pocket them. Pick up the recorder and headphones from the bedroom dresser. Once collected, the binoculars appear at viewpoints and the recorder travels with you. A drink or toy in your hand has its own button. With a record in hand, step up to the player. You can always tap a visible object directly to walk over to it.
+
+On a phone, swipe sideways in portrait to look around. Turn the phone sideways to see more of the room at once. Tap an open passage to walk through it. The bedroom has a picture window. Step onto the covered deck from the kitchen or the music room by tapping the door once to open it and again to walk through. The handle closes it.
+
+The deck spans both rooms. Walk to either end, swipe in portrait, or scroll with a trackpad or mouse wheel. Tap a doormat or walk down over it to step back inside. The rust mat leads to the kitchen and the blue mat to the music room.
+
+## Your pocket journal
+
+Tap the book in the top right or press **J** while exploring. Select an entry to open it. On a phone, tap the section name above an entry to return to the list. On a keyboard, use left and right for sections and up and down for entries. Esc closes a page. If you opened it over an activity, you return to that activity.
+
+* **Days** keeps recent memories in order. Add a personal note to the day. **Places** fills in on your first visit, with a separate space for a note about each place. An empty line carries no information.
+* **Birds** keeps your best and latest shots for each species. **Pin** keeps a favorite as other photographs come in. **Listen** plays its call. **Fish** records your catches, best lengths and rigs. The rod still has its own guide for setting tackle.
+* **Finds** lists only things you have collected. Select one to read more or change its place in the house. The bedroom box offers the same display choices.
+* **Pizza** appears when you save your first favorite. Each photo keeps the pizza’s name, ingredients and score. New bakes also record the launch temperature and number of turns. Open **Notes** under the photo to revisit the individual grades and tasting notes. Select a favorite to rename it or remove the photo. You can also find it on the day you baked it.
+
+The log keeps 120 recent moments and 60 recent catches, alongside the permanent records, photographs, visited places and personal notes. Postcards use a small separate cache. When storage gets tight the game saves the adventure first.
+
+## A slow morning
+
+* Drag the bedroom curtain. A postcard you choose to display goes on the low shelf by the window.
+* Browse the bedroom bookshelf. Its contents change as you explore. Pencil marks, unfinished pages and completed puzzles stay with each book. Finish an entire volume to earn a gold star on its cover.
+* Sit down for breakfast. Try the folded newspaper. The three puzzles in each issue grow from five squares across to seven. Visit each square once and take the numbered stops in order. Use the arrows or draw the route. Back up over a line to erase it. Page Up and Page Down move between puzzles. You can leave your pencil marks and come back later.
+* The chimes at the kitchen end of the deck play with a tap or keys 1–5. Put seed out at the far end. Come back to see which birds visit.
+* The long deck table has a coffee flask. Bake a pizza or bring back a grilled fish and sit on the stool to eat.
+
+### Pour-over coffee
+
+Tap the copper kettle or red V60 beside the kitchen fridge. Choose beans on the card and adjust the burrs before you grind. Each lot has its own roast, sweetness and ideal contact time.
+
+1. Crank the hand mill clockwise, trace the folded edge of the filter, pull the sheet open and nest the paper in the dripper.
+2. Rinse, set the kettle down and tip the water out of the server. Drag the grounds into the filter. Nudge the cone to level the bed, set the kettle temperature and choose **Brew**.
+3. Hold to pour and release to pause. The recipe card gives the water weight, bloom and total time. The timer runs at four times real speed. Aim by moving the spout, adjust the flow and watch the bed swell and drain.
+4. Choose **Drain** when you finish pouring. Wait for the last drops or lift the cone early. Tap each mark on the tasting card for a note about the result. **Take cup** gives you a mug to carry. **Fill flask** sends the coffee to the deck. **Again** starts another batch.
+
+On a keyboard use B to change beans, − and + for the current setting, and hold Space for each hand movement. Release between steps. Aim with the arrows, then press Enter to advance when a button appears. You can step away mid-brew and come back. The mill remembers your best cup for each bean. Your first serving and new overall bests go into **Days**.
+
+### Weather and water
+
+Tap the clock or press T. **Drift** follows the valley forecast. **Clear** and **Rain** hold a weather pattern until you change it. The clock shows the lake level and tomorrow’s outlook. The newspaper and FM receiver carry short weather reports. Look for mist in the early hours, puddles after a storm and fireflies on warm evenings. Expect fish to move with temperature and light.
+
+**Sleep until dawn** advances a day. The other time buttons move within the same day. You can follow a stretch of weather in one sitting.
+
+<details>
+<summary>A hint for low water</summary>
+
+Two dry days expose the old stonework to the left of the pier the following morning. Look for the brass catch on the hatch. Inside, the service log by the gauge explains the brass marks. Turning a wheel sends a fixed amount of water to the next pipe. Drag left or use Shift with 1–4 to reverse a turn. Z undoes a move and Space tests the pipes. Restoring the works keeps the route open through high water.
+
+**Water organ.** Hold one or more brass keys to sustain a chord, or use the number keys 1–8. Slide along the keys to change notes. Tap a pin to add or remove a note, or drag to edit a row. Space starts and stops the drum, T changes tempo and Z undoes the last edit. Your pin pattern stays on the drum when you leave.
+
+**Weather glass.** Look above the bedroom fan. Mark today’s pressure with the red hand and compare it with the black needle tomorrow. Listen at the intake window for the shape of the change in pressure.
+
+</details>
+
+## Going outside
+
+Take the door on the far-right wall of the music room, past the record shelf. The wide glass doors still lead onto the deck. The charger, bike and woodpile all respond to a tap. Tap the saddle to ride with your poodle in the basket. Tap the handlebars to ring the bell. Follow the little wooden signs or walk off the end of the path. Bring coffee if you like. Tap the mug at the bottom or press V to take a sip, even while sitting on the bench or the pier.
+
+* **Birdwatching** — Tap the binoculars at the bottom or press **N** at a viewpoint. The windows and deck at home share one view, including the feeder. You can also watch from the boat, from windows at the tea house and refuge, at the bike stops, and along the hike. A visit follows the game clock, even with the glasses down. Give the view a little time. You’ll hear fewer calls in heavy rain, and some ridges are silent all night. Drag to look around, tap to zoom and hold a bird to photograph it. With a keyboard, pan with arrows or WASD and hold Space. Use + and − for zoom, R to recenter and B or J for the journal. Different birds visit as the light changes.
+* **Fishing** — Tap the rod at the end of the dock. Open the tackle box to choose bait and depth. Hold to set casting distance, slide sideways to aim and release. Watch the float. Wait for it to go under, then tap to set the hook. Hold to reel, pull down for an extra turn and move against a run. Ease off when the line goes taut. Between casts, open the **Field guide** to browse nine species, check your best catches and tap a suggested bait and depth to rig the rod. Release your catch or choose **Keep for grill** to take it ashore. The grill holds one fish at a time.
+* **Fishing keys** — T opens tackle. Use 1–3 for bait and up or down for depth. Aim or steer with left and right. Hold and release Space to cast, tap Space to strike and hold it to reel. Down adds a turn. R retrieves the line. G or L opens the field guide. J opens your fishing log between casts. T fits the suggested tackle from an entry. K keeps a catch you can cook. Sturgeon go into the field guide and swim away.
+* **Shore grill** — Tap the fish to turn it. Drag it toward the cooler rim when the skin browns faster than the center cooks. Watch the flesh on both sides, then choose **Plate it**. On a keyboard, use Space to turn, the arrows to move and Enter to plate. Leaving the grill pauses cooking. Larger catches give you a fillet or steak. You can eat by the lake or pack the plate for the deck.
+* **Fetch and skipping stones** — Swipe from the tennis ball or a flat stone into the lake. Tap the object or step close to get its button. Once you pick it up, tap the water to aim or tap the button again to throw. With a keyboard, use E, aim with arrows and press Space. Shift adds power. A brisk, low flick gives a stone more spin. Whistle if your dog decides to keep the ball.
+* **Field recordings** — Open the cassette recorder outdoors with R or the cassette button. The Field input records up to 30 seconds of the game's outdoor sounds. F switches between Field and Mix in the recorder. Play a field recording and use **Loop** or L to keep it going. You can take the sound of the lake home and wake up to it.
+
+### Hiking Bellweather Peak
+
+From the driveway, head right on the gravel below the lake sign. At the lower tram station, walk right past the car to the **PEAK** sign. The trail stays open even if the lift has no power.
+
+Follow the striped posts uphill. Hold **Shift** to jog on foot. Tap the clock for the local temperature and forecast. At a tricky stretch, **… → Controls** explains how to move there. You can stop and come back during the climb.
+
+<details>
+<summary>Stops on the climb</summary>
+
+* At Lupine Switchbacks, turn at a fork or tap the stretch you want to follow. Several trails meet again higher up. The little stone stairs are walkable.
+* At Rattleback Bridge, move toward the near or far rail to skirt broken planks. On touchscreens, tap the solid wood you want to step on.
+* In Glasswater Grotto, tap a floe, swipe or press a direction once for each hop. Wait for a drifting floe to come close, then ride it. Tap a tunnel or press **Up** on the bank to leave.
+* At the Prow, look for chalk on the rock. Reach once with **Left**, **Up** or **Right**, or tap the next ledge. Tap below your boots or press **Down** to reverse a move. From the rim, walk right to the peak or take the rope back down.
+* Ring a bell at each elevation by tapping the brass or pressing **E** beside it. The tune goes into **Journal → Finds**. Tap the tarn to sit by the water.
+* At the cairn, tap the brass plate. Drag the view or use the arrows. Tap a landmark or press **Space** to focus. Take a steady look at home to make a postcard you can pin to the fridge.
+* Use the red door to enter the refuge. Light the stove, choose a cocoa blend, pour, stir and sip. You can hold Space to pour and stir. The register keeps your dated entries and stamps your journal. The bunk offers a place to rest until the light changes.
+* Try visiting the peak after dark. The high slopes can get snow while rain falls by the house.
+
+</details>
+
+## Off the path
+
+Your dog sometimes stops to investigate something in the woods. Give him a moment. Listen for machinery above the trees, keep an eye on the shallows and take a closer look when you pull a record off the shelf. You can follow any of these leads first. The fridge keeps photographs of the places you visit.
+
+The **Controls** panel has tips for wherever you are standing. You can always come back later. Discoveries are saved in the same browser as your records, catches and tapes.
+
+<details>
+<summary>Extra controls for the places you find</summary>
+
+* At the swimming hole, tap or press Space to let go of the rope. Swim with the arrows or tap the water. R gets you back on the rope. Slide the glass open from the bench in the little hideaway to hear the falls.
+* Turn the clay on the wheel. Drag a side to shape it, lift the rim to change the height, then choose a glaze. Tap the wheel to spin it as you paint. The kiln changes how the color settles. Six cups fit on the shelf and the cup you choose goes home with you.
+* Fill the kettle at the spout and choose a jar. Watch the water and pour at the stage marked on the tin. When the liquid matches the dot, pour from the pot and take the cup. The plant book on the rug holds your notes. You can mark a favorite with a ribbon, heat the kitchen kettle at home and tap it again to pour. Tap the cup or press V to sip.
+* Tap a bowl to turn it, or drag to exchange two bowls. With keys, use the arrows to select, Enter to turn, and Shift with an arrow to swap.
+* At the tram, use 1–4 for the switches and Enter for the starter. Tap out your initials on the line key with dots and dashes. Enter ends a letter. S stamps your call.
+* At the summit, use the loft to wait for a clear view of the stars. Follow a chart with taps or Space. When you have a tune, try the radio. A opens the arrangement, Space previews it and Enter saves it.
+* In the boat, tap a destination or steer with a drag or the arrows. Press E to land at a jetty. F gets out the rod in deep water. Home sets a course back to the boathouse.
+* On the island, tap the little sailboat. Pick one of three courses with the flags or 1–3. Steer toward the red buoy with taps or arrows. Zigzag to sail into the wind. Tap the watch or press R to try again.
+* At the rec hall piano, play the notes with a finger or mouse. On a keyboard, use the smaller letters printed below the notes. Record a take. At the projector, choose the music that will accompany the film or your own photographs.
+* On the old forest road, use left and right to pedal, release to coast, and brake with Space. Ring the bell with B and park at a turnoff with E. You can also tap the wooden signs to ride to each stop. At the handcar, alternate the left and right arrows or tap Enter to pump. Brake with Space. The signal levers take keys 1–5.
+* In the meadow, tap the swing or use Space to push. Look for flowers. You can take a bunch home on the bike and rearrange it in the kitchen.
+* Try the pool in the glasshouse. Pick a flower with 1–3 and drop a pebble with a tap. You can also aim with the arrows, use Shift to fine-tune the position and press Space to let go.
+* Downstairs, steer in Dusk Line by dragging or using the arrows. Launch a pinball by dragging down and releasing, or hold and release Space. Press each side of the table or use the left and right arrows to flip. Swipe or press Up to nudge. P pauses the table and opens the rules.
+* Open the basement railway and look at the bundle of photographs (P). The tray shows the five spaces for the missing parts. Tap a slot or press 1–5 to inspect it or fit a find. Each repair changes the layout. Try the whistle with W and turn the speed dial with Up and Down.
+* When the Night Line ticket is in place, compare its times with the timetable (H). Use A, B and C to line up the switches and follow the lit rails. Enter or Space sends the train. The conductor punches each stop as you go.
+* After taking the camera, tap its icon in the bottom row or press P. Drag or use the arrows to frame the shot. Change lenses with + and −, then press Space. Tap the film strip above the workbench to develop your pictures or make another print. Choose a paper and exposure, then brush in lighter or darker areas. Tap the finished print’s pin button to hang it on the fridge. Each roll holds six exposures and the album holds eighteen photographs.
+### The game room
+
+* At the foot of the basement stairs, follow the little rug to the left. The same rug takes you back to the right.
+* Tap the board, or sit and press E or Space. Rearrange the two armies and choose Fight. For a campaign, pick The March at the table. On a small screen, look in Bannerfolk’s menu.
+* On a phone, tap **Roster** to show or hide the pieces. Pinch to zoom and drag with two fingers to pan. Use **+** and **−** to adjust the view or tap the four corners to switch between the armies and the full field.
+* Use × or Escape to step away. Return to resume the same battle. Reloading Cedar FM restores your sandbox setup and your March checkpoint. A fight in progress restarts from its deployment after a reload.
+* Win your first field in The March to earn a cup. Take a wizard, minotaur, hydra, baby dragon or valkyrie into battle and look above the paintbrushes. Choose which miniature to display at the desk.
+
+### Make a record
+
+1. In the music room, open the lathe on the low shelf beside the guitar. **Choose tape** opens the tape box. Start with one of the three House band recordings or try your own music. Use **Listen** to audition the side.
+2. Give it a title and pick a developed photograph for the sleeve. The liner note is optional. If you need a photograph, take the camera from the basement workbench, shoot a frame and develop it at the film strip. Come back to the lathe to continue your draft.
+3. Press **Cut disc**. The needle travels across the blank as the record plays. **Finish** sleeves the full recording early. Find it by the turntable with the other albums. Open the paper tab for the liner and **WAV** download. The stereo file includes the cover where supported.
+4. Take the tram to the summit. Choose your sleeve at the transmitter and press **Broadcast**. Your song stays on 94.7 FM as you go about your day. Tune in at home, in the boathouse, in the mountain refuge or in the railway carriage. Look on the liner for the first broadcast stamp.
+5. With music playing, walk into the middle of the music room with empty hands. Tap the note or press Z to dance with your dog. Walk away to stop.
+
+**Bring your own music**
+
+* Choose a field cassette, save an instrument performance with **Keep take** or use a current jam. For free playing, **Keep take** saves the latest phrase, up to 30 seconds, along with any playing layers. A new note after five seconds of silence starts a fresh phrase. You can also make a four-track mix on the open reels. The lathe takes any of these directly.
+* On the open reels, press **Starter** (B) for rain on the lake, electric piano and bass, fingerpicked guitar and brushed drums. Press twice to replace an existing mix. Space plays or pauses. Drag the reels to wind or press Home to rewind.
+* Tap a name above a fader or press 1–4 to change that track. Try a modular sequence, loops, the 808, rec hall piano takes or calls from birds in your journal. The original reel is in Archive. **Record live** opens an instrument. The first note starts the tape and the other tracks play along. Press Stop when you finish. The recorder only hears the game.
+* Adjust the levels and pan, mute parts and watch the needles. SAT warms up the tape. Speed (S) changes both pitch and playback time. To keep a stereo copy while you change the mix, use **Master** (M). A new master replaces the previous master and leaves finished records intact.
+
+</details>
+
+## Controls
+
+| In the house | Action |
+|---|---|
+| Mouse or touch | Tap to walk or use an object. Drag to walk in landscape, or swipe to pan in portrait. |
+| WASD or arrows | Walk. Hold Shift to jog, including when walking to a point you clicked. |
+| E, Space or Enter | Use the nearest object or the one you selected. |
+| C | Whistle, or throw a duck if you are carrying it. |
+| J or N | Journal or binoculars at a viewpoint. |
+| T or R | Time and weather or recorder. |
+| M, F or ? | Mute, fullscreen, or controls. |
+| Esc | Leave a close-up, stop walking to a target, stand up or open settings. |
+
+Settings include key rebinding for walking, using objects and calling the dog. You can also choose a mixer, mono, less motion, sound captions and a slower walk. Close-ups use their own keys.
+
+## A session at home
+
+Try each instrument where you find it. **Take home** or **Move upstairs** gives it a permanent spot in the music room. The journal records the move under **Finds**.
+
+* **Zampoña and tenor saxophone.** Hold a cane pipe or pearl key. Slide sideways to join notes, up for more breath and down for a softer sound. On a keyboard use **A S D F G H J K**. Hold two keys and release the second to return to the first. Up and down change breath, left and right bend pitch. Tap the scale or press **X** to change it. **Z** raises the octave. The play button or **L** starts a short performance. Take over at any time by playing a note.
+* **Cedar 808.** Pick a groove with A, B or C on the machine. D starts empty. Hit a pad to select a sound, then tap or drag along the sixteen steps. Hold a step to accent it. Drag the dials up or down to change tempo, swing or the selected sound. Hold Restore to return just that pattern to its original state. **1–8** play the pads, **M** mutes a part, the left and right arrows switch patterns, and **Space** starts and stops playback.
+* **Play together.** Every instrument you bring home can join in. Try a D chord on the guitar, then answer it with the pipes tuned to D major. Tap **Loop 2 bars** or press **R**, then play. The first note starts the beat if the room is quiet. If the beat is already running, join anywhere in the phrase. Each set of four lights is a bar. After eight beats your part repeats in place. Close the instrument and pick up another to add a harmony.
+* **Layers.** The guitar, desk keys, pipes and tenor each keep a separate take. The desk keys use the current patch. In **Layers**, bring parts in and out, adjust BPM, or undo the last take. The 808 and the desk sequence also have independent switches. The leftmost square stops the entire mix. Use the triangle to bring it back. When you leave the room the loops and drums stop, and the desk sequence follows the house stereo. Completed takes stay in your save.
+* **Timing.** The desk, 808 and loops share tempo and swing. Try turning the tempo on either machine while another part plays. **Snap 1/16** aligns new notes to the nearest sixteenth and preserves each brush across the strings. Switch it off for looser phrasing. The clock still carries the whole performance through tempo changes.
+* **Retakes.** Choose **New take** to replace just the current instrument. Canceling it or closing the instrument early keeps your old part. **R** arms or cancels, and **P** brings the current part in or out. On the desk, use **V** instead of **P** to keep every piano key playable. Leave the desk’s step editor before playing a live take.
+
+<details>
+<summary>Where to find the instruments</summary>
+
+* The panpipes hang under the window in the mountain refuge at Bellweather Peak. At home they're on the wall by the synth lamp.
+* The tenor stands beside the Camp Sundown rec hall piano. At home it's next to the parlor guitar.
+* The 808 is tucked under the model railway in the basement. It moves to the coffee table by the orange sofa.
+
+</details>
+
+## The two-rack synth
+
+Open the little book next to the keys or press **B**. Choose **Play** to hear one of the four scores. **Load patch** puts the same settings, cables and notes on the rack with the clock stopped. The music keeps playing around the house when you leave the synth running.
+
+* **Play.** Hold the piano keys with a pointer or several fingers. The white keys on a computer are A S D F G H J K L and semicolon. The black keys are W E T Y U O P. The minus and equals keys shift the octave.
+* **Shape the tone.** Drag a knob up or down, holding Shift for smaller changes. Double-tap a knob to reset it. Z undoes a change. On smaller screens, tap the magnifying glass for a closer look and drag the wooden rails to pan.
+* **Patch.** Left-click two compatible jacks or drag between them. Left-click a wire to branch from its output. Right-click a cable or either plug to unplug it. On touch, tap its input twice. With an input focused, Delete or Backspace unplugs it. Z undoes the last change. Outputs with a solid label can feed several inputs. Gold carries audio, green carries control voltage and red carries the gate.
+* **Follow the signal.** The two oscillators feed the mixer, then the low-pass filter, amplifier, echo and output. Try connecting Mixer Sum directly to VCA In to bypass the filter. Press Z to put the filter back. Try connecting Envelope ENV to VCF CV to make the filter open with every note.
+* **Sequence.** Press Space or the red button to start or stop. In **Edit**, select a step and play a note to write it and advance. **Rest** clears that step. The arrows change bars. A step replaces all notes starting there, including a chord. For a fresh bar, open **My patches** and choose **New loop**.
+* **Keep a patch.** Save a score, its cables and knob settings together in one of three slots under **My patches**. **Recall** brings it back. **Reset patch** restores the current demo.
+
+<details>
+<summary>When a new row appears above the synth</summary>
+
+Look under **Inserts** in the patch book. Listen with **Play**, or use **Load patch** to change the routing yourself.
+
+* The sampler starts with a whistle. Each bird you photograph contributes a call. Your recordings also appear here. Use Start and Length to isolate a slice, then reverse or pitch it. The patch follows a cassette slot if you record over that tape.
+* The divider produces a lower pitch or a slower pulse. The spring adds a decaying tail, with separate decay, tone and mix controls.
+* The radio can tune to rain, a live summit broadcast or Relay. A chart that you arrange at the summit can travel home as an editable score. The insert copies the notes, leaving the original arrangement at the transmitter intact.
+
+</details>
+
+## Other close-ups
+
+* **Parlor guitar** — Select a chord with 1–6. Swipe across the strings, pluck with A S D F G H, or strum with Space. Shift + Space reverses the strum. Z undoes the last chord change.
+* **Records** — Browse your whole collection on the hi-fi shelf to the right of the turntable in the music room. You start with Ridgeline and Aurora. Choose **Take home** when you find a record and it goes straight to that shelf. The little paper tabs open the liner notes. Earlier saves keep their collection and can still find the notes. Pick a sleeve, walk over to the turntable and tap the platter or drag the record onto it. Space puts it on or pauses and resumes playback. Take it off with R, then tap its cover on the shelf to put it away. Swapping records puts the old one back for you. Stepping outside returns a record in your hands to the shelf. The record on the turntable stays put.
+* **Pizza oven** — Tap the red oven on the deck. Close it to step away at any point. The fire can preheat while you’re elsewhere. If there’s a pizza in the oven, its bake pauses until you return.
+  * **Heat the stone.** Tap the kindling or press Space to light it, then choose **Dough**. You can start immediately. The stone heats more slowly than the air. Tap the temperature or press O during prep to check the fire. Add wood to raise the flame or bank a strong fire to slow it down.
+  * **Stretch.** Drag a little dough outward, then work your way around the edge. Watch for thin spots and push those edges back in. Tap a hole to pinch it shut. You can make a smaller, thicker pizza, but leave enough room for the sauce. On a keyboard use left and right to move around the rim, Space to pull, down to tuck and Shift for finer adjustments. Space also repairs a tear. Press Enter to move to the next step.
+  * **Dress.** Everything you’ve collected is on the same board. Tap any bowl to switch tools. Sweep the spoon for sauce, tap to pinch mozzarella or drag to scatter it. Go back to any bowl as often as you like. The layers stay in the order you put them down, including in your journal. A white pizza can skip tomato, and a marinara can skip cheese.
+  * **Toppings.** Drag from a bowl or select one and tap to add pieces. With a topping selected, drag a piece to reposition it or drag it off the pizza. **Undo** or Z reverses the last gesture across all ingredients.
+  * **Keyboard.** S selects red sauce, C selects mozzarella and number keys select toppings. If you’ve found them, G selects golden tomato sauce and H selects honey. Aim with the arrows and use Space to apply the ingredient. Hold Space while moving to draw with the spoon or sprinkle cheese. Press Enter to visit the oven.
+  * **Test and launch.** Tap the stone or press F to toss in a pinch of flour. A slow toast to hazelnut brown is a good sign. If the flour burns immediately, expect a much shorter bake. Choose **Launch** or press Enter to slide the pizza in.
+  * **Bake.** Watch the rim nearest the fire. Tap the pizza or **Turn** to turn it a quarter turn. Drag sideways to move closer to or farther from the flame, or hold Shift and use the left and right arrows. Hold down on the pizza to lift it and inspect the underside. Release to lower it. Choose **Take out** or drag down when it looks ready. Space turns the pizza, holding the up arrow lifts it and Enter takes it out.
+  * You can also use honey after baking. Tap the pot before the first cut and draw the glaze. Tap it again to return to the knife. H changes tools, Space adds a drizzle and Z undoes one.
+  * Swipe from crust to crust three times through the same point to make six slices. On a keyboard, aim with the arrows and cut with Space. Hold Shift for finer adjustments.
+  * Tap any grade after slicing to read a tasting note. The score out of ten covers the stretch, the sauce and cheese you used, the bake and slice area. The bottom and the rim cook independently. Topping count and placement are up to you. Tap a slice to eat it or press Space.
+  * Tap **Photo** or press **P** on the result screen, name your pizza and choose **Save**. The photo shows the whole pizza with your cuts, even if you’ve eaten a slice. Close the journal to finish eating. Choose **Again** or press R for another pizza.
+* **Crokinole** — You and your poodle take six shots each. You play red. Tap to shoot or slide your disc along the near edge, pull back and release. A longer pull gives you more power. Once per round, tap **Treat** or press B before your pup shoots. He’ll be distracted and send his next disc into the gutter. When blue discs are in play, hit one or lose your shot and any of your own discs it moved. The same rule applies to your pup. Rings are worth 5, 10 and 15 points from the outside in. Discs touching a line count in the lower ring. Center drops bank 20 points. A/D move, left/right aim and up/down change power. E flicks, Z undoes the exchange and R starts a fresh round. You can leave and return mid-game.
+* **Binoculars** — Drag or use the arrows to pan. Pinch or use + and − to zoom. R recenters the view.
+
+<details>
+<summary>Two things to try by the water</summary>
+
+Photograph a bird catching its meal. Look for a small school rippling near where it fed, and cast there while the fish are still rising. A successful catch puts the photograph and fish on the same journal page.
+
+For trout at the shore grill, choose alder smoke before starting, or press S. Give both sides time on the cooler rim. Watch the color and the smoke before plating. A well-smoked catch gives the pizza oven a new ingredient.
+
+</details>
+
+## Saving
+
+The house saves to local browser storage. Bannerfolk loads from its own website. The in-game table retries missed files and caches a complete version once the board starts. The table has its own save in this browser’s Cedar FM storage, separate from the standalone game. The three cassettes, saved takes, four-track session, master and records use IndexedDB where available. If that storage is unavailable, your studio work lasts only for this visit. Use **WAV** to keep an independent audio file. Browser data is tied to the site or file you open. A new device, a different preview address or a moved offline file can have separate saves. Clearing site data can erase the house, tapes and records. Private browsing and some file viewers may limit storage or audio.
+
+## Source
+
+`js/valleyday.js` handles daily conditions and runoff. `js/weatherart.js` paints the moving weather. The shoreline in `js/lowwater.js` and the machinery in `js/passage.js` share the lake’s state. `js/waterorgan.js` voices the four ranks and the stereo reflections in the pump house. The counter in `js/brewstation.js` and the close-up in `js/coffeeart.js` reflect the brewing stages in `js/pourover.js`.
+
+Vanilla JavaScript, Canvas, SVG, CSS and Web Audio. All game assets are in this folder. The interiors use separate painted lighting plates with dynamic scenery, props and animated sprites. Room geometry and object destinations live in `js/home.js`. The simulation is in `js/game.js` and the renderer in `js/scenes.js`. The renderer keeps a 960 × 540 coordinate system for movement and touch. Each room is drawn on a 1280 × 720 grid. The outdoor scene in `js/terrace.js` uses a double-width 2560 × 720 grid. The skyline, railway, forest and two nearest cedars in `js/valley.js` follow the camera at different speeds. The same landscape shows through every gap in the railing, even at the two ends of the porch. `js/raster.js` keeps the original colors of the paintings and character frames, sampling both on the same grid. The display scales the finished scene with nearest-neighbor sampling. The music room's two rows of modules, cables, book and sleeves are painted into the room before it is scaled. The LEDs follow the live synth. Its full controls and labels appear when you open it. The record catalog and illustrations live in `js/records.js`. Only one vinyl side is decoded at a time. The floor light and character shadows share the window geometry in `js/lighting.js`. In `js/windows.js`, the window frames stay fixed while the distant hills, trees, railing and deck respond to the camera pan. The train in `js/rail.js` follows a shared clock across the bedroom, deck and music room. The synth's live audio engine is in `js/voice.js`. The signal routing and original scores are in `js/patches.js` and `js/scores.js`. The rack, desk and book are in `js/rack.js`, `js/instruments.js` and `js/book.js`. Cedar Valley Sans adapts Pixelify Sans for small screens. Both faces are included under the SIL Open Font License in `assets/OFL.txt`. Short instrument labels and scales use the hand-drawn glyphs in `js/lettering.js`.
+
+The foreground planks and checkerboard tiles continue to the edge of each room in `js/floors.js`. The patio and baking view share the enamel oven in `js/hearth.js`. The dough, melting cheese, toppings and browning are drawn by `js/pie.js`. The elastic rim and tears live in `js/dough.js`, the fire and stone in `js/woodfire.js`, and the heat zones, slice geometry and scoring in `js/technique.js`. The board layout lives in `js/mise.js` and layer order in `js/assembly.js`. The oven and controls in `js/pizza.js` use the drawings in `js/peel.js`, `js/ladle.js` and `js/roller.js`.
+
+The driveway, scrolling trail and lake share the room renderer. The view down the hill in `js/inlet.js` uses separate layers for the skyline, water, headland and stands of firs. Only the camera changes the parallax. `js/woods.js` layers the scenery, weather and light. `js/boots.js` matches hiking boots to the character frames. Fetch and skipping stones live in `js/shore.js`, with the dog's water animation in `js/swimmer.js`. The binocular view and field notes live in `js/birding.js`. The rod, line, fish behavior and log are in `js/fishing.js`, with fish illustrations and animation in `js/fishart.js`. The shore grill uses `js/grill.js` for cooking, `js/coals.js` for the kettle and `js/cookfish.js` for the fish. The recorder in `js/tape.js` draws its field input from the ambience bus in `js/audio.js`.
+
+The pocket journal in `js/journal.js` links to existing bird and fish records and discoveries registered by the room scripts. The shared viewpoints are in `js/habitats.js`. See `js/pantry.js`, `js/sleeves.js`, `js/expansion.js`, `js/library.js` and `js/mementos.js` for finds that change the house.
+
+The little objects in the house have separate scripts. The curtain lives in `js/linen.js`, the newspaper in `js/dispatch.js`, and the deck table and bird feeder in `js/patio.js` and `js/perch.js`.
+
+The rider and controls are in `js/bike.js`. The moving layers, road and signposts share a camera in `js/road.js`. The workbench, railway and pinball table use `js/basement.js`, `js/model.js` and `js/pinball.js`. The hideaway retains the original room key in `js/spring.js`. The window, bench and wildlife use `js/tealife.js`. The clay and firing tools are in `js/ceramics.js`, and the plants and recipes use `js/blends.js`. The railway discoveries, passenger car and nursery use `js/line.js` and `js/glasshouse.js`. The camera stores exposures separately from the house save in `js/film.js`.
+
+### Keeping new art consistent
+
+Each room uses a 960 × 540 camera and a 1280 × 720 drawing surface. For a small object, start with its size on that surface. Draw the design at that size with `SceneRaster.pens`, or sample a larger illustration once with `SceneRaster.prepare`. Cache the result and position it with `SceneRaster.stamp`. Use a separate detailed drawing when the player picks it up. A thin highlight that works on a close-up can cover an entire screw or stem from across a room.
+
+Check a prop against its support in daylight, dusk and darkness. Keep highlights inside its silhouette and apply lighting on a separate transparent surface before compositing. Include the object’s shadow, its reflection if needed, and any foreground edges that pass in front of it. For animated scenes, compare the same object at either end of the camera pan and while it moves.
+
+Check the empty spot after pickup, the shelf or desk at home, and the journal entry. Try returning to the room with a saved game. Compare desktop with portrait and landscape phone layouts, including the expanded rack and all other objects on the same shelf.
+
+Run `python3 build.py` in this folder to create the standalone file and a source archive in its parent directory. The build uses only the Python standard library.

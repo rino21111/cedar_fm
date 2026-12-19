@@ -1,0 +1,519 @@
+/* Rattleback Bridge. Positions in a save are in the bridge's unloaded
+   coordinates. The timber, both walkers, their shadows and the cables
+   flex together, so wind cannot push a boot through a broken board. */
+window.Highwire=(()=>{
+ 'use strict'
+ const {abs,sin,PI,max,min,round,sign,floor}=Math
+ const W=1620,L=216,R=W-L,N=72,B=(R-L)/N
+ const snap=SceneRaster.snap,clamp=(n,a=0,b=1)=>max(a,min(b,n))
+ const mix=(a,b,t)=>a+(b-a)*t,deck=x=>x>L&&x<R
+ const seed=i=>abs(sin(i*31.712+4.13)*13481.33)%1
+ const here=s=>s.room==='highwire'
+ // start and end board, surviving side (-1 is the far handrail).
+ const gaps=[[13,18,-1],[32,39,1],[52,58,-1]].map(([i,j,side])=>({
+  i,j,side,left:L+B*i-16,right:L+B*j+16
+ }))
+ const at=x=>gaps.find(g=>x>g.left&&x<g.right)
+ const span=x=>clamp((x-L)/(R-L))
+ function cross(x){
+  if(!deck(x))return [226+3*abs(x-clamp(x,L,R))/L,14]
+  const u=span(x),q=u*(1-u)*4
+  return [226+145*q,14+10*min(1,2*q)]
+ }
+ function place(x,offset){
+  const [y,w]=cross(x)
+  return {x,y:y+clamp(offset,-1,1)*w}
+ }
+ function relative(x,y){
+  const [h,w]=cross(x)
+  return clamp(((y??h)-h)/w,-1,1)
+ }
+ function point(x,y){
+  x=clamp(x,26,W-26)
+  const n=relative(x,y),gap=at(x)
+  return place(x,gap?gap.side*max(.51,gap.side*n):n)
+ }
+ function contains(x,y){
+  const p=point(x,y)
+  return abs(p.x-x)<.001&&abs(p.y-y)<.01
+ }
+ function step(p,x,y){
+  x=clamp(x,26,W-26)
+  const gap=at(x),q=at(p.x),w=cross(x)[1]
+  let n=clamp(relative(p.x,p.y)+(y-p.y)/w,-1,1)
+  if(gap&&gap.side*n<.51){
+   if(q===gap)n=.51*gap.side
+   else x=x>p.x?gap.left:gap.right
+  }
+  Object.assign(p,place(x,n))
+ }
+ let walker
+ // The destination side matters. Selecting a distant exit cannot walk
+ // through all three breaks. The dog can pick his own way around them.
+ function route(origin,target){
+  const dog=origin!==walker,x0=origin.x,x1=clamp(target.x,26,W-26),dir=sign(x1-x0)
+  const result=[]
+  let x=x0,n=relative(x,origin.y)
+  const goal=relative(x1,(target.y??cross(x1)[0])-(dog?0:motion(x1)))
+  function run(end,lane){
+   // Split at the rock seams so neither route cuts across the lip
+   // where the horizontal approach meets the loaded span.
+   for(const seam of dir>0?[L,R]:[R,L]){
+    if((seam-x)*dir>0&&(end-seam)*dir>0)
+     run(seam,mix(n,lane,(seam-x)/(end-x)))
+   }
+   const start=x,prev=n,count=max(1,Math.ceil(abs(end-x)/9))
+   for(let i=1;i<=count;i++)result.push(place(mix(start,end,i/count),mix(prev,lane,i/count)))
+   x=end;n=lane
+  }
+  if(!dir)return [point(x1,target.y)]
+  for(const gap of dir>0?gaps:gaps.slice().reverse()){
+   const before=dir>0?gap.left:gap.right,after=dir>0?gap.right:gap.left
+   if((after-x)*dir<=0||(x1-before)*dir<=0)continue
+   const side=gap.side
+   if((before-x)*dir>=0){
+    if(!dog&&goal*side<.1&&n*side<.51){
+     run(before,n)
+     return result
+    }
+    const good=goal*side>.1?goal:n
+    run(before,side*max(.72,good*side))
+   }
+   if((x1-after)*dir<=0){
+    run(x1,max(dog?.51:.6,goal*side)*side)
+    return result
+   }
+   run(after,.81*side)
+  }
+  run(x1,goal)
+  return result
+ }
+ const pace=x=>deck(x)?.77:1
+ function arrive(dir,api){
+  const x=dir>0?66:W-66
+  api.go('highwire',x,cross(x)[0],dir>0?'right':'left')
+ }
+ function leave(api,dir){
+  const x=dir>0?66:W-66,to=dir>0?'saddle':'timberline'
+  api.go(to,x,Alpine.rooms[to].trail.cross(x)[0],dir>0?'right':'left')
+  return true
+ }
+ function items(s,A){
+  if(!here(s))return
+  A('bridgeTarn','Blue Tarn',0,96,103,223,38,cross(38)[0],'left')
+  A('bridgePass','High saddle',W-103,96,103,223,W-38,cross(W-38)[0],'right')
+ }
+ function use(id,s,api){
+  if(!here(s))return
+  if(id==='bridgeTarn'||id==='bridgePass'){
+   const dir=id==='bridgeTarn'?-1:1
+   if((s.p.x-W/2)*dir>W/2-120)leave(api,dir)
+   return true
+  }
+ }
+ function edge(s,api,dx){
+  if(!here(s))return
+  if(s.p.x<=33&&dx<-.6)return leave(api,-1)
+  if(s.p.x>=W-33&&dx>.6)return leave(api,1)
+ }
+ let time=0,wind=0,cue=0,weight=0,velocity=0,phase=-1,lastCreak=-12
+ let backdrop
+ function enter(s,api,from){
+  if(!here(s)){backdrop=null;walker=null;return}
+  walker=s.p
+  weight=velocity=time=wind=cue=0;phase=-1;lastCreak=-12
+  Scene.load(from==='saddle'?'timberline':'saddle')
+ }
+ function tick(s,v,api,dt){
+  if(!here(s))return
+  if(s.calm){weight=velocity=time=wind=cue=0;return}
+  time+=dt
+  wind=.21+.4*AlpineAir.sound().wind+.39*max(0,sin(time*1.34+.4*sin(time*.64)))**4
+  const x=s.p.x,u=span(x),press=sin(u*PI)
+  const foot=v.player.pose==='walk'?floor(v.player.stride*2):-1
+  if(foot>=0&&foot!==phase&&deck(x)){
+   velocity+=press*4
+   if(time-lastCreak>2.9&&press>.18){
+    api.fx('dockStep',.24+.23*press,(x/W-.5)*.75)
+    lastCreak=time
+   }
+  }
+  phase=foot
+  velocity+=dt*(press*160-weight*58-velocity*6)
+  weight+=velocity*dt
+  cue=sin(time*2.19)+sin(time*4.78)*.41
+ }
+ function motion(x){
+  if(!deck(x))return 0
+  const f=span(x)
+  return sin(PI*f)*(weight+wind*(3.9*cue+1.9*sin(PI*2*f+time*3.73)))
+ }
+ function clip(g,s,x,y,pet){
+  if(!here(s))return
+  // Project the two walking lanes into the fanned boards. Blend out on
+  // the approaches, so an off-centre walker never jumps at a threshold.
+  const mixIn=clamp(1+min(x-L,R-x)/82)
+  if(mixIn)g.translate(snap(skew(x)*relative(x,y)*.76*mixIn),snap(motion(x)))
+ }
+ function canvas(w,h){
+  const c=document.createElement('canvas')
+  c.width=w;c.height=h
+  return c
+ }
+ // The ridge tops, waterfalls and river belong to a much deeper plane
+ // than the two buttresses. Trace the rock edge first, then lift the silk
+ // of blue sky and snow out from between the needles along the tree line.
+ const nearL=[[327,207],[332,218],[327,237],[311,258],[309,290],[295,306],[290,324],[273,358],[258,379],[253,412],[260,430],[268,433],[289,471],[288,488],[280,513],[275,540]]
+ const nearR=[[1295,209],[1295,246],[1301,267],[1316,286],[1323,329],[1344,349],[1349,373],[1344,387],[1351,411],[1335,444],[1336,457],[1314,467],[1296,497],[1297,540]]
+ function prepare(tile){
+  const lip=canvas(tile.width,tile.height),g=lip.getContext('2d')
+  const f=tile.width/W
+  g.save();g.scale(f,f)
+  g.beginPath();g.moveTo(334,0);g.lineTo(334,204)
+  for(const [x,y] of nearL)g.lineTo(x,y)
+  for(const [x,y] of nearR.slice().reverse())g.lineTo(x,y)
+  g.lineTo(1289,205);g.lineTo(1289,0)
+  g.rect(0,0,W,540);g.clip('evenodd')
+  g.drawImage(tile,0,0,W,540);g.restore()
+  try{
+   const data=g.getImageData(0,0,lip.width,round(210*f)),a=data.data
+   for(let j=0,i=0;j<data.height;j++)for(let k=0;k<data.width;k++,i+=4){
+    if(!a[i+3])continue
+    const x=k/f,y=j/f,d=min(x,W-x)
+    const line=x<400 ? 91+.344*d+(d>250?(d-250)*-.11:0) :
+      d<164?80+.405*d : 147+(d-164)*.35
+    if(d<74||y>min(201,line+4))continue
+    const r=a[i],green=a[i+1],b=a[i+2]
+    const skyline=x<488 ? (x<256?0:x<268?126:x<297?145:152)
+          : x<1332?196:x<1349?164:x<1392?139:x<1424?120:x<1449?77:0
+    if(y<skyline){a[i+3]=0;continue}
+    const blue=clamp((b-56)/45)*clamp((b-green+27)/34)*clamp((b-r+12)/22)
+    const fog=clamp((b-199)/36)
+    a[i+3]*=1-max(blue,fog)*clamp((d-74)/21)*clamp((line+4-y)/12)
+   }
+   g.putImageData(data,0,0)
+  }catch(e){if(e.name!=='SecurityError')throw e}
+  // Extend only the sky above the abutments. Its reflected margins stay
+  // behind the firs and well clear of the open mouth of the valley.
+  const far=canvas(2160,720),b=far.getContext('2d')
+  b.imageSmoothingEnabled=false
+  for(const side of [-1,0,1]){
+   b.save();b.translate(side===0?240:side<0?240:1920,0)
+   if(side)b.scale(-1,1)
+   b.drawImage(tile,445,0,1269,720,0,0,1680,825)
+   b.restore()
+  }
+  const boards=Array.from({length:N},(_,i)=>plank(Scene.art('roadbridge'),i))
+  const lines=[braid(false),braid(true)]
+  return {tile,far,lip,boards,lines}
+ }
+ // Threads of spindrift fall from specific lips on the distant rock.
+ const falls=[[473,195,487,280,22],[561,320,576,479,13],[824,218,816,276,3],
+  [848,233,832,310,6],[1142,186,1117,302,25],[1092,308,1064,512,35],
+  [976,294,965,370,8],[929,406,915,479,3]]
+ function gorge(g,tile,s,v,t){
+  if(!backdrop||backdrop.tile!==tile)backdrop=prepare(tile)
+  const dx=snap(clamp(((v.viewCenter??810)-810)*.44,-164,164))
+  g.imageSmoothingEnabled=false
+  g.drawImage(backdrop.far,dx,0,W,540)
+  if(dx){
+   g.save();g.translate(dx>0?dx:W+dx,0);g.scale(-1,1)
+   g.drawImage(backdrop.far,dx>0?0:-W,0,W,540)
+   g.restore()
+  }
+  if(!s.calm){
+   g.fillStyle='#e6ffff'
+   let k=0
+   for(const [x0,y0,x1,y1,w] of falls){
+    for(let i=0;i<w*1.25;i++,k++){
+     const z=(seed(k)+t*(.39+.21*seed(k+374)))%1
+     const x=x0+(x1-x0)*z+(seed(k+184)-.5)*w
+     const y=y0+(y1-y0)*z*(.4+.6*z)
+     const u=dx+180+(x-333.75)*1680/1269
+     g.globalAlpha=sin(PI*z)*(.29+.56*seed(77+k))
+     g.fillRect(snap(u),snap(y*825/720),.75,snap(3+z*9))
+    }
+   }
+   g.globalAlpha=1
+  }
+  g.drawImage(backdrop.lip,0,0,W,540)
+ }
+ // Sample the trestle's original boards one at a time and keep a
+ // toothy, sunlit edge wherever one has split across the grain.
+ function plank(sheet,i){
+  const c=canvas(22,126),g=c.getContext('2d')
+  const gap=gaps.find(q=>i>=q.i&&i<q.j)
+  const side=gap?.side||0
+  const plankX=[986,1008,1033,1061,1086,1110,1137,1164][floor(seed(i+419)*8)]
+  const trim=side?round(53+6*seed(i+7)-side*5):0
+  g.drawImage(sheet,plankX+2,458,19,103,0,0,22,117)
+  const {box,dot,oval}=SceneRaster.pens(g)
+  const color=seed(i+521)
+  box(0,0,22,117,i%7===0?'#46233443':color<.36?'#41192b37':color<.75?'#8a4a2929':'#f8bb5f29')
+  box(0,0,1,117,'#ffcb7c')
+  box(1,0,1,117,'#ffdc893f');box(20,0,1,117,'#64332283')
+  box(21,0,1,117,'#321926')
+  box(0,0,22,1,'#542930');box(0,1,21,2,'#ffd68f')
+  if(side>=0){
+   box(0,115,22,11,'#281a24')
+   box(0,118,21,6,'#693526')
+   box(0,115,21,2,'#ffdd8e')
+   box(0,117,21,3,'#98562e')
+   box(1,118,2,6,'#ba6b32')
+   for(let j=0;j<7;j++)dot(2+seed(i*19+j)*14,119+seed(i*33+j)*4,'#300e217e',2)
+  }
+  for(let k=0;k<13;k++){
+   const x=2+seed(i*13+k)*17,y=5+seed(i*13+k+72)*91
+   box(x,y,1,seed(i*13+k+108)*18,k%2?'#59202f3c':'#ffcf7267')
+  }
+  for(const y of [8,106]){
+   oval(10,y,2,2,'#48252a');oval(10,y-1,1,1,'#b9885e')
+   dot(9,y-1,'#ffe393',2)
+  }
+  if(side)for(let k=0;k<22;k++){
+   const tooth=round(7*seed(k+i*93)+4*sin(k*.81+i*23.9)+5*sin(k*.12+i))
+   const y=side<0?max(53,trim+tooth):min(64,trim+tooth)
+   if(side<0){
+    box(k,y,1,6,'#44242a');box(k,y+1,1,3,'#9a4e24')
+    box(k,y,1,1,'#ffd87b');g.clearRect(k,y+6,1,126)
+    if(seed(i+k*4)>.86)box(k,y-10,1,10,'#47232168')
+   }else{
+    g.clearRect(k,0,1,y)
+    box(k,y,1,2,'#512729');box(k,y+2,1,2,'#ffd176')
+    if(seed(i+k*7)>.86)box(k,y+4,1,11,'#47232296')
+   }
+  }
+  return c
+ }
+ function braid(heavy){
+  const c=canvas(2048,heavy?8:5),g=c.getContext('2d')
+  const {box,dot}=SceneRaster.pens(g)
+  box(0,0,c.width,c.height,'#361f27')
+  for(let i=0;i<c.width;i++){
+   const stripe=((i+floor(i/43))%6)
+   if(heavy){
+    box(i,1,1,5,stripe<2?'#955431':'#bf864b')
+    box(i,1+stripe*.38,1,2,stripe<2?'#d19155':'#ffdf89')
+    dot(i,4+stripe*.34,'#592b23')
+   }else{
+    box(i,1,1,2,stripe<2?'#6b4140':'#996442')
+    dot(i,1+stripe*.19,stripe<2?'#bd7e51':'#f4bc65')
+   }
+  }
+  return c
+ }
+ function rope(g,x,y,q,r,heavy=false){
+  const w=q-x,h=r-y,len=Math.hypot(w,h),sprite=backdrop.lines[+heavy]
+  g.save();g.translate(snap(x),snap(y));g.rotate(Math.atan2(h,w))
+  g.drawImage(sprite,0,0,round(len*4/3)+2,sprite.height,-.75,-sprite.height*.375,snap(len+1.5),sprite.height*.75)
+  g.restore()
+ }
+ function box(g,x,y,w,h,c){
+  g.fillStyle=c;g.fillRect(snap(x),snap(y),snap(w),snap(h))
+ }
+ // The walking cable is tucked just under the ends of the boards.
+ // The handrail bows in between its stays. Both ends are immovable.
+ function skew(x){ return (x-W*.5)*.038 }
+ function edgeX(x,side){return x+side*skew(x)}
+ function height(x){
+  return cross(x)[0]+motion(x)
+ }
+ function rim(x,side){
+  return height(x)+side*(cross(x)[1]+8)
+ }
+ function rail(x,side){
+  return rim(x,side)-71-(side>0?3:0)+3.5*sin((x-L)*PI/(B*4))**2
+ }
+ function anchor(g,x,side){
+  const top=rail(x,side)-18,y=rim(x,side)+3
+  x=edgeX(x,side)
+  Alpine.contact(g,x,y,94)
+  Alpine.blaze(g,x,y,y-top)
+  // Iron ferrules and a flared square foot on the rock.
+  for(const q of [y-17,top+32]){
+   box(g,x-7,q,14,8,'#2c2027')
+   box(g,x-6,q+1,10,5,'#6f5650');box(g,x-4,q+1,2,5,'#b7a08a')
+   box(g,x-5,q,8,1,'#f8c579')
+   box(g,x,q+3,2,2,'#342323')
+  }
+  box(g,x-9,y-8,18,8,'#39232a');box(g,x-8,y-7,14,4,'#8c5a39')
+  box(g,x-7,y-7,8,1.5,'#efba6d')
+ }
+ function lashing(g,x,y,w){
+  box(g,x-w*.5-1.5,y-6,w+3,13,'#35202a')
+  for(let i=-2;i<3;i++){
+   const a=x-w/2
+   box(g,a,y+i*2.25-1,w,1.5,'#926035')
+   box(g,a+.75,y+i*2.25-1,w*.62,.75,'#f5c879')
+  }
+  box(g,x+1.5,y-5,1.5,10,'#471c2566')
+ }
+ function pennant(g,x,y,k){
+  const tension=clamp(.28+.64*wind),size=31+seed(k)*9
+  const life=time*7+1.22*k
+  for(let i=0;i<size;i++){
+   const f=i/size,dx=f*size*tension+sin(life*1.1-f*7)*2*f
+   const dy=f*size*(1.04-tension)+sin(life-f*8)*f*3+sin(life*1.73-f*14)*f*1.6
+   const w=7-(i>size-5?3:0)
+   box(g,x-dx-1,y+dy-2,2,w+3,'#622725')
+   box(g,x-dx-1,y+dy-1,2,w+1,sin(life-f*8)>.2?'#f3511f':'#bd2718')
+   box(g,x-dx-1,y+dy-2,2,1.5,'#ffac54')
+   if(i>=5&&i<=7)box(g,x-dx-1,y+dy,1.5,w-1,'#ffe6b8')
+  }
+  box(g,x-3,y-4,5,8,'#b82721');box(g,x-3,y-4,3,5,'#ff7935')
+ }
+ function rails(g,side){
+  // Short stays stagger the silhouettes along the two ropes.
+  for(let i=0;i<N;i+=2){
+   const x=L+B*i,u=x+B*2
+   rope(g,edgeX(x,side),rail(x,side),edgeX(u,side),rail(u,side),true)
+  }
+  for(let i=0;i<=N;i+=4){
+   const h=L+i*B,x=edgeX(h,side),y=rail(h,side),base=rim(h,side)
+   if(i>0&&i<N){
+    rope(g,x,y,x,base)
+    lashing(g,x,y,6)
+    lashing(g,x,base,6)
+   }else lashing(g,x,y,13)
+   if(side===-1&&(i===0||i===N||i===12||i===32||i===52||i===60)){
+    pennant(g,x,y,i+1)
+   }
+  }
+ }
+ function bridge(g,s){
+  debris(g)
+  for(const x of [L,R])anchor(g,x,-1)
+  for(const x of [77,W-74]){
+   const y=cross(x)[0]-22
+   Alpine.contact(g,x,y,56);Alpine.blaze(g,x,y,56)
+  }
+  for(const side of [-1,1]){
+   for(let i=0;i<N;i+=2){
+    const x=L+B*i,u=x+B*2
+    rope(g,edgeX(x,side),rim(x,side)+2,edgeX(u,side),rim(u,side)+2,true)
+   }
+  }
+  // Each board follows the local pitch and roll. Splinters at the
+  // gaps stay visible even when a moving section overlaps a handrail.
+  for(let i=0;i<N;i++){
+   const x=L+i*B,top=rim(x,-1),bottom=rim(x,1)
+   const dy=rim(x+B,-1)-top
+   g.save()
+   g.translate(snap(edgeX(x,-1)),snap(top))
+   g.transform(1,dy/B,2*skew(x)/(bottom-top),1,0,0)
+   g.drawImage(backdrop.boards[i],0,0,B+1.5,(bottom-top)*126/116)
+   g.restore()
+  }
+  rails(g,-1)
+  for(const x of [L,R])lamp(g,x,0)
+ }
+ // Pressure lanterns on the anchor posts. Near the middle of the
+ // span, small brass studs catch a little light on the surviving edge.
+ function lamp(g,x,blue){
+  const y=rail(x,-1)-22
+  x=edgeX(x,-1)
+  if(blue>0){
+   g.save()
+   g.globalCompositeOperation='screen'
+   g.globalAlpha=blue
+   const bell=g.createRadialGradient(x,y-7,1,x,y-7,60)
+   bell.addColorStop(0,'#ffc141e2');bell.addColorStop(.27,'#ff963751');bell.addColorStop(1,'#fe701900')
+   g.fillStyle=bell;g.fillRect(x-61,y-69,122,122)
+   g.restore()
+  }
+  if(!blue){
+   box(g,x-8,y,16,5,'#36222c')
+   box(g,x-6,y+1.5,12,1.5,'#ba8243')
+   box(g,x-6,y-14,12,15,'#40252b')
+   box(g,x-8,y-15,16,3,'#312333')
+   box(g,x-6,y-17,12,2,'#995328')
+   box(g,x-4,y-19,8,2,'#f8ab52')
+   box(g,x-2.5,y-21,5,2,'#4b2830')
+   box(g,x-5,y-12,10,12,'#9c5e35')
+   box(g,x-4,y-11,6,9,'#dfad62')
+   box(g,x-3,y-11,2,7,'#ffe698')
+  }else{
+   g.globalAlpha=blue
+   box(g,x-4.5,y-12,9,12,'#ffad2c')
+   box(g,x-3,y-11,6,10,'#ffed8b')
+   box(g,x-1.5,y-9,3,7,'#fffede')
+   g.globalAlpha=1
+  }
+  box(g,x-5,y-7,10,1,'#714421a6')
+ }
+ function moonlight(g,v,t,blue){
+  if(blue<.005)return
+  for(const x of [L,R])lamp(g,x,blue)
+  const dx=clamp(((v.viewCenter??810)-810)*.44,-164,164)
+  g.save()
+  for(let i=0;i<106;i++){
+   const x=165+seed(i)*1270+dx,y=seed(177+i)*60
+   if(x<204||x>1440)continue
+   g.globalAlpha=blue*(1-y/60)*(.66+.16*sin(t+i))
+   box(g,x,y,i%10===0?1.5:.75,.75,'#fff9df')
+  }
+  for(let i=1;i<N;i+=2){
+   const x=L+B*(i+.5)
+   const gap=at(x)
+   for(const side of [-1,1]){
+    if(gap&&gap.side!==side)continue
+    const h=rim(x,side)-side*5
+    g.globalAlpha=blue*(.36+.17*seed(i+side))*(gap?1:.62)
+    box(g,x+skew(x)*side*.86-1,h,2.25,1.5,'#ffe699')
+   }
+  }
+  g.restore()
+ }
+ // One splintered end at each near break still hangs from its lashing.
+ // The shorter radius of the swing gives it a different beat than
+ // the span. The remnant is cut from the very same trestle planks.
+ function debris(g){
+  for(const gap of gaps){
+   if(gap.side>0)continue
+   const h=gap.j-2
+   const x=L+B*(h+.5)
+   const q=edgeX(x,1),y=rim(x,1)+2
+   g.save()
+   g.translate(snap(q),snap(y))
+   g.rotate(.19+.24*wind*sin(5*time+h))
+   const board=backdrop.boards[h]
+   g.drawImage(board,-8,0,16,86)
+   g.restore()
+  }
+ }
+ const blueLevel=s=>1-clamp((s.minute-296)/94)*clamp((1164-s.minute)/96)
+ function landscape(g,tile,s,v,t){
+  gorge(g,tile,s,v,t)
+  bridge(g,s)
+  const blue=blueLevel(s)
+  Alpine.light(g,s,blue*.89)
+  moonlight(g,v,t,blue)
+ }
+ let foreground
+ function over(g,s){
+  if(!here(s)||!backdrop)return
+  // Grade the near rail and its pillars identically to the spans under
+  // foot without re-tinting the walkers or the deep valley behind them.
+  if(blueLevel(s)<.01&&s.rain<.02&&s.minute>500&&s.minute<956){
+   g.imageSmoothingEnabled=false;for(const x of [L,R])anchor(g,x,1)
+   rails(g,1);return
+  }
+  if(!foreground)foreground=canvas(2160,720)
+  const c=foreground.getContext('2d')
+  c.setTransform(4/3,0,0,4/3,0,0)
+  c.clearRect(0,0,W,540)
+  c.imageSmoothingEnabled=false
+  for(const x of [L,R])anchor(c,x,1)
+  rails(c,1)
+  const blue=blueLevel(s)
+  c.globalCompositeOperation='source-atop'
+  Alpine.light(c,s,blue*.89)
+  c.globalCompositeOperation='source-over'
+  g.imageSmoothingEnabled=false;g.drawImage(foreground,0,0,W,540)
+ }
+ const room={portrait:s=>Math.abs(s.p.x-710)<60,title:'Rattleback Bridge',width:W,height:540,outside:true,art:'highwire',postcard:330,landscape,
+  bounds:[26,195,W-26,414],arrival:[66,cross(66)[0],'right'],needs:['roadbridge'],arrive,
+  scale:(x,y)=>.93+.04*relative(x,y),trail:{step,route,point,contains,cross,pace}}
+ Discover.add({rooms:{highwire:room},enter,tick,clip,over,items,use,edge})
+ return {deck,arrive}
+})()

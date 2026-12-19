@@ -1,0 +1,129 @@
+/* These are objects in the room. Moving one changes both the drawing and
+   its approach spot. Only ownership and musical settings travel in a save. */
+(()=>{
+ 'use strict'
+ const cases={
+  flute:{
+   title:'Zampoña',label:'Play the panpipes',room:'refuge',size:[36,48],
+   there:[665,264,683,354,'up'],home:[66,156,91,301,'up'],
+   note:'The wind was singing past the refuge door. I brought the panpipes down from Bellweather Peak and hung them by the synth.',
+   receipt:'Hung by the synth in the music room.'
+  },
+  beat:{
+   title:'Cedar 808',label:'Play the 808',room:'basement',size:[77,31],
+   there:[345,253,380,314,'up'],home:[731,433,767,509,'up'],
+   note:'I found the 808 under the model railway. The coffee table upstairs is just the right height to tap out a beat.',
+   receipt:'On the coffee table in the music room.'
+  },
+  sax:{
+   title:'Tenor saxophone',label:'Play the saxophone',room:'lodge',size:[47,99],
+   there:[675,261,695,380,'up'],home:[326,397,348,393,'down'],
+   note:'A tenor from Camp Sundown, with a little wear on the pearls. It has a stand beside the guitar now.',
+   receipt:'On its stand beside the guitar.'
+  }
+ }
+ const ids=Object.keys(cases),key=k=>'found-'+k
+ function present(s,k){
+  return s.discover.instruments?.[k]?s.room==='music':s.room===cases[k].room
+ }
+ function items(s,A){
+  for(const k of ids)if(present(s,k)){
+   const spec=cases[k],inRoom=s.room==='music'
+   const [left,top,x,y,dir]=inRoom?spec.home:spec.there
+   const [w,h]=spec.size
+   A(key(k),spec.label,left-5,top-4,w+10,h+(k==='beat'&&!inRoom?19:8),x,y,dir)
+  }
+ }
+ function use(id,s,api){
+  const k=ids.find(k=>key(k)===id)
+  if(!k||!present(s,k))return false
+  const spec=cases[k]
+  const move=()=>{
+   if(s.room!==spec.room||!present(s,k))return
+   const found=s.discover.instruments??={}
+   found[k]={day:s.day,minute:Math.floor(s.minute)}
+   Journal.remember(s,id,spec.note)
+   api.close()
+   api.hold('reach',.46)
+   api.fx(k==='beat'?'clack':'cloth',.6)
+   api.save()
+   api.toast(spec.receipt,3200)
+  }
+  api.show(spec.title,host=>CedarStudio.open(host,k,s,api,spec.title,s.room==='music'?null:move))
+  return true
+ }
+
+ const cache=new Map()
+ function sprite(k,upright,dim,step){
+  const id=[k,upright,dim,step].join('/')
+  if(!cache.has(id)){
+   const [w,h]=cases[k].size,c=document.createElement('canvas'),scale=SceneRaster.scale
+   c.width=Math.ceil((w+12)*scale)
+   c.height=Math.ceil(((upright?41:h)+12)*scale)
+   const g=c.getContext('2d')
+   g.translate(8,8);g.scale(scale,scale)
+   SessionArt[k](g,step,upright)
+   if(dim||k!=='beat'){
+    g.globalCompositeOperation='source-atop'
+    g.fillStyle=dim===2?'rgba(21,15,36,.43)':dim?'rgba(61,25,28,.17)':'rgba(74,38,30,.09)'
+    g.fillRect(-6,-6,w+12,h+24)
+   }
+   cache.set(id,c)
+  }
+  return cache.get(id)
+ }
+ function under(g,s,v,t,night){
+  for(const k of ids)if(present(s,k)){
+   const home=s.room==='music', [x,y]=home?cases[k].home:cases[k].there
+   const dim=(night&&s.room==='refuge'||s.room==='lodge'&&v.projecting||home&&night&&!s.lamps.music)?2:night||s.room==='basement'?1:0
+   SceneRaster.stamp(g,sprite(k,!home&&k==='beat',dim,k==='beat'?CedarBeat.step():-1),x,y,8,8)
+  }
+ }
+ // Clip to the actual silhouette, including gaps around the bell and
+ // between the stand legs. Build once from the same aligned sprite.
+ let rackMask
+ function clip(g,s,x,y){
+  if(s.room!=='music'||!present(s,'sax')||x<280||x>418||y>488)return
+  if(!rackMask){
+   rackMask=new Path2D()
+   rackMask.rect(0,0,960,540)
+   const c=sprite('sax',false,0,-1),w=c.width,h=c.height
+   const a=c.getContext('2d').getImageData(0,0,w,h).data
+   const [left,top]=cases.sax.home,z=SceneRaster.scale
+   const dx=Math.round(left*z)-8,dy=Math.round(top*z)-8
+   for(let j=0;j<h;j++){
+    let start=-1
+    for(let i=0;i<=w;i++){
+     if(i<w&&a[(j*w+i)*4+3]>=155){if(start<0)start=i}
+     else if(start>=0){
+      rackMask.rect((dx+start)/z,(dy+j)/z,(i-start)/z,1/z)
+      start=-1
+     }
+    }
+   }
+  }
+  g.clip(rackMask,'evenodd')
+ }
+ function keepsakes(s){
+  const found=s.discover.instruments
+  return ids.filter(k=>found?.[k]).map(k=>{
+   const {room,title,note,size}=cases[k]
+   return {id:key(k),kind:'Instrument',room,title,note,...found[k],paint(g){
+    const [w,h]=size,r=Math.min(100/w,80/h)
+    g.save()
+    g.translate((112-r*w)/2,(88-r*h)/2)
+    g.scale(r,r)
+    SessionArt[k](g)
+    g.restore()
+   }}
+  })
+ }
+ function enter(s){
+  CedarLoops.leave()
+  House.saxStand(!!s.discover.instruments?.sax)
+  if(ids.some(k=>present(s,k)))Scene.load('worktop')
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)CedarLoops.leave()})
+ window.addEventListener('pagehide',()=>CedarLoops.leave())
+ Discover.add({items,use,under,clip,keepsakes,enter})
+})()

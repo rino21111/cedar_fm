@@ -1,0 +1,40 @@
+/* Keep device cutouts outside the guest viewport. Reserve a slot in
+   the guest header for the house's own close button. */
+#modal.bf-open[open]{
+ --lip:7px;
+ --edge-top:max(var(--lip),env(safe-area-inset-top,0px));
+ --edge-left:max(var(--lip),env(safe-area-inset-left,0px));
+ --edge-right:max(var(--lip),env(safe-area-inset-right,0px));
+ --edge-bottom:max(var(--lip),env(safe-area-inset-bottom,0px));
+ background:#281c16;animation:none
+}
+@media(max-width:1099px),(max-height:540px){#modal.bf-open[open]{--lip:2px}}
+#modal.bf-open[data-type=discover] header{top:calc(var(--edge-top) + 5px);left:calc(var(--edge-left) + 5px);right:auto}
+#modal.bf-open[data-type=discover] #back{touch-action:manipulation;height:38px;width:38px;background:#201b19d9;box-shadow:none}
+.bf-setup,.bf-field{position:absolute}
+.bf-field{
+ left:var(--edge-left);top:var(--edge-top);
+ width:calc(100% - var(--edge-left) - var(--edge-right));
+ height:calc(100% - var(--edge-top) - var(--edge-bottom));
+ box-shadow:0 0 0 1px #936443
+}
+.bf-open #host{isolation:isolate}
+#modal:not(.bf-open) .bf-field{display:none}
+.bf-field{border:none;outline:none;background:#211811;opacity:0;visibility:hidden;pointer-events:none}
+.bf-open .bf-field.bf-live{opacity:1;visibility:visible;pointer-events:auto}
+.bf-setup{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1.2dvh,16px)}
+.bf-setup canvas{width:min(256px,55vw,55dvh);height:auto;image-rendering:pixelated}
+.bf-setup[style] span:after{
+ content:"";display:block;margin:.7em auto 0;height:2px;width:108px;
+ background:linear-gradient(90deg,#f6c788 var(--ready),#f6c78826 var(--ready))
+}
+.bf-setup span,.bf-storage{font:500 clamp(14px,1.1vw,19px)/1.4 var(--pixel);text-shadow:1px 2px #25110e;color:#ffdda6;text-align:center;max-width:min(78vw,360px)}
+.bf-storage{position:fixed;z-index:4;left:50%;bottom:2%;transform:translateX(-50%);background:#301d18;padding:.3em .55em;pointer-events:none}
+.bf-setup button{background:#562710;border:1px solid #e3ac68;padding:9px 20px;font:600 17px var(--pixel);border-radius:3px;color:#ffe2b3}
+@media(max-height:460px){.bf-setup{gap:5px}}
+@media(prefers-reduced-motion:no-preference){
+ #modal.bf-open:not(.bf-calm) .bf-field.bf-live{animation:bf-arrive .36s ease-out}
+ #modal.bf-open:not(.bf-calm) .bf-setup canvas{animation:bf-place .25s ease-out}
+}
+@keyframes bf-arrive{from{opacity:.04}}
+@keyframes bf-place{from{transform:translateY(-5px)}}

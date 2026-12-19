@@ -1,0 +1,562 @@
+/* Air, glass and water share the valley forecast. The moving sheets of
+   cloud are drawn BETWEEN the ridge, the line and the near spruce, never
+   across the wood frame. Close-up photographs retain their own weather. */
+window.WeatherArt=(()=>{
+ 'use strict'
+ const {abs,round,floor,sin,cos,PI,min,max,sqrt}=Math
+ const clamp=u=>min(1,max(0,u)),smooth=u=>(u=clamp(u),u*u*(3-2*u))
+ const random=n=>abs(sin(n*22.29+325.07)*99137.8)%1
+ const snap=SceneRaster.snap
+ const air=s=>s?.discover&&window.ValleyDay?.at(s)
+ const colors={
+  morning:[[255,234,203],[226,198,188],[163,156,180],[97,116,155]],
+  blue:[[245,252,255],[205,229,248],[146,190,221],[73,124,166]],
+  violet:[[152,182,218],[96,132,177],[55,93,145],[15,45,88]],
+  cloud:[[164,182,205],[110,136,168],[59,80,119],[23,34,75]],
+  thunder:[[93,112,163],[72,87,139],[36,50,105],[8,14,53]]
+ }
+ function sheet(w,h){
+  const canvas=document.createElement('canvas')
+  canvas.width=w;canvas.height=h
+  const c=canvas.getContext('2d')
+  c.imageSmoothingEnabled=false
+  return c
+ }
+ function wash(g,x,y,w,h,start,end){
+  const fill=g.createLinearGradient(x,y,x,y+h)
+  fill.addColorStop(0,start);fill.addColorStop(1,end)
+  g.fillStyle=fill;g.fillRect(x,y,w,h)
+ }
+ function radial(g,x,y,w,h,ink){
+  g.save();g.translate(x,y);g.scale(w,h)
+  const fill=g.createRadialGradient(0,0,0,0,0,1)
+  fill.addColorStop(0,ink);fill.addColorStop(1,ink.slice(0,7)+'00')
+  g.fillStyle=fill;g.fillRect(-1,-1,2,2);g.restore()
+ }
+ // A periodic noise field in several scales. Keep the light aligned to
+ // the top of each bank, and quantize its ramp to the landscape palette.
+ const noise=Float32Array.from({length:65536},(_,i)=>random(i)-.5)
+ function sample(x,y,n){
+  const j=floor(x),k=floor(y),u=smooth(x-j),v=smooth(y-k)
+  const a=(k&255)*256,b=(k+1&255)*256,i=j&n,l=j+1&n
+  return (noise[a+i]*(1-u)+noise[a+l]*u)*(1-v)+(noise[b+i]*(1-u)+noise[b+l]*u)*v
+ }
+ const banks={}
+ function mist(ink){
+  if(banks[ink])return banks[ink]
+  const w=768,h=141,c=sheet(w,h),im=c.createImageData(w,h),p=im.data
+  const palette=colors[ink]
+  for(let i=0;i<w;i++){
+   const a=i/w,top=.28+sample(8*a,15,7)*.22+sample(32*a,132,31)*.115
+   for(let j=0;j<h;j++){
+    const q=j/h,y=q-top
+    if(y<-.22||q>.98)continue
+    const n=sample(a*8,q*6+12,7)*.45+sample(a*32,q*13,31)*.20+
+      sample(a*64,q*23,63)*.09+sample(a*128,q*56,127)*.035
+    const level=y+n*.47
+    const density=smooth((level+.19)*3.98)*smooth((1-q+n*.56)*2.85)
+    if(density<=0)continue
+    const shade=round(clamp(.31+level*.43+n*.87-.137*cos(21*level)+y*.09+sample(a*128,j,127)*.041)*24)/8
+    const m=min(2,floor(shade)),t=shade-m,k=(i+j*w)*4
+    for(let z=0;z<3;z++)p[k+z]=palette[m][z]*(1-t)+palette[m+1][z]*t
+    p[k+3]=round(255*density)
+   }
+  }
+  c.putImageData(im,0,0)
+  return banks[ink]=c.canvas
+ }
+ // Each tile begins exactly where the last one ends on the final grid.
+ function bank(g,ink,x,w,y,h,offset,alpha,period=576){
+  if(alpha<.012)return
+  const img=mist(ink)
+  const left=x+((offset%period+period)%period)-period
+  g.save();g.globalAlpha*=clamp(alpha);g.imageSmoothingEnabled=false
+  g.beginPath();g.rect(x,min(y,y+h),w,abs(h));g.clip()
+  for(let i=left;i<x+w;i+=period)g.drawImage(img,snap(i),snap(y),period,h)
+  g.restore()
+ }
+ function cloudInk(night,gold){return night?'violet':gold?'morning':'blue'}
+ function prismatic(g,cx,y,r){
+  const ring=g.createRadialGradient(cx,y,r*.865,cx,y,r)
+  for(const [p,c] of [[0,'#e4cfff00'],[.39,'#ccbbff10'],[.52,'#afddff36'],[.60,'#b7ffd935'],[.71,'#ffeea83e'],[.81,'#ff997e40'],[1,'#ff927100']])ring.addColorStop(p,c)
+  g.fillStyle=ring;g.fillRect(cx-r,y-r,r*2,r)
+ }
+ function forks(g,x,y,h){
+  g.save();g.translate(x,y)
+  radial(g,0,0,h*1.14,h*.52,'#ced5ffcd')
+  radial(g,6,h*.6,h*.27,h*.45,'#b7c3f36b')
+  const step=h/80
+  for(const [start,end,d,seed] of [[0,74,0,971],[23,58,-1,157],[43,68,1,118],[13,29,1,313]]){
+   let x=0
+   for(let i=0;i<end;i++){
+    if(i<start){x+=sin(971+i*3.6)+cos(i*.41)*.94;continue}
+    const next=x+sin(seed+i*3.6)+cos(i*.41)*.94+d*.83
+    g.fillStyle=d?'#e3f4ff8d':'#fffaff'
+    g.fillRect(snap(step*min(x,next)),snap(i*step),max(.75,snap((abs(x-next)+(d?.42:.99))*step)),max(.75,snap(step)))
+    x=next
+   }
+  }
+  g.restore()
+ }
+ // True sky between the mountain and the relay. All proportions are
+ // relative to the horizon, never to the position of the player.
+ function high(g,w,t,night,gold,left,width,center,horizon,high){
+  if(!w)return
+  g.save()
+  if(w.storm>.01){
+   const a=night?.75:.98
+   g.globalAlpha=w.storm*a
+   wash(g,left,high,width,horizon-high,night?'#070928':'#152148',night?'#13184800':'#4c659800')
+   g.save();g.translate(0,high+horizon);g.scale(1,-1)
+   bank(g,night?'thunder':'cloud',left,width,high-(horizon-high)*.025,(horizon-high)*1.56,center+t*(8+11*w.wind),1)
+   g.restore()
+   if(w.flash){
+    g.globalAlpha=w.flash
+    forks(g,center-41,high+(horizon-high)*.29,(horizon-high)*.7)
+    radial(g,center-47,high+(horizon-high)*.52,width*.25,horizon-high,'#9caaff55')
+   }
+  }
+  if(!night&&w.heat>.01){
+   g.globalAlpha=w.heat
+   wash(g,left,high,width,horizon-high,'#ff9c2808','#ffe28c6b')
+   wash(g,left,horizon,width,(horizon-high)*.71,'#ffe28c6b','#ffe28c00')
+   radial(g,center+95,high+(horizon-high)*.42,165,90,'#ffd96875')
+  }
+  if(!night&&w.dew>.01){
+   g.globalAlpha=w.dew
+   prismatic(g,center+48,horizon+26,(horizon-high)*.99)
+  }
+  g.restore()
+ }
+ // Mist below the relay and above the crests of the nearest trees.
+ function low(g,w,t,night,gold,left,width,cx,h,stretch){
+  if(!w)return
+  const density=max(w.fog,w.dew*.19,w.cold*.24,w.storm*.36)
+  if(density<.01)return
+  const ink=cloudInk(night,gold&&!w.cold&&!w.storm)
+  const y=h-stretch*(.24+.35*w.fog)
+  bank(g,ink,left,width,y,stretch*1.13,cx-113+t*1.77,density)
+  bank(g,ink,left,width,y+stretch*.19,stretch*.74,cx+51+t*3.2,density*.79,426)
+ }
+ function middle(g,w,t,night,gold,left,width,cx,h,stretch){
+  if(!w||w.fog<.02)return
+  bank(g,cloudInk(night,gold),left,width,h-stretch*.21,stretch*.69,cx+t*3.7,w.fog*.62)
+ }
+ function inside(g,s,t,night,layer){
+  const w=air(s)
+  if(!w)return
+  const gold=!night&&(s.minute<510||s.minute>1020)
+  const [x,y,z,l]=s.room==='music'?[515,103,24,81]:s.room==='kitchen'?[490,100,46,68]:[510,106,23,110]
+  if(layer===0)high(g,w,t,night,gold,100,760,x,y,z)
+  else if(layer===1)low(g,w,t,night,gold,100,760,x,y,l)
+  else if(layer===2)middle(g,w,t,night,gold,100,760,x,y+18,l)
+ }
+ // A second wisp crosses the road and disappears behind the tree line.
+ function inlet(g,s,t,night,camera,speed){
+  const w=air(s)
+  if(!w)return
+  const gold=!night&&(s.minute<510||s.minute>1020),x=719+camera*(1-speed)
+  if(speed===.035)high(g,w,t,night,gold,-210,1880,x,144,0)
+  if(speed===.145)low(g,w,t,night,gold,-210,1880,x,164,196)
+  if(speed===.42)middle(g,w,t,night,gold,-210,1880,x,210,130)
+ }
+ function deck(g,s,t,night,peak,layer){
+  const w=air(s)
+  if(!w)return
+  const gold=!night&&(s.minute<510||s.minute>1020),x=peak+530
+  if(layer===0)high(g,w,t,night,gold,0,1920,x,145,30)
+  if(layer===1)low(g,w,t,night,gold,0,1920,x,147,164)
+  if(layer===2)middle(g,w,t,night,gold,0,1920,x,203,190)
+ }
+ // Condensation is on the glass itself. An opening or a sliding panel
+ // removes its droplets with it. The long traces catch the room lamps.
+ const panes={
+  gameroom:[[261,24,80,220],[351,24,113,220],[474,24,132,220],[617,24,95,220]],
+  bed:[[290,25,51,137],[353,25,251,197],[614,25,81,199]],
+  kitchen:[[310,47,100,67],[420,47,144,67],[572,47,98,67]],
+  music:[[213,25,124,110],[351,25,112,196],[474,25,129,196],[617,25,136,120]]
+ }
+ function beads(g,w,t,night,panes,slide){
+  const cold=w.cold,dew=max(w.dew,cold*.74,w.storm*.73)
+  if(dew<.02)return
+  let n=0
+  for(const [u,y,b,h] of panes){
+   const x=snap(u-(u===474?slide:0)),end=y+h
+   if(cold>.08){
+    g.globalAlpha=cold*.75
+    wash(g,x,end-h*.31,b,h*.31,'#80d6ef00',night?'#92bfddb0':'#c9f7ffb7')
+    for(const k of [x,x+b]){
+     radial(g,k,end,61,82,night?'#85afd6b4':'#c5eaffda')
+     radial(g,k,y+6,25,h*.9,'#b8ebf472')
+    }
+    // Slight variation at the drying edge and between individual beads.
+    for(let i=0;i<b;i++){
+     const f=random(n+i*3),a=x+i
+     const d=(f*5+sin(i*.27)*1.9+cos(i*.088)*2.2+4)*(h/210)
+     g.fillStyle=i%3?'#cef7ff3a':'#fff7db47'
+     g.fillRect(snap(a),snap(end-d),1.5,snap(d))
+    }
+   }
+   const m=round(b*h/367)
+   for(let j=0;j<m;j++,n++){
+    const fx=random(n+331),fy=random(n*7),f=random(n-43)
+    const p=(t/(6+random(n)*6)+fy)%1,moving=n%9===4
+    const a=snap(x+2+fx*(b-5))
+    const d=fy*(h-8)+3
+    const r=snap(y+(moving?d*.61+smooth((p-.36)/.37)*min(59,h*.34):d))
+    const damp=clamp(.24+cold*.22+abs(fx-.5)*.96)
+    g.globalAlpha=dew*damp*(moving?min(1,(1-p)*7,p*6):1)
+    const large=(f>.76||moving)
+    if(moving&&p>.38){
+     const len=min(30,r-y-d*.61)
+     if(len>0)wash(g,a,r-len,1.5,len,'#f2fbff00','#e9fbff73')
+    }
+    g.fillStyle='#071e38ac';g.fillRect(a-.75,r-.75,large?3:1.5,large?3.75:2.25)
+    if(large){
+     g.fillStyle='#86cee4bf';g.fillRect(a,r,1.5,2.25)
+     g.fillStyle='#e2fcffcf';g.fillRect(a,r+2.25,1.5,.75)
+    }
+    g.fillStyle=night?'#b4e2ff':'#ffffff';g.fillRect(a-.75,r-.75,large?1.5:.75,.75)
+   }
+  }
+ }
+ function glass(g,s,t,night,slide){
+  const w=air(s)
+  if(!w)return
+  g.save();beads(g,w,t,night,panes[s.room],118*slide*slide*(3-2*slide))
+  g.restore()
+ }
+ // This bank of weather is just outside the porch. Hang drops from
+ // the eave, keeping their arc behind the foreground beams and railing.
+ function eaves(g,s,t,night){
+  const w=air(s)
+  if(!w)return
+  const drops=max(w.dew,w.storm*.48)
+  if(drops<.02)return
+  g.save()
+  for(let i=0;i<32;i++){
+   const x=snap(80+random(i*11)*1760),p=(t/(1.98+random(i)*3.6)+random(i*13))%1
+   const f=clamp((p-.69)/.31)
+   const y=snap(35+227*f*f),h=snap(5*p+5*f)
+   g.globalAlpha=drops*(night?.37:.69)
+   g.fillStyle='#2348647c';g.fillRect(x-.75,y,2.25,h+2.25)
+   g.fillStyle=night?'#a2cbe6':'#f6feff';g.fillRect(x,y+1.5,1.5,h+.75)
+   g.fillRect(x-.75,y+h,2.25,1.5)
+  }
+  g.restore()
+ }
+ function rings(g,x,y,r,a,night){
+  g.save();g.globalAlpha=a
+  for(const [u,v] of [[0,0],[.24,.48],[.43,.92],[.71,1.59]]){
+   const l=r*(1-u)
+   g.fillStyle=night?'#b2daffb8':'#fffae4d6'
+   g.fillRect(snap(x-l),snap(y-v*r*.107),snap((1-u)*r*.26),.75)
+   g.fillRect(snap(x+l-r*.23),snap(y-v*r*.107),snap((1-u)*r*.26),.75)
+   g.fillStyle='#14375389'
+   g.fillRect(snap(x-l),snap(y+v*r*.107),snap((1-u)*r*.3),.75)
+   g.fillRect(snap(x+l-r*.22),snap(y+v*r*.107),snap((1-u)*r*.3),.75)
+  }
+  g.restore()
+ }
+ // Reuse the painted bank, with foreground posts and the rod left dry.
+ // Each scanline picks up a small ripple, shortest towards the horizon.
+ function mirrorLake(g,base,w,t,night){
+  g.save()
+  g.beginPath();g.rect(0,122,960,58);g.rect(0,179,231,22);g.rect(319,179,559,56);g.clip()
+  for(let j=0;j<119;j++){
+   const y=122+j*.75
+   const k=j/119
+   const d=sin(t*.98+j*.45)*k*3+sin(t*1.16+j*8.37)*.89
+   const x=round(15+max(0,y-156)*2.97),end=round(min(943,939-(y-121)*1.45))
+   const u=round(122*4/3-1-j*1.09)
+   g.globalAlpha=w.still*(.77+.07*cos(j*38))*(1-smooth(k*.98))
+   g.drawImage(base,round(x*4/3),u,round((end-x)*4/3),1,x+snap(d),snap(y),end-x,.75)
+  }
+  g.restore()
+  for(const [x,y,id] of [[578,197,2],[722,153,5],[411,213,8],[180,201,1]]){
+   const q=((t+id*3.38)%13)/3.3
+   if(q>1)continue
+   if(q<.12){
+    g.fillStyle='#fafdffb2';g.fillRect(x,y-1.5,5,1.5)
+    g.fillStyle='#184963';g.fillRect(x+2,y-.75,4,1.5)
+   }
+   rings(g,x,y,5+39*q,(1-q)*w.still,night)
+   if(q>.3)rings(g,x,y,3+29*(q-.3),(.99-q)*w.still,night)
+  }
+ }
+ // The lake painting is a single plate. Build a native-grid matte from
+ // the actual tree silhouettes, keeping both shores and their reflections
+ // in front of haze. The plate never changes as the clouds drift past.
+ let bankMask,weatherLayer
+ function shore(){
+  if(bankMask)return bankMask
+  const c=sheet(1280,196)
+  // Tops of the two near stands of spruce on either side of the cove,
+  // in plate pixels. Keep the dense core solid, feather the outer spray.
+  const stand=[[0,-40],[34,-2],[84,-1],[128,49],[157,22],[183,70],[201,55],
+    [221,86],[241,83],[274,121],[995,111],[1024,83],[1049,90],[1086,71],
+    [1123,84],[1155,34],[1181,40],[1221,-5],[1266,2],[1280,-28]]
+  const im=c.createImageData(1280,196),p=im.data
+  for(let i=0;i<1280;i++){
+   const edge=min(i,1280-i)
+   const base=stand.reduce((m,[x,y])=>min(m,y+abs(i-x)*2.32),220)
+   for(let j=0;j<196;j++){
+    const k=(i+j*1280)*4
+    const canopy=base-j+sin(i*.48)*2.17+cos(j*.74)*5.48+noise[(i*193+j)&65535]*7
+    const mask=max(smooth((canopy+16)/33),smooth((edge-250)/84))
+    const alpha=smooth((191-j)/39)*smooth((edge-54)/106)
+    p[k+3]=round(255*mask*alpha)
+   }
+  }
+  c.putImageData(im,0,0)
+  weatherLayer=sheet(1280,196)
+  return bankMask=c.canvas
+ }
+ function lake(g,base,s,v,t,night){
+  const w=air(s)
+  if(!w)return
+  const gold=!night&&(s.minute<510||s.minute>1020)
+  g.save()
+  if(w.still)mirrorLake(g,base,w,t,night)
+  if(w.fog||w.cold||w.dew||w.storm||w.heat){
+   const matte=shore(),a=weatherLayer
+   a.clearRect(0,0,1280,196)
+   a.save();a.scale(4/3,4/3)
+   high(a,w,t,night,gold,0,960,538,115,-11)
+   a.globalAlpha=.78
+   low(a,w,t,night,gold,0,960,459,98,116)
+   a.restore()
+   a.globalCompositeOperation='destination-in'
+   a.drawImage(matte,0,0)
+   a.globalCompositeOperation='source-over'
+   g.drawImage(a.canvas,0,0,960,147)
+   bank(g,cloudInk(night,gold&&!w.cold),0,960,101,57,38+t*2.7,w.fog*.48,503)
+   bank(g,cloudInk(night,gold&&!w.cold),0,960,106,80,317+t*2.3,w.fog*.38,621)
+  }
+  if(w.cold){
+   const ink=night?'violet':'blue'
+   for(let i=0;i<24;i++){
+    const x=round((i*237+t*3.5)%1150)-90,y=119+(i*43)%63
+    const a=.75+.25*sin(t*.39+i*3.4)
+    g.globalAlpha=a*w.cold
+    radial(g,x,y,103,11,night?'#97d4ff55':'#e9fbff96')
+    for(let j=0;j<7;j++){
+     const p=(t*.145+i*.37+j*.63)%1
+     const u=sin(.22*t+i*5+j)*10+j*7+26*p
+     g.globalAlpha=w.cold*a*sin(PI*p)*.42
+     radial(g,snap(x+u),snap(y-34*p),19+17*p,6+9*p,night?'#8dcaf484':'#dbf1fff2')
+    }
+   }
+   g.globalAlpha=1
+   bank(g,ink,0,960,119,30,t*4,.34*w.cold,414)
+  }
+  g.restore()
+ }
+ // The outlying stops use continuous paintings. Only replace the
+ // cool, distant colors in each opening. Warm cedar, needles, cables
+ // and foreground props keep their original silhouette at native size.
+ const openings={
+  meadow:[604,168,193,263],halt:[715,184,215,293],shed:[893,186,218,318],
+  station:[688,161,205,259],camp:[258,125,165,242],island:[277,119,148,216],
+  spring:[497,61,98,112]
+ }
+ let lastVista,depth,skylight
+ function matte(img,room){
+  if(lastVista===room)return
+  const plate=sheet(1280,424)
+  plate.drawImage(img,0,0,1280,720)
+  let pixels
+  try{pixels=plate.getImageData(0,0,1280,424)}
+  catch(err){
+   if(err.name!=='SecurityError')throw err
+   lastVista=room;depth=null;return
+  }
+  const p=pixels.data
+  const [,horizon,,end]=openings[room]
+  for(let j=0;j<424;j++){
+   const y=j*.75,vertical=smooth((end-y)/49),sky=smooth((horizon+19-y)/65)
+   for(let i=0;i<1280;i++){
+    const x=.75*i,k=(j*1280+i)*4
+    const r=p[k],g=p[k+1],b=p[k+2]
+    const blue=smooth((b-r-6)/51)*smooth((b-g+13)/28)
+    const cloud=sky*smooth((min(r,g,b)-151)/49)
+    let gate=vertical
+    if(room==='station'){
+     const edge=max(abs(x-717)-119,207-y)
+     gate*=smooth((edge+2)/28)
+    }
+    if(room==='shed')gate*=smooth((x-649)/85)
+    if(room==='camp')gate*=smooth((552-x+.25*(158-y))/170)
+    if(room==='halt')gate*=smooth((x-351)/92)
+
+    // A panning strip of mountains replaces the little island in the
+    // center. Do not leave its silhouette punched through those clouds.
+    const gap=room==='island'?smooth((x-105)/48)*smooth((372-x)/34):0
+    p[k+3]=round(255*max(gap,blue,cloud)*gate)
+   }
+  }
+  plate.putImageData(pixels,0,0)
+  lastVista=room;depth=plate.canvas
+  skylight??=sheet(1280,424)
+ }
+ function overlook(g,img,s,t,night){
+  const r=s.room,w=air(s)
+  if(!w)return
+  if(!openings[r]||!(w.fog||w.heat||w.storm||w.cold||w.dew))return
+  if(r==='halt'&&s.discover.nightLine)return
+  matte(img,r)
+  if(!depth)return
+  const [cx,h,span]=openings[r],a=skylight
+  const gold=!night&&(s.minute<510||s.minute>1020)
+  a.clearRect(0,0,1280,424)
+  a.save();a.scale(4/3,4/3)
+  high(a,w,t,night,gold,0,960,cx,h,-15)
+  a.globalAlpha=r==='spring'?.43:.68
+  low(a,w,t,night,gold,0,960,cx,h,span)
+  a.restore()
+  a.globalCompositeOperation='destination-in'
+  a.drawImage(depth,0,0)
+  a.globalCompositeOperation='source-over'
+  g.drawImage(a.canvas,0,0,960,318)
+ }
+ // Shallow pools in low spots of the path. Mirror actual pixels from
+ // the scene before character shadows, so moving light and the lodge
+ // windows are reflected in their proper places.
+ const puddles={
+  yard:[[170,399,82,12,308],[303,448,37,6,310],[645,423,126,19,312],[474,483,52,7,315],[820,383,30,4,310]],
+  trail:[[139,405,65,11,339],[645,392,138,16,327],[883,447,48,9,329],[1252,414,68,7,321]],
+  meadow:[[335,435,71,11,362],[618,427,45,7,369]],
+  halt:[[409,428,98,4,354],[434,436,71,2,352],[373,441,39,2,352]],
+  camp:[[424,454,98,17,362],[790,430,45,8,355]],
+  shed:[[263,468,108,14,364],[414,439,33,6,363]],
+  station:[[275,445,101,3,359],[249,451,48,2,359],[602,418,43,2,341]]
+ }
+ const poolMask=new Map()
+ function pool(g,s,x,y,w,h,anchor,wet,t,night){
+  const key=s.room+x
+  let shore=poolMask.get(key)
+  if(!shore){
+   const outline=new Path2D()
+   for(let i=-w;i<=w;i+=.75){
+    const edge=sin(i*.048+x)*.21+sin(i*.157+x)*.14+sin(i*.39+x)*.07
+    const m=sin(i*.084+x)*.12+sin(i*.18+x)*.06
+    const u=1-abs(i/w),dist=sqrt(u)
+    const high=dist*h*(.86+edge+random(i+2)*.12)
+    const low=dist*h*(.8-edge*.54+m*1.3+random(i)*.16)
+    const pos=snap(y+m*h-high)
+    outline.rect(snap(x+i),pos,1,snap(high+low))
+   }
+   // Small disconnected pockets around the lip.
+   for(let i=0;i<(h<5?3:21);i++){
+    const u=random(i*7+x)*1.82-.91
+    const d=(1-abs(u))**.42
+    outline.rect(snap(x+w*u),snap(y+d*h*(i%2?-1:1)*(1+random(i)*1.2)),snap(2+random(i*6)*9),snap(.75+random(i*4)*1.4))
+   }
+   shore=outline;poolMask.set(key,shore)
+  }
+  g.save();g.clip(shore);g.globalAlpha=.48*wet
+  g.fillStyle=night?'#151c45':'#35435c';g.fill(shore)
+  // The sky and tree canopy are the peaks of the reflection. Leave
+  // gravel showing through the reflected color, especially at the rim.
+  const y1=snap(y-h*1.6),rows=Math.ceil(h*1.6*8/3)*.75
+  g.globalAlpha=.47*wet
+  g.imageSmoothingEnabled=false
+  g.save();g.translate(0,y1+rows);g.scale(1,-1)
+  const sy=max(1,snap(2*anchor-y-rows/2))
+  g.drawImage(g.canvas,round((x-w)*4/3),round(sy*4/3),round(w*8/3),round(rows*4/3),snap(x-w),0,2*w,rows)
+  g.restore()
+  g.globalAlpha=(night?.41:.54)*wet
+  wash(g,x-w,y1,w*2,rows,'#749db855',night?'#3569bc':'#bcdeff')
+  g.globalAlpha=wet
+  for(let i=0;i<49;i++){
+   const u=sin(i*71)*w,b=sin(i*7.32+t*.45)*h
+   g.fillStyle=i%3===1?'#c0efff78':'#2a516b40'
+   g.fillRect(snap(x+u),snap(y+b),snap(2+9*random(x+i)),.75)
+  }
+  for(let i=0;i<4;i++){
+   const a=(t*.34+i*3.73)%1
+   if(a>.37)continue
+   rings(g,x+w*sin(i*1.77)*.56,y+h*.18*sin(i*12),3+51*a,wet*(1-a/.37),night)
+  }
+  g.restore()
+ }
+ function wetGround(g,s,t,night){
+  const w=air(s)
+  if(!w)return
+  const wet=max(w.dew,s.rain*.88)
+  if(wet>.05)for(const [x,y,rx,ry,h] of puddles[s.room]||[])pool(g,s,x,y,rx,ry,h,wet,t,night)
+ }
+ // These shafts end in the filtered canopy. Warm seeds float on the
+ // air between the trees. Moving the camera never moves their anchors.
+ function sun(g,s,t,w,x,y,h){
+  const a=w.heat*w.daylight
+  if(a<.03||s.rain>.18)return
+  g.save();g.globalAlpha=a
+  radial(g,x,y,191,159,'#ffcf6069')
+  g.transform(1,0,-.68,1,x,y)
+  for(const [l,size,opacity] of [[-66,62,.19],[4,21,.14],[50,97,.12],[153,22,.17]]){
+   g.globalAlpha=opacity*a
+   const beam=g.createLinearGradient(l,0,l,h)
+   beam.addColorStop(0,'#ffdc7d00')
+   beam.addColorStop(.21,'#ffdc7d')
+   beam.addColorStop(1,'#ffecaf00')
+   g.fillStyle=beam
+   for(let j=0;j<5;j++){
+    const inset=(4-j)*size*.043
+    g.globalAlpha=opacity*a*(j?.19:.29)
+    g.fillRect(l+inset,0,size-inset*2,h)
+   }
+  }
+  for(let i=0;i<26;i++){
+   const k=(t*3.4+i*77)%h
+   const brightness=.54+.38*sin(i+t*1.78)
+   g.globalAlpha=a*sin(k/h*PI)*brightness
+   g.fillStyle='#fff7ae'
+   g.fillRect(snap(cos(t*.44+i*11)*67+i*67%256-84),snap(k),2.25,1.5)
+  }
+  g.restore()
+ }
+ function airlight(g,s,t,night){
+  const w=air(s)
+  if(!w||!w.heat||night)return
+  if(s.room==='bed')sun(g,s,t,{...w,heat:w.heat*(1-(window.Linen?.shade()||0))},595,55,501)
+  if(s.room==='music')sun(g,s,t,w,464,49,448)
+  if(s.room==='deck')for(const x of [342,899,1584])sun(g,s,t,w,x,60,396)
+  if(s.room==='trail')for(const x of [327,863,1350])sun(g,s,t,w,x,8,470)
+  if(s.room==='lake')sun(g,s,t,w,846,3,356)
+  if(s.room==='meadow')sun(g,s,t,w,694,12,428)
+ }
+ function breath(g,s,o,x,y,t,dog=false){
+  if(s.calm||o.dir==='up'||o.pose==='sleep'||!['walk','stand','sit','sniff'].includes(o.pose))return
+  const w=air(s)
+  if(!w||w.cold<.45)return
+  const f=(t*(dog?.54:.32)+(dog?.65:0))%1
+  if(f>.49)return
+  const u=f/.49,dir=o.dir==='left'?-1:o.dir==='right'?1:0
+  x+=dir*(dog?13:18);y-=dog?25:o.pose==='sit'?81:103
+  g.save()
+  for(let j=0;j<5;j++){
+   const p=clamp(u-j*.063),a=sin(p*PI*1.1)
+   if(a<.01)continue
+   const size=(dog?5:9)*(.27+p*1.62)
+   const tx=x+dir*p*(dog?16:23)+sin(p*2+j)*size*.58
+   const ty=y-14*p*p+cos(p*3+j)*size*.4
+   g.globalAlpha=w.cold*a*.48
+   radial(g,snap(tx),snap(ty),size*1.31,size,'#e7f8ffcc')
+  }
+  g.restore()
+ }
+ function flash(g,s,v,night){
+  const w=air(s)
+  if(s.calm||!w?.flash)return
+  const r=s.room
+  if(r==='basement'||r==='gameroom'||r==='passage'||r==='carriage'||r==='lodge')return
+  const external=House.outdoors(r)||r==='deck'
+  g.save()
+  const width=House.width(r),x=external?width*.52:r==='kitchen'?411:476
+  g.globalAlpha=w.flash*(external?.27:.36)*(r==='bed'?1-.8*(window.Linen?.shade()||0):1)
+  radial(g,x,103,width*.96,578,night?'#cfe9ff':'#e1edff')
+  g.restore()
+ }
+ return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,wetGround,airlight,breath,flash}
+})()

@@ -1,0 +1,53 @@
+.cf-view,.cf-darkroom{width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:15px;font:clamp(15px,2.4vmin,23px) var(--pixel);background:radial-gradient(#352c2b,#100f12);color:#ffe4b8;container-type:size}
+.cf-glass{position:relative;max-width:95%;width:min(94cqw,112cqh);box-shadow:0 0 0 4px #0f0e13,0 0 0 6px #765741,0 16px 30px #0f0b10}
+.cf-glass canvas{display:block;width:100%;aspect-ratio:3/2;touch-action:none;cursor:grab;image-rendering:pixelated;outline:none}
+.cf-glass span{position:absolute;left:4%;bottom:4%;color:#ffb659;text-shadow:1px 1px 2px black;pointer-events:none}
+.cf-glass i{position:absolute;width:25%;height:24%;left:37.5%;top:38%;border-inline:2px solid #f9f4daab;pointer-events:none}
+.cf-glass:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 40px #05071c78}
+.cf-view nav,.cf-darkroom nav{display:flex;align-items:center;justify-content:center;gap:.54em;flex-wrap:wrap;max-width:94%}
+.cf-view button,.cf-darkroom button{min-width:43px;min-height:43px;background:#211a1a;border:1px solid #a98257;color:#ffe4b6;border-radius:5px;padding:.42em .74em;box-shadow:0 3px 0 #0a0808}
+.cf-view button:hover,.cf-darkroom button:hover{color:#fff;border-color:#f8d79c}
+.cf-view button[disabled],.cf-darkroom button[disabled]{opacity:.53}
+.cf-view button.cf-shoot{margin-left:1em;border-radius:50%;background:radial-gradient(#b12d20 0%,#d74727 50%,#413434 53%,#160e12 61%,#e2b882 64%,#6f3d27 73%);box-shadow:0 2px 0 #6c5341}
+.cf-darkroom{background:linear-gradient(#300c0652,#140b0aba),var(--cf-bg) center/cover #411c0e}
+.cf-darkroom.negative{background:linear-gradient(#610600b3,#2b0202d4),var(--cf-bg) center/cover #410800}
+.cf-darkroom article{width:min(89cqw,94cqh,830px);transform:rotate(-1deg);padding:.64em;background:#f6e4bf;color:#45281d;box-shadow:0 .4em 1em #150c0dbd}
+.cf-darkroom img{display:block;width:100%;aspect-ratio:3/2;image-rendering:pixelated}
+.cf-darkroom.negative img{filter:invert(1) sepia(.83) brightness(.53)}
+.cf-darkroom p{margin:.63em 0 .2em;text-align:center}
+.cf-darkroom button[data-cf=do]{background:#743121}
+@media(max-height:460px) and (min-aspect-ratio:1/1){
+ .cf-view,.cf-darkroom{flex-direction:row}
+ .cf-view nav,.cf-darkroom nav{flex-direction:column;margin-top:28px}
+ .cf-view button.cf-shoot{margin:0}
+ .cf-darkroom button{min-height:34px}
+ .cf-glass{width:min(72cqw,133cqh)}
+ .cf-darkroom article{width:min(65cqw,111cqh)}
+}
+.cf-tray{display:flex;align-items:center;justify-content:center;flex-direction:column;width:100%;height:100%;gap:1em}
+.cf-tray canvas{display:block;width:100%;aspect-ratio:3/2;touch-action:none;image-rendering:pixelated;outline:none}
+.cf-tray article{transform:none;background:#fff1d9;box-shadow:0 0 0 5px #463630,0 0 0 7px #cc9470,0 .5em 1em #15090d}
+.cf-darkroom.printing{background:linear-gradient(#4c130d8c,#280403ca),var(--cf-bg) center/cover #591a0e}
+.cf-darkroom.printing>article,.cf-darkroom.printing>nav{display:none}
+.cf-darkroom img{touch-action:pan-y;user-select:none}
+.cf-darkroom button[data-name=commit],.cf-darkroom button[aria-pressed=true]{background:#8b3c21;border-color:#ecb572}
+.cf-darkroom button[data-name=stock]{min-width:7em}
+.cf-view button.cf-shoot{margin-left:.4em}
+.cf-view output{min-width:3.7em;text-align:center}
+@container(max-width:600px){
+ .cf-darkroom article{width:min(88cqw,calc(120cqh - 180px))}
+ .cf-darkroom nav,.cf-view nav{gap:.35em}
+ .cf-darkroom nav{max-width:340px}
+ .cf-view nav button,.cf-darkroom nav button{padding:.35em .47em}
+}
+@container(max-height:460px) and (min-aspect-ratio:1/1){
+ .cf-tray{flex-direction:row}
+ .cf-darkroom article{width:min(63cqw,108cqh)}
+ .cf-darkroom nav{display:grid;grid-template-columns:auto auto;gap:5px;width:min(29cqw,180px);font-size:14px}
+ .cf-darkroom nav button{min-width:0;min-height:40px;padding:.32em}
+ .cf-darkroom nav button[data-name=stock]{min-width:0}
+ .cf-darkroom nav output{grid-column:1 / -1;grid-row:1;text-align:center}
+ .cf-view nav{gap:.35em}
+ .cf-view nav button{min-height:37px;padding:.28em .45em}
+ .cf-view nav button.cf-shoot{margin:0}
+}

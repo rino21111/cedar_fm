@@ -1,0 +1,115 @@
+/* One desk, a little cloth binding and a folded sheet. The right leaf
+   stays square. On a phone the two pages open top to bottom instead. */
+.cl-desk{
+ position:relative;isolation:isolate;width:100%;height:100%;overflow:auto;
+ display:flex;align-items:safe center;justify-content:safe center;
+ background:linear-gradient(105deg,#160c0e44,#160c0f87),var(--desk) center / max(100vw,177.8vh) auto #623620;
+ font:500 18px/1.25 Georgia,serif;color:#392d22;touch-action:pan-y
+}
+.cl-row{
+ --book:min(25vw,45dvh,315px);display:grid;grid-template-columns:repeat(var(--n),var(--book));
+ gap:min(4dvh,3vw);margin:auto;padding:4dvh 2vw
+}
+.cl-row:is([data-count="4"],[data-count="5"]){--book:min(24vw,31dvh,270px)}
+.cl-row[data-count="1"]{--book:min(57vw,53dvh,355px)}
+.cl-cover{
+ display:block;width:100%;position:relative;transform:rotate(var(--angle));
+ filter:drop-shadow(3px 7px 4px #170b0bcc);transition:transform .16s ease-out
+}
+.cl-cover canvas{display:block;width:100%}
+.cl-cover.cl-bound:after{
+ content:"";position:absolute;right:10%;bottom:-5%;width:9%;height:11%;background:#ba3f30;
+ clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%)
+}
+.cl-desk button:focus-visible{outline:2px solid #ce6727;outline-offset:2px}
+.cl-desk .cl-cover:focus-visible{outline-color:#ffe8a6}
+@media(hover:hover){.cl-cover:hover{transform:rotate(0) translateY(-3%)}}
+.cl-book{
+ --height:min(88dvh,53vw,680px);
+ width:calc(var(--height)*1.68);height:var(--height);position:relative;isolation:isolate;
+ margin:auto;display:grid;grid-template-areas:'copy board' 'tools board';grid-template-columns:.68fr 1fr;
+ grid-template-rows:minmax(0,1fr) auto;flex-shrink:0;
+ font-size:calc(var(--height)*.032);line-height:1.19;
+ background:linear-gradient(92deg,#d4b37d,#f4e6c7 6%,#f0dfb9 35%,#d7b884 39%,#af8657 40.3%,#dfc198 41%,#f6eaca 45%,#efdbb0 93%,#e9d1a6);
+ box-shadow:0 3px #a58562,0 5px #eddcb9,0 7px #ab8b6a,0 9px #e3c398,
+  0 10px 0 9px var(--cloth),0 3px 0 9px var(--cloth),0 5px 0 10px #33201c,2px 20px 21px #1a0810af;
+ animation:cl-page .18s ease-out both
+}
+@keyframes cl-page{from{opacity:.82;transform:rotate(-.7deg) translateY(.2em)}to{opacity:1;transform:none}}
+.cl-still *{transition:none!important;animation:none!important}
+.cl-book:before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:repeating-linear-gradient(171deg,#5d3e2204 1px,transparent 2px 5px),
+ radial-gradient(#6c47221f .55px,transparent .75px) 0 0 / 7px 9px;
+ box-shadow:inset 0 0 .9em #5c310f36
+}
+.cl-intro{grid-area:copy;display:flex;flex-direction:column;min-height:0;text-align:center;padding:1.36em 1.4em 0}
+.cl-line{
+ display:flex;align-items:center;justify-content:space-between;gap:.5em;
+ font:600 .78em/1.08 var(--pixel);letter-spacing:.055em;color:var(--cloth);
+ border-bottom:1px solid #8b663d82;padding:.12em 0 .26em
+}
+.cl-line button{padding:.42em .1em;text-decoration:underline;text-underline-offset:3px}
+.cl-engraving{display:flex;align-items:center;justify-content:center;flex:1;min-height:0;margin:.42em 0 .38em}
+.cl-engraving canvas{width:auto;height:100%;max-height:9em;max-width:100%;object-fit:contain}
+.cl-desc small{font:italic 1.02em/1.1 Georgia,serif;color:var(--cloth)}
+.cl-desc h2{font:700 1.37em/1.04 Georgia,serif;letter-spacing:-.035em;margin:.15em auto .43em;color:var(--cloth)}
+.cl-desc p{margin:0 auto;text-wrap:balance;line-height:1.24}
+.cl-desc p.cl-note{margin:.88em auto 0;color:#72462d;font-size:.84em;font-style:italic}
+.cl-bottom{grid-area:tools;display:grid;margin:1em 1.32em 1.06em;gap:.32em;text-align:center}
+.cl-bottom [role=status]{padding:.56em .15em;border-block:1px solid #875c3366;font:700 .82em/1.1 Georgia,serif;color:var(--cloth)}
+.cl-tools{display:flex;justify-content:space-evenly;align-items:center;gap:.27em;font:600 .84em/1.18 var(--pixel)}
+.cl-book-2 .cl-tools{font-size:.76em}
+.cl-tools button{padding:.62em .38em;min-height:2.4em;color:#633e29}
+.cl-book button:disabled{opacity:.41}
+.cl-tools button[aria-pressed=true]{background:var(--cloth);color:#ffedbc;border-radius:3px}
+.cl-playing{grid-area:board;margin:4% 5.5% 1.8% 6%;min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:center}
+.cl-board{display:block;width:auto;height:100%;aspect-ratio:1;max-width:100%;touch-action:none;outline:none;cursor:pointer}
+.cl-turn{display:flex;align-items:center;width:100%;text-align:center;font:600 .88em/1 var(--pixel)}
+.cl-turn nav{display:flex;flex:1}
+.cl-turn nav button{flex:1;min-width:0;position:relative;padding:.72em .1em}
+.cl-turn nav .cl-checked:after{content:'';width:.57em;height:2px;position:absolute;background:var(--cloth);bottom:.28em;left:50%;transform:translateX(-50%) rotate(-12deg)}
+.cl-turn nav [aria-current=page]{background:var(--cloth);color:#fae5b1;border-radius:2px}
+.cl-turn [aria-current=page].cl-checked:after{background:currentColor}
+.cl-turn>button{font:700 2.1em/1 Georgia,serif;padding:.02em .38em .24em;color:var(--cloth)}
+.cl-complete .cl-bottom [role=status]{color:#85331e;border-block:3px double;transform:rotate(-1deg)}
+.cl-complete .cl-engraving canvas{animation:cl-page .5s ease-out both}
+@media(max-height:465px) and (min-aspect-ratio:13/10){
+ .cl-book{--height:min(88dvh,53vw);font-size:calc(var(--height)*.037)}
+ .cl-line{font-size:.9em}.cl-intro{padding:1em 1.1em 0}.cl-engraving,.cl-note{display:none}
+ .cl-desc{margin:auto}.cl-bottom{margin:.4em .7em .58em}
+ .cl-tools,.cl-book-2 .cl-tools{font-size:.92em;gap:.1em}
+ .cl-tools button{padding:.65em .22em}
+ .cl-playing{margin:3% 6% 1% 7%}
+ .cl-turn{font-size:1em}
+}
+@media(max-aspect-ratio:12/10){
+ .cl-row{--book:min(40vw,26dvh,270px);grid-template-columns:var(--book) var(--book);gap:min(4.5vw,3.8dvh)}
+ .cl-row[data-count="1"]{grid-template-columns:var(--book)}
+ .cl-row:is([data-count="4"],[data-count="5"]){--book:min(40vw,20dvh,240px)}
+ .cl-book{
+  --width:min(90vw,56dvh,540px);width:var(--width);height:auto;
+  grid-template-areas:'copy' 'board' 'tools';grid-template-columns:1fr;grid-template-rows:auto auto auto;
+  font-size:clamp(13px,calc(var(--width)*.043),22px);
+  background:linear-gradient(92deg,#c19a70,#f6e6be 5%,#f3e4c3 88%,#e9d3ab)
+ }
+ .cl-intro{padding:.52em .9em 0}
+ .cl-engraving,.cl-note{display:none}
+ .cl-line{font-size:.95em;padding:0}
+ .cl-desc small{display:none}
+ .cl-desc h2{font-size:1.4em;margin:.32em 0 .26em}
+ .cl-desc p{font-size:1em}
+ .cl-bottom{margin:0 1em .37em;gap:.14em}
+ .cl-tools,.cl-book-2 .cl-tools{font-size:.97em}
+ .cl-tools button{min-height:36px}
+ .cl-bottom [role=status]{font-size:.9em;padding:.48em .12em}
+ .cl-playing{margin:.41em .7em .14em}
+ .cl-board{width:100%;height:auto}
+ .cl-turn{font-size:1em}
+ .cl-turn>button{padding-inline:.23em}
+}
+
+#host .cedar-page footer .cl-insert{
+ font:italic 700 4.8cqw/1.35 Georgia,serif;color:#7a3722;
+ padding:.12em .3em;text-decoration:underline;text-underline-offset:.17em
+}

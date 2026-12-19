@@ -1,0 +1,30 @@
+/* The same two halves of the instrument case stack on tall viewports. */
+.model-bench{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#803f21,#301c1a 61%,#130e17)}
+.model-cabinet{position:relative;display:flex;flex-flow:row wrap;width:min(100vw,162.1dvh,1640px);box-shadow:0 9px 44px #0b0710ba}
+.model-cabinet canvas{width:50%;display:block;image-rendering:pixelated;touch-action:none;cursor:pointer;align-self:start}
+.model-cabinet canvas:first-child{width:100%}
+.model-cabinet canvas:focus-visible{outline:2px solid #ffeaab;outline-offset:-3px}
+.model-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.model-fitting{position:absolute;left:0;top:0;pointer-events:none;width:62px;height:50px;image-rendering:pixelated;filter:drop-shadow(1px 3px #28121da0)}
+.model-paper{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;overflow:auto;background:#160f1ab8;overscroll-behavior:contain;touch-action:pan-y}
+.model-slip{position:relative;width:min(530px,92%);margin:auto;padding:1.2em 1.65em 1em;background:linear-gradient(94deg,#efd095,#ffebb8 53%,#f4d797);color:#4e2a1c;box-shadow:inset 0 0 0 5px #ae6d302e,0 6px 18px #12080d88;font:400 clamp(16px,min(2.9dvh,3.6vw),21px)/1.2 var(--pixel);touch-action:pan-y}
+.model-slip div,.model-slip h3{text-transform:uppercase;letter-spacing:.11em;font-weight:700;font-size:.76em;color:#923721;margin:0}
+.model-slip h2{margin:.4em 0 .5em;border-top:2px solid #a96334;padding-top:.4em;font-size:1.18em}
+.model-slip ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;border:2px dashed #895d32;background:#fff5c574;list-style:none;padding:0;margin:.5em 0}
+.model-slip li{font-size:.8em;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:.28em;gap:.2em}
+.model-slip strong{font:700 1.13em var(--mono)}
+.model-slip li+li{border-left:1px dashed #895d32}
+.model-slip li[aria-current]{background:#f8c163}
+.model-slip p{margin:.6em 0}
+.model-slip b{color:#8e281b}
+.model-slip footer{display:flex;justify-content:flex-end;align-items:center;margin-top:.5em}
+.model-slip button{background:#763421;color:#ffebb8;font-weight:700;box-shadow:0 3px #33171a;min-height:42px;padding:.4em .8em}
+.model-slip button:focus-visible{outline-color:#914316}
+@media(max-aspect-ratio: 6/5){
+ .model-cabinet{width:min(100vw,82dvh)}
+ .model-cabinet canvas{width:100%}
+ .model-slip{padding:1.1em}
+}
+@media(max-height:475px) and (orientation:landscape){
+ .model-slip{padding:.9em 1.25em;font-size:16px;width:75vw}
+}

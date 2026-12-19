@@ -1,0 +1,596 @@
+/* Bellweather. Heights are measured along the centre of the painted tread.
+   A walker keeps a lateral position on it, including over the narrow bridge.
+   The same cross sections govern taps, feet, the dog, and saved positions. */
+window.Alpine=(()=>{
+ 'use strict'
+ const W=1620,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,f)=>a+(b-a)*f
+ const names={ravine:'Cedar Falls',timberline:'Blue Tarn',saddle:'High saddle',crest:'Bellweather Peak'}
+ const sections={
+  ravine:[[0,446,32],[126,433,30],[303,408,27],[486,387,19],[585,375,11],[617,373,5],[977,373,5],[1015,371,11],[1191,347,23],[1422,317,26],[1620,293,24]],
+  timberline:[[0,468,38],[279,447,32],[504,430,27],[806,406,24],[975,391,24],[1170,370,24],[1364,348,23],[1543,328,22],[1620,320,22]],
+  saddle:[[0,510,14],[43,492,15],[75,480,16],[102,462,14],[128,448,14],[159,435,16],[188,435,17],[266,441,20],[457,416,21],[693,385,20],[955,358,16],[1085,344,14],[1190,337,15],[1349,316,16],[1450,306,16],[1568,292,17],[1620,289,16]],
+  crest:[[0,426,29],[225,443,35],[392,448,44],[602,448,49],[1100,448,49],[1350,446,41],[1500,439,40],[1620,427,32]]
+ }
+ const order=['station','ravine','fork','timberline','highwire','saddle','icefall','crag','crest']
+ const title=r=>r==='station'?'Tram station':Discover.rooms[r]?.title||r
+ const rooms={},left=26,right=W-left
+ const snow=(x,y,r)=>r==='crest'||r==='saddle'&&x>1050+Math.sin(y*.09)*32
+ function trail(r){
+  const knots=sections[r]
+  function cross(x){
+   let i=1
+   while(i<knots.length-1&&x>knots[i][0])i++
+   const a=knots[i-1],b=knots[i],t=clamp((x-a[0])/(b[0]-a[0]))
+   return [mix(a[1],b[1],t),mix(a[2],b[2],t)]
+  }
+  function point(x,y){
+   x=clamp(x,left,right)
+   const [h,w]=cross(x)
+   return {x,y:clamp(y??h,h-w,h+w)}
+  }
+  function contains(x,y){
+   if(x<left||x>right)return false
+   const [h,w]=cross(x)
+   return Math.abs(y-h)<=w+.001
+  }
+  function step(p,x,y){
+   x=clamp(x,left,right)
+   const [a,b]=cross(p.x),[h,w]=cross(x)
+   p.y=h+clamp((p.y-a)*w/b+y-p.y,-w,w)
+   p.x=x
+  }
+  function route(origin,target){
+   const end=point(target.x,target.y),a=origin.x,b=end.x,dx=b-a
+   if(Math.abs(dx)<1)return [end]
+   const [h,w]=cross(a),[H,B]=cross(b)
+   const lane=clamp((origin.y-h)/w,-1,1),finish=(end.y-H)/B
+   const markers=knots.filter(([x])=>x>Math.min(a,b)&&x<Math.max(a,b))
+   if(dx<0)markers.reverse()
+   const path=[]
+   let x=a
+   for(const [stop] of markers.concat([[b]])){
+    const last=x,count=Math.ceil(Math.abs(stop-last)/30)
+    for(let i=1;i<=count;i++){
+     x=mix(last,stop,i/count)
+     const [mid,spread]=cross(x)
+     path.push({x,y:mid+spread*mix(lane,finish,(x-a)/dx)})
+    }
+   }
+   return path
+  }
+  // Shorter steps on the uphill side of the pass. The wind eases in
+  // the lee of the outcrop. No stamina bar, lockouts or forced pauses.
+  function pace(x,dx,t,s){
+   if(r==='crest')return .94
+   const rise=(cross(x-12)[0]-cross(x+12)[0])/24
+   let factor=1-clamp(rise*dx*.9,0,.29)
+   if(r==='saddle'){
+    const exposed=clamp((x-464)/200)*clamp((1480-x)/240)
+    factor*=.94-exposed*(s.calm?.07:.07+.07*Math.cos(t*1.4))
+   }
+   return factor
+  }
+  return {contains,step,point,route,pace,cross}
+ }
+ for(const [r,title] of Object.entries(names)){
+  const path=trail(r)
+  rooms[r]={title,art:r,width:W,outside:true,landscape,trail:path,bounds:[left,240,right,526],
+   arrival:[66,path.cross(66)[0],'right'],needs:({ravine:['inlet-sky'],timberline:['cirque'],crest:['bluepeaks','valley']})[r]||[],postcard:r==='crest'?0:310}
+ }
+ function leaveHut(api){api.go('crest',448,418,'down')}
+ function walk(r,dir,api){
+  const to=order[order.indexOf(r)+dir]
+  if(!to)return false
+  if(to==='fork'||to==='highwire'||to==='icefall'||to==='crag')Discover.rooms[to].arrive(dir,api)
+  else if(to==='station')api.go(to,897,419,'left')
+  else{
+   const x=dir===1?66:W-66
+   api.go(to,x,rooms[to].trail.cross(x)[0],dir===1?'right':'left')
+  }
+  return true
+ }
+ const bells={ravine:[1034,354,1270],timberline:[1047,350,1910],saddle:[1122,318,2530]}
+ function items(s,A){
+  const r=s.room
+  if(r==='station'){
+   A('peakStart','Trail to Bellweather Peak',855,218,105,304,920,421,'right')
+   return
+  }
+  if(!rooms[r])return
+  const {trail}=rooms[r]
+  const n=order.indexOf(r)
+  A('peakBack',title(order[n-1]),0,trail.cross(0)[0]-138,99,238,40,trail.cross(40)[0],'left')
+  if(r!=='crest'){
+   A('peakOn',title(order[n+1]),W-100,trail.cross(W)[0]-123,100,218,W-40,trail.cross(W-40)[0],'right')
+   const [x,y,alt]=bells[r]
+   A('peakBell','Trail bell · '+alt+' m',x-38,y-111,82,119,x-36,trail.cross(x-36)[0],'right')
+   if(r==='timberline')A('peakPool','Sit by the water',592,300,355,78,639,404,'up')
+  }else{
+   A('peakDoor','Mountain refuge',397,250,100,150,448,412,'up')
+   A('peakView','Look across the valley',1211,279,170,128,1292,412,'up')
+  }
+ }
+ function use(id,s,api){
+  const r=s.room
+  if(!rooms[r]&&r!=='station')return false
+  switch(id){
+   case 'peakStart':case 'peakOn':return walk(r,1,api)
+   case 'peakBack':return walk(r,-1,api)
+   case 'peakDoor':api.fx('door');api.go('refuge');return true
+   case 'peakView':PeakView.open(s,api);return true
+   case 'peakPool':AlpineSeat.rest(s,api);return true
+   case 'peakBell':ring(s,api);return true
+  }
+  return false
+ }
+ function edge(s,api,dx,dy){
+  const {x,y}=s.p,r=s.room
+  if(r==='station'&&dx>.6&&x>=925)return walk(r,1,api)
+  if(!rooms[r])return false
+  if(dx<-.6&&x<=34)return walk(r,-1,api)
+  if(dx>.6&&x>=W-34)return walk(r,1,api)
+  if(r==='crest'&&dy<-.6&&Math.abs(x-448)<37&&y<414){api.act('peakDoor');return true}
+ }
+ function enter(s,api,from){
+  if(!rooms[s.room])cache=null
+  if(!order.includes(s.room))return
+  const next=order[order.indexOf(s.room)+1]
+  if(next&&!Scene.art(next))Scene.load(next)
+  if(relief[next])Scene.load(relief[next])
+  if(s.room==='crag')Scene.load('valley')
+  if(s.room==='crest')Scene.load('refuge')
+ }
+ // Compose at the same sampling density as the other rooms. The ground,
+ // bridge, the near crag, and hut are fixed to the walkers. Separate the
+ // skyline only on entry, including the gaps in the needles of the larch.
+ const relief={ravine:'inlet-sky',timberline:'cirque',crest:'bluepeaks'}
+ const profile={
+  timberline:[[210,181],[222,185],[237,171],[260,175],[298,163],[307,151],[334,161],[370,156],[404,160],[441,152],[517,154],[547,149],[585,153],[627,144],[664,143],[696,139],[720,139],[743,133],[776,124],[797,131],[814,125],[848,125],[865,117],[900,120]],
+  saddle:[[0,236],[22,218],[30,221],[54,214],[72,217],[81,227],[104,233],[132,232],[155,218],[175,216],[194,222],[245,212],[264,217],[287,204],[303,203],[314,211],[352,208],[374,201],[397,192],[416,197],[446,197],[461,188],[475,188],[487,194],[521,188],[535,185],[550,178],[560,174],[577,172],[591,163],[607,164],[622,148],[646,137],[659,117],[673,106],[686,109],[697,81],[713,75],[720,57],[729,46],[737,42],[751,49],[761,23],[772,0],[900,0]],
+  crest:[[0,216],[37,210],[49,207],[54,199],[64,199],[78,193],[82,195],[82,155],[78,155],[77,143],[69,142],[65,135],[74,113],[80,105],[84,96],[95,94],[95,72],[106,69],[106,57],[103,55],[110,50],[117,50],[122,55],[119,58],[119,69],[129,72],[129,95],[147,88],[166,87],[184,84],[217,90],[235,86],[255,88],[269,85],[284,92],[303,122],[308,134],[302,145],[296,145],[296,157],[292,158],[292,195],[313,212],[334,212],[378,216],[445,214],[488,218],[570,214],[621,218],[668,215],[683,209],[685,203],[694,196],[692,187],[704,179],[708,170],[713,167],[715,163],[726,163],[732,168],[732,173],[739,177],[738,183],[747,185],[747,196],[757,213],[791,215],[830,219],[869,212],[900,217]]
+ }
+ const rad=Math.PI*2,snap=SceneRaster.snap,random=n=>Math.abs(Math.sin(n*371.455+118.1)*10365.47)%1
+ let cache=null
+ // Isolate the eagle at native scene resolution. Its slipstream carries it
+ // across the pass independently of both the near rock and the skyline.
+ function saddleAir(tile){
+  const sky=document.createElement('canvas')
+  sky.width=tile.width;sky.height=tile.height
+  const g=sky.getContext('2d');g.drawImage(tile,0,0)
+  const bird=document.createElement('canvas')
+  bird.width=94;bird.height=58
+  const b=bird.getContext('2d')
+  try{
+   const x=557,y=63,wing=g.getImageData(x,y,94,58)
+   const d=wing.data,empty=g.getImageData(x+98,y,94,58)
+   for(let j=0;j<58;j++)for(let i=0;i<94;i++){
+    const k=(j*94+i)*4
+    const ink=d[k+2]-d[k]
+    d[k+3]=Math.round(255*clamp((203-ink)/93))
+   }
+   b.putImageData(wing,0,0)
+   g.putImageData(empty,x,y)
+   return {back:sky,bird}
+  }catch(e){
+   if(e.name!=='SecurityError')throw e
+   // file: may permit drawing but prohibit reading pixels.
+   g.drawImage(tile,655,63,94,58,557,63,94,58)
+   return {back:sky}
+  }
+ }
+ // In both views the eagle turns on the same thermal, even while a
+ // device is open. Coordinates are relative to the distant plate.
+ function flight(s){
+  if(BirdVisits.now('saddle',s)?.visit.i!==13)return null
+  const time=s.calm?1:s.elapsed||0,phase=time*.105+.39
+  const u=Math.sin(phase),a=Math.cos(phase),stroke=time%13.8
+  const flap=stroke<1.2?Math.floor(stroke*10)%6:0
+  const face=u>0?-1:1,tilt=face*(.14-.39*a)
+  return {x:660+346*a,y:103+21*u+9*Math.cos(phase*2.7),
+   distance:.81+.19*u,face,tilt,flap,
+   behavior:flap?'Beating its wings':Math.abs(tilt)>.35?'Banking':'Riding a thermal'}
+ }
+ const saddleShift=x=>snap(clamp(x*.5,0,500))
+ function eagleAt(s,v,pt){
+  const f=flight(s)
+  return f&&Math.hypot((pt.x-f.x-saddleShift(v.viewLeft||0))/44,(pt.y-f.y)/29)<=1
+ }
+ // These rocks, the tarn and the summit cairn sit on the near plane.
+ // Project the same bird seen through the glass onto that plane.
+ function nearBird(s){
+  const room=s.room
+  const wanted=room==='timberline'?19:room==='crest'?16:room==='ravine'?18:null
+  if(!wanted||BirdVisits.now(room,s)?.visit.i!==wanted)return
+  const sky=CedarBirds.skyAt(s.minute,s.rain)
+  const f=CedarHabitat.frames(room,s,sky,s.calm)[0]
+  const k=W/CedarHabitat.sites[room].width
+  return {f,sky,k,x:f.x*k,y:f.y*k,scale:wanted===16?.48:.75}
+ }
+ function watchAt(s,v,pt){
+  if(s.room==='saddle')return eagleAt(s,v,pt)
+  const b=nearBird(s)
+  return b&&!b.f.hidden&&Math.hypot(pt.x-b.x,pt.y-b.y+7)<20
+ }
+ function localBird(g,s){
+  const b=nearBird(s)
+  if(!b)return
+  const {x,y,scale,k,f,sky}=b
+  g.save()
+  g.translate(snap(x),snap(y));g.scale(k*scale,k*scale)
+  CedarHabitat.visitor(g,{...f,x:0,y:0},sky,s.calm?0:s.elapsed)
+  g.restore()
+ }
+ function soar(g,dx,s){
+  const f=flight(s)
+  if(!f)return
+  const {x,y,distance,face,tilt,flap}=f
+  const bird=CedarBirds.plumage(13,{pose:'flight',flap})
+  g.save()
+  g.translate(snap(x+dx),snap(y))
+  g.scale(face,1)
+  g.rotate(tilt)
+  // The same primaries open on the downstroke at either scale.
+  // Let some of the blue haze through at this distance.
+  g.globalAlpha=.53+.38*distance
+  const k=.5*distance
+  g.drawImage(bird,-64*k,-59*k,128*k,108*k)
+  g.restore()
+ }
+ // Cold journal restores can happen well away from the saddle. Draw
+ // from the clean sky in either case so a print never has two eagles.
+ const ridgePrints=new WeakMap()
+ function ridge(img){
+  if(cache?.r==='saddle')return cache.back
+  if(!ridgePrints.has(img)){
+   const tile=SceneRaster.prepare(img,W*SceneRaster.scale,SceneRaster.height)
+   ridgePrints.set(img,saddleAir(tile).back)
+  }
+  return ridgePrints.get(img)
+ }
+ function prepare(tile,r){
+  const foreground=document.createElement('canvas')
+  foreground.width=tile.width;foreground.height=tile.height
+  const g=foreground.getContext('2d')
+  g.drawImage(tile,0,0)
+  // Coordinates on a 900 by 300 tracing of the mountain.
+  const f=foreground.width/900,contour=profile[r]
+  if(contour){
+   g.save();g.scale(f,f)
+   g.beginPath();g.moveTo(r==='timberline'?210:0,0)
+   for(const [x,y] of contour)g.lineTo(x,y)
+   g.lineTo(900,0);g.closePath()
+   g.globalCompositeOperation='destination-out'
+   g.fill('evenodd');g.restore()
+  }
+  if(r==='timberline'||r==='ravine'){
+   const w=Math.ceil(310*f),h=Math.ceil(200*f)
+   try{
+    const pixels=g.getImageData(0,0,w,h),d=pixels.data
+    for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){
+     const X=x/f,Y=y/f
+     if(r==='ravine'?(X<70||X>252||Y>162):(X>=210||Y>154+X*.21))continue
+     const b=d[i+2],green=d[i+1],red=d[i]
+     const key=Math.min(clamp((b-84)/40),clamp((b-green+12)/20),clamp((b-red+9)/16))
+     const range=r==='ravine'?clamp((162-Y)/12)*clamp((X-70)/6)*clamp((252-X)/12):1
+     d[i+3]*=1-range*key
+    }
+    g.putImageData(pixels,0,0)
+   }catch(e){if(e.name!=='SecurityError')throw e}
+  }
+  if(r==='saddle')return {r,foreground,...saddleAir(tile)}
+  const distant=Scene.art(relief[r])
+  const back=distant?SceneRaster.prepare(distant,tile.width,tile.height):tile
+  return {r,foreground,back}
+ }
+ function horizon(g,r,back,eye,leftEdge){
+  const dx=snap(r==='saddle'?saddleShift(leftEdge):r==='ravine'?clamp((eye-365)*.39,-180,240):(eye-W*.5)*(r==='crest'?.65:.49))
+  g.save()
+  // Extend the far corners even when a field camera is panned beyond
+  // the player's viewport. The visible landscape always fits one plate.
+  const x=r==='ravine'?dx-339:dx
+  const w=r==='ravine'?1035:W
+  const h=r==='ravine'?351:540
+  g.drawImage(back,x,0,w,h)
+  if(x>0||x+w<W){
+   g.translate(x>0?x:x+w,0);g.scale(-1,1)
+   g.drawImage(back,x>0?0:-w,0,w,h)
+  }
+  g.restore()
+  return dx
+ }
+ function sky(g,r,shift,t,s,blue){
+  if(!blue)return
+  g.save()
+  const h=r==='ravine'?132:r==='saddle'?79:98
+  const band=blue*(1-s.rain*(r==='crest'?.38:.76))
+  g.fillStyle='#fff6d4'
+  for(let i=0;i<135;i++){
+   const x=(random(i)*W+shift+W)%W,y=random(i+108)*h
+   const n=i%9===2?1.5:.75
+   g.globalAlpha=clamp(band*(1-y/h)*(.88+Math.sin(t*1.2+i)*.17))
+   g.fillRect(snap(x),snap(y),n,n)
+  }
+  g.globalAlpha=1
+  if(r==='crest'||Aurora.active(s,true))Aurora.sky(g,shift*.15-120,-47,W+240,163,t,band*(Aurora.active(s,true)?1:.65))
+  if(r==='crest'){
+   g.globalAlpha=.68*blue
+   g.beginPath();g.arc(1350+shift,39,15.3,0,rad);g.clip()
+   g.drawImage(cache.back,shift,0,W,540)
+  }
+  g.restore()
+ }
+ function light(g,s,blue){
+  const high=s.room==='crest'||s.room==='crag',rain=s.rain*(high?.44:1)
+  // Below the inversion the rain is still visible from the peak.
+  if(rain>.025){
+   g.fillStyle='rgba(49,67,102,'+rain*.33+')'
+   g.fillRect(0,0,W,540)
+  }
+  const gold=clamp(1-Math.abs((s.minute<720?365:1084)-s.minute)/126)*(1-rain)
+  if(gold){
+   const warm=g.createLinearGradient(0,0,0,540)
+   warm.addColorStop(0,'#9f679830');warm.addColorStop(.27,'#ff875686')
+   warm.addColorStop(.68,'#ff9e4647');warm.addColorStop(1,'#ba504439')
+   g.globalAlpha=gold;g.fillStyle=warm;g.fillRect(0,0,W,540);g.globalAlpha=1
+  }
+  if(blue){
+   const dye=g.createLinearGradient(0,0,0,540)
+   dye.addColorStop(0,'#050b24ef');dye.addColorStop(.26,'#121838d9')
+   dye.addColorStop(.61,high?'#101945c8':'#091839d9');dye.addColorStop(1,high?'#0d2055b5':'#0b1534da')
+   // Preserve the luminance difference between a tread and a gap. The
+   // pool of warm light is projected in scene space, including on the
+   // separately drawn near rail, which shares the same lighting pass.
+   let wash=dye
+   if(['highwire','crag','fork'].includes(s.room)){
+    const rock=s.room==='crag',bridge=s.room==='highwire'
+    const dir=s.p.dir==='left'?-1:s.p.dir==='right'?1:0
+    const x=snap(s.p.x+(rock?0:dir*63))
+    const y=snap(s.p.y-(Discover.rooms[s.room].viewY?.(s)||0)-(rock?156:bridge?14:29))
+    wash=g.createRadialGradient(x,y,16,x,y,rock?405:495)
+    wash.addColorStop(0,'#301e324f');wash.addColorStop(.35,'#14193691')
+    wash.addColorStop(.72,'#101a3ab8');wash.addColorStop(1,'#091231d8')
+   }
+   g.fillStyle=wash;g.globalAlpha=blue;g.fillRect(0,0,W,540);g.globalAlpha=1
+  }
+ }
+ function landscape(g,tile,s,v,t,night,dawn){
+  const r=s.room,eye=v.viewCenter??810
+  if(!cache||cache.r!==r)cache=prepare(tile,r)
+  g.imageSmoothingEnabled=false
+  const blue=1-clamp((s.minute-296)/94)*clamp((1164-s.minute)/96)
+  const dx=horizon(g,r,cache.back,eye,v.viewLeft||0)
+  if(r==='saddle')soar(g,dx,s)
+  g.drawImage(cache.foreground,0,0,W,540)
+  localBird(g,s)
+  waymarks(g,s,t)
+  light(g,s,blue)
+  if(blue>.05){
+   g.save()
+   // Keep the atmospheric lights behind the roof, trees and crags.
+   const c=nightLayer??=document.createElement('canvas')
+   if(!c.dataset.made){c.width=tile.width;c.height=220;c.dataset.made='yes'}
+   const b=c.getContext('2d')
+   b.setTransform(SceneRaster.scale,0,0,SceneRaster.scale,0,0)
+   b.clearRect(0,0,W,165)
+   sky(b,r,dx,t,s,blue)
+   b.globalCompositeOperation='destination-out'
+   b.drawImage(cache.foreground,0,0,W,540)
+   b.globalCompositeOperation='source-over'
+   g.globalCompositeOperation='screen'
+   g.drawImage(c,0,0,W,165)
+   g.restore()
+  }
+  if(r==='crest'){
+   // Re-light the four panes in the snow shelter after the night wash.
+   const lit=window.Refuge?.lit(s)
+   if(blue||lit){
+    g.save()
+    const glow=g.createRadialGradient(290,305,8,290,305,112)
+    glow.addColorStop(0,'#ffb43188');glow.addColorStop(1,'#ff903100')
+    g.fillStyle=glow;g.globalAlpha=lit?.92:blue*.43;g.fillRect(171,181,235,245)
+    g.beginPath();g.rect(243,270,89,58);g.rect(431,287,31,26);g.clip()
+    g.globalAlpha=lit?.93:blue*.64;g.drawImage(tile,0,0,W,540)
+    g.fillStyle=lit?'#ffac364b':'#ffb96e21';g.fillRect(227,219,245,129)
+    g.restore()
+   }
+  }
+ }
+ let nightLayer
+ const ink='#291b22',cream='#ffe2a5'
+ function box(g,x,y,w,h,c){
+  g.fillStyle=c
+  g.fillRect(snap(x),snap(y),snap(w),snap(h))
+ }
+ // Each trail sign has its own irregular cuts and grain, fixed in world
+ // coordinates. The blaze is still recognizable under a coat of snow.
+ function timber(g,x,y,w,h,seed){
+  const upright=h>w
+  box(g,x-1,y-1,w+2,h+3,ink)
+  box(g,x,y,w,h,'#78432b')
+  box(g,x,y,w-2,h-2,'#a26031')
+  box(g,x,y,upright?w*.58:w-3,upright?h-2:h*.52,'#bb7540')
+  for(let i=0;i<(w+h)*.83;i++){
+   const a=random(i+seed),b=random(i+seed+218)
+   const l=(i%3===0?3:7)*random(i+94)+1
+   box(g,x+a*(w-2),y+b*(h-2),upright?1:Math.min((w-2)*(1-a)+1,l),upright?Math.min((h-2)*(1-b)+1,l):1,i%3?'#491e173f':'#ffca6360')
+  }
+  box(g,x,y,w-1,1.5,'#ffce7c')
+  box(g,x,y,1.5,h-2,'#f8a856')
+  box(g,x+w-2,y+1,2,h-1,'#4c2a24')
+  box(g,x+1,y+h-2,w-2,2,'#5c3026')
+ }
+ function blaze(g,x,y,height){
+  timber(g,x-6,y-height,12,height,x)
+  box(g,x-5,y-height+6,9,15,'#ffe4a3')
+  box(g,x-5,y-height+10,9,6,'#be361d')
+  box(g,x-6,y-height+11,2,4,'#fa6a32')
+  box(g,x+3,y-height+6,2,15,'#4a222863')
+ }
+ function pin(g,x,y){
+  box(g,x-2,y-1,4,4,ink)
+  box(g,x-1,y-1,2,2,'#d7ae70')
+  box(g,x-1,y-1,1,1,'#ffedae')
+ }
+ function plate(g,x,y,w,text,arrow){
+  timber(g,x,y,w,20,3)
+  if(arrow){
+   for(let i=0;i<10;i++){
+    box(g,x+w-1+i,y+i-1,2,23-i*2,ink)
+    box(g,x+w-2+i,y+i,2,20-i*2,i%2?'#ac6535':'#a35e2f')
+    box(g,x+w-2+i,y+i,2,2,'#f6b15b')
+   }
+  }
+  pin(g,x+4,y+8);pin(g,x+w-6,y+8)
+  g.textAlign='center';g.textBaseline='middle'
+  g.fillStyle='#381c19';PanelType.draw(g,text,x+w/2+.75,y+10.5,12,w-16)
+  g.fillStyle=cream;PanelType.draw(g,text,x+w/2,y+9,12,w-16)
+ }
+ function contact(g,x,y,h){
+  g.save();g.translate(x,y)
+  g.fillStyle='#2519375e';g.beginPath()
+  g.moveTo(-7,0);g.lineTo(h*.28,h*.16);g.lineTo(h*.28+10,h*.15);g.lineTo(6,-2);g.fill()
+  for(let i=0;i<4;i++){
+   g.fillStyle='rgba(32,16,25,'+(.16+i*.061)+')'
+   g.beginPath();g.ellipse(0,0,16-3*i,4-i*.7,0,0,rad);g.fill()
+  }
+  g.restore()
+ }
+ function cup(g,delta){
+  for(let row=0;row<20;row++){
+   const w=[2,4,4,5,7,8,8,8,8,8,8,9,9,10,10,11,12,13,13,12][row],x=delta*row/20
+   box(g,x-w,row,w*2,1.5,ink)
+   if(row===19)continue
+   box(g,x-w+1.5,row,2*w-3,1.5,'#81422a')
+   box(g,x-w+1.5,row,w*1.23,1.5,'#da8337')
+   box(g,x-w*.68,row,w*.51,1.5,'#ffcf62')
+   if(row>4&&row<11)box(g,x-w*.56,row,1.5,1.5,'#fffbc6')
+   if(row===7||row===14||row===17)box(g,x-w+1,row,2*w-3,1.5,row===17?'#ffdf70':'#ab5527')
+  }
+  box(g,delta-3,19,6,4,ink);box(g,delta-2,19,4,3,'#a86639')
+ }
+ let stroke=-10,lastBell=''
+ function waymarks(g,s,t){
+  g.save()
+  const r=s.room
+  for(const dir of [-1,1]){
+   if(dir===1&&r==='crest')continue
+   const x=dir<0?77:W-74
+   const [h,w]=rooms[r].trail.cross(x),y=snap(h-w-4)
+   contact(g,x,y,57);blaze(g,x,y,57)
+   if(snow(x,y,r)){
+    box(g,x-7,y-59,14,3,'#e4f5ff');box(g,x-4,y-60.5,9,1.5,'#fff')
+    box(g,x-9,y-2,8,2,'#dbeaff')
+   }
+  }
+  if(bells[r]){
+   const [x,y,alt]=bells[r]
+   g.translate(x,y)
+   contact(g,14,0,105)
+   timber(g,8,-111,13,111,alt)
+   box(g,9,-98,10,7,'#3d1f23ab')
+   timber(g,-25,-104,53,10,alt+1)
+   pin(g,15,-100)
+   box(g,-12,-94,5,8,ink);box(g,-11,-94,1.5,6,'#bc7c55')
+   plate(g,-15,-45,57,alt+' M')
+   box(g,9,-24,10,4,'#46231ec9')
+   const elapsed=t-stroke
+   const swing=!s.calm&&lastBell===r&&elapsed<2.2?Math.sin(elapsed*14)*Math.exp(-elapsed*2)*9:0
+   g.translate(-10,-89)
+   const x1=snap(swing)
+   cup(g,x1)
+   for(let i=0;i<21;i++){
+    const a=x1-3-swing*i/37+Math.sin(i*.42)*.78
+    box(g,a,23+i,3,1.5,'#4c201c');box(g,a,23+i,1.5,1,'#fe642f')
+   }
+   box(g,x1-6-swing*.54,41,7,5,'#84251d');box(g,x1-6-swing*.54,41,5,2,'#ff8044')
+  }
+  g.restore()
+ }
+ function under(g,s,v,t,night){
+  if(s.room!=='station')return
+  g.translate(901,384)
+  contact(g,0,0,115)
+  blaze(g,0,0,103)
+  plate(g,-37,-79,74,'PEAK',true)
+  if(night||s.rain>.2){
+   g.globalAlpha=night?.65:s.rain*.29
+   g.fillStyle='#0c1d41'
+   g.beginPath();g.rect(-7,-104,14,106);g.rect(-38,-80,76,23)
+   g.moveTo(38,-80);g.lineTo(48,-68);g.lineTo(38,-57);g.fill()
+  }
+ }
+ // Inharmonic partials with two slightly detuned rims, a second contact
+ // of the clapper and a progressively longer reflection across the valley.
+ const buffers=new Map()
+ function soundBell(s,index,delay=0,weight=1,field=true){
+  const a=Sound.ctx
+  if(!a||s.muted||!s.volume||document.hidden)return
+  const freq=[293.665,369.994,440,587.33][index]
+  if(!buffers.has(index)){
+   const b=a.createBuffer(1,Math.ceil(a.sampleRate*3.4),a.sampleRate)
+   const samples=b.getChannelData(0)
+   const modes=[[.5,.16,.47],[1,.35,.79],[1.005,.22,.52],[1.194,.09,.28],[1.498,.081,.49],[2.02,.155,.25],[2.71,.061,.13],[4.16,.037,.057]]
+   for(let j=0;j<samples.length;j++){
+    const t=j/a.sampleRate
+    let q=0
+    for(const [hz,amp,decay] of modes)q+=Math.sin(rad*freq*hz*t)*amp*Math.exp(-t/decay)
+    samples[j]=q*clamp(t/.003)*clamp((3.4-t)/.16)
+   }
+   buffers.set(index,b)
+  }
+  const at=a.currentTime+delay+.02
+  function strike(time,volume,pan,rate){
+   const src=a.createBufferSource(),amp=a.createGain(),dir=a.createStereoPanner()
+   src.buffer=buffers.get(index);src.playbackRate.value=rate
+   amp.gain.value=volume*weight;dir.pan.value=pan
+   src.connect(amp);amp.connect(dir)
+   dir.connect(field&&s.ambience?Sound.fieldBus:Sound.playbackBus)
+   src.onended=()=>{src.disconnect();amp.disconnect();dir.disconnect()}
+   src.start(at+time)
+  }
+  strike(0,.25,.05,1)
+  strike(.237,.064,.075,.998)
+  strike(.51+.2*index,.056,-.72,1.002)
+  strike(.93+.24*index,.031,.65,.996)
+ }
+ function peal(s){
+  for(const [n,at,amp] of [[0,0,.87],[1,.52,.8],[2,1.04,.83],[1,1.83,.58],[0,2.1,.6],[2,2.65,.72],[3,3.19,.71]])soundBell(s,n,at,amp,false)
+ }
+ function ring(s,api){
+  if(!bells[s.room])return
+  const index=Object.keys(bells).indexOf(s.room)
+  lastBell=s.room;stroke=tickTime
+  api.hold('reach',.51);api.react('note')
+  soundBell(s,index)
+  api.caption('A trail bell echoes across the valley')
+  const d=s.discover
+  d.peakBells=(d.peakBells||0)|(1<<index)
+  if(d.peakBells===7&&!d.bellTune){
+   d.bellTune={day:s.day,minute:s.minute,room:s.room}
+   Journal.remember(s,'mountainAir','I put the three trail bells together into a little tune.')
+   for(const [i,k] of [0,1,2,3].entries())soundBell(s,k,1.65+i*.59,.53)
+   api.toast('I saved the tune in my journal.',2900)
+  }
+  api.save()
+ }
+ function keepsakes(s){
+  const p=s.discover.bellTune
+  if(!p)return []
+  return [{id:'mountainAir',kind:'Melody',title:'The trail bells',...p,note:'Cedar Falls, Blue Tarn, the saddle. Each bell a little higher. I added the last note myself.',
+   controls:[{label:'Play the tune',run(s){peal(s);return true}}],
+   paint(g){
+    g.save();g.translate(56,29)
+    for(const k of [-1,0,1]){
+     g.save();g.translate(31*k,7*k)
+     box(g,-2,-12,4,15,'#815434');box(g,0,-13,2,12,'#c78444')
+     cup(g,0);g.restore()
+    }
+    g.textAlign='center';g.fillStyle='#855433';PanelType.draw(g,'BELLWEATHER',0,48,10);g.restore()
+   }
+  }]
+ }
+ let tickTime=0
+ function tick(s,v){tickTime=v.t}
+ Discover.add({rooms,items,edge,use,enter,under,tick,keepsakes})
+ return {leaveHut,snow,light,rooms,blaze,contact,saddleAir,flight,watchAt,ridge}
+})()

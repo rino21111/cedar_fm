@@ -1,0 +1,1678 @@
+/* Cedar FM. One simulation and sound clock continue behind the close-ups. */
+(() => {
+'use strict'
+const {$,clock,toast,modal,icon,close,indicator}=UI
+const {dist,coords,nearest,route,items,names,exits}=House
+const storeKey='cedarFM.house.1'
+const keysPreset={left:'a',right:'d',up:'w',down:'s',use:'e',call:'c'}
+// Seated cels are anchored below the pelvis at foot level. Reapply the
+// matching anchor when an older save opens on a piece of furniture.
+const besideChair={x:House.beachChair.x-94,y:House.beachChair.y+19}
+const seats={
+ bed:{x:231,y:268,dir:'right'},window:{x:68,y:492,dir:'right'},
+ kitchen:{x:85,y:444,dir:'right'},music:{x:705,y:404,dir:'left'},
+ deck:{x:182,y:298,dir:'right'},deckLeft:{x:133,y:303,dir:'right'},trail:{x:687,y:343,dir:'right'},
+ lake:House.beachChair,pier:{x:312,y:340,dir:'right'}
+}
+const start=()=>({
+ room:'bed',minute:372,day:1,alarm:true,hold:false,rain:0,weather:'drift',elapsed:0,
+ p:{...seats.bed,seat:'bed'},dog:{room:'bed',x:165,y:240,dir:'right',bed:true},
+ duck:{room:'bed',x:492,y:354},open:{},fan:true,lamps:{bed:true,kitchen:true,music:true},
+ coffee:'idle',cup:null,kettleUntil:0,birdLeft:0,jacket:false,toasting:0,toastReady:false,
+ brewCount:0,watered:{},keys:{...keysPreset},
+ plugged:true,battery:53,bikeLight:false,boots:true,throws:0,skipBest:0,fishing:{},birding:{},
+ board:{},tape:{},look:{},pizza:{},discover:{originalPressings:false,starterRecords:2},patch:null,
+ recordHand:null,recordLoaded:null,source:'desk',volume:.75,ambience:.84,music:.82,fx:.74,muted:false,mono:false,slow:false,calm:matchMedia('(prefers-reduced-motion: reduce)').matches,captions:false
+})
+function readSave(){
+ for(const key of [storeKey,storeKey+'.prev']){
+  try{
+   const data=JSON.parse(localStorage.getItem(key))
+   if(data&&names[data.room]&&Number.isFinite(data.p?.x)&&data.dog&&data.keys){
+    if(data.source==='vinyl'&&!('recordLoaded' in data))data.recordLoaded='cup'
+    ;(data.discover??={}).originalPressings??=true
+    // Saves from the six-record edition keep their original collection.
+    data.discover.starterRecords??=6
+    // A pot already on the old counter can still be collected once.
+    if(data.coffee==='brew')data.coffee='ready'
+    delete data.brewLeft
+    // Refresh old automatic captions only. Handwritten journal notes are separate.
+    for(const entry of data.discover.journal?.days||[]){
+     if(entry.id==='mailBookmark')entry.note='I set a postcard by the window.'
+     if(typeof entry.id==='string'&&entry.id.startsWith('bound-')&&entry.note)entry.note=entry.note.split(' A new woodcut for ')[0]
+    }
+    return {...start(),...data}
+   }
+  }catch{}
+ }
+ return start()
+}
+const s=readSave(),p=s.p,d=s.dog
+// The bedroom is a picture window. Discard the old slider state on load.
+delete s.open.bed
+if(s.cup&&!['bed','kitchen','deck','music','hand'].includes(s.cup))s.cup='kitchen'
+const roomWidth=()=>House.width(s.room)
+// Earlier saves held only three switches. Keep the room and guitar intact.
+const rackSlots=Array.from({length:3},(_,i)=>s.patch?.slots?.[i]?RackPatches.restore(s.patch.slots[i]):null)
+s.patch={...RackPatches.restore(s.patch),slots:rackSlots,chord:s.patch?.chord||0}
+CedarBeat.bind(s)
+CedarLoops.bind(s,save,updateMix)
+// An old save may still have both companions beside the western stairs.
+if(p.seat==='lake'&&p.x<250&&d.room==='lake'&&d.x<250)Object.assign(d,{...besideChair,dir:'right'})
+if(p.seat&&seats[p.seat])Object.assign(p,seats[p.seat])
+// Older saves could put either walker in the former wall recess.
+if(p.seat==='resting'&&s.room!=='deck'&&!window.Discover?.rooms[s.room])p.seat=null
+if(!p.seat)Object.assign(p,nearest(s.room,p.x,p.y))
+if(!d.bed&&!d.couch)Object.assign(d,nearest(d.room,d.x,d.y))
+if(s.duck.room==='air')s.duck.room=s.room
+if(s.duck.room==='dog')s.duck={room:d.room,x:d.x,y:d.y+6}
+if(['music','lake'].includes(s.duck.room))Object.assign(s.duck,nearest(s.duck.room,s.duck.x,s.duck.y))
+const fx={heart:0,water:0},v={p,dog:d,player:{},pet:{},t:0,dt:0,time:0,fade:0,fx}
+const stage=$('#stage'),canvas=stage.querySelector('canvas')
+const held=new Set()
+let opened=false,ready=false,busy=false,target=null,travel=[],dogRoute=[],tap=null
+let lastWalk=0,stride=0,jog=0,motion='stand',motionTo=0,dogMove=0,dogTime=0,dogMood='sit',moodEnd=0,dogDelay=1.2
+let toyOffered=-1,following=false,lastTrot=-2
+let nextDog=6,fetching=false,rejoin=d.room===s.room?0:1.3,followAt=0,alarmPlaying=false,saveDelta=0,soundDelta=0,captionTimer,storageFail=false
+let arrival=null
+const limit=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),point=(x,y)=>({x,y})
+const runTimer=(fn,ms)=>setTimeout(fn,ms)
+function save(){
+ saveDelta=0
+ try{
+  const old=localStorage.getItem(storeKey)
+  if(old&&old[0]==='{')localStorage.setItem(storeKey+'.prev',old)
+  localStorage.setItem(storeKey,JSON.stringify(Spools.saveState(s)))
+ }catch{
+  // A thumbnail may be recomputed. Keep the adventure even at quota.
+  try{Journal.freeCache();localStorage.setItem(storeKey,JSON.stringify(Spools.saveState(s)));return}catch{}
+  if(!storageFail){storageFail=true;toast('This browser can only keep this visit open for now.')}
+ }
+}
+function updateMix(){
+ const {room,minute,rain,source,patch,muted,volume,ambience,fx,music,mono,fan}=s
+ Sound.update({caption,room,air:ValleyDay.at(s),fernOpen:!!s.discover.fernOpen,fernHeat:TeaLife.heat(s),broadcast:s.discover.broadcast,dock:room==='lake'&&p.y<390||room==='station'||room==='halt'||room==='boathouse',dogDock:room==='lake'&&d.y<390||room==='station'||room==='halt'||room==='boathouse',charging:s.plugged&&s.battery<100,recordLoaded:s.recordLoaded,minute,x:p.x,y:p.y,rain,source,patch,muted,volume,ambience,fx,music,mono,fan,open:!!s.open[room],paused:document.hidden})
+ soundDelta=0
+}
+const labels={thunder:'Thunder rolls across the valley',kindle:'A match strikes',splitWood:'Wood crackles',tearDough:'The dough tears',campBell:'The camp bell rings',chargeIn:'The charger clicks in',chargeOut:'The cable comes free',bikeBell:'A bicycle bell rings',seaplane:'A floatplane passes overhead',splash:'A splash',swim:'Paws paddling',shake:'A shower of droplets',shutter:'Shutter clicks',bell:'The oven bell rings',wheel:'Crust crackles',peel:'The peel slides over stone',yip:'A little yip',train:'Distant train',pop:'Toast pops up',crunch:'Toast crunches',biscuit:'The pup crunches a treat',clack:'Wooden discs clack',pet:'A soft huff',door:'Latch clicks',alarm:'Two gentle notes',paw:'Little paws on the floor',tag:'Dog tag jingles',duck:'The plush duck squeaks',chime:'Wind chimes ring',whistle:'A soft whistle',slider:'Glass slides open',kettle:'Kettle whistles',bird:'Birds call',eagle:'A thin, falling whistle',ptarmigan:'Low clucks among the rocks',nutcracker:'A nasal kraa',rosyfinch:'A rattling chirp',raven:'A deep croak',harlequin:'A squeak over the current',bufflehead:'A low chatter',tanager:'Bright phrases',bluebird:'A falling whistle',pileated:'Drumming on wood',brew:'Coffee drips',mug:'Cup touches wood',sip:'A sip',water:'Water splashes',plug:'Cable clicks into place',leash:'Leash jingles',disc:'Wood brushes wood',drop:'A hollow thunk',peg:'A peg ticks',tape:'Tape clicks'}
+function caption(text){
+ if(!s.captions||!text)return
+ clearTimeout(captionTimer);$('#caption').textContent=text
+ captionTimer=runTimer(()=>{$('#caption').textContent=''},1850)
+}
+function sound(name,amount=1,pan=0){
+ Sound.fx(name,amount,pan);if(!['paw','disc','peg','swim'].includes(name))caption(labels[name])
+}
+function unlock(){
+ if(opened&&Sound.ctx?.state==='running')return
+ updateMix();Sound.start();opened=true
+ if(s.alarm&&!alarmPlaying){
+  alarmPlaying=true
+  if(s.discover.recorder&&Tape.status().alarm)Tape.alarm()
+  else sound('alarm',.28)
+ }
+}
+document.addEventListener('pointerdown',unlock,{capture:true})
+function stopAlarm(){
+ if(!s.alarm)return
+ s.alarm=false
+ if(alarmPlaying)Tape.silence()
+ alarmPlaying=false
+}
+function interrupt(){
+ if(v.dance){
+  v.dance=null
+  dogRoute=[]
+  dogMood='happy';moodEnd=v.t+1.25;nextDog=v.t+6
+ }
+ travel=[];target=null
+}
+function resetInput(){
+ if(tap?.linen)Linen.release(s,false)
+ held.clear();tap=null;jog=0;interrupt()
+
+}
+let deepFishing=false
+UI.onclose=()=>{
+ Spools.closing()
+ CedarBeat.buffer()
+ pullBack();save();updateMix();resetInput()
+ if(document.activeElement instanceof HTMLButtonElement)document.activeElement.blur()
+ if(deepFishing){
+  deepFishing=false
+  queueMicrotask(()=>{if(!modal.open&&s.discover.anchored)Voyage.open(s,field,'deep')})
+ }
+}
+function dialog(label,kind,fn,size='',type='panel'){
+ CedarBeat.buffer()
+ resetInput()
+ UI.show(label,kind,fn,size,type)
+}
+function panel(label,kind,html,handlers={},size='small',setup){
+ dialog(label,kind,host=>{
+  const container=document.createElement('div');container.className='h-panel';container.innerHTML=html
+  host.append(container)
+  container.onclick=e=>{
+   const b=e.target.closest('[data-do]');if(!b)return
+   sound('click',.42);handlers[b.dataset.do]?.(b)
+  }
+  return setup?.(container)
+ },size)
+}
+function northernLights(){
+ return Aurora.active(s,s.minute>=1110||s.minute<325)
+}
+function api(overrides={}){
+ return {state:s,journal:(section,id)=>Journal.open(s,field,section,id),fx:sound,react,save:()=>{save();updateMix()},toast,bindTap,note:(n,vel,k)=>{Sound.note(n,vel,k);if(n===62||n===50)react('note')},phase:Sound.phase,close,sky:()=>({room:s.room,day:s.day,weather:s.weather,calm:s.calm,elapsed:s.elapsed,ambience:s.ambience,minute:s.minute,rain:s.rain,muted:s.muted||!s.music||!s.volume}),turntable:()=>device('turntable'),synth:()=>device('patch'),reduced:s.calm,...overrides}
+}
+// Room interactions use the same travel graph, input reset, audio and save
+// path as the house. Close-ups never need a second player or a local save.
+const field=api({
+ serveCoffee(result,where='cup'){
+  const d=s.discover
+  if(where==='flask'){
+   d.flaskDay=s.day;d.flask=s.elapsed+740;d.flaskName=result.name
+  }else{
+   if(s.cup||s.recordHand||s.duck.room==='hand'){
+    toast(s.cup&&s.cup!=='hand'?'My mug is in the '+names[s.cup].toLowerCase()+'.':'My hands are full.')
+    return false
+   }
+   s.cup='hand';s.sips=0;d.brewName=result.name
+  }
+  s.brewCount++
+  const top=result.score>(d.bestBrew||0)
+  if(top||!d.lastBrew){
+   d.bestBrew=result.score
+   Journal.remember(s,'brew-'+s.brewCount,'I brewed '+result.name+' by hand. '+(result.score/10).toFixed(1)+' / 10.')
+  }
+  d.lastBrew={day:s.day,name:result.name,score:result.score}
+  sound('mug');holdAction()
+  queueMicrotask(close)
+  if(where==='flask')toast('I filled the flask on the deck.')
+  return true
+ },
+ canThrow(){return !fetching&&s.cup!=='hand'&&s.duck.room!=='hand'&&!s.recordHand},
+ page:(title,draw,type)=>{if(!modal.open)resetInput();UI.page(title,'journal',draw,type)},
+ perform(k){
+  if(k==='patch'||k==='guitar')device(k)
+  else use(byId('found-'+k))
+ },
+ caption,art:name=>Scene.art(name),device,stand,hold:holdAction,skyMenu:sky,sip,
+ through(room,x,y,dir){if(!busy)change(room,'edge',[x,y,dir])},
+ go(room,x,y,dir){
+  if(busy)return
+  close()
+  change(room,'discovery',Number.isFinite(x)?[x,y,dir||'up']:undefined)
+ },
+ show(title,fn){dialog(title,'sun',fn,'','discover')},
+ sit(x,y,dir='down'){
+  interrupt()
+  Object.assign(p,{x,y,dir,seat:'resting'})
+  motionTo=0;lastWalk=v.t;sound('cloth',.42)
+ },
+ act(id){held.clear();request(byId(id))},
+ dog(x,y){
+  if(fetching)return
+  if(d.room!==s.room)enterDog()
+  dogDestination(x,y)
+  moodEnd=v.t+3;nextDog=v.t+7
+ }
+})
+Object.defineProperty(field,'reduced',{get:()=>s.calm})
+// A previously opened menu, recordings and sightings are independent
+// of the physical pickups. Keep those collections intact on older saves.
+Tape.init(s.tape,api())
+const shore=Shore.setup(s,v,{sound,toast,save,holdAction,interrupt,returnDog(){
+ dogMood='happy';moodEnd=v.t+2;nextDog=v.t+9;dogRoute=[];fx.heart=v.t+1.4
+}})
+// Optical push-in from the object on the floor plan. The close view takes
+// over during the last part of the move, so the hardware is immediately live.
+let viewMotion,reveal
+function focusView(which){
+ const center={grill:[825,385,5.25],fishing:[278,224,4.3],birding:[784,267,5.2],pizza:[831,231,5.25],turntable:[739,174,6],patch:[219,178,5.6],guitar:[276,431,6.6],board:[747,385,5.1]}[which]
+ if(!center||s.calm||!canvas.animate)return
+ const [x,y,z]=center,rect=canvas.getBoundingClientRect()
+ const sx=x*rect.width/roomWidth(),sy=y*rect.height/540
+ const scale=Math.min(z,window.innerWidth/(.18*rect.width*960/roomWidth()))
+ const dx=window.innerWidth/2-rect.left-sx*scale
+ const dy=window.innerHeight/2-rect.top-sy*scale
+ const focus='translate('+dx+'px,'+dy+'px) scale('+scale+')'
+ canvas.style.transformOrigin='0 0'
+ const motion=[{transform:'none'},{transform:focus}]
+ const start={duration:480,easing:'cubic-bezier(.53,0,.21,1)',fill:'forwards'}
+ modal.classList.add('push')
+ game.classList.add('zooming')
+ viewMotion?.cancel()
+ viewMotion=canvas.animate(motion,start)
+ reveal=modal.animate([{opacity:0,offset:0},{opacity:0,offset:.30},{opacity:1,offset:.9},{opacity:1}],{duration:480})
+}
+function pullBack(){
+ if(!viewMotion)return
+ const transform=getComputedStyle(canvas).transform
+ reveal?.cancel();viewMotion.cancel();viewMotion=null
+ modal.classList.remove('push')
+ game.classList.remove('zooming')
+ if(!s.calm)canvas.animate([{transform},{transform:'none'}],{duration:300,easing:'cubic-bezier(.17,.74,.31,1)'})
+}
+function device(which,spot){
+ // Check the inventory here too. The clock, wildlife and photo album
+ // can all open a device without going through the action row.
+ if(which==='tape'&&!s.discover.recorder)return
+ if((which==='look'||which==='birding')&&!s.discover.binoculars)return
+ const spec={
+  fishing:['Lake fishing','sun',window.openFishing,s.fishing],birding:['Birdwatching','sun',window.openBirding,s.birding],
+  grill:['Shore grill','sun',window.openGrill,s.fishing],
+  pizza:['Pizza oven','sun',openPizza,s.pizza],
+  board:['Crokinole','sun',openBoard,s.board],patch:['Modular synth','note',openSynth,s.patch],
+  guitar:['Parlor guitar','note',openGuitar,s.patch],look:['Binoculars','sun',openLook,s.look],
+  records:['Record library','note',window.openRecords,s],turntable:['Turntable','note',window.openTurntable,s],
+  tape:['Cassette recorder','tape',Tape.open,s.tape],stereo:['Stereo receiver','on',window.openStereo,s]
+ }[which]
+ if(!spec||!spec[2])return
+ if(which==='patch')s.source='desk'
+ if(which==='tape')stopAlarm()
+ if(which==='board'&&!fetching){
+  if(d.room!==s.room)enterDog()
+  dogDestination(742,315)
+  fx.tableVisit=true
+ }
+ updateMix()
+ const fromRoom=!modal.open
+ // Walk the real shoreline between the rod and the grill. The player
+ // can interrupt this trip and return to their saved catch later.
+ function walkOver(id){
+  close()
+  if(s.room==='lake')request(byId(id))
+ }
+ const actions={}
+ if(which==='fishing'){
+  deepFishing=spot==='deep'
+  actions.toGrill=()=>walkOver('grill')
+ }
+ if(which==='grill')actions.toRod=()=>walkOver('fishing')
+ if(which==='look')actions.lights=northernLights
+ if(which==='guitar')actions.relay=s.look
+ dialog(spec[0],spec[1],host=>spec[2](host,spec[3],api(actions),spot),'',which)
+ if(fromRoom&&spot!=='deep'&&(which!=='birding'||s.room==='trail'))focusView(which)
+}
+const button=(id,label,state,attr='')=>'<button type="button" data-do="'+id+'" '+(state==null?'':'aria-pressed="'+state+'" ') +attr+'>'+label+'</button>'
+const row=(...xs)=>'<div class="h-line">'+xs.join('')+'</div>'
+const head=t=>'<h3 class="h-eyebrow">'+t+'</h3>'
+const block=(a,b)=>'<section>'+head(a)+b+'</section>'
+const escapeHTML=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+function skyIcon(){
+ if(AlpineAir.here(s.room)&&AlpineAir.forecast(s).snowy)return 'snow'
+ const air=ValleyDay.at(s)
+ if(air.storm>.35)return 'storm'
+ if(air.rain>.34)return 'rain'
+ if(air.fog>.32)return 'mist'
+ return s.minute<325||s.minute>=1110?'moon':'sun'
+}
+function skip(m,nap=false){
+ close();s.minute=m;stopAlarm()
+ if(nap){
+  ValleyDay.nextDay(s);s.fan=true;s.birdLeft=0;s.jacket=false
+  s.rain=ValleyDay.at(s).rain
+  change('bed','wake')
+ }else{
+  s.rain=ValleyDay.at(s).rain
+  sound('cloth')
+ }
+ save()
+}
+function sky(){
+ const skyDay=s.minute<325||s.minute>=1110?3:s.minute<510?0:s.minute<830?1:2
+ const labels=['Dawn','Morning','Afternoon','Evening'],times=[372,640,910,1160],handlers={}
+ const buttons=times.map((m,i)=>{handlers[i]=()=>skip(m);return button(i,labels[i],skyDay===i)})
+ const outlook=()=>{
+  if(AlpineAir.here(s.room)){
+   const f=AlpineAir.forecast(s),tom=AlpineAir.forecast(s,1)
+   const temp=n=>String(Math.round(n)).replace('-','−')+'°C'
+   const name=s.room==='refuge'?'Outside the refuge':names[s.room]
+   return '<strong>'+name+' · '+temp(f.temp)+'</strong><span>'+f.title+'</span>'+
+    '<span>Low '+temp(f.low)+' · High '+temp(f.high)+'</span><span>Tomorrow · '+temp(tom.high)+'</span>'
+  }
+  const now=ValleyDay.forecast(s),tom=ValleyDay.forecast(s,1)
+  return '<strong>'+now.title+' · '+now.low+'–'+now.high+'°C</strong><span>'+now.sky+'</span>'+
+   '<span>'+ValleyDay.gauge(s)+'</span><span>Tomorrow · '+tom.title+' · '+tom.high+'°</span>'
+ }
+ const ww=['clear','rain','drift'].map(w=>{
+  handlers[w]=()=>{s.weather=w;updateMix();refresh()}
+  const snow=w==='rain'&&AlpineAir.here(s.room)&&AlpineAir.forecast({...s,weather:'rain'}).snowy
+  return button(w,snow?'Snow':w[0].toUpperCase()+w.slice(1),s.weather===w)
+ })
+ function refresh(){
+  const brief=$('#host .wx-brief')
+  brief.innerHTML=outlook();brief.dataset.day=s.day
+  $('#host .clock-face small').textContent='Day '+s.day
+  indicator($('#host .clock-face i'),skyIcon())
+  document.querySelectorAll('#host [data-do]').forEach(b=>{
+   if(['clear','rain','drift'].includes(b.dataset.do))b.setAttribute('aria-pressed',b.dataset.do===s.weather)
+   if(b.dataset.do==='hold'){b.setAttribute('aria-pressed',s.hold);b.textContent=s.hold?'Resume time':'Hold time'}
+  })
+  save()
+ }
+ handlers.hold=()=>{s.hold=!s.hold;refresh()}
+ handlers.sleep=()=>skip(372,true);handlers.finish=close
+ panel('Time & weather','sun','<section class="clock-face">'+icon(skyIcon())+'<span id="bigtime">'+clock(s.minute)+'</span><small>Day '+s.day+'</small></section>'+
+  block('Rest until',row(...buttons)+'<div class="h-row">'+button('hold',s.hold?'Resume time':'Hold time',s.hold)+button('sleep','Sleep until dawn')+'</div>')+
+  block('Weather',row(...ww)+'<div class="wx-brief">'+outlook()+'</div>')+
+  (s.discover.recorder?block('Wake up to','<div class="h-row"><span class="h-alarm">'+escapeHTML(Tape.status().alarm||'Soft chime')+'</span>'+button('tape','Choose tape')+'</div>'):''),{...handlers,tape:()=>device('tape')},'small',container=>{
+   const brief=container.querySelector('.wx-brief')
+   brief.dataset.day=s.day
+   return {clockTick(){
+    if(+brief.dataset.day!==s.day)refresh()
+    else indicator(container.querySelector('.clock-face i'),skyIcon())
+   }}
+  })
+}
+// The controls panel covers input only. The rooms are discovered on foot.
+function controls(){
+ const keys=[s.keys.up,s.keys.left,s.keys.down,s.keys.right].join('').toUpperCase()
+ const outdoor={
+  bed:'Drag the curtain across the window.',
+  music:'Choose a record from the shelf to the right of the turntable, then tap the platter. The paper tabs open liner notes. At the lathe beside the guitar, choose a recording and a photo you developed downstairs. The four-track is there if you want to mix several parts.',
+  kitchen:'Use the red cone for pour-over coffee. At the newspaper, drag between squares or use the arrows. Backspace retraces a step. Page Up and Page Down turn the page.',
+  deck:'Tap the chimes from left to right or use 1–5. At the table, tap a plate to eat or the flask to pour coffee.',
+  passage:'Turn the red wheels or press 1–4. Z undoes a turn. Space tests the pipes.',
+  glasshouse:'Choose a flower with 1–3. Aim with the arrows, hold Shift for finer steps and press Space to drop a pebble.',
+  spring:'Tap the rope. Release with a tap or Space. Swim with a tap or the arrows. R takes you back to the rope.',
+  sauna:'The wheel and kiln are on the left. The kettle is on the right. Tap the window to slide it open. The book on the rug keeps your recipes. Tap the cup or press V for a sip.',
+  shed:'Tap a sign to ride to that stop. Hold left or right to pedal, then coast or brake with Space. Use Enter to park. On the inspection loop, alternate the arrows and brake with Space.',
+  halt:'The bicycle is to the left. Tap a sign to ride there or pedal with the arrows. Use Enter near a stop to park.',
+  meadow:'Tap a sign to ride. B rings the bell. On the swing, tap the seat or press Space to push. Pick flowers beside the path.',
+  station:'Use 1–4 for the switches and Enter for the starter. At the key, use dots and dashes. Enter ends a letter and S stamps your call.',
+  fork:'At a fork, turn toward the next stretch of path or tap it. The stone steps are walkable.',
+  highwire:'Walk around broken boards. Move up or down across the planks, or tap the intact wood.',
+  icefall:'Tap a floe or press a direction to hop. Wait for the drifting ice to come close. Head up into a tunnel to leave.',
+  crag:'Tap a bright rock edge or press Left, Up or Right for each reach. Down goes back one hold. At the rim, take the rope down or walk right to the summit.',
+  ravine:'Follow the striped posts. Tap the bell to ring it.',
+  timberline:'Tap the water to rest by the tarn. Tap the path to stand up.',
+  saddle:'Follow the blazes uphill to the right. Hold Shift to jog in either direction.'+(s.discover.binoculars?' Press N to watch the ridge.':''),
+  crest:'The red door leads inside. Tap the brass disc in the stones to look out over the valley.',
+  refuge:'Try the stove, the mug and the open register. Rest on the bunk or stop by the window.',
+  summit:'At the telescope, tap a star or press Space. At the radio, use the arrows to choose a song and Enter to broadcast. A opens a star chart arrangement, Space previews and Enter saves.',
+  gameroom:'Sit at the table or tap the board. Choose Fight to play or The March for a campaign. Escape or × leaves your pieces set up. See your miniatures at the painting desk.',
+  basement:'Drag or steer with the arrows on the TV. Hold Space to launch a pinball and use the arrows for the flippers. On the railway, P opens the photos. Use 1–5 to inspect the parts, H for the timetable, A–C for switches and Enter to send the train.',
+  boathouse:'Tap a landing on the chart to cruise there. Or take the boat and steer with a drag or arrows. E docks, F fishes, Home returns.',
+  island:'Tap the boat to leave. At the model yacht, tap water or steer with arrows toward the red buoy. Zigzag upwind. Flags or 1–3 change courses. The watch or R restarts.',
+  camp:'Tap the boat to head out again, or walk to the water on the left.',
+  lodge:'On the piano, the small letters are keyboard shortcuts. Record a take, then choose a score and film at the projector.',
+  yard:'Tap the saddle to ride. Tap a sign for a stop, or hold left or right to pedal. Release to coast. Space brakes, B rings the bell, Enter parks at a stop.',
+  trail:'Pan with a drag or the arrows. Hold a bird or press Space to photograph it. B opens your journal.',
+  lake:(shore.aiming()||House.nearbyThrow(s)?'Tap or flick across the water. With keys, aim with arrows and press Space. Shift throws harder. ':'')+'Tap the rod to fish. G or L opens the field guide between casts. Keep a fish with K to cook it at the red grill.'
+ }[s.room]
+ panel('Controls','book','<div class="helpgrid">'+
+  (Discover.rooms[s.room]?.traverse?
+   '<kbd>Move</kbd><span>Tap a foothold, swipe toward it or use the arrows or '+keys+'.</span>':
+   '<kbd>Walk</kbd><span>Tap the floor, use the arrows or press '+keys+'. Hold Shift to jog. In portrait, swipe to pan.</span>')+
+  '<kbd>Use</kbd><span>Tap an object or press '+s.keys.use.toUpperCase()+' near it. Hover or hold a tool to see its name.</span>'+
+  (outdoor?'<kbd>Here</kbd><span>'+outdoor+'</span>':'')+
+  '<kbd>Esc</kbd><span>Go back or open settings</span>'+
+  '<kbd>T</kbd><span>Time and weather</span>'+
+  '<kbd>J</kbd><span>Journal</span>'+
+  (s.room==='music'?'<kbd>Z</kbd><span>Dance together in the middle of the room while music plays. Walk to stop.</span>':'')+
+  (s.discover.binoculars?'<kbd>N</kbd><span>Binoculars at a viewpoint</span>':'')+
+  (s.discover.camera?'<kbd>P</kbd><span>Camera</span>':'')+
+  (s.cup==='hand'?'<kbd>V</kbd><span>Take a sip</span>':'')+
+  (s.discover.recorder?'<kbd>R</kbd><span>Recorder</span>':'')+
+  (s.duck.room==='hand'?'<kbd>'+s.keys.call.toUpperCase()+'</kbd><span>Throw the duck</span>':'')+
+  '<kbd>F / M</kbd><span>Fullscreen or mute</span></div>'+
+  row(button('bind','Rebind keys'),button('settings','Settings')),{bind:rebind,settings})
+}
+function settings(){
+ const ranges=[['volume','Main volume'],['music','Music'],['ambience','Outdoors'],['fx','House sounds']]
+ const toggles=[['muted','Mute'],['mono','Mono audio'],['calm','Less motion'],['captions','Sound captions'],['slow','Slow walk']]
+ const sliders=ranges.map(([k,label])=>'<label class="h-row">'+label+'<input type="range" data-setting="'+k+'" min="0" max="100" value="'+Math.round(s[k]*100)+'"></label>').join('')
+ const checks=toggles.map(([k,label])=>'<label><input type="checkbox" data-setting="'+k+'" '+(s[k]?'checked':'')+'>'+label+'</label>').join('')
+ panel('Settings','gear',block('Mix',sliders)+block('Comfort','<div class="h-opts">'+checks+'</div>')+
+  block('Controls',row(button('controls','Controls'),button('bind','Rebind keys'),button('full','Fullscreen'))+
+  '<p class="hint">'+(storageFail?'This browser has disabled local saves.':'Autosaving on this device. Tapes stay in this browser.')+'</p>'),
+  {controls,bind:rebind,full:fullscreen},'small',container=>{
+   container.addEventListener('input',e=>{
+    const input=e.target;s[input.dataset.setting]=input.type==='checkbox'?input.checked:Number(input.value)/100
+    if(!s.captions)$('#caption').textContent=''
+    updateMix();save();preferences()
+   })
+  })
+}
+function rebind(){
+ let editing=false
+ const f={reset:()=>{s.keys={...keysPreset};rebind()},done:settings}
+ const rows=Object.entries(s.keys).map(([k,key])=>{
+  f[k]=el=>{if(editing)editing.el.textContent=s.keys[editing.k].toUpperCase();editing={k,el};el.textContent='Press a key'}
+  return '<div class="h-row">'+k[0].toUpperCase()+k.slice(1)+button(k,key.toUpperCase())+'</div>'
+ }).join('')
+ panel('Keyboard','gear',block('Select an action and press a letter',rows)+block('Bindings',row(button('reset','Defaults'),button('done','Done'))),f,'small',()=>({
+  key(e){
+   if(!editing)return
+   if(e.key==='Escape'){editing.el.textContent=s.keys[editing.k].toUpperCase();editing=false;return true}
+   const key=e.key.toLowerCase()
+   if(!/^[a-z]$/.test(key)||'rmftzpjn'.includes(key)){toast('Choose another letter');return true}
+   const old=Object.keys(s.keys).find(k=>s.keys[k]===key)
+   if(old)s.keys[old]=s.keys[editing.k]
+   s.keys[editing.k]=key;preferences();save();rebind();return true
+  }
+ }))
+}
+function fullscreen(){
+ const doc=document.documentElement
+ if(document.fullscreenElement){document.exitFullscreen();return}
+ if(doc.requestFullscreen)doc.requestFullscreen().catch(()=>toast('Fullscreen is unavailable in this view.'))
+ else if(doc.webkitRequestFullscreen)doc.webkitRequestFullscreen()
+ else toast('Rotate your device for a wider view.')
+}
+function preferences(){
+ document.body.classList.toggle('calm',s.calm)
+ for(const el of document.querySelectorAll('[data-act="sound"]')){
+  indicator(el.firstElementChild,s.muted?'off':'on')
+  el.querySelector('span').textContent=s.muted?'Unmute':'Mute'
+ }
+}
+/* Movement, action timing and household routines. */
+function bindTap(button,action,peek=false){
+ // Mobile browsers can suppress the click just after a pan.
+ let start,ignoreClickUntil=0,delay
+ const end=()=>{
+  clearTimeout(delay);start=null
+  button.removeAttribute('data-peek')
+ }
+ button.onpointerdown=e=>{
+  if(e.pointerType!=='touch'||!e.isPrimary)return
+  start=e
+  if(peek)delay=setTimeout(()=>{
+   if(!button.hidden&&!button.disabled)button.setAttribute('data-peek','')
+  },380)
+ }
+ button.onpointercancel=end
+ if(peek)button.onlostpointercapture=end
+ button.onpointerup=e=>{
+  if(!start||e.pointerId!==start.pointerId)return
+  const moved=Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)
+  const inspect=button.hasAttribute('data-peek')
+  end()
+  ignoreClickUntil=performance.now()+500
+  if(moved<12&&!inspect)action()
+ }
+ button.onclick=e=>{if(!e.detail||performance.now()>ignoreClickUntil)action()}
+ // A newly opened dialog can sit under the finger by the time a
+ // compatibility click would be dispatched.
+ button.addEventListener('touchend',e=>{
+  if(e.cancelable&&performance.now()<ignoreClickUntil)e.preventDefault()
+ },{passive:false})
+}
+// Bring the small illustrations in with the rooms that use them. An
+// outdoor plate must have its objects before its first lighting pass.
+const roomArt={
+ yard:['harvest'],trail:['harvest','fieldkits'],spring:['harvest'],meadow:['harvest'],
+ shed:['fieldkits'],summit:['fieldkits'],lodge:['fieldkits'],
+ music:['cuckoo'],kitchen:['planters'],deck:['planters','harvest']
+}
+function loadRoom(r){
+ const choices=Scene.lights[r]
+ const base=Scene.load(choices[s.minute>=1110||s.minute<325?2:s.minute<510?0:1])
+ const room=Promise.all([base,...(roomArt[r]||[]).map(Scene.load)]).then(images=>images.every(Boolean)&&images[0])
+ // Fetch the next stretch of the walk while the player explores. This
+ // keeps the lake and trail paintings out of the bedroom's first load.
+ const place=window.Discover?.rooms[r]
+ if(place){
+  return Promise.all([room,...(place.needs||[]).map(Scene.load)]).then(art=>art.every(Boolean)&&art[0])
+ }
+ const next={kitchen:['yard'],music:['cuckoo','basement','yard','props','cove','inlet-sky'],yard:['trail','canopy',...CedarRoad.assets],trail:['lake','fishwater','yard'],lake:['trail','cove','canopy','inlet-sky']}
+ next[r]?.forEach(Scene.load)
+ if(House.outdoors(r)){
+  const needed=r==='lake'?['fishwater','boathouse']:r==='trail'?['fernway','canopy','cove','deck','inlet-sky']:['cove','deck','inlet-sky']
+  return Promise.all([room,Scene.load('props'),...needed.map(Scene.load)]).then(art=>art.every(Boolean)&&art[0])
+ }
+ if(r!=='deck')return room
+ return Promise.all([room,Scene.load('oven'),Scene.load('peel')]).then(([image])=>image)
+}
+// Feet follow the final few steps under the lintel. Only the visible
+// crossing leaves the floor graph, so saves always contain a walkable spot.
+function cross(was,next,enter){
+ const vertical=was==='deck'||next==='deck',right=enter?p.dir==='left':p.dir==='right'
+ const porch=s.room==='deck',green=s.room==='kitchen'
+ const side=(was==='music'&&next==='yard')||(was==='yard'&&next==='music')
+ const driveway=s.room==='yard'&&!side
+ let outer
+ if((was==='basement'||was==='gameroom')&&(next==='gameroom'||next==='basement'))outer=[right?977:-18,315]
+ else if(driveway)outer=House.yardPath.bend
+ else if(side)outer=s.room==='yard'?[131,282]:[974,307]
+ else if(House.outdoors(s.room))outer=[right?House.width(s.room)+19:-19,p.y]
+ else if(vertical)outer=porch?[p.x,550]:green?[121,218]:[548,198]
+ else outer=right?[977,299]:[-18,305]
+ const inner=[p.x,p.y]
+ const beach=enter&&s.room==='lake'
+ v.crossing={at:performance.now(),duration:beach?590:enter?330:390,enter,dir:driveway?(enter?'down':'up'):p.dir,side,driveway,beach,
+  from:enter?outer:inner,to:enter?inner:outer,stride,door:vertical&&!porch}
+}
+function change(r,from,landing){
+ if(busy||!names[r])return
+ const continuing=Discover.rooms[r]?.trail&&!Discover.rooms[r].traverse&&(Discover.rooms[s.room]?.trail||s.room==='station')
+ const walkingKeys=continuing?Array.from(held):[]
+ busy=true;resetInput()
+ for(const key of walkingKeys)held.add(key)
+ const was=s.room,wake=from==='wake'
+ if(d.couch)leaveSofa()
+ if(s.duck.room==='air')landDuck()
+ if(wake&&s.cup==='hand')s.cup=['bed','music','deck','kitchen'].includes(was)?was:'kitchen'
+ if(was==='lake')shore.leave()
+ fx.hop=null;fx.heart=0;fx.scatter=null;fx.flyby=null;fx.plane=null
+ following=false;lastTrot=-2
+ if(s.duck.room==='dog')s.duck=s.recordHand||s.cup==='hand'?dropToy():{room:'hand'}
+ fetching=false;dogRoute=[]
+ stopAlarm();sound(wake?'cloth':from==='side'?'door':(r==='deck'||was==='deck'?'slider':'step'))
+ const crossing=!s.calm&&(from==='edge'||from==='door'||from==='side')
+ if(crossing)cross(was,r,false)
+ const curtain=$('#curtain')
+ const hide=()=>curtain.classList.add('drawn')
+ if(from==='side'&&!s.calm){
+  fx.openSide=v.t
+  runTimer(hide,260)
+ }else if(crossing)runTimer(hide,215)
+ else hide()
+ Promise.all([loadRoom(r),new Promise(done=>runTimer(done,s.calm?40:wake?650:from==='side'?440:crossing?405:180))]).then(([art])=>{
+  if(!art){
+   busy=false;v.crossing=null;fx.openSide=null
+   curtain.classList.remove('drawn');toast('Couldn’t load the view. Try again in a moment.')
+   return
+  }
+  s.room=r;v.old=null;v.fade=0
+  let dest=[460,463,'up']
+  fx.openSide=null
+  if(r==='yard')dest=was==='music'?[131,331,'down']:[House.yardPath.x,House.yardPath.returnY,'down']
+  else if(r==='music'&&was==='yard')dest=[881,296,'left']
+  else if(r==='trail')dest=was==='yard'?[54,391,'right']:[1386,391,'left']
+  else if(r==='lake')dest=[94,468,'right']
+  else if(r==='deck')dest=[exits.deck.find(([id])=>id===was)?.[1]??121,463,'up']
+  else if(was==='deck'&&!wake){
+   dest=r==='kitchen'?[119,289,'down']:[548,279,'down'];s.open[r]=true
+  }else if(!wake)dest=(r==='music'||was==='bed')?[74,305,'right']:[886,299,'left']
+  if(landing||from==='discovery')dest=landing||window.Discover.rooms[r]?.arrival||dest
+  if(s.duck.room==='hand'&&wake)s.duck={room:'bed',x:492,y:354}
+  Object.assign(p,nearest(r,dest[0],dest[1]),{dir:dest[2],seat:null})
+  v.crossing=null
+  if(crossing)cross(was,r,true)
+  motionTo=0;lastWalk=v.t;nextDog=v.t+6;moodEnd=0;dogDelay=0
+  arrival=wake?null:nearest(r,...dest.slice(0,2))
+  if(wake){
+   Object.assign(p,{...seats.bed,seat:'bed'})
+   Object.assign(d,{x:165,y:240,room:r,bed:true,couch:false,dir:'right'})
+   s.alarm=true;alarmPlaying=true;dogMood='sleep';dogDelay=1.8
+   if(!s.discover.recorder||!Tape.status().alarm)sound('alarm',.52)
+   else Tape.alarm()
+   rejoin=0
+  }else{
+   if(d.room===r){rejoin=0}
+   else rejoin=v.t+(Discover.rooms[r]?.trail ? .32 : d.bed ? 3.8 : .82)
+  }
+  arrive(was)
+  save();updateMix();curtain.classList.remove('drawn')
+  busy=false
+  if(wake)caption('Good morning')
+ })
+}
+function arrive(from){
+ // Called on a completed crossing and when resuming an old save.
+ // A normal crossing already saves once the room has been set up.
+ if(Records.reshelve(s)&&from===null)save()
+ window.Journal?.arrive?.(s,from)
+ if(!window.Discover)return
+ const place=window.Discover.rooms[s.room]
+ if(place){
+  const seen=s.discover.visits??=[]
+  if(!seen.includes(s.room))seen.push(s.room)
+ }
+ window.Discover.each('enter',s,field,from)
+}
+function stand(){
+ if(!p.seat)return
+ if(p.seat==='bed'&&d.bed){
+  const quiet=s.slow&&!held.has('shift')
+  dogDelay=quiet?14:2.2
+  dogMood='tilt';moodEnd=v.t+.87
+  if(quiet)dogRoute=[point(207,236)]
+ }
+ if(d.couch&&d.room===s.room)leaveSofa()
+ const spots={bed:[284,281],music:[598,407],kitchen:[296,419],deck:[193,324],deckLeft:[139,326],lake:House.chairFront,pier:[289,344],trail:[687,362],window:[84,392]}
+ const [x,y]=s.room==='gameroom'?[p.x<480?254:706,424]:spots[p.seat]||[p.x,p.y]
+ Object.assign(p,nearest(s.room,x,y),{seat:null});sound('cloth',.48)
+ motionTo=0;stopAlarm()
+}
+function moveObj(o,path,speed,dt){
+ let remaining=dt*speed
+ while(path.length&&remaining>0){
+  const b=path[0],dx=b.x-o.x,dy=b.y-o.y,l=Math.hypot(dx,dy)
+  if(l>1){
+   // Keep the last axis through a shallow bend. Tiny route corrections
+   // around 45 degrees shouldn't flip a walker into a different profile.
+   const across=o.dir==='right'||o.dir==='left'
+   const horizontal=Math.abs(dx)>Math.abs(dy)*(across?.83:1.2)
+   o.dir=horizontal?(dx>0?'right':'left'):(dy>0?'down':'up')
+  }
+  if(l<=remaining){o.x=b.x;o.y=b.y;path.shift();remaining-=l}
+  else{o.x+=remaining*dx/l;o.y+=remaining*dy/l;remaining=0}
+ }
+}
+function hop(x,y){
+ fx.hop={x:d.x,y:d.y,begin:v.t,room:s.room}
+ dogRoute=[]
+ d.dir=d.x>x?'left':'right';d.x=x;d.y=y
+ sound('cloth',.34)
+}
+function leaveSofa(){
+ d.couch=false
+ if(d.room==='deck')hop(d.x<160?141:193,330)
+ else if(d.room==='sauna')hop(d.x,364)
+ else if(d.room==='carriage')hop(d.x,356)
+ else hop(598,405)
+}
+function takeDogOff(){
+ if(d.couch)leaveSofa()
+ if(d.bed){
+  d.bed=false;hop(281,331)
+ }
+}
+function dogDestination(x,y){
+ if(d.room!==s.room)return
+ takeDogOff()
+ dogRoute=route(d.room,d,nearest(d.room,x,y))
+}
+function react(kind){
+ if(s.room!==d.room||fetching)return
+ if(d.bed&&!['duck','whistle'].includes(kind))return
+ if(kind==='clack'){
+  if(v.t<(fx.reaction||0))return
+  fx.reaction=v.t+1.8
+  if(!fx.tableVisit)dogDestination(742,315)
+  caption(labels.clack)
+ }
+ if(kind==='whistle')dogDestination(p.x+(p.x>roomWidth()/2?-47:47),p.y+18)
+ dogMood=kind==='pet'||kind==='whistle'?'happy':kind==='water'?'sniff':'tilt'
+ moodEnd=v.t+2.6;nextDog=v.t+6.5
+}
+function enterDog(){
+ rejoin=0
+ const targetSpot=p.seat==='lake'?besideChair:nearest(s.room,p.x+(p.x>roomWidth()/2?72:-72),p.y+42)
+ Object.assign(d,arrival||targetSpot,{room:s.room,bed:false,couch:false,dir:p.x>roomWidth()/2?'left':'right'})
+ dogRoute=arrival?route(s.room,d,targetSpot):[];arrival=null;nextDog=v.t+6;sound('tag',.36);dogDelay=0
+}
+function callDog(){
+ if(v.dance||target?.id==='dance')interrupt()
+ if(Discover.rooms[s.room]?.traverse)return
+ if(shore.active()){shore.call();return}
+ if(s.duck.room==='hand'){toss();return}
+ sound('whistle',.61);fx.watch=null
+ if(s.room!==d.room){rejoin=v.t+.48;return}
+ if(p.seat==='bed'&&d.bed||d.couch){doPet();return}
+ if(!fetching){dogDelay=0;react('whistle')}
+}
+function pickDuck(){
+ if(s.cup==='hand'){toast('Your hands are full.');return}
+ if(fetching){dogRoute=[];fetching=false}
+ s.duck.room='hand';sound('duck',.65)
+ react('duck')
+}
+function toss(){
+ if(s.duck.room!=='hand')return
+ looking=false;interrupt()
+ if(p.seat)stand()
+ if(d.room!==s.room)enterDog()
+ sound('duck');motion='throw';motionTo=v.t+.6
+ const range=narrow.matches?Math.min(230,game.clientWidth*roomWidth()/stage.clientWidth*(s.calm ? .38 : .72)):268
+ const landing=nearest(s.room,p.x>roomWidth()/2?Math.max(142,p.x-range):Math.min(roomWidth()-152,p.x+range),Math.max(316,Math.min(p.y+30,412)))
+ p.dir=landing.x>p.x?'right':'left'
+ const height=Sprites.height
+ fx.flying={x0:p.x+(p.dir==='left'?-1:1)*height*.33,y0:p.y-height*.78,x1:landing.x,y1:landing.y,begin:v.t}
+ s.duck={room:'air',...landing};fetching=true;dogRoute=[];takeDogOff()
+}
+function landDuck(){
+ const a=fx.flying
+ if(!a)return
+ s.duck={room:s.room,x:a.x1,y:a.y1};fx.flying=null
+ sound('cloth',.7);dogDestination(s.duck.x,s.duck.y)
+}
+function dropToy(){
+ // Leave the toy in reach, clear of the dog's paws and the player's feet.
+ const side=d.x<p.x?-1:1
+ for(const [u,v] of [[22,43],[-22,43],[62,36],[-58,22],[-64,-9],[90,-6],[0,63],[-63,-40]]){
+  const x=p.x+u*side,y=p.y+v
+  if(coords(s.room,x,y)&&dist(d,{x,y})>39)return {room:s.room,x,y}
+ }
+ return {room:s.room,...nearest(s.room,p.x-60*side,p.y+34)}
+}
+function doPet(){
+ if(fetching){sound('whistle',.35);return}
+ fx.watch=null;motion='pet';motionTo=v.t+1.48
+ if(!p.seat)p.dir=d.x>p.x?'right':'left'
+ d.dir=d.x>p.x?'left':'right'
+ if(!d.bed&&!d.couch){
+  dogRoute=[]
+  // Let him lean into the hand. Do not move him through the
+  // player, even beside the bed or a doorway.
+  const spot=nearest(s.room,p.x+(p.dir==='right'?51:-51),p.y+5)
+  if(dist(d,spot)>4&&dist(d,spot)<86)dogRoute=route(s.room,d,spot)
+  react('pet')
+ }else {dogMood='happy';moodEnd=v.t+2}
+ fx.heart=v.t+1.6
+ sound('pet',.8);runTimer(()=>sound('tag',.32),560)
+}
+function updateDog(dt,walking,pace,velocity){
+ const hiking=!!Discover.rooms[s.room]?.trail&&!fetching
+ if(shore.dogBusy()){following=false;return}
+ if(!walking||fetching||p.seat||d.couch||d.bed||target?.id==='pet')following=false
+ if(d.room!==s.room){
+  if(rejoin&&v.t>=rejoin)enterDog()
+  else return
+ }
+ if(dogDelay>0&&!p.seat)dogDelay-=dt
+ if(fx.flying&&v.t-fx.flying.begin>=.7)landDuck()
+ if(d.bed&&target?.id!=='pet'&&!p.seat&&dogDelay<=0&&(v.t-lastWalk<4||s.duck.room==='hand')&&v.t>moodEnd)dogDestination(p.x-50,p.y+15)
+ if(!v.dance&&!d.bed&&!d.couch&&v.t>followAt&&(!modal.open||fetching)){
+  const distance=dist(d,p)
+  followAt=v.t+(walking&&!fetching?.12:.37-.25*pace)
+  if(fetching){
+   if(s.duck.room==='dog'){
+    if(distance<65){
+     s.duck=dropToy();fetching=false;dogRoute=[]
+     sound('duck',.55);fx.heart=v.t+1.6;react('pet')
+    }else dogDestination(p.x+(p.x>d.x?-31:31),p.y+7)
+   }else if(s.duck.room===s.room){
+    if(dist(s.duck,d)<25){s.duck.room='dog';sound('duck',.5);dogDestination(p.x,p.y)}
+    else if(!dogRoute.length)dogDestination(s.duck.x,s.duck.y)
+   }
+  }else if((v.t>moodEnd||pace>.5&&distance>165||hiking&&walking&&distance>97)&&target?.id!=='pet'){
+   if(p.seat&&p.seat!=='bed'&&v.t-lastWalk>5){
+    if(!dogRoute.length){
+     if(p.seat==='deck'||p.seat==='deckLeft'){
+      const left=p.seat==='deck', approach=left?141:193
+      if(Math.abs(d.x-approach)>22||Math.abs(d.y-330)>35){dogDestination(approach,330);return}
+      d.couch=true;hop(left?139:190,left?280:275)
+     }
+     if(p.seat==='music'){
+      if(Math.abs(d.x-598)>38||Math.abs(d.y-405)>38){dogDestination(598,405);return}
+      d.couch=true;hop(770,392)
+     }
+     if(s.room==='sauna'&&p.seat==='resting'){
+      const seat=p.x+81
+      if(Math.abs(d.x-seat)>65||Math.abs(d.y-361)>52){dogDestination(seat,361);return}
+      d.couch=true;hop(seat,296)
+     }
+     if(s.room==='carriage'&&p.seat==='resting'){
+      const seat=p.x<600?489:687
+      if(Math.abs(d.x-seat)>80){dogDestination(seat,350);return}
+      d.couch=true;hop(seat,289)
+     }
+     dogMood='sleep';moodEnd=v.t+1
+    }
+   }else if(p.seat!=='lake'&&distance>(following?(s.room==='trail'?0:38):hiking?69:113-43*pace)&&(walking||v.t-lastWalk<2.5)){
+    // Use a smaller release radius than the one that gets him moving.
+    // The destination advances with the walker, even on a slow stroll.
+    following=walking
+    const lead=pace<.25&&s.room==='trail'&&walking&&['right','left'].includes(p.dir)
+    const offset=hiking?34:walking?38-16*pace:53
+    const x=p.x+(lead?(p.dir==='left'?-125:125):p.x>d.x?-offset:offset)
+    dogDestination(x,p.y+14)
+    nextDog=v.t+7
+   }else if(s.room==='bed'&&!s.alarm&&s.duck.room==='bed'&&v.t-lastWalk>10&&v.t>=nextDog&&toyOffered!==s.day&&s.minute>324&&s.minute<1075&&!s.cup&&!s.recordHand&&!p.seat){
+    // An invitation to play. He noses the duck out and brings it
+    // back once per morning, using the same paths as a regular fetch.
+    toyOffered=s.day;fetching=true;dogDestination(s.duck.x,s.duck.y)
+   }else if(following&&walking){
+    nextDog=v.t+7
+   }else if(v.t>=nextDog&&ValleyDay.at(s).storm>.5){
+    nextDog=v.t+11
+    dogDestination(p.x+(p.x<roomWidth()/2?53:-53),p.y+14)
+    dogMood='sleep';moodEnd=v.t+8
+   }else if(v.t>=nextDog){
+    nextDog=v.t+9+Math.random()*12
+    const sunny={sauna:[s.p.x>1150?1392:782,419],spring:[558,431],island:[364,440],camp:[599,418],basement:[346,324],station:[450,421],summit:[450,352],boathouse:[668,452],yard:[606,353],trail:[p.x-84,357],lake:[413,434],bed:[453,330],music:[557,392],kitchen:[424,371],deck:[Math.round(p.x/480)*480+62,385]}[s.room]||[p.x-57,p.y+24]
+    sunny[0]=limit(sunny[0]+Math.round(73*Math.sin(s.minute*Math.PI/360)),120,roomWidth()-100)
+    const choose=Math.random()
+    if(choose<.37&&s.duck.room===s.room){
+     dogDestination(s.duck.x+15,s.duck.y);dogMood='sniff'
+    }else if(choose<.7){
+     dogDestination(...sunny);dogMood=House.outdoors(s.room)?'sniff':'sleep'
+    }else{
+     dogDestination(p.x+(p.x<roomWidth()/2?52:-52),p.y+18);dogMood='sit'
+    }
+    moodEnd=nextDog-3
+   }else if(distance<26&&v.t>motionTo){
+    dogDestination(d.x+(p.x<roomWidth()/2?51:-51),p.y+12)
+   }
+  }
+ }
+ const jump=fx.hop&&fx.hop.room===s.room?limit((v.t-fx.hop.begin)/.54):1
+ let moving=dogRoute.length>0||jump<1
+ if(jump<1){
+  dogTime+=dt
+ }else if(moving){
+  // Shorter, faster steps let the pup catch up without changing his fetch.
+  const usual=fetching?242:s.room==='trail'?224:171
+  const catchUp=limit((dist(d,p)-88)*1.6,-43,70)
+  // The narrow path is wide enough for two, but a phone may only show
+  // 125 units on either side. Match both click and keyboard speeds.
+  const lead=following&&pace<.25&&s.room==='trail'&&['right','left'].includes(p.dir)
+  const gap=lead?93-(d.x-p.x)*(p.dir==='left'?-1:1):dist(d,p)-(hiking?79:81-11*pace)
+  const speed=following?limit(velocity+gap*1.93,48,362):usual+(257+catchUp-usual)*pace
+  const cadence=limit(speed/171,.4,1.64)
+  const x=d.x,y=d.y
+  moveObj(d,dogRoute,speed,dt)
+  // Distance, not follow timer, drives the paws. Never restart a stride
+  // just because a short segment met its waypoint on this frame.
+  const distance=Math.hypot(d.x-x,d.y-y)
+  dogTime+=distance/172
+  moving=distance>.01
+  if(moving)lastTrot=v.t
+  if(moving&&v.t>dogMove){
+   sound('paw',.35,(d.x-p.x)/900);dogMove=v.t+.21/cadence
+  }
+ }else{
+  if(fx.watch?.room===s.room&&fx.watch.until>v.t&&!fetching&&!(motion==='pet'&&v.t<motionTo)){
+   d.dir=Math.abs(d.x-fx.watch.x)<28?'up':d.x<fx.watch.x?'right':'left'
+   dogMood=fx.watch.pose||'tilt';moodEnd=Math.max(moodEnd,v.t+.19)
+  }else if((v.t-lastTrot>.65&&!following||fetching||v.t<moodEnd)&&Math.abs(p.x-d.x)>25)d.dir=p.x>d.x?'right':'left'
+ }
+ const sleep=(d.bed||d.couch)&&moodEnd<=v.t
+ let pose=moving?'walk':sleep?'sleep':v.t<moodEnd?dogMood:following||v.t-lastTrot<.65?'stand':p.seat&&p.seat!=='bed'&&v.t-lastWalk>12?'sleep':'sit'
+ // The far chair is the same place the poodle shoots from in close-up.
+ if(fx.tableVisit){
+  if(s.room!=='kitchen'||fetching||(!modal.open&&v.t>moodEnd&&dist(d,{x:742,y:315})>5))fx.tableVisit=false
+  else if(!moving&&Math.abs(d.x-742)<3&&Math.abs(d.y-315)<3){d.dir='down';pose='sit'}
+ }
+ v.pet={t:moving?dogTime:v.t,stride:moving?(dogTime/.42)%1:undefined,poised:following||v.t-lastTrot<.65,dir:d.dir,pose,duck:s.duck.room==='dog'}
+ if(jump<1&&!s.calm){
+  v.pet.x=fx.hop.x+(d.x-fx.hop.x)*jump
+  v.pet.y=fx.hop.y+(d.y-fx.hop.y)*jump-Math.sin(jump*Math.PI)*34
+ }
+}
+function request(o){
+ if(!o||busy||modal.open)return
+ looking=false
+ interrupt()
+ if(v.crossing?.enter)v.crossing=null
+ if(shore.active()&&o.id!=='path'){
+  if(shore.dogBusy())return
+  shore.cancel()
+ }
+ if(o.id==='pet'&&fetching){callDog();return}
+ if(o.id==='pet'&&s.duck.room==='hand'){toss();return}
+ if(s.room==='kitchen'&&p.seat&&['dispatch','breakfast','juice'].includes(o.id)){use(o);return}
+ if(s.room==='deck'&&p.seat==='resting'&&['supper','summerTable'].includes(o.id)){use(o);return}
+ if(s.room==='gameroom'&&p.seat==='resting'&&o.id==='bannerfolk'){use(o);return}
+ if(s.room==='meadow'&&p.seat&&o.id==='meadowSwing'){use(o);return}
+ if(s.room==='sauna'&&p.seat&&o.id==='teaWindow'){use(o);return}
+ if(o.id==='clock'&&s.alarm||o.id==='pet'&&(d.bed&&p.seat==='bed'||d.couch)||o.id==='bed'&&p.seat==='bed'){
+  use(o);return
+ }
+ stand();stopAlarm()
+ if(o.id==='pet'){
+  dogRoute=d.bed?[{x:209,y:250}]:[]
+  dogMood='tilt';moodEnd=v.t+3
+ }
+ const goal=nearest(s.room,o.x,o.y)
+ if(dist(goal,p)<(['lamp','out','shut','go','side','path','stone','ball','fishing','grill','birding','pet','drape','flask','stormLight','supper','summerTable','seat','seatLeft','mug','chime'].includes(o.id)?2:12)){use(o);return}
+ travel=route(s.room,p,goal)
+ target=o
+ if(!travel.length)interrupt()
+}
+function holdAction(pose='reach',dur=.6){motion=pose;motionTo=v.t+dur}
+function sip(){
+ holdAction('drink',1.45);sound('sip');s.sips=(s.sips||0)+1
+ if(s.sips>=3){
+  if(!s.discover.serving)delete s.discover.brewName
+  s.cup=null;s.sips=0;TeaLife.finished(s);caption('Last sip')
+ }
+}
+function setCup(){
+ s.cup=s.room;sound('mug');holdAction()
+}
+function sit(id){
+ const key=id==='seatLeft'?'deckLeft':id==='rest'?'pier':id==='look'||s.room==='bed'?'window':s.room
+ if(s.cup==='hand'&&!House.outdoors(s.room))setCup()
+ Object.assign(p,{...seats[key],seat:key});sound('cloth');lastWalk=v.t;motionTo=0
+ if(s.room===d.room&&!fetching){
+  const spot={music:[585,404],kitchen:[302,422],deck:[141,330],deckLeft:[193,330],lake:[besideChair.x,besideChair.y],trail:[743,355],pier:[290,367],window:[93,386]}[key]
+  dogDestination(...spot);nextDog=v.t+22
+ }
+
+}
+function actionDoor(){
+ if(s.open[s.room]){change('deck','door');return}
+ door(true)
+}
+function door(open){
+ s.open[s.room]=open;holdAction();sound(s.room==='kitchen'?'door':'slider');updateMix()
+ if(open)react('door')
+ if(!open)caption('Door closes')
+
+}
+function showPhotos(){
+ if(s.discover.pinnedFrame)return CedarFilm.gallery(s,field,()=>fridge())
+ fridge()
+}
+function fridge(){
+ const photos=[['deck','The first summer here.'],['bed','Six twelve. The valley turns gold.'],['deck-night','I could read the relay number through the binoculars at 12×.']]
+ const captions={fork:'The trail kept folding back on itself.',highwire:'The river looked like a thread from here.',crag:'Little paws on my shoulders, both hands on the rock.',icefall:'Blue light all the way through.',ravine:'We crossed on cedar planks, right through the spray.',timberline:'The lake above the lake.',saddle:'The trail turned white under our feet.',crest:'Bellweather Peak, 2,846 m. We made it.',refuge:'A roof above the weather.',passage:'Under the waterline. The brass is still bright beneath the silt.',lodge:'A silent reel. A piano waiting for a score.',island:'One pine, five stones. And enough shade for two.',camp:'The last week of summer camp.',boathouse:'Fresh varnish. Somebody still looks after it.',basement:'There was a whole room behind the records.',spring:'He found this place before I did.',station:'The old line through the cedars.',summit:'From up here the house looks like a matchbox.',sauna:'Spring water and tea for one.',shed:'A thumbprint in the grease.',meadow:'We stayed until the light went soft.',halt:'Hollow Halt. A little platform in the cedar trees.',carriage:'We had the whole car to ourselves.',glasshouse:'Warm rain on the inside of the glass.'}
+ for(const id of s.discover.visits||[]){
+  const room=window.Discover?.rooms[id]
+  if(room&&captions[id])photos.unshift([room.art,captions[id]])
+ }
+ const html='<img class="photo" src="'+Scene.preview(photos[0][0],s)+'" alt="Valley photograph"><p class="mini-hero">'+photos[0][1]+'</p>'
+ panel('Fridge photos','book',html+row(button('swap','Turn the page'),s.discover.binoculars?button('view','Look through binoculars'):''),{swap:()=>{},view:()=>device('look')},'medium',container=>{
+  let n=0
+  container.querySelector('[data-do=swap]').onclick=()=>{
+   n=(n+1)%photos.length;sound('page')
+   container.querySelector('img').src=Scene.preview(photos[n][0],s)
+   container.querySelector('p').textContent=photos[n][1]
+  }
+ })
+}
+function use(o){
+ if(!o)return
+ interrupt()
+ if(s.recordHand&&(o.id==='duck'||o.id==='mug'||o.id==='brew'&&s.coffee==='ready')){
+  toast('Your hands are full.');return
+ }
+ if(o.dir&&!p.seat)p.dir=o.dir
+ if(o.id!=='clock'&&o.id!=='pet')stopAlarm()
+ if((o.id==='ball'||o.id==='stone'||o.id==='poolBall')&&
+    !field.canThrow()){
+  toast(fetching?'He’s fetching the duck.':'Your hands are full.');return
+ }
+ if(window.Discover?.handle('use',o.id,s,field,o))return
+ switch(o.id){
+ case 'side':change(s.room==='music'?'yard':'music','side');return
+ case 'path':change(s.room==='trail'?(o.dir==='right'?'lake':'yard'):'trail','edge');return
+ case 'charge':{
+  const left=Math.ceil((100-s.battery)/.19)
+  toast(Math.floor(s.battery)+'%  ·  '+(!s.plugged?'Unplugged':left<=0?'Charged':'Charging  ·  '+Math.ceil(left/60)+' min left'),2200)
+  holdAction();sound('click',.32);break
+ }
+ case 'plug':
+  s.plugged=!s.plugged;holdAction();sound(s.plugged?'chargeIn':'chargeOut')
+  toast((s.plugged?(s.battery>=100?'Charged':'Charging'):'Unplugged')+'  ·  '+Math.floor(s.battery)+'%',1450);break
+ case 'bell':
+  holdAction();sound('bikeBell',.86);react('note');fx.bellAt=v.t;break
+ case 'bikeLight':
+  holdAction();s.bikeLight=!s.bikeLight;sound('click');break
+ case 'hikers':
+  s.boots=!s.boots;holdAction();sound('cloth');toast(s.boots?'Boots for the walk.':'I’ll leave my boots here.',1500);break
+ case 'logs':
+  p.dir='left';s.boots=!s.boots;holdAction('pet',.62);sound('cloth',.65);break
+ case 'rest':sit('rest');break
+ case 'ball':case 'stone':
+  if(d.room!==s.room)enterDog()
+  dogRoute=[];shore.pick(o.id,o.throwTo);break
+ case 'grill':case 'fishing':case 'birding':device(o.id);break
+ case 'go':change(o.dest,'edge');return
+ case 'bed':sky();break
+ case 'clock':
+  if(s.alarm){
+   stopAlarm();s.minute=(s.minute+6)%1440
+   sound('click')
+  }else sky()
+  break
+ case 'pet':s.duck.room==='hand'?toss():doPet();break
+ case 'duck':pickDuck();break
+ case 'fan':s.fan=!s.fan;holdAction();sound('click')
+  if(!s.fan&&s.minute>=325&&s.minute<1110){
+   fx.swallows=v.t+9;runTimer(()=>{if(s.room==='bed'&&!s.fan)sound('bird',.48,.23)},880)
+  }
+  break
+ case 'out':actionDoor();break
+ case 'shut':door(false);break
+ case 'takeBinoculars':
+  s.discover.binoculars=true;holdAction('reach',.45);sound('cloth');break
+ case 'takeRecorder':
+  s.discover.recorder=true;holdAction('reach',.45);sound('tape');break
+ case 'look':case 'guitar':case 'patch':case 'board':case 'pizza':case 'stereo':case 'turntable':device(o.id);break
+ case 'patchbook':device('patch');UI.current.openBook();break
+ case 'shelf':device('records');break
+ case 'seatLeft':case 'seat':sit(o.id);break
+ case 'table':
+  if(s.cup==='hand')setCup()
+  else if(s.room==='deck')sit('seat')
+  break
+ case 'mug':
+  if(s.duck.room==='hand'){toast('Your hands are full.');break}
+  s.cup='hand';sound('mug');break
+ case 'brew':
+  if(s.cup==='hand'){sip();break}
+  if(s.cup){toast('Your mug is in the '+names[s.cup].toLowerCase()+'.');break}
+  if(s.duck.room==='hand'||s.recordHand){toast('I need both hands for the kettle.');break}
+  if(s.coffee==='ready'){
+   s.coffee='idle';s.cup='hand';s.sips=0;sound('mug');s.brewCount++
+  }else field.show('Pour-over coffee',host=>PourOver.open(host,s,field))
+  break
+ case 'water':case 'sink':case 'plant':case 'garden':case 'bowl':
+  holdAction('reach',1.7);sound('water');fx.water=v.t+2.3;fx.waterRoom=s.room;fx.waterObject=o.id
+  if(o.id==='bowl'){
+   s.bowl=true
+   if(!fetching){dogDestination(298,310);react('water');fx.drinkAt=v.t+8}
+  }
+  else if(o.id==='plant'||o.id==='garden'){
+   if(s.watered[s.room]===s.day)toast('The soil is still damp.')
+   s.watered[s.room]=s.day
+  }
+  break
+ case 'leash':sound('leash');callDog();break
+ case 'kettle':
+  if(s.kettleUntil){toast('Almost boiling.');break}
+  if(s.discover.teaFavorite&&s.discover.hotWater>s.elapsed&&s.cup!=='hand'){
+   if(TeaLife.canBrew(s,field)){
+    s.discover.hotWater=0
+    TeaLife.served(s,field,{...s.discover.teaFavorite})
+   }
+   break
+  }
+  s.kettleUntil=s.elapsed+7;holdAction();sound('click');break
+ case 'breakfast':case 'juice':{
+  const juice=o.id==='juice'
+  if(!p.seat)sit('seat')
+  if(v.t<motionTo&&motion==='breakfast')break
+  s[o.id+'Day']=s.day
+  fx.breakfast=juice?'juice':'toast'
+  holdAction('breakfast',1.45)
+  runTimer(()=>{if(p.seat==='kitchen')sound(juice?'sip':'crunch',.77)},375)
+  react('food')
+  break
+ }
+ case 'toast':
+  if(s.toastReady){s.toastReady=false;sound('crunch');holdAction('eat',1);react('food');break}
+  if(s.toasting){toast('A little longer.');break}
+  holdAction();sound('click');s.toasting=s.elapsed+4.2;break
+ case 'lamp':s.lamps[s.room]=!s.lamps[s.room];sound('click');holdAction();break
+ case 'wardrobe':sound('cloth');s.jacket=!s.jacket;holdAction('reach',.48);break
+ case 'books':sound('page');sit('seat');CedarLibrary.open(s,field);break
+ case 'fridge':showPhotos();break
+ case 'chime':Perch.strike(s,v,field,o.tube);holdAction();break
+ case 'feeder':
+  holdAction();sound('cloth')
+  Perch.scatter(s,v,field);break
+ }
+ save();updateMix()
+}
+const byId=id=>items(s).find(o=>o.id===id)
+// When shrinking, sample every source row so a moving eye or paw
+// cannot vanish between display pixels. Keep the original crisp enlargement.
+function fitPixels(){
+ const scale=stage.getBoundingClientRect().height*(window.devicePixelRatio||1)/canvas.height
+ canvas.style.imageRendering=scale<.999?'auto':''
+}
+if(window.ResizeObserver)new ResizeObserver(fitPixels).observe(stage)
+window.addEventListener('resize',()=>{camera(1,true);fitPixels()})
+fitPixels()
+function hit(x,y){
+ if(s.room==='trail'&&x>=453&&x<=531&&y>=247&&y<=352)return byId('fernway')
+ // Keep small pickups tappable even with the dog beside them.
+ const prop=House.pickupAt(s.room,x,y)
+ if(prop)return byId(prop.id)
+ // Both the shade and its switch work, even when the latter is over a
+ // different prop, like the reading light's rocker on the headboard.
+ const sw={bed:[249,179],kitchen:[160,260],music:[828,258]}[s.room]
+ if(sw&&Math.abs(x-sw[0])<11&&Math.abs(y-sw[1])<13)return byId('lamp')
+ if(s.room==='music'&&x>=910&&y>88&&y<345)return byId('side')
+ if(s.room==='music'&&x>884&&x<910&&y>298&&y<417)return byId('lamp')
+ const hits=items(s).reverse().filter(o=>x>=o.l&&x<=o.l+o.w&&y>=o.t&&y<=o.t+o.h)
+ // A dog's tap target can extend over the equipment even when his
+ // paws are hidden behind the low shelf. The machines are in front.
+ if(s.room==='music'&&hits[0]?.id==='pet'){
+  const machine=hits.find(o=>o.id==='master'||o.id==='lathe')
+  if(machine)return machine
+ }
+ return hits.find(o=>o.id==='duck')||hits.find(o=>o.id==='openJar')||hits.find(o=>o.id==='islandDig')||hits[0]
+}
+function current(){
+ if(busy||target||modal.open)return null
+ const place=Discover.rooms[s.room]
+ if(place?.traverse)return {label:place.describe?.(s)||place.title}
+ if(shore.active())return shore.aiming()?{id:'cast',label:shore.label()}:null
+ if(p.seat==='bed'&&s.alarm)return byId('clock')
+ if(s.room==='deck'&&p.seat==='resting'&&byId('supper'))return byId('supper')
+ if(s.room==='gameroom'){
+  if(p.seat==='resting'||p.y>=466&&p.x>306&&p.x<654&&p.dir==='up')return byId('bannerfolk')
+ }
+ if(p.seat)return {id:'stand',label:'Stand up'}
+ if(v.t<motionTo)return null
+ // The dog often stands just behind the player at the sign. Facing up
+ // toward the trail should take it, even with the dog in petting range.
+ if(s.room==='yard'&&p.dir==='up'&&p.x>=House.yardPath.left&&p.y<=House.yardPath.bottom)return byId('path')
+ const prop=House.nearbyThrow(s)
+ let best=87,found=null
+ for(const o of items(s)){
+  // From the stove the binoculars would otherwise capture the same key.
+  if(o.id==='look'&&s.room==='deck'&&p.x>=756&&p.x<=906&&p.y<415)continue
+  const pickup=o.id==='ball'||o.id==='stone'||o.id==='poolBall'
+  if(pickup&&(prop?.id!==o.id||!field.canThrow()))continue
+  let delta=dist(pickup?prop:o,p)
+  if(o.id==='peakPool'&&p.x>=o.l&&p.x<=o.l+o.w)delta=Math.abs(p.y-o.y)
+  if(o.id==='pet'){delta+=21;if(v.t-moodEnd<0)delta+=50}
+  if(o.dir!==p.dir)delta+=15
+  if(delta<best){best=delta;found=o}
+ }
+ // Keyboard players can also use a threshold by standing in its opening.
+ for(const [dest,x,,dir] of exits[s.room]){
+  const edge=House.passage(dest,dir,x)
+  const distance=dist(edge,p)
+  if(distance<Math.min(54,best)){found={...edge,label:'Walk through'};best=distance}
+ }
+ return found
+}
+function interact(){
+ if(v.dance||target?.id==='dance'){interrupt();return}
+ if(shore.active()){shore.key(' ');return}
+ const o=current()
+ if(o?.id==='stand'||!o&&p.seat){stand();return}
+ if(o)request(o)
+ else if(s.duck.room==='hand')toss()
+ else if(s.cup==='hand')sip()
+}
+function updateUI(){
+ game.classList.toggle('resting',menu.hidden&&v.t-lastInput>2.8)
+ // Convey only the action within reach to assistive technology.
+ const label=[names[s.room],current()?.label].filter(Boolean).join('. ')
+ if(canvas.getAttribute('aria-label')!==label)canvas.setAttribute('aria-label',label)
+ QuickTools.refresh(s,shore,field.canThrow(),target,danceMode())
+ for(const sp of document.querySelectorAll('#sky span,#bigtime')){
+  const t=clock(s.minute)
+  if(sp.textContent!==t)sp.textContent=t
+ }
+ indicator($('#sky i'),skyIcon())
+ UI.current?.clockTick?.()
+}
+// Keep the dance in the walkable room. Both partners take their normal
+// paths into place, leaving room for a spin between the sofa and stand.
+function danceMode(){
+ if(v.dance||target?.id==='dance')return 2
+ if(s.room!=='music'||busy||modal.open||target||p.seat||v.crossing||v.t<motionTo||
+    p.x<339||p.x>610||p.y<282||p.y>477||s.recordHand||s.duck.room==='hand'||
+    s.cup==='hand'||fetching||d.room!==s.room||s.duck.room==='dog')return 0
+ return Sound.danceClock?.(s)?1:0
+}
+function dance(){
+ const mode=danceMode()
+ if(mode===2){interrupt();return}
+ if(!mode)return
+ resetInput();looking=false
+ target={id:'dance',x:limit(p.x,s.discover.instruments?.sax?484:438,508),y:limit(p.y,329,422)}
+ travel=route('music',p,target)
+}
+function beginDance(){
+ const song=Sound.danceClock?.(s)
+ if(!song||s.room!=='music'||s.room!==d.room)return
+ p.dir='left';following=false
+ v.dance={id:song.id}
+ dogDestination(p.x-72,p.y+3)
+}
+function danceStep(dt){
+ const song=Sound.danceClock?.(s)
+ if(!song||song.id!==v.dance.id||modal.open||s.room!=='music'||s.room!==d.room){
+  interrupt();return
+ }
+ if(dogRoute.length||v.pet.x!=null){
+  p.dir=v.player.dir=d.x>p.x?'right':'left'
+  return
+ }
+ const pair=CedarDance.step(v.dance,song,dt,s.calm)
+ p.dir=v.player.dir=pair.facing
+ v.player.dance=pair
+ // Commit the paw position to the world. A tap or movement mid-spin
+ // returns control at that point and the normal dog path picks up there.
+ d.x=p.x+pair.x;d.y=p.y+pair.y;d.dir=pair.dog.dir
+ v.pet=pair.dog
+}
+function updatePlayer(dt){
+ if(Discover.rooms[s.room]?.traverse?.(s,v,field,modal.open?0:dt,held))return
+ const axis=a=>held.has(s.keys[a])||held.has('arrow'+a)
+ let dx=Number(axis('right'))-Number(axis('left')),dy=Number(axis('down'))-Number(axis('up'))
+ const l=Math.hypot(dx,dy)
+ // Blend cadence while moving, but stop on key release without coasting.
+ jog=(l||travel.length)&&!modal.open?limit(jog+(held.has('shift')?6:-9)*dt):0
+ const trail=Discover.rooms[s.room]?.trail
+ const heading=dx||Math.sign((travel[0]?.x??p.x)-p.x)
+ const speed=(s.slow?73:166)*(1+.55*jog)*(trail?trail.pace(p.x,heading,v.t,s):1)
+ const prev={x:p.x,y:p.y}
+ let action=null
+ // Finish the short turn around the sign while forward is held. Steering
+ // back into the driveway cancels the turn like any other walk.
+ const turning=s.room==='yard'&&target?.id==='path'&&dx>=0&&dy<=0
+ if(l>.1&&!turning&&!modal.open&&!busy){
+  interrupt();stand();stopAlarm();motionTo=0
+  dx/=l;dy/=l
+  p.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up'
+  // Short sweeps catch narrow thresholds even on a slow frame. Keep
+  // the attempted endpoint so an outward step still opens the door.
+  const steps=Math.ceil(dt*speed/2.5),step=dt*speed/steps
+  let x,y
+  for(let i=0;i<steps;i++){
+   x=p.x+dx*step;y=p.y+dy*step
+   if(trail){trail.step(p,x,y);continue}
+   if(coords(s.room,x,p.y))p.x=x
+   if(coords(s.room,p.x,y))p.y=y
+  }
+  if(window.Discover?.handle('edge',s,field,dx,dy)||window.Discover?.rooms[s.room]){
+   // New paths own their thresholds. A held arrow must never fall
+   // through to an unrelated doorway in the house or on the lake.
+  }else if(s.room==='deck'&&y>505&&p.y>490&&dy>.6){
+   const mat=exits.deck.find(([,at])=>Math.abs(p.x-at)<99)
+   if(mat){p.dir='down';change(mat[0],'edge')}
+  }
+  else if(s.room==='yard'){
+   const path=House.yardPath
+   const intoPath=dy<-.6&&p.x>=path.left&&y<=325
+   const fromDrive=dx>.6&&dy<=0&&((x>=path.x&&p.y<=path.bottom)||x>roomWidth()-23)
+   if(intoPath||fromDrive)request(byId('path'))
+   else if(dy<-.6&&Math.abs(x-132)<41&&y<301)change('music','side')
+  }
+  else if(House.outdoors(s.room)){
+   const edge=dx<-.6&&x<23?'left':dx>.6&&x>roomWidth()-23&&s.room==='trail'?'right':null
+   if(edge){p.dir=edge;change(s.room==='trail'?(edge==='right'?'lake':'yard'):'trail','edge')}
+  }
+  else if(s.room!=='deck'){
+   const left=dx<-.6&&x<58&&p.x<70&&p.y<345&&s.room!=='bed'
+   const right=dx>.6&&x>900&&p.x>887&&p.y<330&&s.room!=='music'
+   if(left||right){
+    // Follow the jamb toward the clear gap when approaching it diagonally.
+    const gateY=left?304:299
+    p.y+=limit(gateY-p.y,-speed*dt,speed*dt)
+    p.dir=left?'left':'right'
+    if(Math.abs(gateY-p.y)<1)change(left?(s.room==='kitchen'?'bed':'kitchen'):(s.room==='bed'?'kitchen':'music'),'edge')
+   }
+   if(s.room==='music'&&!dy){
+    // Skirt the stool between the doorways, then line up with the
+    // narrow stretch of clear floor behind the arm of the sofa.
+    const stool=dx>0?p.x>=90&&p.x<104:p.x>173&&p.x<=186
+    if(stool&&p.y>290&&p.y<=308)p.y=Math.min(312,p.y+speed*dt)
+    if(dx>0&&p.x>=850&&p.y>271&&p.y<339)p.y+=limit(296-p.y,-speed*dt,speed*dt)
+   }
+   if(s.room==='music'&&dx>.6&&x>900&&p.x>887&&p.y>284&&p.y<309){p.dir='right';change('yard','side')}
+   const inside=s.room==='kitchen'?Math.abs(p.x-121)<30:s.room==='music'&&Math.abs(p.x-548)<47
+   if(dy<-.7&&inside&&s.open[s.room]&&y<({kitchen:263,music:252})[s.room]){
+    p.dir='up';change('deck','door')
+   }
+  }
+ }else if(travel.length&&!modal.open&&!busy){
+  moveObj(p,travel,speed*1.18,dt)
+  if(!travel.length){action=target;interrupt()}
+ }
+ const travelDistance=dist(prev,p)
+ const walk=travelDistance>.01
+ if(walk){
+  if(v.crossing?.enter)v.crossing=null
+  // Use the actual path length. A blocked step is silent, and both
+  // tapping and keyboard walking put a foot down on the same beat.
+  const previous=stride
+  if(v.t-lastWalk>.22)stride=0
+  stride=(stride+Math.min(16+6*jog,travelDistance)/(109+14*jog))%1
+  if(Math.floor(previous*2)!==Math.floor(stride*2)||v.t-lastWalk>.22)
+   sound('step',.43+.095*jog,(p.x/roomWidth()-.5)*.4)
+  lastWalk=v.t
+ }
+ if(action?.id==='dance')beginDance()
+ else if(action)use(action)
+ if(s.room==='lake'&&!modal.open){
+  shore.tick(dt)
+  if(walk&&shore.aiming())shore.cancel()
+ }
+ if(s.room==='trail'&&walk&&Math.abs(p.x-725)<254&&!fx.scatter&&!s.calm){
+  fx.scatter=v.t
+  sound('bird',.45)
+ }
+ const outdoors=House.outdoors(s.room)
+ const sipLeft=p.seat&&motion==='drink'&&motionTo>v.t?motionTo-v.t:0
+ const hike=!!Discover.rooms[s.room]?.trail||s.room==='refuge'
+ const alpine=hike&&s.room!=='ravine'
+ v.player={dir:p.dir,alpine,jacket:s.jacket||alpine,boots:outdoors&&s.boots||hike,calm:s.calm,bed:p.seat==='bed',
+  listening:s.room==='music'&&s.source!=='off'&&(s.source!=='desk'||s.patch.step)&&v.t-lastWalk>11,
+  pose:p.seat?(sipLeft&&!outdoors&&s.room!=='sauna'&&s.room!=='deck'?'drink':'sit'):walk&&!action?'walk':motionTo>v.t?motion:'stand',
+  breakfast:p.seat==='kitchen'&&motion==='breakfast'&&motionTo>v.t?fx.breakfast:null,
+  sipLeft:motion==='breakfast'&&p.seat==='kitchen'?Math.max(0,motionTo-v.t):sipLeft,t:v.t,stride,record:s.recordHand,mug:s.cup==='hand',duck:s.duck.room==='hand'}
+ updateDog(dt,walk&&!p.seat,walk&&!s.slow&&!fetching&&!p.seat?jog:0,travelDistance/dt)
+ if(v.dance)danceStep(dt)
+ if(shore.dogBusy())v.pet={...v.pet,x:d.x,y:d.y}
+}
+function houseTick(dt){
+ s.elapsed+=dt;v.time=s.elapsed
+ // A lit stone can warm while you walk the deck. A pizza left in the oven pauses.
+ if(s.pizza.fire&&s.pizza.phase!=='bake')PizzaFire.tick(s.pizza.fire,dt)
+ if(s.plugged)s.battery=Math.min(100,s.battery+dt*.19)
+ if(s.room==='lake'&&!s.calm&&s.minute>394&&s.minute<1084&&s.rain<.4&&!modal.open){
+  if(!fx.flyby)fx.flyby=v.t+14
+  if(v.t>=fx.flyby){
+   fx.plane=v.t;fx.flyby=v.t+105+Math.random()*48
+   sound('seaplane',.52)
+  }
+ }
+ const home=['bed','kitchen','music','deck'].includes(s.room)
+ if(!s.calm&&opened&&v.t%82>=2&&(v.t-dt)%82<2)sound('train')
+ if(!s.hold&&!s.alarm){
+  s.minute+=dt*2/3
+  if(s.minute>=1440){s.minute-=1440;ValleyDay.nextDay(s)}
+ }
+ const air=ValleyDay.at(s),speed=s.weather==='drift'?dt*.08:dt*.63
+ s.rain+=limit(air.rain-s.rain,-speed,speed)
+ if(air.storm>.3&&air.thunder>=0&&air.thunder<dt&&v.t>(fx.thunder||0)){
+  fx.thunder=v.t+9
+  sound('thunder',air.storm*(House.outdoors(s.room)||s.room==='deck'?1:.54),Math.sin(s.elapsed)*.43)
+  if(!modal.open&&d.room===s.room&&!fetching&&!shore.dogBusy()&&!d.bed&&!d.couch&&!p.seat&&!target){
+   dogDestination(p.x+(d.x<p.x?-48:48),p.y+11)
+   dogMood='tilt';moodEnd=v.t+3.8;nextDog=v.t+12
+  }
+ }
+ if(s.birdLeft>0)s.birdLeft=Math.max(0,s.birdLeft-dt)
+ if(s.room==='kitchen'&&d.room==='kitchen'&&s.bowl&&!fetching&&fx.drinkAt>v.t&&Math.hypot(d.x-298,d.y-310)<9){
+  fx.watch={x:260,until:v.t+2,pose:'sniff',room:s.room};fx.drinkAt=0;fx.laps=v.t+2.13;fx.lap=v.t+.32
+ }
+ if(s.room==='kitchen'&&fx.laps&&s.bowl&&!fetching){
+  if(v.t>fx.laps){s.bowl=false;fx.laps=0;react('pet')}
+  else if(v.t>fx.lap){sound('sip',.33,-.3);fx.lap+=.47}
+ }
+ if(s.kettleUntil>0&&s.elapsed>=s.kettleUntil){
+  if(home)sound('kettle',s.room==='kitchen'?.76:.26);s.kettleUntil=0;fx.boil=v.t+3
+  s.discover.hotWater=s.elapsed+120
+  if(s.room==='kitchen'&&s.discover.teaFavorite&&s.cup!=='hand')toast('The kettle’s ready for '+s.discover.teaFavorite.name+'.')
+  save()
+ }
+ if(s.toasting&&s.elapsed>=s.toasting){
+  s.toasting=0;s.toastReady=true;fx.pop=v.t;save();if(home)sound('pop',s.room==='kitchen'?.9:.36)
+
+ }
+ if(s.room==='music'&&s.patch.step&&s.source==='desk'&&v.t>(fx.note||0)&&Sound.phase()>.49&&Sound.phase()<.51){
+  fx.note=v.t+28;react('note')
+ }
+}
+const game=$('#game'),menu=$('#pocket'),more=$('#more'),narrow=matchMedia('(max-aspect-ratio:1/1)')
+let lastInput=0,cameraX=0,looking=false,lastRoom=''
+function camera(dt,snap=false){
+ const width=roomWidth()
+ if(lastRoom!==s.room){
+  snap=true;looking=false;lastRoom=s.room
+  stage.classList.toggle('panorama',s.room==='deck')
+  stage.classList.toggle('trail',s.room==='trail')
+  stage.classList.toggle('teastudio',width===1620)
+  game.classList.toggle('technical',!!Discover.rooms[s.room]?.traverse)
+ }
+ if(!narrow.matches&&width===960){
+  if(stage.style.transform)stage.style.transform=''
+  v.viewCenter=null;v.viewLeft=0;cameraX=0;return
+ }
+ const scale=stage.clientWidth/width,extent=Math.min(width,game.clientWidth/scale)
+ if(!scale)return
+ if(!looking){
+  const center=target?target.x:p.x
+  let anchor=p.x+limit((center-p.x)*.4,-32,32)
+  // Keep the dog beside either chair in shot as the table closes.
+  if(s.room==='gameroom'&&p.seat==='resting')anchor+=Math.sign(480-p.x)*limit(extent/2-96,0,177)
+  if(s.room==='lodge'&&p.seat==='resting')anchor=486
+  if(s.room==='camp'&&s.discover.campFinale&&Math.abs(p.x-337)<25)anchor-=Math.min(110,Math.max(0,420-extent/2))
+  if(s.room==='deck'&&p.seat==='resting')anchor+=Math.min(77,extent*.26)
+  if(s.room==='sauna'&&p.seat==='resting')anchor+=Math.min(64,Math.max(0,288-extent*.5),extent*.27)
+  // Leave the trail marker in frame next to the chair on a narrow phone.
+  if(s.room==='lake'&&!target&&p.x<260)anchor-=Math.min(62,Math.max(0,177-extent*.5)) * limit((260-p.x)/83)
+  if(fetching&&!s.calm){
+   const f=fx.flying
+   const ball=f?f.x0+(f.x1-f.x0)*limit((v.t-f.begin)/.7):s.duck.room==='dog'?d.x:s.duck.x
+   anchor=ball*.59+p.x*.41
+  }
+  if(shore.active())anchor=shore.focus(anchor)
+  // Leave a sliver of the next bend visible on a portrait phone.
+  if(s.room==='lake'&&!target&&p.x>690)anchor+=Math.min(73,(p.x-690)*.6)
+  const goal=limit(anchor-extent*.5,0,width-extent)
+  cameraX+=(goal-cameraX)*(snap||s.calm?1:1-Math.exp(-dt*8))
+ }
+ cameraX=limit(cameraX,0,width-extent)
+ // Use the same rounded translation as the rendered camera. A walker
+ // moving within the viewport cannot displace the scenery by himself.
+ const density=window.devicePixelRatio||1
+ const scroll=Math.min(stage.clientWidth-game.clientWidth,Math.round(SceneRaster.snap(cameraX)*scale*density)/density)
+ v.viewLeft=scroll/scale
+ v.viewCenter=v.viewLeft+extent*.5
+ const tr='translateX('+(-scroll)+'px)'
+ if(stage.style.transform!==tr)stage.style.transform=tr
+}
+function toggleMenu(visible){
+ menu.hidden=!visible;more.setAttribute('aria-expanded',visible)
+ if(visible)resetInput()
+}
+bindTap(more,()=>toggleMenu(menu.hidden))
+document.addEventListener('pointerdown',e=>{
+ lastInput=v.t
+ if(!menu.hidden&&!menu.contains(e.target)&&!more.contains(e.target)){
+  toggleMenu(false)
+  if(e.target===canvas)e.stopPropagation()
+ }
+},true)
+game.addEventListener('pointermove',()=>{lastInput=v.t})
+// Use the original walk, pick-up and aim sequence. Tapping the lit
+// button again releases the throw, just like Space. Tapping the water
+// or flicking from the beach still gives full control over the throw.
+function beachAction(kind){
+ if(shore.aiming()){if(shore.item===kind)shore.key(' ');return}
+ field.act(s.room==='spring'?'poolBall':kind)
+}
+const actions={
+ dance,
+ carry:()=>{if(s.duck.room==='hand')toss();else if(s.cup==='hand')sip()},
+ ball:()=>beachAction('ball'),stone:()=>beachAction('stone'),
+ turntable:()=>{if(s.recordHand&&s.room==='music')field.act('turntable')},
+ stop:()=>Tape.stop(),
+ journal:()=>Journal.open(s,field),
+ binoculars:()=>{
+  const site=window.CedarBirds?.homeOrHabitat(s)
+  if(site)device(site==='home'?'look':'birding')
+ },
+ settings,controls,camera:()=>CedarFilm.open(s,field),
+ full:fullscreen,tape:()=>device('tape'),sky,sound:()=>{
+  s.muted=!s.muted
+  if(!s.muted&&s.volume===0)s.volume=.65
+  preferences();updateMix();save();toast(s.muted?'Sound off':'Sound on',1000)
+ }
+}
+for(const btn of document.querySelectorAll('[data-act]')){
+ const run=()=>{
+  if(busy||!ready||modal.open||btn.hidden||btn.disabled)return
+  // A key step or a touch held across the reach boundary can happen
+  // between two UI updates. Only dispatch an action that still applies.
+  if(btn.parentNode.id==='quick'){
+   QuickTools.refresh(s,shore,field.canThrow(),target,danceMode())
+   if(btn.hidden||btn.disabled)return
+  }
+  toggleMenu(false)
+  // Return Space to the scene after a pointer tap. A keyboard user
+  // who tabbed to the button keeps focus until they walk away.
+  if(btn.parentNode.id==='quick'&&!btn.matches(':focus-visible'))btn.blur()
+  actions[btn.dataset.act]()
+  QuickTools.refresh(s,shore,field.canThrow(),target,danceMode())
+ }
+ if(menu.contains(btn))btn.onclick=run
+ else bindTap(btn,run,btn.parentNode.id==='quick')
+}
+bindTap($('#sky'),sky)
+function at(e){
+ const b=canvas.getBoundingClientRect()
+ return point(limit((e.clientX-b.left)*roomWidth()/b.width,0,roomWidth()),limit((e.clientY-b.top)*540/b.height,0,540)+(Discover.rooms[s.room]?.viewY?.(s,v)||0))
+}
+function walkTo(pt){
+ interrupt()
+ stand();stopAlarm()
+ motionTo=0
+ travel=route(s.room,p,pt)
+}
+// On a wide screen the full deck is still twice the viewport. A
+// trackpad or wheel can scout ahead. Walking takes the camera back.
+canvas.addEventListener('wheel',e=>{
+ if(roomWidth()===960||busy||modal.open||e.ctrlKey||e.metaKey)return
+ e.preventDefault()
+ const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY
+ const pixels=delta*(e.deltaMode===1?20:e.deltaMode===2?game.clientWidth:1)
+ looking=true;cameraX+=pixels*roomWidth()/stage.clientWidth;camera(0)
+},{passive:false})
+canvas.onpointerdown=e=>{
+ if(!ready||busy||e.button!==0||shore.dogBusy()&&!shore.aiming())return
+ canvas.setPointerCapture(e.pointerId)
+ const pt=at(e),item=hit(pt.x,pt.y)
+ const pick=s.room==='lake'&&(item?.id==='ball'||item?.id==='stone')?item:null
+ tap={point:pt,rods:item?.id==='chime'&&s.room==='deck'&&Math.abs(p.x-100)<122,linen:item?.id==='drape',id:e.pointerId,drag:false,last:0,client:e.clientX,camera:cameraX,pick,cast:shore.aiming(),start:performance.now()}
+}
+canvas.onpointermove=e=>{
+ if(!ready||busy||modal.open)return
+ if(shore.dogBusy()&&!shore.aiming()){tap=null;return}
+ const pt=at(e)
+ Discover.rooms[s.room]?.feel?.(pt,s,v)
+ if(tap&&e.pointerId===tap.id){
+  if(Discover.rooms[s.room]?.touch)return
+  if(tap.rods&&Math.abs(pt.x-98)<55&&pt.y<178){
+   if(Math.abs(pt.x-tap.point.x)>3)tap.drag=true
+   if(tap.drag)Perch.strike(s,v,field,pt.x)
+   return
+  }
+  if(tap.linen&&s.room==='bed'){
+   if(!tap.drag&&Math.abs(pt.x-tap.point.x)>8){tap.drag=true;sound('cloth',.58)}
+   if(tap.drag)Linen.grab(s,tap.point.x,pt.x)
+   return
+  }
+  if(tap.cast||tap.pick){
+   tap.drag=dist(tap.point,pt)>10
+   if(tap.cast&&tap.drag)shore.aim(pt)
+   return
+  }
+  if(narrow.matches){
+   // A swipe up the track can drift sideways a little on a phone.
+   // Keep intentional horizontal pans separate from following the path.
+   const upTrail=s.room==='yard'&&pt.x>=House.yardPath.left&&tap.point.y-pt.y>Math.abs(pt.x-tap.point.x)
+   if(!upTrail&&Math.abs(e.clientX-tap.client)>6)tap.drag=true
+   if(tap.drag){looking=true;cameraX=tap.camera+(tap.client-e.clientX)*roomWidth()/stage.clientWidth;camera(0)}
+   return
+  }
+  if(dist(tap.point,pt)>9)tap.drag=true
+  if(tap.drag&&v.t>tap.last+.046){walkTo(pt);tap.last=v.t}
+ }
+}
+canvas.onpointerleave=()=>Discover.rooms[s.room]?.feel?.(null,s,v)
+canvas.onpointercancel=()=>{if(tap?.linen)Linen.release(s,false);tap=null;canvas.onpointerleave()}
+canvas.onpointerup=e=>{
+ if(!tap||tap.id!==e.pointerId)return
+ if(shore.dogBusy()&&!shore.aiming()){tap=null;return}
+ const pt=at(e),o=hit(pt.x,pt.y)
+ if(!tap.drag&&s.discover.binoculars&&Alpine.watchAt(s,v,tap.point)){
+  tap=null;looking=false;actions.binoculars();return
+ }
+ if(Discover.rooms[s.room]?.touch?.(pt,tap.point,s,v,field)){tap=null;looking=false;return}
+ if(tap.rods&&tap.drag){tap=null;return}
+ if(o?.id==='chime')o.tube=pt.x
+ if(tap.linen&&tap.drag){Linen.release(s,true);save();tap=null;return}
+ if(tap.cast&&shore.aiming()){
+  if(pt.y<379||tap.drag)shore.cast(pt,tap.point,performance.now()-tap.start)
+  else {shore.cancel();if(o)request(o);else walkTo(pt)}
+  tap=null;return
+ }
+ if(tap.pick&&tap.drag&&pt.y<379){
+  const what=tap.pick;what.throwTo={pt,from:tap.point,ms:performance.now()-tap.start}
+  tap=null;request(what);return
+ }
+ if(tap.drag&&narrow.matches){tap=null;return}
+ if(s.room==='deck'&&o?.id==='look')o.x=limit(pt.x,282,1660)
+ looking=false
+ if(tap.drag&&o?.id!=='path')walkTo(pt)
+ else if(o)request(o)
+ else{
+  // The entire visible jamb or doormat accepts a tap, even on a small phone.
+  const ex=exits[s.room].find(([,x,,d])=>d==='down'?pt.y>469&&Math.abs(pt.x-x)<99:Math.abs(pt.x-x)<40&&pt.y>92&&pt.y<353)
+  if(ex)request(House.passage(ex[0],ex[3],ex[1]))
+  else walkTo(pt)
+ }
+ tap=null
+}
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return
+ unlock()
+ if(!ready||busy)return
+ const key=e.key.toLowerCase()
+ lastInput=v.t
+ if(!menu.hidden){
+  if(key==='escape'){toggleMenu(false);e.preventDefault();return}
+  if(['tab','enter',' '].includes(key))return
+  toggleMenu(false)
+ }
+ if(modal.open){
+  if(key!=='escape'&&e.target.matches?.('input,textarea,[contenteditable=true]'))return
+  if(key==='escape'){e.preventDefault();if(!UI.current?.key?.(e))close()}
+  else if(UI.current?.key?.(e))e.preventDefault()
+  return
+ }
+ if(key==='tab'||(['enter',' '].includes(key)&&e.target instanceof HTMLButtonElement))return
+ if(s.room==='deck'&&Math.abs(p.x-100)<66&&p.y<421&&'12345'.includes(key)){
+  e.preventDefault();if(!e.repeat)Perch.strike(s,v,field,87+6*(Number(key)-1));return
+ }
+ if(s.room==='meadow'&&p.seat&&key===' '){e.preventDefault();request(byId('meadowSwing'));return}
+ if(e.target.closest?.('#quick')&&(key.startsWith('arrow')||[s.keys.left,s.keys.right,s.keys.up,s.keys.down].includes(key)))e.target.blur()
+ if(shore.active()&&shore.key(key,e)){e.preventDefault();return}
+ looking=false
+ if(Discover.rooms[s.room]?.key?.(key,e,s,v,field)){e.preventDefault();return}
+ if(key==='escape'){
+  e.preventDefault()
+  if(travel.length||v.dance)interrupt()
+  else if(p.seat&&!s.alarm)stand()
+  else settings()
+  return
+ }
+ if(['arrowup','arrowleft','arrowright','arrowdown',s.keys.left,s.keys.right,s.keys.up,s.keys.down,'shift'].includes(key)){
+  if(key!=='shift'&&(v.dance||target?.id==='dance'))interrupt()
+  e.preventDefault();held.add(key)
+  // A doorway clears input. Holding Shift through it still affects the
+  // next directional event, even on keyboards that repeat only the arrow.
+  if(e.shiftKey)held.add('shift')
+  return
+ }
+ if(e.repeat)return
+ if(key==='z'&&s.room==='music'){e.preventDefault();dance();return}
+ const action={j:actions.journal,...(s.discover.binoculars?{n:actions.binoculars}:{}),...(s.cup==='hand'?{v:sip}:{}),t:sky,...(s.discover.recorder?{r:actions.tape}:{}),...(s.discover.camera?{p:actions.camera}:{}),f:fullscreen,m:actions.sound,'?':controls,[s.keys.call]:callDog,[s.keys.use]:interact,' ':interact,enter:interact}
+ if(action[key]){e.preventDefault();action[key]()}
+})
+document.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()))
+window.addEventListener('blur',resetInput)
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();resetInput()}updateMix();lastFrame=performance.now()})
+window.addEventListener('pagehide',save)
+let lastFrame=0
+function draw(ts){
+ requestAnimationFrame(draw)
+ const elapsed=ts-lastFrame
+ // Leave scheduling slack so 60 Hz screens don't discard every other frame.
+ if(document.hidden||elapsed<1000/60-1)return
+ const dt=limit(elapsed/1000,.001,.069);lastFrame=ts
+ v.t+=dt;v.dt=dt
+ houseTick(dt)
+ if(!busy){
+  updatePlayer(dt)
+  window.Discover?.each('tick',s,v,field,dt)
+ }
+ camera(dt)
+ saveDelta+=dt;soundDelta+=dt
+ if(saveDelta>3.3)save()
+ if(soundDelta>.085){updateMix();updateUI()}
+ if(!modal.open||['panel','tape','stereo'].includes(modal.dataset.type)&&Math.floor(v.t*8)!==Math.floor((v.t-dt)*8))Scene.render(s,v)
+}
+async function boot(){
+ preferences()
+ const [first]=await Promise.all([loadRoom(s.room),Sprites.ready,window.poodleReady,Pressing.restore(s)])
+ Records.refresh();Records.reshelve(s)
+ // Older sides have their date in the journal or in the transmitter's
+ // log. Keep the earliest surviving entry, even if the disc airs again.
+ const ledger=s.discover
+ for(const side of Pressing.list()){
+  const entry=ledger.journal?.days?.find(e=>e.id==='air-'+side.id)||
+   [ledger.firstAir,ledger.onAir].find(e=>e?.id===side.id)
+  if(entry)(ledger.airLog??={})[side.id]??={id:side.id,day:entry.day,minute:entry.minute}
+ }
+ if(s.discover.broadcast?.startsWith?.("cut-")&&!Pressing.find(s.discover.broadcast))s.discover.broadcast=null
+ if(!first){$('#loading').textContent='The room could not load. Reopen Cedar FM.';return}
+ ready=true;arrive(null)
+ updatePlayer(.01);camera(1,true);updateUI();updateMix();Scene.render(s,v)
+ $('#loading').hidden=true;lastFrame=performance.now();requestAnimationFrame(draw)
+ for(const room of ['bed','kitchen','music','deck'])Scene.lights[room].forEach(Scene.load)
+ Scene.load('oven')
+ if(Expansion.installed(s.discover).length)Scene.load('fieldkits')
+}
+boot()
+})()

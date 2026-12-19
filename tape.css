@@ -1,0 +1,230 @@
+/* Cedar C-30. The label, transport and tape selector all live on the device. */
+.ct-recorder {
+  position:relative; width:100%; height:100%; display:grid; place-items:center;
+  container:tape / size; -webkit-user-select:none; user-select:none;
+  font:500 16px/1 var(--mono,monospace); color:#fbe4be;
+}
+.ct-recorder * {box-sizing:border-box;}
+.ct-recorder [hidden] {display:none!important}
+.ct-recorder :is(button,input) {
+  font:inherit; color:inherit; min-width:0; min-height:0; margin:0; padding:0; border:0;
+  border-radius:0; appearance:none; background:none; box-shadow:none; text-align:inherit;
+  cursor:pointer; touch-action:manipulation;
+}
+.ct-recorder button {
+  display:flex; align-items:center; justify-content:center; gap:.45em;
+  transition:filter .1s,transform .1s; text-transform:uppercase; letter-spacing:.04em;
+}
+.ct-recorder button:disabled {cursor:default}
+.ct-recorder button:enabled:hover {filter:brightness(1.13)}
+.ct-recorder :is(button,input):focus-visible {outline:2px solid #ffe4a4;outline-offset:3px;}
+.ct-recorder button:enabled:active {transform:translateY(2px);}
+.ct-recorder .ct-label :focus-visible {outline:2px solid #9d472b;outline-offset:1px}
+.ct-recorder button svg {width:1.15em;height:1.15em;flex:none;}
+.ct-recorder .ct-layout {
+  /* u is one hundredth of the chassis width in the upright layout. */
+  --u:min(5.35px,.9cqw,.755cqh);
+  width:calc(100 * var(--u)); position:relative;
+  font-size:max(13px,calc(3.2 * var(--u)));
+}
+.ct-recorder .ct-deck {
+  --lip:calc(1.2 * var(--u));
+  display:grid; grid-template-columns:100%; gap:calc(3.15 * var(--u));
+  padding:calc(4.6 * var(--u)) calc(5.1 * var(--u)) calc(5.8 * var(--u));
+  border:2px solid #161310;border-radius:calc(5 * var(--u));
+  background:
+    linear-gradient(122deg,#fff2d50d,transparent 22% 72%,#160b041a),
+    repeating-linear-gradient(1deg,#1718190b 0 1px,transparent 1px 3px),
+    linear-gradient(#4a4945,#38393a 20%,#2d2d2d 72%,#393835 100%);
+  box-shadow:
+    inset 0 3px 1px #fff4d844,inset 0 -3px 2px #100c0b8c,
+    inset 2px 0 1px #ffeacf35,inset -2px 0 1px #ffeacf25,
+    0 var(--lip) 0 #1b1817,0 calc(1.5 * var(--lip)) 0 #0f0d0b,
+    0 24px 25px #0007,0 48px 72px #0006;
+}
+.ct-recorder .ct-nameplate {
+  display:flex; align-items:center; gap:4%; height:calc(7.4 * var(--u)); margin:0 .22em;
+  color:#f3e0bf;text-shadow:0 1px 1px #1e1a15;
+}
+.ct-recorder .ct-nameplate > span {
+  display:flex;align-items:center;gap:.48em;
+  font:900 1.13em/1 Arial,sans-serif;letter-spacing:.14em;
+}
+.ct-recorder .ct-nameplate svg {width:1.44em;height:1.22em;color:#ff994f}
+.ct-recorder .ct-nameplate i {
+  flex:1;height:100%;opacity:.84;
+  background:
+    radial-gradient(ellipse at 48% 40%,#151312 34%,#151312 37%,transparent 41%) center / 4.6px 4.6px,
+    radial-gradient(ellipse at 50% 63%,#7a756b 31%,transparent 40%) center / 4.6px 4.6px;
+  mask:linear-gradient(90deg,transparent,#000 3% 97%,transparent);
+}
+.ct-recorder .ct-nameplate b {font-style:italic;color:#c9bb9e;letter-spacing:.1em;font-size:.84em;}
+.ct-recorder [data-action=input] {
+  position:relative; gap:.62em; height:100%; font-size:max(12px,.91em);
+  letter-spacing:.08em; font-weight:bold; text-shadow:0 1px 2px #18130f;
+}
+.ct-recorder [data-action=input]::before {
+  content:''; position:absolute; inset:50% 0 auto; height:max(100%,36px); transform:translateY(-50%);
+}
+.ct-recorder [data-action=input] em {position:relative;font-style:normal;color:#cabeaa;}
+.ct-recorder [data-action=input][aria-checked=false] em:first-child,
+.ct-recorder [data-action=input][aria-checked=true] em:last-child {color:#ffb873;}
+.ct-recorder [data-action=input] span {
+  position:relative;width:3.1em;height:1.38em;border-radius:3px;background:#1b1818;
+  box-shadow:inset 0 2px 4px #000a,0 1px 0 #cbbc995e,0 -1px 0 #1f1a17;
+}
+.ct-recorder [data-action=input] span::before {
+  content:'';position:absolute;top:10%;left:.13em;width:1.44em;height:80%;border-radius:2px;
+  background:repeating-linear-gradient(90deg,#5944304d 0 1px,transparent 1px 22%),linear-gradient(#fce4b8,#ad9375);
+  box-shadow:0 1px 1px #090807,inset 0 1px 0 #fff6d8ad;
+  transition:transform .11s ease-out;
+}
+.ct-recorder [data-action=input][aria-checked=true] span::before {transform:translateX(1.4em)}
+.ct-recorder .ct-cradle {
+  display:grid;place-items:center;position:relative;min-width:0;
+  padding:calc(3.35 * var(--u)) calc(4.1 * var(--u));border-radius:calc(2.2 * var(--u));
+  background:repeating-linear-gradient(0deg,#262523 0 3px,#151617 3px 6px);
+  box-shadow:inset 0 4px 8px #040302c9,inset 0 0 0 2px #171617,0 2px 0 #fff4da42,0 -1px 0 #111;
+}
+.ct-recorder .ct-cradle:after {
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(116deg,transparent 9%,#ffe1aa0a 9% 16%,transparent 16% 17%,#fff5ce0a 17% 43%,transparent 43% 87%,#ffecd702 87%);
+}
+.ct-recorder .ct-cassette {position:relative;filter:drop-shadow(0 4px 3px #0008);width:100%;container-type:inline-size;}
+.ct-recorder .ct-face {display:block;width:100%;height:auto;}
+.ct-recorder .ct-label {
+  position:absolute;left:8.5%;right:8.5%;top:12%;height:14%;
+  display:flex;align-items:center;gap:2cqw;color:#27262a;font-size:4.1cqw;
+}
+.ct-recorder .ct-label input {
+  font-family:Georgia,serif;font-style:italic;font-size:clamp(16px,5.15cqw,25px);
+  letter-spacing:-.035em;color:#30281e;flex:1;text-align:center;
+  user-select:text;-webkit-user-select:text;cursor:text;height:100%;text-overflow:ellipsis;
+}
+.ct-recorder .ct-label .ct-num {
+  background:var(--current);color:#292520;border:1px solid;font-weight:700;
+  width:10%;text-align:center;line-height:1.5;border-radius:1px;
+}
+.ct-recorder .ct-label button {position:relative;width:9%;height:100%;color:#634636}
+.ct-recorder .ct-label button::before {content:"";position:absolute;inset:50% auto auto 50%;width:max(32px,100%);height:max(32px,100%);transform:translate(-50%,-50%)}
+.ct-recorder .ct-label button svg{width:max(12px,1em);height:max(12px,1em)}
+.ct-recorder .ct-stamp {
+  position:absolute;inset:66.4% 7% auto;height:6.1%;display:grid;place-items:center;
+  font-size:3.25cqw;font-weight:bold;letter-spacing:.04em;
+  color:#68482f;text-transform:uppercase;white-space:nowrap;
+}
+@container (width < 330px) {
+  .ct-recorder .ct-stamp {font:600 max(10px,3.25cqw)/1 Arial,sans-serif;text-transform:none;letter-spacing:-.02em;}
+}
+.ct-recorder .ct-readout {
+  display:flex;align-items:center;justify-content:space-between;gap:.74em;letter-spacing:.035em;
+  padding:0 .85em;height:calc(9.6 * var(--u));
+  background:linear-gradient(#150f0c,#211811);color:#d8a164;
+  box-shadow:inset 0 2px 4px #000c,0 2px 0 #ffedce40,0 -1px #080706;
+  border-radius:4px;font-size:1.03em;line-height:1;
+}
+.ct-recorder .ct-display {color:#ffbe6e;text-shadow:0 0 6px #ffb45166;}
+.ct-recorder .ct-indicator {font-size:max(12px,.76em);color:#e9b775;display:flex;gap:.55em;align-items:center;min-width:4.55em;}
+.ct-recorder .ct-indicator:before {content:"";width:.6em;height:.6em;border-radius:50%;background:#60412f}
+.ct-recorder.ct-recording .ct-indicator:before {background:#ff6346;box-shadow:0 0 6px #fb552a}
+.ct-recorder.ct-playing .ct-indicator:before {background:#ffd182;box-shadow:0 0 6px #ffa837}
+.ct-recorder .ct-track {flex:1;height:.68em;position:relative;background:#503927;}
+.ct-recorder .ct-track:after {content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 2px),#170f0c calc(5% - 2px) 5%)}
+.ct-recorder .ct-track i {display:block;height:100%;background:linear-gradient(90deg,#ffb04e,#f08942);transform-origin:left;}
+.ct-recorder .ct-transport {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(1.04 * var(--u));
+  background:var(--dark);border-radius:calc(1.35 * var(--u));padding:3px 3px calc(1.23 * var(--u) + 3px);
+  box-shadow:0 1px 1px #fff1cf41,inset 0 2px 2px #000a;
+}
+.ct-recorder .ct-transport button {
+  --edge:#95816b;
+  height:max(39px,calc(11.8 * var(--u)));border-radius:calc(.88 * var(--u));
+  color:#292218;background:linear-gradient(#f5e9d3,#dfcaa6 77%,#ecdbbc);font-weight:bold;
+  letter-spacing:.085em;
+  box-shadow:inset 0 2px 0 #fff9,inset 1px 0 0 #fff5,
+    inset 0 -2px 1px #512f1826,0 var(--lip) 0 var(--edge);
+}
+.ct-recorder .ct-transport button svg {width:1.02em;height:1.02em;}
+.ct-recorder .ct-transport [data-action="record"] {
+  --edge:#9c4926;background:linear-gradient(#ffa66b,#ed7844 77%,#ff9251);
+}
+.ct-recorder .ct-transport button:disabled {
+  --edge:#776b5c;color:#796d5d;background:linear-gradient(#cfc5af,#ae9f89);
+}
+.ct-recorder.ct-recording .ct-transport [data-action="record"],.ct-recorder.ct-playing .ct-transport [data-action="play"]:not([aria-pressed=false]),.ct-recorder .ct-transport button:enabled:active {
+  color:#ffa759;transform:translateY(var(--lip));box-shadow:inset 0 3px 4px #0d0b0a99;
+  background:#37342e;
+}
+.ct-recorder .ct-keys {
+  display:grid;grid-template-columns:1.68fr 1fr .83fr;gap:calc(2 * var(--u));
+  min-height:max(34px,calc(8.55 * var(--u)));font-size:max(13px,.86em);
+}
+.ct-recorder .ct-slots {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-right:calc(2 * var(--u));}
+.ct-recorder .ct-keys button {
+  position:relative;border-radius:4px;padding:0 .15em;gap:.38em;
+  color:#f7e8ca;font-weight:bold;letter-spacing:.035em;
+  border:1px solid #171716;
+  background:linear-gradient(#595752,#3e3d3c);
+  box-shadow:inset 0 1px #e8dac952,0 2px 0 #191716,0 3px 0 #0f0e0dc9;
+  text-shadow:0 1px 0 #17141280;
+}
+.ct-recorder .ct-keys button:disabled {color:#b4aa97;}
+.ct-recorder button[data-slot] {font-size:1.1em;}
+.ct-recorder .ct-keys button i {width:.42em;height:.42em;border-radius:50%;background:#302b26;box-shadow:inset 0 1px 1px #0b0805;}
+.ct-recorder .ct-keys button.ct-filled i {background:var(--tab);box-shadow:0 0 3px var(--tab);}
+.ct-recorder .ct-keys button[aria-pressed=true] {
+  box-shadow:inset 0 3px 5px #161310,0 1px 0 #747067;
+  color:#ffd082;background:#28231f;transform:translateY(2px);
+}
+.ct-recorder [data-action=wake][aria-pressed=true] i {background:#ffab48;box-shadow:0 0 6px #ffab48;}
+.ct-recorder .ct-cover {display:grid;place-items:center;position:absolute;inset:0;background:#100c0bd9;padding:1em;border-radius:calc(5 * var(--u));}
+.ct-recorder .ct-cover section {color:#322519;background:#f3dfba;padding:1.5em 2em;box-shadow:0 4px 0 #977453,0 10px 30px #0008;transform:rotate(-1deg);text-align:center;}
+.ct-recorder .ct-cover strong {font-size:1.1em;overflow-wrap:anywhere;line-height:1.35;}
+.ct-recorder .ct-cover section div {display:flex;gap:.65em;margin-top:1.4em;}
+.ct-recorder .ct-cover button {flex:1;border:1px solid #877152;padding:.8em;text-align:center;border-radius:3px;background:#fae8c8;font-weight:bold;}
+.ct-recorder .ct-cover [data-action="replace"] {background:#ef894f;border-color:#bb532e;}
+.ct-recorder .ct-cover button:focus-visible {outline-color:#833b19;}
+@container tape (max-width:565px) and (max-height:620px) {
+  .ct-recorder .ct-layout {--u:min(.9cqw,.705cqh);top:12px;}
+}
+@container tape (max-height:390px) {
+  .ct-recorder .ct-layout {--u:min(.9cqw,.65cqh);top:4px;}
+}
+@container tape (max-height: 520px) and (min-aspect-ratio: 6 / 5) {
+  /* Turn the same unit on its side to preserve tactile key sizes on phones. */
+  .ct-recorder .ct-layout {--u:min(4.1px,.54cqw,1.03cqh);width:calc(159 * var(--u));font-size:max(13px,calc(3.95 * var(--u)));top:0;}
+  .ct-recorder .ct-deck {
+    grid-template-columns:53fr 47fr;grid-template-rows:auto 1fr 1fr 1fr;
+    grid-template-areas:"plate plate" "cassette read" "cassette transport" "cassette keys";
+    padding:calc(4.4 * var(--u));gap:calc(3.1 * var(--u));
+  }
+  .ct-recorder .ct-nameplate {grid-area:plate;height:calc(6.3 * var(--u));}
+  .ct-recorder .ct-cradle {grid-area:cassette;padding:calc(2.2 * var(--u));}
+  .ct-recorder .ct-readout {grid-area:read;align-self:center;height:88%;font-size:.93em;padding:0 .6em;gap:.6em;}
+  .ct-recorder .ct-transport {grid-area:transport;box-shadow:none;}
+  .ct-recorder .ct-transport button {height:100%;font-size:.92em;letter-spacing:0;gap:.25em;}
+  .ct-recorder .ct-keys {grid-area:keys;grid-template-columns:1.48fr 1fr .86fr;gap:calc(1.5 * var(--u));}
+  .ct-recorder .ct-slots {margin:0;gap:.32em;}
+  .ct-recorder .ct-keys button {font-size:1em;gap:.24em;}
+  .ct-recorder .ct-keys button i{width:.34em;height:.34em;}
+}
+@container tape (max-width:700px) and (max-height:520px) and (min-aspect-ratio:6/5) {
+  .ct-recorder .ct-layout {--u:min(.58cqw,1.03cqh);top:12px;}
+  .ct-recorder .ct-transport button {font-size:13px;}
+  .ct-recorder .ct-keys {grid-template-columns:1.76fr 1fr .86fr;}
+  .ct-recorder .ct-keys button {font-size:13px;letter-spacing:0}
+  .ct-recorder .ct-keys [data-action] svg {display:none;}
+}
+@container tape (max-width:475px) and (max-height:520px) and (min-aspect-ratio:6/5) {
+  .ct-recorder .ct-deck {grid-template-columns:50fr 50fr;}
+  .ct-recorder .ct-transport button {font-size:12px;}
+  .ct-recorder .ct-transport button svg,.ct-recorder .ct-keys button i {display:none;}
+}
+@container tape (max-width:390px) and (min-aspect-ratio:6/5) {
+  .ct-recorder .ct-keys {grid-template-columns:3fr 1fr 1fr;}
+  .ct-recorder .ct-keys [data-action] {font-size:0;}
+  .ct-recorder .ct-keys [data-action] svg {display:block;width:15px;height:15px;}
+}
+@media(prefers-reduced-motion:reduce){
+  .ct-recorder button,.ct-recorder [data-action=input] span::before{transition:none;}
+}

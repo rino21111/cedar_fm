@@ -1,0 +1,85 @@
+/* Brass clasp, dark green suiting and a library slip on a cedar tray. */
+.mm-box{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#270f0545,#110a11bd),var(--mm-wood) center/cover #40261b;font:clamp(15px,2cqmin,19px)/1.23 var(--pixel);color:#462718}
+.mm-box article{isolation:isolate;position:relative;display:grid;grid-template-columns:48fr 52fr;align-items:stretch;gap:.6em;width:min(86cqw,133cqh,820px);padding:clamp(15px,3cqmin,28px);background:linear-gradient(140deg,#38150a72,#21080789),var(--mm-wood) 50% 52%/170% #673617;border:2px solid #311011;border-radius:6px;box-shadow:0 0 0 2px #da8d36,0 .36em 0 .25em #6d2e15,0 .5em 0 .24em #2b120e,0 1em 2em #18070acf,inset 0 0 0 2px #be6324,inset 0 .65em 1em #1d080bbc}
+.mm-box article::before,.mm-box article::after{content:"";position:absolute;left:calc(50% - 1.18em);bottom:-.38em;width:2.36em;height:.75em;border:2px solid #552614;background:linear-gradient(#d89039 10%,#ffdf7f 18%,#b66f25 70%,#733519);border-radius:2px}
+.mm-box article::after{bottom:-.22em;left:calc(50% - .3em);width:.6em;height:.55em;border-width:1px}
+.mm-box button{font:inherit;touch-action:manipulation;cursor:pointer}
+.mm-box button:focus-visible{outline:2px solid #ffd673;outline-offset:2px}
+.mm-tray,.mm-box nav{background-color:#234637;background-image:repeating-linear-gradient(46deg,#a2e5a40b 1px,transparent 1px 3px),radial-gradient(ellipse at 47% 70%,#41614c98,#11271d59);box-shadow:inset 0 .24em .85em #0c1817,0 1px #c18543;border:2px solid #260e12;border-radius:3px;display:flex;justify-content:center;align-items:center}
+.mm-tray{position:relative;min-width:0}
+.mm-tray::before{content:"";position:absolute;inset:.54em;border:1px dashed #d5b77263;pointer-events:none}
+.mm-tray button{border:none;background:none;padding:0;width:87%;touch-action:none;user-select:none}
+.mm-tray canvas,.mm-box nav canvas{display:block;width:100%;height:auto;image-rendering:pixelated;filter:drop-shadow(.06em .22em .09em #1e0a17a3)}
+.mm-tag{min-width:0;display:flex;justify-content:space-between;gap:.76em;flex-direction:column;padding:1.15em 1.25em;background:linear-gradient(105deg,#77411139 0%,#ffe8ad55 42%,#feebc547 60%,#d59f4a39 95%),#f6dcac;border-radius:2px;box-shadow:inset 0 0 .26em #6732157c,0 .14em .32em #1f0c10a3;border-top:3px solid #923c25}
+.mm-tag h2{font:bold 1.38em/1.05 var(--pixel);letter-spacing:-.04em;margin:0 0 .15em;color:#381d18}
+.mm-tag small{display:block;color:#80411f;border-bottom:1px solid #88502978;padding-bottom:.45em;margin-bottom:.48em;font:bold .92em var(--pixel)}
+.mm-on .mm-tag small{color:#245640}
+.mm-tag p{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.mm-tag footer{display:flex;gap:.35em;justify-content:flex-start;align-items:center;flex-wrap:wrap}
+.mm-tag button,.bas-card nav .mm-slip{width:auto;min-height:41px;text-align:center;color:#ffdda2;background:#80321b;font:bold 1em/1 var(--pixel);border:1px solid #64301d;box-shadow:inset 0 1px #f5b05978,0 2px #6a311b;padding:.44em .6em;border-radius:4px}
+.mm-tag button{color:#ffe3b3}
+.mm-tag .mm-extra,.mm-on .mm-switch,.bas-card nav .mm-slip[aria-pressed=true]{background:#ffe7b347;color:#702f16}
+.mm-tag button:active,.bas-card nav .mm-slip:active{transform:translateY(2px);box-shadow:none}
+.mm-tag button:hover,.bas-card nav .mm-slip:hover{background:#5b2b20;color:#ffedbf}
+.mm-tag button:focus-visible{outline-color:#24634e}
+.mm-box nav{grid-column:1/-1;padding:.32em .4em;gap:.38em}
+.mm-box nav button{background:none;border:none;border-bottom:2px solid transparent;padding:.18em;width:min(14%,11cqh,78px);min-height:40px}
+.mm-box nav button[aria-pressed=true]{border-color:#f6cc70}
+.mm-box nav button:hover{transform:translateY(-2px)}
+.mm-box nav[hidden],.mm-box button[hidden],.cf-darkroom button[data-cf=wall][hidden]{display:none}
+.bas-card nav .mm-slip{min-height:36px;height:auto;font-size:max(14px,2.3cqw);margin-left:1em;border-radius:2px;background:#245545;border-color:#223e39}
+.cf-darkroom nav:has([data-cf=wall]:not([hidden])){gap:.38em}
+@media (max-aspect-ratio: 4/5){
+ .mm-box article{display:flex;flex-direction:column;width:min(88cqw,55cqh,470px)}
+ .mm-tray button{width:min(78%,35cqh)}
+ .mm-tag{gap:.65em;padding:1em}
+ .mm-tag p{-webkit-line-clamp:4}
+ .mm-box nav{gap:.12em;padding:.24em}
+ .mm-box nav button{width:16.25%}
+}
+@media (max-height: 475px) and (min-aspect-ratio: 4/5){
+ .mm-box{font-size:clamp(13px,3.65cqh,16px)}
+ .mm-box article{width:min(87cqw,162cqh);gap:.38em;padding:.76em}
+ .mm-tag{gap:.48em;padding:.95em}
+ .mm-tag h2{font-size:1.28em}
+ .mm-tag button{font-size:1em;padding:.45em;min-height:36px}
+ .mm-tag footer{gap:.45em}
+ .mm-tag p{-webkit-line-clamp:4}
+ .mm-tray button{width:min(86%,55cqh)}
+ .mm-box nav{padding:.06em;gap:.6em}
+ .mm-box nav button{padding:.16em;width:15cqh}
+ .cf-darkroom:not(.printing) nav:has([data-cf=wall]:not([hidden])){display:grid;grid-template-columns:1fr 1fr;max-width:37cqw;gap:5px}
+ .cf-darkroom:not(.printing) nav:has([data-cf=wall]:not([hidden])) button{font-size:clamp(11px,3.1cqh,14px);min-width:0;padding:.35em .42em}
+ .cf-darkroom:not(.printing) nav:has([data-cf=wall]:not([hidden])) output{grid-column:1/3;grid-row:1;text-align:center}
+}
+@media (max-height: 370px) and (min-aspect-ratio: 4/5){
+ .mm-box article{padding:.64em;width:min(84cqw,160cqh)}
+ .mm-tag{padding:.66em;gap:.36em}
+ .mm-tray button{width:min(74%,52cqh)}
+ .mm-box nav button{width:14.2cqh}
+}
+
+@media (max-width:540px) and (max-height:639px) and (orientation:portrait){
+ .mm-box{font-size:14px}
+ .mm-box article{padding:.78em}
+ .mm-tray button{width:min(78%,32dvh)}
+ .mm-tag{padding:.76em;gap:.53em}
+ .mm-tag button{font-size:13px;padding:.4em .52em}
+}
+@media (min-aspect-ratio:4/5) and (max-width:680px){
+ .mm-box{font-size:clamp(12px,2.35vw,15px)}
+ .mm-box article{width:min(89cqw,161cqh);grid-template-columns:43fr 57fr}
+ .mm-tag{padding:.78em .65em}
+ .mm-tag button{font-size:1em;padding:.4em .45em}
+ .mm-tag p{-webkit-line-clamp:4}
+ .mm-tag footer{gap:.3em}
+}
+@media (min-aspect-ratio:4/5) and (max-height:349px){
+ .mm-box article{width:min(87cqw,162cqh)}
+ .mm-box{font-size:12px}
+ .mm-tray button{width:min(81%,53dvh)}
+ .mm-box nav button{width:15dvh}
+ .mm-tag h2{font-size:1.28em}
+ .mm-tag p{-webkit-line-clamp:3}
+ .mm-tag footer{gap:.3em}
+}

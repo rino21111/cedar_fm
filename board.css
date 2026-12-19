@@ -1,0 +1,100 @@
+/* Everything at the table lives in the board's own coordinate space. */
+.ck-game {
+  isolation:isolate;position:relative;display:grid;place-items:center;
+  width:100%;height:100%;overflow:hidden;container-type:size;
+  user-select:none;background:#643327;color:var(--ivory,#fff0cc);
+  touch-action:none;-webkit-touch-callout:none;
+}
+.ck-game .ck-desk {
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+  image-rendering:pixelated;
+}
+.ck-game .ck-table {
+  position:absolute;display:block;
+  height:auto;aspect-ratio:1;outline:none;touch-action:none;cursor:crosshair;
+}
+.ck-game .ck-table[data-hand] {cursor:grab}
+.ck-game .ck-table:active {cursor:grabbing}
+.ck-game .ck-table[aria-busy=true] {cursor:default}
+.ck-game .ck-tools {
+  position:absolute;display:flex;gap:6px;
+  top:max(12px,env(safe-area-inset-top));
+  left:max(12px,env(safe-area-inset-left));
+}
+.ck-game .ck-tools button {
+  box-sizing:border-box;display:grid;place-items:center;
+  padding:0;width:38px;height:38px;cursor:pointer;touch-action:manipulation;
+  background:#201512b0;border-radius:50%;color:#ffe9c8;border:1px solid #ffe8ba4a;
+  box-shadow:0 2px 5px #1b0d0b54;
+}
+.ck-game .ck-tools button:disabled {opacity:.42;cursor:default}
+.ck-game .ck-tools button:focus-visible {outline:2px solid #fff5ca;outline-offset:2px}
+.ck-game .ck-tools button:enabled:hover {background:#473127;color:white}
+.ck-game .ck-tools button:enabled:active {transform:translateY(1px)}
+.ck-game .ck-gesture {
+  position:absolute;pointer-events:none;opacity:0;left:calc(50% - 6 * var(--ck-unit));
+  width:calc(12 * var(--ck-unit));height:auto;top:calc(var(--ck-center) + 140 * var(--ck-unit));
+  color:#ffeab6;filter:drop-shadow(0 1px 1px #511914);
+  animation:ck-pull 1.36s ease-in-out .32s 2;
+}
+@keyframes ck-pull {
+  from {opacity:0;transform:translateY(-34%)}
+  24% {opacity:.9}
+  68% {opacity:.9;transform:translateY(24%)}
+  to {opacity:0;transform:translateY(24%)}
+}
+.ck-game .ck-live {
+  position:absolute;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+  width:1px;height:1px;pointer-events:none;
+}
+@media(pointer:coarse) and (orientation:landscape) {
+  .ck-game {box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .ck-game .ck-gesture {display:none}
+}
+
+.ck-pup,.ck-spares,.ck-paper,.ck-again{position:absolute;pointer-events:none}
+.ck-pup,.ck-spares{height:auto}
+.ck-pup{z-index:1}
+.ck-spares{transform:translate(-50%,-50%)}
+.ck-tools{z-index:2}
+.ck-paper,.ck-again{
+  font-family:var(--pixel,Cedar,monospace);color:#452220;
+  transform:translate(-50%,-50%) rotate(4deg);
+}
+.ck-paper{
+  container-type:inline-size;aspect-ratio:1.36;
+  background:linear-gradient(120deg,#ffefc3,#f5d695 83%,#ffedbc);
+  padding:0;box-shadow:0 2px 0 #ac6f3c,1px 5px 0 #5c301897,4px 8px 15px #32120b8c;
+  display:grid;grid-template-columns:1fr 1fr;grid-template-rows:68% 32%;
+}
+.ck-paper:before{
+  position:absolute;content:'';width:46%;height:15%;left:28%;top:-9%;
+  background:linear-gradient(90deg,#dfc092c7,#f6d79fd9 73%,#dfc092c7);
+  transform:rotate(-6deg);box-shadow:0 1px #6c4d2f26;
+  clip-path:polygon(0 0,100% 0,98% 24%,100% 55%,98% 78%,100% 100%,2% 100%,0 80%,2% 65%,0 44%,2% 21%);
+}
+.ck-side{--ink:#263954;position:relative;color:var(--ink);align-self:end;text-align:center;padding:0 0 4cqw;font-weight:700}
+.ck-side[data-side="1"]{--ink:#a63220;border-right:1px solid #ab744488}
+.ck-side div{font-size:11cqw;line-height:1;display:inline-block;position:relative}
+.ck-side.active div:before{content:"";height:5cqw;width:5cqw;border-radius:100%;background:var(--ink);position:absolute;left:-8cqw;top:38%}
+.ck-side b{display:block;font-size:20cqw;line-height:1.06;font-variant-numeric:tabular-nums}
+.ck-side span{display:block;margin:2cqw auto 0;width:33cqw;height:3.4cqw;background:linear-gradient(to right,var(--ink) var(--left),#8a60383a var(--left));mask:radial-gradient(circle closest-side,#000 86%,transparent 100%) left center/16.6667% 100% repeat-x}
+.ck-note{border-top:1px solid #ab744488;margin:0 4cqw;display:grid;grid-column:1/-1;place-items:center;text-align:center;font-size:9.8cqw;line-height:1.1;letter-spacing:-.025em;white-space:nowrap}
+.ck-paper.final .ck-note{font-weight:bold;font-size:12cqw}
+.ck-again{pointer-events:auto;min-height:36px;padding:6px 2px;background:#44261c;border:1px solid #ffcd83;border-radius:3px;color:#ffe8ae;font-size:clamp(14px,2cqh,22px);box-shadow:0 3px 0 #281416,2px 5px 10px #38151a66;cursor:pointer;transform:translate(-50%,40%) rotate(-3deg)}
+.ck-again:hover{background:#693c25}
+
+/* Preserve single-pixel highlights when enlarging the playing surface. */
+.ck-upscale :is(.ck-table,.ck-spares,.ck-pup) {image-rendering:pixelated}
+.ck-game .ck-tools .ck-treat{
+  width:auto;display:flex;padding:0 12px 0 6px;gap:3px;border-radius:20px;
+  font:600 16px/1 var(--pixel,Cedar,monospace);
+}
+.ck-treat canvas{image-rendering:pixelated;width:28px;height:auto;pointer-events:none}
+.ck-game .ck-tools .ck-treat[data-state=queued]{opacity:1;background:#603321;border-color:#ffcb79;color:#ffeba2}
+@container (max-width:390px) and (max-height:660px){
+ .ck-game .ck-tools{display:grid;grid-template-columns:38px 38px}
+ .ck-game .ck-tools .ck-treat{grid-column:span 2;justify-content:center;padding-right:7px}
+}

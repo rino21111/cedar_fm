@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111723">
+<title>Cedar FM · Home in the woods</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2316202d'/%3E%3Cpath fill='%23ffb756' d='M16 2 7 14h4l-6 8h8v6h6v-6h8l-6-8h4z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?route=44">
+<link rel="stylesheet" href="board.css?route=26">
+<link rel="stylesheet" href="instruments.css?route=26">
+<link rel="stylesheet" href="book.css?route=26">
+<link rel="stylesheet" href="tape.css?route=42">
+<link rel="stylesheet" href="look.css?route=26">
+<link rel="stylesheet" href="stereo.css?route=49">
+<link rel="stylesheet" href="parlor.css?route=48">
+<link rel="stylesheet" href="records.css?route=52">
+<link rel="stylesheet" href="immersive.css?route=26">
+<link rel="stylesheet" href="album.css?route=39">
+<link rel="stylesheet" href="pizza.css?route=42">
+<link rel="stylesheet" href="fishing.css?route=42">
+<link rel="stylesheet" href="grill.css?route=26">
+<link rel="stylesheet" href="birding.css?route=26">
+<link rel="stylesheet" href="spring.css?route=26">
+<link rel="stylesheet" href="basement.css?route=52">
+<link rel="stylesheet" href="farshore.css?route=26">
+<link rel="stylesheet" href="bike.css?route=52">
+<link rel="stylesheet" href="glasshouse.css?route=26">
+<link rel="stylesheet" href="pinball.css?route=26">
+<link rel="stylesheet" href="model.css?route=52">
+<link rel="stylesheet" href="boardgames.css?route=56">
+<link rel="stylesheet" href="line.css?route=52">
+<link rel="stylesheet" href="film.css?route=26">
+<link rel="stylesheet" href="ceramics.css?route=26">
+<link rel="stylesheet" href="blends.css?route=26">
+<link rel="stylesheet" href="library.css?route=39">
+<link rel="stylesheet" href="mementos.css?route=26">
+<link rel="stylesheet" href="journal.css?route=49">
+<link rel="stylesheet" href="pourover.css?route=42">
+<link rel="stylesheet" href="passage.css?route=40">
+<link rel="stylesheet" href="refuge.css?route=43">
+<link rel="stylesheet" href="peakview.css?route=43">
+<link rel="stylesheet" href="session.css?route=52">
+<link rel="stylesheet" href="lathe.css?route=52">
+<link rel="stylesheet" href="openreel.css?route=49">
+<link rel="stylesheet" href="recording.css?route=49">
+</head>
+<body>
+<main id="game" aria-label="Cedar FM">
+ <div id="stage">
+  <canvas width="1280" height="720" tabindex="0" role="application" aria-label="The house" aria-describedby="movement"></canvas>
+  <span id="movement" hidden>Use the arrow keys to walk. Press Enter to interact.</span>
+ </div>
+ <div id="loading"><i data-i="logo"></i>Cedar <b>FM</b></div>
+ <div id="hud">
+   <button id="sky" aria-label="Time and weather"><i data-i="sun"></i><span>06:12</span></button>
+   <button data-act="journal" aria-label="Journal" aria-keyshortcuts="J" title="Journal (J)"><i data-i="journal"></i></button>
+   <button id="more" aria-haspopup="true" aria-expanded="false" aria-controls="pocket" aria-label="Menu"><i data-i="dots"></i></button>
+ </div>
+ <div id="quick" role="group" aria-label="Actions">
+  <button data-act="carry" id="carry" hidden><i data-i="duck"></i></button>
+  <button data-act="turntable" hidden aria-label="Take record to turntable"><i data-i="vinyl"></i></button>
+  <button data-act="dance" hidden aria-label="Dance with the dog" aria-pressed="false" aria-keyshortcuts="Z"><i data-i="note"></i></button>
+  <button data-act="ball" hidden aria-label="Play fetch"><i data-i="tennis"></i></button>
+  <button data-act="stone" hidden aria-label="Skip a stone"><i data-i="skip"></i></button>
+  <button data-act="binoculars" hidden aria-label="Binoculars" aria-keyshortcuts="N"><i data-i="lens"></i></button>
+  <button data-act="camera" hidden aria-label="Camera" aria-keyshortcuts="P"><i data-i="camera"></i></button>
+  <button data-act="tape" hidden aria-label="Recorder" aria-keyshortcuts="R"><i data-i="tape"></i></button>
+  <button data-act="stop" id="recording" hidden aria-label="Stop tape"></button>
+ </div>
+ <nav id="pocket" hidden aria-label="Game menu">
+  <button data-act="sound"><i data-i="on"></i><span>Mute</span><kbd>M</kbd></button>
+  <button data-act="full"><i data-i="full"></i>Fullscreen<kbd>F</kbd></button>
+  <button data-act="controls"><i data-i="book"></i>Controls<kbd>?</kbd></button>
+  <button data-act="settings"><i data-i="gear"></i>Settings<kbd>Esc</kbd></button>
+ </nav>
+ <div id="feedback">
+  <div id="caption" role="status"></div>
+  <div id="flash" role="status" aria-live="polite"></div>
+ </div>
+ <div id="curtain"></div>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle">
+ <header><div id="modalTitle"></div><button id="back" aria-label="Back"><span>Back</span> <i data-i="close"></i></button></header>
+ <div id="host"></div>
+</dialog>
+<script>window.asset = name => 'assets/'+name + (name==='meadow.png'?'?route=26':'')</script>
+<script src="js/lettering.js?route=42"></script>
+<script src="js/pressing.js?route=52"></script>
+<script src="js/audio.js?route=54"></script>
+<script src="js/floors.js?route=26"></script>
+<script src="js/raster.js?route=44"></script>
+<script src="js/poodle.js?route=48"></script>
+<script src="js/boots.js?route=43"></script>
+<script src="js/sprites.js?route=48"></script>
+<script src="js/tape.js?route=54"></script>
+<script src="js/aurora.js?route=26"></script>
+<script src="js/look.js?route=40"></script>
+<script src="js/tablepup.js?route=26"></script>
+<script src="js/board.js?route=31"></script>
+<script src="js/scores.js?route=26"></script>
+<script src="js/patches.js?route=26"></script>
+<script src="js/voice.js?route=49"></script>
+<script src="js/book.js?route=26"></script>
+<script src="js/rack.js?route=42"></script>
+<script src="js/instruments.js?route=52"></script>
+<script src="js/parlor.js?route=52"></script>
+<script src="js/stereo.js?route=49"></script>
+<script src="js/records.js?route=54"></script>
+<script src="js/ui.js?route=43"></script>
+<script src="js/bench.js?route=26"></script>
+<script src="js/valleyday.js?route=40"></script>
+<script src="js/weatherart.js?route=54"></script>
+<script src="js/valley.js?route=40"></script>
+<script src="js/terrace.js?route=40"></script>
+<script src="js/rail.js?route=26"></script>
+<script src="js/relay.js?route=26"></script>
+<script src="js/hearth.js?route=31"></script>
+<script src="js/woodfire.js?route=29"></script>
+<script src="js/dough.js?route=30"></script>
+<script src="js/pie.js?route=30"></script>
+<script src="js/technique.js?route=30"></script>
+<script src="js/roller.js?route=26"></script>
+<script src="js/ladle.js?route=30"></script>
+<script src="js/peel.js?route=29"></script>
+<script src="js/assembly.js?route=30"></script>
+<script src="js/mise.js?route=30"></script>
+<script src="js/pizza.js?route=30"></script>
+<script src="js/fishart.js?route=26"></script>
+<script src="js/fishing.js?route=40"></script>
+<script src="js/coals.js?route=26"></script>
+<script src="js/cookfish.js?route=26"></script>
+<script src="js/grill.js?route=31"></script>
+<script src="js/eagle.js?route=45"></script>
+<script src="js/ptarmigan.js?route=45"></script>
+<script src="js/highbirds.js?route=46"></script>
+<script src="js/songsters.js?route=46"></script>
+<script src="js/waterbirds.js?route=46"></script>
+<script src="js/birding.js?route=51"></script>
+<script src="js/swimmer.js?route=48"></script>
+<script src="js/shore.js?route=48"></script>
+<script src="js/inlet.js?route=40"></script>
+<script src="js/woods.js?route=42"></script>
+<script src="js/lighting.js?route=54"></script>
+<script src="js/walls.js?route=26"></script>
+<script src="js/windows.js?route=54"></script>
+<script src="js/discover.js?route=26"></script>
+<script src="js/brewstation.js?route=40"></script>
+<script src="js/coffeeart.js?route=42"></script>
+<script src="js/pourover.js?route=42"></script>
+<script src="js/lowwater.js?route=42"></script>
+<script src="js/voyage.js?route=46"></script>
+<script src="js/boathouse.js?route=42"></script>
+<script src="js/ceramics.js?route=30"></script>
+<script src="js/blends.js?route=31"></script>
+<script src="js/tealife.js?route=52"></script>
+<script src="js/spring.js?route=52"></script>
+<script src="js/lift.js?route=42"></script>
+<script src="js/summit.js?route=54"></script>
+<script src="js/warroom.js?route=55"></script>
+<script src="js/tableloader.js?route=56"></script>
+<script src="js/tableview.js?route=55"></script>
+<script src="js/tableguest.js?route=56"></script>
+<script src="js/folkstate.js?route=54"></script>
+<script src="js/boardgames.js?route=56"></script>
+<script src="js/basement.js?route=52"></script>
+<script src="js/gameroom.js?route=54"></script>
+<script src="js/farshore.js?route=49"></script>
+<script src="js/wildlife.js?route=40"></script>
+<script src="js/road.js?route=42"></script>
+<script src="js/bike.js?route=52"></script>
+<script src="js/glasshouse.js?route=42"></script>
+<script src="js/pinball.js?route=42"></script>
+<script src="js/model.js?route=52"></script>
+<script src="js/line.js?route=52"></script>
+<script src="js/film.js?route=44"></script>
+<script src="js/linen.js?route=26"></script>
+<script src="js/keepsakes.js?route=42"></script>
+<script src="js/highperches.js?route=46"></script>
+<script src="js/lowperches.js?route=46"></script>
+<script src="js/visits.js?route=46"></script>
+<script src="js/habitats.js?route=51"></script>
+<script src="js/library.js?route=39"></script>
+<script src="js/expansion.js?route=38"></script>
+<script src="js/pantry.js?route=33"></script>
+<script src="js/sleeves.js?route=52"></script>
+<script src="js/mementos.js?route=41"></script>
+<script src="js/journal.js?route=54"></script>
+<script src="js/dispatch.js?route=40"></script>
+<script src="js/patio.js?route=40"></script>
+<script src="js/perch.js?route=40"></script>
+<script src="js/waterorgan.js?route=41"></script>
+<script src="js/passage.js?route=42"></script>
+<script src="js/alpine.js?route=46"></script>
+<script src="js/alpineair.js?route=46"></script>
+<script src="js/peakview.js?route=51"></script>
+<script src="js/refuge.js?route=52"></script>
+<script src="js/alpineseat.js?route=44"></script>
+<script src="js/scrambler.js?route=48"></script>
+<script src="js/fork.js?route=44"></script>
+<script src="js/highwire.js?route=44"></script>
+<script src="js/icefall.js?route=48"></script>
+<script src="js/crag.js?route=48"></script>
+<script src="js/breath.js?route=48"></script>
+<script src="js/beat.js?route=49"></script>
+<script src="js/drummachine.js?route=52"></script>
+<script src="js/pipesart.js?route=47"></script>
+<script src="js/saxart.js?route=47"></script>
+<script src="js/sessionart.js?route=47"></script>
+<script src="js/performance.js?route=52"></script>
+<script src="js/loops.js?route=52"></script>
+<script src="js/studio.js?route=52"></script>
+<script src="js/session.js?route=48"></script>
+<script src="js/scenes.js?route=54"></script>
+<script src="js/home.js?route=47"></script>
+<script src="js/quick.js?route=52"></script>
+<script src="js/reelsources.js?route=52"></script>
+<script src="js/deck.js?route=52"></script>
+<script src="js/openreel.js?route=52"></script>
+<script src="js/lathe.js?route=52"></script>
+<script src="js/receivers.js?route=52"></script>
+<script src="js/choreo.js?route=52"></script>
+<script src="js/game.js?route=55"></script>
+</body>
+</html>

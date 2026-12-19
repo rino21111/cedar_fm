@@ -1,0 +1,75 @@
+.night-paper{position:relative;width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(#28120d24,#1c100d83),var(--timber) center/cover #552814;color:#482a22;container-type:size;font-family:var(--pixel);overflow:auto;touch-action:pan-y}
+.night-paper h2,.night-paper p{margin:0}
+.nl-album section,.nl-ticket{box-shadow:.3em .5em .3em #1b0a1099,inset 0 0 1em #a664394d;background:#f8deb0}
+.nl-album section{width:min(84cqw,117cqh);padding:1em;font-size:clamp(14px,min(3.2cqw,4.8cqh),30px);transform:rotate(-1deg)}
+.nl-picture{display:flex;aspect-ratio:16/9;background:#563223}
+.nl-picture button{width:16.66667%;height:100%;background-size:600% 100%;box-shadow:inset 2px 0 #ffeaca99,inset -2px 0 #1c1818db;image-rendering:pixelated}
+.nl-picture button[aria-pressed=true]{transform:translateY(-.4em);outline:solid 3px #ffc060;z-index:1}
+.nl-picture.whole button{box-shadow:none}
+.nl-album section p{margin:.66em 0 0;text-align:center}
+.nl-album section small{color:#7a4635;font-size:max(.75em,14px)}
+.nl-ticket{width:min(90cqw,120cqh,660px);margin:1em auto;padding:1.1em 1.6em;font-size:clamp(16px,min(5cqw,5.5cqh),27px);outline:2px solid #955434;outline-offset:-.51em}
+.nl-ticket div,.nl-survey small{letter-spacing:.14em;font-size:.7em}
+.nl-ticket h2{color:#762719;margin:.25em 0;font-size:1.4em}
+.nl-ticket b{float:right}
+.nl-ticket strong{display:flex;justify-content:space-between;gap:.25em;font-family:var(--mono);font-size:.96em;border-block:2px solid;padding:.32em 0}
+.nl-ticket p{margin:.69em 0;line-height:1.23}
+.nl-ticket footer{border-top:dashed 1px;padding-top:.52em;font-size:.78em;line-height:1.25}
+.nl-survey section{display:flex;padding:.46em;gap:.76em;align-items:center;width:min(86cqw,156cqh,970px);background:#173238;box-shadow:0 0 0 .18em #bb864f,0 0 0 .31em #4d2820,.7em .64em .28em #190d0b9e;font-size:clamp(14px,min(2.15cqw,4.1cqh),24px);color:#f2e5ba}
+.nl-survey canvas{width:50%;height:auto;cursor:pointer;touch-action:none}
+.nl-survey aside{padding-right:.65em;flex:1}
+.nl-survey h2{margin:.18em 0 .6em;color:#ffc069}
+.nl-survey p{margin-bottom:.6em;line-height:1.25}
+.nl-survey nav{display:flex;gap:.37em}
+.nl-survey nav[hidden]{display:none}
+.nl-survey button{font-size:.85em;border:1px solid #d7b27173;background:#071b20;padding:.55em .2em;min-height:38px;flex:1}
+.nl-survey button[aria-pressed=true]{border-color:#e8bd83}
+.nl-survey footer{font-size:.9em;padding-top:.8em;color:#f1b652}
+.nl-survey footer.nl-station{position:relative;margin:.95em auto .3em;max-width:18em;padding:.32em 1em;border:.11em solid #d59241;font-size:1.13em;color:#ffedbd;background:#122432;text-align:center;letter-spacing:.08em;box-shadow:0 -.05em #ffdf87,0 .08em #7e431b,.08em .22em .05em #011215b0}
+.nl-survey footer.nl-station::before,.nl-survey footer.nl-station::after{content:"";position:absolute;top:44%;width:.22em;height:.22em;background:#ffd689;box-shadow:.05em .06em #96501c;left:.5em;border-radius:50%}
+.nl-survey footer.nl-station::after{left:auto;right:.5em}
+@media (max-aspect-ratio:1/1){
+ .nl-survey section{flex-direction:column;margin:50px auto 14px;font-size:clamp(15px,4.3cqw,21px);padding:.86em;max-width:480px}
+ .nl-survey canvas{width:min(100%,46cqh)}
+ .nl-survey aside{width:100%;padding:0}
+ .nl-album section{width:96cqw;padding:.54em}
+}
+@media(max-aspect-ratio:1/1) and (max-height:740px){
+ .nl-survey section{width:91cqw;padding:.62em;gap:.45em;margin:45px auto 12px;font-size:clamp(14.5px,min(4.2cqw,2.6cqh),18px)}
+ .nl-survey canvas{width:min(100%,39cqh)}
+ .nl-survey h2{margin:.12em 0 .3em}
+ .nl-survey p{margin-bottom:.45em}
+ .nl-survey footer{padding-top:.53em}
+}
+.ck-room,.ck-flies{width:100%;height:100%;background:#1b1010;display:grid;grid-template:100% / 100%;align-items:center;justify-items:center;position:relative;container-type:size;overflow:hidden}
+.ck-room canvas,.ck-flies canvas{width:min(100cqw,177.78cqh);aspect-ratio:16/9;image-rendering:pixelated;touch-action:none;cursor:pointer}
+.ck-room section,.ck-flies p{background:#211412ec;color:#ffe4b8;font:clamp(14px,min(2.1cqw,3.8cqh),24px)/1.35 var(--pixel);padding:.8em;position:absolute;bottom:10%;max-width:23%;text-align:center;left:3%;border:solid 1px #e9b55b61}
+.ck-room nav{display:flex;gap:.5em}
+.ck-room p{margin:0 0 .4em}
+.ck-room button{flex:1;min-height:40px;background:#63311c;border:1px solid #d59356;padding:.22em}
+.ck-flies p{max-width:86%;left:auto;bottom:1em;padding:.36em .6em;margin:0;pointer-events:none}
+@media(max-aspect-ratio:6/5){
+ .ck-room canvas{width:min(162cqw,125cqh)}
+ .ck-room section{max-width:94%;width:94%;bottom:4%;font-size:clamp(14px,4cqw,20px)}
+ .ck-flies p{font-size:16px;bottom:8%}
+}
+/* A folded copy of the local paper. Keep the small type readable,
+   even when the spread has to scroll on a short landscape phone. */
+.nl-gazette{display:flex;align-items:safe center;justify-content:center;overflow:auto;padding:2cqh 0}
+.nl-gazette article{
+ flex:none;width:min(88cqw,97cqh,720px);margin:auto;padding:1em 1.3em;
+ font-size:clamp(16px,min(4.55cqw,3.65cqh),25px);line-height:1.25;
+ background:linear-gradient(90deg,#c3a06f30,transparent 12%,#7c442709 49%,#854c3426 49.8%,#fff4cf63 50.4%,transparent 52%),#efdaaa;
+ color:#412b24;box-shadow:inset 0 0 1em #9760384d,.13em .13em #c5a171,.22em .22em #9b734a,.52em .6em .32em #29141ac4;
+ transform:rotate(-1deg)
+}
+.nl-gazette h1{margin:0;font-weight:700;font-size:1.55em;line-height:1.28;text-align:center}
+.nl-gazette article>div{display:flex;justify-content:space-between;font-size:.7em;letter-spacing:.1em;border-block:1px solid;padding:.31em 0}
+.nl-gazette figure{width:100%;aspect-ratio:4.35;position:relative;margin:.61em 0;mix-blend-mode:multiply;opacity:.88}
+.nl-gazette figure:after{content:'';position:absolute;inset:0;background:radial-gradient(#efd19f67 .65px,transparent 1px) 0 0/3px 3px}
+.nl-gazette img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 72%;filter:grayscale(1) brightness(1.45) sepia(.8)}
+.nl-gazette h2{font-size:1.2em;font-weight:700;color:#64261c}
+.nl-gazette p{margin:.23em 0 .85em}
+.nl-gazette footer{font-size:max(.79em,14px);border-top:3px double;padding-top:.51em}
+@media(max-aspect-ratio:1/1){.nl-gazette article{width:91cqw;padding:1em}.nl-gazette h1{font-size:1.37em}}
+@media(max-height:500px) and (min-aspect-ratio:1/1){.nl-gazette article{width:min(83cqw,640px)}.nl-gazette figure{float:left;width:39%;height:6.6em;margin:0 .9em .31em 0}.nl-gazette article>div{margin-bottom:.48em}.nl-gazette footer{clear:both}}

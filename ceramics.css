@@ -1,0 +1,55 @@
+/* Workbench controls stay on its brass faceplate in landscape. Portrait
+   devotes the centre of the screen to clay and the lower edge to tools. */
+.clay-bench {
+ position:absolute;inset:0;isolation:isolate;display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(ellipse at 36% 30%,#833a1e,#381c18 47%,#150e12 93%);overflow:hidden;
+ touch-action:none;user-select:none;container-type:size;color:#ffebbc;font:600 clamp(15px,2.5vmin,21px)/1.14 var(--pixel)
+}
+.clay-bench canvas {image-rendering:pixelated;display:block;cursor:grab;outline:none;touch-action:none;flex-shrink:0}
+.clay-bench canvas:active {cursor:grabbing}
+.clay-bench[data-page="paint"] canvas {cursor:crosshair}
+.clay-bench[data-page="shelf"] canvas,.clay-bench[data-page="replace"] canvas {cursor:pointer}
+.clay-bench .clay-link,.clay-bench .clay-swatches,.clay-bench footer {position:absolute;display:flex}
+.clay-bench .clay-link {top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left))}
+.clay-bench button {
+ appearance:none;font:inherit;line-height:1.08;border-radius:6px;border:1px solid #efb36399;
+ color:#ffe5b6;background:linear-gradient(#4c2d21,#2b1d1b);padding:.5em .88em;
+ box-shadow:inset 0 1px #fff5b22c,0 3px #150c0dba;text-shadow:0 .1em #1a110d;
+ min-height:40px;cursor:pointer;touch-action:manipulation;white-space:nowrap
+}
+.clay-bench button:hover {border-color:#ffe9a4;color:#fff7c7}
+.clay-bench button[aria-pressed=true] {background:linear-gradient(#336862,#173c38);border-color:#ffda8f}
+.clay-bench button.fire {color:#311807;background:linear-gradient(#ffe298,#e5a356);border-color:#fce9b4;text-shadow:none}
+.clay-bench button:active {transform:translateY(2px)}
+.clay-bench button:focus-visible {outline:2px solid #fff4b6;outline-offset:3px}
+.clay-bench .pigment::before {content:'';display:inline-block;width:.78em;height:.78em;border:1px solid #c69353;border-radius:50%;vertical-align:middle;margin-right:.32em;background:var(--ink)}
+.clay-bench .clay-swatches {gap:clamp(9px,1.4cqw,20px);top:max(4.3%,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}
+.clay-bench .clay-swatches button {
+ width:clamp(36px,7cqh,57px);height:clamp(36px,7cqh,57px);border-radius:50%;min-height:0;padding:0;
+ background:radial-gradient(ellipse at 28% 21%,#fffbde 0 3%,#fffcb943 6%,#ffea8a00 35%,#1d09104d 65%,#24111aa6 78%),var(--coat);
+ border:2px solid #663f2d;box-shadow:inset 0 1px 1px #fff7bf91,0 3px 2px #1a0d0c
+}
+.clay-bench .clay-swatches button[aria-pressed=true] {border-color:#fff0ad;outline:1px solid #ffe4a1;outline-offset:3px}
+.clay-bench footer {
+ bottom:max(3.1%,env(safe-area-inset-bottom));width:100%;flex-direction:column;align-items:center;justify-content:end;
+ gap:1.85cqh;pointer-events:none
+}
+.clay-bench .clay-tools {display:flex;gap:clamp(5px,1cqw,14px);align-items:center;justify-content:center;pointer-events:auto}
+.clay-bench p,.clay-wait {font:inherit;color:#fff2c7;line-height:1.23;background:#221612ce;text-shadow:0 2px #210c11;text-align:center;max-width:94%;text-wrap:balance;padding:.32em .78em;margin:0;border-radius:5px}
+.clay-bench p:empty {display:none}
+@container (aspect-ratio < 1.12) {
+ .clay-bench footer {bottom:max(5.1%,calc(env(safe-area-inset-bottom) + 8px));gap:1.8cqh}
+ .clay-bench .clay-swatches {top:max(13cqh,60px);gap:3.3cqw}
+ .clay-bench .clay-swatches button {width:11.2cqw;height:11.2cqw;max-width:57px;max-height:57px}
+ .clay-bench p {background:none;font-size:clamp(14px,4.2cqw,21px);padding:0 .28em}
+}
+@container (width < 510px){
+ .clay-bench .clay-tools {gap:1.15cqw}
+ .clay-bench .clay-tools button {padding:.5em 2.1cqw;font-size:clamp(13px,3.7cqw,17px);min-width:15.4cqw;min-height:44px}
+ .clay-bench[data-page="kiln"] .clay-tools button {padding:.36em 1.26cqw}
+}
+@container (height < 500px){
+ .clay-bench footer {gap:1.2cqh;bottom:max(2.3%,env(safe-area-inset-bottom))}
+ .clay-bench .clay-tools button {padding:.26em .79em;min-height:36px}
+ .clay-bench p {font-size:14px}
+}

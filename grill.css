@@ -1,0 +1,17 @@
+.gr-shore{position:relative;width:100%;height:100%;isolation:isolate;container-type:size;background:#2c2826;font:500 clamp(16px,2.7cqmin,22px)/1.15 var(--pixel);color:#fff3d7;touch-action:none}
+.gr-shore canvas{width:100%;height:100%;display:block;touch-action:none;image-rendering:pixelated;outline:none}
+.gr-name,.gr-foot{position:absolute;pointer-events:none;text-shadow:0 1px 2px #160b12,0 2px 8px #1a090f}
+.gr-name{left:max(16px,env(safe-area-inset-left));top:max(15px,env(safe-area-inset-top));background:#121f2cad;border:1px solid #fff2cf54;padding:.44em .74em;border-radius:2em}
+.gr-foot{left:4%;right:4%;bottom:max(3.5cqh,10px,env(safe-area-inset-bottom));text-align:center}
+.gr-foot p{max-width:29em;margin:0 auto .5em;text-wrap:balance;filter:drop-shadow(0 1px 3px #1b0f12)}
+.gr-foot div{display:flex;gap:1em;justify-content:center}
+.gr-foot button{pointer-events:auto;touch-action:manipulation;font:inherit;color:#fff0ce;border:1px solid #ffebbf96;background:#21171df0;border-radius:2em;min-width:6em;min-height:42px;padding:.63em 1.2em;box-shadow:0 3px 5px #1b101553}
+.gr-foot button:hover,.gr-foot button:focus-visible{background:#532527}
+.gr-foot .gr-serve{color:#391c1a;background:#ffe1a9}
+.gr-foot .gr-serve:hover,.gr-foot .gr-serve:focus-visible{background:#fff2c2}
+@container (height < 450px){.gr-foot{bottom:8px}.gr-foot p{margin-bottom:4px}.gr-foot button{min-height:36px;padding-block:.38em}}
+.gr-foot .gr-smoke{background:#572b1bde;border-color:#fcc876}
+@container (width < 540px){
+ .gr-foot div:has(.gr-smoke:not([hidden])){gap:1.3cqw;flex-wrap:wrap}
+ .gr-foot div:has(.gr-smoke:not([hidden])) button{min-width:0;padding:.55em .65em;font-size:clamp(13px,3.6cqw,18px)}
+}

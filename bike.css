@@ -1,0 +1,54 @@
+#host .cedarCycle {
+ position:relative;width:100%;height:100%;overflow:hidden;user-select:none;touch-action:none;
+ background:#131c29;display:flex;align-items:center;justify-content:center;
+}
+.cedarCycle canvas {display:block;image-rendering:pixelated;touch-action:none;outline:none;cursor:pointer}
+.cedarCycle .cycleHand {position:absolute;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:clamp(6px,2vw,18px);align-items:flex-end}
+.cedarCycle .cycleHand:first-of-type {left:max(12px,env(safe-area-inset-left))}
+.cedarCycle .cycleHand:last-of-type {right:max(12px,env(safe-area-inset-right))}
+.cedarCycle button {
+ background:linear-gradient(#263536d9,#192426df);border:1px solid #ffe8b691;border-radius:8px;color:#ffebbd;
+ letter-spacing:.02em;box-shadow:0 2px 0 #191820b8,inset 0 1px #ffebbb3d;text-shadow:1px 1px #1e1215;
+ padding:6px clamp(8px,1.65vw,20px);font:bold clamp(14px,min(2.4vw,4.5vh),19px) Cedar,monospace;
+ min-height:43px;line-height:1;white-space:nowrap;min-width:48px;touch-action:none;
+}
+.cedarCycle button[aria-pressed=true],.cedarCycle button:active {color:#251d17;background:#f3ba68;text-shadow:none;transform:translateY(2px);box-shadow:none}
+.cedarCycle button:focus-visible {outline:2px solid #fffcc6}
+.cedarCycle kbd{margin:0 6px 0 0;font:inherit;opacity:.7;color:inherit;background:none;box-shadow:none;border:0;padding:0}
+.cedarCycle .cc-stop {position:absolute;left:50%;bottom:max(77px,calc(env(safe-area-inset-bottom) + 65px));transform:translateX(-50%);background:#63361ffc}
+.cedarCycle .cc-stop:active {transform:translate(-50%,2px)}
+@media (pointer:coarse),(max-width:650px) {.cedarCycle kbd{display:none}}
+@media(max-width:350px){.cedarCycle button{padding-inline:6px;min-width:39px}.cedarCycle .cycleHand{gap:4px}}
+#host .cedarCycle.signalWorks {background:radial-gradient(ellipse at 48% 40%,#bd723b73,#151c16a6 70%),repeating-linear-gradient(0deg,#6b321f 0px,#a9582d 21px,#68301b 23px,#421f17 25px)}
+@media(max-aspect-ratio:13/10) and (max-height:450px){#host .cedarCycle.signalWorks canvas{max-width:90%;height:auto!important}}
+/* The road stays visible right down to the pedals. */
+.cedarCycle.riding .cycleHand button {
+ background:#14192494;border-color:#fff5c239;box-shadow:0 2px 4px #0d0e182e;
+ border-radius:13px;min-width:54px;min-height:45px;
+ padding:6px 14px;font-size:16px;color:#fff7db
+}
+.cedarCycle.riding .cycleHand:last-of-type button {font:500 30px/1 system-ui;padding:0 19px 4px}
+.cedarCycle.riding .cycleHand button[aria-pressed=true],.cedarCycle.riding .cycleHand button:active{background:#1d2a32d9;color:#ffd275;border-color:#ffe19f99;transform:none}
+.cedarCycle.riding .cc-stop {
+ bottom:max(15px,calc(env(safe-area-inset-bottom) + 4px));
+ background:#193634eb;color:#fff3c2;border:1px solid #efcc8bae;border-radius:12px;
+ padding:6px 15px;font-size:17px;line-height:1
+}
+.cedarCycle.riding .cycleHand {gap:10px}
+@media(max-width:735px){
+ .cedarCycle.riding .cc-stop {bottom:max(69px,calc(env(safe-area-inset-bottom) + 60px))}
+ .cedarCycle.riding .cycleHand button{min-width:47px;padding-inline:10px}
+}
+@media(hover:hover) and (pointer:fine) {
+ .cedarCycle.riding .cycleHand{opacity:.38;transition:opacity .22s}
+ .cedarCycle.riding .cycleHand:hover,.cedarCycle.riding .cycleHand:focus-within{opacity:1}
+}
+@media(max-height:495px) and (min-width:560px){
+ .cedarCycle.riding .cc-stop {bottom:max(12px,env(safe-area-inset-bottom));font-size:15px;padding:6px 10px}
+}
+#host .cedarCycle.posy {background:radial-gradient(ellipse at 50% 38%, #513320, #101d1c 90%)}
+.signal-case{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#321a164d,#250c17a6),var(--cedar-work) center/cover #341e1a;container-type:size}
+.signal-case section{display:flex;align-items:center;flex-direction:column;gap:2cqh}
+.signal-case canvas{display:block;image-rendering:pixelated;width:min(90cqw,147cqh,920px);height:auto}
+.signal-case button{padding:.6em .95em;color:#ffefbf;background:#213c42;border:2px solid #854420;box-shadow:inset 0 0 0 2px #e7b36e,0 .2em .45em #290904c1;font:700 clamp(16px,min(4.7cqw,4.8cqh),25px)/1.1 var(--pixel);min-height:44px}
+.signal-case button:hover{background:#315456}

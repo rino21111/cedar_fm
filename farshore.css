@@ -1,0 +1,100 @@
+/* The upright carries a single open book, with its soundtrack notes on
+   the right leaf. Fold it vertically on a narrow portrait screen. */
+.old-hall {
+  width:100%; height:100%; display:grid; place-items:center;
+  background:radial-gradient(ellipse at 50% 43%,#d5741121,#24080cd4 74%),var(--piano-worktop) center/max(174vw,239dvh) auto;
+  padding-top:11dvh;
+  font-family:var(--pixel); color:#532516; touch-action:none;
+}
+.piano-desk {
+  position:relative; isolation:isolate; width:min(98vw,173dvh,1280px);
+  padding:min(2dvh,2vw) min(3vw,4dvh) min(3vw,4dvh);
+  background:linear-gradient(126deg,#1d041495,#be47172b 48%,#350d0da6),var(--piano-worktop) center/148% auto #522611;
+  border:4px solid #32130f; border-radius:6px;
+  box-shadow:inset 0 3px #eda054,inset 0 5px #893912,inset 0 -4px #923907,0 8px #39110e,0 14px 55px #1e0a0c,0 -4px #cd7b30,0 -13px #542216,0 -15px #d78028;
+}
+.piano-desk::before {
+  /* Bring the actual brass reading lamp, books and fern into the close-up. */
+  content:""; position:absolute; z-index:-2;
+  left:50%; bottom:calc(100% + 15px); transform:translateX(-50%);
+  width:100vw; height:58dvh;
+  background:linear-gradient(to right,#200c0e 0 calc(50% - 53dvh),transparent calc(50% - 32dvh) calc(50% + 32dvh),#200c0e calc(50% + 53dvh)),
+    var(--piano-lodge) no-repeat calc(50% - 126.4dvh) calc(100% + 125dvh)/360dvh auto #240e0c;
+  image-rendering:pixelated;
+}
+.piano-desk::after {
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:3;
+  background:radial-gradient(ellipse at 50% 7%,#fff7a733,transparent 61%),linear-gradient(98deg,#2a0c1438,transparent 20%,transparent 80%,#2b0b1630);
+}
+.piano-book {
+  margin:0 auto min(4.8dvh,3.4vw); width:80%; display:grid; grid-template-columns:1fr 1fr;
+  text-align:center; font-size:clamp(13px,min(1.9vw,3.2dvh),22px); position:relative;
+  background:#ddaf6e; border-radius:3% 5% 4% 3%;
+  box-shadow:0 3px #af7141,0 5px #f4bb68,0 7px #74361d,0 9px #290c08,1px 12px 16px #270709b8;
+}
+.piano-book::before {
+  content:""; position:absolute; top:81%; left:-10%; right:-10%; height:9%; z-index:-1;
+  border:2px solid #56251a; background:linear-gradient(#ffe7a1,#aa541b 29%,#743311 72%,#ad602a);
+}
+.piano-book section {
+  background:linear-gradient(to right,#eabf7b,#ffeab7 9%,#ffeac0 84%,#bd865c);
+  border-radius:3% 5% 0 2%; padding:.55em .65em; min-width:0; box-shadow:0 -2px #ffd88d,0 -5px #7d3216;
+}
+.piano-book section+section {
+  display:flex; flex-direction:column; justify-content:space-between; gap:.3em;
+  background:linear-gradient(to right,#ad7449,#f6d395 6%,#ffe6b5 22%,#f5cd92 93%,#e3a864);
+  border-radius:5% 3% 2% 0;
+}
+.piano-book h2,.piano-book h3,.piano-book p,.piano-book output {margin:0; font-size:.88em; line-height:1.23}
+.piano-book h2,.piano-book h3 {font-size:1.09em; font-family:Georgia,serif; font-weight:normal; font-style:italic}
+.piano-book canvas {width:86%; display:block; margin:0 auto}
+.piano-book.lit p {color:#8d321b}
+.piano-book.lit {box-shadow:0 3px #be763a,0 6px #6f2c12,0 8px #270709,0 0 36px #ffb74f}
+.piano-book nav {display:grid;grid-template-columns:1fr 1fr;gap:.07em .36em}
+.piano-book button {padding:.17em .3em; min-height:1.68em; border-bottom:2px solid #9c613d85; font-size:1.02em; color:#194052; font-weight:700}
+.piano-book button:focus-visible {outline-offset:0;outline-color:#164862}
+.piano-book button:enabled:active {background:#e4ad6b}
+.piano-book button:hover:enabled {border-color:currentColor}
+.piano-book .score-source {grid-column:span 2}
+.piano-book .score-rec {color:#a0311a}
+.piano-book .rolling {color:#fff0c2;background:#993421}
+.piano-book button.score-play:disabled {opacity:.45}
+.ivory {
+  position:relative; isolation:isolate; border-block:5px solid #471717; border-top-color:#9b1915;
+  height:min(37dvh,28vw,312px); background:#280e12;
+  box-shadow:0 7px #2e120e,0 -3px #250b08,0 -8px #ba5e1f,0 -11px #552212,0 -13px #f4ad53,0 -17px #521b0a;
+  touch-action:none;
+}
+.ivory button {
+  position:absolute; top:0; width:10%; height:100%; border:1px solid #462721; border-radius:0 0 4px 4px;
+  display:flex; flex-direction:column; justify-content:end; gap:3%; align-items:center; color:#724433;
+  font:clamp(15px,2.6vw,26px) Cedar; padding:0 0 max(1.5%,12px);
+  background:linear-gradient(98deg,#fff3c352,#fff4c100 15%,#ffddaf00 81%,#b6621538),linear-gradient(#795038,#f4ce94 13%,#ffedbc 61%,#fff2cc 93%,#d6a369);
+  box-shadow:inset 0 -5px #a97345,inset 0 -7px #ffd89a; touch-action:none;
+}
+.ivory button.ebony {
+  height:60%; width:6.3%; z-index:2;
+  background:linear-gradient(#240905a1,#23090500 25%),linear-gradient(96deg,#80533a 4%,#25161a 12%,#3c221b 78%,#160e14 93%);
+  color:#f7e3b3; box-shadow:inset 0 -7px #130e12,inset 0 -9px #80513b,2px 3px 5px #270e0d88;
+}
+.ivory .natural:nth-child(3n+1) {filter:sepia(.14)}
+.ivory button.struck {transform:translateY(3px);filter:brightness(.78);box-shadow:inset 0 -5px #bd6b28}
+.ivory small {opacity:.68;font-size:clamp(12px,1.6vw,18px)}
+@media(pointer:coarse){.ivory small{display:none}}
+@media(max-aspect-ratio:10/11) {
+  .piano-desk {padding:2dvh 2% 3.2dvh;background-size:cover}
+  .piano-book::before {display:none}
+  .piano-book {grid-template-columns:1fr; width:min(85vw,42dvh); font-size:clamp(13px,min(4.5vw,2.35dvh),21px);margin-bottom:4.5dvh}
+  .piano-book section+section {border-top:1px solid #ac7345;gap:.32em}
+  .piano-book section,.piano-book section+section {background:linear-gradient(to right,#eabf7b,#ffeab7 9%,#ffeac0 84%,#e8b170);border-radius:2%}
+  .piano-book button {min-height:2.1em}
+  .ivory {height:min(31dvh,52vw)}
+}
+@media(min-aspect-ratio:10/11) and (max-height:480px) {
+  .piano-book section {padding:.34em .5em}
+  .piano-book {margin-bottom:6.2dvh}
+  .piano-book canvas{max-width:34dvh}
+  .old-hall {padding-top:13dvh}
+  .ivory {height:33dvh}
+  .piano-desk::before {bottom:calc(100% + 11px)}
+}

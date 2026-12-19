@@ -1,0 +1,461 @@
+/* The monitor and the mixdown run through the same tape path. A channel
+   holds its own copy of a take, even when the cassette is used again. */
+window.Spools=(()=>{
+ 'use strict'
+ const rate=32000
+ const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n))
+ const empty=()=>({name:'',source:'',volume:.78,pan:0,mute:false,loading:false,seconds:0})
+ const state={tracks:Array.from({length:4},empty),speed:1,saturation:.22,bpm:84}
+ let stems=Array(4).fill(null),s,api,restored,busy=false,opened=false
+ let transport,mark=0,rolling,alert='',fault='',timer,announce
+ const levels=[0,0],meters=[0,0,0,0]
+ const ctx=()=>Sound.ctx
+ const occupied=()=>state.tracks.some(t=>t.source)
+ const playing=()=>!!transport
+ const time=()=>transport?(mark+Math.max(0,ctx().currentTime-transport.start)*state.speed)%span():mark
+ function span(){
+  const loaded=state.tracks.filter(t=>t.source)
+  if(!loaded.length)return 0
+  const bed=loaded.filter(t=>t.kind!=='bird')
+  const bar=240/state.bpm
+  let n=Math.max(0,...bed.map(t=>t.seconds))
+  // One-shot wildlife overdubs leave space for the other parts.
+  if(!n)return bar*4
+  if(bed.some(t=>t.bars))n=bar*Math.max(8,Math.ceil(n/bar-.002))
+  return Math.min(90,n)
+ }
+ function say(message='',error=false){
+  clearTimeout(announce)
+  fault=error?message:''
+  alert=message
+  if(message)announce=setTimeout(()=>{fault=alert=''},error?9000:5900)
+ }
+ function report(e){
+  console.warn('Open reel',e)
+  say(e?.name==='QuotaExceededError'?'Storage full. The previous master is safe.':e?.message||'Check the tape and try again.',true)
+ }
+ function store(changed=[]){
+  clearTimeout(timer);timer=null
+  return Pressing.saveDesk(state,changed)
+ }
+ function saveSoon(){
+  state.dirty=true
+  clearTimeout(timer);timer=setTimeout(()=>store().catch(report),220)
+ }
+ function sources(){
+  const tapes=[]
+  for(let i=0;i<3;i++){
+   const t=Tape.reel(i)
+   if(t)tapes.push({name:t.name,id:'cassette'+i,group:'Cassettes',kind:t.field?'ambience':'take',seconds:t.duration,detail:(t.field?'Field':'Mix')+' · '+Math.ceil(t.duration)+' s'})
+  }
+  return [...tapes,...ReelSources.list(s)]
+ }
+ const mixed=()=>opened&&!rolling
+ function status(){
+  if(transport)transport.read()
+  else{levels.fill(0);meters.fill(0)}
+  return {playing:playing(),duration:span()/state.speed,time:time()/state.speed,levels,meters,busy,
+    message:alert,master:Pressing.master(),dirty:!!state.dirty,error:fault,recording:!!rolling}
+ }
+ function curve(drive){
+  const shape=new Float32Array(4097),a=drive*3.3
+  for(let i=0;i<shape.length;i++){
+   const x=i/2048-1
+   const warm=a?Math.tanh(a*x)/Math.tanh(a):x
+   shape[i]=.97*(x+(warm-x)*drive*.68)
+  }
+  return shape
+ }
+ function chain(c,offline,skip=-1){
+  const start=c.currentTime+(offline?0:.02)
+  const path=[],line=[],output=c.createGain(),head=c.createBiquadFilter(),tape=c.createWaveShaper()
+  const sink=c.createGain()
+  head.type='lowpass';head.Q.value=-.48
+  tape.curve=curve(state.saturation)
+  tape.oversample='2x'
+  output.connect(head);head.connect(tape);tape.connect(sink)
+  const analyzers=[]
+  function meter(from,values,i,side=0){
+   const a=c.createAnalyser()
+   a.fftSize=1024;from.connect(a,side,0)
+   const buf=new Float32Array(a.fftSize)
+   analyzers.push(()=>{
+    a.getFloatTimeDomainData(buf)
+    let power=0
+    for(const x of buf)power+=x*x
+    const db=20*Math.log10(Math.sqrt(power/buf.length)+.000001)
+    const v=clamp((db+48)/44)
+    values[i]+=(v-values[i])*(v>values[i]?.68:.16)
+   })
+  }
+  if(!offline){
+   const split=c.createChannelSplitter(2);tape.connect(split)
+   meter(split,levels,0);meter(split,levels,1,1)
+   // The overdub input taps the instrument bus. The monitor joins
+   // after it, so the backing is heard once and never printed twice.
+   sink.connect(Sound.playbackBus)
+  }else sink.connect(c.destination)
+  const level=(p,v)=>offline?p.value=v:p.setTargetAtTime(v,c.currentTime,.009)
+  for(let i=0;i<4;i++){
+   const b=stems[i],t=state.tracks[i]
+   if(i===skip||!b||!t.source)continue
+   const src=c.createBufferSource(),f=c.createGain(),pan=c.createStereoPanner()
+   src.buffer=b;src.loop=true
+   src.connect(f);f.connect(pan);pan.connect(output)
+   if(!offline)meter(f,meters,i)
+   path.push({src,f,pan,t});line.push(src)
+  }
+  function adjust(key){
+   if(!key||key==='speed')head.frequency.value=Math.min(c.sampleRate*.45,14500*Math.sqrt(state.speed))
+   if(key==='saturation')tape.curve=curve(state.saturation)
+   output.gain.value=.94
+   for(const {src,f,pan,t} of path){
+    f.gain.cancelScheduledValues(c.currentTime)
+    level(f.gain,t.mute?0:t.volume)
+    level(pan.pan,t.pan)
+    src.playbackRate.setValueAtTime(state.speed,c.currentTime)
+   }
+  }
+  adjust()
+  if(!offline){
+   sink.gain.setValueAtTime(0,c.currentTime)
+   sink.gain.linearRampToValueAtTime(s.music,start+.012)
+  }else{
+   const until=c.length/c.sampleRate,edge=Math.min(.018,until/8)
+   sink.gain.setValueAtTime(0,0);sink.gain.linearRampToValueAtTime(1,edge)
+   sink.gain.setValueAtTime(1,until-edge);sink.gain.linearRampToValueAtTime(0,until)
+  }
+  for(const v of line)v.start(start,offline?0:mark%v.buffer.duration)
+  return {start,adjust,read(){for(const fn of analyzers)fn()},stop(){
+   const at=c.currentTime
+   sink.gain.cancelScheduledValues(at);sink.gain.setTargetAtTime(0,at,.007)
+   for(const v of line)v.stop(at+.04)
+   setTimeout(()=>{sink.disconnect();tape.disconnect();for(const v of line)v.disconnect()},110)
+  }}
+ }
+ function pause(){
+  if(transport){mark=time();transport.stop();transport=null}
+  meters.fill(0);levels.fill(0)
+ }
+ function play(){
+  if(busy)return
+  if(transport){pause();return}
+  if(!occupied())return say('Choose a tape for a channel, or try the starter session.')
+  if(!ctx())return say('Sound is unavailable. Tap the game and try again.',true)
+  ctx().resume()
+  transport=chain(ctx(),false)
+ }
+ function seek(seconds){
+  if(busy||rolling||!span())return
+  const running=playing();pause()
+  mark=clamp(seconds*state.speed,0,span()-.001)
+  if(running)play()
+ }
+ function set(i,k,value){
+  if(busy||rolling)return
+  if(i<0){
+   if(k==='speed'){
+    const run=playing();pause();state.speed=clamp(value,.5,2)
+    if(run)play()
+   }else if(k==='saturation')state.saturation=clamp(value)
+   else return
+  }else{
+   if(!['volume','pan','mute'].includes(k))return
+   state.tracks[i][k]=k==='mute'?!!value:clamp(value,k==='pan'?-1:0,1)
+  }
+  transport?.adjust(k);saveSoon()
+ }
+ function wildlife(b,bpm){
+  const bars=480/bpm
+  if(b.duration>=bars)return b
+  const c=ctx().createBuffer(b.numberOfChannels,Math.round(b.sampleRate*bars),b.sampleRate)
+  for(let i=0;i<b.numberOfChannels;i++)c.copyToChannel(b.getChannelData(i),i,Math.min(c.length-b.length,Math.round(.09*b.sampleRate)))
+  return c
+ }
+ async function prepare(id,bpm){
+  if(!id)return [empty(),null]
+  const item=sources().find(a=>a.id===id)
+  if(!item)throw Error('I could not find that tape.')
+  let b=id.startsWith('cassette')?await ctx().decodeAudioData(Tape.reel(+id.at(-1)).wave.slice(0)):
+    await ReelSources.render(id,s,ctx(),bpm,bpm<52?8:16)
+  if(!b?.length)throw Error('That reel is blank.')
+  if(item.kind==='bird')b=wildlife(b,bpm)
+  return [{...empty(),source:id,name:item.name,seconds:b.duration,kind:item.kind,bars:item.bars},b]
+ }
+ async function replace(changes,bpm,starter=false){
+  const old={tracks:state.tracks.slice(),stems:stems.slice(),bpm:state.bpm,speed:state.speed,saturation:state.saturation,dirty:state.dirty}
+  pause();mark=0
+  if(starter){state.speed=1;state.saturation=.22}
+  state.bpm=bpm;state.dirty=true
+  for(const [i,t,b] of changes){state.tracks[i]=t;stems[i]=b}
+  try{
+   await store(changes.map(([i,t,b])=>[i,b]))
+  }catch(e){
+   stems=old.stems;delete old.stems
+   Object.assign(state,old);throw e
+  }
+ }
+ async function place(indices,ids,starter){
+  if(busy||rolling)return
+  const resume=playing()
+  busy=true;say('Threading the reel…')
+  for(const i of indices)state.tracks[i].loading=true
+  let ok=false
+  try{
+   const used=state.tracks.some((t,i)=>!indices.includes(i)&&t.source&&t.bars)
+   const source=sources().find(q=>q.id===ids[0])
+   const bpm=starter?84:used?state.bpm:clamp(source?.bpm||(source?.bars?CedarBeat.bpm():state.bpm),42,160)
+   const changes=[]
+   for(let j=0;j<indices.length;j++){
+    const [t,b]=await prepare(ids[j],bpm)
+    const old=state.tracks[indices[j]]
+    if(starter){
+     t.volume=[.65,.73,.75,.68][j];t.pan=[0,-.17,.22,0][j]
+    }else if(old.source&&b){t.pan=old.pan;t.volume=old.volume}
+    changes.push([indices[j],t,b])
+   }
+   await replace(changes,bpm,starter)
+   say(starter?'Four parts on tape. Try riding a fader.':ids[0]?changes[0][1].name+' · Track '+(indices[0]+1):'Channel cleared.')
+   ok=true
+  }catch(e){report(e)}
+  finally{
+   busy=false
+   for(const i of indices)state.tracks[i].loading=false
+   if(ok&&opened&&(resume||starter)&&occupied())play()
+  }
+  return ok
+ }
+ // Mix straight to the cutting head without replacing a prior master or
+ // touching transport position. The print button shares this exact path.
+ async function mixdown(){
+  const bpm=state.bpm*state.speed
+  if(!state.tracks.some((t,i)=>stems[i]&&t.source&&!t.mute&&t.volume>.001))
+   throw Error('Turn up a track on the four-track before cutting.')
+  const frames=Math.round(rate*span()/state.speed)
+  const off=new OfflineAudioContext(2,frames,rate)
+  chain(off,true)
+  const buffer=await off.startRendering()
+  let peak=0
+  for(let i=0;i<2;i++)for(const x of buffer.getChannelData(i))peak=Math.max(peak,Math.abs(x))
+  if(!(peak>.0003))throw Error('No signal. Bring up a fader or try another tape.')
+  return {buffer,bpm}
+ }
+ async function current(){
+  const data=restored?state:Pressing.desk()
+  if(!data||!data.tracks.some(t=>t.source&&!t.mute&&t.volume>.001))return null
+  return {bpm:data.bpm*data.speed,dirty:!!data.dirty}
+ }
+ async function prepareMix(){
+  await restore()
+  if(rolling||busy)throw Error('Finish the transfer on the four-track first.')
+  return mixdown()
+ }
+ async function print(){
+  if(busy||rolling)return
+  if(!state.tracks.some(t=>t.source&&!t.mute&&t.volume>.001))return say('Bring up a fader before printing.',true)
+  busy=true;pause();mark=0
+  say('Printing a stereo master…')
+  try{
+   const {buffer,bpm}=await mixdown()
+   await Pressing.print(buffer,bpm,s.day)
+   state.dirty=false;await store()
+   api.save()
+   say('Master ready. Take a developed photo to the lathe on the right.')
+   return true
+  }catch(e){report(e);return false}
+  finally{busy=false}
+ }
+
+
+ // A live punch-in taps only performances in this room. There is no
+ // permission prompt or microphone. The other three tracks come back
+ // over a different bus, so the new channel can still be mixed alone.
+ async function record(i){
+  if(busy||rolling)return
+  if(!s.music||!s.volume||s.muted)return say('Turn up Music and Sound first.',true)
+  if(Tape.status().recording)return say('Stop the cassette recorder before arming a track.',true)
+  pause();mark=0
+  const panel=document.createElement('div')
+  panel.className='reel-input'
+  const title=document.createElement('strong')
+  title.textContent='Live input   /   0'+(i+1)
+  const hint=document.createElement('p')
+  hint.textContent='The first note starts the tape. Stop to keep your take.'
+  panel.append(title,hint)
+  const ui=UI.host
+  function button(k,label){
+   const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.input=k
+   b.onclick=()=>{if(!busy){panel.remove();if(k)arm(i,k,label)}}
+   panel.append(b)
+  }
+  button('guitar','Parlor guitar');button('patch','Modular keys')
+  for(const k of ['flute','sax','beat'])if(s.discover.instruments?.[k])button(k,{flute:'Zampoña',sax:'Tenor sax',beat:'808'}[k])
+  button('','Cancel')
+  ui.append(panel);panel.querySelector('button').focus()
+ }
+ const elapsed=r=>r.cursor/(2*r.rate)
+ function refreshLamp(r){
+  if(r!==rolling)return
+  const n=Math.floor(elapsed(r))
+  r.lamp.textContent=(r.cursor?'● '+Math.floor(n/60)+':'+String(n%60).padStart(2,'0'):'● Armed')+'  ■ Stop'
+ }
+ async function arm(i,k,label){
+  busy=true
+  const c=ctx(),bus=Sound.musicBus
+  const r={i,k,label,rate:c.sampleRate,bus,cursor:0}
+  try{
+   const backing=state.tracks.filter((t,j)=>j!==i&&t.source)
+   if(backing.length){
+    r.length=span()
+    r.metered=backing.some(t=>t.bars)
+   }
+   const cap=r.length?Math.min(r.length/state.speed,90):Math.min(90,16*240/CedarBeat.bpm())
+   r.samples=new Float32Array(2*Math.floor(cap*r.rate))
+   r.node=await Tape.tap(c,packet=>{
+    if(rolling!==r||r.done)return
+    if(!r.cursor){
+     const onset=packet.findIndex(x=>Math.abs(x)>.002)
+     if(onset<0)return
+     packet=packet.subarray(Math.max(0,2*Math.floor(onset/2)-128))
+     transport=chain(c,false,i)
+    }
+    const count=Math.min(packet.length,r.samples.length-r.cursor)
+    r.samples.set(packet.subarray(0,count),r.cursor);r.cursor+=count
+    if(r.cursor>=r.samples.length)endTake(true)
+   })
+   busy=false
+   if(!opened){r.node.disconnect();return}
+   CedarLoops.leave()
+   Tape.silence()
+   api.close()
+   rolling=r
+   r.pre=s.source;r.step=s.patch.step
+   s.source=k==='patch'?'desk':'off'
+   s.patch.step=false
+   api.save()
+   api.perform(k)
+   const lamp=r.lamp=document.createElement('button')
+   lamp.type='button';lamp.className='reel-stop'
+   lamp.title='Stop recording track '+(i+1)
+   lamp.onclick=()=>endTake(true)
+   UI.modal.append(lamp);refreshLamp(r)
+   r.timer=setInterval(()=>refreshLamp(r),170)
+   // Let the returning delay and any previously sounding instrument die
+   // before opening the input. The recorder waits for the first onset.
+   r.delay=setTimeout(()=>{
+    if(r===rolling){bus.connect(r.node);r.node.connect(c.destination)}
+   },110)
+  }catch(e){
+   busy=false
+   if(rolling)endTake(false)
+   report(e)
+  }
+ }
+ async function endTake(keep,returnToDesk=true){
+  const r=rolling
+  if(!r)return
+  rolling=null;r.done=true
+  clearInterval(r.timer);clearTimeout(r.delay)
+  r.lamp?.remove()
+  Tape.detach(r)
+  pause();mark=0
+  if(UI.modal.open)api.close()
+  CedarLoops.leave()
+  s.source=r.pre;s.patch.step=r.step
+  api.save()
+  busy=true
+  try{
+   if(keep&&elapsed(r)>.18){
+    const size=Math.floor(r.cursor/2)
+    const take=ctx().createBuffer(2,size,r.rate)
+    for(let ch=0;ch<2;ch++){
+     const d=take.getChannelData(ch)
+     for(let j=0;j<size;j++)d[j]=r.samples[2*j+ch]*Math.min(1,j/65,(size-j)/(r.rate*.015))
+    }
+    // A full pass was recorded against this tape speed. Restore the
+    // original tape time before putting it on its own channel.
+    let b=take
+    if(state.speed!==1){
+     const off=new OfflineAudioContext(2,Math.round(take.duration*state.speed*rate),rate)
+     const v=off.createBufferSource()
+     v.buffer=take;v.playbackRate.value=1/state.speed;v.connect(off.destination);v.start()
+     b=await off.startRendering()
+    }
+    // Leave silence after an early punch-out. A rhythmic phrase repeats
+    // on a bar that divides the backing, never at the instant Stop was hit.
+    if(r.length){
+     let period=r.length
+     if(r.metered){
+      const bar=240/state.bpm
+      for(let bars=1;bars*bar<period;bars*=2){
+       const n=bars*bar,cycles=r.length/n
+       if(n>=b.duration&&Math.abs(cycles-Math.round(cycles))<.0001){
+        period=n;break
+       }
+      }
+     }
+     const size=Math.round(period*b.sampleRate)
+     if(size>b.length){
+      const padded=ctx().createBuffer(2,size,b.sampleRate)
+      for(let i=0;i<2;i++)padded.copyToChannel(b.getChannelData(i),i)
+      b=padded
+     }
+    }
+    const t={...empty(),name:r.label,kind:'take',seconds:b.duration,source:'live-'+r.k}
+    const bars=b.duration*state.bpm/240
+    if(r.metered&&Math.abs(bars-Math.round(bars))<.001)t.bars=Math.round(bars)
+    await replace([[r.i,t,b]],r.length?state.bpm:CedarBeat.bpm())
+    say('Track '+(r.i+1)+' · '+r.label+' recorded.')
+   }else say('No new take. The previous track is safe.')
+  }catch(e){report(e)}
+  finally{
+   busy=false
+   if(returnToDesk&&s.room==='music'&&!UI.modal.open)api.show('Four-track',h=>open(h,s,api))
+  }
+ }
+ function restore(){
+  if(!restored){
+   busy=true
+   restored=Pressing.readDesk().then(data=>{
+    if(data){
+     Object.assign(state,data.state)
+     stems=data.tracks
+    }
+    if(!Pressing.persistent)say('Storage unavailable. Music will last only until reload.',true)
+   }).catch(report).finally(()=>{busy=false})
+  }
+  return restored
+ }
+ function open(host,game,tools){
+  s=game;api=tools;opened=true
+  Tape.silence()
+  restore()
+  api.save()
+  const ui=OpenReel.open(host,s,api,{state,sources,status,print,set,play,record,seek,
+    rewind:()=>seek(0),load:(i,id)=>place([i],[id],false),starter:()=>place([0,1,2,3],ReelSources.starter(s),true)})
+  return {key(e){
+   const picker=host.querySelector('.reel-input')
+   if(picker){
+    if(e.key==='Escape'){picker.remove();return true}
+    return false
+   }
+   return ui.key?.(e)
+  },destroy(){
+   opened=false;ui.destroy?.();pause()
+   if(timer)store().catch(report)
+  }}
+ }
+ function exit(){
+  if(rolling)endTake(false,false)
+  else pause()
+ }
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){if(rolling)endTake(true);else pause()}
+ })
+ window.addEventListener('pagehide',()=>{if(timer)store().catch(report)})
+ // Mixer solo and the stopped desk sequencer only last for this punch.
+ function saveState(game){
+  return rolling?{...game,source:rolling.pre,patch:{...game.patch,step:rolling.step}}:game
+ }
+ return {open,time,exit,playing,mixed,saveState,current,prepareMix,get recording(){return !!rolling},closing(){if(rolling)endTake(true)}}
+})()

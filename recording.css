@@ -1,0 +1,9 @@
+.reel-input{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);z-index:8;display:flex;flex-wrap:wrap;gap:7px;width:min(364px,93vw);max-height:90dvh;overflow:auto;background:#261919;border:1px solid #e6bb7d;box-shadow:0 0 0 100vmax #100c13a3,0 8px 36px #120910b8,inset 0 0 0 4px #100e0da1;color:#ffe9bd;border-radius:7px;padding:20px;font:17px/1.28 var(--pixel)}
+.reel-input strong{font-size:20px;letter-spacing:1px}
+.reel-input p{margin:3px 0 10px;color:#edcc9b}
+.reel-input button{flex:1 1 40%;background:#493029;border:1px solid #936147;border-bottom:3px solid #120d0d;border-radius:4px;padding:10px 4px}
+.reel-input button:hover{background:#633c27}
+.reel-input button:last-child{color:#c8b6a5;background:#191415}
+#modal .reel-stop{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:12;padding:6px 12px;background:#1b1014e8;color:#ff996b;border-radius:0 0 6px 6px;font:15px/1.2 var(--pixel);letter-spacing:.03em}
+#modal:has(.cfm-session) .reel-stop{top:0;left:50%;font-size:13px;padding:3px 9px}
+@media (max-aspect-ratio:93/100){#modal:has(.cfm-session) .reel-stop{top:50%;left:auto;right:0;transform:translate(50%,-50%) rotate(90deg) translateY(50%)}}

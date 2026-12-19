@@ -1,0 +1,56 @@
+.pg-parlor{
+ position:relative;isolation:isolate;width:100%;height:100%;overflow:hidden;
+ background:#271c20;touch-action:none;user-select:none;-webkit-touch-callout:none;
+ font-family:var(--pixel,monospace);color:#fff0cc;
+}
+.pg-parlor canvas{
+ position:absolute;left:0;top:0;display:block;transform-origin:left top;
+ image-rendering:pixelated;touch-action:none;opacity:0
+}
+.pg-parlor.pg-ready canvas{opacity:1}
+.pg-parlor canvas.pg-pick{cursor:pointer}
+.pg-parlor .pg-bottom{
+ pointer-events:none;position:absolute;inset:auto 0 0;display:grid;justify-items:center;
+ padding:clamp(27px,6dvh,60px) 0 max(env(safe-area-inset-bottom),clamp(13px,4.7dvh,49px));
+ background:linear-gradient(transparent,rgba(30,13,20,.08) 38%,rgba(24,11,21,.46))
+}
+.pg-parlor .pg-tabs{
+ pointer-events:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) repeat(2,minmax(0,1.11fr)) minmax(0,1.34fr);
+ width:min(93vw,clamp(424px,39vw,546px));gap:clamp(3px,.72vw,10px)
+}
+.pg-parlor .pg-tabs button{
+ color:#fff0d3;isolation:isolate;position:relative;display:grid;place-items:center;
+ touch-action:manipulation;height:clamp(40px,5.25dvh,46px);padding:0 0 .11em;
+ background:none;border:0;cursor:pointer;
+ font:500 clamp(14px,min(4.4vw,2.3vw + 3px,2.6dvh),20px)/1 var(--pixel,monospace);
+ text-shadow:0 2px #231723;filter:drop-shadow(0 2px #27132078)
+}
+.pg-parlor .pg-tabs button:before,.pg-parlor .pg-tabs button:after{
+ content:"";position:absolute;inset:0;z-index:-1;background:#2e1616c9;
+ clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px))
+}
+.pg-parlor .pg-tabs button:after{
+ inset:2px;background:#271c21b8;box-shadow:inset 0 2px #bc8d6244,inset 0 -2px #1c192466
+}
+.pg-parlor .pg-tabs button[aria-pressed=true]{color:#422119;text-shadow:0 1px #fff5d0}
+.pg-parlor .pg-tabs button[aria-pressed=true]:after{
+ background:#efc88d;box-shadow:inset 0 2px #ffebbf,inset 0 -2px #cd8c54
+}
+.pg-parlor .pg-tabs button:focus-visible{outline:3px solid #8dd2b4;outline-offset:2px}
+@media(hover:hover){
+ .pg-parlor .pg-tabs button:hover{translate:0 -2px;filter:brightness(1.18) drop-shadow(0 4px #271320bf)}
+}
+.pg-parlor .pg-tabs button:active{translate:0 2px;filter:drop-shadow(0 1px #271320bf)}
+@media(max-height:510px){
+ .pg-parlor .pg-bottom{gap:10px;padding-bottom:max(env(safe-area-inset-bottom),10px)}
+ .pg-parlor .pg-tabs button{height:36px;font-size:min(4.45vw,17px)}
+}
+
+/* The player’s fingers and chord buttons stay clear of the relay message. */
+.pg-parlor .pg-bottom{z-index:2}
+.pg-parlor.pg-looping .pg-bottom{
+ padding-bottom:calc(env(safe-area-inset-bottom) + clamp(48px,7dvh,65px))
+}
+#modal[data-type="guitar"] #flash.over:not(:empty){
+ top:max(16px,env(safe-area-inset-top));bottom:auto;max-width:calc(100vw - 122px)
+}
