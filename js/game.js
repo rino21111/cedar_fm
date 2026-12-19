@@ -88,6 +88,7 @@ const fx={heart:0,water:0},v={p,dog:d,player:{},pet:{},t:0,dt:0,time:0,fade:0,fx
 const stage=$('#stage'),canvas=stage.querySelector('canvas')
 const held=new Set()
 let opened=false,ready=false,busy=false,target=null,travel=[],dogRoute=[],tap=null
+let pendingEntry=false,displayLost=false,displayTimer
 let lastWalk=0,stride=0,jog=0,motion='stand',motionTo=0,dogMove=0,dogTime=0,dogMood='sit',moodEnd=0,dogDelay=1.2
 let toyOffered=-1,following=false,lastTrot=-2
 let nextDog=6,fetching=false,rejoin=d.room===s.room?0:1.3,followAt=0,alarmPlaying=false,saveDelta=0,soundDelta=0,captionTimer,storageFail=false
@@ -95,7 +96,7 @@ let arrival=null
 const limit=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),point=(x,y)=>({x,y})
 const runTimer=(fn,ms)=>setTimeout(fn,ms)
 function save(){
- if(!ready)return
+ if(!ready||pendingEntry||displayLost)return
  saveDelta=0
  try{
   const old=localStorage.getItem(storeKey)
@@ -635,6 +636,8 @@ function change(r,from,landing){
    curtain.classList.remove('drawn');toast('Couldn’t load the view. Try again in a moment.')
    return
   }
+  // Keep the last playable position until the new view has drawn.
+  pendingEntry=true
   s.room=r;v.old=null;v.fade=0
   let dest=[460,463,'up']
   fx.openSide=null
@@ -665,10 +668,10 @@ function change(r,from,landing){
    else rejoin=v.t+(Discover.rooms[r]?.trail ? .32 : d.bed ? 3.8 : .82)
   }
   arrive(was)
-  save();updateMix();curtain.classList.remove('drawn')
+  updateMix();curtain.classList.remove('drawn')
   busy=false
   if(wake)caption('Good morning')
- })
+ }).catch(stopDrawing)
 }
 const homeRooms=['bed','kitchen','music','deck']
 function warmHouse(){
@@ -1764,8 +1767,43 @@ window.addEventListener('blur',resetInput)
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();resetInput()}updateMix();lastFrame=performance.now()})
 window.addEventListener('pagehide',save)
 let lastFrame=0
+function stopDrawing(error){
+ if(!ready)return
+ ready=false
+ clearTimeout(displayTimer)
+ CedarStart.interrupted(error)
+}
+// Safari can evict the drawing surface while a tab is in the background.
+// Let it come back without ticking the simulation or saving blind movement.
+canvas.addEventListener('contextlost',()=>{
+ displayLost=true
+ held.clear();tap=null
+ if(ready)displayTimer=setTimeout(()=>stopDrawing(Error('Display unavailable')),3500)
+})
+canvas.addEventListener('contextrestored',()=>{
+ displayLost=false
+ clearTimeout(displayTimer)
+ lastFrame=performance.now()
+})
+function paint(){
+ if(displayLost)throw Error('Display unavailable')
+ try{Scene.render(s,v)}
+ catch(error){
+  // Discard any unbalanced clips and transforms from an interrupted
+  // frame. Retry just the drawing, never the movement or room entry.
+  if(displayLost||error.name!=='InvalidStateError')throw error
+  canvas.width=canvas.width
+  Scene.render(s,v)
+ }
+ if(pendingEntry){pendingEntry=false;save()}
+}
 function draw(ts){
+ if(!ready)return
  requestAnimationFrame(draw)
+ if(displayLost)return
+ try{advance(ts)}catch(error){stopDrawing(error)}
+}
+function advance(ts){
  const elapsed=ts-lastFrame
  // Leave scheduling slack so 60 Hz screens don't discard every other frame.
  if(document.hidden||elapsed<1000/60-1)return
@@ -1781,7 +1819,7 @@ function draw(ts){
  if(saveDelta>3.3)save()
  if(soundDelta>.085){updateMix();updateUI()}
  FieldNotices.tick(s,v,busy||v.t<motionTo||shore.active())
- if(!modal.open||['panel','tape','stereo'].includes(modal.dataset.type)&&Math.floor(v.t*8)!==Math.floor((v.t-dt)*8))Scene.render(s,v)
+ if(pendingEntry||!modal.open||['panel','tape','stereo'].includes(modal.dataset.type)&&Math.floor(v.t*8)!==Math.floor((v.t-dt)*8))paint()
 }
 function syncRecords(){
  Records.refresh()
@@ -1817,7 +1855,7 @@ async function boot(){
  opening='controls'
  updatePlayer(.01);camera(1,true);updateUI();updateMix()
  opening='scene'
- Scene.render(s,v)
+ paint()
  ready=true
  if(CedarStart.returning)save()
  CedarStart.finish();lastFrame=performance.now();requestAnimationFrame(draw)

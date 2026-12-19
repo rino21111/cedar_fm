@@ -255,26 +255,35 @@ window.SceneRaster=(()=>{
  // Stable identities let the plate cache reuse each inventory state.
  const bedrooms=Array.from({length:8},(_,i)=>art=>clearBedroom(art,i&1,i&2,i&4))
  function bedroom(d,jacket){return bedrooms[(d?.binoculars?1:0)+(d?.recorder?2:0)+(jacket?4:0)]}
+ // Dropping a reference can leave the backing store allocated until a
+ // later collection on mobile WebKit. Retire only privately owned layers.
+ function release(...layers){
+  for(const layer of layers)if(layer)layer.width=layer.height=0
+ }
  function stageRaster(ctx){
   const cache=[]
   const canvas=ctx.canvas
   canvas.width=width;canvas.height=height
   ctx.setTransform(scale,0,0,scale,0,0)
+  function clear(){
+   for(const {tile} of cache)release(tile)
+   cache.length=0
+  }
   function plate(img,music,roomWidth=960,furnish=null,roomHeight=540){
    const clear=music&&(music.cup!=='music'||music.discover?.pottery?.cups?.length>0)
    const decor=music&&JSON.stringify([music.patch.links,music.discover?.modules,clear])
    const hit=cache.find(item=>item.img===img&&item.decor===decor&&item.furnish===furnish)
    if(hit)return hit.tile
+   if(cache.length===3)release(cache.shift().tile)
    const image=music?paintMusicDesk(img,music.patch.links,music.discover?.modules):furnish?furnish(img):img
    const tile=prepare(image,Math.round(roomWidth*scale),Math.round(roomHeight*scale))
    FloorEdge.draw(tile,img.key)
    if(music)coffeeTable(tile)
    if(clear)bareTable(tile)
-   if(cache.length===3)cache.shift()
    cache.push({img,decor,furnish,tile})
    return tile
   }
-  return {plate}
+  return {plate,clear}
  }
  // The cup on the old stump has one handle facing the door. Continue
  // the shaded fern behind its left edge on the original illustration,
@@ -392,5 +401,5 @@ window.SceneRaster=(()=>{
   }
   g.restore()
  }
- return {loadImage,stageRaster,bedroom,cel,prepare,fernPool,pens,stamp,illustration,settle,width,height,snap,scale}
+ return {loadImage,release,stageRaster,bedroom,cel,prepare,fernPool,pens,stamp,illustration,settle,width,height,snap,scale}
 })()

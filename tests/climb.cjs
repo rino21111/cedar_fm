@@ -109,3 +109,44 @@ test('both approaches lead to the visible, surviving boards as the bridge swings
   }
  }
 })
+
+test('Glasswater restores a moving floe and keeps every reflected strip within the source image',()=>{
+ for(const wide of [true,false]){
+  const noop=()=>{},gradient=()=>({addColorStop:noop})
+  let crossing,samples=0
+  function canvas(width,height){
+   const tile={width,height}
+   const ctx=new Proxy({canvas:tile,createLinearGradient:gradient,createRadialGradient:gradient,
+    drawImage(img,...args){
+     if(args.length!==8)return
+     const [x,y,w,h]=args
+     assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=img.width&&y+h<=img.height,
+      'crop '+[x,y,w,h]+' on '+[img.width,img.height])
+     samples++
+    }
+   },{get:(target,key)=>target[key]??noop})
+   tile.getContext=()=>wide||tile.width<=2048||tile.stage?ctx:null
+   return tile
+  }
+  const tile=canvas(2172,724),floes=canvas(1536,1024)
+  const SceneRaster={snap:x=>Math.round(x/.75)*.75,prepare:(_,w,h)=>canvas(w,h),
+   release(...layers){for(const c of layers)if(c)c.width=c.height=0}}
+  runInNewContext(readFileSync(join(__dirname,'../js/icefall.js'),'utf8'),{
+   window:{},Discover:{add(p){crossing=p}},SceneRaster,
+   Scene:{art:key=>key==='icefall'?tile:floes},
+   Path2D:class{lineTo(){} moveTo(){} rect(){} closePath(){}},
+   document:{createElement:()=>canvas(0,0)}
+  })
+  const room=crossing.rooms.icefall
+  const s={room:'icefall',p:{},dog:{},minute:568,rain:0,discover:{iceStop:{on:9,t:83.8}}}
+  crossing.enter(s,{},null)
+  assert.ok(Math.abs(s.p.x-1191)<5)
+  assert.equal(s.dog.room,'icefall')
+  const stage=Object.assign(canvas(2160,720),{stage:true}).getContext()
+  room.landscape(stage,tile,s,{viewCenter:1191},0,false)
+  assert.ok(samples>1000)
+  crossing.enter({room:'saddle'})
+  assert.equal(tile.width,2172)
+  assert.equal(floes.width,1536)
+ }
+})

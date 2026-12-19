@@ -126,7 +126,11 @@ window.Highwire=(()=>{
  let time=0,wind=0,cue=0,weight=0,velocity=0,phase=-1,lastCreak=-12
  let backdrop
  function enter(s,api,from){
-  if(!here(s)){backdrop=null;walker=null;return}
+  if(!here(s)){
+   if(backdrop)SceneRaster.release(backdrop.lip,backdrop.far,...backdrop.boards,...backdrop.lines,foreground)
+   backdrop=foreground=walker=null
+   return
+  }
   walker=s.p
   weight=velocity=time=wind=cue=0;phase=-1;lastCreak=-12
   Scene.load(from==='saddle'?'timberline':'saddle')

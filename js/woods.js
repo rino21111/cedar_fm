@@ -661,5 +661,10 @@ window.Woods=(()=>{
   }
   g.restore()
  }
- return {background,foreground,door,sign}
+ function release(){
+  Inlet.release()
+  for(const {el} of cache.values())SceneRaster.release(el)
+  cache.clear()
+ }
+ return {background,foreground,door,sign,release}
 })()

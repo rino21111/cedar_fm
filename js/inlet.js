@@ -165,5 +165,9 @@ window.Inlet=(()=>{
   }
   g.restore()
  }
- return {draw,clearSky,gap}
+ function release(){
+  if(scenery)for(const [layer] of scenery)SceneRaster.release(layer.canvas)
+  scenery=null
+ }
+ return {draw,clearSky,gap,release}
 })()

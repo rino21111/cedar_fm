@@ -74,7 +74,7 @@ window.Alpine=(()=>{
  }
  for(const [r,title] of Object.entries(names)){
   const path=trail(r)
-  rooms[r]={title,art:r,width:W,outside:true,landscape,trail:path,bounds:[left,240,right,526],
+  rooms[r]={title,art:r,width:W,outside:true,landscape,directArt:r==='saddle',trail:path,bounds:[left,240,right,526],
    arrival:[66,path.cross(66)[0],'right'],needs:({ravine:['inlet-sky'],timberline:['cirque'],crest:['bluepeaks','valley']})[r]||[],postcard:r==='crest'?0:310}
  }
  function leaveHut(api){api.go('crest',448,418,'down')}
@@ -134,7 +134,10 @@ window.Alpine=(()=>{
   if(r==='crest'&&dy<-.6&&Math.abs(x-448)<37&&y<414){api.act('peakDoor');return true}
  }
  function enter(s,api,from){
-  if(!rooms[s.room])cache=null
+  if(cache&&cache.r!==s.room){
+   SceneRaster.release(cache.foreground,cache.back,nightLayer)
+   cache=nightLayer=null
+  }
   if(!order.includes(s.room))return
   const next=order[order.indexOf(s.room)+1]
   if(next&&!Scene.art(next))Scene.load(next)
@@ -153,32 +156,25 @@ window.Alpine=(()=>{
  }
  const rad=Math.PI*2,snap=SceneRaster.snap,random=n=>Math.abs(Math.sin(n*371.455+118.1)*10365.47)%1
  let cache=null
- // Isolate the eagle at native scene resolution. Its slipstream carries it
- // across the pass independently of both the near rock and the skyline.
- function saddleAir(tile){
-  const sky=document.createElement('canvas')
-  sky.width=tile.width;sky.height=tile.height
-  const g=sky.getContext('2d');g.drawImage(tile,0,0)
+ // Reuse the source painting for both planes of the pass. Only the
+ // eagle's small patch of sky needs replacing for live bird visits.
+ function ridge(g,img,w,h){
+  const sx=img.naturalWidth/2160,sy=img.naturalHeight/720
+  g.drawImage(img,0,0,w,h)
+  g.drawImage(img,655*sx,63*sy,94*sx,58*sy,557*w/2160,63*h/720,94*w/2160,58*h/720)
+ }
+ function eagleCel(img){
   const bird=document.createElement('canvas')
   bird.width=94;bird.height=58
   const b=bird.getContext('2d')
+  const sx=img.naturalWidth/2160,sy=img.naturalHeight/720
+  b.drawImage(img,557*sx,63*sy,94*sx,58*sy,0,0,94,58)
   try{
-   const x=557,y=63,wing=g.getImageData(x,y,94,58)
-   const d=wing.data,empty=g.getImageData(x+98,y,94,58)
-   for(let j=0;j<58;j++)for(let i=0;i<94;i++){
-    const k=(j*94+i)*4
-    const ink=d[k+2]-d[k]
-    d[k+3]=Math.round(255*clamp((203-ink)/93))
-   }
+   const wing=b.getImageData(0,0,94,58),d=wing.data
+   for(let k=0;k<d.length;k+=4)d[k+3]=Math.round(255*clamp((203-d[k+2]+d[k])/93))
    b.putImageData(wing,0,0)
-   g.putImageData(empty,x,y)
-   return {back:sky,bird}
-  }catch(e){
-   if(e.name!=='SecurityError')throw e
-   // file: may permit drawing but prohibit reading pixels.
-   g.drawImage(tile,655,63,94,58,557,63,94,58)
-   return {back:sky}
-  }
+   return bird
+  }catch(e){if(e.name!=='SecurityError')throw e}
  }
  // In both views the eagle turns on the same thermal, even while a
  // device is open. Coordinates are relative to the distant plate.
@@ -238,16 +234,38 @@ window.Alpine=(()=>{
   g.drawImage(bird,-64*k,-59*k,128*k,108*k)
   g.restore()
  }
- // Cold journal restores can happen well away from the saddle. Draw
- // from the clean sky in either case so a print never has two eagles.
- const ridgePrints=new WeakMap()
- function ridge(img){
-  if(cache?.r==='saddle')return cache.back
-  if(!ridgePrints.has(img)){
-   const tile=SceneRaster.prepare(img,W*SceneRaster.scale,SceneRaster.height)
-   ridgePrints.set(img,saddleAir(tile).back)
+ // Clip only the skyline. The rock and snow underfoot stay locked to
+ // the trail. No full-size auxiliary canvas or pixel readback is needed.
+ const skyline=new Path2D()
+ skyline.moveTo(0,0)
+ for(const [x,y] of profile.saddle)skyline.lineTo(x*W/900,y*540/300)
+ skyline.closePath()
+ function pass(g,img,s,v,t,blue){
+  const dx=saddleShift(v.viewLeft||0)
+  g.save()
+  g.imageSmoothingEnabled=true
+  g.imageSmoothingQuality='low'
+  g.drawImage(img,0,0,W,540)
+  g.clip(skyline)
+  g.save();g.translate(dx,0)
+  ridge(g,img,W,540)
+  if(dx){g.scale(-1,1);g.drawImage(img,0,0,W,540)}
+  g.restore()
+  g.imageSmoothingEnabled=false
+  soar(g,dx,s)
+  g.restore()
+  waymarks(g,s,t)
+  light(g,s,blue)
+  if(blue>.05){
+   g.save()
+   g.clip(skyline)
+   g.globalCompositeOperation='screen'
+   sky(g,'saddle',dx,t,s,blue)
+   g.restore()
   }
-  return ridgePrints.get(img)
+  if(blue>.01){
+   g.save();g.globalAlpha=blue*(.26-.07*s.rain);waymarks(g,s,t);g.restore()
+  }
  }
  function prepare(tile,r){
   const foreground=document.createElement('canvas')
@@ -279,13 +297,12 @@ window.Alpine=(()=>{
     g.putImageData(pixels,0,0)
    }catch(e){if(e.name!=='SecurityError')throw e}
   }
-  if(r==='saddle')return {r,foreground,...saddleAir(tile)}
   const distant=Scene.art(relief[r])
   const back=distant?SceneRaster.prepare(distant,tile.width,tile.height):tile
   return {r,foreground,back}
  }
- function horizon(g,r,back,eye,leftEdge){
-  const dx=snap(r==='saddle'?saddleShift(leftEdge):r==='ravine'?clamp((eye-365)*.39,-180,240):(eye-W*.5)*(r==='crest'?.65:.49))
+ function horizon(g,r,back,eye){
+  const dx=snap(r==='ravine'?clamp((eye-365)*.39,-180,240):(eye-W*.5)*(r==='crest'?.65:.49))
   g.save()
   // Extend the far corners even when a field camera is panned beyond
   // the player's viewport. The visible landscape always fits one plate.
@@ -372,11 +389,11 @@ window.Alpine=(()=>{
  }
  function landscape(g,tile,s,v,t,night,dawn){
   const r=s.room,eye=v.viewCenter??810
-  if(!cache||cache.r!==r)cache=prepare(tile,r)
   g.imageSmoothingEnabled=false
   const blue=1-clamp((s.minute-296)/94)*clamp((1164-s.minute)/96)
-  const dx=horizon(g,r,cache.back,eye,v.viewLeft||0)
-  if(r==='saddle')soar(g,dx,s)
+  if(r==='saddle')return pass(g,tile,s,v,t,blue)
+  if(!cache||cache.r!==r)cache=prepare(tile,r)
+  const dx=horizon(g,r,cache.back,eye)
   g.drawImage(cache.foreground,0,0,W,540)
   localBird(g,s)
   waymarks(g,s,t)
@@ -625,5 +642,5 @@ window.Alpine=(()=>{
  let tickTime=0
  function tick(s,v){tickTime=v.t}
  Discover.add({rooms,items,edge,use,enter,under,tick,keepsakes})
- return {leaveHut,snow,light,rooms,blaze,contact,saddleAir,flight,watchAt,ridge}
+ return {leaveHut,snow,light,rooms,blaze,contact,eagleCel,flight,watchAt,ridge}
 })()

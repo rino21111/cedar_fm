@@ -71,7 +71,10 @@ window.Crag=(()=>{
   api.go('crag',up?67:867,up?floor:lip,up?'right':'left')
  }
  function enter(s,api,from){
-  if(s.room!=='crag'){rope=null;far=face=null;return}
+  if(s.room!=='crag'){
+   if(face)SceneRaster.release(far,face,eagle)
+   rope=far=face=eagle=null;return
+  }
   const saved=!from&&s.discover.prow
   move=null;walk=null;buffer=null;lean=null;probe=null;rope=null;stroll=0;pressed=0;dust=[]
   line=Array.isArray(saved?.line)&&saved.line.every(i=>ledges[i]&&i!==summit)?saved.line.slice():[]
@@ -327,7 +330,7 @@ window.Crag=(()=>{
   g.restore()
  }
  function scenery(tile){
-  eagle=Alpine.saddleAir(SceneRaster.prepare(Scene.art('saddle'),2160,720)).bird
+  eagle=Alpine.eagleCel(Scene.art('saddle'))
   far=SceneRaster.prepare(Scene.art('bluepeaks'),2700,900)
   face=document.createElement('canvas');face.width=tile.width;face.height=tile.height
   const g=face.getContext('2d')

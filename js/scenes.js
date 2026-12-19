@@ -575,27 +575,38 @@
    if(!seated&&y<449&&x>597)cut([663,451,685,435,701,433,701,426,719,426,719,430,773,427,833,433,853,450,846,471,761,485,681,473])
   }
  }
+ let lastScene
  function render(s,v) {
   const {fx,p,dog,player,pet}=v
   const t=s.calm?1:v.t
   const r=s.room, keys=lights[r],width=House.width(r)
   const pixels=Math.round(width*SceneRaster.scale)
-  if(canvas.width!==pixels){
-   canvas.width=pixels
-   ctx.setTransform(SceneRaster.scale,0,0,SceneRaster.scale,0,0)
-  }
+  if(canvas.width!==pixels)canvas.width=pixels
+  // A restored canvas has an identity transform even if its size didn't
+  // change. Establish the scene coordinates before drawing a single layer.
+  ctx.setTransform(SceneRaster.scale,0,0,SceneRaster.scale,0,0)
+  ctx.globalCompositeOperation='source-over'
+  ctx.beginPath()
   const images=keys.map(k=>art[k])
   const first=images.find(a=>a?.ok)
-  if(!first)return
+  if(!first||ctx.isContextLost?.())throw new DOMException('Scene unavailable','InvalidStateError')
   const night=s.minute>=1110||s.minute<325
   const dawn=!night&&s.minute<510&&s.rain<.32
   const i=night?2:dawn?0:1
   const a=images[i]?.ok?images[i]:first
   ctx.globalAlpha=1
   const openAir=House.outdoors(r),place=window.Discover?.rooms[r]
+  if(lastScene!==r){
+   // The large trail paintings are never part of a home light crossfade.
+   if(place?.landscape||window.Discover?.rooms[lastScene]?.landscape)raster.clear()
+   if(place?.landscape&&transition.canvas.width)SceneRaster.release(transition.canvas)
+   if(place?.trail)Woods.release()
+   lastScene=r
+  }
   if(place?.landscape){
    ctx.save()
-   place.landscape(ctx,raster.plate(a,null,width,null,place.height),s,v,t,night,dawn)
+   const source=place.directArt?a:raster.plate(a,null,width,null,place.height)
+   place.landscape(ctx,source,s,v,t,night,dawn)
    ctx.restore()
   }else if(openAir){
    Woods.background(ctx,a,s,v,t,night,dawn)

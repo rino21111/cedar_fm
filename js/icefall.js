@@ -49,7 +49,10 @@ window.Icefall=(()=>{
   api.go('icefall',x,y,dir>0?'right':'left')
  }
  function enter(s,api,from){
-  if(s.room!=='icefall'){art=null;return}
+  if(s.room!=='icefall'){
+   if(art)SceneRaster.release(art.mirror,art.ledge,art.fore,art.crystal,...art.floes)
+   art=null;return
+  }
   const save=s.discover.iceStop
   const resume=!from&&Number.isInteger(save?.on)&&stones[save.on]
   clock=resume&&Number.isFinite(save.t)?save.t:0
@@ -261,11 +264,17 @@ window.Icefall=(()=>{
   }]
  }
  function sheet(w,h){
-  const canvas=document.createElement('canvas')
-  canvas.width=round(w/step);canvas.height=round(h/step)
-  const g=canvas.getContext('2d')
-  g.scale(1/step,1/step);g.imageSmoothingEnabled=false
-  return g
+  // If the browser refuses a wide backing store, only the reflection
+  // or trim is downsampled. All gameplay coordinates stay in world units.
+  for(const scale of [1/step,1,.5]){
+   const canvas=document.createElement('canvas')
+   canvas.width=round(w*scale);canvas.height=round(h*scale)
+   const g=canvas.getContext('2d')
+   if(!g||g.isContextLost?.()){SceneRaster.release(canvas);continue}
+   g.scale(scale,scale);g.imageSmoothingEnabled=false
+   return g
+  }
+  throw Error('Ice layer unavailable')
  }
  function polygon(g,pts){
   g.beginPath()
@@ -290,7 +299,7 @@ window.Icefall=(()=>{
   const reflection=sheet(W,380)
   for(let j=0;j<505;j++){
    const y=j*step,dx=round(4*sin(j*.4)+13*(rand(j)-.5))
-   reflection.drawImage(tile,1,round(552-y*1.26+rand(j+57)*8),2158,1,dx-14,y,W+28,step)
+   reflection.drawImage(tile,1,round(552-y*1.26+rand(j+57)*8),tile.width-2,1,dx-14,y,W+28,step)
   }
   const w=reflection.createLinearGradient(0,0,0,380)
   w.addColorStop(0,'#083567a5');w.addColorStop(.18,'#0021459d');w.addColorStop(1,'#001039b9')
@@ -298,27 +307,23 @@ window.Icefall=(()=>{
   reflection.globalAlpha=.28
   for(let j=0;j<340;j++){
    const x=rand(j+975)*W
-   reflection.drawImage(tile,round(x/step),590+round(52*rand(j)),62,1,x,j*1.1,46.5,step)
+   const sx=min(tile.width-62,round(x/step))
+   reflection.drawImage(tile,sx,590+round(52*rand(j)),62,1,x,j*1.1,46.5,step)
   }
   reflection.globalAlpha=1
-  const main=sheet(W,420),rough=[]
+  const rough=[]
   for(let n=1;n<lip.length;n++){
    const [x,y]=lip[n-1],[u,v]=lip[n],k=Math.ceil(hypot(x-u,y-v)/3)
    for(let i=0;i<k;i++)rough.push([snap(mix(x,u,i/k)),snap(mix(y,v,i/k)+rand(n*35+i)*3)])
   }
   rough.push([W,lip.at(-1)[1]],[W,0],[0,0])
-  main.save()
-  polygon(main,rough);main.clip()
-  main.drawImage(tile,0,-68,W,540)
-  // The two tunnel mouths rest on solid cornices. Refract a sliver
-  // of the blue ice along each one, thinning out toward the back wall.
-  main.save()
-  main.beginPath();main.rect(0,0,370,420);main.rect(1340,0,280,420);main.clip()
-  main.lineWidth=7;main.strokeStyle='#93defc4a';polygon(main,rough);main.stroke()
-  main.lineWidth=1.5;main.strokeStyle='#c4f1ffbc';main.stroke()
-  main.restore()
-  main.restore()
-  const ledge=sheet(W,430)
+  // Clip the original painting directly. The ledge needs only the
+  // thin band under the two banks, not another whole cave-sized sheet.
+  const cave=new Path2D()
+  for(const [x,y] of rough)cave.lineTo(x,y)
+  cave.closePath()
+  const ledge=sheet(W,82)
+  ledge.translate(0,-348)
   for(let k=0;k<lip.length-1;k++){
    const [x,y]=lip[k],[u,v]=lip[k+1]
    if(x>367&&x<1330)continue
@@ -328,7 +333,7 @@ window.Icefall=(()=>{
    }
   }
   ledge.globalCompositeOperation='source-atop'
-  ledge.fillStyle='#00265478';ledge.fillRect(0,0,W,430)
+  ledge.fillStyle='#00265478';ledge.fillRect(0,348,W,82)
   // Trace the far lake through the collar of ice. The overhead arch
   // moves more slowly than the lantern and the foreground crystals.
   const wall=[[438,0],[398,26],[319,49],[313,73],[302,101],[277,136],[269,161],[271,197],[263,226],
@@ -340,8 +345,13 @@ window.Icefall=(()=>{
    [1376,525],[1396,504],[1419,490],[1440,487],[1461,474],[1489,444],[1526,428],[1591,409],[1619,391],
    [1646,361],[1648,338],[1671,304],[1702,273],[1743,244],[1747,219],[1773,196],[1780,178],
    [1847,162],[1892,119],[1907,80],[1952,0]]
-  main.globalCompositeOperation='destination-out'
-  polygon(main,wall.map(([x,y])=>[x*W/2172,y*W/2172-68]));main.fill()
+  const outer=new Path2D()
+  outer.rect(0,0,W,420)
+  for(const [i,[x,y]] of wall.entries()){
+   if(i===0)outer.moveTo(x*W/2172,y*W/2172-68)
+   else outer.lineTo(x*W/2172,y*W/2172-68)
+  }
+  outer.closePath()
   const fore=sheet(W,98)
   fore.save()
   polygon(fore,[[0,27],[12,18],[21,45],[37,44],[45,17],[51,20],[60,59],[76,47],[95,54],[122,45],[138,45],
@@ -363,7 +373,7 @@ window.Icefall=(()=>{
   cg.save();cg.globalCompositeOperation='destination-in'
   polygon(cg,[[0,65],[6,44],[11,43],[12,49],[16,29],[27,9],[36,27],[39,50],[47,28],[56,17],[66,50],[69,66],[78,57],[78,87],[63,93],[23,92],[0,86]])
   cg.fillStyle='black';cg.fill();cg.restore()
-  return {tile,mirror:reflection.canvas,cave:main.canvas,ledge:ledge.canvas,fore:fore.canvas,floes,crystal}
+  return {tile,mirror:reflection.canvas,cave,outer,ledge:ledge.canvas,fore:fore.canvas,floes,crystal}
  }
  function water(g,t,s){
   g.fillStyle='#032157';g.fillRect(0,332,W,H-332)
@@ -372,7 +382,8 @@ window.Icefall=(()=>{
    for(let i=0;i<127;i++){
     const y=round(i*3.86+rand(i)*2),d=sin(i*.18+t*1.3)*3.2+sin(t*.94-y*.12)*2
     const h=1+round(rand(i+123)*2)
-    g.drawImage(art.mirror,16,y,2128,h,snap(12+d),336+y*step,1596,h*step)
+    const sx=art.mirror.width/2160,sy=art.mirror.height/507
+    g.drawImage(art.mirror,16*sx,y*sy,2128*sx,h*sy,snap(12+d),336+y*step,1596,h*step)
    }
   }
   for(let i=0;i<140;i++){
@@ -407,7 +418,9 @@ window.Icefall=(()=>{
   for(let j=0;j<h;j+=3){
    g.globalAlpha=.24*(1-j/h)
    const offset=snap((2+6*j/h)*sin(j*3+t*2))
-   g.drawImage(tile,0,tile.height-4-round(j/step),tile.width,4,bx+offset,-j-3,w,3)
+   // The last reflected strip is often one to three pixels tall.
+   const end=tile.height-round(j/step),rows=min(4,end)
+   g.drawImage(tile,0,end-rows,tile.width,rows,bx+offset,-j-rows*step,w,rows*step)
   }
   g.restore()
   if(stones[i][4]){
@@ -449,8 +462,13 @@ window.Icefall=(()=>{
    g.drawImage(tile,0,sy,tile.width,2,far-195,336+i*1.5,2010,1.5)
   }
   g.globalAlpha=1
-  g.drawImage(art.ledge,0,0,W,430)
-  g.drawImage(art.cave,0,0,W,420)
+  g.drawImage(art.ledge,0,348,W,82)
+  g.save();g.clip(art.cave);g.clip(art.outer,'evenodd')
+  g.drawImage(tile,0,-68,W,540)
+  g.beginPath();g.rect(0,0,370,420);g.rect(1340,0,280,420);g.clip()
+  g.lineWidth=7;g.strokeStyle='#93defc4a';g.stroke(art.cave)
+  g.lineWidth=1.5;g.strokeStyle='#c4f1ffbc';g.stroke(art.cave)
+  g.restore()
   g.save();g.globalCompositeOperation='screen'
   // Cold shafts of daylight in the ceiling, warm flame in the leeward
   // side of the entrance. Their refractions fade below the waterline.
@@ -547,7 +565,7 @@ window.Icefall=(()=>{
  const room={
   describe:()=>dock(riding)?'Up enters the tunnel. Tap the next floe to hop.':(riding===3||riding===9?'Drifting. ':'')+'Tap a floe or press a direction to hop.',
   portrait:s=>s.discover.iceStop.on===5&&!move,title:'Glasswater Grotto',art:'icefall',outside:true,width:W,viewY:()=>scroll,
-  needs:['icefloes'],arrival:[302,370,'right'],arrive,bounds:[212,310,1512,662],postcard:275,
+  directArt:true,needs:['icefloes'],arrival:[302,370,'right'],arrive,bounds:[212,310,1512,662],postcard:275,
   traverse,key,touch,landscape,actors
  }
  Discover.add({rooms:{icefall:room},enter,keepsakes})

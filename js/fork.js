@@ -268,7 +268,10 @@ window.Fork=(()=>{
  function enter(s){
   walker=s.room==='fork'?s.p:null
   pup=walker?s.dog:null
-  if(!walker){opening=null;return}
+  if(!walker){
+   if(opening)SceneRaster.release(opening.top,opening.far)
+   opening=null;return
+  }
   scroll=snap(clamp(walker.y-310,0,H-540));visited=false
  }
  function tick(s,v,api,dt){
