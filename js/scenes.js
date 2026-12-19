@@ -503,8 +503,10 @@
     Terrace.paint(g,img,s.cup==='deck'&&!s.discover?.pottery?.cups?.length,s,v,t,night,dawn,details,
      x=>highSky(s,t,night,x),()=>rainfall(s,t,night))
    }else{
-    g.drawImage(raster.plate(img,r==='music'?s:null,960,r==='bed'?SceneRaster.bedroom(s.discover):r==='kitchen'?BrewStation.select(s):place?.furnish),0,0,960,540)
+    const plate=raster.plate(img,r==='music'?s:null,960,r==='bed'?SceneRaster.bedroom(s.discover):r==='kitchen'?BrewStation.select(s):place?.furnish)
+    g.drawImage(plate,0,0,960,540)
     Windows.paint(g,img,s,v,eye,t,night,dawn,details)
+    if(r==='bed')Linen.draw(g,plate,img.key,s,t)
    }
    // Each side of the crossfade owns its furnishings. Rain and warm
    // afternoon light then fall on the props and the surfaces together.

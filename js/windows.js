@@ -19,7 +19,7 @@ window.Windows=(()=>{
    openings:[[290,25,342,25,342,160,290,160],[325,160,342,160,342,165,325,165],
     [353,24,604,24,604,222,353,222],
     [613,25,695,25,691,63,683,99,674,130,658,171,642,209,655,209,675,219,685,220,691,216,691,224,613,224]],
-   forest:[402,681]
+   forest:[402,736]
   },
   music:{
    left:213,right:753,top:26,rail:136,deck:190,sill:222,
@@ -417,6 +417,7 @@ window.Windows=(()=>{
    Relay.ridge(c,s,t,night,dawn)
    ValleyRail(c,s,v)
   }
+  if(details&&(r==='bed'||r==='music'))CedarLift.pass(c,s,v,t,night,dawn)
   WeatherArt.inside(c,s,t,night,1)
   c.restore()
   c.save()

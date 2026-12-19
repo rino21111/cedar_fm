@@ -41,45 +41,65 @@
   Woods.sign(g,915,410,false,'TRAM',night)
  }
 
- let deckCar
- function pass(g,s,v,t,night,dawn,bridge){
-  // Keep the sag registered to the ridge plane, including when the
-  // player pans on a phone. Draw before the near forest.
-  g.save();g.translate(bridge,0)
-  const x0=215,y0=153,x1=810,y1=52
-  const yAt=x=>y0+(y1-y0)*(x-x0)/(x1-x0)+sin(PI*(x-x0)/(x1-x0))*13
-  for(const k of [0,3]){
+ // Project the same crossing as the train bridge. Both ropes continue
+ // under the trees and above the eaves, past every camera position.
+ let deckCar=[]
+ const sag=x=>114-.16*(x-510)-.00005*(x-510)**2
+ const slope=x=>-.16-.0001*(x-510)
+ const spacing=4
+ function pass(g,s,v,t,night,dawn,bridge=0){
+  const view=ValleyRail.crossingView(s.room)
+  if(!view)return
+  const deck=s.room==='deck'
+  if(deck)deckCar=[]
+  const powered=s.discover?.liftPower
+  const phase=s.calm ? .23 : ((v.time||0)+12)%54/54
+  const travel=powered ? .5-.5*cos(2*PI*phase) : 0
+  const near=-130+1280*travel
+  g.save()
+  g.translate(bridge+view.x,view.y)
+  g.scale(view.z,view.z)
+  g.translate(-522,-148)
+  for(const lane of [0,spacing]){
    g.beginPath()
-   for(let x=x0;x<=x1;x+=7)g.lineTo(x,yAt(x)+k)
-   g.strokeStyle=night?'#071322b0':'#253648a0';g.lineWidth=k?.6:1;g.stroke()
+   g.moveTo(-720,sag(-720)+lane)
+   g.quadraticCurveTo(300,sag(-720)+1020*slope(-720)+lane,1320,sag(1320)+lane)
+   g.strokeStyle=night?'#071322cd':dawn?'#502d33b0':'#253648ac'
+   g.lineWidth=lane ? .83 : 1.04
+   g.stroke()
   }
-  const power=s.discover?.liftPower
-  const clock=!power?0:s.calm?.23:((v.time||0)+12)%54/54
-  const x=round(218+584*(.5-.5*cos(2*PI*clock))),y=round(yAt(x))
-  const other=1020-x
-  // The return cabin travels on the far rope. A parked pair stands at
-  // the two stations until someone energizes the starter.
-  g.save();g.translate(other,round(yAt(other)+3));g.scale(.83,.83)
-  rect(g,-6,-1,12,3,'#141c28');rect(g,-1,1,2,8,'#233447')
-  box(g,-15,7,30,21,3,'#1b2334');box(g,-14,8,28,19,3,night?'#782121':'#b14d2a')
-  rect(g,-12,9,24,1,'#efc68b')
-  for(let i=-12;i<10;i+=8){
-   rect(g,i,11,7,9,'#152237');rect(g,i+1,12,5,6,night&&power?'#ebae5f':'#3b5475')
+  // With the starter off both cars are docked, out of sight at the
+  // terminals. Never park a cabin halfway over the valley.
+  if(powered){
+   for(const far of [true,false]){
+    const x=far?1020-near:near,y=sag(x)+(far?spacing:0)
+    const size=far ? .82 : 1
+    g.save()
+    g.translate(x,y);g.scale(size,size)
+    // Wheels follow the cable's tangent. The hanger stays vertical.
+    g.save();g.rotate(Math.atan(slope(x)))
+    rect(g,-5,-1,10,2,'#192539')
+    for(const u of [-4,2])rect(g,u,-2,2,2,night?'#152238':'#30425a')
+    g.restore()
+    rect(g,-1,0,2,8,night?'#101933':'#25354a')
+    rect(g,-4,6,8,2,'#1b263c')
+    const shade=night?'#101329':dawn?'#472733':'#26314a'
+    const paint=night?'#91332c':far?'#b65e3a':'#da5427'
+    box(g,-13,7,26,19,3,shade);box(g,-12,8,24,16,2,paint)
+    rect(g,-11,8,21,1,night?'#eb9857':'#ffdb9c')
+    rect(g,-12,10,24,9,shade)
+    for(const u of [-10,-3,4]){
+     rect(g,u,11,6,7,night?'#eb9d50':far?'#526883':'#456389')
+     rect(g,u,11,5,2,night?'#ffe6a3':dawn?'#eac399':'#99c9df')
+    }
+    rect(g,-12,19,24,2,night?'#e79858':'#ffdc96')
+    rect(g,-10,23,20,1,night?'#4f1924':'#883932')
+    if(night)halo(g,0,15,22,'#ff802c51')
+    g.restore()
+    if(deck&&x>353&&x<673)deckCar.push({x:bridge+x,y:y+size*16})
+   }
   }
-  rect(g,-14,21,28,2,'#dabf94');g.restore()
-  g.translate(x,y)
-  rect(g,-5,-1,10,3,'#233447');rect(g,-1,1,2,8,'#233447')
-  box(g,-15,7,30,21,3,'#22283b');box(g,-14,8,28,19,3,night?'#a63522':'#ed5723')
-  rect(g,-11,8,22,1.5,'#ffe2a8')
-  for(let i=-12;i<10;i+=8){
-   rect(g,i,11,7,9,'#142238');rect(g,i+1,12,5,6,night?(power?'#ffbd55':'#193051'):'#43658a')
-   rect(g,i+1,12,4,2,night?(power?'#ffe6a3':'#264472'):'#95c6dd')
-  }
-  rect(g,-13,21,26,2,night?'#fec685':'#ffdf9f')
-  rect(g,-10,25,22,2,'#85322a')
-  if(power&&night)halo(g,0,16,25,'#ff802c5e')
   g.restore()
-  deckCar=[x,other].filter(u=>u>353&&u<673).map(u=>({x:bridge+u,y:yAt(u)+16}))
  }
 
  // The line bell is a pair of brass gongs on a sprung Morse key. A

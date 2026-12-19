@@ -222,5 +222,6 @@
   c.drawImage(near,380,80,300,110)
   c.restore()
  }
+ window.ValleyRail.crossingView=room=>views[room]
  window.ValleyRail.consist=consist
 })()

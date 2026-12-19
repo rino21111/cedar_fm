@@ -241,7 +241,7 @@ For trout at the shore grill, choose alder smoke before starting, or press S. Gi
 
 ## Saving
 
-The house saves to local browser storage. Bannerfolk loads from its own website. The in-game table retries missed files and caches a complete version once the board starts. The table has its own save in this browser’s Cedar FM storage, separate from the standalone game. The three cassettes, saved takes, four-track session, master and records use IndexedDB where available. If that storage is unavailable, your studio work lasts only for this visit. Use **WAV** to keep an independent audio file. Browser data is tied to the site or file you open. A new device, a different preview address or a moved offline file can have separate saves. Clearing site data can erase the house, tapes and records. Private browsing and some file viewers may limit storage or audio.
+The house saves to local browser storage. Bannerfolk loads from its own website. The table retries missed files, then checks a tested revision in Bannerfolk’s own GitHub repository. It caches a complete version once the board starts. The table has its own save in this browser’s Cedar FM storage, separate from the standalone game. The three cassettes, saved takes, four-track session, master and records use IndexedDB where available. If that storage is unavailable, your studio work lasts only for this visit. Use **WAV** to keep an independent audio file. Browser data is tied to the site or file you open. A new device, a different preview address or a moved offline file can have separate saves. Clearing site data can erase the house, tapes and records. Private browsing and some file viewers may limit storage or audio.
 
 ## Source
 

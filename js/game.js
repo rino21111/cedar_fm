@@ -1105,7 +1105,8 @@ function hit(x,y){
  if(sw&&Math.abs(x-sw[0])<11&&Math.abs(y-sw[1])<13)return byId('lamp')
  if(s.room==='music'&&x>=910&&y>88&&y<345)return byId('side')
  if(s.room==='music'&&x>884&&x<910&&y>298&&y<417)return byId('lamp')
- const hits=items(s).reverse().filter(o=>x>=o.l&&x<=o.l+o.w&&y>=o.t&&y<=o.t+o.h)
+ const hits=items(s).reverse().filter(o=>x>=o.l&&x<=o.l+o.w&&y>=o.t&&y<=o.t+o.h&&
+  (o.id!=='drape'||Linen.covers(x,y)))
  // A dog's tap target can extend over the equipment even when his
  // paws are hidden behind the low shelf. The machines are in front.
  if(s.room==='music'&&hits[0]?.id==='pet'){
