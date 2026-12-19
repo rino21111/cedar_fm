@@ -2,7 +2,8 @@
 (() => {
   'use strict';
   const TAU = Math.PI * 2, DEG = Math.PI / 180;
-  const SIZE = 340, HALF = SIZE / 2, FACE = 138, LINE = 127, R = 7.1, PIN = 2.7;
+  const SIZE = 340, HALF = SIZE / 2, FACE = 138, PIN = 2.7;
+  const {LINE,R,HOLE,HALF_INLAY,HOP_TIME,glide,points,score,strike,settle}=window.CrokinoleRules;
   const pegs = Array.from({length:8}, (_,i) => {
     const a = (i + .5) * TAU / 8;
     return {x:LINE / 3 * Math.cos(a), y:LINE / 3 * Math.sin(a)};
@@ -14,16 +15,6 @@
   const initial = () => ({
     pieces:[],line:0,angle:0,power:44,centers:0,shots:0,replies:0,pupCenters:0
   });
-  // The whole disc must clear a line to count for the higher ring.
-  const points=d=>{
-    const radius=Math.hypot(d.x,d.y)+R;
-    return radius<LINE/3?15:radius<LINE*2/3?10:radius<LINE?5:0
-  };
-  function score(table){
-    const total=[table.pupCenters*20,table.centers*20];
-    for(const d of table.pieces)total[d.red]+=points(d);
-    return total
-  }
   const freeAt=(p,pieces)=>pieces.every(d=>d.out||Math.hypot(d.x-p.x,d.y-p.y)>2*R+.5);
   // Look from the far arc for an open line to a red piece. Favor a
   // high-value target and give pegs and other discs a wide berth.
@@ -169,14 +160,14 @@
     circle(c,0,0,FACE,null,grad(c,-100,-120,136,77,'#ffde93','#e6a74c','#ffdd8b'),.63);
     const inlay=grad(c,-110,38,142,-55,'#26130f','#231010','#382019','#663c25');
     for(const radius of [LINE,LINE*2/3,LINE/3]){
-      circle(c,0,0,radius,null,inlay,.95)
+      circle(c,0,0,radius,null,inlay,2*HALF_INLAY)
     }
     for(let i=0;i<4;i++){
       const a=(i+.5)*Math.PI/2,dx=Math.sin(a),dy=Math.cos(a);
       line(c,dx*LINE*2/3,dy*LINE*2/3,dx*LINE,dy*LINE,inlay,.95)
     }
-    circle(c,0,.52,7.55,'#eba95c');
-    circle(c,0,0,7.25,'#211014');
+    circle(c,0,.52,HOLE+.3,'#eba95c');
+    circle(c,0,0,HOLE,'#211014');
     circle(c,.28,.9,6.46,grad(c,0,-6,0,7,'#241312','#4c2a1d','#60311f'));
     for(const {x,y} of pegs){
       c.save();c.translate(x,y);c.rotate(.45);c.scale(1,1.55);
@@ -424,9 +415,9 @@
         if(r>FACE-1.8)color=0x773220;
         else if(r>FACE-3.6)color=lightness>0?0xffdb7b:0xde742e;
         const gap=Math.abs(r-clamp(Math.round(3*r/LINE),1,3)*LINE/3);
-        if(gap<(small?1.12:.72)||r>LINE*2/3&&r<LINE&&Math.abs(Math.abs(x)-Math.abs(y))<(small?1.61:.9))color=0x51201d;
+        if(gap<(small?1.12:HALF_INLAY)||r>LINE*2/3&&r<LINE&&Math.abs(Math.abs(x)-Math.abs(y))<(small?1.61:.9))color=0x51201d;
         if(r<9.1)color=y>0?0xffdb72:0xc05c26;
-        if(r<7.7)color=Math.hypot(x,y-3.7)<6.65?0x61271c:0x271222;
+        if(r<HOLE)color=Math.hypot(x,y-3.7)<6.65?0x61271c:0x271222;
       }
       if(r<=164&&stripe){
         const sheen=(r<=FACE&&color!==0x51201d) ? .52 : .22;
@@ -530,7 +521,7 @@
     root.innerHTML=`
       <canvas class="ck-desk" aria-hidden="true"></canvas>
       <canvas class="ck-table" width="680" height="680" tabindex="0" role="application"
-        aria-label="Crokinole with your poodle. Six red shots against six blue shots. Touch blue if present. Pull back and release the bright disc, or tap a spot to shoot. Tap the near arc to place. A and D move, arrows aim and set power. Space shoots, B offers one biscuit per round to distract the pup, Z undoes, R resets."></canvas>
+        aria-label="Crokinole with your poodle. Six red shots against six blue shots. Hit blue directly or through another disc if blue is in play. Otherwise the shooter or a disc it strikes must finish touching or inside the 15 line or sink a 20. Pull back and release the bright disc, or tap a spot to shoot. Tap the near arc to place. A and D move, arrows aim and set power. Space shoots, B offers one biscuit per round to distract the pup, Z undoes, R resets."></canvas>
       <canvas class="ck-pup" width="340" height="198" aria-hidden="true"></canvas>
       <canvas class="ck-spares ck-blue" width="192" height="126" aria-hidden="true"></canvas>
       <canvas class="ck-spares ck-red" width="192" height="126" aria-hidden="true"></canvas>
@@ -623,7 +614,7 @@
     const remember=()=>{state.history.push(snapshot());if(state.history.length>14)state.history.shift()};
     let data,rolling=false,pieces,ready,pointer=null;
     let closing=false,raf=0,bursts=[],clock=0,reaction=0,sinks=0,keyboardAim=false,lastHit=-1,lastSave=0;
-    let dogFrame=0,thinkAt=0,contact=false,needHit=false,missed=false,poseUntil=0,pose='watch',shotAt=0;
+    let dogFrame=0,thinkAt=0,foul=null,poseUntil=0,pose='watch',shotAt=0;
     const effect=(name,amplitude=.6,x=0)=>api.fx(name,amplitude,clamp(x/193,-.79,.79));
     const free=p=>freeAt(p,pieces);
     const pupTurn=()=>data.shots>data.replies;
@@ -653,9 +644,10 @@
         spareStack(reserves[i],Math.max(0,left[i]-Number(!done&&i===Number(!dog))),i);
       }
       const winner=total[0]===total[1]?'A tie!':total[0]>total[1]?'Pup wins!':'You win!';
-      const hint=done?winner:rolling?(dog?'Pup shoots':'Your shot'):dog?(missed?'Miss · pup’s turn':'Pup’s turn'):pieces.some(d=>!d.red)?'Hit a blue disc':'Aim for center';
+      const result=foul==='center'?'Missed 15 line':foul==='contact'?'Missed blue':'Pup’s turn';
+      const hint=done?winner:rolling?(dog?'Pup shoots':'Your shot'):dog?result:pieces.some(d=>!d.red)?'Hit a blue disc':'Reach 15 line';
       const distracted=data.treat==='queued'||(dog&&rolling&&data.reply?.distracted);
-      note.textContent=distracted?'Pup’s distracted':painted||done||rolling||dog?hint:'Your turn';
+      note.textContent=distracted?'Pup’s distracted':hint;
       root.dataset.turn=done?'over':dog?'pup':'you';
       paper.classList.toggle('final',done);
       again.hidden=!done;placeResult();
@@ -710,6 +702,8 @@
       return null;
     }
     function startTurn(){
+      // Older saves used the center of the outer line as the cutoff.
+      data.pieces=data.pieces.filter(d=>points(d)>0);
       pieces=data.pieces.map(d=>({...d,vx:0,vy:0}));
       ready=null;pointer=null;keyboardAim=false;bursts=[];rolling=false;
       if(pupTurn()){
@@ -724,7 +718,7 @@
       redraw();updateUI()
     }
     function restore(){
-      data=snapshot();missed=false;poseUntil=0;treatAt=-Infinity;interrupted=null;
+      data=snapshot();foul=null;poseUntil=0;treatAt=-Infinity;interrupted=null;
       startTurn();
       if(data.flight)launch(data.flight,data.flight.red,true)
     }
@@ -811,8 +805,12 @@
         if(d.out){
           const t=clamp(d.age/(d.out===1 ? .21 : .36),0,1);
           if(t>=1)continue;
-          const drift=d.out===1?1-t:1;
+          const drift=d.out===1?Math.max(0,1-3*t):1;
           puck(g,d.x*drift,d.y*drift,d.red,false,1-t*t);
+        }else if(motion&&d.hop>0){
+          const lift=2.6*Math.sin(Math.PI*d.hop/HOP_TIME);
+          circle(g,d.x+1,d.y+2,R,'#42171d55');
+          puck(g,d.x,d.y-lift,d.red,false)
         }else puck(g,d.x,d.y,d.red,false)
       }
       if(ready){markDisc();puck(g,ready.x,ready.y,1,true)}
@@ -874,11 +872,7 @@
       a.x+=dx*correction;a.y+=dy*correction;
       if(!peg){b.x-=dx*correction;b.y-=dy*correction}
       if(v<=0)return;
-      if(!peg){
-        if(a.red!==b.red)contact=true;
-        // Only pieces moved by an illegal shot are taken off the board.
-        if(a.hit||b.hit){a.hit=true;b.hit=true}
-      }
+      if(!peg)strike(a,b);
       const impulse=(peg?1.73:.945)*v;
       a.vx+=impulse*dx;a.vy+=impulse*dy;
       if(!peg){b.vx-=impulse*dx;b.vy-=impulse*dy}
@@ -889,16 +883,14 @@
       clock+=dt;
       for(const d of pieces) {
         if(d.out){d.age+=dt;continue}
-        const v=Math.hypot(d.vx,d.vy);
-        if(v===0)continue;
-        const drag=Math.max(0,1-(210/v+.45)*dt);
-        d.vx*=drag;d.vy*=drag;
-        d.x+=d.vx*dt;d.y+=d.vy*dt;
-        const dist=Math.hypot(d.x,d.y);
-        // A hard shot skips over the hole. Gently draw a slow disc over the lip.
-        if(dist>FACE){leave(d,2);continue}
-        if(dist<5.15&&v<197){leave(d,1);continue}
-        if(dist<7&&v<175){d.vx-=d.x*35*dt;d.vy-=d.y*35*dt}
+        if(!d.vx&&!d.vy&&!d.dip&&!d.hop)continue;
+        const event=glide(d,dt);
+        if(Math.hypot(d.x,d.y)>FACE)leave(d,2);
+        else if(event==='drop')leave(d,1);
+        else if(event==='rim'){
+          impact('peg',Math.min(100,Math.hypot(d.vx,d.vy)),d.x,d.y);
+          live.textContent='Off the rim.'
+        }
       }
       for(let pass=0;pass<2;pass++){
         for(let i=0;i<pieces.length;i++) {
@@ -908,25 +900,17 @@
         }
       }
     }
-    const active=()=>pieces.some(d=>d.out?d.age<(d.out===1 ? .48 : .37):Math.abs(d.vx)+Math.abs(d.vy)>.07);
+    const active=()=>pieces.some(d=>d.out?d.age<(d.out===1 ? .48 : .37):d.dip>0||d.hop>0||Math.abs(d.vx)+Math.abs(d.vy)>.07);
     function commit() {
       const red=data.flight.red;
-      missed=needHit&&!contact;
-      for(const disc of pieces){
-        if(missed&&disc.hit)continue;
-        if(disc.out===1){
-          if(disc.red)data.centers++;
-          else data.pupCenters++
-        }
-      }
-      data.pieces=pieces.filter(d=>!d.out&&points(d)>0&&!(missed&&d.hit)).map(({x,y,red})=>({x,y,red}));
+      foul=settle(data,pieces);
       if(red)data.shots++;
       else {data.replies++;delete data.reply}
       delete data.flight;
       if(!closing){
-        if((sinks&&!missed)||finished()){
+        if((sinks&&!foul)||finished()){
           smile('happy',1150);effect('yip',.42)
-        }else if(missed)smile('tilt',1000);
+        }else if(foul)smile('tilt',1000);
       }
       sinks=0;
       startTurn();
@@ -947,7 +931,7 @@
       const {x,y,angle,power}=plan;
       const strength=speed(power);
       if(!red&&plan.distracted)data.treat='spent';
-      contact=false;needHit=pieces.some(p=>p.red!==red);missed=false;
+      foul=null;
       rolling=true;
       pieces.push({x,y,red,hit:true,vx:Math.sin(angle)*strength,vy:(red?-1:1)*Math.cos(angle)*strength});
       // A reload can replay an unfinished shot from its exact launch,
