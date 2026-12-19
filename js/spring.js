@@ -30,7 +30,7 @@
  }
  // An ordinary patch of undergrowth. Paint only the sides of the fern
  // sheet into the trail before its moonlight and weather passes.
- let lead=null
+ let lead=null,again=0,fronds
  function terrain(g,s){
   if(s.room!=='trail')return
   const sheet=Discover.art('fernway')
@@ -46,18 +46,75 @@
   g.clip()
   g.drawImage(sheet,187*dx,0,103*dx,191*dy,-18,-113,107,113)
  }
- function cue(s,v,api){
-  if(s.discover.spring||s.p.seat||s.dog.room!=='trail'||s.duck.room==='dog'||v.fx.flying)return
-  // A passing sniff, once per visit. The low side of the trail stays quiet.
-  if(!lead&&abs(s.p.x-X)<136&&s.p.y<434)lead={until:v.t+4.5,next:0}
-  if(!lead||lead.until<v.t||abs(s.p.x-X)>265)return
-  const d=hypot(s.dog.x-X,s.dog.y-344)
-  if(lead.inBush==null&&d>9&&v.t>lead.next){api.dog(X,344);lead.next=v.t+.35}
-  if(d<14){
-   if(lead.inBush==null){lead.inBush=v.t;api.fx('cloth',.31)}
-   const age=v.t-lead.inBush
-   if(age<2.3)Object.assign(v.pet,{pose:age<1.55?'sniff':'tilt',dir:age<1.55?'up':'down'})
+ // Brush only the fronds above his nose. Borrow pixels from this frame
+ // so the leaves keep their light, rain and palette after sundown.
+ function rustle(g,s,v){
+  if(s.calm||lead?.at==null)return
+  const age=v.t-lead.at
+  const u=age<1?age:age-1.92
+  if(u<=0||u>=.94)return
+  const pulse=sin(u*PI/.94)*sin(u*19)
+  const x=round(X*scale),y=round(338*scale)
+  // Keep the three moving fans independent, even where their tips overlap.
+  fronds??=tile(136,83)
+  fronds.drawImage(g.canvas,x-68,y-80,136,83,0,0,136,83)
+  g.save()
+  g.resetTransform()
+  g.translate(x,y)
+  g.imageSmoothingEnabled=false
+  function wave(side,depth,points){
+   const dx=round(side*depth*pulse),dy=round(abs(pulse)*depth*.55)
+   if(!dx&&!dy)return
+   g.save()
+   path(g,points,'#0000');g.clip()
+   g.drawImage(fronds.canvas,-68+dx,-80+dy)
+   g.restore()
   }
+  wave(-1,2,[-5,-27,-17,-54,-45,-59,-61,-51,-62,-40,-56,-20,-16,-16])
+  wave(1,3,[3,-38,19,-58,39,-64,62,-58,66,-42,51,-27,15,-16])
+  wave(lead.side,4,[-42,-16,-19,-28,2,-19,15,-29,30,-24,47,-13,19,-3,-22,-1])
+  g.restore()
+ }
+ function cue(s,v,api){
+  const dx=s.p.x-X,away=abs(dx),t=v.t
+  if(s.discover.spring||s.p.seat||s.dog.room!=='trail'||s.duck.room==='dog'||v.fx.flying||window.UI?.modal?.open){
+   lead=null;return
+  }
+  // Catch it on either walk. Let him range ahead while we're moving,
+  // but don't leave the player staring at an empty trail on a phone.
+  const visible=clamp((v.viewCenter-v.viewLeft)||320,112,320)
+  const toward=v.player.pose==='walk'&&s.p.dir===(dx<0?'right':'left')
+  if(away>336){lead=null;again=0;return}
+  const start=!lead
+  if(start){
+   if(t<again||away>(toward?308:visible-35))return
+   const side=dx<0?-1:1
+   lead={side,x:X+side*22,y:341,started:t}
+  }
+  if(!api.scent(start?lead.x:null,lead.y)){
+   lead=null;again=t+2;return
+  }
+  const finish=()=>{
+   // Rejoin an idle walker. A moving one already has a follow route.
+   if(v.player.pose!=='walk'&&away>68)api.scent(s.p.x-Math.sign(dx)*52,s.p.y+12)
+   lead=null;again=t+8+seed(t)*5
+  }
+  if(t-lead.started>6||away>visible+48&&!toward){finish();return}
+  if(hypot(s.dog.x-lead.x,s.dog.y-lead.y)>2)return
+  if(lead.at==null){
+   if(abs((v.viewCenter??s.p.x)-X)>visible-12&&away>visible-25)return
+   lead.at=t
+   api.fx('breath',.74,clamp(-dx/420,-.6,.6))
+  }
+  const age=t-lead.at
+  if(age>=3.2||away>254&&dx*lead.side<0){finish();return}
+  // Nose in the leaves, ears up toward the player, one more sniff.
+  const passing=dx*lead.side<0&&away>135
+  const sniff=age<(passing ? .49 : .94)||age>=1.92&&age<2.74&&!passing
+  const look=s.p.x-s.dog.x
+  const dir=sniff?(lead.side<0?'right':'left'):abs(look)<52?'down':look<0?'left':'right'
+  if(sniff&&age>=1.92&&!lead.brush){lead.brush=true;api.fx('cloth',.57)}
+  Object.assign(v.pet,{pose:sniff?'sniff':'tilt',dir,t:age})
  }
  const anchor={x:327,y:59},length=208
  function rope(g,a,night){
@@ -1347,10 +1404,11 @@
   return false
  }
  function tick(s,v,api,dt){
-  if(s.room==='trail'&&!window.UI?.modal?.open)cue(s,v,api)
+  if(s.room==='trail')cue(s,v,api)
   if(s.room==='sauna')TeaLife.tick(s,v,api,dt)
  }
  function under(g,s,v,t,night,dawn){
+  if(s.room==='trail')rustle(g,s,v)
   if(s.room==='spring')pool(g,s,t,night,s.calm?0:.025*sin(1.7*t))
   if(s.room==='sauna')TeaLife.draw(g,s,v,t,night,dawn)
  }
@@ -1359,7 +1417,7 @@
    spring:{title:'Fern Falls',art:'fernpool',outside:true,bounds:[29,397,929,505,[658,314,960,413],[0,479,112,540],[858,478,960,540]],arrival:[129,441,'right']},
    sauna:TeaLife.room
   },items,use,terrain,under,tick,edge,clip:TeaLife.clip,enter(s,api,from){
-   lead=null
+   lead=null;again=0
    if(s.room==='spring')for(const id of [TeaLife.room.art,...TeaLife.room.needs])Scene.load(id)
    if(s.room==='sauna')TeaLife.enter(s,api,from)
   }

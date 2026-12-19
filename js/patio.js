@@ -111,6 +111,7 @@
   top(120,71,192,4)
   // The folded napkin follows the perspective of the slats up to the
   // lip, where its stripes straighten and fall vertically on the apron.
+  g.save();g.translate(14,0)
   poly(g,'#3013227d',143,73,220,73,217,100,216,118,134,118,136,104)
   for(let j=0;j<44;j++){
    const front=j>24,x=143-round(Math.min(j,25)*.14),y=74+j
@@ -140,6 +141,7 @@
    dot(181+22*r*Math.cos(a),84+6*r*sin(a),i%3?'#773f3c30':'#fff1c840')
   }
   bar(163,90,7,1,'#fff8e3');bar(189,91,5,1,'#fff8da');bar(202,76,4,1,'#fff2c4')
+  g.restore()
   // Burnished flask. Vertical cool and warm reflections are interrupted
   // by rolled seams, an enamel cup for the cap and its wire handle.
   poly(g,'#301120a0',236,81,257,82,237,96,212,96)
@@ -212,14 +214,36 @@
  const light=s=>s.lamps.porch??(s.minute>=1050||s.minute<348)
  const hot=s=>s.discover.flask>s.elapsed&&s.discover.flaskDay===s.day
  let pie,key
- function supper(g,s,x,y,n){
+ // Leave room for both dishes. The near end holds a round maple board
+ // and the enamel plate on the folded cloth holds the catch.
+ function supper(g,s,n){
   const f=fish(s)
-  g.save();g.translate(x,y)
   if(f){
+   g.save();g.translate(1205,247)
+   g.save()
+   if(f.bites){
+    // Reveal the plate a forkful at a time, with a flaked edge.
+    const edge=f.bites===1?-7:6
+    g.beginPath();g.moveTo(24,-9)
+    for(let j=-9;j<=9;j++)g.lineTo(edge+round(3*random(j)),j)
+    g.lineTo(24,9);g.clip()
+   }
    g.scale(1,.86)
-   CookFish.draw(g,f,0,-2,44,f.cook.skin[f.cook.side],f.cook.skin[1-f.cook.side],0)
+   CookFish.draw(g,f,0,-2,44)
+   g.restore()
    oval(g,11,1,3,1.6,f.cook.toast?'#dd6a40':'#fbd253')
-  }else if(pizza(s)){
+   if(n)oval(g,0,1,25,8,light(s)?'#3e193a4c':'#0c1c4d91')
+   g.restore()
+  }
+  if(pizza(s)){
+   g.save();g.translate(1163,249)
+   oval(g,-1,4,21,8,'#260f20bf')
+   oval(g,0,2,20,8,'#391720')
+   oval(g,0,2,19,7,'#a9552c')
+   oval(g,0,0,20,8,'#381621')
+   oval(g,0,0,19,7,'#ffd595')
+   oval(g,0,0,18,6,'#bc6c38')
+   for(let i=0;i<22;i++)rect(g,-12+round(19*random(42+i)),round(9*random(i))-5,2+round(5*random(31+i)),.75,i%3?'#ffbe6778':'#61271560')
    const next=s.pizza.result
    if(!pie||key?.result!==next||key.eaten!==s.pizza.eaten){
     const pan=document.createElement('canvas');pan.width=pan.height=226
@@ -227,10 +251,10 @@
     PizzaPeel.slices(c,s.pizza,null,0,1)
     pie=SceneRaster.prepare(pan,64,24,null,true);key={result:next,eaten:s.pizza.eaten}
    }
-   g.imageSmoothingEnabled=false;g.drawImage(pie,-23,-9,46,17)
+   g.imageSmoothingEnabled=false;g.drawImage(pie,-19,-10,38,16)
+   if(n)oval(g,0,1,20,9,light(s)?'#3e193a70':'#0c1c4daf')
+   g.restore()
   }
-  if(n)oval(g,0,1,26,8,light(s)?'#3e193a4c':'#0c1c4d91')
-  g.restore()
  }
  function under(g,s,v,t,night){
   if(s.room!=='deck')return
@@ -275,7 +299,7 @@
   g.restore()
   g.save();g.imageSmoothingEnabled=false
   g.drawImage(prop(night,lit),1059,186,252,135)
-  supper(g,s,1195,247,night)
+  supper(g,s,night)
   if(lit){
    const x=1277,y=232
    const glow=g.createRadialGradient(x,y,1,x,y,night?105:29)
@@ -300,7 +324,8 @@
   A('summerTable','Sit at the summer table',1072,227,226,94,1103,321,'right')
   A('stormLight',light(s)?'Blow out lantern':'Light lantern',1255,195,49,75,1281,325)
   A('flask',hot(s)?'Pour coffee':'Coffee flask',1224,206,32,56,1239,325)
-  if(meal(s))A('supper',fish(s)?'Eat '+fish(s).name:'Take a slice',1157,229,67,40,1174,322)
+  if(fish(s))A('supper','Eat '+fish(s).name,pizza(s)?1182:1138,226,pizza(s)?42:86,50,1103,321,'right')
+  if(pizza(s))A('pizzaSlice','Take a slice',1138,226,fish(s)?44:86,50,1103,321,'right')
  }
  function use(id,s,api){
   if(id==='stormLight'){
@@ -310,15 +335,22 @@
    else if(!hot(s))api.toast('I can fill the flask at the pour-over stand.')
    else if(s.cup||s.recordHand||s.duck.room==='hand')api.toast(s.cup?'My mug is in the '+House.names[s.cup].toLowerCase()+'.':'My hands are full.')
    else{s.discover.flask=0;s.discover.brewName=s.discover.flaskName;delete s.discover.flaskName;s.cup='hand';s.sips=0;api.fx('mug');api.hold()}
-  }else if(id==='summerTable'){
-   if(!s.p.seat){api.sit(1109,309,'right');api.dog(1101,356)}
-   else if(meal(s))return use('supper',s,api)
-   else if(s.cup==='hand')api.sip()
-   else api.stand()
-  }else if(id==='supper'&&meal(s)){
-   if(fish(s))delete s.discover.takeHome
-   else for(let i=0;i<6;i++)if(!(s.pizza.eaten&(1<<i))){s.pizza.eaten|=1<<i;break}
-   api.fx('crunch',.67);api.hold('eat',1);api.react('food')
+  }else if(id==='summerTable'||id==='supper'||id==='pizzaSlice'){
+   if(!s.p.seat){
+    api.sit(1109,309,'right');api.dog(1101,356)
+   }else if(id==='summerTable'){
+    if(meal(s))return use(pizza(s)?'pizzaSlice':'supper',s,api)
+    if(s.cup==='hand')api.sip()
+    else api.stand()
+   }
+   if(id==='supper'&&fish(s)&&api.tableBite('fish')){
+    const f=fish(s)
+    f.bites=(f.bites||0)+1
+    if(f.bites===3)delete s.discover.takeHome
+   }
+   if(id==='pizzaSlice'&&pizza(s)&&api.tableBite('pizza')){
+    for(let i=0;i<6;i++)if(!(s.pizza.eaten&(1<<i))){s.pizza.eaten|=1<<i;break}
+   }
   }else return false
   api.save();return true
  }

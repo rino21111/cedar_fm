@@ -182,7 +182,7 @@ window.Terrace=(()=>{
  // Look out from the kitchen at the west bay, with its actual bench
  // and chimes. Keep the valley and porch separate so moving the camera
  // changes the sight line, including through the four small panes.
- function through(ctx,img,s,eye,night){
+ function through(ctx,img,s,eye,night,rain){
   const art=layers(img,null),open=s.open.kitchen
   if(!art.glass){
    const sky=surface(376,480),rail=surface(376,480)
@@ -208,6 +208,7 @@ window.Terrace=(()=>{
   WeatherArt.deck(ctx,s,s.calm?1:s.elapsed,night,0,0)
   WeatherArt.deck(ctx,s,s.calm?1:s.elapsed,night,0,1)
   ctx.restore()
+  if(rain)rain()
   ctx.drawImage(art.glass[1],SceneRaster.snap(50+shift*.028),69,141,180)
   if(!open){
    ctx.fillStyle=night?'#2733772d':'#b4dacc22'
@@ -220,7 +221,7 @@ window.Terrace=(()=>{
  function paint(ctx,img,coffee,s,v,t,night,dawn,details=true,flight,rain){
   const art=layers(img,coffee)
   DeckValley.draw(ctx,art.view,s,v,t,night,dawn,details,flight)
-  if(details&&rain)rain()
+  if(rain)rain()
   WeatherArt.eaves(ctx,s,t,night)
   ctx.drawImage(art.front,0,0,1920,540)
   window.Perch?.tubes(ctx,s,v,t,img)

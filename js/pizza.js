@@ -95,7 +95,7 @@
    }
    p.fire={stone:398,flame:.79,fuel:.56,day:api.state.day};p.version=3
   }
-  if(p.version!==3)reset()
+  if(p.version!==3||p.phase==='result'&&p.eaten===63)reset()
   const fire=p.fire??=F.cold()
   if(fire.day!=null&&fire.day!==api.state.day&&p.phase!=='bake')Object.assign(fire,F.cold())
   fire.day=api.state.day
@@ -241,7 +241,7 @@
     right=button('pull','Take out')
    }
    if(p.phase==='result'){
-    left=button('again','Again');right=button('done','Done')
+    left=button('again','Again');right=button('done',p.eaten===63?'Done':'To table')
     const score=(p.result.score/10).toFixed(1)
     const best=p.best>p.result.score?' · Best '+(p.best/10).toFixed(1):''
     note.innerHTML='<strong>'+score+'<small> / 10'+best+'</small></strong><span></span>'
@@ -274,7 +274,10 @@
    if(bar.dataset.actions!==left+right){
     bar.dataset.actions=left+right;bar.replaceChildren(note)
     bar.insertAdjacentHTML('beforeend',left+right)
-    for(const b of bar.querySelectorAll('[data-do]'))api.bindTap(b,actions[b.dataset.do])
+    for(const b of bar.querySelectorAll('[data-do]')){
+     if(b.dataset.do==='done')b.setAttribute('aria-keyshortcuts','Enter')
+     api.bindTap(b,actions[b.dataset.do])
+    }
    }
    updateText();api.save()
   }
@@ -537,6 +540,7 @@
    if(i<0||p.eaten&(1<<i))return
    p.eaten|=1<<i;chip=still?null:{at:time,n:i}
    fx('crunch',.68);api.save()
+   if(p.eaten===63)ui()
   }
   function again(){
    reset()
@@ -548,7 +552,9 @@
    afterRating=-1;honeyMode=false
    fx('cloth',.6);ui()
   }
-  const actions={tend,board:toBoard,oven:visitFire,next,back,undoPrep,bake,turn,pull,again,undo,honey:toggleHoney,undoHoney,done:()=>{reset();api.close()}}
+  // The oven, the journal photo and the table all use this same pie.
+  // Only "Again" or finishing the last slice clears the board.
+  const actions={tend,board:toBoard,oven:visitFire,next,back,undoPrep,bake,turn,pull,again,undo,honey:toggleHoney,undoHoney,done:()=>p.eaten===63?api.close():api.toTable()}
   function point(e){
    const b=canvas.getBoundingClientRect()
    const scale=size*crustSize()
@@ -713,7 +719,8 @@
      aim+=sign*Math.PI/(e.shiftKey?180:36)
     }else if(use)cut(T.tip(p,aim+Math.PI),T.tip(p,aim))
    }else if(p.phase==='result'){
-    if(k==='r'||use&&p.eaten===63)again()
+    if(k==='r')again()
+    else if(k==='enter')actions.done()
     else if(use)eat()
    }
    return true

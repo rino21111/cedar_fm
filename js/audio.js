@@ -195,6 +195,14 @@
       } catch (error) { console.warn('Cedar FM: audio asset unavailable', id, error); }
     }));
   }
+  // The label keeps spinning at 33⅓ rpm as a looping side starts over.
+  // Both views read the same audio clock, including after a pause.
+  function platterHead(id) {
+    if (!c || !id || platter?.id !== id || !platter.buffer) return {angle:0, side:0};
+    const run = platter.src ? Math.max(0,c.currentTime-platter.at) : 0;
+    const duration = platter.buffer.duration;
+    return {angle:(platter.turn+run)%1.8*Math.PI/.9, side:(platter.offset+run)%duration/duration};
+  }
   // Keep one decoded LP at a time. Lifting the arm holds its place, while
   // removing a record clears the cue. A late decode cannot start an old side.
   function turntable(s) {
@@ -203,14 +211,16 @@
     const playing = s.source === 'vinyl' && id;
     if (platter?.src && playing !== platter.id) {
       const {src, fader, at, buffer} = platter;
-      platter.offset = (platter.offset + Math.max(0, c.currentTime-at)) % buffer.duration;
+      const run = Math.max(0, c.currentTime-at);
+      platter.turn = (platter.turn+run) % 1.8;
+      platter.offset = (platter.offset+run) % buffer.duration;
       fader.gain.cancelScheduledValues(c.currentTime);
       fader.gain.setTargetAtTime(0,c.currentTime,.012);
       src.stop(c.currentTime+.07);
       platter.src = null;
     }
     if (!id) { platter = null; return; }
-    if (id !== platter?.id) platter = {id, offset:0};
+    if (id !== platter?.id) platter = {id, offset:0, turn:0};
     if (!playing) { platter.failed = false; return; }
     if (platter.src || platter.loading || platter.failed) return;
     if (!platter.buffer) {
@@ -1315,6 +1325,13 @@
         play(rub('curtain',.62,.131,.006,.029),.104,1,.031);
         play(sharp(),.084,.74,.108);
         break;
+      case 'skim': {
+        const rate=rnd(.95,1.06)*(1.92-v);
+        play(chirp('skim',468,187,.068,.76,.22),.162,rate);
+        play(rub('skimWash',.45,.068,.002,.038),.138,rate);
+        play(bubble(),.06,1.46*rate,.033);
+        break;
+      }
       case 'splash': case 'swim': case 'land':
         waterFx(name,v,play);
         break;
@@ -1860,6 +1877,6 @@
   }
   window.Sound = { danceClock, guitarTone, reelBed:(rain=false)=>rain?buffers["cedar-rain"]||load("cedar-rain",22):load("magnetic",32),
     start, update, fx, note, strum, loopPluck, endPlucks, onLoopPluck, cycle, fieldCall, relayBuffer:(id='relay')=>buffers[id], relayOffset:()=>relayAt==null?0:Math.max(0,c.currentTime-relayAt)%24, phase:()=>rack?.phase()||0,
-    get rack() { return rack; }, get fieldBus() { return ambience; },
+    get rack() { return rack; }, get fieldBus() { return ambience; }, platterHead,
     get ctx() { return c; }, get bus() { return bus; }, get playbackBus() { return main; }, get musicBus() { return instrument; } };
 })();

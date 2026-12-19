@@ -25,7 +25,7 @@ window.TeaLife=(()=>{
  }
  const heat=s=>clamp((max(s.discover.stoveEnd||0,s.discover.fireEnd||0)-s.elapsed)/43)
  const seat=[649,337,'right']
- let glass=0,still=0,visitor=0,watch='',water=-10,waterPlant=-10
+ let visitTime=0,glass=0,still=0,visitor=0,watch='',water=-10,waterPlant=-10
  function enter(s,api,from){
   const d=s.discover
   if(!d.fernStudio){
@@ -120,13 +120,14 @@ window.TeaLife=(()=>{
   const special=b?.signature&&s.elapsed<b.until?['doe','monarch','hart'][b.tea]:''
   const next=still>3.6?(special||(stag?'hart':'')):''
   if(next&&next!==watch){
-   watch=next;visitor=0
+   watch=next;visitor=visitTime=0
    if(special&&!(d.teaVisitors&(1<<b.tea))){d.teaVisitors=(d.teaVisitors||0)|(1<<b.tea);api.save()}
    if(watch==='hart'){
     if(!d.whiteStag){d.whiteStag=true;api.save()}
     api.fx('chime',.3)
    }else if(watch==='doe')api.fx('chickadee',.38)
   }
+  if(watch)visitTime+=dt
   visitor=clamp(visitor+dt*(next?.52:-1.3))
   if(!visitor&&!next)watch=''
  }
@@ -170,7 +171,7 @@ window.TeaLife=(()=>{
   const a=tile(name,w,h,crop)
   if(a)g.drawImage(a,snap(x),snap(y),w,h)
  }
- function visitors(g,t,edge){
+ function visitors(g,t,edge,calm){
   if(!visitor)return
   g.save()
   const q=ease(visitor)
@@ -188,15 +189,8 @@ window.TeaLife=(()=>{
     rect(g,-.7,-3,1.4,7,'#291e24');g.restore()
    }
   }else{
-   g.translate(edge+20*(1-q),0)
-   ellipse(g,955,227,63,5,'#09181b66')
-   if(watch==='hart'){
-    glow(g,944,193,78,79,'#defdff',.28)
-    piece(g,'whitehart',905,134+sin(t)*.55,90,96)
-   }else{
-    piece(g,'wildlife',923,169+sin(t*.9)*.47,76,58,[554/1536,139/1024,454/1536,347/1024])
-    piece(g,'wildlife',896,188+cos(t)*.42,35,40,[1144/1536,94/1024,342/1536,392/1024])
-   }
+   if(watch==='hart')glow(g,944+edge,193,78,79,'#defdff',.36)
+   CedarDeer.garden(g,watch,visitTime,edge,calm)
   }
   g.restore()
  }
@@ -259,7 +253,7 @@ window.TeaLife=(()=>{
   // Mossy rocks just outside the house and the overhanging cedar move
   // at separate distances. Both extend past the physical window stops.
   piece(g,'roadflora',827+bank,191,198,68,[.25,0,.25,.5])
-  visitors(g,t,bank)
+  visitors(g,t,bank,s.calm)
   piece(g,'roadflora',876+bank,212,113,53,[0,0,.25,.5])
   piece(g,'roadflora',1000+near,185,221,86,[.51,.01,.238,.48])
   piece(g,'roadflora',403+near,177,237,95,[0,0,.25,.5])
@@ -284,8 +278,6 @@ window.TeaLife=(()=>{
    glow(g,mid,198,117,110,'#72cddd',.23)
    if(watch==='hart'){
     glow(g,944+bank,191,85,74,'#afedff',.22*visitor)
-    g.globalAlpha*=visitor*.68
-    piece(g,'whitehart',905+bank+20*(1-ease(visitor)),134+sin(t)*.55,90,96)
    }
    g.restore()
   }

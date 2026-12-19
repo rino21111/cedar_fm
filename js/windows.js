@@ -391,7 +391,7 @@ window.Windows=(()=>{
   const offset=pan?v.viewCenter-480:0
   return v.eye={room,pan,offset,rail:snap(offset*.035),slide:slide+clamp(open-slide,-dt*2.4,dt*2.4)}
  }
- function paint(c,img,s,v,eye,t,night,dawn,details=true){
+ function paint(c,img,s,v,eye,t,night,dawn,details=true,flight,rain){
   const r=s.room,d=specs[r]
   if(!d)return
   const lights=details&&Aurora.active(s,night)
@@ -426,11 +426,15 @@ window.Windows=(()=>{
   if(details&&(r==='bed'||r==='music'))CedarLift.pass(c,s,v,t,night,dawn)
   WeatherArt.inside(c,s,t,night,1)
   c.restore()
+  if(flight)flight()
   c.save()
   c.translate(snap(eye.offset*.112),0)
   draw(c,layers.trees)
   c.restore()
   WeatherArt.inside(c,s,t,night,2)
+  // The covered porch, glass, sill and bedroom linen all sit between
+  // the viewer and the rain. Never lay streaks over the finished room.
+  if(rain)rain()
   if(d.deck||d.patio){
    const shift=eye.rail
    // The floor is sheared from zero movement at the inner threshold to

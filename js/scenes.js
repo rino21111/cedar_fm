@@ -179,9 +179,15 @@
   rect(x-2,y+(lit?-4:0),4,1,'#ffe2a0')
   if(lit)glow(x,y,13,'#ffc14d40')
  }
- function platter(s,t){
+ let labelAlbum,labelPrint
+ function platter(s){
   const loaded=s.recordLoaded,spin=loaded&&s.source==='vinyl'
-  const color=window.Records?.albums[loaded]?.color
+  const album=window.Records?.albums[loaded]
+  const head=loaded&&Sound.platterHead(loaded)
+  if(album!==labelAlbum){
+   labelAlbum=album
+   labelPrint=album?Records.disc(loaded):null
+  }
   ctx.save()
   oval(732,179.6,22.4,4.7,'#29171a')
   oval(732,179,22.2,4.4,loaded?'#120f1b':'#413a39')
@@ -189,13 +195,26 @@
    ctx.beginPath();ctx.ellipse(732,178.9,22*k,4.3*k,0,0,2*pi)
    ctx.strokeStyle=loaded?'#95879059':'#161119bc';ctx.lineWidth=.68;ctx.stroke()
   }
-  if(color)oval(732,178.8,6.7,2.6,color)
+  // Foreshorten the same center print as the close-up. Light on the
+  // grooves and spindle stays fixed as the paper turns below them.
+  if(labelPrint){
+   oval(732,178.8,6.9,2.4,album.color)
+   ctx.save()
+   ctx.translate(732,178.8);ctx.scale(1,.32);ctx.rotate(s.calm?0:head.angle)
+   ctx.imageSmoothingEnabled=true
+   ctx.beginPath();ctx.arc(0,0,6.25,0,2*pi);ctx.clip()
+   ctx.drawImage(labelPrint,76,76,68,68,-6.5,-6.5,13,13)
+   ctx.restore()
+  }
   rect(731.3,177,1.6,2,'#f9e3bc')
   if(spin){
-   rect(731+Math.cos(t*3.49)*15,178.6+Math.sin(t*3.49)*3,2.8,1.1,'#f8ead9af')
-   ctx.beginPath();ctx.moveTo(759,175);ctx.lineTo(750,181);ctx.lineTo(746,181)
-   ctx.strokeStyle='#eac9aa';ctx.lineWidth=1.25;ctx.stroke()
-   rect(744,180.5,4,1.8,'#c54c26')
+   const side=s.calm?.15:head.side,x=751-8*side,y=180.35-.85*side-.8*side*side
+   for(const offset of [1,0]){
+    ctx.beginPath();ctx.moveTo(759,173+offset);ctx.lineTo(x+3,y-.7+offset);ctx.lineTo(x,y+offset)
+    ctx.strokeStyle=offset?'#150f1bb0':'#eac9aa';ctx.lineWidth=1.25;ctx.stroke()
+   }
+   rect(x-2,y-.75,4,1.8,'#b34928')
+   rect(x-1.5,y-.75,3,.75,'#f59b56')
   }
   ctx.restore()
  }
@@ -332,6 +351,43 @@
   }
   ctx.drawImage(rotor,730.5,154.5,51,51)
  }
+ // The far arm passes behind the torso. Leave the near hand planted
+ // on the stool, and arc the food over the knee into the seated profile.
+ function seatedBite(x,y,pose,night){
+  const left=pose.sipLeft,bit=left<.84
+  const t=clamp(Math.min(1.45-left,left)*2.5)
+  const q=t*t*(3-2*t),reach=sin(pi*q)
+  const wrist=24+Math.round(12*reach),height=-40-Math.round(33*q+6*reach)
+  const elbow=16+Math.round(14*q+4*reach),bend=-38-Math.round(9*q)
+  const ink=night?'#16152a':'#371c1c',shadow=night?'#403346':'#915039'
+  const skin=night?'#61484c':'#cf8050',lit=night?'#775d59':'#e69e68'
+  ctx.save();ctx.translate(x,y)
+  for(const [width,col,dx,dy] of [[10,ink,0,0],[8,shadow,0,0],[6,skin,0,-1],[3,lit,-1,-2]]){
+   ctx.beginPath()
+   ctx.moveTo(8,-55+dy)
+   ctx.quadraticCurveTo(elbow-7,bend+dy,elbow+dx,bend+dy)
+   ctx.quadraticCurveTo(elbow+dx+1,bend-8,wrist+dx,height+dy)
+   ctx.lineWidth=width;ctx.lineJoin='round';ctx.strokeStyle=col;ctx.stroke()
+  }
+  const jacket=pose.jacket
+  block(5,-60,[
+   ' aaaa',' abbbba',' bbbbbba',' bbbcbbba',' bbbccbbba',' bbbbbbaa',
+   ' bbbbaabb',' bbaabbba','  abbbaa','   aaa'
+  ],{a:ink,b:night?'#24263c':jacket?'#484529':'#353447',c:night?'#31314a':jacket?'#595435':'#464456'},1.5)
+  ctx.translate(wrist,height)
+  if(pose.supper==='pizza'){
+   block(-10,-7,[
+    '       aaa','    aafffba',bit?'    cfedcba':' aaccfedcba',
+    bit?'    eccdba':'afeeccedba',bit?'    bbbaa':' abbbbbaa','       a'
+   ],night?{a:ink,b:'#693935',c:'#996043',d:'#743023',e:'#af8962',f:'#875532'}:
+    {a:'#56251f',b:'#c06827',c:'#f9cf61',d:'#bd471d',e:'#ffedb0',f:'#ef9940'},1.5)
+  }else{
+   rect(-8,-4,14,2,ink);rect(-8,-4,14,1,night?'#8e8085':'#fff1d3')
+   if(!bit)block(-10,-7,['  aaaa',' abccba','abbbcba',' aaaaa'],{a:ink,b:night?'#8b5041':'#df884a',c:night?'#ab7f65':'#ffcd94'},1.5)
+  }
+  block(-6,-4,['    aa',' aaaca','accdcba','accccba',' abcccc','  bbbcc'],{a:ink,b:shadow,c:skin,d:lit},1.5)
+  ctx.restore()
+ }
  function seatedCoffee(x,y,pose,t,night,s){
   const q=clamp(Math.min(1.45-pose.sipLeft,pose.sipLeft)*2.58)
   const lift=Math.round(24*q*q*(3-2*q))
@@ -365,22 +421,25 @@
   if(!pose.breakfast&&lift<15)steam(0,-11,t)
   ctx.restore()
  }
- function rainfall(s,t,night){
+ function rainfall(g,s,t,night){
   const deck=s.room==='deck',width=House.width(s.room),h=deck?279:230
   if(s.rain<=.01)return
-  rect(0,0,width,deck?h:260,'rgba(21,48,76,'+(night?.11:.38)*s.rain+')')
+  g.save()
+  g.fillStyle='rgba(21,48,76,'+(night?.11:.38)*s.rain+')'
+  g.fillRect(0,0,width,deck?h:260)
   const w=ValleyDay.at(s),slant=.015+w.wind*.11+w.storm*.19
   for(let i=0;i<Math.round((deck?760:245)*s.rain);i++){
    const z=seed(i*3+27),speed=(132+z*180)*(1+w.storm*.3)
    const y=(seed(i)*h+t*speed)%h
    const x=seed(i+2)*(width+h*slant)-y*slant
-   const c='rgba(214,231,255,'+(.24+.26*z)+')'
-   if(slant<.1)rect(Math.round(x),Math.round(y),1+z,3+z*6,c)
+   g.fillStyle='rgba(214,231,255,'+(.24+.26*z)+')'
+   if(slant<.1)g.fillRect(Math.round(x),Math.round(y),1+z,3+z*6)
    else for(let j=0;j<3;j++){
     const offset=j*(1.5+z*1.5)
-    rect(SceneRaster.snap(x-offset*slant),SceneRaster.snap(y+offset),z<.63?.75:1.5,SceneRaster.snap(1.5+z*1.5),c)
+    g.fillRect(SceneRaster.snap(x-offset*slant),SceneRaster.snap(y+offset),z<.63?.75:1.5,SceneRaster.snap(1.5+z*1.5))
    }
   }
+  g.restore()
  }
  function highSky(s,t,night,origin=0){
   const deck=s.room==='deck'
@@ -394,12 +453,6 @@
   if(deck&&night&&s.rain<.34){
    for(let j=0;j<44;j++)rect(x+60+seed(j)*(width-120),29+seed(j+60)*58,1.45,1.45,'rgba(255,245,199,'+(.4+.4*sin(j+t))+')')
   }
-  ctx.restore()
- }
- function outside(s,t,night){
-  ctx.save()
-  Windows.clip(ctx,s.room,s.open[s.room],s)
-  rainfall(s,t,night);highSky(s,t,night)
   ctx.restore()
  }
  function pour(s,t,fx,player,night){
@@ -519,19 +572,22 @@
   }else{
   const eye=Windows.view(s,v)
   function roomArt(g,img,details=true){
+   // Paint precipitation into each exterior before compositing the room.
+   // The old light plate in a crossfade has its own rendering context.
+   const rain=()=>rainfall(g,s,t,night)
+   const flight=details?x=>highSky(s,t,night,x):null
    if(r==='deck'){
     // Distant birds cross the pass behind the canopy. Rain falls in
     // front of the trees but behind the entire covered porch.
-    Terrace.paint(g,img,s.cup==='deck'&&!s.discover?.pottery?.cups?.length,s,v,t,night,dawn,details,
-     x=>highSky(s,t,night,x),()=>rainfall(s,t,night))
+    Terrace.paint(g,img,s.cup==='deck'&&!s.discover?.pottery?.cups?.length,s,v,t,night,dawn,details,flight,rain)
    }else{
     const plate=raster.plate(img,r==='music'?s:null,960,r==='bed'?SceneRaster.bedroom(s.discover,s.jacket):r==='kitchen'?BrewStation.select(s):place?.furnish)
     g.drawImage(plate,0,0,960,540)
-    Windows.paint(g,img,s,v,eye,t,night,dawn,details)
+    Windows.paint(g,img,s,v,eye,t,night,dawn,details,flight,rain)
     if(r==='bed')Linen.draw(g,plate,img.key,s,t)
    }
-   // Each side of the crossfade owns its furnishings. Rain and warm
-   // afternoon light then fall on the props and the surfaces together.
+   // Each side of the crossfade owns its furnishings. The room-wide
+   // light tint then falls on props and surfaces together.
    if(r==='deck'||r==='kitchen')Discover.paint('furnishings',g,s,v,t,img.key===keys[2],dawn)
   }
   roomArt(ctx,a)
@@ -575,7 +631,7 @@
   if(r==='kitchen'){
    const deckArt=art[night?'deck-night':'deck']
    if(deckArt?.ok){
-    Terrace.through(ctx,deckArt,s,eye,night)
+    Terrace.through(ctx,deckArt,s,eye,night,()=>rainfall(ctx,s,t,night))
     if(s.open.kitchen)edgeOfDoor(night)
    }
    if(window.BrewStation?.fill(ctx,s,night))steam(355,132,t)
@@ -611,8 +667,8 @@
     rect(733,214.5,3,.75,'#be894b46')
    }
    else glow(740,217,48,'#ff8a2033')
-   paintDesk(ctx,s,t)
-   platter(s,t)
+   paintDesk(ctx,s)
+   platter(s)
    switchAt(828,258,s.lamps.music)
    if(s.lamps.music===false)unlit('music',night)
   }
@@ -626,7 +682,6 @@
    }
   }
   pour(s,v.t,fx,player,night)
-  if(r!=='deck')outside(s,t,night)
   Windows.slider(ctx,r,eye,night)
   if(r!=='deck'&&!s.calm)for(let j=0;j<38;j++){
    let x=89+seed(j)*764+sin(t*.7+j)*20, y=386-((seed(j+45)*296+t*(2+seed(j+20)*4))%296)
@@ -676,11 +731,12 @@
    }
    if(!place)behind(r,x,y,p.seat,s.discover)
    window.Discover?.each('clip',ctx,s,x,y,false)
+   if(pose.supper&&pose.pose==='sit')seatedBite(x,y,pose,night)
    Daylight.actor(ctx,s,x,y,pose,false,p.seat,v)
    if(!place?.landscape&&(openAir||r==='deck')&&!path)WeatherArt.breath(ctx,s,pose,x,y,t)
    if(r==='lake')v.shore.hand(ctx,night)
    if(pose.breakfast&&pose.pose==='sit')seatedCoffee(x,y,pose,t,night,s)
-   else if(p.seat&&(openAir||r==='deck'||r==='sauna')&&(s.cup==='hand'||pose.sipLeft>.43)&&pose.pose==='sit')seatedCoffee(x,y,pose,t,night,s)
+   else if(p.seat&&!pose.supper&&(openAir||r==='deck'||r==='sauna')&&(s.cup==='hand'||pose.sipLeft>.43)&&pose.pose==='sit')seatedCoffee(x,y,pose,t,night,s)
    ctx.restore()
   }
   const pup=()=>{

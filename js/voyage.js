@@ -972,7 +972,15 @@ window.Voyage=(()=>{
    canvas.tabIndex=0
    canvas.style.cssText='display:block;width:100%;height:100%;touch-action:none;image-rendering:pixelated;cursor:crosshair;outline:none'
    host.append(canvas);canvas.focus({preventScroll:true})
-   const reduced=!!s.calm,keys=new Set(),engine=outboard(),shoals=[[685,588],[1416,576],[1588,656]]
+   const reduced=!!s.calm,keys=new Set(),engine=outboard()
+   // A surfacing fish is a real opportunity. Its sound, tap area and
+   // animation all follow the same feeding window as the offshore rod.
+   function shoalHere(){
+    const a=CedarFish.rise(s,true)
+    if(!a)return null
+    const [x,y]=a.x<.36?[685,588]:a.x>.7?[1588,656]:[1416,576]
+    return {x,y,age:a.age}
+   }
    const speed=s.slow?152:245
    let width,height,cam,top,view,alive=true,frame,mood,plate,coast,mountains,ready=false
    let x=anchor?anchor.x:pier.x,y=anchor?anchor.y:521,dx=0,dy=0,a=anchor?anchor.a:pier.dir>0?0:PI
@@ -1048,7 +1056,8 @@ window.Voyage=(()=>{
     }
     if(abs(p.x-buoy.x)<43&&abs(p.y-buoy.y+21)<54)return 'buoy'
     if(abs(p.u-project(x,y))<scale()*.51&&p.y>y-scale()*.34&&p.y<y+24)return 'boat'
-    if(shoals.some(([X,Y])=>hypot(p.x-X,(p.y-Y)*1.45)<78))return 'fish'
+    const school=shoalHere()
+    if(school&&hypot(p.x-school.x,(p.y-school.y)*1.45)<78)return 'fish'
    }
    function tap(p){
     const id=hit(p)
@@ -1161,7 +1170,8 @@ window.Voyage=(()=>{
     }
     if(abs(x-buoy.x)<162&&!bellNear){api.fx('bell',.18);bellNear=true}
     if(abs(x-buoy.x)>278)bellNear=false
-    const near=shoals.some(([u,v])=>hypot(x-u,y-v)<175)
+    const school=shoalHere()
+    const near=school&&hypot(x-school.x,y-school.y)<175
     if(near&&!schoolNear)api.fx('splash',.17)
     schoolNear=near
    }
@@ -1270,7 +1280,8 @@ window.Voyage=(()=>{
      box(g,cam,431,width,264,wash(g,0,431,0,695,col+'00',col,col+'54',col+'00'))
      g.restore()
     }
-    for(const [X,Y] of shoals)shoal(g,project(X,Y),Y,reduced?4.57:clock+X,night)
+    const school=shoalHere()
+    if(school)shoal(g,project(school.x,school.y),school.y,reduced?4.57:school.age,night)
     washTrail(g,waves,night,project)
     if(s.discover.campFinale){
      for(let j=0;j<3;j++)for(let i=0;i<6;i++){

@@ -937,8 +937,18 @@ window.openTurntable=function(host,s,api){
  const shell=stage.querySelector('.lp-deck'),sleeve=stage.querySelector('.lp-sleeve')
  const platter=stage.querySelector('.lp-platter'),toggle=stage.querySelector('.lp-switch'),eject=stage.querySelector('.lp-eject')
  const notes=inserts(s,api,root,stage),casing=sleeve.parentElement
- shell.prepend(player());shell.append(arm())
- let drag,suppress=false
+ const needle=arm()
+ shell.prepend(player());shell.append(needle)
+ let drag,suppress=false,frame
+ function motion(){
+  const playing=s.recordLoaded&&s.source==='vinyl'
+  const head=Sound.platterHead(s.recordLoaded)
+  const label=platter.querySelector('.lp-label')
+  if(label&&!api.reduced)label.style.transform='rotate('+head.angle+'rad)'
+  const angle=playing?(api.reduced?25:20+33*head.side):0
+  needle.style.transform='rotate('+angle+'deg)'
+  if(playing&&!api.reduced)frame=requestAnimationFrame(motion)
+ }
  function redraw(){
   const a=s.recordHand,b=s.recordLoaded,playing=!!b&&s.source==='vinyl'
   const label=playing?'Stop':'Play'
@@ -968,6 +978,7 @@ window.openTurntable=function(host,s,api){
   platter.setAttribute('aria-label',a?'Put on '+title(a):b?label+' '+title(b):'Empty turntable')
   shell.setAttribute('role','group')
   shell.setAttribute('aria-label',b?(playing?'Playing ':'Paused ')+title(b):'Empty turntable')
+  cancelAnimationFrame(frame);motion()
  }
  function load(from){
   if(!s.recordHand)return
@@ -1065,6 +1076,6 @@ window.openTurntable=function(host,s,api){
   return true
  }
  redraw()
- return {key,destroy(){endDrag();notes.page?.destroy();dispose()}}
+ return {key,destroy(){cancelAnimationFrame(frame);endDrag();notes.page?.destroy();dispose()}}
 }
 })()

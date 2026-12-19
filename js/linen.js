@@ -75,8 +75,8 @@ window.Linen=(()=>{
   textures.set(key,tile)
   return tile
  }
- // The weather, swallows and the visiting deer are drawn later than
- // the room. Keep their window mask aligned with this frame's moving hem.
+ // Wildlife visits are composited after the room. Keep their mask
+ // aligned with the moving linen. The weather is already behind it.
  let view
  function clipView(g){if(view)g.clip(view)}
  function draw(g,plate,key,s,t){

@@ -243,14 +243,89 @@
   line(g,'#e3a854',2.3,-5,0,1,2,5,1,5,-1,-4,-2)
   g.restore()
  }
+ // Each opening has a different waterline. In the shallows, stop at
+ // the rocks, canoe, cairn and branches. The hull is drawn afterwards.
+ const waterViews={
+  boathouse:[219,182,627,36,'M221 182H846V218H221Z'],
+  camp:[0,229,261,168,'M0 229H257L250 251L223 263L209 288L185 301L162 309L174 326L204 332L175 364L131 384L87 388H0Z'],
+  island:[0,151,834,240,'M0 151H831L827 181L751 197L664 219L629 271L591 310L584 331L549 355L538 373L529 372L521 349L507 307H484L472 346L456 380H382L376 344L356 331L319 329L217 337L177 352L151 385H0Z']
+ }
+ for(const view of Object.values(waterViews))view[4]=new Path2D(view[4])
+ let ripple
+ function lakeLight(g,s,t){
+  if(s.calm)return
+  const [x,y,w,h,edge]=waterViews[s.room]
+  const z=SceneRaster.scale,l=round(x*z),top=round(y*z),W=round(w*z),H=round(h*z)
+  if(!ripple){
+   const c=document.createElement('canvas')
+   c.width=1120;c.height=336
+   ripple=c.getContext('2d')
+  }
+  // Sample this frame at native resolution to preserve the reflections
+  // of the surrounding woods, time of day and current weather.
+  ripple.drawImage(g.canvas,l,top,W,H,0,0,W,H)
+  const air=ValleyDay.at(s),wave=.38+.94*air.wind
+  g.save();g.clip(edge)
+  g.setTransform(1,0,0,1,0,0)
+  g.imageSmoothingEnabled=false
+  for(let j=1;j<H-4;j+=2){
+   const depth=Math.min(1,j/174+.21)
+   const q=sin(j*.37-t*2.6)+.53*sin(j*.19-t*1.41)+.4*sin(j*2.04+t*.67)
+   const drift=round((2.4+depth*3)*wave*q)
+   const roll=round(wave*depth*sin(j*.48-t*1.83))
+   g.globalAlpha=(.29+.28*depth)*Math.min(1,wave*1.6)
+   if(drift||roll)g.drawImage(ripple.canvas,0,j,W,2,l+drift,top+j+roll,W,2)
+  }
+  // The last few inches of wash advance along the sand and drain
+  // back. Keep the post, the beached canoe and its shadow stationary.
+  if(s.room!=='boathouse'){
+   const lengths=s.room==='camp'?[[0,179]]:[[0,147],[388,459]]
+   for(const [start,end] of lengths){
+    for(let i=round(start*z);i<end*z;i+=4){
+     const dy=round(wave*(2.3*sin(t*2.1-i*.024)+sin(t*1.28+i*.03)))
+     if(!dy)continue
+     for(let k=0;k<3;k++){
+      g.globalAlpha=k===1?.82:.34
+      const j=H-36+k*12
+      g.drawImage(ripple.canvas,i,j,4,12,i,top+j+dy,4,12)
+     }
+    }
+   }
+  }
+  g.restore()
+ }
+ // Re-light the painted lanterns through their actual wire cages.
+ // Both crops are taken before the room receives its evening tint.
+ let lamps
+ function lanterns(g,lamp,t){
+  const pulse=.93+.045*sin(t*3.17)+.025*sin(t*6.1)
+  g.save();g.imageSmoothingEnabled=false
+  if(lamp){
+   glow(g,194,148,184,'#ffa13770',pulse)
+   glow(g,194,148,43,'#ff9a24a1',pulse)
+   g.save()
+   g.clip(new Path2D('M176 137L186 126H202L212 137L205 162L200 166H187L182 160Z'))
+   g.drawImage(lamps[0],174,120,42,51)
+   glow(g,194,148,14,'#ffde77a0',pulse)
+   g.restore()
+   g.save();g.translate(116,402);g.scale(1,.42);glow(g,0,0,163,'#fd972b5b',pulse);g.restore()
+  }
+  glow(g,898,114,130,'#ff992768',pulse)
+  glow(g,898,114,31,'#ff8a4290',pulse)
+  g.clip(new Path2D('M886 97L899 91L912 97L914 125L909 132L888 132L883 123Z'))
+  g.drawImage(lamps[1],879,87,39,48)
+  glow(g,899,116,11,'#ffcf6699',pulse)
+  g.restore()
+ }
  function launchAtRest(g,s,t,night){
   const img=Discover.art('boathouse')
   if(!img?.naturalWidth)return
   const {water,hull,mirror}=slip??=cutLaunch(g.canvas,img)
   if(s.calm)t=1
+  lakeLight(g,s,t)
   // The bow rises a little ahead of the heavier outboard. A second,
   // shorter wave keeps the two ends out of lockstep on the moorings.
-  const swell=s.calm?0:1+.26*(s.rain||0)
+  const swell=s.calm?0:.61+.85*ValleyDay.at(s).wind
   const drift=swell*(2.6*sin(t*1.08)+1.1*sin(t*1.85+.4))
   const lift=swell*(3.15*sin(t*1.62)+1.1*sin(t*2.43+.6))
   const pitch=swell*(.0048*sin(t*1.62+1.6)+.0022*sin(t*2.43+1.2))
@@ -333,6 +408,12 @@
   }
   launchAtRest(g,s,t,night)
   if(night){
+   lamps??=[[232,160,56,68],[1172,116,52,64]].map(([x,y,w,h])=>{
+    const tile=document.createElement('canvas')
+    tile.width=w;tile.height=h
+    tile.getContext('2d').drawImage(g.canvas,x,y,w,h,0,0,w,h)
+    return tile
+   })
    g.save()
    g.globalCompositeOperation='multiply'
    rect(g,0,0,960,540,'#435486')
@@ -345,19 +426,7 @@
     Aurora.water(g,252,179,555,46,t,1-.5*s.rain)
    }
    g.restore()
-   if(lamp){
-    glow(g,195,148,186,'#ffa13770')
-    glow(g,195,148,43,'#ff9a24be')
-    for(const x of [181,190,200]){
-     rect(g,x,137,7,10,'#ffe7a7');rect(g,x+1,149,6,10,'#ffd179')
-     rect(g,x+2,140,3,7,'#fffaff')
-    }
-    g.save();g.translate(102,406);g.scale(1,.42);glow(g,0,0,175,'#fd972b5b');g.restore()
-   }
-   glow(g,897,114,135,'#ff992775')
-   glow(g,897,114,31,'#ff8a42cb')
-   poly(g,'#ffd47a',892,107,902,107,902,112,900,113,894,113,892,112)
-   rect(g,893,115,8,5,'#ffeab1')
+   lanterns(g,lamp,t)
   }else{
    if(dawn||s.minute>=1020)rect(g,0,0,960,540,'#f06a1a31')
    if(s.rain)rect(g,0,0,960,540,'rgba(24,44,66,'+.34*s.rain+')')
@@ -367,12 +436,13 @@
   const age=v.t-lastPull,wiggle=s.calm?0:3*sin(age*14)*Math.exp(-max(0,age)*3)
   const toggle=198+wiggle
   const drop=247+(s.calm?0:6*max(0,1-Math.abs(age-.13)*6))
-  line(g,'#211528bc',1.7,205,173,toggle,drop)
-  for(let i=0;i<16;i++)rect(g,round(205+(toggle-205)*i/16),round(174+(drop-174)*i/16),1.5,1.7,lamp?'#efb957':'#815b35')
+  line(g,'#211528bc',1.7,194,168,toggle,drop)
+  for(let i=0;i<16;i++)rect(g,round(194+(toggle-194)*i/16),round(169+(drop-169)*i/16),1.5,1.7,lamp?'#efb957':'#815b35')
   oval(g,toggle,drop+4,3.8,7,'#3d1e1d');oval(g,toggle,drop+3,2.5,5,lamp?'#db8839':'#865130')
   if(!lamp){
-   poly(g,'#173344d3',182,136,207,136,206,159,184,159)
-   rect(g,193,149,4,8,'#50332b')
+   poly(g,'#142337d9',180,138,208,138,205,159,182,159)
+   for(const x of [187,199])line(g,'#37242a',1.5,x,138,x,159)
+   line(g,'#301f23',1.5,181,149,206,149)
   }
   const light=.4+.6*max(0,sin(t*1.98-.9))
   glow(g,mast,105,6,'#ff6152',light)
@@ -382,7 +452,7 @@
    const x=224+noise(i)*607,y=181+noise(i+41)*156
    if(y>=219&&(x>233&&x<807))continue
    const b=sin(t*2+i*41)
-   g.globalAlpha=.08+.55*max(0,b)**2
+   g.globalAlpha=(.08+.55*max(0,b)**2)*(1-.85*s.rain)
    rect(g,x+round(b*3),y,4+noise(i+1)*10,1.5,night?'#a9ddff':'#f2f6d7')
   }
   if(!s.calm)for(let j=0;j<52;j++){
@@ -890,7 +960,11 @@
    if(s.room==='boathouse')chartTable(g,s,night,dawn)
   },
   under(g,s,v,t,night,dawn){
-   if(s.room==='island'){islandView(g,s,v,night);Voyage.cradle(g,s,s.calm?0:t,night)}
+   if(s.room==='island'){
+    islandView(g,s,v,night)
+    lakeLight(g,s,t)
+    Voyage.cradle(g,s,s.calm?0:t,night)
+   }else if(s.room==='camp')lakeLight(g,s,t)
    else if(s.room==='boathouse')dock(g,s,v,t,night,dawn)
    else if(s.room==='lake'){
     facade(g,s,t,night,dawn)

@@ -1,0 +1,12 @@
+#modal[data-type=stones] #host{background:#103854;touch-action:none}
+.skim{width:100%;height:100%;position:relative;container-type:size;color:#fff6d7;font:clamp(16px,3.25cqmin,26px)/1.16 var(--pixel);text-align:center;touch-action:none;isolation:isolate;user-select:none}
+.skim canvas{display:block;width:100%;height:100%;image-rendering:pixelated;cursor:grab;outline:none}
+.skim canvas:active{cursor:grabbing}
+.skim p{margin:0;position:absolute;pointer-events:none;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:94%;text-wrap:balance;text-shadow:0 2px 0 #091929,0 1px 3px #0c2232,0 0 7px #051324}
+.skim p:not(:empty):before{content:"";position:absolute;inset:-.62em -2em;z-index:-1;background:radial-gradient(ellipse,#03223288,transparent 71%)}
+.skim .skim-note{top:72%;white-space:pre-line}
+.skim .skim-sum{top:30%;font-size:1.28em}
+.skim:has(button:not([hidden])) .skim-sum{top:37%}
+.skim:has(button:not([hidden])) .skim-note{top:48%}
+.skim button{position:absolute;left:50%;transform:translateX(-50%);bottom:28cqh;color:#fff0c9;background:#241412b8;padding:.38em .85em;border:1px solid #fff5ce73;border-radius:3em;font:inherit;min-height:42px;white-space:nowrap}
+.skim button:hover,.skim button:focus-visible{background:#48251cec}

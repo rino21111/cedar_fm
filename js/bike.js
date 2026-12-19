@@ -1770,16 +1770,89 @@ function unpackSignal(s,api){
  })
 }
 
-function shed(g,s,v,t,dark,dawn){
- const d=s.discover,ready=!!d.worksOpen
- if(d.railSignal&&!s.calm){
-  for(let j=0;j<8;j++){
-   const f=(t*.33+j*.125)%1
-   const x=615+sin(t*1.3+3*f)*5+24*f*f
-   const y=39-64*f
-   glow(g,x,y,6+16*f,dark?'#a7aec831':'#eeeecc56')
+// Short ripples cross just the open wedges of the inlet between the
+// trees. The train hides the entire view when it pulls into the halt.
+const waterAt={
+ meadow:[[727,703,242,258],[767,759,234,252],[803,771,237,250],[689,708,254,266]],
+ shed:[[851,852,256,280],[889,890,256,285]],
+ halt:[[685,695,236,253],[758,785,254,271],[802,800,252,289],[854,838,255,265]]
+}
+function inletLight(g,s,t,dark){
+ const {snap}=SceneRaster,sky=ValleyDay.at(s)
+ const light=(1-.86*s.rain)*(1-.65*sky.fog)*(dark?.21:.71)
+ const gold=s.minute<509||s.minute>981
+ g.save()
+ g.fillStyle=dark?'#91cafa':gold?'#ffe8a8':'#e6ffff'
+ let n=0
+ for(const [a,b,top,base] of waterAt[s.room]){
+  for(let i=0;i<18;i++,n++){
+   const f=pr(n*3),centre=a+(b-a)*f
+   const x=centre+(pr(n+65)-.5)*32,y=top+(base-top)*f
+   const wave=sin(t*(1.4+pr(n+238)*1.6)+y*.76+x*.13)
+   if(wave<.43)continue
+   const k=(wave-.43)/.57
+   g.globalAlpha=light*k*k
+   g.fillRect(snap(x+1.5*sin(.8*t+n)),snap(y),snap(.75+pr(n+191)*6.75*k),.75)
   }
  }
+ g.restore()
+}
+// Water collects at the corners of the tin roof, then falls clear of
+// the fascia. Keep the drops behind the parked bicycle and passersby.
+function eaves(g,s,t,dark){
+ if(s.rain<.14)return
+ const {snap}=SceneRaster
+ const points=s.room==='shed'?[[160,161,360],[742,159,363]]:[[464,166,348],[67,139,349]]
+ g.save()
+ g.fillStyle=dark?'#85b7dc':'#cbf5ff'
+ for(const [x,y,bottom] of points){
+  const age=(t+x*.67)%(2.7+pr(x)*1.95)
+  const z=clamp((age-.72)/.61),u=snap(x+z*z*2)
+  g.globalAlpha=s.rain*(dark?.53:.76)
+  if(age<1.33){
+   const h=1+2*clamp(age/.72)+5*z
+   g.fillRect(u,snap(y+(bottom-y-h)*z*z),1.5,snap(h))
+  }else if(age<1.63){
+   const k=(age-1.33)/.3
+   g.globalAlpha*=1-k
+   for(const side of [-1,1])g.fillRect(snap(u+side*6*k),snap(bottom-4*sin(k*PI)),1.5,.75)
+  }
+ }
+ g.restore()
+}
+// One little torn-edge cloud per lighting state. Wind disperses smoke
+// above the workshop. At the halt the brake line vents just on arrival.
+const vaporTiles=[]
+let haltAt=-10
+function vent(g,s,t,dark,brake=false){
+ if(s.calm)return
+ const age=s.elapsed-haltAt
+ if(brake&&(age<.55||age>4))return
+ const id=Number(dark),wind=ValleyDay.at(s).wind
+ if(!vaporTiles[id]){
+  const c=vaporTiles[id]=canvas(40,26),a=c.getContext('2d')
+  for(let i=0;i<80;i++){
+   const f=pr(i)*tau,d=pr(i+51)
+   oval(a,20+cos(f)*d*15,13+sin(f)*d*9,2+pr(i+19)*3,1+pr(i+76)*3,dark?'#b7c6ea1b':'#efeeeb1d')
+  }
+ }
+ const {snap}=SceneRaster
+ g.save();g.imageSmoothingEnabled=false
+ for(let j=0;j<16;j++){
+  const u=brake?(age-.55-j*.073)/2.25:(t*.38+j/16)%1
+  if(u<=0||u>=1)continue
+  const f=sin(j*3.75+u*4)
+  const x=brake?584-75*u+32*u*u*wind:618+u*(f*7-52*u*wind)
+  const y=brake?330+46*u-54*u*u+7*f*u:35-u*62
+  const w=brake?7+70*u:10+38*u
+  g.globalAlpha=(brake?.45:.29)*sin(PI*u)*(1-u)
+  g.drawImage(vaporTiles[id],snap(x-w/2),snap(y-w*.31),snap(w),snap(w*.63))
+ }
+ g.restore()
+}
+function shed(g,s,v,t,dark,dawn){
+ const d=s.discover,ready=!!d.worksOpen
+ if(d.railSignal)vent(g,s,t,dark)
  if(d.railSignal){
   const img=Discover.art('workshop')
   if(img){
@@ -1854,10 +1927,47 @@ function shed(g,s,v,t,dark,dawn){
  // Fastened to the existing post on the forest road.
  Woods.sign(g,34,254,true,'ROAD',dark,false)
 }
+// One gust moves across the field. Long grasses yield first. The empty
+// swing lags behind, and the iron bell barely shifts on its hook.
+function meadowWind(s,x){
+ if(s.calm)return 0
+ const w=ValleyDay.at(s).wind,a=s.elapsed-x/310
+ return (.16+w)*(.38+.67*sin(a*1.31)+.34*sin(a*2.25+.73)+.2*sin(a*4.31))
+}
+function oats(g,s,dark){
+ const {snap}=SceneRaster
+ const colors=dark?['#101d30','#2c4154','#55678c','#6b7e96']:['#49520f','#879429','#d1b044','#ffdf80']
+ for(const [x,y,size] of [[72,540,51],[194,540,45],[312,540,67],[602,540,46],[720,540,55],[894,540,75],[441,346,19],[584,359,23],[839,370,28]]){
+  const gust=meadowWind(s,x)
+  for(let j=0;j<4;j++){
+   const seed=3*x+j,h=size*(.63+.37*pr(seed)),r=x+j*5
+   const lean=(pr(seed+91)-.35)*.95
+   const bend=gust*(.13+.13*pr(seed+322))
+   const tip=r+h*(lean+bend),lift=y-h+abs(lean+bend)*h*.22
+   const stalk=size>40
+   for(const k of [0,1]){
+    g.lineWidth=stalk?(k?1:2):.75
+    g.strokeStyle=colors[k]
+    g.beginPath();g.moveTo(r+k*.6,y)
+    g.quadraticCurveTo(r+k*.6+h*lean*.24,y-h*.63,tip+k*.6,lift)
+    g.stroke()
+   }
+   const step=stalk?1.5:.75
+   for(let l=0;l<6;l++){
+    const side=l%2?1:-1
+    const u=snap(tip+step*(side*.85+(lean+1.3*bend)*l)),v=snap(lift-step*l)
+    rect(g,u,v,step*1.5,step*2,colors[1])
+    rect(g,u,v,step*1.5,step,colors[side<0?2:3])
+   }
+  }
+ }
+}
 function bellTree(g,s,v,t,dark){
+ oats(g,s,dark)
  oakSeat(g,s,v,dark)
  text(g,'ROAD',59,299,14,dark?'#97a7c8':ivory)
- const dt=s.elapsed-oakAt,wiggle=s.calm?0:sin(t*1.8)*.04+sin(dt*11)*.35*clamp(1-dt/3)
+ const gust=meadowWind(s,344)
+ const dt=s.elapsed-oakAt,wiggle=s.calm?0:.043*gust+sin(dt*11)*.35*clamp(1-dt/3)
  // A bronze bell tied to the same limb as the swing. The dark bronze
  // catches narrow bands of sky blue and yellow from the clearing.
  g.save();g.translate(344,111)
@@ -1888,10 +1998,11 @@ function bellTree(g,s,v,t,dark){
  }
  oval(g,0,25,16,3.1,metal[0]);oval(g,0,25,14.5,2.5,metal[3]);oval(g,0,25,13,1.7,metal[0])
  rect(g,2,26,8,.75,metal[4])
- g.translate(0,25);g.rotate(-wiggle*2+.36*sin(dt*13)*clamp(1-dt/4))
+ g.translate(0,25)
+ if(!s.calm)g.rotate(-wiggle*2+.36*sin(dt*13)*clamp(1-dt/4))
  oval(g,0,4,3.4,4,metal[1]);oval(g,1,3,2,2,metal[4])
  line(g,0,7,0,15,1.3,ink)
- if(!s.calm)g.rotate(.13*sin(t*2.6))
+ if(!s.calm)g.rotate(-.21*gust+.045*sin(t*2.6))
  poly(g,'#131b2d',-6,13,6,13,5,49,0,46,-5,48)
  poly(g,dark?'#1c2a53':'#125370',-5,14,5,14,4,47,0,44,-4,46)
  poly(g,dark?'#253b62':'#3696a6',-3,14,4,14,-1,44,-4,46)
@@ -1979,6 +2090,7 @@ function platform(g,s,v,t,dark,dawn){
      rect(g,x,y,round(5+pr(71+j)*18),.75,y<406?'#ffba541b':'#ffb44810')
     }
    }else glow(g,668,205,50,'#ffc13a39')
+   vent(g,s,t,dark,true)
   }
  }
  linePost(g,s,dark)
@@ -2035,15 +2147,20 @@ function under(g,s,v,t,dark,dawn){
   g.restore()
  }
  if(!rooms[s.room])return
+ if(!s.calm&&(s.room!=='halt'||!s.discover.nightLine))inletLight(g,s,t,dark)
  if(s.room==='halt')platform(g,s,v,t,dark,dawn)
  else if(s.room==='shed')shed(g,s,v,t,dark,dawn)
  else bellTree(g,s,v,t,dark)
+ if(!s.calm&&s.room!=='meadow')eaves(g,s,t,dark)
  parked(g,s,t,dark)
 }
 function enter(s,api,from){
  if(s.room==='kitchen')delete s.discover.posyPacked
  roadRequest++
- if(s.room==='halt'&&s.discover.nightLine&&from!=='carriage')api.fx('train',.6)
+ if(s.room==='halt'&&s.discover.nightLine&&from!=='carriage'){
+  haltAt=s.elapsed
+  api.fx('train',.6)
+ }
  angleSwing=push=0
  oakSitting=s.room==='meadow'&&s.p.seat?s.elapsed:-1
  const song=s.discover.calls?.[s.room]
@@ -2077,6 +2194,7 @@ function pendulum(s,v,api,dt){
  if(s.calm)angleSwing=push=0
  else{
   const old=push
+  if(!s.p.seat)push+=meadowWind(s,495)*.058*dt
   push-=(angleSwing*5.05+push*(s.p.seat?.18:.78))*dt
   angleSwing+=push*dt
   // A worn iron eye squeaks at the ends of a good swing.

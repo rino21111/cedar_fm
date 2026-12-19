@@ -186,8 +186,9 @@
     smoker.hidden=phase!=='ready'
     if(phase==='ready')main.textContent='Lemon dill'
    }
-   serve.hidden=phase!=='cooking'&&(phase!=='served'||!!api.state.discover.takeHome)
+   serve.hidden=phase!=='cooking'&&phase!=='served'
    serve.textContent=phase==='served'?'Pack for the deck':'Plate it'
+   serve.setAttribute('aria-keyshortcuts',phase==='served'?'P':'Enter')
    if(phase==='empty')hint('Keep a catch from the pier to grill it here.')
    if(phase==='paused')hint('Your fish is just as you left it.')
    if(phase==='ready')hint(cut?'Watch the edges go golden. Flip to check the sear.':'Watch the edges brown. Flip to check the skin.')
@@ -286,11 +287,15 @@
    canvas.focus({preventScroll:true})
   }
   function pack(){
-   if(phase!=='served'||api.state.discover.takeHome||closed)return
+   if(phase!=='served'||closed)return
+   if(api.state.discover.takeHome){
+    hint('There’s still fish on the deck table. I’ll finish that first.')
+    return
+   }
    book.keeper=null
    api.state.discover.takeHome={id:fish.id,name:fish.name,cm:fish.cm,cook:fish.cook}
    api.fx('cloth',.76);save();api.close()
-   api.toast('Dinner for the table on the deck.')
+   api.toast('My fish is on the long table on the deck.')
   }
   api.bindTap(main,act);api.bindTap(serve,()=>phase==='served'?pack():takeOff())
   if(maple)api.bindTap(maple,miso)

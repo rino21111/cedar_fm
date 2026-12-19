@@ -162,14 +162,14 @@ function viewOutside(c,D,sky,t){
 }
  document.fonts.ready.then(()=>{wide.plate=tall.plate=null})
  function monitor(){
-  return {data:new Float32Array(256),steps:[],step:-1,bar:0,edited:0,edit:false,selected:-1,hover:'',start:'',readout:'',note:'',muted:false,peak:-50}
+  return {data:new Float32Array(256),sounding:new Set(),steps:[],step:-1,bar:0,edited:0,edit:false,selected:-1,hover:'',start:'',readout:'',note:'',muted:false,peak:-50}
  }
  function sample(u,s,run){
   const rack=Sound.rack
   const playhead=run&&rack?rack.position():0
   u.step=run?Math.floor(playhead)%16:-1
   if(!u.edit&&run)u.bar=Math.floor(playhead/16)%s.bars
-  u.sounding=new Set()
+  u.sounding.clear()
   u.steps.fill(null)
   for(const [k,m,d] of s.notes){
    if(run&&k<=playhead&&k+d>playhead)u.sounding.add(m)
@@ -266,11 +266,11 @@ function viewOutside(c,D,sky,t){
   for(const x of [392,405,417,433,444,471])dial(x,331,4.4)
   dial(290,321,6)
   rect(g,420,261,19,11,ink);rect(g,422,263,15,6,'#226454')
-  for(let i=0;i<4;i++)rect(g,423+3*i,264,2,4-i%2,'#afd075')
+  for(let i=0;i<4;i++)rect(g,423+3*i,264,2,4,'#163c34')
   rect(g,420,275,7,4,'#602422');rect(g,431,275,6,4,ink)
   rect(g,421,275,5,2,'#ef8856');rect(g,432,275,4,1,'#eda84a')
   rect(g,285,335,11,7,'#ce5634')
-  rect(g,306,307,47,12,ink);rect(g,310,312,24,2,'#4e9172')
+  rect(g,306,307,47,12,ink);rect(g,308,309,43,8,'#213331')
   for(let i=0;i<8;i++){
    const x=307+i%4*11,y=323+(i>>2)*10
    rect(g,x,y,9,8,ink)
@@ -282,7 +282,6 @@ function viewOutside(c,D,sky,t){
   rect(g,455,319,28,24,'#211423');rect(g,457,321,24,17,'#0e2628')
   for(const x of [462,469,476])rect(g,x,322,1,14,'#497c6569')
   for(const y of [326,332])rect(g,458,y,22,1,'#497c6569')
-  for(let j=0;j<11;j++)rect(g,458+j*2,328+2*Math.round(Math.sin(j)),2,1.5,'#5b9b7d')
   // Loose leads hang down over the lip of the lower rack. Their tails
   // disappear behind the keys or curve back onto the desktop.
   for(const x of [295,314,331,357,377,401,428,448,478]){
@@ -327,11 +326,15 @@ function viewOutside(c,D,sky,t){
   for(const [input,source] of Object.entries(links)){
    const a=socket[input],b=socket[source],y=row(input),v=row(source)
    if(a==null||b==null)continue
-   const drop=input==='trigger'?-15:15+Math.min(15,Math.abs(a-b)*.18)
+   // Bring the pitch leads in from above. Long cables spanning both
+   // oscillators should clear the display instead of passing behind LEDs.
+   const nearSteps=Math.min(a,b)<354
+   const drop=input==='trigger'?-15:15+Math.min(nearSteps?3:15,Math.abs(a-b)*.18)
+   const bend=h=>h+(nearSteps&&h===308?-10:drop)
    const color={audio:'#f6ad48',gate:'#ef5935',cv:'#46baa4'}[RackPatches.type(input)]
    for(const [dy,w,c] of [[2.5,4.2,'#17061b8e'],[.6,4,'#361a1e'],[0,2.75,color],[-.7,.85,'#fff2ac9c']]){
     g.beginPath();g.moveTo(a,y+dy)
-    g.bezierCurveTo(a,y+drop+dy,b,v+drop+dy,b,v+dy)
+    g.bezierCurveTo(a,bend(y)+dy,b,bend(v)+dy,b,v+dy)
     g.lineWidth=w;g.strokeStyle=c;g.stroke()
    }
    for(const [x,u] of [[a,y],[b,v]]){
@@ -371,21 +374,33 @@ function viewOutside(c,D,sky,t){
   g.restore();g.restore()
   return paper
  }
- // Only the emitted light is animated. Align these LEDs to room pixels.
- window.paintDesk=(ctx,s,t)=>{
-  if(s.source!=='desk'||!s.patch?.step)return
-  const pos=Math.floor(Sound.rack?.position()||0)%16
+ // Share the rack's clock, VCA meter and output scope with the close-up.
+ // One pixel here is one pixel on the 1280 × 720 room canvas.
+ const deskMeter=monitor()
+ window.paintDesk=(ctx,s)=>{
+  if(s.source!=='desk'||!s.patch)return
+  const u=deskMeter,run=!s.calm&&s.patch.step&&!!Sound.rack
+  if(!run)u.bar=0
+  sample(u,s.patch,run)
   ctx.save()
-  // LED positions use the 640 × 360 sketch of the desk.
-  ctx.scale(1.5,1.5)
-  rect(ctx,118+4*(pos%4),124+4*((pos>>2)%2),2,2,'#ffcc52')
-  rect(ctx,110,129,2,1,'#ffad64')
-  if(s.patch.links.out){
-   const level=clamp(1+(Sound.rack?.peak()??-100)/52)
-   rect(ctx,162,101,Math.ceil(5*level),2,'#82e8ac')
-   for(let j=0;j<8;j++){
-    const y=Math.round(126+Math.sin(1.5*j+Math.floor(t*8))*level*2.3)
-    rect(ctx,176+j,y,1,1,'#6eddb3')
+  ctx.scale(.75,.75)
+  for(let i=0;i<16;i++){
+   const x=236+2*i
+   if(i===u.step)rect(ctx,x,237,2,3,'#ffcc52')
+   else rect(ctx,x,238,1,2,u.steps[i]?'#89c899':'#497263')
+  }
+  if(s.patch.step)rect(ctx,220,258,5,2,'#ffad64')
+  if(!s.calm){
+   for(let j=0;j<4;j++)if(u.peak>[-48,-24,-12,-3][j])
+    rect(ctx,324+2*j,202,1,3,j===3?'#f2aa61':'#98e4a7')
+   // Trigger the miniature trace on a rising zero crossing so steady
+   // notes hold still. A silent patch leaves a dim horizontal trace.
+   let start=1,y=252
+   while(start<112&&!(u.data[start-1]<0&&u.data[start]>=0))start++
+   for(let j=0;j<17;j++){
+    const next=252-Math.round(clamp(u.data[start+j*8]*14,-4,4))
+    rect(ctx,351+j,Math.min(y,next),1,1+Math.abs(next-y),y===252&&next===252?'#458f79':'#6eddb3')
+    y=next
    }
   }
   ctx.restore()

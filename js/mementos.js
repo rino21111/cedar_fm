@@ -43,9 +43,9 @@ window.Mementos=(()=>{
   '3a2b34 50404a 675865 777d83 a2adb0 f0ecdb', // blue grey rind
   '51252a 793c30 a45231 c7733d e79a56 ffe09e'  // iron
  ].map(row=>row.split(' ').map(code=>parseInt(code,16)))
- function stone(w,h,kind,seed,night=false){
+ function stone(w,h,kind,seed,night=false,lifted=false){
   const ag=kind>2,back=kind===4
-  const name=['rock',w,h,kind,seed,+night].join('/')
+  const name=['rock',w,h,kind,seed,+night,+lifted].join('/')
   if(tiles[name])return tiles[name]
   const pad=Math.ceil(w*.22),W=w+pad*2,H=h+Math.ceil(h*.32)
   const c=sprite(W*2,H*2),data=c.createImageData(W*2,H*2)
@@ -60,6 +60,7 @@ window.Mementos=(()=>{
    const r=hypot(u,v*(1-.058*x*x))/edge
    const fleck=sin(i*37+j*25)*cos(i*1.5-j*2)
    if(r>1){
+    if(lifted)continue
     const shade=hypot((x-.16)*.97,(y-.84)*2.29)
     const foot=hypot(x*1.13,(y-.74)*2.95)
     const alpha=max(0,min(.42,(1-shade)*.83),min(.86,(1-foot)*1.92))
@@ -801,5 +802,5 @@ window.Mementos=(()=>{
   }
  }
  Discover.add({items,use,tick,enter,under,terrain,keepsakes})
- return {kitchenCup,drawToy,toy,duckCel,printed,fired,frame,framed,discarded,displayPostcard,postcardOnShelf,keepsakes,open}
+ return {stone,kitchenCup,drawToy,toy,duckCel,printed,fired,frame,framed,discarded,displayPostcard,postcardOnShelf,keepsakes,open}
 })()

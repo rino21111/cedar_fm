@@ -1,5 +1,4 @@
-/* In-world throws. Coordinates on the water are foreshortened, while
-   flight and bounces are integrated above the plane of the surface. */
+/* Fetch on the foreshortened lake, from windup to wet pawprints. */
 window.Shore=(()=>{
  'use strict'
  const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
@@ -14,7 +13,7 @@ window.Shore=(()=>{
   const aiming=()=>phase==='aim'
   const dogBusy=()=>item==='ball'&&!!phase
   const active=()=>!!phase&&s.room==='lake'
-  const label=()=>item==='ball'?'Throw the ball':'Skim a stone'
+  const label=()=>'Throw the ball'
   const step=k=>{phase=k;age=0}
   function end(){
    const ball=dogBusy()
@@ -29,23 +28,21 @@ window.Shore=(()=>{
    if(phase)end()
    wet=0;marks=[];drips=[]
   }
-  function pick(kind,direct){
+  function pick(direct){
    if(phase)end()
-   interrupt();item=kind;queued=direct;step('pick')
+   interrupt();item='ball';queued=direct;step('pick')
    aimAt={x:p.x-35,y:214}
    aimVisible=false;holdAction('pet',.4);sound('cloth',.6)
    foot=0
-   if(kind==='ball'){
-    sound('tag',.45)
-    shorePath=House.route('lake',d,{x:468,y:414})
-   }
+   sound('tag',.45)
+   shorePath=House.route('lake',d,{x:468,y:414})
   }
   function aim(pt){
    // Keep enough clearance for the swimmer to turn at the boathouse.
    aimAt={x:clamp(pt.x,365,838),y:clamp(pt.y,142,343)}
    aimVisible=true
   }
-  function cast(pt,from,ms=400){
+  function cast(pt,from){
    if(!aiming())return
    const length=from?dist(pt,from):0
    const flick=length>29
@@ -55,19 +52,8 @@ window.Shore=(()=>{
    p.dir=dir<0?'left':'right'
    goal={...aimAt}
    launch={x:p.x+dir*31,y:p.y-81}
-   // A long, brisk stroke imparts spin. A flatter approach to the
-   // water preserves more speed at impact. Taps make a casual throw.
-   const speed=clamp(length/Math.max(100,ms)*.73)
-   const flat=clamp(1-Math.abs(aimAt.y-264)/232)
-   const spin=flick?.48+.52*speed:.55
    const range=Math.hypot(goal.x-p.x,(p.y-goal.y)*1.6)
-   flight={...launch,z:0,ground:p.y,span:.48+range/901,skips:0,speed:147+spin*225,
-    spin,flat,vx:clamp((goal.x-p.x)/Math.max(115,p.y-goal.y),-1.4,1.4)}
-   if(item==='stone'){
-    goal.y=clamp(315+(goal.y-264)*.32,248,337)
-    goal.x=p.x+(goal.x-p.x)*.35
-    flight.span*=.72
-   }
+   flight={...launch,ground:p.y,span:.48+range/901}
    step('throw');holdAction('throw',.58);sound('toss',.85)
   }
   function key(k,e){
@@ -75,15 +61,13 @@ window.Shore=(()=>{
    if(k==='escape'){
     if(aiming()||phase==='pick')end()
     else if(phase==='play')finish()
-    else if(phase==='done')end()
     else return false
     return true
    }
    if(k===' '||k==='enter'||k===s.keys.use){
     if(e?.repeat)return true
-    if(aiming())cast(aimAt,{x:p.x,y:p.y},e?.shiftKey?150:340)
+    if(aiming())cast(aimAt,{x:p.x,y:p.y})
     else if(phase==='play')finish()
-    else if(phase==='done')pick('stone')
     return true
    }
    if(k.startsWith('arrow')&&aiming()){
@@ -92,7 +76,7 @@ window.Shore=(()=>{
     return true
    }
    if(['a','d','w','s',s.keys.up,s.keys.down,s.keys.left,s.keys.right].includes(k)||k.startsWith('arrow')){
-    if(aiming()||phase==='pick'||phase==='done')end()
+    if(aiming()||phase==='pick')end()
     else return true
    }
    return false
@@ -101,47 +85,15 @@ window.Shore=(()=>{
    drips.push({x,y,age:0,scale})
    sound('splash',scale*.79,(x-500)*.0011)
   }
-  function impact(){
-   const f=flight
-   if(f.skips>0&&(f.speed<98||f.spin<.11||f.shallows)){
-    step('done');splash(f.x,f.y,.18)
-    const best=f.skips>s.skipBest
-    s.skipBest=Math.max(f.skips,s.skipBest)
-    toast(f.skips+' skips  ·  '+(best?'New best':'Best '+s.skipBest),1900)
-    save();return
-   }
-   splash(f.x,f.y,.23+f.speed*.00065)
-   f.skips++;f.speed*=.705+.105*f.flat+.06*f.spin;f.spin*=.84
-   f.jump=.225+f.speed/2000
-   // Compute the next contact on the lake plane first. Stop in
-   // the shallows if the hop would otherwise cross a piling or bank.
-   const stride=f.jump*f.speed/Math.hypot(f.vx,1)
-   const dx=f.vx*stride,dy=stride*.385
-   const gap=dx<0?(361-f.x)/dx:dx>0?(850-f.x)/dx:Infinity
-   const q=clamp(Math.min(gap,(f.ground-144)/dy))
-   f.leg={x:f.x,y:f.ground,dx:dx*q,dy:dy*q}
-   f.shallows=q<1
-   f.span=Math.max(.05,f.jump*q);step('skip')
-  }
-  function tickThrow(dt){
-   const f=flight
-   if(phase==='throw'){
-    const q=clamp((age-.12)/f.span)
-    f.x=mix(launch.x,goal.x,q)
-    f.ground=mix(p.y,goal.y,q)
-    f.y=mix(launch.y,goal.y,q)-Math.sin(Math.PI*q)*(item==='ball'?89:26)
-    if(q===1){
-     if(item==='stone'){impact();return}
-     splash(goal.x,goal.y,1);f.x=goal.x;f.y=goal.y
-     p.dir='up';step('chase')
-     shorePath=House.route('lake',d,{x:clamp(goal.x*.35+461*.65,411,630),y:396})
-    }
-   }else if(phase==='skip'){
-    const u=clamp(age/f.span)
-    f.x=f.leg.x+u*f.leg.dx
-    f.ground=f.leg.y-u*f.leg.dy
-    f.y=f.ground-4*u*(1-u)*(4+f.speed*.029)
-    if(u===1){f.y=f.ground;impact()}
+  function tickThrow(){
+   const f=flight,q=clamp((age-.12)/f.span)
+   f.x=mix(launch.x,goal.x,q)
+   f.ground=mix(p.y,goal.y,q)
+   f.y=mix(launch.y,goal.y,q)-Math.sin(Math.PI*q)*89
+   if(q===1){
+    splash(goal.x,goal.y,1);f.x=goal.x;f.y=goal.y
+    p.dir='up';step('chase')
+    shorePath=House.route('lake',d,{x:clamp(goal.x*.35+461*.65,411,630),y:396})
    }
   }
   function move(target,speed,dt,swim=false){
@@ -184,16 +136,10 @@ window.Shore=(()=>{
    if(phase==='pick'&&age>.37){
     step('aim')
     if(queued){
-     const {pt,from,ms}=queued;queued=null;cast(pt,from,ms)
-    }else if(item==='ball'?!s.throws:!s.skipBest){
-     toast(item==='ball'?'Swipe or tap the water to throw':'Flick a stone across the water',1650)
-    }
+     const {pt,from}=queued;queued=null;cast(pt,from)
+    }else if(!s.throws)toast('Swipe or tap the water to throw',1650)
    }
-   if(phase==='throw'||phase==='skip')tickThrow(dt)
-   if(item==='stone'){
-    if(phase==='done'&&age>2.05)end()
-    return
-   }
+   if(phase==='throw')tickThrow()
    let pose='ready',carrying=false,anim=age
    if(['pick','aim','throw'].includes(phase)){
     if(!along(dt,234))pose='run'
@@ -247,7 +193,7 @@ window.Shore=(()=>{
   function focus(anchor){
    if(!phase)return anchor
    if(phase==='aim'&&aimVisible)return mix(anchor,aimAt.x,.45)
-   if(phase==='throw'||phase==='skip')return mix(anchor,flight.x,.8)
+   if(phase==='throw')return mix(anchor,flight.x,.8)
    if(phase==='out'||phase==='back'||phase==='leap')return d.x
    return anchor
   }
@@ -258,6 +204,7 @@ window.Shore=(()=>{
     if(fill){g.fillStyle=col;g.fill()}else{g.strokeStyle=col;g.stroke()}
    }
    g.save()
+   CedarFish.surface(g,s,night)
    for(const m of marks){
     g.save();g.translate(m.x,m.y);g.scale(1,.58);g.rotate(m.a)
     g.fillStyle=night?'#130f25':'#481f19';g.globalAlpha=clamp((11-(clock-m.t))*.07,0,.43)
@@ -281,15 +228,14 @@ window.Shore=(()=>{
    if(aimVisible&&aiming()){
     oval(aimAt.x,aimAt.y,10,4,'#fff6c8',false);oval(aimAt.x,aimAt.y,3,1.3,'#fff6c8')
    }
-   if(flight&&phase!=='done'){
+   if(flight){
     let {x,y}=flight
-    if(phase==='throw'||phase==='skip')oval(x,flight.ground,6,2,'#16203277')
+    if(phase==='throw')oval(x,flight.ground,6,2,'#16203277')
     else {
      y+=Math.sin(clock*5)*1.2
      oval(x,y+1,11+Math.sin(clock*5)*2,3,'#dfffffad',false)
     }
-    if(item==='ball')Swimmer.ball(g,x,y-3,5.5,night)
-    else oval(x,y-1.5,5,2,'#49323a')
+    Swimmer.ball(g,x,y-3,5.5,night)
    }
    g.restore()
   }
@@ -299,8 +245,7 @@ window.Shore=(()=>{
   }
   function hand(g,night){
    if(phase!=='aim')return
-   if(item==='ball')Swimmer.ball(g,p.x-8,p.y-56,6.5,night)
-   else {g.fillStyle='#66504a';g.fillRect(p.x-14,p.y-57,9,4)}
+   Swimmer.ball(g,p.x-8,p.y-56,6.5,night)
   }
   const events={active,dogBusy,aiming,picking:()=>phase==='pick',get item(){return item},label,pick,aim,cast,key,leave,call,focus,tick,cancel:end,ground,dog,hand}
   v.shore=events

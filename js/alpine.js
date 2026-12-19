@@ -103,7 +103,9 @@ window.Alpine=(()=>{
   if(r!=='crest'){
    A('peakOn',title(order[n+1]),W-100,trail.cross(W)[0]-123,100,218,W-40,trail.cross(W-40)[0],'right')
    const [x,y,alt]=bells[r]
-   A('peakBell','Trail bell · '+alt+' m',x-38,y-111,82,119,x-36,trail.cross(x-36)[0],'right')
+   // Reach the cord from the side without stepping off the bridge.
+   const hand=trail.point(x-48,y+22)
+   A('peakBell','Trail bell · '+alt+' m',x-38,y-111,82,119,hand.x,hand.y,'right')
    if(r==='timberline')A('peakPool','Sit by the water',592,300,355,78,639,404,'up')
   }else{
    A('peakDoor','Mountain refuge',397,250,100,150,448,412,'up')
@@ -455,18 +457,18 @@ window.Alpine=(()=>{
   }
   g.restore()
  }
- function cup(g,delta){
+ function cup(g){
   for(let row=0;row<20;row++){
-   const w=[2,4,4,5,7,8,8,8,8,8,8,9,9,10,10,11,12,13,13,12][row],x=delta*row/20
-   box(g,x-w,row,w*2,1.5,ink)
+   const w=[2,4,4,5,7,8,8,8,8,8,8,9,9,10,10,11,12,13,13,12][row]
+   box(g,-w,row,w*2,1.5,ink)
    if(row===19)continue
-   box(g,x-w+1.5,row,2*w-3,1.5,'#81422a')
-   box(g,x-w+1.5,row,w*1.23,1.5,'#da8337')
-   box(g,x-w*.68,row,w*.51,1.5,'#ffcf62')
-   if(row>4&&row<11)box(g,x-w*.56,row,1.5,1.5,'#fffbc6')
-   if(row===7||row===14||row===17)box(g,x-w+1,row,2*w-3,1.5,row===17?'#ffdf70':'#ab5527')
+   box(g,-w+1.5,row,2*w-3,1.5,'#81422a')
+   box(g,-w+1.5,row,w*1.23,1.5,'#da8337')
+   box(g,-w*.68,row,w*.51,1.5,'#ffcf62')
+   if(row>4&&row<11)box(g,-w*.56,row,1.5,1.5,'#fffbc6')
+   if(row===7||row===14||row===17)box(g,-w+1,row,2*w-3,1.5,row===17?'#ffdf70':'#ab5527')
   }
-  box(g,delta-3,19,6,4,ink);box(g,delta-2,19,4,3,'#a86639')
+  box(g,-3,19,6,4,ink);box(g,-2,19,4,3,'#a86639')
  }
  let stroke=-10,lastBell=''
  function waymarks(g,s,t){
@@ -493,16 +495,24 @@ window.Alpine=(()=>{
    box(g,-12,-94,5,8,ink);box(g,-11,-94,1.5,6,'#bc7c55')
    plate(g,-15,-45,57,alt+' M')
    box(g,9,-24,10,4,'#46231ec9')
-   const elapsed=t-stroke
-   const swing=!s.calm&&lastBell===r&&elapsed<2.2?Math.sin(elapsed*14)*Math.exp(-elapsed*2)*9:0
+   // The heavy shell pivots on its eye. The loose pull trails the
+   // clapper, carried downwind by the same gusts as the blowing snow.
+   const elapsed=t-stroke,wind=s.calm?0:AlpineAir.sound().wind||0
+   const ring=!s.calm&&lastBell===r&&elapsed>=0&&elapsed<2.2
+   const tug=ring?Math.sin(elapsed*14)*Math.exp(-elapsed*2):0
+   const angle=.42*tug
+   const bend=wind*(4+3*Math.sin(t*2.4)+1.8*Math.sin(t*4.1))+
+    (ring?8*Math.sin(elapsed*14-.34)*Math.exp(-elapsed*1.9):0)
    g.translate(-10,-89)
-   const x1=snap(swing)
-   cup(g,x1)
+   g.save();g.rotate(-angle);cup(g);g.restore()
+   g.translate(snap(22*Math.sin(angle)),snap(22*Math.cos(angle)))
+   let end
    for(let i=0;i<21;i++){
-    const a=x1-3-swing*i/37+Math.sin(i*.42)*.78
-    box(g,a,23+i,3,1.5,'#4c201c');box(g,a,23+i,1.5,1,'#fe642f')
+    const f=i/20
+    end=-1.5-bend*f*(.4+.6*f)+Math.sin(i*.42)*.65
+    box(g,end,i,3,1.5,'#4c201c');box(g,end,i,1.5,1,'#fe642f')
    }
-   box(g,x1-6-swing*.54,41,7,5,'#84251d');box(g,x1-6-swing*.54,41,5,2,'#ff8044')
+   box(g,end-2,19,7,5,'#84251d');box(g,end-2,19,5,2,'#ff8044')
   }
   g.restore()
  }
@@ -584,7 +594,7 @@ window.Alpine=(()=>{
     for(const k of [-1,0,1]){
      g.save();g.translate(31*k,7*k)
      box(g,-2,-12,4,15,'#815434');box(g,0,-13,2,12,'#c78444')
-     cup(g,0);g.restore()
+     cup(g);g.restore()
     }
     g.textAlign='center';g.fillStyle='#855433';PanelType.draw(g,'BELLWEATHER',0,48,10);g.restore()
    }

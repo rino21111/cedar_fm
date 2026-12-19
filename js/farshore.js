@@ -394,6 +394,29 @@
   const sx=img.width/960,sy=img.height/540
   g.drawImage(img,x*sx,y*sy,w*sx,h*sy,left,top,width,height)
  }
+ // The old yellow pennant belongs to the same breeze as the burgee
+ // below it. Keep its torn edge, the mountain light and the two knots.
+ const ragged=new Path2D('M283 68L338 92V105L319 101L293 105L283 108Z')
+ let silk
+ function oldPennant(g,t,wind){
+  if(wind<.09)return
+  if(!silk){
+   const c=document.createElement('canvas')
+   c.width=72;c.height=60
+   silk=c.getContext('2d')
+  }
+  silk.drawImage(g.canvas,376,88,72,60,0,0,72,60)
+  g.save()
+  g.clip(ragged)
+  g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false
+  for(let x=2;x<72;x++){
+   const u=x/72
+   const wave=sin(t*4.6-u*4)+.47*sin(t*7.3-u*6.2)
+   const lift=round(wave*u*(2.2+wind*3.05))
+   if(lift)g.drawImage(silk.canvas,x,0,1,60,376+x,88+lift,1,60)
+  }
+  g.restore()
+ }
  // A short second halyard under the old yellow pennant. Fold the fabric
  // around the same diagonal rays as the felt badge in the rec hall.
  function pennant(g,t,night,d,calm){
@@ -644,10 +667,12 @@
    Aurora.sky(g,0,-11,554,75,t,.76)
    Aurora.water(g,29,150,519,178,t,.58)
   }
-  for(let i=0;i<(island?134:25);i++){
+  const air=ValleyDay.at(s)
+  for(let i=0;i<(island?88:21);i++){
    const x=9+(i*73.715)%(island?533:153),y=(island?158:238)+i*51.38%(island?166:88)
    const phase=t*1.4+i*5
-   g.globalAlpha=max(0,cos(phase))*.66
+   if(island&&y>309&&x>469&&x<509)continue
+   g.globalAlpha=max(0,cos(phase))*(.33+.25*air.wind)*(1-.77*s.rain)
    rect(g,x+3*sin(phase),y,3+i%11,1,night?'#8eaddf':'#fffad4')
   }
   g.globalAlpha=1
@@ -663,6 +688,7 @@
    return
   }
   const img=Discover.art('camp')
+  if(!s.calm)oldPennant(g,t,air.wind)
   hardware(g,img,t,night,d,s.calm)
   pennant(g,t,night,d,s.calm)
   veranda(g,d,t,night)

@@ -20,7 +20,7 @@
   {id:'catfish',name:'Channel catfish',cm:[36,90],k:1.08,b:0,d:2,pace:[1.84,.793,1.65],note:'After dark or in the rain, fish the bottom close to shore. Expect a long, steady pull.'},
   {id:'pike',name:'Northern pike',cm:[55,118],k:.69,b:2,d:0,pace:[1.32,1.09,1.37],note:'Cast tight to either bank. Pike strike without a nibble, so be ready to set the hook.'},
   {id:'sturgeon',name:'White sturgeon',cm:[142,246],k:.85,b:0,d:2,pace:[2.05,.98,1.12],note:'Cast far at dusk or in rain. Give it line on long runs. Sturgeon are catch and release.'},
-  {id:'lantern',name:'Lantern trout',cm:[38,74],k:1.09,b:1,d:0,pace:[1.24,1.03,1.53],note:'On a clear night, cast far toward the blue shimmer. It leaps, then doubles back. Leave a little line for the turn.'}
+  {id:'lantern',name:'Lantern trout',cm:[38,74],k:1.09,b:1,d:0,pace:[1.24,1.03,1.53],note:'On a clear night, cast a shallow spinner into the glowing rings. It leaps, then doubles back. Leave a little line for the turn.'}
  ]
  const sizeText=n=>n.toFixed(1)+' cm'
  const massText=(n,f)=>{
@@ -46,20 +46,107 @@
  // The fish leaves a trail of phosphorescence. It is visible even before
  // opening the guide, and from the boat as well as the pier.
  const clearNight=s=>light(s)==='Night'&&s.rain<.125
- function choose(s,x,reach,hook,rise,deep,lanternChance){
+ const near=.792,far=.394,posY=r=>mix(near,far,r**.79)
+ const brassX=.285,brassReach=.31,brassY=posY(brassReach)
+ const unclaimed=s=>!!s.discover&&!s.discover.boatKey&&!s.discover.boatOpen
+ const fedKey=deep=>deep?'offshoreFed':'pierFed'
+ // The dock, the boat and each fishing view read the same lake clock.
+ // A shoal surfaces briefly, once per stretch of water. Reading the
+ // guide, leaving and coming back, or reloading never restocks it.
+ function rise(s,deep=false){
+  const period=27,clock=s.elapsed+(deep?13:0),turn=Math.floor(clock/period)
+  if(s.fishing?.[fedKey(deep)]===turn)return null
+  const seed=turn*31+(deep?251:8)
+  const age=clock-turn*period-1-9*hash(seed),left=9.5+3*hash(seed+1)-age
+  if(age<0||left<=0)return null
+  // Visit all three depths regularly. Vary the banks independently,
+  // so an edge, a deep run or a short cast never waits on a lucky roll.
+  const band=turn%3,edge=turn%4
+  // Keep the shallows clear of the reel and the submerged snag on the right.
+  const bank=edge===2&&band===0?1:edge
+  const [start,end]=bank===0?[.145,.246]:bank===2?[.771,.815]:[.348,band===1?.524:.63]
+  let x=mix(start,end,hash(seed+2))
+  let r=[.18,.45,.836][band]+hash(seed+3)*[.15,.26,.109][band]
+  const a=s.birding
+  let bird,blue=false
+  // A school scatters after a photographed dive, then resurfaces in bursts.
+  // Give it the first opportunity and every other turn after that.
+  const hunt=a?.diveBy&&s.elapsed<a.diveUntil
+  if(hunt&&(s.elapsed-age<a.diveUntil-240+period||turn%2===0)){
+   bird=a.diveBy
+   x=clamp(a.diveAt??.53,.13,.87)
+   r=({egret:.45,kingfisher:.49,loon:.72,osprey:.64})[bird]||.56
+  }else if(band===2&&clearNight(s))blue=true
+  // A rise and the boathouse cork must never occupy the same cast.
+  if(!deep&&unclaimed(s)&&abs(x-brassX)<.108&&abs(r-brassReach)<.22){
+   if(bird)r=.555
+   else x=.165
+  }
+  return {turn,age,left,x,r,y:posY(r),bird,blue}
+ }
+ // A rolling back breaks the surface, followed by two widening wakes.
+ // Keep the light and dark lips legible against glare and through rain.
+ function puddle(g,a,x,y,scale,night,still){
+  const t=still?.74:a.age,high=a.blue?'#8fffff':night?'#b8e4ff':'#ffffeb'
+  const k=still?1:clamp(min(a.age*4+.3,a.left*2+.2))
+  g.save()
+  g.translate(round(x),round(y));g.scale(scale,scale)
+  for(let i=0;i<3;i++){
+   const u=(t/2.44+i*.38)%1
+   const w=(6+65*(1-(1-u)**1.35))*(1.09-.19*a.r),h=w*.265
+   const cx=round((i-1)*6),cy=round(sin(i*2.7+u*4))
+   g.globalAlpha=k*min(1,u*16,(1-u)*1.56)
+   for(const [dy,color,line] of [[2,'#0c344bbc',3],[0,high,2]]){
+    g.strokeStyle=color;g.lineWidth=line
+    g.beginPath()
+    g.ellipse(cx,cy+dy,w,h,0,.08+i*.34,PI-.21)
+    g.moveTo(cx-w,cy+dy)
+    g.ellipse(cx,cy+dy,w,h,0,PI,TAU-.33*(3-i))
+    g.stroke()
+   }
+  }
+  const f=t%2.44,roll=clamp(f/.61),arc=4*roll*(1-roll)
+  g.globalAlpha=k
+  if(arc){
+   const X=round((roll-.5)*25),h=round(arc*8)
+   // Taper the exposed arc as the fish rolls back under the water.
+   for(let j=0;j<h;j++){
+    const span=round(14*Math.sqrt(1-(j/h)**2))
+    paint(g,X-span,-j,2*span,1,j===h-2?(night?'#578bad':'#83b3be'):'#103853')
+   }
+   paint(g,X+3,1-h,round(arc*7),2,high)
+   paint(g,X-18,1,36,1,high)
+  }
+  for(let j=0;j<9;j++){
+   const u=(f*.95+j*.107)%1
+   g.globalAlpha=k*(1-u)
+   const dx=(j%2?1:-1)*(6+hash(j)*19)*u
+   const dy=(j%3-1)*5-(f<1?4*u*(1-u)*hash(j+1)*16:0)
+   paint(g,dx,dy+3,5,2,'#154161')
+   paint(g,dx,dy,4,3,high)
+  }
+  g.restore()
+ }
+ function surface(g,s,night){
+  const a=rise(s)
+  if(!a)return
+  const x=40+880*a.x,y=149+48*(1-a.r)
+  puddle(g,a,x,x>203&&x<365?min(y,166):y,.52-.13*a.r,night,s.calm)
+ }
+ function choose(s,x,reach,hook,centered,deep,lantern){
   const edge=x<.27||x>.73,low=light(s)!=='Day',dark=light(s)==='Night',wet=s.rain>.4
   const far=reach>.6,near=reach<.37
   const affinity=deep?[
-   .02,.18,rise?3:.65,.28,
-   (!near?4.4:2.2)*(rise?1.5:1),
+   .02,.18,centered?3:.65,.28,
+   (!near?4.4:2.2)*(centered?1.5:1),
    low||wet?3:1.2,
    dark||wet?1.6:.27,
-   rise?.72:.14,
+   centered?.72:.14,
    near?2.9:low||wet?1.5:.75
   ]:[
    (near?3:.45)*(dark?.3:1),
    (edge?1.9:1),
-   (!edge?2:.7)*(low||wet?1.7:1)*(rise?1.45:1),
+   (!edge?2:.7)*(low||wet?1.7:1)*(centered?1.45:1),
    (edge?2:.78)*(dark?.4:1),
    (far?2.8:.18),
    (low||wet?2.7:.34),
@@ -70,7 +157,7 @@
   // Temperature, access to shade and surface feeding affect which
   // fish gets there first. The same rigs still work in any weather.
   const air=ValleyDay.at(s)
-  affinity[2]*=(1+.68*air.cold+.88*air.still*Number(rise))*(1-.35*air.heat)
+  affinity[2]*=(1+.68*air.cold+.88*air.still*Number(centered))*(1-.35*air.heat)
   affinity[3]*=1+(edge?.71:-.22)*air.heat
   affinity[4]*=1+(hook.depth===2?.82*air.heat:0)
   affinity[5]*=1+.88*air.fog+.48*air.storm
@@ -79,11 +166,26 @@
   const weights=fish.map((f,i)=>affinity[i]*(hook.bait===f.b?1:.2)*[1,.31,.048][abs(hook.depth-f.d)])
   const sum=weights.reduce((a,b)=>a+b,0)
   let dart=random()*sum
-  const index=lanternChance&&random()<lanternChance?fish.length-1:weights.findIndex(w=>(dart-=w)<0)
+  const index=lantern?fish.length-1:weights.findIndex(w=>(dart-=w)<0)
   const f=fish[max(index,0)],roll=random()*.67+random()*.33
-  const quality=clamp((deep?.32+.68*roll:roll)+(rise?.105:0))
+  const quality=clamp((deep?.32+.68*roll:roll)+(centered?.105:0))
   const descent=deep?[0,.65,1.45][hook.depth]:0
-  return {f,cm:round(mix(...f.cm,quality)*10)/10,quality,delay:descent+rand(2.2,4.4)/(clamp(sum*.36,.62,1.18)*(rise?1.72:1))}
+  return {f,cm:round(mix(...f.cm,quality)*10)/10,quality,delay:descent+rand(2.2,4.4)/(clamp(sum*.36,.62,1.18)*(centered?1.72:1))}
+ }
+ // A cast counts at release, even if the last ring fades in flight.
+ // Reach is a timing tolerance. The lateral margin follows the drawn
+ // wake, with a minimum for very wide screens.
+ function present(s,deep,x,reach,aspect=16/9){
+  const a=rise(s,deep)
+  if(!a)return null
+  const distance=hypot((x-a.x)/max(.037,.076/max(1,aspect)),(reach-a.r)/.085)
+  if(!(distance<=1))return null
+  const book=s.fishing,lantern=a.blue&&book.bait===1&&book.depth===0
+  const pick=choose(s,x,reach,book,distance<.58,deep,lantern)
+  if(a.bird){pick.bird=a.bird;pick.delay=max(1.24,pick.delay*.68)}
+  book[fedKey(deep)]=a.turn
+  pick.rise=a
+  return pick
  }
  function paint(c,x,y,w,h,color){
   c.fillStyle=color;c.fillRect(round(x),round(y),round(w),round(h))
@@ -156,7 +258,187 @@
   g.restore()
  }
 
- window.CedarFish={fish,bait,depth,sizeText,massText}
+ // Both the shoreline and the rod look out over the same water. Keep the
+ // light, mirror image, weather and shore crop together in each view.
+ function lakeView(view,api,deep=false){
+  const g=view.getContext('2d'),still=api.reduced,air=()=>ValleyDay.at(api.state)
+  const px=x=>round(x*W),py=y=>round(y*H)
+  let W,H,S,tall,time,background,skyAt=''
+  // The far shore stays still. Reflected bands wander by a pixel or two
+  // under the breeze and break into smaller glints in the shallows.
+  let oldLight,oldRain=0,shoreCrop,treeLine,reflected
+  // Isolate the near treetops before tinting the illustration. The fog
+  // behind them moves slowly against the faster veils on the water.
+  function silhouette(c){
+   let data
+   try{data=c.getImageData(0,0,W,py(.3))}
+   catch(err){if(err.name==='SecurityError')return null;throw err}
+   const z=data.data
+   for(let y=0;y<data.height;y++)for(let x=0;x<W;x++){
+    const i=(x+W*y)*4,blue=z[i+2],green=z[i+1]
+    const ink=max((green-blue+12)/24,(148-blue)/37)
+    const height=y/H
+    z[i+3]=round(255*max(ease(ink)*ease((height-.034)/.044),ease((height-.23)/.043)))
+   }
+   return data
+  }
+  function bank(c,mask){
+   if(!mask)return null
+   const tile=document.createElement('canvas')
+   tile.width=W;tile.height=mask.height
+   const layer=tile.getContext('2d')
+   layer.putImageData(mask,0,0)
+   layer.globalCompositeOperation='source-in'
+   layer.drawImage(c.canvas,0,0)
+   return tile
+  }
+  // Sample the graded bank itself, preserving the reeds, deadfall and
+  // shoal in front of the reflection even when the viewport is cropped.
+  function mirror(c,x0,x1){
+   const y=py(deep?.297:.289),h=py(.287)
+   const tile=document.createElement('canvas')
+   tile.width=W;tile.height=h
+   const k=tile.getContext('2d')
+   k.imageSmoothingEnabled=false
+   k.save();k.translate(0,h);k.scale(1,-1)
+   k.drawImage(c.canvas,0,y-h,W,h,0,0,W,h);k.restore()
+   k.globalCompositeOperation='source-atop'
+   paint(k,0,0,W,h,oldLight==='Night'?'#07172e54':'#0c49774b')
+   k.globalCompositeOperation='destination-in'
+   paint(k,0,0,W,h,gradient(k,0,0,0,h,['#ffffffcf','#ffffffbc','#ffffff65','#ffffff00']))
+   // The log and lily pads sit on top, in the closest corners.
+   if(!deep)paint(k,0,0,W,h,gradient(k,x0,0,x1,0,['#ffffff00','#fffffffb','#ffffffff','#fffffffd','#ffffff00']))
+   return {tile,y,h}
+  }
+  function grade(sky){
+   const src=Scene.art(deep?'offshore':'fishwater')
+   if(!src?.naturalWidth)return
+   const mood=light(sky),rain=round(4*sky.rain)
+   const kind=air().kind,id=kind+mood+rain+W+'x'+H
+   if(id===skyAt)return
+   skyAt=id;oldLight=mood;oldRain=rain
+   const sw=min(src.width,src.height*W/H),left=(src.width-sw)*(deep?.49:.627)
+   shoreCrop=deep?-1:(.809*src.width-left)/sw
+   background=SceneRaster.prepare(src,W,H,[left,0,sw,src.height])
+   const c=background.getContext('2d')
+   const mask=['dew','fog','cold','heat','storm'].includes(kind)?silhouette(c):null
+   if(mood==='Night'){
+    c.globalCompositeOperation='multiply';paint(c,0,0,W,H,'#304577')
+    c.globalCompositeOperation='source-over'
+    paint(c,0,0,W,H,gradient(c,0,0,0,H,['#081338a8','#15255447','#0a1b3b55']))
+    if(!rain)for(let i=0;i<47;i++){
+     const x=hash(i)*W,y=hash(i+113)*.125*H
+     paint(c,x,y,i%7?1:2,1,i%5?'#f0f5ff82':'#f1efbaa5')
+    }
+    if(deep){
+     // The last lights left on at home, reflected in the line of the pier.
+     for(const u of [.45,.476,.482,.495,.503,.513,.519]){
+      const x=(u*src.width-left)*W/sw
+      const bloom=c.createRadialGradient(x,py(.228),0,x,py(.228),H*.024)
+      bloom.addColorStop(0,'#ff9e3477');bloom.addColorStop(1,'#ffab4400')
+      oval(c,x,py(.228),H*.024,H*.024,bloom)
+      paint(c,x,py(.219),W/sw*6,py(.012),'#ffc269')
+      paint(c,x,py(.223),W/sw*4,py(.006),'#fff2aa')
+      for(let j=0;j<5;j++)paint(c,x+17*hash(u*430+j)-8,py(.308+.011*j+.01*hash(u*37+j)),W/sw*(4+5*hash(j)),2,'#fcba516e')
+     }
+    }
+   }else if(mood!=='Day'){
+    c.globalCompositeOperation='multiply';paint(c,0,0,W,H,mood==='Dawn'?'#ffddb8':'#fbb6b1')
+    c.globalCompositeOperation='source-over'
+    paint(c,0,0,W,H,gradient(c,0,0,0,H*.55,['#ac43644d','#ffb0614f','#ffa64400']))
+   }
+   if(rain){
+    c.globalAlpha=rain*.111
+    paint(c,0,0,W,H,gradient(c,0,0,0,H,mood==='Night'?['#1e2a43','#1c2643']:['#737c94','#293e55']))
+   }
+   c.globalAlpha=1
+   treeLine=bank(c,mask)
+   reflected=kind==='still'?mirror(c,-left*W/sw,(src.width-left)*W/sw):null
+  }
+  function rings(x,y,r,f,alpha=1,mark=false){
+   if(f<=0)return
+   g.save()
+   const w=r*S*f,h=w*.26
+   g.translate(px(x),py(y));g.globalAlpha=clamp(alpha)
+   g.lineWidth=S*(mark?2.8:1.55)
+   for(const [dy,col] of [[2,'#12324ead'],[0,mark?'#ffe7a4':'#defaff']]){
+    g.strokeStyle=col
+    g.beginPath()
+    for(let i=0;i<4;i++)g.ellipse(0,dy,w,h,0,i*PI/2+.07,(i+1)*PI/2-.07)
+    g.stroke()
+   }
+   g.restore()
+  }
+  function lake(){
+   if(!background){paint(g,0,0,W,H,'#46799b');return}
+   g.drawImage(background,0,0)
+   const t=still?0:time,dark=oldLight==='Night'
+   const w=air(),gold=oldLight==='Dawn'||oldLight==='Dusk'
+   const ink=dark?'violet':gold&&!w.cold?'morning':'blue'
+   if(w.still&&reflected){
+    const {tile,y,h}=reflected
+    g.drawImage(tile,0,y)
+    if(!still)for(let j=0;j<43;j++){
+     const u=round(hash(j*17)*h),dx=round((1+u/h)*sin(1.3*t+53*j))
+     if(dx)g.drawImage(tile,0,u,W,1,dx,y+u,W,1)
+    }
+   }
+   if(!still&&!w.still)for(let i=0;i<134;i++){
+    const f=hash(i+40),y=round((.309+f*.62)*H),h=round(1+hash(i)*4)
+    const drift=round((sin(i+t*2)+cos(13*f+t*.9))*(1.67+f))
+    const x=tall?4:round(W*(.17-f*.12)),w=W-x-(tall?4:round(.16*W))
+    if(drift)g.drawImage(background,x,y,w,h,x+drift,y,w,h)
+   }
+   if(w.fog||w.heat||w.cold||w.storm||w.dew){
+    WeatherArt.high(g,w,t,dark,gold,0,W,W*.55,H*.13,0)
+    WeatherArt.low(g,w,t,dark,gold,0,W,W*.55,H*.194,H*.207)
+    if(treeLine)g.drawImage(treeLine,0,0)
+    WeatherArt.bank(g,ink,0,W,H*.214,H*.163,t*4,.55*w.fog,673)
+    WeatherArt.bank(g,ink,0,W,H*.252,H*.091,t*6.5,.53*w.cold+.25*w.dew,431)
+    if(w.cold)WeatherArt.bank(g,ink,0,W,H*.305,H*.052,t*9.5,.41*w.cold,289)
+    const strength=max(w.storm*.31,w.heat*.16,w.fog*.31)
+    g.save();g.globalAlpha=strength
+    const tone=w.heat?'#ffaa59':w.storm?'#132358':dark?'#6f87b2':'#ffecd8'
+    paint(g,0,H*.273,W,H*.36,gradient(g,0,H*.273,0,H*.63,[tone+'00',tone,tone+'57',tone+'16',tone+'00']))
+    g.restore()
+    if(w.flash>.005){
+     g.save();g.globalAlpha=w.flash*.32
+     paint(g,0,0,W,H,gradient(g,0,0,0,H,['#c5daff','#a3c9ff','#87a3fa00']));g.restore()
+    }
+   }
+   if(shoreCrop>=0&&shoreCrop<=1){
+    const x=px(shoreCrop),y=py(.03)
+    const red=still?.5:ease((sin(t*2)-.52)*2)
+    g.save();g.globalAlpha=.23+red*.77
+    oval(g,x,y,6*S,6*S,'#ff431747');oval(g,x,y,2.25*S,2.25*S,'#ff5426')
+    g.restore()
+   }
+   for(let i=0;i<(w.still?17:76);i++){
+    const u=hash(i+70),x=hash(i*53),y=.338+u*.5
+    const gleam=sin(1.74*t+i*8.2)
+    if(gleam<.36)continue
+    g.globalAlpha=(gleam-.36)*(dark?.75:1)
+    paint(g,px(x),py(y),(3+9*u)*S,1.57*S,dark?'#7aacdc':'#fffbcd')
+    if(i%5===0&&gleam>.9)paint(g,px(x)+4,py(y)-3,1.5,8,'#fff7b7')
+   }
+   g.globalAlpha=1
+   if(oldRain)for(let i=0;i<oldRain*23;i++){
+    const f=(hash(i+39)+t*1.36)%1
+    const u=hash(i*42),v=.314+hash(i+23)*.652
+    if(i%2)rings(u,v,16,f,.45*(1-f))
+    const x=px((hash(i+10)+1-(t*.13)%1)%1),y=py((t*1.72+hash(i))%1)
+    stroke(g,'#d2eef474',1,x,y,x-3,y+13)
+   }
+  }
+  function draw(t){
+   time=t;W=view.width;H=view.height;S=min(W,H)/720;tall=W<H
+   grade(api.sky())
+   lake()
+   return oldLight
+  }
+  return {draw,rings}
+ }
+ window.CedarFish={lakeView,fish,bait,depth,sizeText,massText,rise,surface,present}
  window.openFishing=function(host,book,api,location){
   const deep=location==='deep',discover=api.state?.discover
   if(!book.best)book.best={}
@@ -165,7 +447,7 @@
   const stage=document.createElement('div')
   stage.className='fish-stage'
   stage.innerHTML=`
-   <canvas class="fs-view" tabindex="-1" aria-label="Fishing. Hold to cast, release for distance. Tap or press Space when the float goes under. Hold to reel and let go while the rod strains. Arrows steer. T for tackle. G or L for the field guide and fishing log. R to retrieve."></canvas>
+   <canvas class="fs-view" tabindex="-1" aria-label="Fishing. Cast into widening rings. Aim sideways and hold for distance, release to cast. Tap or press Space when the float goes under. Hold to reel and let go while the rod strains. Arrows steer. T for tackle. G or L for the field guide and fishing log. R to retrieve."></canvas>
    <button class="fs-pill fs-log" title="Field guide and fishing log (G or L)" aria-keyshortcuts="G L"><span class="fs-bookicon"></span>Field guide</button>
    <button class="fs-pill fs-kit" title="Tackle box (T)"><canvas width="72" height="42"></canvas><span></span></button>
    <button class="fs-pill fs-retrieve" title="Retrieve (R)" hidden>Wind in</button>
@@ -176,15 +458,13 @@
   const kit=el('.fs-kit'),log=el('.fs-log'),retrieve=el('.fs-retrieve'),tip=el('.fs-tip'),sheet=el('.fs-sheet')
   const still=api.reduced
   const fx=(id,k=.7,x=.5)=>api.fx(id,k,(x-.5)*1.25)
-  let W,H,S,tall,background,skyAt=''
+  let W,H,S,tall
   let time=0,last=0,raf,ended=false,phase='ready',since=0,panel=null,page=0,keys=false
-  let reach=.12,aim=.43,spot=.43,pointer=null,pressKey='',held=false,steer=0,steering=0
-  let wobble=0,selected=null,hitRise=false,bobY=.66,submerge=0,flash='',until=0,fighting=null
+  let reach=.072,aim=.43,spot=.43,pointer=null,pressKey='',held=false,steer=0,steering=0
+  let wobble=0,selected=null,bobY=.66,submerge=0,flash='',until=0,fighting=null
   let seen=!!book.total,lastClick=0,nextTick=0,spool=0,wind=0,castFrom,releaseFrom
   const age=()=>time-since
-  const ripples=[],drops=[],spots=[]
-  const near=.792,far=.394
-  const posY=r=>mix(near,far,r**.79)
+  const ripples=[],drops=[]
   const px=x=>round(x*W),py=y=>round(y*H)
   const put=(x,y,r,sec,amount=1)=>ripples.push({x,y,r,sec,amount,at:time})
   function splash(x,y,amount){
@@ -194,68 +474,9 @@
     drops.push({x,y,at:time,vx:rand(-117,117)*amount,vy:rand(47,188)*amount})
    }
   }
-  const air=()=>ValleyDay.at(api.state)
-  const riseDuration=()=>rand(5,8)+air().still*2.3
-  function seedRise(x,r,t){
-   const s={x,r,y:posY(r),at:t,until:t+riseDuration(),pulse:t}
-   spots.push(s)
-  }
-  // A photographed hunt leaves a moving school around the actual dive.
-  // Keep this separate from the short-lived random rises and the brass key.
-  function feeding(){
-   const a=api.state?.birding
-   if(!a?.diveBy || !(a.diveUntil>api.state.elapsed))return
-   const x=clamp(a.diveAt??.53,.13,.87),r=({egret:.45,kingfisher:.49,loon:.72,osprey:.64})[a.diveBy]||.56
-   return {x,r,y:posY(r),bird:a.diveBy}
-  }
-  function shoalArt(){
-   const a=feeding()
-   if(!a||!['ready','aim','cast','wait'].includes(phase))return
-   const t=still?.22:time
-   g.save()
-   for(let i=0;i<7;i++){
-    const q=t*1.88+i*1.74,X=a.x+.032*sin(q)+.014*cos(i),Y=a.y+.017*cos(q)+.008*sin(i)
-    const w=20+i%4*3
-    g.fillStyle='#0727407a';FishArt.shadow(g,'perch',px(X),py(Y),w*S,t,cos(q)>0)
-    if(sin(q)>.16)paint(g,px(X),py(Y)-2,5*S,1.2*S,'#ffefb6ce')
-    if(i<3){
-     const k=(t*.93+i*.33)%1
-     rings(a.x+.032*sin(i*4.8),a.y+.009*cos(i*2),38,k,.93*(1-k))
-    }
-   }
-   g.restore()
-  }
-  const brassX=.285,brassReach=.31,brassY=posY(brassReach)
-  const keyInWater=()=>!!discover&&!deep&&!discover.boatKey&&!discover.boatOpen
-  let winding=0,foundAt=0,blueMisses=0
-  function shoal(){
-   const t=still?0:time
-   return {x:.565+.125*sin(t*.42),reach:.887+.036*cos(t*.63),right:cos(t*.42)>0}
-  }
-  function blueChance(s){
-   if(!clearNight(s)||book.bait!==1||book.depth!==0||reach<.74)return 0
-   const mark=shoal()
-   if(abs(mark.x-spot)>.105||abs(mark.reach-reach)>.155)return .16
-   // A careful cast gets another chance if a common fish intercepts it.
-   return min(1,.58+.21*blueMisses++)
-  }
-  if(!keyInWater())seedRise(.28,.31,0)
-  else seedRise(.14,.73,0)
-  seedRise(.67,.8,.5);seedRise(.46,.56,1.4)
-  function wildlife(){
-   for(const s of spots){
-    if(time>s.until){
-     Object.assign(s,{x:rand(.15,.85),r:rand(.09,.97),at:time+1.25})
-     s.y=posY(s.r);s.until=s.at+riseDuration();s.pulse=s.at
-    }
-    if(time>=s.pulse){
-     s.pulse=time+rand(1.45,2.03)
-     put(s.x,s.y,59-18*s.r,1.85,.95)
-     put(s.x,s.y,37-14*s.r,1.56,.86)
-     if(air().still)put(s.x,s.y,81-26*s.r,2.55,.68)
-    }
-   }
-  }
+  const keyInWater=()=>!deep&&unclaimed(api.state)
+  const feeding=()=>rise(api.state,deep)
+  let winding=0,foundAt=0,heard=-1,lastRise,retreat
   function text(msg,accent=false){
    if(tip.textContent!==msg)tip.textContent=msg
    tip.classList.toggle('fs-warn',accent)
@@ -264,13 +485,16 @@
    if(panel){text('');return}
    if(until>time){text(flash);return}
    if(phase==='ready'){
-    if(deep&&age()<3.7)text('Deep water · try a short line near the bottom')
-    else text(seen&&age()>2.8?'':keys?'Arrows to aim · hold Space to cast':'Hold to aim · release to cast')
+    if(time<3.6)text('Cast into widening rings')
+    else if(!seen&&time<8)text(keys?'Arrows to aim · hold Space for distance':'Slide to aim · hold for distance')
+    else text('')
    }else if(phase==='snag')text(held?'':keys?'Hold Space to wind in':'Hold to wind in')
    else if(phase==='key')text('Boathouse key · No. 07')
    else if(phase==='aim')text('Release to cast')
-   else if(phase==='wait')text(!seen||age()<1.8?'Watch for the float to sink':'')
-   else if(phase==='bite')text(keys?'Space to strike':'Tap to strike',true)
+   else if(phase==='wait'){
+    if(!selected)text(age()>1.9&&age()<5.5?'Wind in to recast':'')
+    else text(!seen||age()<1.8?'Watch for the float to sink':'')
+   }else if(phase==='bite')text(keys?'Space to strike':'Tap to strike',true)
    else if(phase==='fight'){
     const f=fighting
     if(f.load>.66||f.load>.54&&f.run>.2)text('Ease off',true)
@@ -293,14 +517,13 @@
    cue()
   }
   function set(next){
-   phase=next;since=time;until=0;controls()
+   if(next==='ready')reach=.072
+   phase=next;since=time;flash='';until=0;controls()
   }
   function target(e){
    const r=view.getBoundingClientRect()
    return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height}
   }
-  // Rod reach increases through the backswing. Landing rings are surface
-  // disturbances, not targets or a timer. Casting elsewhere works too.
   function cast(){
    held=false;castFrom=rodPose()
    // A deliberate short cast can snag the loop, with any bait. Let the
@@ -308,18 +531,14 @@
    const atKey=keyInWater()&&hypot((aim-brassX)/.034,(reach-brassReach)/.106)<1
    if(atKey){aim=brassX;reach=brassReach}
    spot=aim;bobY=posY(reach);submerge=0
-   hitRise=spots.some(s=>time>s.at&&time<s.until&&hypot((s.x-spot)*W,(s.y-bobY)*H*.84)<77*S)
-   const sky=api.sky()
-   const feedingSpot=feeding(),nearDive=feedingSpot&&hypot((feedingSpot.x-spot)/.105,(feedingSpot.r-reach)/.194)<1
-   if(nearDive)hitRise=true
-   selected=atKey?{brass:true}:choose(sky,spot,reach,book,hitRise,deep,blueChance(sky))
-   if(nearDive&&!atKey){selected.bird=feedingSpot.bird;selected.delay=max(1.24,selected.delay*.68)}
-   if(selected.f?.id==='lantern')blueMisses=0
+   wobble=0;selected=atKey?{brass:true}:present(api.state,deep,spot,reach,W/H)
+   if(selected?.rise)api.save()
    fx('cast',.66+reach*.28)
    set('cast')
   }
   function retrieveLine(reason=''){
    if(phase!=='wait'&&phase!=='bite')return
+   if(selected)scatter(lureFish())
    fx('reel',.7);fx('splash',.22,spot);set('retrieve')
    if(reason)announce(reason)
   }
@@ -329,6 +548,7 @@
   }
   function wait(dt){
    const elapsed=age(),s=selected
+   if(!s)return
    if(!s.taps){
     const n=s.f.id==='perch'?3:s.f.id==='pike'?0:random()>.47?2:1
     s.taps=Array.from({length:n},(_,i)=>s.delay*(.43+.41*i/n))
@@ -359,9 +579,10 @@
   function lost(message){
    if(phase==='fight'){
     const b=fighting
+    scatter({x:b.x,y:b.y,id:selected.f.id,w:82+min(182,selected.cm*1.37),right:b.vx>0})
     splash(b.x,b.y,.55)
     fx(b.fray>.15?'snap':'splash',.58,b.x)
-   }else put(spot,bobY,48,.95)
+   }else scatter(lureFish())
    held=false
    set('miss');announce(message,2.28)
   }
@@ -484,15 +705,29 @@
    else api.toGrill()
   }
   function advance(dt){
-   wildlife()
+   if(phase==='ready'||phase==='aim'||(phase==='wait'&&!selected)){
+    const a=feeding()
+    if(a&&heard!==a.turn){
+     heard=a.turn
+     if(a.age<.5)fx('splash',.17,a.x)
+    }
+   }
    if(phase==='aim'){
-    reach=clamp(.072+age()*.87)
+    reach=clamp(.072+age()*.635)
     if(pressed.size)aim=clamp(aim+dt*.64*(pressed.has('arrowright')-pressed.has('arrowleft')),.1,.9)
    }else if(phase==='cast'){
     spool-=dt*11
     if(age()>=.54+.35*reach){
      splash(spot,bobY,.37)
-     if(selected.brass){
+     if(selected?.rise){
+      // The cast has landed. The fish either follows the lure from the
+      // surface, or turns away while a different fish comes up from below.
+      const a=selected.rise
+      const here=surfaceFish({...a,age:a.age+age()})
+      if((a.blue&&selected.f.id!=='lantern')||a.bird)scatter(here)
+      else selected.from=here
+     }
+     if(selected?.brass){
       winding=0;set('snag')
      }else set('wait')
     }
@@ -532,184 +767,10 @@
    }
   }
 
-  // The far shore stays still. Reflected bands wander by a pixel or two
-  // under the breeze and break into smaller glints in the shallows.
-  let oldLight,oldKind,oldRain=0,shoreCrop,treeLine,reflected
-  // Isolate the near treetops before tinting the illustration. The fog
-  // behind them moves slowly against the faster veils on the water.
-  function silhouette(c){
-   let data
-   try{data=c.getImageData(0,0,W,py(.3))}
-   catch(err){if(err.name==='SecurityError')return null;throw err}
-   const z=data.data
-   for(let y=0;y<data.height;y++)for(let x=0;x<W;x++){
-    const i=(x+W*y)*4,blue=z[i+2],green=z[i+1]
-    const ink=max((green-blue+12)/24,(148-blue)/37)
-    const height=y/H
-    z[i+3]=round(255*max(ease(ink)*ease((height-.034)/.044),ease((height-.23)/.043)))
-   }
-   return data
-  }
-  function bank(c,mask){
-   if(!mask)return null
-   const tile=document.createElement('canvas')
-   tile.width=W;tile.height=mask.height
-   const layer=tile.getContext('2d')
-   layer.putImageData(mask,0,0)
-   layer.globalCompositeOperation='source-in'
-   layer.drawImage(c.canvas,0,0)
-   return tile
-  }
-  // Sample the graded bank itself, preserving the reeds, deadfall and
-  // shoal in front of the reflection even when the viewport is cropped.
-  function mirror(c,x0,x1){
-   const y=py(deep?.297:.289),h=py(.287)
-   const tile=document.createElement('canvas')
-   tile.width=W;tile.height=h
-   const k=tile.getContext('2d')
-   k.imageSmoothingEnabled=false
-   k.save();k.translate(0,h);k.scale(1,-1)
-   k.drawImage(c.canvas,0,y-h,W,h,0,0,W,h);k.restore()
-   k.globalCompositeOperation='source-atop'
-   paint(k,0,0,W,h,oldLight==='Night'?'#07172e54':'#0c49774b')
-   k.globalCompositeOperation='destination-in'
-   paint(k,0,0,W,h,gradient(k,0,0,0,h,['#ffffffcf','#ffffffbc','#ffffff65','#ffffff00']))
-   // The log and lily pads sit on top, in the closest corners.
-   if(!deep)paint(k,0,0,W,h,gradient(k,x0,0,x1,0,['#ffffff00','#fffffffb','#ffffffff','#fffffffd','#ffffff00']))
-   return {tile,y,h}
-  }
-  function grade(sky){
-   const src=Scene.art(deep?'offshore':'fishwater')
-   if(!src?.naturalWidth)return
-   const mood=light(sky),rain=round(4*sky.rain)
-   const kind=air().kind,id=kind+mood+rain+W+'x'+H
-   if(id===skyAt)return
-   skyAt=id;oldKind=kind;oldLight=mood;oldRain=rain
-   const sw=min(src.width,src.height*W/H),left=(src.width-sw)*(deep?.49:.627)
-   shoreCrop=deep?-1:(.809*src.width-left)/sw
-   background=SceneRaster.prepare(src,W,H,[left,0,sw,src.height])
-   const c=background.getContext('2d')
-   const mask=['dew','fog','cold','heat','storm'].includes(kind)?silhouette(c):null
-   if(mood==='Night'){
-    c.globalCompositeOperation='multiply';paint(c,0,0,W,H,'#304577')
-    c.globalCompositeOperation='source-over'
-    paint(c,0,0,W,H,gradient(c,0,0,0,H,['#081338a8','#15255447','#0a1b3b55']))
-    if(!rain)for(let i=0;i<47;i++){
-     const x=hash(i)*W,y=hash(i+113)*.125*H
-     paint(c,x,y,i%7?1:2,1,i%5?'#f0f5ff82':'#f1efbaa5')
-    }
-    if(deep){
-     // The last lights left on at home, reflected in the line of the pier.
-     for(const u of [.45,.476,.482,.495,.503,.513,.519]){
-      const x=(u*src.width-left)*W/sw
-      const bloom=c.createRadialGradient(x,py(.228),0,x,py(.228),H*.024)
-      bloom.addColorStop(0,'#ff9e3477');bloom.addColorStop(1,'#ffab4400')
-      oval(c,x,py(.228),H*.024,H*.024,bloom)
-      paint(c,x,py(.219),W/sw*6,py(.012),'#ffc269')
-      paint(c,x,py(.223),W/sw*4,py(.006),'#fff2aa')
-      for(let j=0;j<5;j++)paint(c,x+17*hash(u*430+j)-8,py(.308+.011*j+.01*hash(u*37+j)),W/sw*(4+5*hash(j)),2,'#fcba516e')
-     }
-    }
-   }else if(mood!=='Day'){
-    c.globalCompositeOperation='multiply';paint(c,0,0,W,H,mood==='Dawn'?'#ffddb8':'#fbb6b1')
-    c.globalCompositeOperation='source-over'
-    paint(c,0,0,W,H,gradient(c,0,0,0,H*.55,['#ac43644d','#ffb0614f','#ffa64400']))
-   }
-   if(rain){
-    c.globalAlpha=rain*.111
-    paint(c,0,0,W,H,gradient(c,0,0,0,H,mood==='Night'?['#1e2a43','#1c2643']:['#737c94','#293e55']))
-   }
-   c.globalAlpha=1
-   treeLine=bank(c,mask)
-   reflected=kind==='still'?mirror(c,-left*W/sw,(src.width-left)*W/sw):null
-  }
-  function rings(x,y,r,f,alpha=1,mark=false){
-   if(f<=0)return
-   g.save()
-   const w=r*S*f,h=w*.26
-   g.translate(px(x),py(y));g.globalAlpha=clamp(alpha)
-   g.lineWidth=S*(mark?2.8:1.55)
-   for(const [dy,col] of [[2,'#12324ead'],[0,mark?'#ffe7a4':'#defaff']]){
-    g.strokeStyle=col
-    g.beginPath()
-    for(let i=0;i<4;i++)g.ellipse(0,dy,w,h,0,i*PI/2+.07,(i+1)*PI/2-.07)
-    g.stroke()
-   }
-   g.restore()
-  }
-  function lake(){
-   if(!background){paint(g,0,0,W,H,'#46799b');return}
-   g.drawImage(background,0,0)
-   const t=still?0:time,dark=oldLight==='Night'
-   const w=air(),gold=oldLight==='Dawn'||oldLight==='Dusk'
-   const ink=dark?'violet':gold&&!w.cold?'morning':'blue'
-   if(w.still&&reflected){
-    const {tile,y,h}=reflected
-    g.drawImage(tile,0,y)
-    if(!still)for(let j=0;j<43;j++){
-     const u=round(hash(j*17)*h),dx=round((1+u/h)*sin(1.3*t+53*j))
-     if(dx)g.drawImage(tile,0,u,W,1,dx,y+u,W,1)
-    }
-   }
-   if(!still&&!w.still)for(let i=0;i<134;i++){
-    const f=hash(i+40),y=round((.309+f*.62)*H),h=round(1+hash(i)*4)
-    const drift=round((sin(i+t*2)+cos(13*f+t*.9))*(1.67+f))
-    const x=tall?4:round(W*(.17-f*.12)),w=W-x-(tall?4:round(.16*W))
-    if(drift)g.drawImage(background,x,y,w,h,x+drift,y,w,h)
-   }
-   if(w.fog||w.heat||w.cold||w.storm||w.dew){
-    WeatherArt.high(g,w,t,dark,gold,0,W,W*.55,H*.13,0)
-    WeatherArt.low(g,w,t,dark,gold,0,W,W*.55,H*.194,H*.207)
-    if(treeLine)g.drawImage(treeLine,0,0)
-    WeatherArt.bank(g,ink,0,W,H*.214,H*.163,t*4,.55*w.fog,673)
-    WeatherArt.bank(g,ink,0,W,H*.252,H*.091,t*6.5,.53*w.cold+.25*w.dew,431)
-    if(w.cold)WeatherArt.bank(g,ink,0,W,H*.305,H*.052,t*9.5,.41*w.cold,289)
-    const strength=max(w.storm*.31,w.heat*.16,w.fog*.31)
-    g.save();g.globalAlpha=strength
-    const tone=w.heat?'#ffaa59':w.storm?'#132358':dark?'#6f87b2':'#ffecd8'
-    paint(g,0,H*.273,W,H*.36,gradient(g,0,H*.273,0,H*.63,[tone+'00',tone,tone+'57',tone+'16',tone+'00']))
-    g.restore()
-    if(w.flash>.005){
-     g.save();g.globalAlpha=w.flash*.32
-     paint(g,0,0,W,H,gradient(g,0,0,0,H,['#c5daff','#a3c9ff','#87a3fa00']));g.restore()
-    }
-   }
-   if(shoreCrop>=0&&shoreCrop<=1){
-    const x=px(shoreCrop),y=py(.03)
-    const red=still?.5:ease((sin(t*2)-.52)*2)
-    g.save();g.globalAlpha=.23+red*.77
-    oval(g,x,y,6*S,6*S,'#ff431747');oval(g,x,y,2.25*S,2.25*S,'#ff5426')
-    g.restore()
-   }
-   for(let i=0;i<(w.still?17:76);i++){
-    const u=hash(i+70),x=hash(i*53),y=.338+u*.5
-    const gleam=sin(1.74*t+i*8.2)
-    if(gleam<.36)continue
-    g.globalAlpha=(gleam-.36)*(dark?.75:1)
-    paint(g,px(x),py(y),(3+9*u)*S,1.57*S,dark?'#7aacdc':'#fffbcd')
-    if(i%5===0&&gleam>.9)paint(g,px(x)+4,py(y)-3,1.5,8,'#fff7b7')
-   }
-   g.globalAlpha=1
-   if(oldRain)for(let i=0;i<oldRain*23;i++){
-    const f=(hash(i+39)+t*1.36)%1
-    const u=hash(i*42),v=.314+hash(i+23)*.652
-    if(i%2)rings(u,v,16,f,.45*(1-f))
-    const x=px((hash(i+10)+1-(t*.13)%1)%1),y=py((t*1.72+hash(i))%1)
-    stroke(g,'#d2eef474',1,x,y,x-3,y+13)
-   }
-   if((!still||w.still)&&phase==='ready')for(const s of spots)if(time>=s.at){
-    const a=still?0:time-s.at
-    const x=px(s.x+.013*sin(a))+sin(a*3.3)*6*S,y=py(s.y)+5*S
-    g.fillStyle=w.still?'#07274080':'#0727404d'
-    FishArt.shadow(g,s.r>.6?'rainbow':'perch',x,y,64*S,t,cos(a)>0)
-    if(w.still&&a%1.68<.31){
-     paint(g,x,y-5*S,8*S,2*S,'#d0f6fcbd')
-     paint(g,x+5*S,y-7*S,4*S,2*S,'#fff8d5')
-    }
-   }
-  }
+  const water=lakeView(view,api,deep),rings=water.rings
+  let oldLight
+  function lake(){oldLight=water.draw(time)}
   function detail(){
-   shoalArt()
    for(let i=ripples.length-1;i>=0;i--){
     const a=ripples[i],f=(time-a.at)/a.sec
     if(f>=1){ripples.splice(i,1);continue}
@@ -823,10 +884,10 @@
   function rodPose(){
    const clock=still?0:time
    const b=fighting
-   let x=.465+.25*(aim-.46),y=.369+.006*sin(clock*1.7),bend=.015,load=0
+   let x=.465+.15*(aim-.46),y=.318+.006*sin(clock*1.7),bend=.015,load=0
    if(phase==='aim'){
     const t=ease(age()/.34)
-    x=mix(x,.715+.16*(aim-.5),t);y=mix(y,.21,t)
+    x=mix(x,.693+.065*(aim-.5),t);y=mix(y,.21,t)
     bend=-.024
    }else if(['cast','wait','bite','retrieve'].includes(phase)){
     const a=phase==='cast'?ease(age()/.34):1
@@ -1012,36 +1073,104 @@
    }
    g.restore()
   }
+  // Keep a single fish in view from the first roll to the strike. Positions
+  // are normalized so turning a phone mid-cast never strands a fish on shore.
+  function surfaceFish(a){
+   const t=still?.74:a.age
+   return {id:a.blue?'lantern':a.bird?'perch':a.r>.6?'rainbow':'perch',
+    x:a.x+18*S/W*sin(t),y:a.y+6*S/H,w:a.bird?26:58,right:cos(t)>0}
+  }
+  function underwater(p,t,alpha=1){
+   const x=px(p.x),y=py(p.y),blue=p.id==='lantern'
+   if(blue)phosphor(x,y,p.w*1.24*S,t,p.right,alpha*.91)
+   g.save()
+   g.globalAlpha=clamp(alpha)
+   g.fillStyle=blue?'#70efffa9':'#07274072'
+   FishArt.shadow(g,p.id,x,y,p.w*S,t,p.right)
+   g.restore()
+  }
+  function lureFish(){
+   const q=selected,from=q.from
+   const u=phase==='bite'?1:clamp(age()/q.delay)
+   const w=64+min(95,q.cm*.71)
+   const start=from||{x:spot+(spot>.5?-1:1)*w*S/W,y:bobY+12*S/H,w}
+   // Give a fish directly under the splash room to wheel around, then
+   // put its nose at the bait. Face in the actual direction of travel.
+   const dir=spot>=start.x?1:-1,side=dir*S/W
+   const turn=from&&!still?max(0,w*.69-abs(spot-start.x)*W/S):0
+   const path=v=>mix(start.x,spot-side*w*.38,ease(v))-side*turn*sin(PI*v)
+   const x=path(u),right=u>.94?dir>0:path(u+.01)>x
+   return {x,y:mix(start.y,bobY,ease(u))+sin(PI*u)*S/H*(still?0:10*sin(u*PI*2)),
+    w:mix(start.w,w,ease(u)),right,id:q.f.id,
+    alpha:from?1:.88*ease((u-.28)/.6)}
+  }
+  function scatter(p){
+   const dx=p.x-spot
+   const dir=p.x<.24?1:p.x>.76?-1:abs(dx)>.008?Math.sign(dx):p.right?1:-1
+   retreat={...p,at:time,dir}
+   put(p.x,p.y,45,1,.74)
+  }
+  function dart(){
+   if(!retreat)return
+   const a=retreat,u=(time-a.at)/1.36
+   if(u>=1){retreat=null;return}
+   const path=v=>{
+    const f=1-(1-clamp(v))**2
+    const run=still?.32:1
+    return {x:a.x+a.dir*f*run*min(.31,284*S/W),
+     y:a.y+run*(sin(f*PI*1.36)*.026+.064*f*f)}
+   }
+   const k=1-ease((u-.43)/.57),blue=a.id==='lantern'
+   // Brief tail beats, then a widening broken V and a trace of light
+   // that lingers along the curve after the fish dives.
+   if(!still)for(let i=1;i<=16;i++){
+    const v=u-i*.016
+    if(v<0)break
+    const q=path(v)
+    g.save();g.globalAlpha=k*(1-i/17)
+    for(const side of [-1,1]){
+     const x=q.x*W-a.dir*S*18,y=q.y*H+side*(3+i*.66)*S
+     paint(g,x,y,6*S,S,blue?'#9bf8ff':'#aadceb')
+     if(blue&&i%2)paint(g,x-5*S,y+side*3*S,2*S,2*S,'#70eafe')
+    }
+    g.restore()
+   }
+   const p=path(u)
+   underwater({...p,id:a.id,w:a.w*(1-.57*u),right:a.dir>0},still?0:u*6,k*(a.alpha??1))
+  }
   function action(){
    const idle=phase==='ready'||phase==='aim',cast=phase==='cast'
    const fight=phase==='fight'||phase==='land',b=fighting
    const t=still?0:time
    const p=rodPose()
    if(keyInWater()&&phase!=='snag')driftingCork(t,corkPosition(t),.49*S)
-   if(idle&&clearNight(api.sky())){
-    const blue=shoal(),x=px(blue.x),y=py(posY(blue.reach))
-    phosphor(x,y,72*S,t,blue.right,.86)
-    g.fillStyle='#63eafa90'
-    FishArt.shadow(g,'lantern',x,y,61*S,t,blue.right)
+   const hit=cast&&selected?.rise
+   const a=hit?{...hit,age:hit.age+age(),left:1-ease(age()/(.54+.35*reach))}:
+    idle||cast||(!selected&&phase==='wait')?feeding():null
+   if(a){
+    const x=px(a.x),y=py(a.y),u=still?.74:a.age
+    if(a.bird){
+     g.fillStyle='#07274064'
+     for(let i=0;i<5;i++){
+      const f=u*1.68+i*1.74
+      FishArt.shadow(g,'perch',x+25*S*sin(f),y+S*(6+9*cos(f)),26*S,u,cos(f)>0)
+     }
+    }else underwater(surfaceFish(a),u)
+    puddle(g,a,x,y,S,oldLight==='Night',still)
+    lastRise=hit?null:a
+   }else if(lastRise){
+    // A feeding window ended while watching or casting wide.
+    if(!selected?.rise||lastRise.turn!==selected.rise.turn)scatter(surfaceFish(lastRise))
+    lastRise=null
    }
-   if(idle&&(phase==='aim'||keys)){
-    const ry=posY(reach)
-    rings(aim,ry,32,1,.88,true)
-    oval(g,px(aim),py(ry),4*S,2.6*S,'#fffacd')
-   }
+   dart()
    if(phase==='wait'||phase==='bite'){
-    const f=selected
-    const stalk=phase==='bite'?1:clamp((age()/f.delay-.33)*1.5)
-    if(stalk>0){
-     g.fillStyle='rgba(0,28,50,'+stalk*(.39-book.depth*.09)+')'
-     const size=S*(64+min(95,selected.cm*.71))
-     const side=spot>.49?1:-1
-     const x=px(spot)+side*size*(1-stalk*.69),y=py(bobY)+sin(t*5)*S*3
-     if(f.f.id==='lantern')phosphor(x,y,size,t,side<0,stalk*.92)
-     FishArt.shadow(g,f.f.id,x,y,size,t,side<0)
+    if(selected){
+     const q=lureFish()
+     underwater(q,t,q.alpha)
     }
     const f2=time*1.2%1
-    rings(spot,bobY,35,f2,.91-f2*.77)
+    if(selected)rings(spot,bobY,35,f2,.91-f2*.77)
    }
    if(fight){
     const n=selected.f.id,jump=sin(PI*b.jump/.78)
@@ -1105,6 +1234,12 @@
     const sc=S*mix(1.23,1.11-.35*reach,u)
     silken(g,x,y,X,Y-sc*(26-25*submerge),28*S*(1-submerge),0)
     float(X,Y,sc,submerge,u>=1)
+   }
+   // Leave the small casting mark readable past the rod and reel.
+   if(idle&&(phase==='aim'||keys)){
+    const ry=posY(reach)
+    rings(aim,ry,32,1,.88,true)
+    oval(g,px(aim),py(ry),4*S,2.6*S,'#fffacd')
    }
   }
 
@@ -1179,7 +1314,7 @@
    for(const k of ['bait','depth'])for(const b of stage.querySelectorAll('[data-'+k+']')){
     b.setAttribute('aria-pressed',String(Number(b.dataset[k])===book[k]))
    }
-   el('.fs-choices span').textContent=advice[book.bait]
+   el('.fs-choices span').textContent=feeding()?.blue?'Try a spinner just below the surface for that blue glimmer.':advice[book.bait]
    updateKit()
   }
   function commonName(f){return f.id==='lantern'&&!book.best[f.id]?'A blue glimmer':f.name}
@@ -1245,7 +1380,7 @@
     held=true;reach=.072;set('aim')
    }else if(phase==='key')set('ready')
    else if(phase==='snag')held=true
-   else if(phase==='wait')retrieveLine('Too soon. Wait until the float goes under.')
+   else if(phase==='wait')retrieveLine(selected?'Too soon. Wait until the float goes under.':'')
    else if(phase==='bite'){
     held=true;hook()
    }else if(phase==='fight'){
@@ -1353,7 +1488,6 @@
    W=view.width=tall?640:round(720*ratio)
    H=view.height=tall?round(640/ratio):720
    S=min(W,H)/720;g.imageSmoothingEnabled=false
-   grade(api.sky())
   }
   function frame(ms){
    if(ended)return
@@ -1362,11 +1496,9 @@
    if(ms-last<1000/60-1)return
    const dt=last?min(.085,(ms-last)/1000)*(still?.78:1):0
    last=ms
-   if(panel&&panel!=='catch'&&background){lake();action();return}
+   if(panel&&panel!=='catch'){lake();action();return}
    time+=dt
    if(!panel)advance(dt)
-   const sky=api.sky()
-   if(!background||oldKind!==air().kind||oldLight!==light(sky)||oldRain!==round(4*sky.rain))grade(sky)
    lake();action();cue()
   }
   window.addEventListener('keyup',keyup)

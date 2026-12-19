@@ -185,6 +185,9 @@ window.WeatherArt=(()=>{
   let n=0
   for(const [u,y,b,h] of panes){
    const x=snap(u-(u===474?slide:0)),end=y+h
+   // Frost halos near the sliding edge must stop at the glass even
+   // when the pane has moved left and part of the doorway is open.
+   g.save();g.beginPath();g.rect(x,y,b,h);g.clip()
    if(cold>.08){
     g.globalAlpha=cold*.75
     wash(g,x,end-h*.31,b,h*.31,'#80d6ef00',night?'#92bfddb0':'#c9f7ffb7')
@@ -221,13 +224,13 @@ window.WeatherArt=(()=>{
     }
     g.fillStyle=night?'#b4e2ff':'#ffffff';g.fillRect(a-.75,r-.75,large?1.5:.75,.75)
    }
+   g.restore()
   }
  }
  function glass(g,s,t,night,slide){
   const w=air(s)
   if(!w)return
-  g.save();beads(g,w,t,night,panes[s.room],118*slide*slide*(3-2*slide))
-  g.restore()
+  beads(g,w,t,night,panes[s.room],s.room==='music'?118*slide*slide*(3-2*slide):0)
  }
  // This bank of weather is just outside the porch. Hang drops from
  // the eave, keeping their arc behind the foreground beams and railing.
@@ -263,7 +266,7 @@ window.WeatherArt=(()=>{
  }
  // Reuse the painted bank, with foreground posts and the rod left dry.
  // Each scanline picks up a small ripple, shortest towards the horizon.
- function mirrorLake(g,base,w,t,night){
+ function mirrorLake(g,base,w,t){
   g.save()
   g.beginPath();g.rect(0,122,960,58);g.rect(0,179,231,22);g.rect(319,179,559,56);g.clip()
   for(let j=0;j<119;j++){
@@ -276,16 +279,6 @@ window.WeatherArt=(()=>{
    g.drawImage(base,round(x*4/3),u,round((end-x)*4/3),1,x+snap(d),snap(y),end-x,.75)
   }
   g.restore()
-  for(const [x,y,id] of [[578,197,2],[722,153,5],[411,213,8],[180,201,1]]){
-   const q=((t+id*3.38)%13)/3.3
-   if(q>1)continue
-   if(q<.12){
-    g.fillStyle='#fafdffb2';g.fillRect(x,y-1.5,5,1.5)
-    g.fillStyle='#184963';g.fillRect(x+2,y-.75,4,1.5)
-   }
-   rings(g,x,y,5+39*q,(1-q)*w.still,night)
-   if(q>.3)rings(g,x,y,3+29*(q-.3),(.99-q)*w.still,night)
-  }
  }
  // The lake painting is a single plate. Build a native-grid matte from
  // the actual tree silhouettes, keeping both shores and their reflections
@@ -320,7 +313,7 @@ window.WeatherArt=(()=>{
   if(!w)return
   const gold=!night&&(s.minute<510||s.minute>1020)
   g.save()
-  if(w.still)mirrorLake(g,base,w,t,night)
+  if(w.still)mirrorLake(g,base,w,t)
   if(w.fog||w.cold||w.dew||w.storm||w.heat){
    const matte=shore(),a=weatherLayer
    a.clearRect(0,0,1280,196)
