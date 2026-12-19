@@ -11,7 +11,16 @@ window.BedroomStyle=(()=>{
   if(room&&actors)art=room
  }
  const available=()=>!!art
- const enabled=s=>s.room==='bed'&&s.bedroomHybrid&&available()
+ const hybrid=s=>s.room==='bed'&&s.bedroomArt==='hybrid'&&available()
+ const labels={original:'Original',clean:'Clean',hybrid:'Hybrid'}
+ function select(s,style){
+  const comparison=style==='original'?s.bedroomCompare:style
+  s.bedroomCompare=comparison==='hybrid'&&available()?'hybrid':'clean'
+  s.bedroomArt=style==='original'?'original':s.bedroomCompare
+ }
+ function toggle(s){
+  select(s,s.bedroomArt==='original'?s.bedroomCompare:'original')
+ }
 
  function furnish(s){
   const d=s.discover
@@ -184,5 +193,5 @@ window.BedroomStyle=(()=>{
   summer={sky,trees:summerLight(layers.trees)}
   return summer
  }
- return {load,available,enabled,plate,shade,panorama}
+ return {load,available,hybrid,labels,select,toggle,plate,shade,panorama}
 })()

@@ -15,7 +15,7 @@ const seats={
  lake:House.beachChair,pier:{x:312,y:340,dir:'right'}
 }
 const start=()=>({
- room:'bed',minute:372,day:1,alarm:true,hold:false,rain:0,weather:'drift',elapsed:0,bedroomHybrid:true,
+ room:'bed',minute:372,day:1,alarm:true,hold:false,rain:0,weather:'drift',elapsed:0,bedroomArt:'clean',
  p:{...seats.bed,seat:'bed'},dog:{room:'bed',x:165,y:240,dir:'right',bed:true},
  duck:{room:'bed',x:492,y:354},open:{},fan:true,lamps:{bed:true,kitchen:true,music:true},
  coffee:'idle',cup:null,kettleUntil:0,birdLeft:0,jacket:false,toasting:0,toastReady:false,
@@ -41,6 +41,9 @@ function readSave(){
      if(entry.id==='mailBookmark')entry.note='I set a postcard by the window.'
      if(typeof entry.id==='string'&&entry.id.startsWith('bound-')&&entry.note)entry.note=entry.note.split(' A new woodcut for ')[0]
     }
+    // The first bedroom trial had a two-way switch. Start the new
+    // comparison on Clean without changing the room or progress.
+    delete data.bedroomHybrid
     // Older control maps may predate the quick actions. Keep the
     // player's custom bindings and fill only missing or invalid keys.
     const defaults=start()
@@ -469,13 +472,34 @@ function controls(){
 function settings(){
  const ranges=[['volume','Main volume'],['music','Music'],['ambience','Outdoors'],['fx','House sounds']]
  const toggles=[['muted','Mute'],['mono','Mono audio'],['calm','Less motion'],['captions','Sound captions'],['slow','Slow walk']]
- if(s.room==='bed'&&BedroomStyle.available())toggles.push(['bedroomHybrid','Hybrid bedroom'])
+ const handlers={controls,bind:rebind,full:fullscreen}
+ let bedroom=''
+ if(s.room==='bed'){
+  const choices=[]
+  for(const [id,label] of Object.entries(BedroomStyle.labels)){
+   choices.push(button(id,label,id===s.bedroomArt))
+   handlers[id]=el=>{
+    BedroomStyle.select(s,id)
+    for(const b of el.parentNode.children)b.setAttribute('aria-pressed',b===el)
+    save()
+   }
+  }
+  bedroom=block('Bedroom art',row(...choices))
+ }
  const sliders=ranges.map(([k,label])=>'<label class="h-row">'+label+'<input type="range" data-setting="'+k+'" min="0" max="100" value="'+Math.round(s[k]*100)+'"></label>').join('')
  const checks=toggles.map(([k,label])=>'<label><input type="checkbox" data-setting="'+k+'" '+(s[k]?'checked':'')+'>'+label+'</label>').join('')
- panel('Settings','gear',block('Mix',sliders)+block('Comfort','<div class="h-opts">'+checks+'</div>')+
+ panel('Settings','gear',bedroom+block('Mix',sliders)+block('Comfort','<div class="h-opts">'+checks+'</div>')+
   block('Controls',row(button('controls','Controls'),button('bind','Rebind keys'),button('full','Fullscreen'))+
   '<p class="hint">'+(storageFail?'This browser has disabled local saves.':'Autosaving on this device. Tapes stay in this browser.')+'</p>'),
-  {controls,bind:rebind,full:fullscreen},'small',container=>{
+  handlers,'small',container=>{
+   const hybrid=container.querySelector('[data-do="hybrid"]')
+   if(hybrid&&!BedroomStyle.available()){
+    hybrid.disabled=true
+    BedroomStyle.load().then(()=>{
+     hybrid.disabled=!BedroomStyle.available()
+     if(hybrid.disabled)hybrid.textContent='Hybrid unavailable'
+    })
+   }
    container.addEventListener('input',e=>{
     const input=e.target;s[input.dataset.setting]=input.type==='checkbox'?input.checked:Number(input.value)/100
     if(!s.captions)$('#caption').textContent=''
@@ -560,7 +584,15 @@ function loadRoom(r){
  const choices=Scene.lights[r]
  const base=Scene.load(choices[s.minute>=1110||s.minute<325?2:s.minute<510?0:1])
  const room=Promise.all([base,...(roomArt[r]||[]).map(Scene.load)]).then(images=>images.every(Boolean)&&images[0])
- if(r==='bed')return Promise.all([room,BedroomStyle.load()]).then(([original])=>original)
+ if(r==='bed'){
+  // Clean uses the original paintings. Fetch alternate art only when
+  // it is selected for comparison or the player opens Settings.
+  const hybrid=s.bedroomArt==='hybrid'||s.bedroomCompare==='hybrid'
+  return Promise.all([room,hybrid&&BedroomStyle.load()]).then(([original])=>{
+   BedroomStyle.select(s,s.bedroomArt)
+   return original
+  })
+ }
  // Fetch the next stretch of the walk while the player explores. This
  // keeps the lake and trail paintings out of the bedroom's first load.
  const place=window.Discover?.rooms[r]
@@ -1741,9 +1773,8 @@ document.addEventListener('keydown',e=>{
  if(e.repeat)return
  if(key==='h'&&s.room==='bed'&&!Object.values(s.keys).includes(key)){
   e.preventDefault()
-  if(!BedroomStyle.available()){toast('The hybrid bedroom could not load.');return}
-  s.bedroomHybrid=!s.bedroomHybrid
-  toast(s.bedroomHybrid?'Hybrid bedroom':'Original bedroom')
+  BedroomStyle.toggle(s)
+  toast(BedroomStyle.labels[s.bedroomArt]+' bedroom')
   save()
   return
  }

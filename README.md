@@ -6,7 +6,9 @@ An unhurried morning in a house above the trees. Explore in any order. Headphone
 
 ## Bedroom art trial
 
-On this branch the hybrid bedroom starts enabled. Run `python3 -m http.server 8000` here and open [the local game](http://localhost:8000/). Press **H** in the bedroom or use **Settings → Hybrid bedroom** to compare the same scene. The preference is saved with the game. If H is bound to a control, use Settings.
+Run `python3 -m http.server 8000` on this branch and open [the local game](http://localhost:8000/). The bedroom starts on **Clean**, which keeps the original room and sprites and redraws the floorboards, rug and bedding on the pixel grid.
+
+Press **H** in the bedroom to compare with **Original**. Choose **Settings → Bedroom art** to switch between **Original**, **Clean** and the earlier **Hybrid** design. H compares the last selected design with Original. Your choice is saved. If H is bound to another control, use Settings.
 
 Try **T → Morning** for the daylight palette, drag the curtain, then call the dog with **C** and throw the duck. The trial keeps the existing movement, interactions and view through the window. Leaving the bedroom restores the normal artwork.
 

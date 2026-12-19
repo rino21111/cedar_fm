@@ -58,7 +58,7 @@ window.Windows=(()=>{
   [699,214,711,219,727,220,735,224,699,224]
  ])
  function glass(s){
-  if(BedroomStyle.enabled(s))return bedroomGlass
+  if(BedroomStyle.hybrid(s))return bedroomGlass
   return s.room==='music'&&window.Expansion?.installed(s.discover).length?expanded:specs[s.room].mask
  }
  const pane=new Path2D()
@@ -416,7 +416,7 @@ window.Windows=(()=>{
    return
   }
   const original=build(img,r)
-  const layers=img.key==='bed-day'&&BedroomStyle.enabled(s)?BedroomStyle.panorama(original,X*scale):original
+  const layers=img.key==='bed-day'&&BedroomStyle.hybrid(s)?BedroomStyle.panorama(original,X*scale):original
   c.save()
   c.imageSmoothingEnabled=false
   c.clip(glass(s))
@@ -459,7 +459,7 @@ window.Windows=(()=>{
   }
   WeatherArt.glass(c,s,t,night,eye.slide||0)
   c.restore()
-  if(r==='bed'&&!BedroomStyle.enabled(s)){
+  if(r==='bed'&&!BedroomStyle.hybrid(s)){
    // One uninterrupted timber sill spans the middle picture pane.
    c.save()
    c.fillStyle=night?'#0f1023':'#311618';c.fillRect(352.5,222,252,4.5)

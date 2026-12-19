@@ -606,9 +606,12 @@
    ctx.drawImage(raster.plate(a,null,width,place.furnishFor?.(s)??place.furnish),0,0,width,540)
   }else{
   const eye=Windows.view(s,v)
-  const hybrid=BedroomStyle.enabled(s)
-  const bedroomPlate=img=>hybrid?BedroomStyle.plate(img.key,s):
-   raster.plate(img,null,960,SceneRaster.bedroom(s.discover,s.jacket))
+  const hybrid=BedroomStyle.hybrid(s)
+  function bedroomPlate(img){
+   if(hybrid)return BedroomStyle.plate(img.key,s)
+   const original=raster.plate(img,null,960,SceneRaster.bedroom(s.discover,s.jacket))
+   return s.bedroomArt==='clean'?BedroomFinish.plate(original,img.key,s.discover):original
+  }
   if(r==='bed')motor(s,v)
   function roomArt(g,img,details=true){
    // Paint precipitation into each exterior before compositing the room.
@@ -665,6 +668,7 @@
   if(r==='bed'){
    if(!night&&Linen.shade()){
     if(hybrid)BedroomStyle.shade(ctx,s,Linen.shade(),dawn)
+    else if(s.bedroomArt==='clean')BedroomFinish.shade(ctx,a.key,Linen.shade(),s.discover)
     else if(art['bed-night']?.ok)Linen.floor(ctx,bedroomPlate(art['bed-night']),s,night)
    }
    if(hybrid)display(s.minute,t,282.75,177)

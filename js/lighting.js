@@ -242,7 +242,7 @@ function actor(ctx,s,x,y,o,pet=false,seat=null,v={}){
  if(o.duck&&window.Mementos?.toy(s))o={...o,mallard:true}
  if(!pet&&(o.mug||o.pose==='drink')&&s.discover?.pottery?.cups?.length)o={...o,cupState:s}
  const feetY=pet?Y-(o.lift||0):Y
- const styled=BedroomStyle.enabled(s)&&BedroomActors.draw(body,X,feetY,o,pet)
+ const styled=BedroomStyle.hybrid(s)&&BedroomActors.draw(body,X,feetY,o,pet)
  if(!styled){
   if(pet)Sprites.dog(body,X,feetY,o)
   else if(o.dance)CedarDance.person(body,X,Y,o)
@@ -274,7 +274,8 @@ function actor(ctx,s,x,y,o,pet=false,seat=null,v={}){
 function floor(ctx,s,night,dawn){
  const r=s.room,ap=glass[r],h=ap[0],low=dawn||s.minute>=1020
  const lit=bulbs[r].filter(([x,,,name])=>lampOn(s,x,name))
- const key=[r,night,low,...lit.map(lamp=>lamp[0])].join(':')
+ const paintedBeams=r==='bed'&&s.bedroomArt==='clean'
+ const key=[r,night,low,paintedBeams,...lit.map(lamp=>lamp[0])].join(':')
  if(toneKey!==key){
   toneKey=key
   const c=tone
@@ -287,7 +288,7 @@ function floor(ctx,s,night,dawn){
   g.addColorStop(.55,night?'#10184630':low?'#2712533b':'#19214c28')
   g.addColorStop(1,night?'#09072055':low?'#190c374d':'#1819393b')
   c.fillStyle=g;c.fillRect(0,0,width,540)
-  if(!night){
+  if(!night&&!paintedBeams){
    for(const [a,b] of ap[3]){
     c.beginPath()
     c.moveTo(a,h);c.lineTo(b,h);c.lineTo(scaleAt(b,550,ap),550);c.lineTo(scaleAt(a,550,ap),550);c.closePath()
