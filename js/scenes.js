@@ -685,41 +685,5 @@
   if(!place?.landscape)WeatherArt.flash(ctx,s,v,night)
   window.Journal?.frame(s,v,canvas)
  }
- // Render the instant photos at the same pixel density as the live room.
- function preview(name,s){
-  if(Discover.rooms[name]?.portrait){
-   const print=Journal.placePrint(name)
-   if(print)return print
-  }
-  const img=art[name]
-  if(!img?.ok)return asset(name+'.png')
-  const room=name.split('-')[0],night=name.endsWith('night'),dawn=name==='bed'
-  const c=document.createElement('canvas')
-  c.width=SceneRaster.width;c.height=SceneRaster.height
-  const g=c.getContext('2d')
-  g.scale(SceneRaster.scale,SceneRaster.scale)
-  const view=Discover.rooms[room]
-  if(view?.landscape){
-   const left=view.postcard||0
-   g.drawImage(raster.plate(img,null,view.width,null,view.height),-left,-(view.postcardY||0),view.width,view.height||540)
-   return c.toDataURL()
-  }
-  if(room==='deck'){
-   const center=night?1440:480
-   g.translate(480-center,0)
-   Terrace.paint(g,img,false,{room,minute:night?1160:660,rain:0},{viewCenter:center,t:1},1,night,dawn)
-   return c.toDataURL()
-  }
-  g.drawImage(raster.plate(img,null,960,room==='bed'?SceneRaster.bedroom(s?.discover):room==='kitchen'?BrewStation.select(s):view?.furnish??null),0,0,960,540)
-  if(window.Discover?.rooms[room]||Object.values(window.Discover?.rooms||{}).some(p=>p.art===name))return c.toDataURL()
-  if(room==='bed')Windows.paint(g,img,{room},null,{offset:0},1,night,dawn,false)
-  endWall(g,room,night,dawn)
-  if(room==='music')Woods.door(g,{room},{fx:{},t:1},night)
-  Relay.ridge(g,{room,rain:0},1,night,dawn)
-  ValleyRail(g,{room,minute:night?1160:dawn?375:660,calm:true,rain:0},{t:1})
-  if(room==='bed')Relay.print(g,night,true)
-  if(room==='kitchen')roomBoard(g,undefined,{night,dawn})
-  return c.toDataURL()
- }
- window.Scene={load,lights,render,preview,art:name=>art[name]?.ok?art[name]:null}
+ window.Scene={load,lights,render,art:name=>art[name]?.ok?art[name]:null}
 })()

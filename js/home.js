@@ -146,7 +146,7 @@ function items(s){
   A('out',door,70,65,96,185,115,274,'up')
   A('leash','Whistle',169,112,44,82,155,280,'up')
   A('bowl','Fill water',239,272,48,29,221,314,'right')
-  A('fridge','Fridge photos',217,91,85,159,265,314,'up')
+  A('fridge','Look at portrait',217,91,85,159,265,314,'up')
   A('kettle',s.kettleUntil?'Check kettle':s.discover.teaFavorite&&s.discover.hotWater>s.elapsed&&s.cup!=='hand'?'Pour '+s.discover.teaFavorite.name:'Heat kettle',721,130,94,123,764,281,'up')
   A('toast',s.toasting?'Check toast':s.toastReady?'Eat toast':'Make toast',406,128,69,52,439,281,'up')
   A('plant','Water herbs',644,88,66,117,678,277,'up')

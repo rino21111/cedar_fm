@@ -92,7 +92,7 @@ Follow the striped posts uphill. Hold **Shift** to jog on foot. Tap the clock fo
 * In Glasswater Grotto, tap a floe, swipe or press a direction once for each hop. Wait for a drifting floe to come close, then ride it. Tap a tunnel or press **Up** on the bank to leave.
 * At the Prow, look for chalk on the rock. Reach once with **Left**, **Up** or **Right**, or tap the next ledge. Tap below your boots or press **Down** to reverse a move. From the rim, walk right to the peak or take the rope back down.
 * Ring a bell at each elevation by tapping the brass or pressing **E** beside it. The tune goes into **Journal → Finds**. Tap the tarn to sit by the water.
-* At the cairn, tap the brass plate. Drag the view or use the arrows. Tap a landmark or press **Space** to focus. Take a steady look at home to make a postcard you can pin to the fridge.
+* At the cairn, tap the brass plate. Drag the view or use the arrows. Tap a landmark or press **Space** to focus. Take a steady look at home to make a postcard you can turn over in the journal.
 * Use the red door to enter the refuge. Light the stove, choose a cocoa blend, pour, stir and sip. You can hold Space to pour and stir. The register keeps your dated entries and stamps your journal. The bunk offers a place to rest until the light changes.
 * Try visiting the peak after dark. The high slopes can get snow while rain falls by the house.
 
@@ -100,7 +100,7 @@ Follow the striped posts uphill. Hold **Shift** to jog on foot. Tap the clock fo
 
 ## Off the path
 
-Your dog sometimes stops to investigate something in the woods. Give him a moment. Listen for machinery above the trees, keep an eye on the shallows and take a closer look when you pull a record off the shelf. You can follow any of these leads first. The fridge keeps photographs of the places you visit.
+Your dog sometimes stops to investigate something in the woods. Give him a moment. Listen for machinery above the trees, keep an eye on the shallows and take a closer look when you pull a record off the shelf. You can follow any of these leads first. Tap the portrait on the kitchen fridge for a closer look.
 
 The **Controls** panel has tips for wherever you are standing. You can always come back later. Discoveries are saved in the same browser as your records, catches and tapes.
 
@@ -122,7 +122,7 @@ The **Controls** panel has tips for wherever you are standing. You can always co
 * Downstairs, steer in Dusk Line by dragging or using the arrows. Launch a pinball by dragging down and releasing, or hold and release Space. Press each side of the table or use the left and right arrows to flip. Swipe or press Up to nudge. P pauses the table and opens the rules.
 * Open the basement railway and look at the bundle of photographs (P). The tray shows the five spaces for the missing parts. Tap a slot or press 1–5 to inspect it or fit a find. Each repair changes the layout. Try the whistle with W and turn the speed dial with Up and Down.
 * When the Night Line ticket is in place, compare its times with the timetable (H). Use A, B and C to line up the switches and follow the lit rails. Enter or Space sends the train. The conductor punches each stop as you go.
-* After taking the camera, tap its icon in the bottom row or press P. Drag or use the arrows to frame the shot. Change lenses with + and −, then press Space. Tap the film strip above the workbench to develop your pictures or make another print. Choose a paper and exposure, then brush in lighter or darker areas. Tap the finished print’s pin button to hang it on the fridge. Each roll holds six exposures and the album holds eighteen photographs.
+* After taking the camera, tap its icon in the bottom row or press P. Drag or use the arrows to frame the shot. Change lenses with + and −, then press Space. Tap the film strip above the workbench to develop your pictures or make another print. Choose a paper and exposure, then brush in lighter or darker areas. Developed prints appear in the scrapbook. Choose **Frame at home** to hang one in the bedroom. Each roll holds six exposures and the album holds eighteen photographs.
 ### The game room
 
 * At the foot of the basement stairs, follow the little rug to the left. The same rug takes you back to the right.

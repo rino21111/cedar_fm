@@ -256,18 +256,16 @@ window.CedarFilm=(()=>{
   c.focus({preventScroll:true})
   return {key,destroy(){src.onload=null;panel.remove()}}
  }
- function gallery(s,api,fridge){
-  const d=s.discover,all=frames(d)
-  if(!all.length){if(fridge)fridge();else open(s,api);return}
-  api.show(fridge?'On the fridge':'Darkroom',host=>{
+ function gallery(s,api){
+  const d=s.discover,list=frames(d)
+  if(!list.length)return open(s,api)
+  api.show('Darkroom',host=>{
    const root=document.createElement('section')
    root.className='cf-darkroom'
    root.style.setProperty('--cf-bg','url("'+asset('worktop.png')+'")')
    host.append(root)
-   const list=fridge?all.filter(f=>f.pinned):all
-   let ix=fridge?max(0,list.findIndex(f=>f.id===d.pinnedFrame)):list.length-1,confirm=false,tray
-   if(!list.length){queueMicrotask(fridge);return}
-   root.innerHTML='<article><div><img draggable="false" alt="A contact print"></div><p></p></article><nav><button data-cf="prev" aria-label="Previous">‹</button><output></output><button data-cf="next" aria-label="Next">›</button><button data-cf="do"></button><button data-cf="wall" title="Bedroom frame (F)"></button><button data-cf="print" title="Make a new print from your negative">Enlarger</button><button data-cf="more"></button><button data-cf="remove">Discard</button></nav>'
+   let ix=list.length-1,confirm=false,tray
+   root.innerHTML='<article><div><img draggable="false" alt="A contact print"></div><p></p></article><nav><button data-cf="prev" aria-label="Previous">‹</button><output></output><button data-cf="next" aria-label="Next">›</button><button data-cf="do">Develop</button><button data-cf="wall" title="Bedroom frame (F)"></button><button data-cf="print" title="Make a new print from your negative">Enlarger</button><button data-cf="more">Camera</button><button data-cf="remove">Discard</button></nav>'
    const b=k=>root.querySelector('[data-cf="'+k+'"]')
    const img=root.querySelector('img')
    function paint(){
@@ -277,9 +275,8 @@ window.CedarFilm=(()=>{
     root.classList.toggle('negative',!f.fixed)
     root.querySelector('p').textContent=img.alt+'   /   '+f.time+'   /   '+f.lens+' mm'
     root.querySelector('output').textContent=(ix+1)+' / '+list.length
-    b('more').textContent=fridge?'Old photos':'Camera'
-    b('remove').hidden=b('print').hidden=!!fridge;b('remove').textContent=confirm?'Discard this print?':'Discard'
-    b('do').textContent=!f.fixed?'Develop':f.pinned?'Unpin':'Pin on fridge'
+    b('remove').textContent=confirm?'Discard this print?':'Discard'
+    b('do').hidden=!!f.fixed
     b('wall').hidden=!f.fixed||!window.Mementos
     b('wall').textContent=window.Mementos?.framed(s,f)?'Unframe':'Frame at home'
     b('prev').disabled=b('next').disabled=list.length===1
@@ -292,7 +289,7 @@ window.CedarFilm=(()=>{
    img.onpointerdown=e=>{press=e.clientX;img.setPointerCapture(e.pointerId)}
    img.onpointerup=e=>{if(Math.abs(e.clientX-press)>44)page(e.clientX<press?1:-1)}
    b('next').onclick=()=>page(1);b('prev').onclick=()=>page(-1)
-   b('more').onclick=()=>fridge?fridge():open(s,api)
+   b('more').onclick=()=>open(s,api)
    b('print').onclick=()=>{
     api.fx('click')
     root.classList.add('printing')
@@ -307,23 +304,16 @@ window.CedarFilm=(()=>{
    b('remove').onclick=()=>{
     if(!confirm){confirm=true;paint();return}
     const f=list[ix];erase(f.id);erase(f.id+'.paper');list.splice(ix,1)
-    if(d.pinnedFrame===f.id)d.pinnedFrame=all.find(v=>v.pinned)?.id||null
     if(d.denPrint===f.id)delete d.denPrint
     window.Mementos?.discarded(s,f)
     api.save();page(0)
    }
    b('do').onclick=()=>{
     const f=list[ix];confirm=false
-    if(!f.fixed){
-     f.fixed=true;window.Mementos?.printed(s,api,f);api.fx('water',.53)
-     if(!api.reduced)img.animate?.([{filter:'invert(1) sepia(.83) brightness(.53)'},{filter:'grayscale(1) sepia(.45)'},{filter:'none'}],{duration:1400})
-    }else{
-     f.pinned=!f.pinned
-     d.pinnedFrame=f.pinned?f.id:all.find(v=>v.pinned)?.id||null
-     api.fx('click');if(fridge)list.splice(ix,1)
-    }
-    api.save()
-    if(list.length){ix%=list.length;paint()}else api.close()
+    if(f.fixed)return
+    f.fixed=true;window.Mementos?.printed(s,api,f);api.fx('water',.53)
+    if(!api.reduced)img.animate?.([{filter:'invert(1) sepia(.83) brightness(.53)'},{filter:'grayscale(1) sepia(.45)'},{filter:'none'}],{duration:1400})
+    api.save();paint()
    }
    paint()
    return {key(e){
@@ -357,9 +347,14 @@ window.CedarFilm=(()=>{
   enter(s,api,from){
    timer=null
    const d=s.discover
-   if(from===null&&d.frames){
+   if(from!==null)return
+   // Retire only the old display choices. Negatives, paper editions,
+   // the bedroom frame and the summit postcard still belong to the player.
+   delete d.pinnedFrame
+   if(d.peakCard)delete d.peakCard.pin
+   if(d.frames){
     d.frames=d.frames.filter(f=>read(f.id))
-    if(!d.frames.some(f=>f.id===d.pinnedFrame))d.pinnedFrame=d.frames.find(f=>f.pinned)?.id||null
+    for(const frame of d.frames)delete frame.pinned
    }
   },
   items(s,A){
@@ -374,20 +369,6 @@ window.CedarFilm=(()=>{
    s.discover.camera=true
    api.hold('reach',.45);api.fx('tape');api.save()
    return true
-  },
-  under(g,s){
-   if(s.room!=='kitchen')return
-   const id=s.discover.pinnedFrame
-   if(!id)return
-   const print=image(s.discover.frames?.find(f=>f.id===id))
-   if(!print?.naturalWidth)return
-   g.save();g.translate(251,124);g.rotate(-.06)
-   g.fillStyle='#50232192';g.fillRect(-23,-15,51,39)
-   g.fillStyle='#fae6bc';g.fillRect(-24,-17,50,39)
-   g.drawImage(print,-22,-15,46,30)
-   g.fillStyle='#482a26';g.fillRect(-3,-20,8,7)
-   g.fillStyle='#cb3930';g.fillRect(-3,-21,7,6)
-   g.fillStyle='#ffbc84';g.fillRect(-2,-20,3,2);g.restore()
   }
  })
  return {open,gallery,prints,image,roomName}

@@ -764,9 +764,7 @@ window.PeakView=(()=>{
   const p=s.discover.peakCard
   if(!p)return []
   return [{id:'peakCard',kind:'Postcard',title:'Home from Bellweather',room:'crest',day:p.day,minute:p.minute,note:message(p),
-   controls:[{label:'Read postcard',run:read},{label:p.pin?'Take off fridge':'Pin to fridge',run(s,api){
-    p.pin=!p.pin;api.fx('click',.41)
-   }}],
+   controls:[{label:'Read postcard',run:read}],
    paint(g){
     print(p,img=>{
      g.save()
@@ -778,39 +776,8 @@ window.PeakView=(()=>{
    }
   }]
  }
- let tinyCard,cardKey
- function pin(g,s,v,t,night){
-  const p=s.discover.peakCard
-  if(s.room!=='kitchen'||!p?.pin)return
-  if(cardKey!==p){
-   cardKey=p;tinyCard=null
-   print(p,img=>{
-    if(cardKey!==p)return
-    const c=make(58,36)
-    c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(img,0,0,58,36)
-    fill(c,0,0,58,36,'#b26c2e33')
-    tinyCard=c.canvas
-   })
-  }
-  if(!tinyCard)return
-  g.save();g.translate(262.5,201);g.rotate(.068)
-  fill(g,-21,-11.25,45,28.5,'#4b1c1296')
-  fill(g,-21.75,-12.75,44.25,27.75,'#845430')
-  g.imageSmoothingEnabled=false
-  g.drawImage(tinyCard,-21.75,-13.5,43.5,27)
-  if(night)fill(g,-21.75,-13.5,43.5,27,s.lamps.kitchen===false?'#17103c86':'#9039183d')
-  disc(g,.75,-10.5,4.5,'#3d2216')
-  disc(g,0,-12,4.5,'#194141')
-  disc(g,0,-12.75,3.75,night?'#25605a':'#2f8d83')
-  fill(g,-2.25,-15,2.25,1.5,night?'#b1a068':'#e0fbc3')
-  g.restore()
- }
- Discover.add({keepsakes,under:pin,
-  tick(s,v){if(s.room==='crest')serviceClock=v.t},
-  items(s,A){
-   if(s.room==='kitchen'&&s.discover.peakCard?.pin)A('peakPost','Read postcard',235,181,54,40,283,314,'up')
-  },
-  use(id,s,api){if(id==='peakPost'&&s.discover.peakCard)return read(s,api)}
+ Discover.add({keepsakes,
+  tick(s,v){if(s.room==='crest')serviceClock=v.t}
  })
  function open(s,api){
   api.fx('plug',.43)

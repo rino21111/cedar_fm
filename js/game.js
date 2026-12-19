@@ -506,7 +506,7 @@ function bindTap(button,action,peek=false){
 const roomArt={
  yard:['harvest'],trail:['harvest','fieldkits'],spring:['harvest'],meadow:['harvest'],
  shed:['fieldkits'],summit:['fieldkits'],lodge:['fieldkits'],
- music:['cuckoo'],kitchen:['planters'],deck:['planters','harvest']
+ music:['cuckoo'],kitchen:['planters','spring-portrait'],deck:['planters','harvest']
 }
 function loadRoom(r){
  const choices=Scene.lights[r]
@@ -948,27 +948,6 @@ function door(open){
  if(!open)caption('Door closes')
 
 }
-function showPhotos(){
- if(s.discover.pinnedFrame)return CedarFilm.gallery(s,field,()=>fridge())
- fridge()
-}
-function fridge(){
- const photos=[['deck','The first summer here.'],['bed','Six twelve. The valley turns gold.'],['deck-night','I could read the relay number through the binoculars at 12×.']]
- const captions={fork:'The trail kept folding back on itself.',highwire:'The river looked like a thread from here.',crag:'Little paws on my shoulders, both hands on the rock.',icefall:'Blue light all the way through.',ravine:'We crossed on cedar planks, right through the spray.',timberline:'The lake above the lake.',saddle:'The trail turned white under our feet.',crest:'Bellweather Peak, 2,846 m. We made it.',refuge:'A roof above the weather.',passage:'Under the waterline. The brass is still bright beneath the silt.',lodge:'A silent reel. A piano waiting for a score.',island:'One pine, five stones. And enough shade for two.',camp:'The last week of summer camp.',boathouse:'Fresh varnish. Somebody still looks after it.',basement:'There was a whole room behind the records.',spring:'He found this place before I did.',station:'The old line through the cedars.',summit:'From up here the house looks like a matchbox.',sauna:'Spring water and tea for one.',shed:'A thumbprint in the grease.',meadow:'We stayed until the light went soft.',halt:'Hollow Halt. A little platform in the cedar trees.',carriage:'We had the whole car to ourselves.',glasshouse:'Warm rain on the inside of the glass.'}
- for(const id of s.discover.visits||[]){
-  const room=window.Discover?.rooms[id]
-  if(room&&captions[id])photos.unshift([room.art,captions[id]])
- }
- const html='<img class="photo" src="'+Scene.preview(photos[0][0],s)+'" alt="Valley photograph"><p class="mini-hero">'+photos[0][1]+'</p>'
- panel('Fridge photos','book',html+row(button('swap','Turn the page'),s.discover.binoculars?button('view','Look through binoculars'):''),{swap:()=>{},view:()=>device('look')},'medium',container=>{
-  let n=0
-  container.querySelector('[data-do=swap]').onclick=()=>{
-   n=(n+1)%photos.length;sound('page')
-   container.querySelector('img').src=Scene.preview(photos[n][0],s)
-   container.querySelector('p').textContent=photos[n][1]
-  }
- })
-}
 function use(o){
  if(!o)return
  interrupt()
@@ -1086,7 +1065,7 @@ function use(o){
  case 'lamp':s.lamps[s.room]=!s.lamps[s.room];sound('click');holdAction();break
  case 'wardrobe':sound('cloth');s.jacket=!s.jacket;holdAction('reach',.48);break
  case 'books':sound('page');sit('seat');CedarLibrary.open(s,field);break
- case 'fridge':showPhotos();break
+ case 'fridge':SpringPortrait.inspect(s,field);break
  case 'chime':Perch.strike(s,v,field,o.tube);holdAction();break
  case 'feeder':
   holdAction();sound('cloth')
@@ -1675,7 +1654,7 @@ async function boot(){
  updatePlayer(.01);camera(1,true);updateUI();updateMix();Scene.render(s,v)
  $('#loading').hidden=true;lastFrame=performance.now();requestAnimationFrame(draw)
  for(const room of ['bed','kitchen','music','deck'])Scene.lights[room].forEach(Scene.load)
- Scene.load('oven')
+ Scene.load('oven');Scene.load('spring-portrait')
  if(Expansion.installed(s.discover).length)Scene.load('fieldkits')
 }
 boot()
