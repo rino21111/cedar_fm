@@ -40,8 +40,7 @@
 
   async function sheet(name,table) {
     const img = new Image();
-    img.src = window.asset('pup-' + name + '.png');
-    await img.decode();
+    await SceneRaster.loadImage(img,'pup-' + name + '.png');
     frames[name] = table.map(([x,y,right,floor,anchor,density],i) => {
       const args=[img,[x,y,right-x,floor-y+4],anchor,floor,1/density];
       const cel=SceneRaster.cel(...args);
@@ -53,6 +52,8 @@
   window.poodleReady=Promise.all([
     sheet('home',home),sheet('move',move),sheet('fetch',fetch)
   ]);
+
+  window.poodleReady.catch(()=>{});
 
   // Glances, occasional blinks and long quiet holds keep the idle
   // animation from competing with whatever the player is doing.

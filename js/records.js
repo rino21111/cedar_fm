@@ -42,12 +42,14 @@ function reshelve(s){
  // If a browser clears its audio store but keeps the house save, leave
  // neither a phantom record on the platter nor an occupied hand.
  let repaired=false
- if(s.recordLoaded&&!Object.hasOwn(albums,s.recordLoaded)){
+ // A slow or unavailable audio store is not evidence that a cut was deleted.
+ const pending=id=>id?.startsWith?.('cut-')&&window.Pressing?.catalogReady===false
+ if(s.recordLoaded&&!pending(s.recordLoaded)&&!Object.hasOwn(albums,s.recordLoaded)){
   s.recordLoaded=null;repaired=true
   if(s.source==='vinyl')s.source='off'
  }
  const id=s.recordHand
- if(!id||Object.hasOwn(albums,id)&&['bed','kitchen','music','basement','gameroom'].includes(s.room))return repaired
+ if(!id||pending(id)||Object.hasOwn(albums,id)&&['bed','kitchen','music','basement','gameroom'].includes(s.room))return repaired
  s.recordHand=null
  // Recover incomplete old saves where the hand was the only inventory.
  if(albums[id]&&!owned(s,id))(s.discover.sleeves??={})[id]=s.day

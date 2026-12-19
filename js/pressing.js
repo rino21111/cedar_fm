@@ -2,7 +2,7 @@
    this copy of the game. Keep large audio out of the journal/autosave. */
 window.Pressing=(()=>{
  'use strict'
- let db,master,session,records=[],takes=[],printing=false
+ let db,master,session,records=[],takes=[],printing=false,catalogReady=false
  const changes=new Set(),audio=new Map(),pending=new Map(),memory=new Map()
  const list=()=>records.slice()
  const find=id=>id&&records.find(r=>r.id===id)
@@ -25,6 +25,7 @@ window.Pressing=(()=>{
    takes=labels.filter(r=>r.id.startsWith('take-')).sort((a,b)=>b.stamp-a.stamp)
    master=labels.find(r=>r.id==='master')
    session=labels.find(r=>r.id==='desk')
+   catalogReady=true
    // A side cut elsewhere on this origin can be read on the next boot.
    // Never replace the entire shelf with a stale copy from a second tab.
    db.onversionchange=()=>db.close()
@@ -213,7 +214,7 @@ window.Pressing=(()=>{
   setTimeout(()=>URL.revokeObjectURL(url),60000)
  }
  return {ready,list,find,cut,keepTake,sources,prepare,desk:()=>session,exportSide,restore,ensure,saveDesk,readDesk,print,
-  get persistent(){return !!db},pin(id){pinned=id},
+  get catalogReady(){return catalogReady},get persistent(){return !!db},pin(id){pinned=id},
   master:()=>master||null,buffer:id=>audio.get(id)||null,
   onChange(fn){changes.add(fn);return ()=>changes.delete(fn)}}
 })()

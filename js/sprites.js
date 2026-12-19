@@ -5,12 +5,11 @@
  // The original drawings and their grip coordinates are authored for a
  // 100-unit figure. Scale about the ground anchor before rasterizing a cel.
  const scale=1.30
- const atlases=['cedar','jacket','actions','actions-coat'].map(name=>{
-  const image=new Image()
-  image.src=asset(name+'.png')
-  return image
- })
- const ready=Promise.all(atlases.map(a=>a.decode()))
+ const sheets=['cedar','jacket','actions','actions-coat']
+ const atlases=sheets.map(()=>new Image())
+ const ready=Promise.all(atlases.map((img,i)=>SceneRaster.loadImage(img,sheets[i]+'.png')))
+ // The game attaches its own handler after the remaining scripts load.
+ ready.catch(()=>{})
  // Points under the pelvis, in source pixels. A cell with a bent knee still
  // registers to the ground. The seated cels are registered to the cushion.
  const anchors=[

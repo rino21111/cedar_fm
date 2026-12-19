@@ -28,7 +28,7 @@ function readSave(){
  for(const key of [storeKey,storeKey+'.prev']){
   try{
    const data=JSON.parse(localStorage.getItem(key))
-   if(data&&names[data.room]&&Number.isFinite(data.p?.x)&&data.dog&&data.keys){
+   if(data&&names[data.room]&&Number.isFinite(data.p?.x)&&data.dog){
     if(data.source==='vinyl'&&!('recordLoaded' in data))data.recordLoaded='cup'
     ;(data.discover??={}).originalPressings??=true
     // Saves from the six-record edition keep their original collection.
@@ -41,7 +41,14 @@ function readSave(){
      if(entry.id==='mailBookmark')entry.note='I set a postcard by the window.'
      if(typeof entry.id==='string'&&entry.id.startsWith('bound-')&&entry.note)entry.note=entry.note.split(' A new woodcut for ')[0]
     }
-    return {...start(),...data}
+    // Older control maps may predate the quick actions. Keep the
+    // player's custom bindings and fill only missing or invalid keys.
+    const defaults=start()
+    for(const key of Object.keys(defaults.keys)){
+     const binding=data.keys?.[key]
+     if(typeof binding==='string'&&binding)defaults.keys[key]=binding
+    }
+    return {...defaults,...data,keys:defaults.keys}
    }
   }catch{}
  }
@@ -78,6 +85,7 @@ let arrival=null
 const limit=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),point=(x,y)=>({x,y})
 const runTimer=(fn,ms)=>setTimeout(fn,ms)
 function save(){
+ if(!ready)return
  saveDelta=0
  try{
   const old=localStorage.getItem(storeKey)
@@ -251,7 +259,9 @@ const field=api({
 Object.defineProperty(field,'reduced',{get:()=>s.calm})
 // A previously opened menu, recordings and sightings are independent
 // of the physical pickups. Keep those collections intact on older saves.
-const tapeReady=Tape.init(s.tape,api())
+// Restoring recordings must never hold the first frame hostage to
+// a blocked IndexedDB request. The recorder locks itself until ready.
+Tape.init(s.tape,api()).catch(error=>console.warn('Cassette shelf',error))
 const shore=Shore.setup(s,v,{sound,toast,save,holdAction,interrupt,returnDog(){
  dogMood='happy';moodEnd=v.t+2;nextDog=v.t+9;dogRoute=[];fx.heart=v.t+1.4
 }})
@@ -1755,9 +1765,7 @@ function draw(ts){
  FieldNotices.tick(s,v,busy||v.t<motionTo||shore.active())
  if(!modal.open||['panel','tape','stereo'].includes(modal.dataset.type)&&Math.floor(v.t*8)!==Math.floor((v.t-dt)*8))Scene.render(s,v)
 }
-async function boot(){
- preferences()
- const [first]=await Promise.all([loadRoom(s.room),Sprites.ready,window.poodleReady,Pressing.restore(s),tapeReady])
+function syncRecords(){
  Records.refresh()
  FieldCollections.sync(s)
  Records.reshelve(s)
@@ -1769,14 +1777,31 @@ async function boot(){
    [ledger.firstAir,ledger.onAir].find(e=>e?.id===side.id)
   if(entry)(ledger.airLog??={})[side.id]??={id:side.id,day:entry.day,minute:entry.minute}
  }
- if(s.discover.broadcast?.startsWith?.("cut-")&&!Pressing.find(s.discover.broadcast))s.discover.broadcast=null
- if(!first){$('#loading').textContent='The room could not load. Reopen Cedar FM.';return}
- ready=true;arrive(null)
+ if(Pressing.catalogReady&&s.discover.broadcast?.startsWith?.("cut-")&&!Pressing.find(s.discover.broadcast))s.discover.broadcast=null
+}
+async function boot(){
+ if(CedarStart.failed)return
+ preferences()
+ CedarStart.stage('Loading the room…')
+ Pressing.restore(s).catch(error=>console.warn('Studio audio',error))
+ Pressing.ready.then(()=>{
+  // If the labels arrived first, the initial sync below already sees them.
+  if(ready){syncRecords();updateUI();updateMix()}
+ }).catch(error=>console.warn('Record shelf',error))
+ const [first]=await Promise.all([loadRoom(s.room),Sprites.ready,window.poodleReady])
+ if(CedarStart.failed)return
+ if(!first){CedarStart.fail('The room couldn’t load. Check your connection.');return}
+ syncRecords()
+ arrive(null)
  updatePlayer(.01);camera(1,true);updateUI();updateMix();Scene.render(s,v)
- $('#loading').hidden=true;lastFrame=performance.now();requestAnimationFrame(draw)
+ ready=true
+ CedarStart.finish();lastFrame=performance.now();requestAnimationFrame(draw)
  for(const room of ['bed','kitchen','music','deck'])Scene.lights[room].forEach(Scene.load)
  Scene.load('oven');Scene.load('spring-portrait')
  if(Expansion.installed(s.discover).length)Scene.load('fieldkits')
 }
-boot()
+boot().catch(error=>{
+ const asset=error?.message?.match(/^Could not load ([a-z0-9-]+\.png)$/i)
+ CedarStart.fail(asset?'Couldn’t load '+asset[1]+'. Check your connection.':'Couldn’t open the room. Your save hasn’t been changed.',error)
+})
 })()

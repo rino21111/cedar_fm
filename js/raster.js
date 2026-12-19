@@ -5,6 +5,29 @@ window.SceneRaster=(()=>{
  const width=1280,height=720
  const scale=width/960
  const snap=x=>Math.round(x*scale)/scale
+ // A loaded PNG can be drawn on canvas even on browsers where the
+ // optional decode() promise rejects. Listen before assigning src, and
+ // retry a dropped transfer once without reusing its cached response.
+ function loadImage(image,file){
+  const src=asset(file)
+  return new Promise((resolve,reject)=>{
+   let timer,attempt=0
+   function finish(ok){
+    clearTimeout(timer)
+    image.onload=image.onerror=null
+    if(ok){resolve(image);return}
+    if(!attempt++&&!src.startsWith('data:')){start();return}
+    reject(new Error('Could not load '+file))
+   }
+   function start(){
+    image.onload=()=>finish(image.naturalWidth>0)
+    image.onerror=()=>finish(false)
+    timer=setTimeout(()=>finish(false),30000)
+    image.src=attempt?src+(src.includes('?')?'&':'?')+'retry='+Date.now():src
+   }
+   start()
+  })
+ }
  // Recover a little contrast on the ink edges after sampling the painting.
  // Cap the correction near highlights and deep shadows to avoid bright rims.
  // Both paintings and animation frames are prepared once on the same grid.
@@ -369,5 +392,5 @@ window.SceneRaster=(()=>{
   }
   g.restore()
  }
- return {stageRaster,bedroom,cel,prepare,fernPool,pens,stamp,illustration,settle,width,height,snap,scale}
+ return {loadImage,stageRaster,bedroom,cel,prepare,fernPool,pens,stamp,illustration,settle,width,height,snap,scale}
 })()

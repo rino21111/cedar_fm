@@ -12,16 +12,17 @@
  function load(name){
   if(art[name])return art[name].ready
   const a=art[name]=new Image()
-  a.ready=new Promise(resolve=>{
-   a.onload=()=>{
-    // The pool is also seen through the glasses, on film and while swimming.
-    const view=name==='fernpool'?SceneRaster.fernPool(a):a
-    view.ok=true;art[name]=view;resolve(view)
-   }
-   a.onerror=()=>{delete art[name];resolve(null)}
-  })
   a.key=name
-  a.src=asset(name+'.png')
+  a.ready=SceneRaster.loadImage(a,name+'.png').then(()=>{
+   // The pool is also seen through the glasses, on film and while swimming.
+   const view=name==='fernpool'?SceneRaster.fernPool(a):a
+   view.ok=true;view.ready=a.ready;art[name]=view
+   return view
+  }).catch(error=>{
+   console.warn('Cedar FM room art',error)
+   delete art[name]
+   return null
+  })
   return a.ready
  }
  const clamp=(x,l=0,h=1)=>Math.max(l,Math.min(x,h))
