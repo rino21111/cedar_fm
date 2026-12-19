@@ -321,88 +321,87 @@
     r(a,b,1+floor(rnd()*2),floor(rnd()*(y+h-b)),rnd()>.47?'#ffb64b12':'#2d12121e')
    }
   }
-  // The back wall is closer than the old louvres. The width
-  // of the landing and the height of a standing adult set the scale.
+  // The stair looks up at the back of the record cabinet. The beam
+  // hides the header. Set the foot of the door one tread above the
+  // original flight, keeping its handrail and both outside stringers.
   g.save()
-  g.beginPath();g.moveTo(83,62);g.lineTo(235,62);g.lineTo(235,185)
-  g.lineTo(224,181);g.lineTo(220,188);g.lineTo(244,258)
-  g.lineTo(240,274);g.lineTo(71,274);g.closePath();g.clip()
-  wood(72,60,175,214,grad(g,78,60,239,60,'#913610','#4e1c10','#a84212','#6c260e'),499)
-  for(let u=80;u<247;u+=22){
-   r(u,60,2,188,'#2c100d8a');r(u+2,60,1,188,'#e2873e69')
+  g.beginPath()
+  for(const [x,y] of [[78,61],[237,61],[237,182],[225,181],[220,188],[246,270],[244,275],[71,275]])g.lineTo(x,y)
+  g.closePath();g.clip()
+
+  // Return walls converge at the sill. Pick up cedar grain from the
+  // upright beside the sconce, at the same scale as the stair painting.
+  for(const [x,w] of [[71,18],[89,14],[220,23]]){
+   g.drawImage(art,248,65,w,117,x,61,w,216)
   }
-  r(72,60,175,53,grad(g,0,60,0,111,'#200e0fe8','#36121300'))
-  r(92,233,146,14,'#44190f')
-  // Single reveal with the latch opposite the hinge. A sunken upper
-  // panel and short kick panel span the door without a central stile.
-  r(109,61,106,187,'#2d0e0d')
-  wood(111,62,102,185,grad(g,0,62,0,247,'#62240e','#b25118','#802809'),5033)
-  r(112,63,100,2,'#d07828');r(117,68,90,178,'#271214')
-  r(119,69,86,173,'#492015');r(121,71,82,171,'#271112')
-  wood(122,72,80,168,grad(g,122,72,197,242,'#581f10','#9b4313','#8b290c','#a04415'),813)
-  r(122,72,80,10,grad(g,0,72,0,82,'#360e0cc0','#3b0f0e00'))
-  for(const x of [112,115,208,211]){
-   r(x,66,1,177,x===112||x===208?'#ff9b4566':'#4214088a')
+  r(71,61,33,209,grad(g,71,0,102,0,'#47100836','#ff7d1638','#47110dcb'))
+  r(212,61,31,209,grad(g,214,0,244,0,'#280e11','#6c200ca9','#41100721'))
+  for(const x of [83,93,229]){
+   r(x,61,1,198,'#3d0c0d8c');r(x+1,61,1,199,'#ffaf4149')
   }
-  for(const y of [91,209]){
-   r(118,y,5,14,'#301211');r(118,y,2,11,'#84451d');r(118,y,2,3,'#ed9744')
+  // The dark reveal runs right up behind the beam. Light catches only
+  // the thin inner edge of the casing and the lip of the brass pull.
+  r(95,61,132,193,'#240e0b')
+  for(const x of [97,216]){
+   wood(x,61,9,192,grad(g,x,61,x+9,61,'#51210e','#ad4813','#69210a'),x*125)
+   r(x+1,62,1,190,'#ffa43c82')
+   r(x+6,62,2,190,'#48130c91')
+   r(x-1,244,11,10,'#4b1a0f')
+   r(x,244,9,1,'#c26a24')
   }
-  for(const [y,h] of [[87,85],[183,43]]){
-   r(133,y,58,h,'#de782e');r(133,y,58,h-2,'#40140d')
-   r(135,y+2,54,h-5,'#7a280c')
-   r(137,y+5,50,h-10,'#d26420')
-   wood(138,y+6,48,h-12,grad(g,0,y+6,0,y+h-5,'#8b330e','#a74311','#8b300e'),811*y)
-   r(138,y+7,1,h-14,'#f489302f')
-   r(133,y,2,h-2,'#581b0e')
-   r(135,y+2,54,3,'#4f160d96')
+  // The five walnut boards show through the varnish.
+  const face=grad(g,108,60,211,254,'#57200e','#8d3610','#ac5019','#7c2a0c','#86330f')
+  r(108,60,105,191,face)
+  for(let i=0;i<5;i++){
+   const x=108+21*i
+   g.save();g.globalAlpha=.32
+   g.drawImage(art,249+i,68,21,117,x,61,21,190)
+   g.restore()
+   wood(x,62,21,188,['#cc7e2512','#4410060c','#ffb6270a'][i%3],3202+i*173)
+   if(i){
+    r(x,61,1,190,'#41150c8a')
+    r(x+1,62,1,188,'#ffb14041')
+   }
   }
-  soft(g,148,134,84,'#ff862410')
-  soft(g,131,116,45,'#fa92292f')
-  r(122,73,4,167,'#4b160d4f')
-  r(122,136,80,104,grad(g,0,136,0,240,'#45111500','#450e122f'))
-  r(192,86,1,13,'#fff0aa27')
-  r(192,149,8,22,'#43120d');r(193,150,6,18,'#ae601c')
-  oval(g,195,161,6,5,'#331011');oval(g,195,158,5,5,'#603015')
-  oval(g,195,157,4,4,'#ca6e1e');oval(g,194,156,3,2,'#ffe37d');r(194,164,2,3,'#361417')
-  r(120,241,84,2,'#ffba57');r(112,244,102,2,'#34130d')
-  // Recess, side trim, and the small pool of light on the last tread.
-  poly([[77,63],[98,63],[98,246],[71,279]],grad(g,77,70,76,250,'#481609','#ba5119','#d6671a'))
-  poly([[72,212],[97,205],[97,245],[68,278]],grad(g,78,212,92,256,'#85300a','#ac4411','#6b2009'))
-  line(g,77,216,97,209,'#ffb234',1.8)
-  line(g,73,224,96,215,'#702811',1.2)
-  r(96,63,2,182,'#67240c')
-  for(const x of [87,89])r(x,62,1,193,x===87?'#6c260e55':'#ffb64842')
-  r(84,63,14,170,grad(g,0,63,0,233,'#1d0f10a6','#54180701'))
-  poly([[229,62],[247,62],[247,263],[229,245]],grad(g,236,62,236,264,'#431913','#7e340f','#f17422'))
-  poly([[229,173],[243,191],[246,271],[226,245]],grad(g,220,187,254,263,'#722310','#ac4a13','#501904'))
-  r(227,62,3,184,'#5b1a0d')
-  r(213,62,16,183,grad(g,213,0,228,0,'#50200b39','#46170da6'))
-  soft(g,94,152,79,'#fa6e1644');soft(g,224,151,76,'#e453123d')
-  soft(g,143,230,79,'#ff7a1a31')
-  for(const x of [78,84,91,225,230,232]){
-   r(x,72,1,158,'#43160b46')
-   r(x+1,87,1,130,'#ffbb6338')
+  r(108,61,105,190,grad(g,108,0,213,0,'#310909a4','#51151013','#ff83200a','#26080d52'))
+  r(108,61,105,190,grad(g,0,61,0,251,'#1c0b0fd1','#41130f14','#ec6e101c','#7f310d09','#39091163'))
+  r(211,62,2,188,'#dc6e225f')
+  r(109,61,2,188,'#2708087c')
+  r(95,61,132,6,'#2f110d')
+  r(98,62,126,2,'#8c3d16')
+  r(71,61,173,60,grad(g,0,61,0,121,'#160e10b8','#200f1300'))
+  soft(g,88,165,98,'#ff8a1e48')
+  soft(g,213,171,85,'#ff741522')
+  for(const y of [91,212]){
+   r(211,y,5,16,'#2d0d0b')
+   r(212,y,3,14,'#94501b');r(213,y,1,12,'#e59032')
+   r(212,y+6,3,2,'#381008')
   }
-  poly([[96,245],[227,245],[241,276],[69,276]],'#511c07')
-  g.drawImage(art,102,204,116,11,73,247,161,27)
-  poly([[71,271],[96,245],[104,245],[76,273]],'#712709')
-  line(g,72,272,97,246,'#fdad41',2)
-  poly([[225,245],[246,209],[244,275],[237,275]],grad(g,224,217,236,270,'#73220a','#a4380e','#491404'))
-  line(g,225,245,237,273,'#3d130b',2.5)
-  line(g,227,245,239,273,'#ed8e23',1.4)
-  line(g,98,246,225,246,'#521b0d',1.75)
-  line(g,108,247,214,247,'#d2631d',1.1)
-  soft(g,155,271,70,'#ffac2a48')
-  // Short rubbed streaks follow the grain on the top landing.
-  for(let i=0;i<23;i++){
-   const u=102+(i*41%105),y=249+i*5%21
-   r(u,y,3+i*13%20,1,i%4?'#57200e27':'#ffc16934')
-  }
-  r(70,266,172,9,grad(g,0,266,0,275,'#ffb13500','#ffb1356b'))
+  // Hinge on the right, just like the moving record shelf upstairs.
+  oval(g,123,169,10,9,'#41110ab0')
+  oval(g,121,165,9,9,'#300d09')
+  oval(g,121,164,8,8,'#c66a1e')
+  oval(g,121,165,7,7,'#59230c')
+  oval(g,120,163,6,6,'#391508')
+  oval(g,120,162,6,6,grad(g,120,156,120,168,'#ffdd66','#ed972e','#8b350d','#54200c','#ce6411'))
+  oval(g,118,159,2.6,1.8,'#fff5ac')
+  r(122,162,2,1,'#ffbe39')
+  // Light leaking under the door and falling across a shallow landing.
+  r(108,251,105,2,grad(g,108,0,213,0,'#ad3c0c','#ffc459','#ffdc72','#cb5710'))
+  poly([[94,253],[227,253],[244,275],[71,275]],'#521b09')
+  g.save()
+  g.beginPath();g.moveTo(96,254);g.lineTo(225,254)
+  g.lineTo(239,275);g.lineTo(73,275);g.closePath();g.clip()
+  g.drawImage(art,82,202,139,15,71,254,171,21)
+  r(72,254,172,21,grad(g,0,254,0,275,'#2e100ab9','#832a0710','#ffc74d6b'))
+  soft(g,157,272,54,'#ff992549')
   g.restore()
-  // The original banister passes in front of the corner of the landing.
-  g.save();g.beginPath();g.moveTo(220,182);g.lineTo(231,181);g.lineTo(264,270)
-  g.lineTo(244,271);g.lineTo(220,190);g.closePath();g.clip();g.drawImage(art,0,0);g.restore()
+  line(g,94,254,72,274,'#fb9428',1.6)
+  poly([[226,208],[243,254],[244,274],[240,274],[226,253]],grad(g,226,210,239,271,'#67270c','#853408','#4e1707'))
+  line(g,226,253,241,274,'#421508',2.4)
+  g.restore()
+  Discover.each('hobbyHall',g,art)
+
   // Extend the empty section of the seat seam and the horizontal grain
   // of the tabletop all the way to the album. Leave the album's shadow.
   g.save()

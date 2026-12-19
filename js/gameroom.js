@@ -2,15 +2,14 @@
    both views, in the lane immediately below the stairs. */
 (()=>{
  'use strict'
- const {sin}=Math
  function items(s,A){
   if(s.room==='basement'){
-   A('westHall','Game room',0,146,41,197,42,315,'left')
-   A('westRug','Game room',41,296,44,42,42,315,'left')
+   A('westHall','Game room',0,128,32,215,42,315,'left')
+   A('westRug','Game room',32,291,57,47,42,315,'left')
   }
   if(s.room!=='gameroom')return
   A('eastHall','Hobby room',911,103,49,244,917,315,'right')
-  A('eastRug','Hobby room',879,287,32,47,917,315,'right')
+  A('eastRug','Hobby room',872,292,39,46,917,315,'right')
  }
  function pass(west,s,api){
   const dir=west?'left':'right'
@@ -30,14 +29,11 @@
   return true
  }
  function enter(s){
-  if(s.room==='basement')Scene.load('game-room')
-  if(s.room==='basement'||s.room==='gameroom')Scene.load('game-room-night')
-  if(s.room==='gameroom'){Scene.load('hobby');Scene.load('game-room')}
+  if(s.room!=='basement'&&s.room!=='gameroom')return
+  Scene.load('game-room')
+  Scene.load('game-room-night')
  }
  function block(g,x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
- function line(g,x,y,u,v,c,w=1){
-  g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.strokeStyle=c;g.lineWidth=w;g.stroke()
- }
  function gradient(g,x,y,X,Y,...colors){
   const a=g.createLinearGradient(x,y,X,Y)
   colors.forEach((c,i)=>a.addColorStop(i/(colors.length-1),c))
@@ -48,73 +44,137 @@
   f.addColorStop(0,c);f.addColorStop(1,c.slice(0,7)+'00')
   block(g,x-r,y-r,r*2,r*2,f)
  }
- // The two views meet on a narrow woven runner over the threshold.
- let port
- function threshold(g,right,dark){
-  if(!port){
-   const pad=document.createElement('canvas')
-   pad.width=80;pad.height=620
-   const c=pad.getContext('2d')
-   c.scale(2,2);c.translate(0,-44)
-   const w=26,top=123
-   // Beyond the cased opening, the next bay of the corridor.
-   block(c,0,top,w,267-top,gradient(c,0,top,0,268,'#1a0b15','#4a170e','#ab4215','#5f200e'))
-   for(let x=4;x<w;x+=12){
-    line(c,x,top,x,267,'#1d0a0c8c')
-    line(c,x+.75,top,x+.75,267,'#ff974b67')
+ // Work at the resolution of the room paintings. The rug and the jambs
+ // are sampled with the room, before shadows, weather and window light.
+ function runner(g,east,night){
+  // Counted threads on a brick-red ground with indigo and flax selvedges.
+  const c=document.createElement('canvas')
+  c.width=190;c.height=82
+  const a=c.getContext('2d')
+  let seed=1709
+  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+  const ink='#382125',flax='#edbe81',blue='#35404a',clay='#b14b27',gold='#d88543'
+  const band=[ink,gold,clay,ink,flax,flax,blue,blue,blue,gold,blue,blue,blue,flax,clay,ink]
+  for(let y=0;y<82;y++){
+   const v=Math.min(y,81-y)
+   block(a,8,y,182,1,band[v]||clay)
+   if(y%4<2){
+    const n=4+Math.floor(rand()*5)
+    block(a,9-n,y,n,1,y%4?'#ae7046':flax)
    }
-   block(c,0,257,w,11,'#381412')
-   block(c,0,258,w,6,'#7a3012')
-   block(c,0,257,w,1,'#c66a2c')
-   block(c,0,top,w,269-top,gradient(c,0,0,w,0,'#260a1915','#1f091552','#0b0513c9'))
-   block(c,0,267,w,16,gradient(c,0,267,0,283,'#29140ae5','#53300e00'))
-   // The jamb runs directly up to the underside of the lintel.
-   const wood=gradient(c,w-5,0,w+6,0,'#220e0f','#52200d','#a35021','#421711','#2b100f')
-   block(c,w-5,top-9,11,284-top,wood)
-   block(c,w+1,top,1,270-top,'#e77a31')
-   block(c,w-6,268,13,7,'#341115')
-   block(c,w-6,268,13,1,'#ad5120')
-   block(c,0,top-13,w+6,17,gradient(c,0,top-13,0,top+4,'#34110e','#bc6425','#6e2b13','#260d12'))
-   line(c,0,top-11,w+5,top-11,'#f8a04a9e')
-   block(c,0,top+4,w-4,24,gradient(c,0,top+3,0,top+27,'#120918b8','#1b0a1100'))
-   block(c,0,276,w+5,20,gradient(c,0,276,0,296,'#37121170','#5a292000'))
-   port=pad
+   for(let x=8;x<190;x++){
+    const u=x-8
+    let thread
+    if(u<16)thread=band[u]
+    else if(v>=17){
+     const dx=Math.abs((u-15)%56-28),dy=Math.abs(40.5-y)
+     const d=Math.floor(dx/3)*3+Math.floor(dy/3)*3
+     if(d<4)thread=flax
+     else if(d<10)thread=blue
+     else if(d<13)thread=gold
+     else if(d<16)thread=ink
+     else if(d<19)thread=flax
+     else if(d<22)thread=ink
+     else if(d>36)thread=gold
+    }
+    if(thread)block(a,x,y,1,1,thread)
+   }
+  }
+  // Flecks and slightly uneven rows follow the weave, including fringe.
+  a.globalCompositeOperation='source-atop'
+  for(let y=0;y<82;y++){
+   block(a,0,y,190,1,y%2?'#40132230':'#ffd98b0e')
+   for(let x=0;x<190;x+=1+Math.floor(rand()*4)){
+    block(a,x,y,1+Math.floor(rand()*3),1,rand()>.5?'#ffd38739':'#230c2137')
+   }
   }
   g.save()
-  if(right){
-   const hobby=Discover.art('hobby')
-   if(hobby){
-    g.save()
-    g.beginPath();g.moveTo(931,118);g.lineTo(956,135);g.lineTo(953,316)
-    g.lineTo(930,287);g.closePath();g.clip()
-    g.drawImage(hobby,0,95,86,555,925,112,58,241)
-    g.restore()
-   }
-   g.translate(960,0);g.scale(-1,1)
-  }else g.drawImage(port,0,44,40,310)
-  const len=76
-  g.transform(1,0,.09,1,-28,0)
-  block(g,-8,289,len+8,45,'#32111787')
-  block(g,-8,288,len+8,44,'#ad4d25')
-  for(let j=0;j<28;j++){
-   const k=j*1.55
-   block(g,len,288+k,3+sin(j*5)*1.5,.75,j%2?'#eab177':'#b16b36')
-   block(g,-8,289+k,len+8,.6,j%3?'#44111552':'#ffb45138')
+  // Both ends recede towards the centre of the room. The nearer jamb
+  // masks the entire depth of the fabric, its fringes and contact shadow.
+  g.beginPath()
+  if(east)g.rect(1414,500,246,102)
+  else g.rect(10,490,188,112)
+  g.clip()
+  if(east)g.transform(1,0,.37,1,1505,506)
+  else g.transform(-1,0,-.36,1,173,506)
+  g.save();g.globalAlpha=.52
+  g.drawImage(c,0,3);g.restore()
+  block(g,9,81,180,4,'#240f146e')
+  g.drawImage(c,0,0)
+  const shade=east?(night?
+   ['#40202234','#28142598','#150e20be','#351b2090']:
+   ['#54221d3d','#ffb35212','#35172168','#220e1ca9']):
+   ['#ffb23816','#5b1f1336','#2f101952','#190b1bd0']
+  block(g,8,0,182,82,gradient(g,8,0,164,0,...shade))
+  if(east){
+   // Falloff from the work lamp, strongest at the near end.
+   glow(g,18,82,night?74:44,night?'#ff852858':'#ffb85b27')
+   block(g,80,0,110,82,gradient(g,111,0,84,44,'#150c1c96','#220f1700'))
   }
-  for(const y of [290,295,323,328])block(g,-8,y,len+8,2,'#eda267')
-  for(const x of [len-19,len-5])block(g,x,289,2,42,'#f7c785')
-  block(g,len-14,288,6,44,'#f2cc86')
-  block(g,len-12,289,2,43,'#333842')
-  if(dark)glow(g,0,215,142,'#1110276c')
   g.restore()
  }
- function under(g,s,v,t,night){
-  if(s.room==='basement'||s.room==='gameroom')threshold(g,s.room==='gameroom',night)
+ function hobbyHall(g,art){
+  g.save()
+  // The opening below the lamp looks onto the cedar on the opposite
+  // wall. Use the original planks and a return of the stair moulding.
+  g.drawImage(art,0,269,46,211,0,262,46,218)
+  block(g,0,204,46,85,gradient(g,0,204,0,289,'#210e14','#421911','#57261900'))
+  block(g,0,206,45,277,gradient(g,0,0,45,0,'#29112325','#1f0912ba'))
+  block(g,0,481,54,30,gradient(g,0,481,0,511,'#190b0dca','#1c101500'))
+  block(g,39,196,16,286,gradient(g,39,0,55,0,'#1f0b11','#572819','#b45c29','#471810','#281218'))
+  block(g,44,216,1,251,'#ffb3586e')
+  block(g,38,469,16,14,'#3e1813')
+  block(g,38,469,16,2,'#884018')
+  g.drawImage(art,0,14,57,28,0,195,57,28)
+  block(g,0,221,40,40,gradient(g,0,221,0,261,'#1a0814c9','#1a081400'))
+  runner(g,false,false)
+  // Near edge of the casing. The same silhouette clips both walkers.
+  block(g,0,222,10,383,gradient(g,0,0,10,0,'#442013','#773516','#421407','#1c090f'))
+  block(g,0,222,10,102,gradient(g,0,222,0,324,'#210d10c7','#14081200'))
+  block(g,0,594,12,12,'#341116')
+  block(g,0,594,11,2,'#76351a')
+  block(g,0,606,22,6,gradient(g,0,606,0,612,'#150714ab','#15071400'))
+  g.restore()
  }
+ function furnish(art){
+  const c=document.createElement('canvas')
+  c.width=art.naturalWidth;c.height=art.naturalHeight
+  const g=c.getContext('2d')
+  g.drawImage(art,0,0)
+  const night=art.key==='game-room-night'
+  // Beyond the opening, a sliver of the hobby room's panelled wall
+  // and moss carpet. Keep the original door edges and sill in front.
+  g.save()
+  g.beginPath();g.moveTo(1620,201);g.lineTo(1660,233)
+  g.lineTo(1660,572);g.lineTo(1617,500);g.lineTo(1620,500);g.closePath();g.clip()
+  g.drawImage(Discover.art('hobby'),0,54,57,485,1619,185,43,334)
+  block(g,1619,185,42,342,gradient(g,1619,0,1661,0,'#220d17ad','#2c11151a','#15091a97'))
+  block(g,1619,185,42,322,gradient(g,0,185,0,507,'#140d1b77','#21111a22',night?'#12081a98':'#230d1430'))
+  g.globalCompositeOperation='screen'
+  glow(g,1643,259,38,'#ff9a2c8a')
+  g.restore()
+  // Bevel at the back of the opening, just above the wool.
+  g.beginPath();g.moveTo(1616,500);g.lineTo(1620,500)
+  g.lineTo(1625,507);g.lineTo(1620,507);g.closePath()
+  g.fillStyle=night?'#2a1010':'#5c2917';g.fill()
+  runner(g,true,night)
+  return c
+ }
+ function clip(g,s,x,y){
+  if(s.room==='gameroom'&&x>875&&y<350){
+   g.beginPath();g.rect(0,0,960,540)
+   g.moveTo(953,133);g.lineTo(960,139);g.lineTo(960,354);g.lineTo(953,346)
+   g.closePath();g.clip('evenodd')
+  }
+  if(s.room==='basement'&&x<98&&y<346){
+   g.beginPath();g.rect(6,0,954,540);g.clip()
+  }
+ }
+
  Discover.add({
   rooms:{gameroom:{title:'Game room',art:'game-room',lights:['game-room','game-room','game-room-night'],
-   outside:false,houseWindows:true,
+   outside:false,houseWindows:true,furnish,needs:['hobby'],
    bounds:[55,300,925,510,[265,351,695,466]],arrival:[892,315,'left']}},
-  enter,edge,items,use,under
+  enter,edge,items,use,hobbyHall,clip
  })
 })()
