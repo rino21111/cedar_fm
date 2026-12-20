@@ -6,7 +6,7 @@ const {join}=require('node:path')
 const {runInNewContext}=require('node:vm')
 const window={}
 runInNewContext(readFileSync(join(__dirname,'../js/paperfold.js'),'utf8'),{window})
-const {latest,model:{plans,shape,panels,ideal,fresh,build,guide,settle,order,area,performanceOf,makePlane,keep}}=window.PaperFold
+const {latest,model:{plans,pages,status,shape,panels,ideal,fresh,build,guide,settle,order,area,performanceOf,makePlane,keep}}=window.PaperFold
 const reload=v=>JSON.parse(JSON.stringify(v))
 function press(d,[dx=0,dy=0,rough=0]=[]){
  const g=guide(d)
@@ -96,7 +96,7 @@ test('the drawer keeps records, a pending draft and the selected plane across re
  assert.equal(latest(s),null)
  const book=s.discover.paperPlanes={planes:[],next:1,draft:fresh()}
  assert.equal(keep(book),null)
- for(let i=1;i<=8;i++){
+ for(let i=1;i<=16;i++){
   book.draft=folded(i%2?'dart':'glider')
   assert.equal(keep(book).id,i)
   assert.equal(latest(s).id,i)
@@ -111,14 +111,14 @@ test('the drawer keeps records, a pending draft and the selected plane across re
  assert.deepEqual(latest(again),reload(first))
  assert.equal(keep(db),null)
  assert.ok(db.draft)
- assert.equal(keep(db,2).id,9)
- assert.deepEqual(db.planes.map(p=>p.id),[1,2,9,4,5,6,7,8])
+ assert.equal(keep(db,2).id,17)
+ assert.deepEqual(db.planes.map(p=>p.id),[1,2,17,4,5,6,7,8,9,10,11,12,13,14,15,16])
  assert.equal(db.planes[0].best,12.9)
  assert.equal(latest(again).stock,'graph')
 })
 
 test('each plan produces a different wing using the same amount of paper',()=>{
- const widths=new Set()
+ const dimensions=new Set()
  for(const design of Object.keys(plans)){
   const d=ideal(design)
   assert.equal(guide(d),null)
@@ -127,9 +127,10 @@ test('each plan produces a different wing using the same amount of paper',()=>{
   assert.ok(Math.abs(areaOf(left)-areaOf(right))<.01)
   assert.ok(Math.abs(areaOf([...left,...right,...body])-68200)<.05)
   assert.equal(performanceOf(d).accuracy,1)
-  widths.add(Math.round(Math.max(...right.flat().map(p=>p[0]))*10))
+  const width=Math.round(Math.max(...right.flat().map(p=>p[0]))*10)
+  dimensions.add([width,shape(d).nose].join('/'))
  }
- assert.equal(widths.size,Object.keys(plans).length)
+ assert.equal(dimensions.size,Object.keys(plans).length)
 })
 
 test('custom geometry changes the steps, survives reload, and can recreate old designs exactly',()=>{
@@ -170,4 +171,36 @@ test('a crooked wing changes the actual planform before flight',()=>{
  assert.deepEqual(after.right,before.right)
  assert.notDeepEqual(after.left,before.left)
  assert.ok(Math.abs([...after.body,...after.left,...after.right].reduce((sum,p)=>sum+area(p),0)-68200)<.05)
+})
+
+test('the guide preserves starter availability and exposes progress for each new plan',()=>{
+ assert.deepEqual(reload(pages[0]),['dart','glider','jet','float','stunt','custom'])
+ assert.deepEqual(reload(pages.flat()),Object.keys(plans))
+ assert.equal(status({},'wren').unlocked,true)
+ const value={unlocked:false,goal:'Finish a flight.',progress:'0 / 1'}
+ window.PlaneAwards={status:(book,id)=>id==='wren'&&!book.won?value:{unlocked:true}}
+ assert.equal(status({},'wren'),value)
+ assert.equal(status({won:true},'wren').unlocked,true)
+ delete window.PlaneAwards
+})
+
+test('all ten earned patterns have distinct folding steps and survive mid-fold reloads',()=>{
+ const paths=new Set()
+ for(const design of pages.slice(1).flat()){
+  const steps=order(design)
+  paths.add(steps.join(','))
+  let d=fresh(design,'graph')
+  for(const [i,id] of steps.entries()){
+   if(i===Math.floor(steps.length/2))d=reload(d)
+   const {from,to}=guide(d)
+   assert.ok(Math.hypot(from[0]-to[0],from[1]-to[1])>=24,design+' '+id)
+   assert.ok(Math.abs(to[0])<165&&to[1]<=345&&to[1]>=-19,design+' '+id)
+   press(d)
+   const {faces,under}=build(d)
+   const mm=faces.concat(under||[]).reduce((n,f)=>n+area(f.poly),0)
+   assert.ok(Math.abs(mm-68200)<.05,design+' '+id)
+  }
+  assert.deepEqual(reload(panels(d)),reload(panels(ideal(design))))
+ }
+ assert.equal(paths.size,10)
 })

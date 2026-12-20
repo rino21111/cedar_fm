@@ -353,5 +353,11 @@ window.DeckTrees=(()=>{
   }
   g.restore()
  }
- return {build,sway}
+ // The same boughs seen individually on the slope below the porch.
+ function crown(night,i){
+  const tree=drawing(0,162,258)
+  pine(tree,81,1,i%2?-119:119,209,(i%3-1)*8,i%5)
+  return tree.tile((night?moon:palettes)[1+(i%3===1?0:1)])
+ }
+ return {build,sway,crown}
 })()

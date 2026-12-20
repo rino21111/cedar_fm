@@ -21,12 +21,16 @@ window.PlaneArt=(()=>{
   depth.fill(-Infinity);face.fill(0);img.data.fill(0)
   return buffer
  }
- function render(p,pitch,roll,night,zoom,yaw,chart=false){
+ function render(p,pitch,roll,night,zoom,yaw,chart=false,down=null,wet=0){
   const shape=window.Airframe.profile(p)
   const {length:L,span,keel,fins=0}=shape
-  const scale=(1.25+17/L)*zoom
+  const rear=down!==null
+  const scale=rear?zoom*SceneRaster.scale/span:(1.25+17/L)*zoom
+  const sd=sin(down),cd=cos(down)
   const sy=sin(yaw),cy=cos(yaw),sr=sin(roll),cr=cos(roll),sa=sin(pitch),ca=cos(pitch)
-  const w=chart?252:2*ceil(49*zoom),h=chart?92:w
+  // Leave room for a dart to pitch fully vertical. Grow in steps so
+  // changing camera distance doesn't allocate a new canvas every tick.
+  const w=chart?252:rear?48*ceil((scale*Math.hypot(.57*L,.68*span)+4)/24):2*ceil(49*zoom),h=chart?92:w
   const {depth,face,img,c,ctx}=surface(w,h),rgb=img.data
   const stock=p.stock,[red,green,blue]=dye[stock]||dye.letter
   const dihedral=(5+15*(p.dihedral||0))*deg,di=sin(dihedral),spread=cos(dihedral)
@@ -39,6 +43,12 @@ window.PlaneArt=(()=>{
    const x=L*.54-u,y=z*cr-v*sr,b=v*cr+z*sr
    const sky=x*sa+y*ca,forward=x*ca-y*sa,side=forward*sy+b*cy
    const dx=forward*cy-b*sy
+   if(rear){
+    // Bank about the fuselage first, then look along the valley. A
+    // modest perspective taper brings the trailing edges toward us.
+    const near=sky*sd-dx*cd,mag=scale*.93/(1-near/(6*L))
+    return [w/2+side*mag,h/2-(sky*cd+dx*sd)*mag,near,u,v]
+   }
    return [w/2+(dx+side*.17)*scale,h/2+(.47*side-sky)*scale,side+.47*sky-.17*dx,u,v]
   }
   function tri(a,b,d,id,shade){
@@ -57,7 +67,15 @@ window.PlaneArt=(()=>{
     const tail=L-u,tab=tail<L*.16&&v>.7
     // Ink is fixed in sheet space, so it turns with the real wing.
     let light=shade+.09*(1-u/L),color
-    if(id===1)light+=.1*u/L
+    if(id===1){
+     light+=.1*u/L
+     if(rear){
+      // The keel is shaded by the wings except for its folded edge
+      // and the overlap of the two layers near the trailing corner.
+      light+=.21*v-.12
+      if(abs(v-.75*u/L)<.052||tail<.063*L)light+=.19
+     }
+    }
     else if(id<4){
      if(v<.42)light*=.56
      else if(v<.91)light+=.15
@@ -84,19 +102,43 @@ window.PlaneArt=(()=>{
     rgb[i]=(color?color[0]:red)*light*(night?.78:1)
     rgb[i+1]=(color?color[1]:green)*light*(night?.81:1)-(night?0:shadow*37)
     rgb[i+2]=(color?color[2]:blue)*light*(night?.96:1)+(night?14:-shadow*35)
-    rgb[i+3]=255
+    // Paper wicks water along the spine first. The keel, below
+    // the waterline, disappears while the wing tips still float.
+    const damp=wet*clamp(1.24-v*1.7/span)
+    rgb[i]*=1-.39*damp;rgb[i+1]*=1-.22*damp
+    rgb[i+2]+=damp*(night?5:14)
+    rgb[i+3]=255*(id===1?1-wet*.94:1-.12*damp)
    }
   }
   function strip(a,b,d,e,id,shade){
    tri(a,b,d,id,shade);tri(d,e,a,id,shade)
   }
+  // A real cut edge catches light even when the sheet is exactly
+  // edge-on. Only bridge sub-pixel gaps outside the visible surfaces.
+  function rim(a,b,id){
+   const dx=b[0]-a[0],dy=b[1]-a[1],steps=max(1,ceil(max(abs(dx),abs(dy))))
+   for(let i=0;i<=steps;i++){
+    const x=floor(a[0]+dx*i/steps),y=floor(a[1]+dy*i/steps)
+    if(x<1||y<1||x>=w-1||y>=h-1)continue
+    const j=y*w+x
+    if(face[j])continue
+    face[j]=id
+    const k=j*4,light=id===1?.59:night?.81:.95
+    rgb[k]=red*light;rgb[k+1]=green*light;rgb[k+2]=blue*light
+    rgb[k+3]=255
+   }
+  }
   // Accent the folded grip by a pixel so that even high banks show a rim.
-  const depthKeel=chart?keel:keel+1
-  strip(project(0,0,0),project(L,0,0),project(L*.97,0,-depthKeel),project(L*.32,0,-depthKeel*.65),1,.55)
+  const depthKeel=chart?keel:(keel+1)*(1-wet)
+  const grip=project(L*.97,0,-depthKeel),tuck=project(L*.32,0,-depthKeel*.65)
+  // v on this vertical panel measures descent from the centre seam.
+  if(rear){grip[4]=1;tuck[4]=.65}
+  strip(project(0,0,0),project(L,0,0),grip,tuck,1,.55)
+  if(rear)rim(project(L,0,0),grip,1)
   for(const side of [-1,1]){
    const id=side<0?2:3
    const profile=side<0?shape.outline.left:shape.outline.right
-   const light=chart?.91+side*.05:.78+.1*cr+.11*side*cr+.09*sr*ca
+   const light=chart?.91+side*.05:(rear?.85:.78)+.1*cr+.11*side*cr+.09*sr*ca
    const tab=(elev+bank*side)*.91
    let last
    for(const [q,u] of profile){
@@ -107,9 +149,11 @@ window.PlaneArt=(()=>{
     if(last){
      strip(last.root,last.tip,tip,root,id,light)
      if(fins>.01)strip(last.tip,last.fin,fin,tip,id+2,light*.78)
+     if(rear)rim(last.tip,tip,id)
     }
     last={root,tip,fin}
    }
+   if(rear)rim(last.root,last.tip,id)
   }
   // One-pixel silhouette; the sun edge falls along the top of a fold.
   for(let j=w+1;j<w*(h-1)-1;j++){
@@ -128,6 +172,11 @@ window.PlaneArt=(()=>{
  }
  function paper(g,p,x,y,pitch,roll,night,zoom=1,yaw=0){
   const img=render(p,pitch,roll,night,zoom,yaw)
+  SceneRaster.stamp(g,img,x,y,img.width/2,img.height/2)
+ }
+ function chase(g,p,x,y,pitch,roll,night,span,yaw=0,down=.25,wet=0){
+  // Stand just off the centreline to see the keel in level flight.
+  const img=render(p,pitch,roll,night,span,yaw+.09,false,down,wet)
   SceneRaster.stamp(g,img,x,y,img.width/2,img.height/2)
  }
  function rail(g,p,x,y,night){
@@ -165,5 +214,5 @@ window.PlaneArt=(()=>{
   }
   line(126,81,126,82+round(keel*2),'#552c23',2)
  }
- return {paper,plan,rail}
+ return {paper,plan,rail,chase}
 })()

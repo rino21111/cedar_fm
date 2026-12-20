@@ -71,3 +71,23 @@
  .paper-flight .gl-tune div:nth-of-type(3){grid-row:3}
  .paper-flight .gl-tune div:last-child{grid-column:1 / -1}
 }
+.paper-flight .gl-status small:not(:empty){display:block;color:#ffe193;margin-top:.13em;font-size:.96em}
+.paper-flight .gl-pitch{
+ position:absolute;right:16px;bottom:20%;display:flex;align-items:center;
+ border:1px solid #ffdb9542;background:#201512ba;border-radius:5px;text-shadow:0 1px #2c1316
+}
+.paper-flight .gl-pitch button{min-width:36px;font-size:1.15em;padding:.2em}
+.paper-flight .gl-pitch span{min-width:5.35em;text-align:center}
+.paper-flight.gl-notes .gl-pitch{visibility:hidden}
+@media(max-width:375px){
+ .paper-flight nav button{padding-inline:.23em;font-size:12px}
+ .paper-flight .gl-pitch{right:8px;bottom:18%}
+}
+@media(max-height:390px){.paper-flight .gl-pitch{bottom:24%}}
+.paper-flight .gl-wind{
+ position:absolute;top:max(68px,calc(env(safe-area-inset-top) + 58px));left:max(14px,env(safe-area-inset-left));
+ padding:.3em .55em;background:#1f1a20a6;color:#f8efcf;pointer-events:none;border-radius:4px;
+ font-family:var(--pixel),sans-serif;text-shadow:0 1px #201316;font-variant-numeric:tabular-nums
+}
+.paper-flight.gl-notes .gl-wind{visibility:hidden}
+@media(max-height:390px){.paper-flight .gl-wind{top:54px}}

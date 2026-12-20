@@ -2,13 +2,16 @@
    stop at first contact. Keep drawing through the last bounce. */
 window.FlightNotes=(()=>{
  'use strict'
- const {abs,max,round,ceil}=Math
+ const {abs,max,min,round,ceil}=Math
  const traces=new WeakMap()
  const point=f=>[round(f.x*100),round(f.y*100),round(f.z*100)]
  function sample(f){
   let trace=traces.get(f)
   if(!trace)traces.set(f,trace={last:0,points:[[0,132,0]]})
-  if(f.t-trace.last<.032)return
+  // Keep the fast movements just after release, then sample a long
+  // valley glide less often once the plane clears the porch.
+  const interval=f.valley&&f.t>2 ? .12 : .032
+  if(f.t-trace.last<interval)return
   trace.last=f.t
   trace.points.push(point(f))
  }
@@ -16,7 +19,7 @@ window.FlightNotes=(()=>{
  // separately as a marker so thinning the line never moves it.
  function record(p,f){
   const trace=traces.get(f)?.points||[[0,132,0]],path=[]
-  const stride=max(1,ceil(trace.length/34))
+  const stride=max(1,ceil(trace.length/(f.valley?32:34)))
   for(let i=0;i<trace.length;i+=stride)path.push(...trace[i])
   path.push(...point(f))
   traces.delete(f)
@@ -35,29 +38,74 @@ window.FlightNotes=(()=>{
    hitch:round((r.hitch||0)*100),
    tips:round((p.dihedral||0)*10),gust:round((f.wind?.across||0)*100)
   }
-  p.log=[row,...(p.log||[]).slice(0,1)]
+  if(f.valley){
+   row.along=round((f.wind?.along||0)*100)
+   row.bearing=round(f.bearing||0)
+  }
+  const key=f.valley?'valleyLog':'log'
+  p[key]=[row,...(p[key]||[]).slice(0,1)]
  }
 
  const ink='#135b55',rust='#a04b30'
- function chart(canvas,rows){
+ function chart(canvas,rows,valley){
   const c=canvas.getContext('2d')
   c.scale(2,2)
-  const metres=max(...rows.flatMap(r=>r.path.filter((_,i)=>i%3===0)))/100
-  const end=max(5,ceil(metres/5)*5),x=v=>20+v*280/(end*100)
-  c.font='13px Cedar,monospace';c.lineJoin='round'
+  const axis=n=>rows.flatMap(r=>r.path.filter((_,i)=>i%3===n))
+  const metres=max(...axis(0))/100
+  const tick=valley?([1,2,5,10,20,25,50,75].find(n=>n*5>=metres)||100):(metres<=10?2.5:5)
+  const end=valley?max(2,ceil(metres/tick))*tick:max(5,ceil(metres/5)*5)
+  const left=valley?39:20,right=valley?294:300
+  const x=v=>left+v*(right-left)/(end*100)
+  c.lineJoin='round'
   for(let i=0;i<2;i++){
-   const base=i?144:86
-   const y=v=>base+v*(i?.16:-.129)
+   const top=i?114:22,bottom=i?175:86
+   let base=i?144:86,scale=i?.16:-.129
    c.fillStyle='#70422b'
-   c.fillText(i?'From above':'From the side',19,i?109:15)
-   c.font='12px Cedar,monospace'
-   if(i){c.fillText('L',4,122);c.fillText('R',4,173)}
+   c.font=(valley?14:13)+'px Cedar,monospace'
+   const label=valley?(i?'Drift from above · m':'Height from deck · m'):(i?'From above':'From the side')
+   c.fillText(label,left,i?109:15)
+   c.font=(valley?13:12)+'px Cedar,monospace'
+   if(valley){
+    // The same vertical scales cover both attempts. Deck level stays at
+    // zero even when a flight dips far below the launch point.
+    const values=axis(i+1)
+    if(!i&&window.ValleyFlight)values.push(window.ValleyFlight.ground(metres)*100)
+    const span=n=>max(5,ceil(n/500)*5)
+    const high=span(i?max(...values.map(abs)):max(...values))
+    const low=i?high:span(-min(...values))
+    scale=(i?1:-1)*(bottom-top)/(100*(high+low))
+    base=top+abs(scale)*high*100
+    c.textAlign='right'
+    c.fillText((i?'L ':'+')+high,left-5,top+5)
+    c.fillText((i?'R ':'−')+low,left-5,bottom+3)
+    if(!i&&min(bottom-base,base-top)>12)c.fillText('0',left-5,base+4)
+    c.textAlign='left'
+   }else if(i){c.fillText('L',4,122);c.fillText('R',4,173)}
+   const y=v=>base+v*scale
+   if(valley&&!i&&window.ValleyFlight){
+    // Pencil in the actual slope and shoreline so the descent is legible.
+    const {ground,shore}=window.ValleyFlight
+    for(let u=left;u<right;u++){
+     const metres=(u-left)*end/(right-left),v=y(ground(metres)*100)
+     if(v>bottom)continue
+     c.fillStyle=metres<shore?'#8d75313b':'#54899457'
+     c.fillRect(u,v,1,bottom-v)
+    }
+    // A tree stops the plane above the ground. Mark the impact with
+    // a tiny conifer instead of leaving a circle hanging in mid-air.
+    for(const r of rows)if(r.hit==='trees'){
+     const [d,h]=r.contact,u=x(d),v=y(h),base=y(100*ground(d/100))
+     c.fillStyle='#5163349c'
+     c.fillRect(u-.7,v,1.4,base-v)
+     c.beginPath();c.moveTo(u,v);c.lineTo(u-4,base-2);c.lineTo(u+4,base-2);c.fill()
+    }
+   }
    c.strokeStyle='#8b5a4096';c.lineWidth=1;c.setLineDash([])
-   c.beginPath();c.moveTo(20,i?114:22);c.lineTo(20,i?175:86)
-   c.moveTo(20,base);c.lineTo(300,base);c.stroke()
-   // The same deck scale runs under both projections.
+   c.beginPath();c.moveTo(left,top);c.lineTo(left,bottom)
+   c.moveTo(left,base);c.lineTo(right,base);c.stroke()
+   // The same distance scale runs under both projections.
    c.textAlign='center'
-   for(let m=0;m<=end;m+=end<=10?2.5:5){
+   for(let m=0;m<=end;m+=tick){
     const u=x(m*100)
     c.fillRect(u,base-2,1,5)
     if(i)c.fillText(m+(m===end?' m':''),u,193)
@@ -73,38 +121,42 @@ window.FlightNotes=(()=>{
     c.beginPath();c.arc(x(contact[0]),y(contact[i+1]),3.4,0,Math.PI*2)
     c.fillStyle='#fae3b6';c.fill();c.stroke()
    }
-   c.font='13px Cedar,monospace'
   }
  }
- function remark(p,r){
+ function remark(p,[r,prior],valley){
+  if(valley&&r.hit==='rail')return 'Caught the railing. Try lifting the nose a few degrees.'
   if(r.rolls)return r.rolls===1?'A full roll before landing.':'A run of '+r.rolls+' rolls before landing.'
   if(abs(r.hook)>25)return 'Your wrist turned '+(r.hook>0?'right':'left')+' on release. Try the same trim with a straight throw.'
   if(r.hitch>40)return 'Your hand slowed at the end. Let go while your arm is still moving.'
   if(r.quality<71)return 'The plane left your hand with a wobble. Try a smoother stroke.'
   if(r.hit==='beam')return 'The nose reached the rafters. Try a shallower launch.'
-  if(abs(r.contact[2])>42){
+  if(abs(r.contact[2])>(valley?500:42)){
    if(abs(p.alignment)>.15&&r.contact[2]*p.alignment>0)
     return 'A straight release, but the folds lean '+(p.alignment>0?'right. Try left trim.':'left. Try right trim.')
    if(r.trim&&r.contact[2]*r.trim>0)return 'The plane turned with the wing trim. Try one step closer to level.'
-   if(abs(r.gust)>18&&r.contact[2]*r.gust>0)return 'The plane drifted with the breeze. Watch the pennant before throwing again.'
+   if(abs(r.gust)>18&&r.contact[2]*r.gust>0){
+    if(valley)return 'The launch breeze blew '+(r.gust>0?'right':'left')+'. Try a little trim into the wind.'
+    return 'The plane drifted with the breeze. Watch the pennant before throwing again.'
+   }
   }
   if(r.bounces)return 'The first touch counts for distance. The line follows each bounce.'
   if(r.hit==='basket')return 'Over the wicker and into the basket.'
   if(p.accuracy<.75)return 'Uneven creases may be costing distance. Try the same design with closer folds.'
-  const prior=p.log[1]
-  if(r.hit==='floor'&&prior?.hit==='floor'){
+  if(prior&&(valley||r.hit==='floor'&&prior.hit==='floor')){
    const extra=r.contact[0]-prior.contact[0],time=r.time-prior.time
    if(abs(extra)>8&&abs(time)>3)return 'Touchdown was '+(abs(extra)/100).toFixed(2)+' m '+(extra>0?'farther out':'closer')+
     ' and '+(abs(time)/100).toFixed(2)+' s '+(time>0?'later':'earlier')+' than last time.'
   }
-  return 'Try changing just one thing on the next throw and compare the lines.'
+  return valley?'Wind is measured at launch. Compare the same throw in a different breeze.':
+   'Try changing just one thing on the next throw and compare the lines.'
  }
  const sign=n=>n>0?'+'+n:String(n)
  const side=n=>n===0?'Even':abs(n)+(n>0?' R':' L')
- function open(root,p,api,onClose){
-  const rows=p.log.slice(0,2)
+ function open(root,p,api,onClose,valley=false){
+  const rows=(valley?p.valleyLog:p.log).slice(0,2)
   const sheet=document.createElement('section')
-  sheet.className='fl-notes';sheet.setAttribute('aria-label','Flight log')
+  sheet.className=valley?'fl-notes fl-valley':'fl-notes'
+  sheet.setAttribute('aria-label',valley?'Valley flight log':'Flight log')
   sheet.innerHTML='<div class="fl-paper"><div class="fl-head"><b>Flight log</b><span></span></div>'+
    '<div class="fl-body"><div><canvas width="640" height="400" aria-label="Flight paths from the side and above"></canvas>'+
    '<small>○ First contact</small></div><table></table></div>'+
@@ -112,7 +164,12 @@ window.FlightNotes=(()=>{
   const get=s=>sheet.querySelector(s)
   const name=window.PaperFold?.model?.plans?.[p.design]?.name||p.design
   get('.fl-head span').textContent=name+' · '+({letter:'Letter',news:'Newsprint',graph:'Graph'}[p.stock]||p.stock)
-  if(p.time)get('small').textContent+='  ·  Best '+p.time.toFixed(2)+' s'
+  if(valley){
+   get('b').textContent='Valley log'
+   get('small').textContent='○ Landing'
+   if(p.valleyBest)get('small').textContent+='  ·  Best '+p.valleyBest.toFixed(2)+' m'
+   if(p.valleyTime)get('small').textContent+='  ·  '+p.valleyTime.toFixed(2)+' s'
+  }else if(p.time)get('small').textContent+='  ·  Best '+p.time.toFixed(2)+' s'
   const table=get('table')
   function row(label,value){
    const tr=table.insertRow()
@@ -120,20 +177,28 @@ window.FlightNotes=(()=>{
    rows.forEach((r,i)=>{tr.insertCell().textContent=value(r,i)})
   }
   row('',(r,i)=>i?'Prior':'Last')
+  if(valley)row('Landing',r=>r.hit[0].toUpperCase()+r.hit.slice(1))
   row('Distance',r=>(r.contact[0]/100).toFixed(2)+' m')
   row('Aloft',r=>(r.time/100).toFixed(2)+' s')
+  if(valley){
+   const wind=(n,a,b)=>abs(n)<5?'Calm':(abs(n)/100).toFixed(1)+' '+(n>0?a:b)
+   row('Wind m/s',r=>wind(r.along,'tail','head'))
+   row('Cross m/s',r=>wind(r.gust,'R','L'))
+  }
   row('Speed',r=>(r.speed/10).toFixed(1)+' m/s')
-  row('Launch',r=>sign(r.angle)+'°')
+  if(valley)row('Pitch / aim',r=>sign(r.angle)+'° / '+abs(r.bearing)+'°'+(r.bearing>0?'R':r.bearing<0?'L':''))
+  else row('Launch',r=>sign(r.angle)+'°')
   row('Wrist',r=>abs(r.hook)>25?(r.hook>0?'Right':'Left'):'Straight')
   row('Release',r=>r.quality+'%')
-  row('Drift',r=>side(r.contact[2]).replace(' ',' cm '))
+  row('Drift',r=>valley&&abs(r.contact[2])>=100?
+   (abs(r.contact[2])/100).toFixed(1)+' m '+(r.contact[2]>0?'R':'L'):side(r.contact[2]).replace(' ',' cm '))
   row('Trim',r=>side(r.trim))
   row('Tail / tips',r=>sign(r.flap)+' / '+sign(r.tips))
-  get('.fl-foot span').textContent=remark(p,rows[0])
+  get('.fl-foot span').textContent=remark(p,rows,valley)
   const field=root.querySelector('.gl-field')
   if(field)field.inert=true
   root.classList.add('gl-notes');root.append(sheet)
-  chart(get('canvas'),rows)
+  chart(get('canvas'),rows,valley)
   const done=get('button')
   api.bindTap(done,onClose)
   done.focus({preventScroll:true})

@@ -656,8 +656,11 @@ window.Journal=(()=>{
     }
     if(e.id==='paperfold'&&d.paperPlanes?.flight){
      const b=d.paperPlanes.flight
-     if(b.best)sub(page,'Longest glide · '+b.best.toFixed(2)+' m')
-     if(b.time)sub(page,'Longest time aloft · '+b.time.toFixed(2)+' s')
+     if(b.best)sub(page,'Deck distance · '+b.best.toFixed(2)+' m')
+     if(b.time)sub(page,'Deck time aloft · '+b.time.toFixed(2)+' s')
+     if(b.valleyBest)sub(page,'Valley distance · '+b.valleyBest.toFixed(2)+' m')
+     if(b.valleyTime)sub(page,'Valley time aloft · '+b.valleyTime.toFixed(2)+' s')
+     if(window.PlaneAwards)sub(page,'Extra plans · '+window.PlaneAwards.list(d.paperPlanes).length+' / 10')
      if(b.rolls)sub(page,'Rolls in one flight · '+b.rolls)
      if(b.streak)sub(page,'Best basket streak · '+b.streak)
     }

@@ -18,10 +18,23 @@ window.PaperFold=(()=>{
   jet:{name:'Jet',note:'Deep grip, swept wings. Give it some speed.',nose:42,sweep:1,keel:39,fins:0},
   float:{name:'Floater',note:'A short nose and plenty of wing for still air.',nose:130,sweep:0,keel:11,fins:0},
   stunt:{name:'Tumbler',note:'Small, folded tips. Try a banked throw.',nose:53,sweep:.6,keel:24,fins:20},
-  custom:{name:'Custom',note:'Set your own creases before you fold.',nose:66,sweep:.6,keel:22,fins:12}
+  custom:{name:'Custom',note:'Set your own creases before you fold.',nose:66,sweep:.6,keel:22,fins:12},
+  // Each bevel sets inward and forward reach in mm. A rolled edge
+  // goes underneath the corner folds.
+  wren:{name:'Wren',note:'A square brow and two clipped corners.',nose:0,sweep:0,keel:18,fins:0,brow:32,bevel:[38,38]},
+  loon:{name:'Loon',note:'A rolled edge puts weight up front.',nose:62,sweep:0,keel:24,fins:0,roll:62},
+  spruce:{name:'Spruce',note:'A high taper and a narrow tail for speed.',nose:0,sweep:.69,keel:29,fins:0,bevel:[48,60]},
+  comet:{name:'Comet',note:'Three tucks make a long, fine point.',nose:0,sweep:.8,keel:35,fins:0,needle:true},
+  heron:{name:'Heron',note:'A double nose fold for a long glide.',nose:124,sweep:0,keel:13,fins:0,pinch:62,bevel:[33,54]},
+  skiff:{name:'Skiff',note:'A broad, flat bow with raised sides.',nose:84,sweep:0,keel:17,fins:18,roll:84,brow:68,taper:16},
+  kestrel:{name:'Kestrel',note:'Swept shoulders and canted tips for rolls.',nose:46,sweep:.91,keel:30,fins:20,taper:-14,bevel:[29,24]},
+  manta:{name:'Manta',note:'Broad shoulders and a diamond tail.',nose:88,sweep:0,keel:12,fins:0,roll:46,brow:29,bevel:[66,77]},
+  osprey:{name:'Osprey',note:'Fast, with a heavy nose and pinched tail.',nose:37,sweep:.78,keel:34,fins:14,roll:37,taper:12,bevel:[34,45]},
+  aurora:{name:'Aurora',note:'A short, lively wing with a double tuck.',nose:117,sweep:.48,keel:14,fins:19,pinch:59,taper:-13,bevel:[42,30]}
  }
  const ids=Object.keys(plans)
- const capacity=8
+ const capacity=16
+ const pattern=d=>plans[typeof d==='string'?d:d.design]||plans.dart
  function shape(d){
   const id=typeof d==='string'?d:d.design
   const spec=id==='custom'&&d.shape
@@ -31,10 +44,16 @@ window.PaperFold=(()=>{
  }
  function order(d){
   const {nose,sweep,fins}=shape(d)
-  const steps=['cornerL','cornerR']
+  const {roll=0,brow,pinch,bevel,taper,needle}=pattern(d)
+  const steps=[]
+  if(roll)steps.push('roll')
+  steps.push(...(brow?['browL','browR']:['cornerL','cornerR']))
   if(sweep)steps.push('edgeL','edgeR')
-  if(nose)steps.push('nose')
-  if(fins)steps.push('finL','finR')
+  if(needle)steps.push('needleL','needleR')
+  if(pinch)steps.push('pinch')
+  if(nose>roll)steps.push('nose')
+  if(fins)steps.push(...(taper?['finAngleL','finAngleR']:['finL','finR']))
+  if(bevel)steps.push('bevelL','bevelR')
   return [...steps,'spine','wingR','wingL']
  }
  function fresh(design='dart',stock='letter',spec){
@@ -124,21 +143,49 @@ window.PaperFold=(()=>{
   if(!id)return null
   const {nose:y,sweep,keel,fins}=shape(d),r=id.endsWith('R')?1:-1
   if(id==='spine')return {id,from:[0,y],to:[0,end],line:through([0,y],[0,end])}
+  const {roll=0,brow=0,pinch=0,bevel,taper=0,needle}=pattern(d)
+  const shoulder=half*Math.tan(PI/4-sweep*PI/8)
+  const dartSlope=.293
   let from,to
-  if(id==='nose'){
-   from=near(state.faces,[0,0]);to=[from[0],2*y-from[1]]
-  }else if(id.startsWith('corner')){
-   from=[half*r,0];to=[0,half]
-  }else if(id.startsWith('edge')){
-   from=near(state.faces,[r*half,half])
-   const ideal=through([0,0],[r*half*Math.tan(PI/4-sweep*PI/8),half])
+  if(id==='roll'){
+   from=[0,0];to=[0,roll*2]
+  }else if(id==='pinch'||id==='nose'){
+   const z=id==='pinch'?roll:pinch||roll
+   from=near(state.faces,[0,z])
+   to=[from[0],2*(id==='pinch'?pinch:y)-from[1]]
+  }else if(id.startsWith('corner')||id.startsWith('brow')){
+   from=near(state.faces,[half*r,roll])
+   to=[r*brow,roll+half-brow]
+  }else if(id.startsWith('edge')||id.startsWith('needle')){
+   const third=id.startsWith('needle')
+   from=near(state.faces,[r*half,roll+(third?half*half/shoulder:half)])
+   const ideal=through([0,roll],[r*(third?dartSlope*half:shoulder),roll+half])
    to=project(reflect(ideal),from)
   }else if(id.startsWith('fin')){
    from=near(state.faces,[r*half,end])
-   to=[from[0]-2*r*fins,from[1]]
+   const line=through([from[0]-r*fins,end],[from[0]-r*(fins-taper),end-120])
+   to=project(reflect(line),from)
+  }else if(id.startsWith('bevel')){
+   from=near(state.faces,[r*(half-fins),end])
+   to=[from[0]-r*bevel[0],from[1]-bevel[1]]
   }else{
-   from=near(state.faces,[(fins-half)*r,end])
-   to=project(reflect(through([0,y],[-keel*r,end])),from)
+   // The diagonal bevel meets the trailing edge on its bisector.
+   const cut=bevel?(bevel[0]**2+bevel[1]**2)/(2*bevel[0]):0
+   const width=needle?dartSlope*end:half-fins-cut
+   const root=through([0,y],[-keel*r,end])
+   const grip=[-r*width,end]
+   from=near(state.faces,grip)
+   if(bevel){
+    // A crooked bevel can eat into the grip. In that case lift from
+    // the outer corner farther up the wing, never the centre crease.
+    let nearest=Infinity
+    for(const {poly} of state.faces)for(const v of poly){
+     if(-r*signed(root,v)<22)continue
+     const delta=dist(v,grip)
+     if(delta<nearest){from=v;nearest=delta}
+    }
+   }
+   to=project(reflect(root),from)
   }
   return {id,from,to,line:crease(from,to)}
  }
@@ -149,7 +196,8 @@ window.PaperFold=(()=>{
    return {id:g.id,dx,dy:0,rough,line:through(g.from,[dx*.6,end])}
   }
   const short=g.id.startsWith('fin')
-  if(deviation>(short?10:g.id==='nose'?36:30)||dist(g.from,p)<.4*dist(g.from,g.to))return null
+  const reach=dist(g.from,g.to)
+  if(deviation>min(short?10:g.id==='nose'?36:30,.62*reach)||dist(g.from,p)<.4*reach)return null
   return {id:g.id,dx,dy,line:crease(g.from,p)}
  }
  function ideal(d){
@@ -186,15 +234,17 @@ window.PaperFold=(()=>{
  // affect lift without producing a persistent roll to one side.
  function performanceOf(d){
   const parts=Object.fromEntries(d.folds.map(f=>[f.id,f]))
-  const tip=parts.nose||{dx:0,dy:0}
-  const fl=parts.finL,fr=parts.finR
-  const l=parts.edgeL||parts.cornerL,r=parts.edgeR||parts.cornerR
+  const tip=parts.nose||parts.roll||{dx:0,dy:0}
+  const fl=parts.finL||parts.finAngleL,fr=parts.finR||parts.finAngleR
+  const cl=parts.cornerL||parts.browL,cr=parts.cornerR||parts.browR
+  const l=parts.needleL||parts.edgeL||cl,r=parts.needleR||parts.edgeR||cr
+  const bl=parts.bevelL,br=parts.bevelR
   const a=parts.wingR,b=parts.wingL,sp=parts.spine
   const error=d.folds.reduce((sum,f)=>sum+hypot(f.dx,f.dy)**2+(f.rough||0)**2,0)
   const rms=Math.sqrt(error/d.folds.length)
   const accuracy=clamp(1-rms/36)
   const alignment=clamp((sp.dx*.82+(fl&&fr?(fl.dx+fr.dx)*.4+(fr.dy-fl.dy)*.5:0)+(a.dx+b.dx)*.48+(a.dy-b.dy)*.32+
-   (l.dx+r.dx+tip.dx)*.32+(r.dy-l.dy)*.23+(parts.cornerL.dx+parts.cornerR.dx)*.16)/22,-1,1)
+   (l.dx+r.dx+tip.dx)*.32+(r.dy-l.dy)*.23+(cl.dx+cr.dx)*.16+(bl&&br?(bl.dx+br.dx)*.32+(br.dy-bl.dy)*.26:0))/22,-1,1)
   const lift=clamp(((a.dy+b.dy)*.5+(a.dx-b.dx)*.18-(l.dy+r.dy)*.14-tip.dy*.32)/22,-1,1)
   return {accuracy,alignment,lift}
  }
@@ -617,6 +667,16 @@ window.PaperFold=(()=>{
   }
  }
  const notes={
+  roll:['Roll the edge','Fold the whole top edge down to add weight.'],
+  browL:['Left brow','Keep the middle of the top edge flat.'],
+  browR:['Right brow','Leave the same space on the other side.'],
+  pinch:['First tuck','Bring the point down for the first layer.'],
+  needleL:['Third tuck','Fold the long left edge in once more.'],
+  needleR:['Fine point','Match the third tuck on the right.'],
+  bevelL:['Left tail','Turn the lower corner diagonally inward.'],
+  bevelR:['Right tail','Match the angle on the other side.'],
+  finAngleL:['Left tip','Turn the left edge in along the slanted line.'],
+  finAngleR:['Right tip','Match the slant of the folded tip.'],
   cornerL:['Left corner','Bring the top left corner in to the centre.'],
   cornerR:['Right corner','Bring the right corner down to meet the first.'],
   edgeL:['Left shoulder','Bring the sloping edge in to narrow the wing.'],
@@ -636,13 +696,24 @@ window.PaperFold=(()=>{
   if(repairFrom(d)<d.folds.length-1)return 'It still balances. Refold from there or try a test flight.'
   return 'Even wings and a straight spine. Ready for a test flight.'
  }
- const sketch={
-  dart:'M2 16L39 3L15 23L13 16L39 3L11 19L10 16Z',
-  glider:'M3 12L32 4L38 10L13 23L12 16L35 7L9 19L8 14Z',
-  jet:'M4 15L36 3L38 6L16 21L13 16L37 5L11 21L10 16Z',
-  float:'M5 9L26 3L35 13L15 24L13 15L31 8L12 19L9 12Z',
-  stunt:'M3 13L32 3L38 9L14 23L13 17L35 6L10 19L9 15ZM6 14L30 4M14 20L37 9',
-  custom:'M7 22L9 16L27 2L32 7L14 21ZM9 16L14 21M24 5L29 9M18 23H37'
+ // The guide uses the same leading edge and tail as the airborne
+ // plane. Keep a single scale so the stubby wings are visible.
+ const pages=[ids.slice(0,6),ids.slice(6,11),ids.slice(11)]
+ const pageOf=id=>pages.findIndex(page=>page.includes(id))
+ const drawings={}
+ function sketch(id){
+  if(id==='custom')return 'M7 22L9 16L27 2L32 7L14 21ZM9 16L14 21M24 5L29 9M18 23H37'
+  if(!drawings[id]){
+   const p=window.Airframe?.profile({design:id,stock:'letter'})
+   if(!p?.outline)return 'M2 16L39 3L15 23L13 16L39 3L11 19L10 16Z'
+   const point=([x,y])=>(21+(p.length/2-y)*1.20).toFixed(1)+' '+(13.5+x*1.08).toFixed(1)
+   drawings[id]='M'+[...p.outline.left,...p.outline.right.slice().reverse()].map(point).join('L')+
+    'ZM'+point([0,0])+'L'+point([0,p.length])
+  }
+  return drawings[id]
+ }
+ function status(book,id){
+  return window.PlaneAwards?.status(book,id)||{unlocked:true}
  }
  const rulers={
   nose:['Nose tuck',[0,42,53,66,95,116,130],'A deeper tuck shortens the plane and blunts its point.'],
@@ -683,6 +754,9 @@ window.PaperFold=(()=>{
    (on==null?'':' aria-pressed="'+on+'"')+'>'+text+'</button>'
   const names={letter:'Letter',graph:'Graph',news:'News'}
   const description=p=>plans[p.design].name+' · '+names[p.stock]
+  const turn=(id,label,dir)=>'<button type="button" class="pf-turn" data-pf="'+id+'" aria-label="'+label+'">'+
+   '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="'+
+   (dir<0?'M10 3L5 8L10 13':'M6 3L11 8L6 13')+'"/></svg></button>'
   function hint(){
    if(mode!=='fold')return
    const spine=step.id==='spine'
@@ -707,12 +781,21 @@ window.PaperFold=(()=>{
    const plan=plans[d.design]
    let header='',title='',body='',advice='',actions=''
    if(mode==='choose'){
-    header='Writing desk';title='Paper airplanes'
-    body='<div class="pf-plan">'+Object.entries(plans).map(([id,p])=>
-     button(id,'<svg viewBox="0 0 42 27" aria-hidden="true"><path d="'+sketch[id]+'" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linejoin="round"/></svg>'+p.name,d.design===id)).join('')+
-     '</div><div class="pf-stock">'+Object.keys(stocks).map(id=>button(id,'<i></i>'+names[id],d.stock===id)).join('')+'</div>'
-    advice=keyboard?'← → design · ↑ ↓ paper · Enter to begin':stocks[d.stock].note+'. '+plan.note
-    actions=(book.planes.length?button('drawer','Drawer'):'<span></span>')+button('start',d.design==='custom'?'Design':'Start folding')
+    const page=pageOf(d.design),keys=pages[page]
+    const selected=status(book,d.design)
+    header='Guide '+(page+1)+' / '+pages.length
+    title=['Starter plans','Field plans','Expert plans'][page]
+    const open=keys.filter(id=>status(book,id).unlocked).length
+    const stamp=page?'<div class="pf-stamp">'+open+' / '+keys.length+'<small>earned</small></div>':''
+    body='<div class="pf-plan">'+keys.map(id=>{
+     const locked=!status(book,id).unlocked
+     const icon='<svg viewBox="0 0 42 27" aria-hidden="true"><path d="'+sketch(id)+'" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linejoin="round"/></svg>'
+     const lock=locked?'<i class="pf-lock" role="img" aria-label="Locked"></i>':''
+     return button(id,icon+plans[id].name+lock,d.design===id)
+    }).join('')+stamp+'</div><div class="pf-stock">'+Object.keys(stocks).map(id=>button(id,'<i></i>'+names[id],d.stock===id)).join('')+'</div>'
+    advice=!selected.unlocked?selected.goal:keyboard?'← → design · ↑ ↓ paper · Enter to begin':stocks[d.stock].note+'. '+plan.note
+    actions=(book.planes.length?button('drawer','Drawer'):'<span></span>')+
+     (selected.unlocked?button('start',d.design==='custom'?'Design':'Start folding'):'<strong class="pf-progress"></strong>')
    }else if(mode==='design'){
     header='Custom';title='Set the folds'
     body=rulerKeys.map(k=>{
@@ -744,10 +827,14 @@ window.PaperFold=(()=>{
     const swap=mode==='swap'
     header=swap?'Drawer full':'Writing desk'
     title=swap?'Which to replace?':'The drawer'
-    const start=selection<4?0:4
+    const start=selection-selection%4
     body=book.planes.slice(start,start+4).map((p,i)=>button('slot'+(start+i),'<span>'+description(p)+'</span><b>'+
-     (p.best?p.best.toFixed(1)+' m':'Unflown')+'</b>',i+start===selection,'pf-slot')).join('')
-    if(book.planes.length>4)body+=button(start?'slot0':'slot4',start?'‹  Planes 1 – 4':(book.planes.length===5?'Plane 5':'Planes 5 – '+book.planes.length)+'  ›',null,'pf-page')
+     (p.valleyBest?'↗ '+p.valleyBest.toFixed(1)+' m':p.best?p.best.toFixed(1)+' m':p.flights?'Flown':'Unflown')+'</b>',i+start===selection,'pf-slot')).join('')
+    if(book.planes.length>4){
+     const count=Math.ceil(book.planes.length/4),page=start/4
+     body+='<div class="pf-page">'+turn('slot'+(page+count-1)%count*4,'Previous drawer',-1)+
+      '<span>Drawer '+(page+1)+' / '+count+'</span>'+turn('slot'+(page+1)%count*4,'Next drawer',1)+'</div>'
+    }
     const p=book.planes[selection]
     advice=swap?'Only the selected plane will be replaced.':
      p.design==='custom'?(p.shape.nose?p.shape.nose+' mm tuck':'Pointed')+' · '+round(100*p.shape.sweep)+'% sweep · '+p.shape.keel+' mm grip · '+(p.shape.fins?p.shape.fins+' mm tips':'Flat tips'):
@@ -755,9 +842,17 @@ window.PaperFold=(()=>{
     actions=swap?button('cancel','Cancel')+button('replace','Replace'):
      button('new',book.draft?'Resume':'New sheet')+(book.draft?'':button('refold','Refold'))+button('fly','Fly')
    }
+   const titlebar=find('.v60-title')
+   titlebar.innerHTML='<small></small><b></b>'
+   if(mode==='choose'){
+    titlebar.insertAdjacentHTML('afterbegin',turn('prev','Previous plans',-1))
+    titlebar.insertAdjacentHTML('beforeend',turn('next','Next plans',1))
+   }
    find('.v60-title small').textContent=header
    find('.v60-title b').textContent=title
    main.innerHTML=body;nav.innerHTML=actions;tip.textContent=advice
+   const progress=nav.querySelector('.pf-progress')
+   if(progress)progress.textContent=status(book,d.design).progress||'Locked'
    for(const b of root.querySelectorAll('[data-pf]'))api.bindTap(b,()=>{
     keyboard=!!b.matches(':focus-visible')
     act(b.dataset.pf)
@@ -815,8 +910,13 @@ window.PaperFold=(()=>{
    if(mode==='choose'){
     if(id==='drawer'){drawer();return}
     if(id==='start'){
+     if(!status(book,d.design).unlocked)return
      if(d.design==='custom'){load(d,'design');return}
      book.draft=d;load(d,'fold');api.save();return
+    }
+    if(id==='next'||id==='prev'){
+     const nextPage=(pageOf(d.design)+pages.length+(id==='next'?1:-1))%pages.length
+     id=pages[nextPage][0]
     }
     if(d.shape)spec=d.shape
     load(fresh(Object.hasOwn(plans,id)?id:d.design,Object.hasOwn(stocks,id)?id:d.stock,spec),'choose')
@@ -946,6 +1046,7 @@ window.PaperFold=(()=>{
     else if(k==='n')act('reset')
    }else if(mode==='choose'){
     if(enter)act('start')
+    else if(k==='pageup'||k==='pagedown')act(k==='pageup'?'prev':'next')
     else if(dir?.[0])act(ids[(ids.indexOf(d.design)+dir[0]+ids.length)%ids.length])
     else if(dir?.[1]){
      const papers=Object.keys(stocks)
@@ -1002,5 +1103,5 @@ window.PaperFold=(()=>{
    root.remove();api.save()
   }}
  }
- return {open,latest,model:{plans,shape,ideal,panels,fresh,build,guide,settle,performanceOf,makePlane,keep,area,order}}
+ return {open,latest,model:{plans,pages,status,shape,ideal,panels,fresh,build,guide,settle,performanceOf,makePlane,keep,area,order}}
 })()

@@ -53,3 +53,45 @@ test('a skip shows first contact and the whole path to rest',()=>{
  assert.equal(r.bounces,1)
  assert.equal(r.quality,100)
 })
+
+function valleyThrow(p,hit,side){
+ const f={valley:true,bearing:side*12,angle:6,speed0:10.4,wind:{along:-1.34,across:side*.75}}
+ for(let i=0;i<=42*120;i++){
+  const t=i/120,u=t/42
+  Object.assign(f,{t,x:299.81*u,y:1.32*(1-u)+15*Math.sin(Math.PI*u)-50*u*u,z:60*side*u})
+  sample(f)
+ }
+ f.hit=hit
+ record(p,f)
+}
+test('valley throws keep signed height, drift, launch wind and their own compact history',()=>{
+ const p={time:1.84,best:12.45}
+ throwOnce(p,7,1.2)
+ const deck=reload(p.log)
+ valleyThrow(p,'trees',1)
+ valleyThrow(p,'water',-1)
+ const restored=reload(p)
+ valleyThrow(restored,'meadow',1)
+ assert.deepEqual(restored.log,deck)
+ assert.equal(restored.time,1.84)
+ assert.equal(restored.best,12.45)
+ const history=reload(restored.valleyLog)
+ assert.deepEqual(history.map(r=>[r.hit,r.along,r.gust]),[['meadow',-134,75],['water',-134,-75]])
+ assert.deepEqual(history.map(r=>r.bearing),[12,-12])
+ assert.deepEqual(history[0].contact,[29981,-5000,6000])
+ assert.deepEqual(history[1].path.slice(-3),[29981,-5000,-6000])
+ for(const r of history){
+  assert.equal(r.time,4200)
+  assert.deepEqual(r.path.slice(0,3),[0,132,0])
+  assert.ok(r.path.some((value,i)=>i%3===1&&value>300))
+  assert.ok(JSON.stringify(r).length<1000)
+ }
+ throwOnce(restored,8,-1)
+ assert.deepEqual(reload(restored.valleyLog),history)
+})
+test('a rail strike before the first sample still has a two-point valley path',()=>{
+ const p={}
+ record(p,{valley:true,angle:-35,speed0:10,hit:'rail',x:.18,y:1.2,z:.01,t:.02})
+ assert.deepEqual(reload(p.valleyLog[0].path),[0,132,0,18,120,1])
+ assert.equal(p.log,undefined)
+})
