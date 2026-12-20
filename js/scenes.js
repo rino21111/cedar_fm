@@ -13,8 +13,16 @@
    const g=plate.getContext('2d',{alpha:false})
    g.imageSmoothingEnabled=false
    g.drawImage(original,0,0)
-   if(s.room==='sauna')TeaFinish.paint(g)
-   else{
+   if(s.room==='sauna'){
+    TeaFinish.paint(g)
+    TeaCraft.paint(g)
+    TeaBench.paint(g,s)
+   }else if(s.room==='passage'){
+    IntakeRoom.paint(g)
+    IntakeStone.paint(g)
+    IntakeFinish.paint(g)
+    IntakeStone.ivy(g)
+   }else{
     BoathouseFloor.paint(g)
     BoathouseFrame.paint(g)
    }
@@ -23,6 +31,10 @@
   ctx.save();ctx.resetTransform();ctx.imageSmoothingEnabled=false
   ctx.drawImage(plate,0,0)
   if(s.room==='sauna')TeaFinish.animate(ctx,s,v,t,night,dawn)
+  else if(s.room==='passage'){
+   IntakeRoom.animate(ctx,s,t,night)
+   IntakeFinish.animate(ctx,s,v,t,night,dawn)
+  }
   else BoathouseFloor.animate(ctx,s,t,night,dawn)
   ctx.restore()
  }
@@ -628,10 +640,10 @@
    Woods.background(ctx,a,s,v,t,night,dawn)
    if(r!=='island')WeatherArt.overlook(ctx,a,s,t,night)
    WeatherArt.wetGround(ctx,s,t,night)
-   if(r==='lake')v.shore.ground(ctx,night)
+   if(r==='lake'||r==='island'&&s.islandArt==='refined')v.shore.ground(ctx,night)
   }else if(place&&!place.houseWindows){
    const original=raster.plate(a,null,width,place.furnishFor?.(s)??place.furnish)
-   if(r==='boathouse'&&s.boathouseArt==='refined'||r==='sauna'&&s.saunaArt==='refined')refinedInterior(original,s,v,t,night,dawn)
+   if(r==='boathouse'&&s.boathouseArt==='refined'||r==='sauna'&&s.saunaArt==='refined'||r==='passage'&&s.passageArt==='refined')refinedInterior(original,s,v,t,night,dawn)
    else ctx.drawImage(original,0,0,width,540)
   }else{
   const eye=Windows.view(s,v)
@@ -792,7 +804,7 @@
   HousePlants.beads(ctx,s,v)
   window.Discover?.paint('under',ctx,s,v,t,night,dawn)
   // On the island the panning panorama is laid in just above the beach.
-  if(r==='island')WeatherArt.overlook(ctx,a,s,t,night)
+  if(r==='island'&&s.islandArt!=='refined')WeatherArt.overlook(ctx,a,s,t,night)
   if(!place?.landscape)WeatherArt.airlight(ctx,s,t,night)
   ctx.save()
   if(place?.viewY)ctx.translate(0,-place.viewY(s,v))

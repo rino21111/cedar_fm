@@ -128,6 +128,8 @@ function darkness(s,v,air){
  return 1-air.daylight
 }
 function aperture(s){
+ if(s.room==='island'&&s.islandArt==='refined')return IslandSand.aperture
+ if(s.room==='sauna'&&s.saunaArt==='refined')return TeaFinish.aperture
  if(s.room==='deck'&&s.deckArt==='refined')return DeckBoards.aperture
  if(InteriorArt.active(s))return InteriorFloor.aperture[s.room]
  return s.room==='bed'&&s.bedroomArt==='refined'?BedroomFloor.aperture:glass[s.room]
@@ -145,7 +147,8 @@ function getLight(s,x,y,elevation,v){
  const sky=day*roof*(1-rain*.88)*shutter*(1-.62*air.fog)
  // The floor receives the sharp image of the windows. Spread direct
  // light over the width of a shoulder to avoid flashing on every bar.
- const beam=sky*(.46*sunlightAt(ap[3],u)+.27*sunlightAt(ap[3],u-10)+.27*sunlightAt(ap[3],u+10))
+ const beam=sky*(r==='island'&&s.islandArt==='refined'?IslandSand.sunAt(x,y):
+  .46*sunlightAt(ap[3],u)+.27*sunlightAt(ap[3],u-10)+.27*sunlightAt(ap[3],u+10))
  const sun=beam*(exterior?.85:r==='basement'?.24:.69)
  const direction=clamp(ap[1]+(u-350)*ap[2],-1.08,1.08)
  const lamp=warm*(.51+dark*.49)

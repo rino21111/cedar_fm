@@ -65,19 +65,6 @@ window.TeaFinish=(()=>{
   }
   box(0,458,2160,262,wash(g,0,458,0,262,['#2e11243b','#f080211c','#eb942919','#54223641']))
   box(0,458,2160,262,wash(g,0,458,2160,0,['#2d102656','#de80361e','#f594431c','#4a172447','#1b142247']))
-  halo(g,1164,618,457,165,'#4b888b77')
-  // The waterfall appears as a cool return in the wax, underneath
-  // the window light. Wider strokes stop at the grooves in the floor.
-  for(let y=509;y<720;y+=2){
-   if(courses.includes(y))continue
-   const k=sin(y*.55)+.7*sin(y*.18),w=round(38+k*14+noise(y)*42)
-   const u=1175+round(11*sin(y*.09)+4*k)
-   box(u-w+k*8,y,w*2,2,'#a2f9e91e')
-   if(k>-.5)box(u-w*.5,y,w*.84,2,'#8bfff62a')
-   if(k>.36)dot(u-w*.29,y+1,'#dbfffa57',w*.43)
-   if(y%7===1)dot(u+w*1.16,y,'#affff944',24)
-   if(y%5===0)dot(u-w*1.56,y,'#f9cf8960',32)
-  }
   box(0,456,2160,37,wash(g,0,457,0,36,['#190d1aae','#3412253f','#31102200']))
   for(const [x,y,w,h] of [[56,463,83,15],[159,457,140,14],[364,460,90,26],[441,470,73,15],[193,530,60,16],[993,458,314,27],[1123,465,70,14],[1841,457,310,29],[2098,471,61,17]]){
    halo(g,x,y,w,h,'#200f19d7')
@@ -87,48 +74,119 @@ window.TeaFinish=(()=>{
   b.line(606,547,642,701,'#25131e72',3)
   g.restore()
  }
- // Sun comes through the high lights at the ends of the room and
- // the sliding sash in the middle. Keep the same slope as Daylight.
- let shafts
- function daylight(){
-  if(shafts)return shafts
-  const c=document.createElement('canvas')
-  c.width=2160;c.height=262
-  const g=c.getContext('2d')
-  g.translate(0,-458);g.clip(floor)
-  const {box,dot,noise}=SceneRaster.pens(g)
-  const patch=SceneRaster.dapple(noise)
-  function opening(u,y,w,h,k){
-   const slope=-.43+(u*.75-350)*.000075
-   halo(g,u+slope*(y+h*.5-455)+w*.46,y+h*.5,w*.91,h*1.25,'#ff99234a')
-   for(let j=0;j<h;j++){
-    const v=y+j,r=j/h,x=round(u+slope*(v-455))
-    const warm=sin(r*3.14)**.36
-    g.globalAlpha=.39*k*warm
-    box(x-12,v,w+24,1,'#ff9d25')
-    for(let i=0;i<w;i+=2){
-     const d=min(i,w-i,j,h-j)
-     const q=patch((x+i)*.042,v*.085)+.42*patch((x+i)*.097,v*.23)-max(0,(5-d)*.02)
-     if(q<-.23)continue
-     const light=q<-.10?.37:q<.09?.73:.99
-     g.globalAlpha=k*light*(.69+.31*warm)
-     box(x+i,v,2,1,q>.2?'#fff499':q>.085?'#ffcd52':'#ff9a25')
-     if(courses.includes(v)||courses.includes(v+1))dot(x+i,v,'#a24a233d',2)
-     if(courses.includes(v-1))dot(x+i,v,'#fff398ab',2)
+ // Direct sunlight on the walkers follows the glass in the door and
+ // the full opening behind the bench. The centre panels can slide apart.
+ const aperture=[344,-.08,.00021,[[384,450],[544,1176]]]
+ // Take a single impression of the finished glass, before the actors
+ // enter. The reflected view inherits the pan, weather and sash motion.
+ // The low door light disappears under the rug at the far end.
+ let glass
+ function reflect(g,s,night,dawn){
+  if(!glass){
+   const c=document.createElement('canvas')
+   c.width=530;c.height=70
+   glass=c.getContext('2d')
+  }
+  glass.drawImage(g.canvas,510,112,1060,210,0,0,530,70)
+  g.save()
+  g.resetTransform();g.clip(floor)
+  g.imageSmoothingEnabled=false
+  const level=night?.32:(dawn||s.minute>=1005?.8:1)*(1-.42*s.rain)
+  const {noise}=SceneRaster.pens(g)
+  // Each strip fans out a little towards the viewer, around the
+  // optical centre. The wax takes a shine, the recessed joints don't.
+  function light(x,w,top,h,sourceHeight){
+   g.globalCompositeOperation='screen'
+   g.globalAlpha=.69*level
+   halo(g,x+w/2,top+h*.48,w*.78,h*.91,night?'#48749a85':'#ff98265a')
+   // Group each pass to avoid changing blend modes per strip.
+   for(const screen of [false,true]){
+    g.globalCompositeOperation=screen?'screen':'source-over'
+    let board=0
+    for(let y=top;y<top+h;y+=2){
+     while(courses[board+1]<=y)board++
+     const f=(y-top)/h,r=1+f*.108
+     const lip=courses[board]-y,groove=courses[board+1]-y
+     const glint=lip===0||groove===1?.24:lip===-1?1.27:.52+.27*noise(board)+noise(y)*.22
+     const sheen=min(1,f*6,(1-f)*3.5)*glint*level
+     const u=round(1147+(x-1147)*r+3*noise(y*4)-1)
+     const v=69-round((sourceHeight-1)*f)
+     g.globalAlpha=(screen?.39:.16)*sheen
+     g.drawImage(glass.canvas,(x-510)/2,v,w/2,1,u,y,round(r*w),2)
     }
    }
   }
-  for(const pane of [
-   [68,482,55,39,.77],[131,483,69,36,.64],[69,526,55,18,.59],
-   [420,505,82,33,.45],[475,545,41,46,.57],
-   [735,492,119,43,.9],[735,542,119,100,.86],[735,650,119,50,.5],
-   [864,497,97,38,.83],[864,542,97,100,.9],[864,650,97,41,.51],
-   [992,499,96,36,.62],[992,542,96,68,.72],[1101,542,93,47,.52],
-   [1380,538,108,45,.41],[1380,591,108,58,.55],[1496,591,50,58,.36],
-   [1848,492,64,30,.73],[1921,489,97,33,.85],[1921,530,97,42,.69],[1848,530,64,42,.59],
-   [1850,579,56,52,.42],[1921,579,80,44,.34]
-  ])opening(...pane)
-  return shafts=c
+  light(512,88,488,158,55)
+  light(724,844,495,222,70)
+  g.restore()
+ }
+ // Wide tongue-and-groove boards run behind the potting shelves and
+ // the sink. Cut around the pots, clock, apron, pipes and leafy runners.
+ function lining(g,b){
+  const {box,line,oval,dot,noise}=b
+  const wall=new Path2D(`M0 88L8 72 14 121 24 133 22 215 33 137 43 143 49 221 60 204 68 144 82 138 94 193 102 145 118 96 127 89 127 240 93 251 67 281 55 332 42 307 31 319 15 298 15 343 26 381 20 428 0 443Z
+   M171 84H213L178 107 190 168 202 136 219 116 218 202 227 179 230 237 235 285 231 330 212 337 199 285 185 254 171 241Z
+   M258 87H463V123L432 111 433 131 407 136 394 154 383 157 405 117 402 105 386 110 367 107 352 117 344 136 314 151 302 92 280 95 264 114Z
+   M307 92V83H365L350 119 326 148 314 148Z M355 180H431L444 232 430 217 421 200 393 203 386 230 373 210 355 215Z
+   M245 250H454V272L465 278V338H445V309L457 279 448 279 434 297 425 268 419 278 418 301 401 274 395 286 405 313 404 337 394 329 382 309 359 312 351 321 322 328 319 301 275 302 265 313 243 314Z
+   M237 357H464V386L406 387 386 367 316 366 300 377 298 391H236Z
+   M459 84H698V320L675 313 656 202 644 176 633 166 619 203 610 227 611 145H493V410H472V149H461Z
+   M1600 83H2085L2094 151 2112 199 2120 259 2128 227 2147 124 2160 123V394L2148 361 2103 329 2041 338 2011 284 2005 289 1960 235 1937 218 1913 233 1904 266 1882 307 1860 322H1600Z`)
+  const clock=new Path2D()
+  clock.rect(0,0,2160,460);clock.moveTo(2036,168);clock.arc(1997,168,39,0,Math.PI*2)
+  g.save()
+  g.clip(wall);g.clip(clock,'evenodd')
+  for(const [left,right] of [[0,700],[1597,2160]]){
+   for(let x=left;x<right;x+=28){
+    const tone=['#733c20','#854624','#70321d','#76351d','#783a21'][round(noise(x)*4)]
+    box(x,82,28,370,wash(g,x,0,28,0,[umber,tone,tone,'#5b2a1c']))
+    box(x,82,2,368,'#37191b')
+    box(x+2,82,1,368,'#ba6629')
+    for(let j=0;j<11;j++){
+     const u=x+5+round(19*noise(x+j)),v=89+305*noise(x+j+71)
+     box(u,v,1,8+noise(u+j)*52,j%3?'#33142248':'#ffbf6444')
+    }
+    const y=135+round(noise(x+18)*180)
+    oval(x+12,y,4,9,'#34161d59');oval(x+12,y,2,5,'#39181a8a')
+    line(x+7,y-16,x+8,y-4,'#e19b4c5e')
+   }
+   box(left,81,right-left,375,wash(g,0,82,0,362,['#180e1bb5','#6e351c12','#2e122423','#1b0f1c9c']))
+   for(const [u,v] of left?[[1603,183],[1604,257]]:[[237,171],[235,250],[231,353]]){
+    box(u,v,230,34,wash(g,0,v,0,34,['#1f101bd4','#32172100']))
+   }
+  }
+  halo(g,628,171,127,250,'#ffba4c55')
+  halo(g,329,280,129,187,'#ff962135')
+  halo(g,1872,239,220,164,'#eb872935')
+  halo(g,8,230,75,286,'#231125ad')
+  halo(g,2154,231,104,255,'#200e1abb')
+  // Late sun spilling past the first roof rafter.
+  for(const [u,v] of [[3,235],[34,201],[57,170]]){
+   for(let i=0;i<17;i++)line(u,v+i,u+19,v-19+i,i<2?'#ffd17c5a':'#ff9e2740')
+  }
+  g.restore()
+  // Forest just outside the half-glazed door, behind the transom.
+  g.save()
+  g.beginPath();g.rect(512,156,88,169);g.clip()
+  box(512,156,88,169,wash(g,0,156,0,169,['#1e4e46','#ffdd63','#428777','#155652']))
+  for(let j=0;j<9;j++){
+   const u=510+j*11
+   line(u,330,u+round(16*noise(j)),149,j%2?'#21604a87':'#35502d7e',4)
+   line(u+2,245,u-16,219,'#2b5b36a6',2)
+  }
+  const p=SceneRaster.shape(g)(0,0)
+  p('#2e3729',519,326,541,155,552,155,535,329)
+  p('#7d6630',530,324,548,155,550,155,535,324)
+  line(539,209,566,183,'#37442a',4);line(579,260,595,145,'#293723',6)
+  for(let j=0;j<89;j++){
+   const u=503+round(101*noise(j)),v=j<52?155+round(49*noise(j+81)):327-round(39*noise(j+37))
+   const a=SceneRaster.shape(g)(u,v,j%2?-1:1,1)
+   a(j%3?'#164936':'#2c693c',-10,2,-5,-4,1,-3,3,-6,11,-4,16,2,5,1,2,4,-3,1)
+   a(j%4?'#83a329':'#ffdf55',-7,0,-4,-5,3,-4,9,-1,2,-2,-1,1)
+   if(j%5===2)dot(u,v-5,flax,4)
+  }
+  for(let i=0;i<13;i++)line(587+i,156,509+i,290,'#fffbc425')
+  g.restore()
  }
  // Beams terminate at a post. Light catches only the lower arris of
  // the ceiling timbers and the upper arris of the shelves.
@@ -241,15 +299,6 @@ window.TeaFinish=(()=>{
   }
   box(684,420,218,3,umber);dot(684,423,sun,115)
   box(1159,420,106,3,umber);dot(1159,423,rust,87)
-  for(const [x,w] of [[675,88],[792,68],[1173,58]]){
-   dot(x,400,'#fdc9687e',w);dot(x+1,401,'#c88932aa',w-5)
-   for(let j=0;j<w;j+=6)dot(x+j,416,'#ecc55787',3)
-  }
-  // Repair the loose ochre threads and turn the worn edge over the rail.
-  for(const [x,y] of [[907,394],[957,394],[974,394]]){
-   box(x,y,2,38,'#527077ba');box(x+2,y,1,36,'#ffc2679a')
-  }
-  for(let x=1068;x<1141;x+=4)line(x,438+(x-1068)*.19,x-2,443+(x-1068)*.19,'#ff9c3982')
   // The drawer pull is a puzzle part. Keep its whole casting intact.
   rail(1269,393,318,11,true)
   for(const x of [1270,1569])post(x,403,17,55)
@@ -475,6 +524,7 @@ window.TeaFinish=(()=>{
   g.save();g.imageSmoothingEnabled=false
   const b=SceneRaster.pens(g)
   planks(g,b)
+  lining(g,b)
   canopy(g,b)
   millwork(g,b)
   kiln(g,b)
@@ -532,29 +582,9 @@ window.TeaFinish=(()=>{
  function animate(g,s,v,t,night,dawn){
   g.save()
   if(s.calm)t=1
-  const {dot,noise}=SceneRaster.pens(g)
-  const daylightLevel=night?0:max(0,1-.89*s.rain)*(dawn||s.minute>1000?.62:1)
-  if(daylightLevel){
-   g.globalAlpha=daylightLevel
-   g.drawImage(daylight(),0,458)
-  }
-  // Luminous returns travelling over the polished boards. Each tiny
-  // movement stays between joints and never displaces the surface.
-  const water=night?.16:daylightLevel*(s.discover.fernOpen?.86:.61)
-  for(let i=0;i<37;i++){
-   const f=sin(t*(1.48+.6*noise(i))+i*38.26)
-   if(f<.15)continue
-   const y=536+round(169*noise(i+23))
-   if(courses.includes(y))continue
-   const x=1163+117*(noise(i)-.5)
-   g.globalAlpha=water*(f-.15)
-   dot(x+3*f,y,'#b5fff2',5+noise(i+15)*22)
-   if(i%3===0)dot(x+23+4*f,y-2,'#fff5cb',9)
-  }
-  g.globalAlpha=1
   lamplight(g,s,t,night)
   steam(g,s,t)
   g.restore()
  }
- return {paint,animate}
+ return {paint,animate,reflect,aperture}
 })()

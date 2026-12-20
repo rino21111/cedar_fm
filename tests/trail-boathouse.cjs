@@ -19,7 +19,7 @@ async function boot(store,search=''){
   getBoundingClientRect:()=>({height:720}),addEventListener:noop,querySelector:()=>el}
  let state,panel
  const world={
-  Path2D:class {},URLSearchParams,location,history:{replaceState:(_,title,url)=>{location.search=url}},
+  Path2D:class {rect(){}},URLSearchParams,location,history:{replaceState:(_,title,url)=>{location.search=url}},
   localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},
   matchMedia:()=>({matches:false}),performance,requestAnimationFrame:noop,addEventListener:noop,
   document:{body:el,querySelectorAll:()=>[],addEventListener:(name,f)=>events[name]=f,
@@ -34,7 +34,8 @@ async function boot(store,search=''){
  }
  await new Promise((finish,reject)=>{
   world.CedarStart={stage:noop,finish,fail:(msg,err)=>reject(err||Error(msg))}
-  load(world,'discover','boathouse','tealife','spring','home','deck','valleyday','raster','bedroom-style','houseplants','shore','game')
+  load(world,'discover','boathouse','tealife','spring','lowwater','waterorgan','intake-stone','passage','farshore',
+   'home','deck','valleyday','raster','bedroom-style','houseplants','shore','game')
  })
  const key=(key,extra)=>events.keydown({key,target:{},preventDefault:noop,...extra})
  function select(id){
@@ -115,6 +116,78 @@ test('Fern Falls and tea house trials remember their own styles and keep the hou
  }
  assert.equal(store.get(regular),previous)
  assert.equal((await boot(store)).s.discover.spring,undefined)
+})
+
+test('Intake and One Pine comparisons leave their puzzles intact and the return route open',async()=>{
+ const store=new Map()
+ for(const [room,title] of [['passage','Intake No. 4'],['island','One Pine Island']]){
+  const {s,key,location,select,world}=await boot(store,'?'+room+'=original')
+  assert.equal(location.search,'?'+room)
+  assert.equal(s.room,room)
+  assert.equal(s.dog.room,room)
+  for(const who of [s.p,s.dog])assert.ok(world.House.coords(room,who.x,who.y))
+  const art=room+'Art'
+  assert.equal(s[art],'original')
+  key('h')
+  assert.equal(s[art],'refined')
+  key('H',{shiftKey:true})
+  assert.equal(s[art],'original')
+  assert.ok(select('refined').includes(title+' art'))
+  assert.equal(s[art],'refined')
+  const item=id=>world.House.items(s).find(i=>i.id===id)
+  if(room==='passage'){
+   assert.equal(world.LowWater.dry(s),true)
+   assert.equal(s.discover.westOpen,true)
+   assert.equal(item('flowWheel').label,'Balance the pipes')
+   assert.ok(item('westStep'))
+   assert.equal(s.discover.boatOpen,undefined)
+  }else{
+   assert.equal(s.discover.boatOpen,true)
+   assert.ok(item('boardAgain')&&item('pondYacht'))
+   assert.equal(s.discover.westOpen,undefined)
+   const {x,y,dir}=item('islandDig')
+   Object.assign(s.p,{x,y,dir})
+   key('e')
+   assert.equal(s.discover.sunKey,true)
+  }
+  key('h')
+  const {s:resumed}=await boot(store,'?'+room)
+  assert.equal(resumed[art],'original')
+  assert.equal(resumed.discover.sunKey,room==='island'?true:undefined)
+ }
+ assert.equal(store.has(regular),false)
+ const {s}=await boot(store)
+ assert.equal(s.passageArt,'refined')
+ assert.equal(s.islandArt,'refined')
+ assert.equal(s.discover.westOpen,undefined)
+ assert.equal(s.discover.boatOpen,undefined)
+})
+
+test('One Pine keeps brief paw and boot tracks separate from the mainland and its fetch game',()=>{
+ const {Shore}=load({CedarFish:{surface:noop},Swimmer:{ball:noop}},'shore')
+ const s={room:'island',islandArt:'refined',beachArt:'original',boots:true,p:{x:380,y:458},dog:{x:442,y:439}}
+ const marks=[],shore=Shore.setup(s,{},{})
+ const g=new Proxy({translate:x=>marks.push(x)},{get:(o,k)=>o[k]||noop})
+ const render=()=>{shore.ground(g,false);return marks.splice(0)}
+ shore.print(s.p,1,0)
+ shore.print(s.dog,1,0)
+ shore.print({x:218,y:411},1,0) // overturned canoe
+ shore.print({x:913,y:501},1,0) // near ferns
+ assert.deepEqual(render(),[380,442])
+ s.islandArt='original'
+ s.beachArt='refined'
+ shore.print({x:500,y:450},1,0)
+ assert.deepEqual(render(),[])
+ s.islandArt='refined'
+ assert.deepEqual(render(),[380,442])
+ s.room='lake'
+ assert.deepEqual(render(),[])
+ shore.leave()
+ s.room='island'
+ assert.deepEqual(render(),[])
+ shore.print(s.p,1,0)
+ shore.tick(3)
+ assert.deepEqual(render(),[])
 })
 
 test('the tea house keeps the historical room and the window state across art changes',async()=>{
@@ -345,4 +418,49 @@ test('the lake shimmers in the two sightlines without shifting the banks or fore
   for(const dim of [water(1,{rain:1}),water(1,{fog:1}),water(1,{still:1}),water(1,{},true)])assert.ok(dim.light<sun.light)
   assert.deepEqual(water(1,{calm:true}),{strips:[],light:0})
  }
+})
+
+test('the tea house projects the live sash upside down in place and dims it at night',()=>{
+ const reads=[],strips=[]
+ const glass={getContext:()=>({canvas:glass,drawImage:(...args)=>reads.push(args)})}
+ const {TeaFinish}=load({Path2D:class{},document:{createElement:()=>glass}},'raster','tea-finish')
+ const g={canvas:{},save:noop,restore:noop,resetTransform:noop,clip:noop,translate:noop,scale:noop,
+  createRadialGradient:()=>({addColorStop:noop}),fillRect:noop,
+  drawImage(tile,sx,sy,sw,sh,x,y,w,h){
+   assert.equal(tile,glass)
+   if(sw>300)strips.push({x,y,w,sy,alpha:this.globalAlpha})
+  }}
+ const frame=night=>{
+  TeaFinish.reflect(g,{rain:0,minute:night?1230:620},night,false)
+  assert.equal(reads.at(-1)[0],g.canvas)
+  const rows=strips.splice(0)
+  const far=rows[0],near=rows.at(-1)
+  assert.ok(far.y<near.y&&far.sy>near.sy)
+  assert.ok(near.w>far.w)
+  for(const row of rows)assert.ok(Math.abs(row.x+row.w/2-1147)<4)
+  return Math.max(...rows.map(r=>r.alpha))
+ }
+ assert.ok(frame(false)>frame(true))
+ assert.equal(reads.length,2)
+})
+
+test('One Pine paints the lake behind its shoreline once per plate and runs motion only in Refined',()=>{
+ const steps=[]
+ const brush=new Proxy({},{get:()=>noop})
+ const layer=name=>({paint:()=>steps.push(name),animate:()=>steps.push(name+' motion')})
+ const props={variant:()=>0,landscape:noop}
+ const {Woods}=load({
+  Scene:{art:()=>null},SceneRaster:{prepare:()=>({getContext:()=>brush})},
+  House:{width:()=>960},Pantry:props,Expansion:props,
+  IslandWater:layer('water'),IslandSand:layer('sand'),IslandPine:layer('pine')
+ },'woods')
+ const render=islandArt=>{
+  Woods.background(brush,{}, {room:'island',islandArt,minute:566,rain:0},{fx:{}},1,false,false)
+  return steps.splice(0)
+ }
+ const motion=['water motion','sand motion','pine motion']
+ assert.deepEqual(render('original'),[])
+ assert.deepEqual(render('refined'),['water','sand','pine',...motion])
+ assert.deepEqual(render('original'),[])
+ assert.deepEqual(render('refined'),motion)
 })

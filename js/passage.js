@@ -730,13 +730,8 @@ function keepsakes(s){
   }
  }]
 }
-const glassPanes=new Path2D()
-for(const [x,w] of [[221,27],[251,28],[283,28],[314,28],[346,19]]){
- for(const [y,h] of [[122,29],[155,34],[193,33],[229,31],[264,31]])glassPanes.rect(x,y,w,h)
-}
-const arch=new Path2D('M48 354L50 254Q52 221 88 220Q123 222 125 256L125 352Z')
-const views=new Path2D()
-views.addPath(glassPanes);views.addPath(arch)
+// Both versions use these same 25 openings and the entrance arch.
+const views=IntakeStone.views
 const wheelCenters=[652,720,784,847]
 // Use the opening's own trees and rocky shore, never a second horizon.
 // The stationary bars stay above the shimmer on the water and the rain.
@@ -761,7 +756,7 @@ function lightAndWater(g,s,v,t,night,dawn){
   g.globalCompositeOperation='source-over';fill(g,0,0,400,360,'#16346943')
  }else if(sky.heat>.25){glow(g,229,241,174,'#ffda7154')}
  const dx=(v.viewCenter??480)-480
- for(let i=0;i<46;i++){
+ if(s.passageArt!=='refined')for(let i=0;i<46;i++){
   const x=round((i%2?50:211)+(i%2?75:154)*noise(i+1)+sin(wind*.72+i)*5+dx*.05)
   const y=round((i%2?288:253)+noise(i+50)*35)
   const k=clamp(.24+.4*sin(wind*1.08+i*71)+.28*sky.still)
@@ -811,17 +806,19 @@ function lightAndWater(g,s,v,t,night,dawn){
   fill(g,round(x+sin(i+t*.32)*5),round(y),i%4?.9:1.7,1.35,'#fff5b1')
  }
  g.globalAlpha=1
- // Drips on the wet stones catch the light.
- for(const [x,y,a,period] of [[179,370,95,3.8],[884,371,39,7.7],[340,366,304,6.1]]){
+ // Ivy, drain cock and sill. A drop from the low drain has less far to fall.
+ const drips=s.passageArt==='refined'?[[119,370,48,3.8],[612,371,317,7.7,.2],[340,366,304,6.1]]:
+  [[179,370,95,3.8],[884,371,39,7.7],[340,366,304,6.1]]
+ for(const [x,y,a,period,fall=.45] of drips){
   const age=(t+period*.16)%period
-  if(age<.45)fill(g,x,round(a+(y-a)*Math.pow(age/.45,2)),1.3,5,'#bddeefae')
-  else if(age<1.33){
-   const f=age-.45
+  if(age<fall)fill(g,x,round(a+(y-a)*Math.pow(age/fall,2)),1.3,5,'#bddeefae')
+  else if(age<fall+.88){
+   const f=age-fall
    g.save();g.translate(x,y);g.scale(1,.28)
    g.globalAlpha=(.89-f)*.78;ring(g,0,0,3+17*f,'#bce0e8',1.3);g.restore()
   }
  }
- for(let i=0;i<39;i++){
+ if(s.passageArt!=='refined')for(let i=0;i<39;i++){
   const x=188+noise(i+1)*142,y=374+noise(i+55)*138
   g.globalAlpha=clamp(.07+.095*sin(i+t*1.76))*(1-s.rain*.5)
   fill(g,round(x+5*cos(i+.26*t)),round(y),4+noise(i+2)*18,1.4,'#88ecfa')
@@ -877,6 +874,15 @@ function flywheel(g){
 }
 function machinery(g,s,t){
  const d=s.discover,on=d.sluiceOpen
+ const levels=d.flowBox?.water||initial
+ const error=levels.reduce((sum,n,i)=>sum+abs(n-target[i]),0)
+ const pressure=on?.76+(s.calm?0:.036*cos(t*2.4)):.64-.105*error
+ if(s.passageArt==='refined'){
+  g.save();g.resetTransform()
+  IntakeFinish.motion(g,pressure,wheelAngle,wheelAngles(d.flowBox?.undo),levels,target)
+  g.restore();book(g)
+  return
+ }
  // Pressure replaces the painted needle in the face of the meter.
  g.save();g.translate(490,201)
  // Preserve the engraved outer scale. The balance rises with each
@@ -888,9 +894,6 @@ function machinery(g,s,t){
  label(g,0,-14,'HEAD',6,'#985220','engrave')
  label(g,0,16,'m',7,'#7e481f','engrave')
  path(g,[-24,-2,-7,-25],'#fffed43d',4)
- const levels=d.flowBox?.water||initial
- const error=levels.reduce((sum,n,i)=>sum+abs(n-target[i]),0)
- const pressure=on?.76+(s.calm?0:.036*cos(t*2.4)):.64-.105*error
  needle(g,0,0,pressure,35,'#39201a',1.8)
  disk(g,0,0,5,'#362017');disk(g,0,0,4,ramp(g,-2,-4,3,4,brass))
  screw(g,0,0,2.3);g.restore()
@@ -914,7 +917,7 @@ function pipeLight(g,s,t){
    }
   }
  }
- if(!s.calm){
+ if(!s.calm&&s.passageArt!=='refined'){
   const amount=on?36:12
   for(let i=0;i<5;i++){
    const y=233-(i*23+t*(on?11:3))%amount
@@ -922,7 +925,7 @@ function pipeLight(g,s,t){
   }
  }
 }
-const rooms={passage:{title:'Intake No. 4',art:'passage',needs:['worktop'],bounds:[32,360,923,508,[31,0,46,374],[129,0,927,380]],arrival:[90,399,'down']}}
+const rooms={passage:{title:'Intake No. 4',art:'passage',needs:['worktop','lake'],bounds:[32,360,923,508,[31,0,46,374],[129,0,927,380]],arrival:[90,399,'down']}}
 function items(s,A){
  const d=s.discover
  if(s.room==='bed'&&d.sluiceOpen)A('weatherGlass','Read weather glass',751,69,52,57,733,279,'up')
@@ -960,6 +963,7 @@ function under(g,s,v,t,night,dawn){
  if(s.room!=='passage')return
  // All metal, including the moving hands, belongs under the same wash.
  machinery(g,s,t)
+ if(s.passageArt==='refined')IntakeRoom.reflect(g,s,night,dawn)
  lightAndWater(g,s,v,t,night,dawn)
  pipeLight(g,s,t)
 }

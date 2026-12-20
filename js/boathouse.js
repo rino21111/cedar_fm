@@ -975,8 +975,10 @@
   },
   under(g,s,v,t,night,dawn){
    if(s.room==='island'){
-    islandView(g,s,v,night)
-    lakeLight(g,s,t)
+    if(s.islandArt!=='refined'){
+     islandView(g,s,v,night)
+     lakeLight(g,s,t)
+    }
     Voyage.cradle(g,s,s.calm?0:t,night)
    }else if(s.room==='camp')lakeLight(g,s,t)
    else if(s.room==='boathouse')dock(g,s,v,t,night,dawn)

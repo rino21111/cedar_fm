@@ -186,7 +186,8 @@ window.Woods=(()=>{
   const yard=r==='yard'&&s.yardArt==='refined'
   const trail=r==='trail'&&s.trailArt==='refined'
   const falls=r==='spring'&&s.springArt==='refined'
-  const style=beach||(yard||trail||falls?'refined':'original')
+  const island=r==='island'&&s.islandArt==='refined'
+  const style=beach||(yard||trail||falls||island?'refined':'original')
   const key=r+night+!!Scene.art('props')+'/'+style
   // Each variant replaces its predecessor so a harvest doesn't retain
   // a second full-size hillside. Day and night both use the same drawing.
@@ -206,6 +207,11 @@ window.Woods=(()=>{
    if(beach==='balanced')BeachShore.sandTones(g)
    else BeachShore.paint(g,beach==='refined')
    beachWood(g)
+  }
+  if(island){
+   IslandWater.paint(g)
+   IslandSand.paint(g)
+   IslandPine.paint(g)
   }
   if(yard){
    // Draw against screen coordinates. The historical plate is mirrored,
@@ -550,6 +556,13 @@ window.Woods=(()=>{
    TrailPath.animate(g,s,t,night,dawn)
    g.restore()
   }
+  if(r==='island'&&s.islandArt==='refined'){
+   g.save();g.resetTransform()
+   IslandWater.animate(g,s,t,night,dawn)
+   IslandSand.animate(g,s,t,night,dawn)
+   IslandPine.animate(g,s,t,night,dawn)
+   g.restore()
+  }
   if(r==='spring'&&s.springArt==='refined')FernFalls.exterior(g,dusk>.45?plate(r,img,true,s):day,s,t,night,dawn)
   if(r==='yard')wagon(g,s,v,t,night)
   if(!night&&sun){
@@ -639,7 +652,7 @@ window.Woods=(()=>{
  let screen
  function foreground(g,s,v,t,night,dawn){
   g.save()
-  if(s.room==='lake'&&s.beachArt==='refined'||s.room==='yard'&&s.yardArt==='refined')LakeFerns.draw(g,s,t,night,dawn)
+  if(s.room==='lake'&&s.beachArt==='refined'||s.room==='yard'&&s.yardArt==='refined'||s.room==='island'&&s.islandArt==='refined')LakeFerns.draw(g,s,t,night,dawn)
   const w=House.width(s.room)
   if(s.room==='trail'){
    const camera=(v.viewCenter??w/2)-w/2

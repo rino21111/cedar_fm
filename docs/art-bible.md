@@ -10,7 +10,7 @@ Cedar FM should feel like a place someone knows by heart. Keep the warm cabin, t
 
 The **Refined lake** is the visual standard. The original bedroom is the warmth reference. The covered deck is the reference for a long view with a moving camera. The player and dog keep their current size, proportions, walk cycles and equipment.
 
-This is the editable guide. The PDF and CSV are snapshots of this edition. Game frames come from test saves on `codex/bedroom-hybrid` at `743c942`. The snapshots show the six comparisons available at that revision. The art branch now also includes playable comparisons for [Cedar Trail](#room-trail), the [boathouse](#room-boathouse), [Fern Falls](#room-spring) and the [tea house](#room-sauna). The notes below describe the goals and play checks for each pass.
+This is the editable guide. The PDF and CSV are snapshots of this edition. Game frames come from test saves on `codex/bedroom-hybrid` at `743c942`. The snapshots show the six comparisons available at that revision. The art branch now also includes playable comparisons for [Cedar Trail](#room-trail), the [boathouse](#room-boathouse), [Fern Falls](#room-spring), the [tea house](#room-sauna), [Intake No. 4](#room-passage) and [One Pine Island](#room-island). The notes below describe the goals and play checks for each pass.
 
 **First pass.** Start at the trail bench with one trunk and the path under both walkers. Match the green door and step on both sides of the boathouse. Compare at play size. Expand only if the route reads faster, both walkers feel grounded and the location keeps its character.
 
@@ -268,9 +268,9 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 **Redraw** · Pass 03 · Refined trial available · Original in PDF p. 15
 
 - **Reuse.** Frame the same three streams in the sliding window. Match the pool reflections to their source, even when the glass moves. Keep the long room's window cutout, kiln, pottery and changing shelf contents.
-- **By hand.** Give the kiln a sooty lip, the bench a worn seat and the sink a stone edge. Pull the bright floor speckles into a few shapes from the sash. Let steam cross the dark wood at one end.
+- **By hand.** Give the kiln a sooty lip, the bench a worn seat and the sink a stone edge. Project the live glass onto the waxed boards. The four panes should become two outer pairs with an unobstructed opening when the center rails slide apart. Break the shine at the board joints. Let steam cross the dark wood at one end.
 - **Play check.** Pan from kiln to sink. Fire a piece, sit with the dog and take Paper Gardens. Return to check the bare cushion, shelf, lamp reflection and waterfall opening.
-- **Source.** [`tea-finish.js`](../js/tea-finish.js), [`fern-falls.js`](../js/fern-falls.js), [`spring.js`](../js/spring.js), [`tealife.js`](../js/tealife.js), [`ceramics.js`](../js/ceramics.js), [`library.js`](../js/library.js)
+- **Source.** [`tea-finish.js`](../js/tea-finish.js), [`tea-bench.js`](../js/tea-bench.js), [`tea-craft.js`](../js/tea-craft.js), [`fern-falls.js`](../js/fern-falls.js), [`spring.js`](../js/spring.js), [`tealife.js`](../js/tealife.js), [`ceramics.js`](../js/ceramics.js), [`library.js`](../js/library.js)
 
 ### At the waterline
 
@@ -278,23 +278,23 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 #### Intake No. 4 `passage`
 
-**Motion** · Pass 03 · Current art · PDF p. 16
+**Motion** · Pass 03 · Refined trial available · Original in PDF p. 16
 
-- **Reuse.** Keep the water level, valves, pressure gauges and pipe lights tied to the existing machine. Use the lake's wet edge and the game's small dial lettering.
+- **Reuse.** Keep the water level, valves, pressure gauges and pipe lights tied to the existing machine. Use one horizon behind the arch and the window. Reflect the working machinery on the damp stone, leaving dry joints and open drains.
 - **By hand.** Lay out damp stone in courses. Save clean copper glints for elbows, rivets and four working red wheels. Let the flywheel turn in a darker pocket so each spoke reads.
 - **Play check.** Operate the four wheels and play the pipes. Watch the gauge and flywheel, then check the shoreline and bedroom weather glass while the water is low.
-- **Source.** [`passage.js`](../js/passage.js), [`waterorgan.js`](../js/waterorgan.js), [`lowwater.js`](../js/lowwater.js)
+- **Source.** [`intake-stone.js`](../js/intake-stone.js), [`intake-finish.js`](../js/intake-finish.js), [`intake-room.js`](../js/intake-room.js), [`passage.js`](../js/passage.js), [`waterorgan.js`](../js/waterorgan.js), [`lowwater.js`](../js/lowwater.js)
 
 <a id="room-island"></a>
 
 #### One Pine Island `island`
 
-**Redraw** · Pass 03 · Current art · PDF p. 16
+**Redraw** · Pass 03 · Refined trial available · Original in PDF p. 16
 
-- **Reuse.** Borrow bank reflections and sand shadows. Use the voyage silhouette to check the approach. Keep the key and stones as separate game objects.
+- **Reuse.** Use the lake’s water and reflect the banks of this channel. Clip the moving wash to the hull and stone silhouettes. Use the same tree shadow for the sand and both walkers. Use the voyage silhouette to check the approach. Keep the key and stones as separate game objects.
 - **By hand.** Draw the bent pine as one unmistakable arc over pale, jointed granite. Show chips along the overturned canoe rim. Leave quiet sand beneath the five cairn stones and the tiny key.
 - **Play check.** Approach by launch, moor and step ashore. Dig, sit and inspect the canoe. Leave and return after a pickup. Check the empty spot and the view from the boat.
-- **Source.** [`boathouse.js`](../js/boathouse.js), [`farshore.js`](../js/farshore.js), [`voyage.js`](../js/voyage.js)
+- **Source.** [`island-water.js`](../js/island-water.js), [`island-pine.js`](../js/island-pine.js), [`island-sand.js`](../js/island-sand.js), [`boathouse.js`](../js/boathouse.js), [`farshore.js`](../js/farshore.js), [`voyage.js`](../js/voyage.js)
 
 ### The far shore
 
@@ -561,6 +561,10 @@ From the project root, run `python3 -m http.server 8000` and use the trial links
 | Driveway | [`?yard=refined`](http://localhost:8000/?yard=refined) |
 | Cedar Trail | [`?trail=refined`](http://localhost:8000/?trail=refined) |
 | Boathouse | [`?boathouse=refined`](http://localhost:8000/?boathouse=refined) |
+| Fern Falls | [`?spring=refined`](http://localhost:8000/?spring=refined) |
+| Tea house | [`?teahouse=refined`](http://localhost:8000/?teahouse=refined) |
+| Intake No. 4 | [`?passage=refined`](http://localhost:8000/?passage=refined) |
+| One Pine Island | [`?island=refined`](http://localhost:8000/?island=refined) |
 
 Capture a matched pair at the same moment. Record the room, branch revision, time, weather, camera, input device, inventory, intended change and one thing to preserve. Include a short walk in both directions for moving layers.
 

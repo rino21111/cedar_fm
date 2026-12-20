@@ -659,6 +659,7 @@ window.TeaLife=(()=>{
   if(s.rain>.01)rect(g,0,0,1620,540,'rgba(29,44,89,'+s.rain*.33+')')
   shadow(g,s,dusk)
   view(g,s,v,t,night,dawn)
+  if(s.saunaArt==='refined')TeaFinish.reflect(g,s,night,dawn)
   if(!s.lamps.fern){
    ellipse(g,219,104,7,9,'#50321b')
    rect(g,217,105,5,5,'#331612')

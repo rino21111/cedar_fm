@@ -7,7 +7,7 @@
  const clamp=x=>max(0,min(1,x))
  const kelp=['fishwater','offshore','voyage']
  const rooms={
-  island:{title:'One Pine Island',art:'island',outside:true,needs:kelp,arrival:[109,425,'right'],bounds:[29,388,932,510,[136,0,371,410],[460,0,535,395]]},
+  island:{title:'One Pine Island',art:'island',outside:true,needs:[...kelp,'lake'],arrival:[109,425,'right'],bounds:[29,388,932,510,[136,0,371,410],[460,0,535,395]]},
   camp:{title:'Camp Sundown',art:'camp',outside:true,needs:kelp,arrival:[121,418,'right'],bounds:[28,389,933,510]},
   lodge:{title:'The rec hall',art:'lodge',outside:false,needs:['camp','island','voyage','fernpool','deck-night','station','fernbridge'],arrival:[93,384,'right'],bounds:[32,361,927,511,[715,0,933,371],[363,459,563,540],[221,434,336,466]]}
  }
@@ -663,12 +663,13 @@
  }
  function shore(g,s,v,t,night){
   const island=s.room==='island',d=s.discover
-  if(Aurora.active(s,night)&&island){
+  const refined=island&&s.islandArt==='refined'
+  if(!refined&&Aurora.active(s,night)&&island){
    Aurora.sky(g,0,-11,554,75,t,.76)
    Aurora.water(g,29,150,519,178,t,.58)
   }
   const air=ValleyDay.at(s)
-  for(let i=0;i<(island?88:21);i++){
+  if(!refined)for(let i=0;i<(island?88:21);i++){
    const x=9+(i*73.715)%(island?533:153),y=(island?158:238)+i*51.38%(island?166:88)
    const phase=t*1.4+i*5
    if(island&&y>309&&x>469&&x<509)continue

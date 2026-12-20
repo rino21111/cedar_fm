@@ -26,7 +26,11 @@ const artRooms={
   p:{x:233,y:465,dir:'right'},dog:{x:166,y:477,dir:'right'}},
  // Keep the historic room key for the tea house, including older saves.
  sauna:{name:'sauna',link:'teahouse',title:'Tea house',labels:standardLabels,
-  p:{x:810,y:419,dir:'right'},dog:{x:731,y:435,dir:'right'}}
+  p:{x:810,y:419,dir:'right'},dog:{x:731,y:435,dir:'right'}},
+ passage:{name:'passage',labels:standardLabels,
+  p:{x:400,y:439,dir:'right'},dog:{x:323,y:454,dir:'right'}},
+ island:{name:'island',labels:standardLabels,
+  p:{x:594,y:460,dir:'left'},dog:{x:514,y:472,dir:'left'}}
 }
 const trialRoom=Object.keys(artRooms).find(room=>{
  const {name,link}=artRooms[room]
@@ -50,6 +54,7 @@ const start=()=>({
  room:'bed',minute:372,day:1,alarm:true,hold:false,rain:0,weather:'drift',elapsed:0,
  bedroomArt:'refined',beachArt:'refined',kitchenArt:'refined',musicArt:'refined',deckArt:'refined',yardArt:'refined',
  trailArt:'refined',boathouseArt:'refined',springArt:'refined',saunaArt:'refined',
+ passageArt:'refined',islandArt:'refined',
  p:{...seats.bed,seat:'bed'},dog:{room:'bed',x:165,y:240,dir:'right',bed:true},
  duck:{room:'bed',x:492,y:354},open:{},fan:true,lamps:{bed:true,kitchen:true,music:true},
  coffee:'idle',cup:null,kettleUntil:0,birdLeft:0,jacket:false,toasting:0,toastReady:false,
@@ -97,6 +102,12 @@ function readSave(){
   // The trial starts inside. Leave the door usable for the return trip.
   if(trialRoom==='boathouse')fresh.discover.boatOpen=true
   if(trialRoom==='spring'||trialRoom==='sauna')fresh.discover.spring=true
+  if(trialRoom==='island')Object.assign(fresh.discover,{boatKey:true,boatOpen:true})
+  if(trialRoom==='passage'){
+   // Two dry nights expose the west steps. Leave the valves unsolved.
+   fresh.day=3
+   Object.assign(fresh.discover,{westPin:true,westOpen:true})
+  }
  }
  return fresh
 }
@@ -323,6 +334,7 @@ Tape.init(s.tape,api()).catch(error=>console.warn('Cassette shelf',error))
 const shore=Shore.setup(s,v,{sound,toast,save,holdAction,interrupt,returnDog(){
  dogMood='happy';moodEnd=v.t+2;nextDog=v.t+9;dogRoute=[];fx.heart=v.t+1.4
 }})
+const onShore=()=>s.room==='lake'||s.room==='island'
 // Optical push-in from the object on the floor plan. The close view takes
 // over during the last part of the move, so the hardware is immediately live.
 let viewMotion,reveal
@@ -696,7 +708,7 @@ function change(r,from,landing){
  if(d.couch)leaveSofa()
  if(s.duck.room==='air')landDuck()
  if(wake&&s.cup==='hand')s.cup=['bed','music','deck','kitchen'].includes(was)?was:'kitchen'
- if(was==='lake')shore.leave()
+ if(onShore())shore.leave()
  fx.hop=null;fx.heart=0;fx.scatter=null;fx.flyby=null;fx.plane=null
  following=false;lastTrot=-2
  if(s.duck.room==='dog')s.duck=s.recordHand||s.cup==='hand'?dropToy():{room:'hand'}
@@ -1012,7 +1024,7 @@ function updateDog(dt,walking,pace,velocity){
   if(moving)lastTrot=v.t
   if(moving&&v.t>dogMove){
    sound('paw',.35,(d.x-p.x)/900);dogMove=v.t+.21/cadence
-   if(s.room==='lake')shore.print(d,d.x-x,d.y-y)
+   if(onShore())shore.print(d,d.x-x,d.y-y)
   }
  }else{
   if(fx.watch?.room===s.room&&fx.watch.until>v.t&&!fetching&&!(motion==='pet'&&v.t<motionTo)){
@@ -1495,13 +1507,13 @@ function updatePlayer(dt){
   stride=(stride+Math.min(16+6*jog,travelDistance)/(109+14*jog))%1
   if(Math.floor(previous*2)!==Math.floor(stride*2)||v.t-lastWalk>.22){
    sound('step',.43+.095*jog,(p.x/roomWidth()-.5)*.4)
-   if(s.room==='lake')shore.print(p,p.x-prev.x,p.y-prev.y)
+   if(onShore())shore.print(p,p.x-prev.x,p.y-prev.y)
   }
   lastWalk=v.t
  }
  if(action?.id==='dance')beginDance()
  else if(action)use(action)
- if(s.room==='lake'&&!modal.open){
+ if(onShore()&&!modal.open){
   shore.tick(dt)
   if(walk&&shore.aiming())shore.cancel()
  }
