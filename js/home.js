@@ -188,7 +188,7 @@ function items(s){
   // uses the nearest standing spot and previously always chose the coat.
   A('wardrobe',s.jacket?'Hang up jacket':'Wear jacket',789,283,149,222,773,311,'right')
   A('hikers',s.boots?'Leave boots at home':'Wear boots outside',800,421,63,60,773,347,'right')
-  A('plant','Water fern',799,106,103,144,763,264,'right')
+  A('plant','Tend fern',799,106,103,144,763,264,'right')
   if(CedarLibrary.hasBooks(s)){
    A('books','Browse the bookshelf',119,441,138,45,185,395,'down')
    A('books','Browse the bookshelf',59,18,117,91,185,395,'down')
@@ -201,17 +201,24 @@ function items(s){
   const right=s.p.x>810
   A('board','Play with pup',660,300,183,222,right?889:624,414,right?'left':'right')
   A('seat',relax,25,344,233,173,294,416,'left')
-  if(s.breakfastDay!==s.day)A('breakfast','Eat toast',176,386,41,28,294,398,'left')
+  if(s.pancakes?.phase==='served')A('stack','Eat pancakes',174,375,48,39,294,398,'left')
+  else if(s.breakfastDay!==s.day)A('breakfast','Eat toast',176,386,41,28,294,398,'left')
   if(s.juiceDay!==s.day)A('juice','Drink juice',146,370,28,40,294,378,'left')
   A('out',door,70,65,96,185,115,274,'up')
   A('leash','Whistle',169,112,44,82,155,280,'up')
   A('bowl','Fill water',bowl.x-20,bowl.y-8,42,28,bowl.x-49,bowl.y+22,'right')
   A('freezer','Take ice cream',213,78,87,83,220,264,'right')
   A('fridge','Take an apple',213,161,87,84,220,288,'right')
-  A('kettle',s.kettleUntil?'Check kettle':s.discover.teaFavorite&&s.discover.hotWater>s.elapsed&&s.cup!=='hand'?'Pour '+s.discover.teaFavorite.name:'Heat kettle',730,119,86,132,807,266,'up')
+  // Once a blend is marked, the gooseneck can make that tea.
+  // The dripper, mill and cup still open the pour-over station.
+  if(s.discover.teaFavorite&&s.cup!=='hand')A('kettle',s.kettleUntil?'Check tea water':
+   (s.discover.hotWater>s.elapsed?'Pour ':'Heat water for ')+s.discover.teaFavorite.name,300,138,37,42,320,267,'up')
+  A('pancakes',s.pancakes?.phase==='served'?'Pancakes at the table':'Make pancakes',718,146,97,103,752,266,'up')
+  A('pothos','Tend pothos',192,28,104,50,256,266,'up')
+  if(s.discover.pantry?.chili)A('chili','Tend pepper plant',408,60,39,58,430,266,'up')
   A('toast',s.toasting?'Check toast':s.toastReady?'Eat toast':'Make toast',398,120,49,60,394,266,'up')
-  A('plant','Water rosemary',608,106,61,79,704,263,'left')
-  A('basil','Water basil',452,115,36,67,402,263,'right')
+  A('plant','Tend rosemary',608,106,61,79,704,263,'left')
+  A('basil','Tend basil',442,102,53,78,465,265,'up')
   A('sink','Run tap',497,125,91,90,522,265,'up')
   A('lamp',s.lamps.kitchen?'Lamp off':'Lamp on',124,306,72,55,191,316,'left')
  }else if(r==='music'){
@@ -228,7 +235,7 @@ function items(s){
   A('lamp',s.lamps.music?'Lamp off':'Lamp on',789,247,85,68,789,312,'right')
   A('seat',relax,617,312,265,123,603,375,'right')
   if(s.cup==='hand')A('table','Set mug down',651,431,210,69,629,464,'right')
-  A('plant','Water plant',11,303,116,195,172,396,'left')
+  A('plant','Tend plant',11,303,116,195,172,396,'left')
  }else if(r==='yard'){
   A('side','Music room',85,107,91,197,132,315,'up')
   A('charge','Check battery',429,165,383,150,594,339,'up')
@@ -256,9 +263,14 @@ function items(s){
   A('seatLeft',relax,82,218,75,96,139,326,'up')
   A('seat',relax,157,218,66,96,193,324,'up')
   A('feeder','Scatter seed',1730,45,122,99,1710,321,'right')
-  A('garden','Water flowers',1735,166,162,157,1872,334,'left')
+  A('garden','Tend flowers',1735,166,162,157,1872,334,'left')
   // The view extends to both ends. Look out where the player tapped.
   if(s.discover.binoculars)A('look','Binoculars',223,37,1496,202,Math.max(282,Math.min(s.p.x,1660)),313,'up')
+  const garden=s.discover.garden
+  const cutting=garden?.jar||garden?.beds?.cutting
+  A('bench','Potting bench',384,226,160,60,464,334,'up')
+  if(cutting)A('cutting','Check the cutting',393,165,73,85,419,334,'up')
+  if(s.discover.pantry?.mushroom)A('mushroom','Tend mushrooms',476,179,64,71,511,334,'up')
   A('pizza','Pizza oven',764,166,134,145,831,341,'up')
   A('table',s.cup==='hand'?'Set mug down':'Listen',224,262,39,49,271,318,'left')
  }

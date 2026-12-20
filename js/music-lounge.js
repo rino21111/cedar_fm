@@ -403,109 +403,29 @@ window.MusicLounge=(()=>{
   guitar(b,night)
   g.restore()
  }
- // A glazed planter and two generations of leaves. Younger blades have
- // smaller fenestrations. The oldest hang down in the shade of the pot.
- const plantCache=new Map()
- function plant(night){
-  if(plantCache.has(night))return plantCache.get(night)
-  const colors=palette(night?'171324 21202a 313528 525221 747326 9e951c c5ad2b ffc745':'191629 182935 213c34 396130 68812d 98ad25 c1d537 ffe769')
-  const tile=document.createElement('canvas')
-  tile.width=207;tile.height=270
-  const g=tile.getContext('2d')
-  g.translate(0,-405)
-  const {r,line,oval,grad}=brushes(g)
-  const [edge,shade,clay,slip,rim]=palette(night?'422021 6a372b 9b5739 c67c46 eaa660':'502a29 905441 c37d53 dea771 fdd693')
-  oval('#210f2957',106,656,49,11);oval('#120c20aa',111,657,32,6)
-  oval(ink,113,645,30,16)
-  oval(clay,113,644,28,14)
-  const c=grad(81,0,65,0,shade,slip,clay,shade,edge)
-  for(let j=0;j<52;j++){
-   const k=33-round(j*.09)
-   r(ink,113-k,594+j,k*2+1)
-   r(c,115-k,594+j,k*2-3)
-   r('#ffda9036',94+round(j*.04),594+j,3)
+ // Carry the plank seams under the monstera all the way to the shelf.
+ function corner(g){
+  const wood=document.createElement('canvas')
+  wood.width=193;wood.height=277
+  const c=wood.getContext('2d')
+  c.imageSmoothingEnabled=false
+  c.drawImage(g.canvas,224,415,193,59,0,0,193,59)
+  c.drawImage(g.canvas,430,474,161,218,0,59,193,218)
+  c.drawImage(g.canvas,308,474,40,16,125,59,57,16)
+  const shade=c.createLinearGradient(22,0,94,252)
+  shade.addColorStop(0,'#ac4b0912');shade.addColorStop(.35,'#69220645');shade.addColorStop(1,'#280e216b')
+  c.fillStyle=shade;c.fillRect(0,0,193,277)
+  c.globalCompositeOperation='destination-in'
+  for(const [x,y,l,h,pad] of [[0,0,193,0,.04],[0,0,0,277,.034]]){
+   const fade=c.createLinearGradient(x,y,l,h)
+   fade.addColorStop(0,'#0000');fade.addColorStop(pad,'#000')
+   fade.addColorStop(1-pad,'#000');fade.addColorStop(1,'#0000')
+   c.fillStyle=fade;c.fillRect(0,0,193,277)
   }
-  // Repeating diamonds follow the lower curve of the pot.
-  for(let x=-29;x<=29;x++){
-   const top=623-round(7*(x/30)**2)
-   r(edge,x+113,top,1,18)
-   r('#355261',x+113,top+1,1,15)
-   r(slip,x+113,top+1,1)
-   r(slip,x+113,top+15,1)
-   const a=round(6-abs((x+35)%14-7))
-   if(a>=0)r(rim,x+113,top+8-a,1,1+a*2)
-   if(a>=3)r(shade,x+113,top+11-a,1,a*2-5)
-  }
-  oval(ink,113,595,34,13);oval(slip,113,595,32,11)
-  oval(rim,113,594,31,10);oval(edge,113,594,29,9)
-  oval('#341923',113,595,28,7)
-  const leaves=[
-   [88,545,49,595,22,3],[121,538,155,577,20,3],[98,485,64,530,19,4],
-   [103,437,145,466,22,5],[152,472,194,502,22,5],[68,450,23,495,27,6],
-   [71,507,26,559,25,4],[128,493,171,549,28,6],[84,471,74,506,15,5],
-   [87,572,53,613,19,4]
-  ]
-  const cards=[]
-  for(const [x,y,u,v,w,tone] of leaves){
-   const start=113+round((x-107)*.18),mx=round(x*.85+start*.15),my=round(.47*595+.53*y)
-   for(const [color,s] of [[colors[0],5],[colors[3],3],[colors[5],1]]){
-    const offset=round((5-s)/2)
-    line(color,start-2+offset,596,mx-2+offset,my,s)
-    line(color,mx-2+offset,my,x+offset-2,y,s)
-   }
-   const sheet=document.createElement('canvas')
-   sheet.width=116;sheet.height=109
-   const c=sheet.getContext('2d'),b=brushes(c)
-   const dx=u-x,dy=v-y,len=Math.hypot(dx,dy),sign=dx>0?1:-1
-   // Local coordinates are length along the central vein and distance
-   // from it. Alternate split lobes to keep each contour readable.
-   const point=(t,side)=>{
-    const a=side*w/10
-    return [round(58+dx*t/100-sign*dy*a/len),round(27+dy*t/100+sign*dx*a/len-7*sin(t*.0314))]
-   }
-   const shape=(k,...xy)=>{
-    const pts=[]
-    for(let j=0;j<xy.length;j+=2)pts.push(...point(xy[j],xy[j+1]))
-    b.p(colors[k],...pts)
-   }
-   for(const side of [1,-1]){
-    const lobe=(k,...xy)=>shape(k,...xy.map((a,i)=>i%2?side*a:a))
-    lobe(0,-6,-1,-9,3,-6,6,0,8,12,10,25,10,21,6,32,10,45,11,56,10,52,8,44,5,58,8,71,8,76,7,67,4,84,6,92,5,101,1,102,0,95,-1)
-    const k=side>0?tone-2:tone
-    lobe(k,0,0,-5,3,-2,6,5,8,14,9,21,9,14,3,20,4,33,9,44,10,51,9,37,3,44,3,60,7,71,7,57,2,65,3,84,5,90,4,98,0)
-    lobe(k-1,3,0,15,2,31,7,17,3,10,4)
-    lobe(k-1,69,1,80,5,90,4,99,0,86,2)
-    lobe(k+1,2,4,3,6,16,8,8,6)
-    lobe(k-1,25,0,40,1,52,4,41,3)
-    lobe(k+1,44,4,61,7,67,7,57,5)
-    lobe(k+1,2,6,10,8,20,9,10,9)
-    if(w>=22){
-     lobe(1,31,3,30,4,35,6,39,6)
-     lobe(1,59,1,62,3,67,3,65,2)
-    }
-   }
-   shape(tone+1,0,0,4,-1,39,-.6,87,0,49,.4,25,.5)
-   shape(tone+1,19,0,28,-4,43,-8,30,-3,26,0)
-   shape(tone,37,0,49,4,50,6,38,2)
-   cards.push({sheet,x:x-58,y:y-27})
-  }
-  const plant={tile,cards}
-  plantCache.set(night,plant)
-  return plant
+  g.save()
+  g.clip(new Path2D('M12 410H205V480H184L175 490V507L172 509V544H164L161 553V695H12Z'))
+  g.drawImage(wood,12,415)
+  g.restore()
  }
- function animate(g,s,v,t,night){
-  const {tile,cards}=plant(night)
-  g.drawImage(tile,0,405)
-  const amount=s.calm?0:s.open.music?2.4:0
-  const watered=v.fx.dew
-  const age=watered?.pot==='music'?v.t-watered.time:10
-  const bounce=!s.calm&&age<2?sin(age*10)*(2-age):0
-  for(let i=0;i<cards.length;i++){
-   const {sheet,x,y}=cards[i]
-   const xOffset=amount*(sin(t*1.72+i*.48)+.35*sin(t*3.2+2*i))
-   const yOffset=bounce*(i%2?.7:1)+amount*.45*cos(t*1.8+i*2)
-   g.drawImage(sheet,x+round(xOffset),y+round(yOffset))
-  }
- }
- return {paint,animate}
+ return {paint,corner}
 })()

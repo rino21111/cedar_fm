@@ -1,4 +1,4 @@
-/* Pothos over the books, and the broad leaves beside the fan.
+/* Pothos over the books, and the corner behind the living fern.
    All measurements are on the same 1280 x 720 grid as the bed linen. */
 window.BedroomPlants=(()=>{
  'use strict'
@@ -65,109 +65,27 @@ window.BedroomPlants=(()=>{
    [159,101,151,121,6,1,4],[159,113,169,124,5,1,4],[158,121,160,135,4,0,3]
   ])leaf(x,y,u,v,w,b,t,true)
  }
- function pot(g,key){
-  const {patch,leaf}=brushes(g,key)
-  patch('#22142e55',1108,321,1126,316,1183,317,1191,329,1177,334,1146,336,1116,332,1109,327)
-  // Fired clay, the foot's contact shadow and a band of slip.
-  patch(7,1110,289,1169,288,1163,323,1153,330,1125,330,1116,325)
-  patch(9,1111,291,1167,291,1163,321,1158,326,1147,328,1129,328,1117,324)
-  patch(10,1111,292,1138,296,1135,327,1121,325,1117,321)
-  patch(8,1155,296,1168,291,1163,321,1156,325,1151,326)
-  patch(7,1110,289,1169,287,1167,296,1154,300,1135,301,1111,296)
-  for(let i=-2;i<3;i++){
-   const x=1139+i*10,y=314-Math.abs(i*i)
-   patch(i<=0?11:10,x-5,y,x,y-4,x+5,y,x,y+5)
-   patch(i<0?10:i?8:9,x-2,y,x,y-2,x+2,y,x,y+2)
-  }
-  patch(9,1106,265,1117,271,1151,273,1174,264,1172,289,1166,293,1143,297,1122,295,1107,290)
-  patch(10,1106,265,1138,272,1134,295,1124,295,1107,289)
-  patch(11,1107,267,1113,270,1114,289,1108,287)
-  patch(8,1157,271,1174,265,1172,288,1164,293,1154,295)
-  patch(11,1106,264,1116,268,1131,271,1152,271,1167,268,1174,263,1173,268,1163,272,1146,275,1121,273,1106,268)
-  patch(12,1106,263,1116,269,1135,272,1159,271,1146,273,1124,273,1110,269)
-  patch(12,1108,269,1110,270,1110,284,1109,283)
-  patch(10,1137,293,1148,294,1164,291,1155,294,1144,295)
-  patch(8,1162,268,1171,265,1169,268)
-  // Fresh tips around the soil and the window-facing edges of the stems.
-  patch(8,1115,265,1120,262,1124,265,1120,267)
-  patch(9,1154,267,1158,264,1162,266)
-  patch(3,1138,269,1140,183,1143,184,1141,268)
-  patch(4,1141,254,1145,222,1154,199,1149,220)
-  leaf(1144,191,1132,140,13,3,4)
-  leaf(1145,191,1177,145,10,5,4)
-  leaf(1136,198,1095,177,11,3,4)
-  leaf(1156,204,1206,190,13,9,4)
-  leaf(1151,221,1198,245,14,8,4)
-  leaf(1144,224,1127,204,10,4,3)
+ // Reconstruct the corner behind the fern once, on this light plate.
+ function corner(g){
+  const patch=(x,y,w,h,u,v,l=w,r=h)=>g.drawImage(g.canvas,x,y,w,h,u,v,l,r)
+  // Continue the lower corner of the little landscape, then the boards
+  // just above the leaves. Keep the outlet and lamp cable intact.
+  patch(1084,137,27,43,1122,137,19)
+  patch(1140,81,8,57,1140,137,8,38)
+  patch(1101,168,18,11,1125,168)
+  patch(1147,116,46,19,1147,135,46,45)
+  for(let i=0;i<3;i++)patch(1073,173,20,8,1093+17*i,173,17)
+  patch(1140,146,53,19,1140,146,53,36)
+  for(let i=0;i<7;i++)patch(1049,184,16,84,1070+i*16,181)
+  patch(1181,125,12,32,1181,177,12,83)
+  patch(1193,256,15,32,1193,172,15,78)
+  patch(1109,181,67,74,1105,253,74,47)
+  patch(1087,300,19,12,1103,300,79)
+  for(let i=0;i<4;i++)patch(1085,304,22,31,1106+i*22,304)
+  const shade=g.createLinearGradient(1070,175,1186,274)
+  shade.addColorStop(0,'#46122003');shade.addColorStop(1,'#180b1b86')
+  g.fillStyle=shade;g.fillRect(1070,180,118,88)
+  g.fillStyle='#15091c52';g.fillRect(1104,268,77,42)
  }
- // Continue the wood behind the two leaves closest to the fan. The
- // moving leaf cels each include their shadow, with no still leaf below.
- function paint(g,key){
-  g.save()
-  g.imageSmoothingEnabled=false
-  g.save()
-  g.clip(new Path2D('M1069 191H1118L1125 197L1129 219L1132 230L1128 239L1109 245L1081 256L1075 248L1070 219Z'))
-  g.drawImage(g.canvas,1062,181,8,80,1069,181,65,80)
-  const wall=g.createLinearGradient(1069,0,1134,0)
-  wall.addColorStop(0,'#ad481000');wall.addColorStop(1,'#190e1add')
-  g.fillStyle=wall;g.fillRect(1069,181,65,80)
-  g.fillStyle='#1a0c193d';g.fillRect(1077,189,1,68);g.fillRect(1105,189,1,68)
-  g.restore()
-  const {patch}=brushes(g,key)
-  patch(2,1137,269,1131,231,1120,209,1124,209,1134,231,1139,269)
-  patch(3,1136,268,1130,242,1123,226,1129,229)
-  shelf(g,key)
-  pot(g,key)
-  g.restore()
- }
- const frames=new Map()
- function cel(key,i,dy){
-  const id=key+i+':'+dy
-  if(frames.has(id))return frames.get(id)
-  const tile=document.createElement('canvas')
-  tile.width=72;tile.height=50
-  const g=tile.getContext('2d')
-  if(!dy){
-   const {leaf}=brushes(g,key)
-   if(i)leaf(62,14,15,37,12,9,5)
-   else leaf(57,25,5,26,10,10,4)
-   const shadow=document.createElement('canvas')
-   shadow.width=72;shadow.height=50
-   const h=shadow.getContext('2d')
-   h.drawImage(tile,3,4)
-   h.globalCompositeOperation='source-in'
-   h.fillStyle='#190e2359';h.fillRect(0,0,72,50)
-   g.globalCompositeOperation='destination-over';g.drawImage(shadow,0,0)
-  }else{
-   // Keep each blade fixed at its stem. Increasing the bend towards the
-   // free end carries all of the fine veins along with the same pixels.
-   const rest=cel(key,i,0),base=i?62:57
-   for(let x=0;x<72;x++){
-    const flex=Math.max(0,Math.min(1,(base-x)/(i?47:52)))
-    g.drawImage(rest,x,0,1,50,x,Math.round(dy*flex*flex),1,50)
-   }
-  }
-  frames.set(id,tile)
-  return tile
- }
- function breeze(g,s,v,t,night,dawn){
-  const key=v.old?.key||(night?'bed-night':dawn?'bed':'bed-day')
-  const wind=s.calm?0:v.fx.rotor.speed
-  g.save()
-  g.resetTransform()
-  g.imageSmoothingEnabled=false
-  for(let i=0;i<2;i++){
-   const a=t*2.37+i*1.19
-   const dy=Math.round(wind*((2.3+i*.5)*Math.sin(a)+.85*Math.sin(t*4.77-i)))
-   const y=i?214:188
-   g.drawImage(cel(key,i,dy),1067,y)
-   if(v.fade>0&&colors[v.under?.key]){
-    g.globalAlpha=v.fade
-    g.drawImage(cel(v.under.key,i,dy),1067,y)
-    g.globalAlpha=1
-   }
-  }
-  g.restore()
- }
- return {paint,breeze}
+ return {paint:shelf,corner}
 })()

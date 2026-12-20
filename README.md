@@ -28,7 +28,7 @@ In the **boathouse**, compare the door hardware, the reflected light on the boar
 
 The deck and yard each have **Original** and **Refined** views. Walk right across both bays of the deck to see the lake through the cedars. The distant train crosses the ravine a few seconds after you arrive. Pan with the wheel or trackpad and press **H** to compare from that spot. In the yard, unplug the wagon, turn on the bicycle light and watch the wind move the branches above the path. Press **T** to try rain or evening light.
 
-The kitchen and music room switch between **Original** and **Refined**. In the kitchen, put on the kettle, make toast and run the tap. Open the deck door and watch the herbs and tea towel. In the music room, slide the glass door and watch its reflection on the floor. Start a record or play the synth with sound enabled to see the speakers and meters respond.
+The kitchen and music room switch between **Original** and **Refined**. In the kitchen, cook pancakes, make toast and run the tap. Open the deck door and watch the herbs and tea towel. In the music room, slide the glass door and watch its reflection on the floor. Start a record or play the synth with sound enabled to see the speakers and meters respond.
 
 At the lake, **H** cycles through **Original → 80/20 → Clean → Refined**. Look along the wooded banks and at the boathouse steps. Hold **→** to follow the footprints in the sand. Swipe from the ball toward the lake to play fetch across the moving waterline. The trial starts with the clock held on a clear morning. Press **T** to try rain or resume the clock.
 
@@ -70,12 +70,31 @@ The log keeps 120 recent moments and 60 recent catches. The collections and your
 * Sit down for breakfast. Try the folded newspaper. The three puzzles in each issue grow from five squares across to seven. Visit each square once and take the numbered stops in order. Use the arrows or draw the route. Back up over a line to erase it. Page Up and Page Down move between puzzles. You can leave your pencil marks and come back later.
 * The chimes at the kitchen end of the deck play with a tap or keys 1–5. Put seed out at the far end. Come back to see which birds visit.
 * The long deck table has a coffee flask. Tap a dish to sit down and eat, or sit on the stool and press E or Space for each bite. The table holds both pizza and fish. Leftovers stay there when you leave.
-* Water the indoor plants and kitchen herbs. The soil stays damp for the day.
+* Check the soil in the bedroom, kitchen, music room and out on the deck. Each pot keeps growing on the game clock. Time away from the game won’t dry the plants out.
 * The basement photo album remembers your page. You can read it from either end of the sofa.
+
+### Pancakes at the nook
+
+Tap the skillet on the kitchen stove. Closing it pauses your batch, even with pancakes on the heat.
+
+1. Hold the flour bag and milk jug to measure. Crack the egg and whisk in circles. Watch how the batter moves. A few little lumps are fine.
+2. Adjust the flame and give the iron time to warm. Add butter and hold an open spot in the pan to pour. The longer you hold, the bigger the pool. Cook one at a time or juggle three.
+3. Watch for bubbles to open and the edges to set. Hold to peek underneath, swipe up to flip, then tap to plate the second side. Give a thick pancake time to cook through.
+4. Finish with butter, berries, maple syrup or any meadow honey you’ve found. Choose **To table**. Tap the plate or press E for each remaining pancake. After the last bite, the journal keeps a tasting note. Go back to the skillet for scores and another batch.
+
+On a keyboard, hold F for flour, M for milk and Space to whisk. E cracks the egg. At the stove use the arrows for heat, B for butter and Space to pour. Hold a number from 1 to 3 to peek or tap it to flip or plate that pancake. Enter moves to the next step.
+
+### The window garden
+
+Hold the can to water a plant and turn its pot toward the light. The color of the soil, the angle of the leaves and the new shoots tell you how it’s doing. Too much water can yellow the leaves. Even a wilted plant can recover. W waters, R turns and H selects the shears. Choose a tip by touch or with the arrows and Enter.
+
+* For a first pizza, the oven has tomato sauce, mozzarella and pepperoni. Give the basil by the kitchen sink a drink and pinch a leafy tip. Look for its bowl on the deck the next time you make pizza. The first harvest of each crop keeps the oven stocked. Earlier saves keep their ingredients.
+* The potting bench on the deck lets you check your plants. Take a cutting with C or **Take cutting**, pick a stem and watch for roots to appear in the glass. Pot the new plant in soil once it’s ready. A pierced planter from the wheel drains more quickly.
+* Look for rosemary at the spring, pepper seeds in the glasshouse and oyster mushrooms on a broken birch log along Cedar Trail. Keep the block damp and pick the caps as they fan out.
 
 ### Pour-over coffee
 
-Tap the copper kettle or red V60 beside the kitchen fridge. Choose beans on the card and adjust the burrs before you grind. Each lot has its own roast, sweetness and ideal contact time.
+Tap the V60 beside the kitchen fridge. Choose beans on the card and adjust the burrs before you grind. Each lot has its own roast, sweetness and ideal contact time.
 
 1. Crank the hand mill clockwise, trace the folded edge of the filter, pull the sheet open and nest the paper in the dripper.
 2. Rinse, set the kettle down and tip the water out of the server. Drag the grounds into the filter. Nudge the cone to level the bed, set the kettle temperature and choose **Brew**.
@@ -147,8 +166,9 @@ The **Controls** panel has tips for wherever you are standing. You can always co
 <summary>Extra controls for the places you find</summary>
 
 * At the swimming hole, tap or press Space to let go of the rope. Swim with the arrows or tap the water. R gets you back on the rope. Slide the glass open from the bench in the little hideaway to hear the falls.
-* Turn the clay on the wheel. Drag a side to shape it, lift the rim to change the height, then choose a glaze. Tap the wheel to spin it as you paint. The kiln changes how the color settles. Six cups fit on the shelf and the cup you choose goes home with you.
-* Fill the kettle at the spout and choose a jar. Watch the water and pour at the stage marked on the tin. When the liquid matches the dot, pour from the pot and take the cup. The plant book on the rug holds your notes. You can mark a favorite with a ribbon, heat the kitchen kettle at home and tap it again to pour. Tap the cup or press V to sip.
+* Choose a mug, planter, vase, water bowl, fruit bowl or coffee dripper at the wheel. Drag the walls to shape them and lift the rim to change the height. Keep an eye on the opening and the foot. The pup needs room to drink and a dripper needs a smooth taper. Pull a handle for a mug or pierce the base of a dripper or planter.
+* Choose a glaze, spin the wheel to paint around the sides and fire the piece. The kiln changes how the color settles. The shelf holds six cups and six household pieces. Use the **Home** shelf to switch which pieces appear in the house. Try a vase with meadow flowers, take an apple from a bowl or brew through your own cone.
+* Fill the kettle at the spout and choose a jar. Watch the water and pour at the stage marked on the tin. When the liquid matches the dot, pour from the pot and take the cup. The plant book on the rug holds your notes. You can mark a favorite with a ribbon, tap the copper kettle beside the coffee dripper at home and tap it again after the whistle to pour. Tap the cup or press V to sip.
 * Tap a bowl to turn it, or drag to exchange two bowls. With keys, use the arrows to select, Enter to turn, and Shift with an arrow to swap.
 * At the tram, use 1–4 for the switches and Enter for the starter. Tap out your initials on the line key with dots and dashes. Enter ends a letter. S stamps your call.
 * At the summit, use the loft to wait for a clear view of the stars. Follow a chart with taps or Space. When you have a tune, try the radio. A opens the arrangement, Space previews it and Enter saves it.

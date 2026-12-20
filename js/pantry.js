@@ -5,14 +5,17 @@ window.Pantry=(()=>{
  const {sin,cos,PI,round,max,min}=Math
  const ink='#341b20',sun='#ffe29a',cream='#fff0bf',brass='#d88832'
  const names={
+  basil:['Sweet basil','I pinched the basil above a pair of leaves. There’s a bowl of it by the oven.','Fresh basil from the kitchen window. A little cheese over a leaf keeps it from scorching.'],
+  mushroom:['Oyster mushrooms','A piece of the fallen birch is sprouting oyster mushrooms. I tucked it on the shaded deck bench.','Tear the caps into small pieces. Give them room to lose their moisture as the crust rises.'],
   garlic:['Wild garlic','Under the cedars, a patch of wild garlic in bloom.','Thin slices turn nutty in the oven. Tuck them toward the middle for a gentler roast.'],
-  chili:['Chili seeds','I sowed the packet of chili seeds in a pot on the kitchen sill.','The little red peppers make hot rings for pizza. A little honey softens the bite.'],
-  rosemary:['Rosemary','The rosemary cutting took root beside the oven.','The tips crisp quickly. Leave a little room between the rosemary and the flame.'],
+  chili:['Chili seeds','I planted pepper seeds on the kitchen sill. I’ll pick them when they turn red.','The little red peppers make hot rings for pizza. A little honey softens the bite.'],
+  rosemary:['Rosemary','I brought the cutting to the rosemary pot by the sink. A little water should settle it in.','The tips crisp quickly. Leave a little room between the rosemary and the flame.'],
   honey:['Meadow honey','A jar of wildflower honey from the meadow stand.','Tap the pot after baking and draw the honey over the pie before cutting it.'],
   trout:['Smoked trout','I saved a few flakes of alder-smoked trout for the oven at home.','Moist flakes slow the browning beneath them. Give that side a little longer by the fire.'],
   tomato:['Heirloom tomatoes','I put up a batch of golden tomato sauce.','Choose the gold bowl before spreading the sauce. The extra juice needs more time in the oven.']
  }
  const spots={
+  mushroom:['trail','Collect the mushroom block',964,285,76,57,1003,368,'up'],
   garlic:['trail','Pick wild garlic',192,247,89,91,239,354,'up'],
   chili:['glasshouse','Save the pepper seeds',770,230,54,57,817,394,'up'],
   rosemary:['spring','Take a rosemary cutting',661,298,70,94,685,427,'up'],
@@ -25,6 +28,7 @@ window.Pantry=(()=>{
   if(!s?.discover||!names[k]||has(s,k))return false
   const shelf=s.discover.pantry??={}
   shelf[k]={room:s.room,day:s.day}
+  window.Garden?.sync(s)
   window.Journal?.remember(s,id(k),names[k][1])
   api.save()
   return true
@@ -37,7 +41,7 @@ window.Pantry=(()=>{
  function use(name,s,api){
   const key=Object.keys(spots).find(k=>id(k)===name)
   if(!key||spots[key][0]!==s.room||!keep(s,key,api))return false
-  api.hold(key==='tomato'?'pet':'reach',.67)
+  api.hold(key==='tomato'||key==='mushroom'?'pet':'reach',.67)
   api.fx(key==='honey'?'mug':key==='chili'?'page':'cloth',.72)
   api.toast(names[key][1],3700)
   return true
@@ -216,7 +220,8 @@ window.Pantry=(()=>{
  }
  const garden=new Map()
  function variant(r,s){
-  return wild[r]&&Scene.art('harvest')?(has(s,wild[r][0])?'picked':'full'):''
+  const stage=wild[r]&&Scene.art('harvest')?(has(s,wild[r][0])?'picked':'full'):''
+  return r==='trail'&&stage&&has(s,'mushroom')?stage+'-log':stage
  }
  function harvest(p,k){
   if(k==='honey'){
@@ -305,6 +310,7 @@ window.Pantry=(()=>{
  }
  function landscape(g,r,s){
   if(!variant(r,s))return
+  if(r==='trail'&&!has(s,'mushroom'))object(g,'mushroom',1002,335,.94,false,false,true)
   const [,x,y,w]=wild[r],cel=rooted(r,s)
   g.save()
   if(r==='meadow'){
@@ -342,6 +348,52 @@ window.Pantry=(()=>{
  function over(g,s){
   if(overlap&&s.room==='yard')SceneRaster.stamp(g,near,880,510,Math.floor(near.width/2),near.height)
  }
+ // A broken piece of birch at the shaded edge of the path. The fanned
+ // shelves run up the bark, away from the red ground mushrooms.
+ function birch(g){
+  shadow(g,34,-2)
+  const bark=wash(g,0,-26,0,26,'#dbad66','#89613b','#4d331f','#281922')
+  shape(g,'#211822','M-39 -19L-32 -24L30 -29L38 -23L36 -7L-22 1L-36 -2Z')
+  shape(g,bark,'M-38 -18L-32 -23L29 -28L37 -23L35 -8L-22 -1L-35 -3Z')
+  for(let j=0;j<24;j++){
+   const x=j*37%57-24,y=-21+j%14-x*.105
+   rect(g,x,y,2+j%9,1+j%2,j%3?'#321c1e99':'#ffdfa772')
+  }
+  for(const [w,c] of [[10,'#24191a'],[8.5,'#ba7a45'],[7,'#713d27'],[6,'#e1a05b'],[4,'#a0592b'],[3,'#df9554']])oval(g,-29,-12,w*.9,w,c)
+  line(g,'#5c331e',1.2,-32,-3,-30,-12)
+  for(let j=0;j<35;j++){
+   const x=round(sin(j*5)*31),y=j%3?-5+sin(j)*3:-22
+   oval(g,x,y,1+j%4,1+j%3,['#27301c','#635d1f','#495017','#999431'][j%4])
+  }
+  for(const [x,y,r,k] of [[6,-24,15,-.1],[-7,-21,11,-.6],[21,-22,13,.4],[8,-18,13,.09],[25,-15,9,.4],[-7,-14,9,-.53],[9,-9,10,-.18]]){
+   g.save();g.translate(x,y);g.rotate(k)
+   oval(g,1,1,r,r*.39,'#331d20aa')
+   oval(g,0,-3,r*.88,r*.43,'#4f2d21')
+   oval(g,0,-4,r*.79,r*.44,'#eba960')
+   for(let j=-3;j<=3;j++)line(g,'#93552e',.88,j*.13*r,1,j*r*.245,-r*.5)
+   oval(g,0,-r*.55,r,r*.4,'#633b29')
+   oval(g,0,-r*.57,r-.5,r*.36,wash(g,0,-r,0,r*.68,'#ffe8af','#fdd189','#b17449'))
+   oval(g,-1,-r*.65,r*.77,r*.22,'#be8452')
+   oval(g,-2,-r*.7,r*.47,r*.14,'#946445')
+   rect(g,-r*.68,-r*.83,r*.5,1,'#ffefb9')
+   g.restore()
+  }
+  for(let j=0;j<6;j++){
+   const x=30+j*2
+   line(g,j%2?'#424814':'#94a331',1.7,x,-1,x+sin(j)*6,-5-j%3*4)
+  }
+ }
+ function basilLeaves(g){
+  shadow(g,18)
+  for(const [x,y,a] of [[-11,-13,-.9],[8,-15,.86],[0,-22,.16],[-7,-11,-1.22],[5,-11,1.07]]){
+   g.save();g.translate(x,y);g.rotate(a)
+   oval(g,0,-1,8.5,13,'#243119')
+   oval(g,0,-1,8,12.5,wash(g,-8,1,16,0,'#54791c','#97c13e','#447518','#2b4516'))
+   line(g,'#d0de60',.83,0,-12,0,15)
+   for(let i=0;i<3;i++)for(const side of [-1,1])line(g,'#e2e97a8a',.75,0,i*4-2,side*6,i*4-6)
+   g.restore()
+  }
+ }
  const cache=new Map()
  // A narrow grounded shadow follows the same plane as the windowsill,
  // deck and counter. The garlic hangs in front of the window stile.
@@ -370,6 +422,8 @@ window.Pantry=(()=>{
     const c=el.getContext('2d')
     c.scale(unit,unit);c.translate(62,108)
     switch(k){
+     case 'basil':basilLeaves(c);break
+     case 'mushroom':birch(c);break
      case 'garlic':garlic(c);break
      case 'chili':scene?paper(c):chili(c);break
      case 'honey':jar(c,true);break
@@ -405,25 +459,25 @@ window.Pantry=(()=>{
  function furnishings(g,s,v,t,night){
   const owned=k=>has(s,k)
   if(s.room==='kitchen'){
-   if(owned('chili'))object(g,'chili',438,117,.82,night)
    if(owned('garlic')){
     line(g,ink,2.2,311,30,311,65);line(g,'#db9954',.82,311,32,311,65)
     rect(g,309,30,5,4,'#44211d');rect(g,310,30,2,2,sun)
     object(g,'garlic',311,102,1.12,night)
    }
-   if(owned('tomato'))object(g,'tomato',663,165,.86,night)
-   if(owned('trout'))object(g,'trout',685,174,.82,night)
+   if(owned('tomato'))object(g,'tomato',724,70,.82,night)
+   if(owned('trout'))object(g,'trout',755,104,.75,night)
   }
   if(s.room==='deck'){
-   if(owned('rosemary'))object(g,'rosemary',913,294,1.14,night)
    if(owned('honey'))object(g,'honey',871,240,.78,night)
   }
  }
  function keepsakes(s){
-  const layout={garlic:[1.76,79],chili:[1.21,81],rosemary:[1.14,81],honey:[2.34,75],tomato:[2.34,75],trout:[2.92,64]}
+  const layout={basil:[2.1,84],mushroom:[1.19,75],garlic:[1.76,79],chili:[1.21,81],rosemary:[1.14,81],honey:[2.34,75],tomato:[2.34,75],trout:[2.92,64]}
   return Object.keys(names).filter(key=>has(s,key)).map(k=>{
    const {room,day}=s.discover.pantry[k]
-   return {id:id(k),title:names[k][0],kind:'Pantry',room,day,note:names[k][2],paint(g){
+   const growing={mushroom:'Mist the block on the deck bench. Pick a cluster when the caps spread out.',chili:'Let the peppers ripen on the kitchen sill. Pick a red pepper to fill the bowl at the oven.',rosemary:'Tend the kitchen pot and snip the green tips to bring some to the oven.'}
+   const note=growing[k]&&!window.Garden?.harvested(s,k)?growing[k]:names[k][2]
+   return {id:id(k),title:names[k][0],kind:'Pantry',room,day,note,paint(g){
     const [scale,y]=layout[k];object(g,k,56,y,scale,false,false,false,true)
    }}
   })

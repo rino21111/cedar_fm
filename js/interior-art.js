@@ -13,9 +13,8 @@ window.InteriorArt=(()=>{
   g.drawImage(original,0,0)
   InteriorFloor.paint(g,key)
   if(key==='kitchen'||key==='kitchen-night'){
-   KitchenCounter.paint(g,key)
+   KitchenCounter.paint(g,key,s)
    KitchenNook.paint(g,key)
-   KitchenHerbs.paint(g,key)
   }else{
    MusicStudio.paint(g,key,s)
    MusicLounge.paint(g,key,s,original)
@@ -31,10 +30,8 @@ window.InteriorArt=(()=>{
   if(s.room==='kitchen'){
    KitchenCounter.animate(g,s,v,t,night,dawn)
    KitchenNook.animate(g,s,v,t,night,dawn)
-   KitchenHerbs.animate(g,s,v,t,night,dawn)
   }else{
    MusicStudio.animate(g,s,v,t,night,dawn)
-   MusicLounge.animate(g,s,v,t,night,dawn)
   }
   g.restore()
  }

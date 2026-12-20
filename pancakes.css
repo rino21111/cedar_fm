@@ -1,0 +1,42 @@
+/* Match the paper slip and counter on the other side of the stove. */
+#modal[data-type=pancakes]{
+ position:fixed;inset:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;
+ margin:0;padding:0;box-shadow:none;border:0;border-radius:0;background:#321516;overflow:hidden
+}
+#modal[data-type=pancakes]::backdrop{background:#160f13;backdrop-filter:none}
+#modal[data-type=pancakes] header{background:none;position:absolute;z-index:10;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));height:auto;border:0;padding:0}
+#modal[data-type=pancakes] :is(#modalTitle,#back span){position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#modal[data-type=pancakes] #back{width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid #ffe8ba4a;color:#ffe9c8;background:#201512b0;box-shadow:0 2px 5px #1b0d0b54;outline-offset:1px}
+#modal[data-type=pancakes] #back i{font-size:14px}
+#modal[data-type=pancakes] #back:hover{background:#473127;color:white}
+#modal[data-type=pancakes] #host{overflow:hidden;width:100%;height:100%}
+.pancakes .v60-board canvas{width:100%;height:100%}
+.pancakes .flap-recipe{display:grid;grid-template-columns:1fr auto;gap:.25em;line-height:1.1}
+.pancakes .flap-recipe b{text-align:right}
+.pancakes .flap-ready{display:flex;align-items:center;gap:.6em;justify-content:space-between}
+.pancakes .flap-ready b{font-size:.83em;font-weight:500;text-align:right}
+.pancakes .v60-scale{font-size:1.12em;justify-content:center;white-space:pre}
+.pancakes .flap-options{display:grid;grid-template-columns:1fr 1fr;gap:.4em}
+.pancakes :is(.flap-options,.flap-ready) button{
+ min-height:40px;font-size:.95em;color:#274a42;background:#aa6c371d;padding:.36em .48em;
+ border:1px solid #916642b8;box-shadow:0 2px #b87740
+}
+.pancakes .flap-options button[aria-pressed=true]{background:#344d45;color:#ffe7ac;box-shadow:0 2px #22151c}
+.pancakes .flap-grades{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-size:.9em}
+.pancakes .flap-grades b{display:block;color:#2b4b42;font-size:1.2em}
+.pancakes .v60-card nav button:disabled{cursor:default;pointer-events:none}
+.pancakes .v60-tip{min-height:3.85em}
+@media(max-aspect-ratio:11/10){
+ .pancakes .v60-tip{min-height:3.3em}
+}
+@media(max-height:370px) and (min-aspect-ratio:11/10){
+ .pancakes .v60-tip{min-height:2.9em}
+ .pancakes .v60-card{font-size:13px;gap:.34em;padding:.88em .95em .55em}
+}
+@media(max-aspect-ratio:11/10) and (max-height:495px){
+ .pancakes.v60{--work:min(100vw,calc(120dvh - 238px));--leaf:min(96vw,460px)}
+ .pancakes .v60-card{padding:.7em .8em .4em;font-size:13px;gap:.3em}
+ .pancakes .v60-title{display:none}
+ .pancakes .v60-card .v60-tip{min-height:0;padding:.25em 0}
+ .pancakes .v60-card button{min-height:34px}
+}

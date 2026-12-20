@@ -17,6 +17,9 @@ window.PizzaBowls=(()=>{
   6:[[225,146,65],[113,222,64],[236,305,66],[114,389,66],[236,472,66],[114,554,64]]
  }
  const right={
+  1:[[1081,337,100]],
+  2:[[1081,220,96],[1081,457,96]],
+  3:[[1084,147,90],[1085,339,89],[1076,533,91]],
   4:[[1054,138,73],[1107,281,72],[1054,422,71],[1100,560,67]],
   5:[[1028,134,63],[1113,240,63],[1028,346,63],[1113,452,63],[1028,558,63]]
  }
@@ -250,7 +253,7 @@ window.PizzaBowls=(()=>{
   }else{
    for(const right of [false,true]){
     const items=Object.entries(layout).filter(([,p])=>(p[0]>640)===right)
-    if(items.length<=(right?3:2))continue
+    if(items.every(([id,[x,y]])=>original[id]?.[0]===x&&original[id][1]===y))continue
     walnut(right)
     items.sort((a,b)=>a[1][1]-b[1][1])
     for(const [id,pos] of items)bowl(id,pos)
@@ -258,5 +261,9 @@ window.PizzaBowls=(()=>{
   }
   return canvas
  }
- return {layout,paint:draw,finish:board=>draw(board,null)}
+ function finish(board,places){
+  const right=Object.keys(places).filter(id=>places[id][0]>640)
+  return draw(draw(board,layout(['red','cheese',...right])),null)
+ }
+ return {layout,paint:draw,finish}
 })()

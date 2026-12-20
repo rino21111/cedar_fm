@@ -1563,7 +1563,8 @@ const rooms={
 }
 function items(s,A){
  const d=s.discover,r=s.room
- if(r==='kitchen'&&d.posy?.length)A('posy','Arrange flowers',104,355,38,35,288,374,'left')
+ if(r==='kitchen'&&d.posy?.length)A('posy','Arrange flowers',104,355,38,44,288,374,'left')
+ else if(r==='kitchen'&&window.Ceramics?.fitted?.(s,'vase'))A('kitchenVase','Look at the vase',109,372,30,27,288,374,'left')
  if(r==='yard'){
   A('rideBike','Ride the forest road',275,178,96,127,310,325)
   A('rideBike','Ride the forest road',244,233,33,72,310,325)
@@ -1636,6 +1637,7 @@ function use(id,s,api){
    }else bellBox(s,api)
    break
   case 'lineBells':bellBox(s,api);break
+  case 'kitchenVase':api.toast('A few wildflowers from the meadow would fit nicely here.');break
   case 'posy':bouquet(s,api);break
   case 'meadowSwing':FieldActivities.start(s,'swing');swingSeat(s,api);break
   case 'oakBell':
@@ -2254,9 +2256,9 @@ function platform(g,s,v,t,dark,dawn){
  }
 }
 function under(g,s,v,t,dark,dawn){
- if(s.room==='kitchen'&&s.discover.posy?.length){
+ if(s.room==='kitchen'&&(s.discover.posy?.length||window.Ceramics?.fitted?.(s,'vase'))){
   g.save();g.translate(124,397);g.scale(.179,.179)
-  arrange(g,s.discover.posy,dark&&s.lamps?.kitchen===false)
+  arrange(g,s.discover.posy||[],dark&&s.lamps?.kitchen===false,s)
   g.restore()
  }
  if(!rooms[s.room])return
@@ -2770,21 +2772,35 @@ function pitcher(g,tied){
  for(let i=0;i<50;i++)rect(g,-30+pr(i)*60,-58+pr(i+39)*42,1,1,'#623a213e')
  rect(g,-28,-73,5,3,'#968355')
 }
-function arrange(g,posy,dark=false){
+function arrange(g,posy,dark=false,s=null){
  g.save()
  if(dark)g.globalAlpha*=.77
  oval(g,6,-3,52,8,'#421e1d55')
  oval(g,0,-2,36,5,'#281620aa')
- oval(g,0,-79,39,9,ink);oval(g,0,-81,37,7,'#45636f');oval(g,0,-79,32,5,'#25191c')
- for(const f of posy)stem(g,f,f.x*.096,-70)
+ // The meadow keeps its own field jug. At home, gather the stems
+ // through the actual opening of the fired piece and hide their cut ends.
+ const rim=s&&window.Ceramics?.home?.(g,s,'vase',0,1,99,112,{angle:.19})
+ if(rim){
+  g.save()
+  g.beginPath();g.ellipse(0,rim.y,rim.rx,rim.ry,0,0,PI)
+  g.lineTo(-rim.rx,rim.y-rim.ry);g.lineTo(-270,rim.y-rim.ry)
+  g.lineTo(-270,-360);g.lineTo(270,-360);g.lineTo(270,rim.y-rim.ry)
+  g.lineTo(rim.rx,rim.y-rim.ry);g.closePath();g.clip()
+  for(const f of posy)stem(g,f,f.x/220*rim.rx*.63,rim.y+rim.ry)
+  g.restore()
+ }else{
+  oval(g,0,-79,39,9,ink);oval(g,0,-81,37,7,'#45636f');oval(g,0,-79,32,5,'#25191c')
+  for(const f of posy)stem(g,f,f.x*.096,-70)
+ }
  for(const f of [...posy].sort((a,b)=>a.y-b.y))flower(g,f.kind,f.x,f.y)
- pitcher(g,posy.length>0)
+ if(!rim)pitcher(g,posy.length>0)
  g.restore()
 }
 window.Bluebell={flower,arrange}
 
 function bouquet(s,api){
  const field=s.room==='meadow',d=s.discover
+ const vase=!field&&window.Ceramics?.fitted?.(s,'vase')
  const flowers=(d.posy||[]).map(f=>({...f})),loose=[]
  const spots=[[0,-210],[-51,-184],[53,-181],[10,-146],[-94,-139],[102,-138],[-34,-124],[56,-131],[62,-205]]
  api.show(field?'Bluebell meadow':'The breakfast table',host=>{
@@ -2811,7 +2827,7 @@ function bouquet(s,api){
    // Lay stems from the cloth back into fresh places if they overlap.
    if(!field&&loose.includes(f)&&flowers.some(v=>v.x===f.x&&v.y===f.y))Object.assign(f,start(f.kind))
    if(!flowers.includes(f)){
-    if(flowers.length===9){api.toast('The little jug is full. A stem could go back on the cloth.');return}
+    if(flowers.length===9){api.toast('No more room. A stem could go back on the cloth.');return}
     flowers.push(f)
     if(!field)loose.splice(loose.indexOf(f),1)
    }
@@ -3005,7 +3021,7 @@ function bouquet(s,api){
    const trail=drag&&drag.moved&&drag.py>=291
    const group=flowers.filter(f=>!trail||f!==drag.f)
    if(drag&&!drag.placed&&drag.moved&&!trail)group.push(drag.f)
-   arrange(g,group)
+   arrange(g,group,false,field?null:s)
    g.restore()
    if(field&&group.length>=3&&!drag&&t-changed>2&&!night(s)){
     const u=s.calm?1:t-changed
@@ -3032,7 +3048,12 @@ function bouquet(s,api){
    for(const x of [36,503])rivet(g,x,480,2)
    const heading=focus?species[focus.kind]+'   ·   '+flowers.length+' / 9':field?'Meadow cuttings':'By the window'
    text(g,heading,55,475,18,'#563222','left')
-   text(g,!n?'Snip the tie or drag a stem down':flowers.length?'Drag back to the cloth to remove':field?'Tap a stem or place it by hand':'Put the stems back in the jug',55,496,14,'#804525','left')
+   let instruction
+   if(!n)instruction=vase?'Drag a stem down to the cloth':'Snip the tie or drag a stem down'
+   else if(flowers.length)instruction='Drag back to the cloth to remove'
+   else if(field)instruction='Tap a stem or place it by hand'
+   else instruction=vase?'Put the stems back in the vase':'Put the stems back in the jug'
+   text(g,instruction,55,496,14,'#804525','left')
    box(g,337,459,151,44,5,'#3d231c');box(g,339,460,147,39,4,grad(g,460,39,'#628670','#234338'))
    text(g,!flowers.length?'Put away':field?'Take home':'Keep',412,486,18)
   }

@@ -115,6 +115,9 @@ window.FieldCollections=(()=>{
     arrivals.set(entry.room,entry)
    }else receipt(d,entry)
   }
+  // Repair old pantry receipts before deciding which plants have
+  // already supplied the kitchen. This migration makes no new notices.
+  window.Garden?.sync(s)
   for(const place of b.places){
    visits.delete(place.room)
    if(!place.day&&arrivals.has(place.room))Object.assign(place,date(arrivals.get(place.room)))

@@ -39,9 +39,9 @@ window.TeaLife=(()=>{
  }
  function items(s,A){
   const d=s.discover
-  A('teaKiln','Fire a cup',24,110,148,231,119,358)
+  A('teaKiln','Fire pottery',24,110,148,231,119,358)
   A('teaShelf','Pottery shelf',170,123,171,134,198,356)
-  A('teaWheel','Throw a cup',173,258,182,86,275,359)
+  A('teaWheel','Shape clay',173,258,182,86,275,359)
   A('saunaExit','Out to the pool',355,85,110,257,412,355)
   A('fernLantern','Oil lantern',189,60,64,63,166,357)
   A('saunaRest',s.cup==='hand'?'Sit with a drink':'Sit by the falls',492,243,458,100,649,363)
@@ -55,7 +55,7 @@ window.TeaLife=(()=>{
   A('teaClock','Clock',1464,86,83,79,1494,355)
   A('fernPlant','Water the fern',1509,173,111,176,1526,373)
   A('teaBook','Tea notebook',121,374,192,85,222,381,'down')
-  A('teaCup','Choose a cup',60,388,69,66,99,380,'down')
+  A('teaCup','Pottery shelf',60,388,69,66,99,380,'down')
  }
  function use(id,s,api){
   const d=s.discover

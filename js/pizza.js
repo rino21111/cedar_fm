@@ -5,8 +5,8 @@
  const limit=v=>Math.min(1,Math.max(0,v)),ease=x=>x*x*(3-2*x)
  const D=PizzaDough,L=PizzaLadle,F=PizzaFire
  const A=PizzaPrep
- const standard=[['salami','Pepperoni'],['mushroom','Mushrooms'],['basil','Basil']]
- const extras=[['garlic','Wild garlic'],['chili','Red chilies'],['rosemary','Rosemary'],['trout','Smoked trout']]
+ const standard=[['salami','Pepperoni']]
+ const extras=[['mushroom','Mushrooms'],['basil','Basil'],['garlic','Wild garlic'],['chili','Red chilies'],['rosemary','Rosemary'],['trout','Smoked trout']]
  const button=(name,label)=>'<button type="button" data-do="'+name+'">'+label+'</button>'
  const size=262
  const crustScale=p=>p.dough?1:Math.min(1.04,Math.max(.91,1+(p.radius-1)*.31))
@@ -179,7 +179,8 @@
   fire.day=api.state.day
   if(!p.pivot&&p.phase!=='result')p.pivot={x:0,y:0}
   if(p.phase==='dough')D.init(p)
-  const owned=k=>window.Pantry?.has(api.state,k)
+  const owned=k=>['basil','chili','rosemary','mushroom'].includes(k)
+   ?Garden.harvested(api.state,k):Pantry.has(api.state,k)
   const hasTomato=owned('tomato'),hasHoney=owned('honey')
   const foods=standard.concat(extras.filter(([k])=>owned(k)))
   const dishes=[['red','Red tomato sauce','S'],['cheese','Mozzarella','C'],
@@ -846,8 +847,11 @@
   function topView(){
    c.save()
    if(tall){c.translate(720,0);c.rotate(Q)}
-   const surface=dressing()?(boards.all??=PizzaBowls.paint(board,layout)):
-    canDrizzle()?(boards.finish??=PizzaBowls.finish(board)):board
+   // Use the player's real pantry even before dressing and after cutting.
+   const prepared=boards.all??=PizzaBowls.paint(board,layout)
+   // Clear the sauce side for the dipper. The other tray still
+   // reflects this save's harvest, including on the first bake.
+   const surface=canDrizzle()?(boards.finish??=PizzaBowls.finish(board,layout)):prepared
    c.drawImage(surface,0,0)
    c.restore()
    c.save()

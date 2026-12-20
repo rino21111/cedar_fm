@@ -52,7 +52,7 @@ window.SpringPortrait=(()=>{
   g.drawImage(art,452,423,68,19,432,423,86,19)
   g.restore()
  }
- function nook(g,art){
+ function nook(g,art,ownDish=false){
   const night=art.key==='kitchen-night'
   // Extend the wood behind the pot and the three rows of tiles it hid.
   // Sample the same courses to preserve both sets of window reflections.
@@ -85,6 +85,7 @@ window.SpringPortrait=(()=>{
   }
   g.restore()
   lowerDoor(g,art)
+  if(ownDish)return
   // Reuse the painted steel (including the night reflections), set
   // below the leash and clear of both the door and the pendant cord.
   g.save()
@@ -212,7 +213,7 @@ window.SpringPortrait=(()=>{
  }
  function furnishings(g,s,v,t,night){
   const item=v.fx.snack
-  if(!item||s.room!=='kitchen')return
+  if(!item||item.fruit||s.room!=='kitchen')return
   const age=v.t-item.at
   if(age>=1.52)return
   const q=s.calm?1:ease(age/.4)*ease((1.52-age)/.47)
@@ -243,15 +244,22 @@ window.SpringPortrait=(()=>{
   const age=v.t-snack.at
   v.player.pose=age<1.04?'reach':'eat'
   v.player.snack=snack.ice?'cream':'apple'
-  const handle=snack.ice ? .87 : .65
-  const shelf=snack.ice ? .92 : 0
+  // The apple reaches the fingers at the same instant it leaves the bowl.
+  // An interrupted approach keeps every piece on the counter.
+  const handle=snack.fruit?0:snack.ice ? .87 : .65
+  const shelf=snack.fruit?.81:snack.ice ? .92 : 0
   const swing=s.calm?1:ease((age-.32)/.29)
   v.player.liftSnack=(handle+(shelf-handle)*swing)*(s.calm?1:ease(age/.21))
   v.player.inHand=age>=.76
+  if(snack.fruit&&v.player.inHand&&!snack.picked){
+   snack.picked=true
+   s.discover.fruitDish={day:s.day,count:Math.max(0,BrewStation.apples(s)-1)}
+   api.save()
+  }
   if(age>=1.34&&!snack.tasted){
    snack.tasted=true;api.fx(snack.ice?'iceBite':'appleBite',.83)
   }
-  if(age>=1.49&&!snack.closed){
+  if(!snack.fruit&&age>=1.49&&!snack.closed){
    snack.closed=true;api.fx('fridgeClose',.83)
   }
  }

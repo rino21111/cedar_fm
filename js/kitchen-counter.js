@@ -3,7 +3,7 @@
 window.KitchenCounter=(()=>{
  'use strict'
  const {round,sin}=Math
- function paint(g,key){
+ function paint(g,key,s,topOnly=false){
   const night=key==='kitchen-night'
   const c=(day,dusk)=>night?dusk:day
   const ink=c('#311921','#1c1121'),shade=c('#66291c','#40181b'),wood=c('#a64a21','#81301c')
@@ -42,6 +42,7 @@ window.KitchenCounter=(()=>{
    r(4,0,len-12,1,cream);r(len-6,0,2,1,cream)
    g.restore()
   }
+  if(topOnly)return stove()
   // Narrow cedar boards continue through from the bedroom. The round
   // pools of light belong to the sconces, not to individual boards.
   g.save()
@@ -170,7 +171,7 @@ window.KitchenCounter=(()=>{
   // The window frame sits behind the two herb pots. Each rail lands
   // precisely on a cutout in Windows.paint.
   g.save()
-  g.clip(new Path2D(`M401 52H905V172H877L873 155H821L812 172H659L644 159H616L596 171H401Z`))
+  g.clip(new Path2D(`M401 52H905V172H401Z`))
   r(402,54,501,112,ink);r(404,56,497,105,wood)
   edge(404,56,497,105,light,shade);r(407,58,491,100,ink)
   for(const [x,w] of [[409,139],[558,195],[761,134]]){
@@ -190,8 +191,7 @@ window.KitchenCounter=(()=>{
   // Glazed tile behind the sink, leaving room for the grinder, carafe,
   // rosemary and basil silhouettes, soap dispenser and utensil crock.
   g.save()
-  g.clip(new Path2D(`M401 172H596V207L584 190H540L531 205H502V178H435V192H421L409 204H401Z
-    M655 171H813L816 197L826 210H655Z M877 171H920V197L928 202V210H869L878 193Z
+  g.clip(new Path2D(`M401 171H920V197L928 202V210H596V207L584 190H540L531 205H502V178H435V192H421L409 204H401Z
     M962 171H977V210H962Z M1081 177H1192V210H1081Z`))
   for(let j=0;j<3;j++){
    for(let x=387+j%2*14;x<1194;x+=29){
@@ -214,7 +214,7 @@ window.KitchenCounter=(()=>{
    r(x,236,w,10,ink);r(x,237,w,6,bands(0,237,0,6,c('#fbdbb4','#cc9883'),c('#efbd82','#b46740'),c('#bf8154','#91472f')))
    r(x+1,237,w-2,1,c(cream,'#efa355'))
   }
-  for(const [x,w] of [[1086,105],[877,50]]){
+  for(const [x,w] of [[1086,105],[819,108],[597,62]]){
    r(x,211,w,25,bands(x,0,w,0,c('#c28c6c','#83504c'),c('#e8b38d','#b0714e'),c('#f8c798','#895043')))
    r(x,211,w,1,metal)
    for(let i=0;i<22;i++){
@@ -308,53 +308,33 @@ window.KitchenCounter=(()=>{
   r(794,211,4,3,'#496141');r(792,192,8,8,ink)
   r(793,193,6,3,metal);r(793,193,2,3,cream);r(795,185,3,8,ink)
   r(788,184,15,4,ink);r(789,185,12,1,cream);r(788,188,3,3,ink)
-  // Rounded cream enamel stove. Keep the heat jets, kettle spout,
-  // steam, toaster slots and toast pop at their original anchors.
+  // Both paintings have the same four burners. Restore the backplate
+  // and grates on the source kitchen before setting down the skillet.
   const enamel=c('#d0bd82','#b77b48'),glint=c('#fff3bd','#ffbf72')
-  r(978,161,99,54,ink);r(980,163,95,50,bands(980,0,95,0,metal,steel,metal))
-  edge(981,164,93,48,glint,shade)
-  for(let y=0;y<44;y++){
-   r(999+round(y*.42),165+y,9,1,'#ffe59a4e')
-   r(1011+round(y*.42),165+y,3,1,'#ffe59a4e')
-  }
-  r(985,170,10,2,c('#ffefc8','#e59948'))
-  for(let row=0;row<21;row++){
-   const a=round(row*.24)
-   r(979-a,210+row,98+2*a,1,ink);r(981-a,210+row,94+2*a,1,steel)
-  }
-  for(const x of [1003,1052])for(const y of [214,224]){
-   oval(x,y,21,5,ink);oval(x,y,17,4,metal);oval(x,y,12,3,shade)
-   oval(x,y,8,2,ink);r(x-17,y-1,34,2,ink);r(x-1,y-5,3,10,ink)
-   for(const dir of [-1,1]){
-    line(x+dir*14,y-4,x-dir*14,y+4,ink,2)
-    r(x+dir*15,y,3,1,metal);r(x+dir*9,y-3,2,1,steel)
+  stove()
+  function stove(){
+   const glint=c('#fff3bd','#ffbf72')
+   r(978,161,99,54,ink);r(980,163,95,50,bands(980,0,95,0,metal,steel,metal))
+   edge(981,164,93,48,glint,shade)
+   for(let y=0;y<44;y++){
+    r(999+round(y*.42),165+y,9,1,'#ffe59a4e')
+    r(1011+round(y*.42),165+y,3,1,'#ffe59a4e')
    }
-   r(x-7,y-1,4,1,metal);r(x+1,y+2,1,3,metal)
+   r(985,170,10,2,c('#ffefc8','#e59948'))
+   for(let row=0;row<21;row++){
+    const a=round(row*.24)
+    r(979-a,210+row,98+2*a,1,ink);r(981-a,210+row,94+2*a,1,steel)
+   }
+   for(const x of [1003,1052])for(const y of [214,224]){
+    oval(x,y,21,5,ink);oval(x,y,17,4,metal);oval(x,y,12,3,shade)
+    oval(x,y,8,2,ink);r(x-17,y-1,34,2,ink);r(x-1,y-5,3,10,ink)
+    for(const dir of [-1,1]){
+     line(x+dir*14,y-4,x-dir*14,y+4,ink,2)
+     r(x+dir*15,y,3,1,metal);r(x+dir*9,y-3,2,1,steel)
+    }
+    r(x-7,y-1,4,1,metal);r(x+1,y+2,1,3,metal)
+   }
   }
-  // Bent black handle, rolled lid and the enamel pot. The spout meets
-  // the working steam effect at (1013,191).
-  for(const [n,col] of [[5,ink],[1,metal]]){
-   line(1024,200,1024,177,col,n);line(1024,177,1031,170,col,n)
-   r(1031,170,19,n,col);line(1050,170,1056,176,col,n);r(1056,176,n,24,col)
-  }
-  r(1033,169,16,6,ink);r(1035,170,10,1,metal)
-  const red=c('#d63814','#bc2110')
-  line(1013,191,1029,206,ink,7);line(1014,192,1029,207,red,4)
-  line(1015,192,1028,205,gold)
-  line(1011,193,1016,188,ink,3);line(1011,193,1016,188,steel)
-  oval(1042,211,21,11,ink)
-  for(let i=0;i<26;i++){
-   const a=round(21*Math.sqrt(1-((i-16)/19)**2))
-   r(1042-a,195+i,2*a,1,ink)
-   r(1044-a,195+i,2*a-4,1,bands(1042-a,0,2*a,0,shade,red,'#f34a0d',red,'#8e1d0e',shade))
-  }
-  oval(1042,196,14,4,ink);oval(1042,195,13,3,red)
-  r(1032,195,12,1,gold);r(1036,188,10,6,ink);r(1038,189,4,1,steel)
-  r(1027,209,2,6,gold);line(1028,207,1031,203,cream,2)
-  r(1033,202,5,1,glint);r(1026,219,31,1,'#6c1518')
-  r(1032,196,16,1,gold);r(1036,202,2,2,cream)
-  for(const x of [1024,1058])r(x,197,3,2,metal)
-  r(1055,204,2,4,'#e66537');r(1042,218,9,1,'#ff7823')
   r(974,230,112,107,ink);r(976,232,108,99,enamel)
   edge(976,232,108,99,glint,shade)
   r(976,231,108,24,bands(0,231,0,24,glint,enamel,enamel,metal))
@@ -374,6 +354,7 @@ window.KitchenCounter=(()=>{
   r(976,317,108,3,shade);r(977,320,106,1,glint)
   r(976,329,108,3,ink)
   for(let x=1006;x<1057;x+=5)r(x,323,3,3,shade)
+  if(s&&window.Ceramics?.fitted?.(s,'dog'))return
   // Polished dog bowl. The water surface stays live above the steel.
   oval(254,363,28,8,'#26122461');oval(255,361,25,8,ink)
   const steelSide=bands(231,0,48,0,shade,steel,shade,cream,shade,metal,metal,shade,steel,shade,metal)
@@ -442,12 +423,6 @@ window.KitchenCounter=(()=>{
    g.fillStyle='#fe5722';g.fillRect(580,216,4,3)
    g.fillStyle='#ffb34e';g.fillRect(581,216,2,1)
   }
-  if(s.kettleUntil>s.elapsed){
-   const heat=s.calm?1:round(1+sin(11*t))
-   g.fillStyle='#74baff';g.fillRect(1049,242,2,5)
-   g.fillStyle='#85ceff8c';g.fillRect(1034,219,11+heat,1)
-   g.fillRect(1048,218,5,1)
-  }
  }
- return {paint,animate}
+ return {paint,animate,stove:(g,key)=>paint(g,key,null,true)}
 })()

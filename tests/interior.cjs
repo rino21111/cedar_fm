@@ -39,7 +39,9 @@ test('interior furniture is painted once per source plate, preserving separate p
  assert.notEqual(first,bare)
  assert.deepEqual(actions.splice(0),['InteriorFloor','MusicStudio','MusicLounge'])
  plate({...original},'kitchen-night',{})
- assert.deepEqual(actions,['InteriorFloor','KitchenCounter','KitchenNook','KitchenHerbs'])
+ // Living herbs are drawn after the plate, so watering and clipping
+ // don't require rebuilding the fixed counter or baking in old leaves.
+ assert.deepEqual(actions,['InteriorFloor','KitchenCounter','KitchenNook'])
 })
 
 test('the receiver responds to the active clock or synth level and respects mute and Less motion',()=>{

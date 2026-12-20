@@ -16,10 +16,68 @@ window.Ceramics=(()=>{
  // home, putting the handmade cup away restores the white coffee mug.
  const held=s=>s.discover?.serving||s.discover?.keeps?.coffeeCup!==false?selected(s):null
  const name=c=>glazes[c.glaze]+' · '+kilns[c.fire]
+ // The old cup rack remains exclusively drinkware. A second plank keeps
+ // household pieces. A fitted piece always points at a shelf slot, never a
+ // second copy of its strokes. Replacing that slot removes the old fitting.
+ const patterns={
+  mug:{title:'Mug',use:'Tea and coffee',form:[91,92,93,94,95,95,94,93,91,87,81,72],height:165,glaze:0},
+  planter:{title:'Planter',use:'Plant a cutting',form:[131,132,127,121,116,112,108,104,100,95,91,86],height:144,glaze:1},
+  vase:{title:'Vase',use:'Meadow flowers',form:[58,52,53,61,76,94,109,117,117,110,95,78],height:211,glaze:2},
+  dog:{title:'Water bowl',use:'Water for the pup',form:[128,131,133,135,137,139,141,143,145,145,144,140],height:70,glaze:4},
+  fruit:{title:'Fruit bowl',use:'Fruit at home',form:[151,150,147,143,138,133,126,118,109,98,85,72],height:92,glaze:5},
+  dripper:{title:'Dripper',use:'Pour-over coffee',form:[148,140,132,124,116,108,98,88,76,64,54,46],height:137,glaze:3}
+ }
+ const kinds=Object.keys(patterns)
+ const title=c=>c.kind?patterns[c.kind].title:'Cup'
+ const drink=c=>!!c&&(!c.kind||c.kind==='mug')
+ const hasDrain=c=>c.kind==='dripper'||c.kind==='planter'
+ function fitted(s,kind){
+  if(kind==='mug')return s.discover?.keeps?.coffeeCup===false?null:selected(s)
+  const p=s.discover?.pottery,c=p?.home?.[p.using?.[kind]]
+  return c?.kind===kind?c:null
+ }
+ function seat(p,i,c){
+  if(drink(c)){
+   p.cups[i]=c;p.pick=i
+  }else{
+   const old=p.home[i]
+   if(old&&p.using[old.kind]===i)delete p.using[old.kind]
+   p.home[i]=c;p.using[c.kind]=i
+  }
+ }
+ function blank(kind){
+  const model=patterns[kind]
+  return {kind,glaze:model.glaze,fire:1,lip:kind==='planter'?1:0,foot:kind==='dog'?2:0,
+   seed:1+floor(Math.random()*99999),angle:0,form:[...model.form],marks:[]}
+ }
+ const average=a=>a.reduce((x,y)=>x+y)/a.length
+ function fit(c){
+  const a=c.form,r=a[0],base=a.at(-1)
+  switch(c.kind){
+   case 'dog':
+    if(base<r*.78||base<106)return 'The bowl tips forward. Widen the base.'
+    if(r<108)return 'Open the lip a little wider for his muzzle.'
+    break
+   case 'fruit':
+    if(r<124||r<max(...a)-6)return 'Flare the rim so your hand can reach the fruit.'
+    if(base<r*.35)return 'Widen the foot to support the fruit.'
+    break
+   case 'vase':
+    if(min(...a)<36)return 'The stems need more room. Open the neck.'
+    if(base<max(...a)*.45)return 'Widen the foot to balance a tall bouquet.'
+    break
+   case 'planter':
+    if(r<104||r<max(...a)-10)return 'Open out the lip so a root ball can slip free.'
+    break
+   case 'dripper':
+    if(r-base<67||r<115)return 'Flare the cone to hold a paper filter.'
+    if(a.some((v,i)=>i&&v>a[i-1]+2))return 'Smooth out the bulge so the paper sits flush.'
+    break
+  }
+  return ''
+ }
  const square=(a)=>a*a
  const C=186,B=374,W=C*2,H=B+4,U=768,V=208
- const newCup=()=>({glaze:0,fire:1,lip:0,foot:0,seed:1+floor(Math.random()*99999),angle:0,
-  form:[108,108,109,110,111,110,107,103,98,92,82,70],marks:[]})
  function tile(w,h,read=false){
   const c=document.createElement('canvas');c.width=w;c.height=h
   const g=c.getContext('2d',{willReadFrequently:read})
@@ -58,7 +116,11 @@ window.Ceramics=(()=>{
  // A cubic profile keeps a finger stroke continuous across adjacent rings.
  function dimensions(c,angle){
   const a=c.form,R=a[0],r=a[a.length-1],foot=[12,20,7][c.foot],width=max(...a)+5
-  const h=limit(165*102/(a.reduce((x,y)=>x+y)/a.length),116,209)
+  const model=patterns[c.kind]
+  const h=model?round(limit(model.height*average(model.form)/average(a),model.height*.75,min(228,model.height*1.32)))
+    :limit(165*102/average(a),116,209)
+  // Keep a tall, flared rim inside the raster even in a steep overhead view.
+  angle=min(angle,(B-h-foot-5)/(r+R))
   const base=B-r*angle-foot
   const top=base-h
   const rim=top-R*angle
@@ -231,7 +293,7 @@ window.Ceramics=(()=>{
   const frame=out.createImageData(W,H)
   let baseTex,shapeKey='',map,matKey='',mat,rev=-1,tex
   function bake(c,angle,wet,turn,dirty){
-   const formKey=c.form.join(',')+'-'+angle+'-'+c.foot+'-'+wet+'-'+c.fire
+   const formKey=c.kind+'-'+c.form.join(',')+'-'+angle+'-'+c.foot+'-'+wet+'-'+c.fire
    if(formKey!==shapeKey){shapeKey=formKey;map=geometry(c,angle,wet)}
    const key=[c.seed,c.glaze,c.fire,wet].join('.')
    if(key!==matKey){matKey=key;mat=enamel(c,wet);baseTex=mat.getContext('2d').getImageData(0,0,U,V).data;rev=-1}
@@ -309,7 +371,7 @@ window.Ceramics=(()=>{
     g.beginPath();g.ellipse(C,top,R-2,R*ratio,0,p,p+.36);g.stroke()
    }
    g.restore()
-   return {image:g.canvas,box,uv,du,rr}
+   return {image:g.canvas,box,uv,du,rr,mat}
   }
   return bake
  }
@@ -327,13 +389,125 @@ window.Ceramics=(()=>{
   g.beginPath();g.ellipse(C,y,r*.89,e*.82,0,.22,1.22);g.lineWidth=1.85;g.strokeStyle='#fff4b9b3';g.stroke()
   g.restore()
  }
+ // Throwing and additions share one coordinate system. Project the bail
+ // along a meridian; when the wheel turns, it passes behind the far wall.
+ function finishParts(g,c,{box,mat},turn,wet){
+  const {R,r,base,angle,a,h,top,width}=box
+  const color=wet?'#bc7351':colors[c.glaze]
+  const shade=(n)=>{
+   if(!wet&&c.fire===2)n*=.77
+   const v=parseInt(color.slice(1),16)
+   const mix=(k,t)=>round(limit(((v>>k)&255)*n+t,0,255))
+   return 'rgb('+mix(16,12)+','+mix(8,1)+','+mix(0,7)+')'
+  }
+  if(c.kind==='mug'&&c.grip){
+   const {reach,bend}=c.grip
+   const path=new Path2D()
+   const x=v=>radius(a,v)-3
+   const start=.16,end=.81
+   const len=max(...a)+reach*1.34
+   const curve=(r,v)=>[C+r*cos(turn),top+h*v-r*sin(turn)*angle]
+   path.moveTo(...curve(x(start),start))
+   path.bezierCurveTo(...curve(len,.015+bend),...curve(len,.71+bend),...curve(x(end),end))
+   const glow=gradient(g,top,h,shade(.76),shade(1.12),shade(.93),shade(.56),shade(.31))
+   g.save();g.lineCap='round';g.lineJoin='round'
+   for(const [w,y,col] of [[22,1,'#3e1f25'],[19,1,shade(.48)],[16,-1,glow],[7,-4,'#ffebbb39'],[2,-8,'#ffe2a89a']]){
+    g.save();g.translate(0,y);g.strokeStyle=col;g.lineWidth=w;g.stroke(path);g.restore()
+   }
+   // The pulled strip was dipped in the same glaze as the walls.
+   if(!wet){
+    g.lineWidth=15;g.strokeStyle=g.createPattern(mat,'repeat')
+    g.globalAlpha=.41;g.stroke(path)
+   }
+   g.restore()
+   return {width:max(width,(len*.75+width*.25)*abs(cos(turn))+13),depth:0}
+  }
+  if(!hasDrain(c))return {width,depth:0}
+  const pot=c.kind==='planter',plate=pot?r+29:max(98,r+35)
+  const depth=pot?19:11,mid=B+depth-plate*angle
+  const front=plate*angle
+  // The lip of the saucer runs in front of its matching pot.
+  for(let k=0;k<depth;k++){
+   const t=k/depth,rad=plate-(pot?11:2)*t
+   oval(g,C,mid-k,rad,rad*angle,k===0?'#31151b':shade(.37+.31*(1-t)))
+  }
+  oval(g,C,mid-depth+1,plate,(plate)*angle,shade(.88))
+  oval(g,C,mid-depth,plate,front,'#3a1a19',2)
+  oval(g,C,mid-depth,plate-1,front-1,shade(1.36),2)
+  oval(g,C,mid-depth,plate-4,front-3,shade(.52))
+  oval(g,C,mid-depth+2,plate-8,front-5,shade(.74))
+  if(!wet){
+   g.save();g.globalAlpha=.33
+   oval(g,C,mid-depth+2,plate-7,front-5,g.createPattern(mat,'repeat'))
+   g.restore()
+  }
+  oval(g,C,mid-depth+2,r+4,r*angle,shade(.32))
+  return {width:max(width,plate+2),depth,plate,mid}
+ }
+ function clayFloor(g,c,b,turn,wet){
+  const {rr,box:{angle,top}}=b
+  const cone=c.kind==='dripper'
+  const r=rr-6
+  g.save()
+  g.beginPath();g.ellipse(C,top,rr-1,(rr-1)*angle,0,0,tau);g.clip()
+  if(!cone){
+   const floorR=min(r,c.form.at(-1)*.88),rise=floorR*angle
+   // The darker recess makes the hole read as cut through the floor.
+   oval(g,C,top,floorR,rise,gradient(g,top-rise,rise*2,'#28121a88','#692f2d4a','#f8bd8133'))
+   oval(g,C,top,floorR,rise,'#ffcd8e45',1.5)
+  }
+  if(cone){
+   // Spiral ribs keep a channel for air under the paper.
+   g.save()
+   g.lineWidth=2
+   for(let i=0;i<18;i++){
+    const a=turn+i*tau/18
+    for(const [shift,ink] of [[0,'#0e0a1966'],[-.028,'#ffe7b644']]){
+     g.strokeStyle=ink;g.beginPath()
+     for(let step=0;step<=16;step++){
+      const t=step/16,d=a+t*.65+shift,h=16+(r-16)*t
+      g.lineTo(C+h*sin(d),top+h*angle*cos(d))
+     }
+     g.stroke()
+    }
+   }
+   g.restore()
+  }
+  for(const hole of c.holes||[]){
+   const [x,z]=hole,X=C+x*cos(turn)+z*sin(turn),Y=top+angle*(z*cos(turn)-x*sin(turn))
+   const rho=cone?16:8
+   oval(g,X,Y+2,rho+1,(rho+2)*angle,wet?'#e9a173':'#f8d581')
+   oval(g,X,Y,rho+1,rho*angle,'#150d14')
+   oval(g,X,Y+1,rho-2,(rho-3)*angle,'#421b16')
+  }
+  g.restore()
+ }
+ function assemble(g,c,b,turn,wet){
+  const fore=c.grip&&sin(turn)<0
+  if(fore)g.drawImage(b.image,0,0)
+  const part=finishParts(g,c,b,turn,wet)
+  if(!fore)g.drawImage(b.image,0,0)
+  if(hasDrain(c))clayFloor(g,c,b,turn,wet)
+  if(c.kind==='planter'){
+   for(let i=0;i<5;i++){
+    g.beginPath();g.ellipse(C,part.mid-13+i,part.plate-i,(part.plate-i)*b.box.angle,0,.09,PI-.09)
+    g.strokeStyle=i===0?'#fcd694':i===4?'#40201d':wet?'#b16b40':colors[c.glaze];g.lineWidth=2;g.stroke()
+   }
+  }
+  return part
+ }
  function place(g,b,x,bottom,w,h,fill){
-  const {width,rim}=b.box
-  const scale=min(w/(width*2),h/(B-rim+3))
-  g.save();g.imageSmoothingEnabled=false;g.translate(x,bottom);g.scale(scale,scale)
-  g.drawImage(b.image,-C,-B,W,H);g.translate(-C,-B)
+  const {rim,top,angle}=b.box
+  const scale=min(w/(b.width*2),h/(B-rim+3+b.depth))
+  const y=bottom-(B+b.depth)*scale
+  g.save();g.imageSmoothingEnabled=false;g.translate(x,y);g.scale(scale,scale)
+  g.drawImage(b.image,-C-b.pad,0);g.translate(-C,0)
   tea(g,b,fill)
   g.restore()
+  const width=b.width*2*scale,footRadius=(b.plate||b.box.r)*scale
+  return {x,y:y+top*scale,rx:b.rr*scale,ry:b.rr*angle*scale,
+   footRadius,footY:bottom-b.depth*scale-footRadius*angle,
+   left:x-width/2,right:x+width/2,width,height:bottom-y-rim*scale}
  }
  const finished=new WeakMap()
  function still(c,angle=.26){
@@ -341,7 +515,20 @@ window.Ceramics=(()=>{
   if(!cache)finished.set(c,cache={})
   if(cache[angle])return cache[angle]
   const b=surface()(c,angle,false,c.angle)
-  return cache[angle]={image:b.image,box:b.box,rr:b.rr}
+  const spec={image:b.image,box:b.box,rr:b.rr,pad:0,depth:0,width:b.box.width}
+  if(c.grip||hasDrain(c)){
+   const pad=c.grip?92:0,l=tile(W+pad*2,H+24)
+   l.translate(pad,0)
+   const part=assemble(l,c,b,c.angle,false)
+   Object.assign(spec,{image:l.canvas,pad,width:part.width,depth:part.depth,plate:part.plate})
+  }
+  if(Object.keys(cache).length>=4)delete cache[Object.keys(cache)[0]]
+  return cache[angle]=spec
+ }
+ function home(g,s,kind,x,bottom,w,h,fill){
+  const c=fitted(s,kind);if(!c)return false
+  const angle=round(limit(fill?.angle??.26,.16,.63)*100)/100
+  return place(g,still(c,angle),x,bottom,w,h,fill)
  }
  function draw(g,s,x,bottom,w,h,fill){
   const c=fill?.angle?selected(s):held(s);if(!c)return false
@@ -368,9 +555,21 @@ window.Ceramics=(()=>{
  }
  function studio(host,s,api,entry){
   const state=s.discover.pottery??={pick:-1,cups:[]}
+  state.home??=[]
+  state.using??={}
   const sample=entry==='kiln'&&!state.work
-  let cup=state.work||newCup(),page=entry==='shelf'?'shelf':entry==='kiln'?'kiln':state.phase||'shape'
-  let showTest=sample,saved=false
+  let cup=state.work||blank('mug'),page=entry==='shelf'?'shelf':entry==='kiln'?'kiln':state.phase||(state.work?'shape':'forms')
+  let showTest=sample,saved=false,returnFromForms=null
+  let homeShelf=state.lastShelf==='home',template=0
+  const patternsOnShelf=kinds.map((k,i)=>{
+   const c=blank(k)
+   c.seed=97+i*563
+   if(k==='mug')c.grip={reach:54,bend:0}
+   if(hasDrain(c))c.holes=[[0,0]]
+   return c
+  })
+  const rack=()=>homeShelf?state.home:state.cups
+  const initialSlot=()=>homeShelf?limit(state.lastHome||0,0,max(0,state.home.length-1)):max(0,state.pick)
   const canvasBox='<canvas width="1280" height="720" tabindex="0" aria-label="Potter’s wheel"></canvas>'
   host.innerHTML='<section class="clay-bench">'+canvasBox+'<div class="clay-link"></div><div class="clay-swatches"></div><footer><p role="status"></p><div class="clay-tools"></div></footer></section>'
   const $=q=>host.querySelector(q),root=$('.clay-bench'),canvas=$('canvas'),g=canvas.getContext('2d')
@@ -382,14 +581,13 @@ window.Ceramics=(()=>{
   let raf=0,stopped=false,last=-1,t=0,u=0,twirl=page==='shape'&&!calm?1:0
   let cursor=false,ring=5,pen={x:480,y:231},drawing=false,drag=null,pigment=0,fine=false
   let hint='',hide=0,dirty=true,redraw=true,range,b,menuWidth=0,menuHeight=0
-  let firing=0,highlight=max(0,state.pick),overwrite=-1,stage=0,phase=0,rub=-1
-  const onShelf=()=>page==='shelf'||page==='replace'
-  const wet=()=>page==='shape'
-  const next=()=>page==='paint'?'kiln':'paint'
+  let firing=0,highlight=initialSlot(),overwrite=-1,stage=0,phase=0,rub=-1
+  const onShelf=()=>page==='shelf'||page==='replace'||page==='forms'
+  const wet=()=>page==='shape'||page==='trim'
   const snapshot=()=>JSON.parse(JSON.stringify(cup))
-  const currentSlot=()=>state.cups[highlight]
+  const currentSlot=()=>rack()[highlight]
   function store(){
-   if(!saved&&!showTest&&page!=='shelf'){
+   if(!saved&&!showTest&&page!=='shelf'&&page!=='forms'){
     state.work=cup
     state.phase=page==='firing'||page==='replace'?'kiln':page
    }
@@ -399,12 +597,24 @@ window.Ceramics=(()=>{
   function back(){
    const previous=undo.pop()
    if(!previous)return say('No more changes to undo.')
-   cup=previous;dirty=redraw=true;fx('cloth');store()
+   cup=previous;dirty=redraw=true;fx('cloth');store();tools()
   }
   function prompt(){
    if(t<hide)return hint
-   if(page==='shape'&&drag?.kind==='wall')return drag.band<2?'Lift to narrow the walls. Press down to widen.':'Drawing the walls of the cup.'
-   if(page==='shape')return cursor?'Up or down picks a row. Left and right shape it.':'Drag the sides in or out. Lift the rim for a taller cup.'
+   if(page==='forms')return 'Choose a form to throw on the wheel.'
+   if(page==='shape'&&drag?.kind==='wall')return drag.band<2?'Lift to narrow the walls. Press down to widen.':'Pulling the wall by hand.'
+   if(page==='shape')return cursor?'Up or down picks a row. Left and right shape it.':({
+    planter:'Shape the wall. Leave an open lip for roots.',
+    dog:'Pull out the foot for a steady bowl.',
+    vase:'Pinch a neck for stems. Leave weight at the foot.',
+    fruit:'Draw out a generous rim to reach the fruit.',
+    dripper:'Draw an even taper from rim to foot.',
+   })[cup.kind]||'Drag the sides in or out. Lift the rim to pull it tall.'
+   if(page==='trim'){
+    if(cup.kind==='mug')return cup.grip?'Pull the handle to adjust its curve.':'Pull from the right wall to make a handle.'
+    if(cup.kind==='planter')return cup.holes?.length?'A matching saucer will catch the drips.':'Tap inside the pot to pierce a drainage hole.'
+    return cup.holes?.length?'The ribs leave air behind the paper.':'Pierce the centre of the cone for the coffee.'
+   }
    if(page==='paint'&&twirl&&!calm)return 'Hold the brush still for a band. Tap the wheel to stop.'
    if(page==='paint')return cursor?'Use arrows to move the brush. Hold Space to paint.':glazes[cup.glaze]+' · Paint on the clay. Drag the wheel to turn it or tap to spin.'
    if(page==='kiln')return showTest?'Test piece · Try each firing. Choose Brush to keep it.':[
@@ -413,11 +623,12 @@ window.Ceramics=(()=>{
     'Smoke darkens the clay under the glaze.'
    ][cup.fire]
    if(page==='firing')return phase<.2?'Warming the stone…':phase<.57?'The glaze is melting.':phase<.81?'Cooling…':''
-   if(page==='done')return name(cup)+' · Turn the cup to choose the front.'
-   if(page==='replace')return overwrite<0?'The shelf is full. Choose a cup to replace.':'Replace the '+glazes[state.cups[overwrite].glaze]+' cup?'
-   if(!state.cups.length)return 'An empty shelf. I could make a cup.'
-   if(!currentSlot())return 'Choose a cup for tea.'
-   return name(currentSlot())+(state.pick===highlight?' · In use':'')
+   if(page==='done')return title(cup)+' · Turn to choose the front.'
+   if(page==='replace')return overwrite<0?'Shelf full. Select a piece to replace.':'Replace the '+glazes[rack()[overwrite].glaze]+' '+title(rack()[overwrite]).toLowerCase()+'?'
+   if(!rack().length)return homeShelf?'Planters, bowls, vases and drippers go here.':'A shelf for mugs and teacups.'
+   const c=currentSlot()
+   if(!c)return 'Choose a piece.'
+   return title(c)+' · '+name(c)+(fitted(s,c.kind||'mug')===c?' · In use':'')
   }
   function say(message,duration=2.3){hint=message;hide=t+duration;messageNow()}
   function messageNow(){const v=prompt();if(caption.textContent!==v)caption.textContent=v}
@@ -452,10 +663,19 @@ window.Ceramics=(()=>{
    tray.replaceChildren();link.replaceChildren();palette()
    root.dataset.page=page
    const item=(text,f,style)=>button(tray,text,f,style)
-   if(page==='paint'||page==='shape'||page==='kiln')button(link,'Shelf',()=>go('shelf'))
-   if(page==='shape'){
+   if(!['shelf','replace','done','firing'].includes(page))button(link,'Shelf',()=>go('shelf'))
+   if(page==='forms'){
+    if(returnFromForms)item('Back',()=>go('shape'))
+   }else if(page==='shape'){
+    button(link,title(cup)+' ▾',()=>{returnFromForms=cup;go('forms')})
     item('Undo',back);item('Smooth',smooth);item('Foot',foot);item('Rim',lip)
-    item('Glaze',()=>go('paint'),'fire')
+    item(cup.kind==='mug'?'Handle':hasDrain(cup)?'Pierce':'Glaze',advance,'fire')
+   }else if(page==='trim'){
+    item('Shape',()=>go('shape'))
+    item('Undo',back)
+    if(cup.kind==='mug')item(cup.grip?'Remove':'Handle',toggleGrip)
+    else item('Centre',()=>pierce(0,0))
+    item('Glaze',advance,'fire')
    }else if(page==='paint'){
     item('Shape',()=>go('shape'))
     item('Undo',back)
@@ -467,59 +687,101 @@ window.Ceramics=(()=>{
     item('Brush',()=>go('paint'))
     kilns.forEach((k,i)=>{const bt=item(k,()=>heat(i));bt.setAttribute('aria-pressed',String(cup.fire===i))})
     item(showTest?'Test':'Fire',start,'fire')
-   }else if(page==='done'){
-    item('Shelf',()=>go('shelf'));item(state.work?'Resume':'New cup',resume)
-    item(s.room==='sauna'?'Brew tea':'Use cup',brew,'fire')
-   }else if(page==='shelf'){
-    item(state.work?'Resume':'New cup',resume,state.cups.length?'':'fire')
-    if(state.cups.length)item('Turn cup',inspect)
-    if(state.cups.length)item(s.room==='sauna'?'Brew tea':'Use cup',brew,'fire')
+   }else if(page==='done'||page==='shelf'){
+    const c=page==='done'?cup:currentSlot()
+    if(page==='done')item('Shelf',()=>go('shelf'))
+    else for(const [i,n] of ['Cups','Home'].entries()){
+     const bt=button(link,n,()=>changeRack(!!i))
+     bt.setAttribute('aria-pressed',String(!!i===homeShelf))
+    }
+    item(state.work?'Resume':'New piece',resume,c?'':'fire')
+    if(c){
+     if(page==='shelf')item('Turn',inspect)
+     if(drink(c))item(s.room==='sauna'?'Brew tea':'Use cup',brew,'fire')
+     else item(fitted(s,c.kind)===c?'Use at home':'Take home',brew,'fire')
+    }
    }else if(page==='replace'){
     item('Cancel',()=>go('kiln'))
     if(overwrite>=0)item('Replace',()=>keep(overwrite),'fire')
    }
    canvas.setAttribute('aria-label',({
-    shape:'Wet clay. Drag the sides or use arrow keys to shape. Z undoes, F trims the foot, R turns the rim, S smooths. Enter to glaze.',
-    paint:'Paint the glaze. 1 to 6 for colors, I changes ink and B changes brush size. Use arrows while holding Space to draw. Shift with left or right turns the cup. Z undoes. Enter for the kiln.',
+    forms:'Choose a form. 1 mug, 2 planter, 3 vase, 4 water bowl, 5 fruit bowl, 6 dripper. Arrows select, Enter begins.',
+    shape:'Wet clay. Drag the sides or use arrow keys to shape. Z undoes, F trims the foot, R turns the rim, S smooths. N changes the form. Enter continues.',
+    trim:cup.kind==='mug'?'Pull a handle with the arrow keys. Space adds or removes it. Enter to glaze.':'Use Space to pierce the centre, then Enter to glaze.',
+    paint:'Paint the glaze. 1 to 6 for colors, I changes ink and B changes brush size. Use arrows while holding Space to draw. Shift with left or right turns the clay. Z undoes. Enter for the kiln.',
     kiln:'The kiln. 1 to 3 for the firing. Enter to begin.',
-    shelf:'Tea shelf. Tap a cup or use a number from 1 to 6 to select. I to turn it. N to throw or resume.',
-    replace:'Choose which cup to replace. Enter to confirm.',
-    done:'Cup ready. Tap the cup to turn it. Enter to use it.',
+    shelf:'Tap a piece or use a number from 1 to 6. C changes shelves, I turns a piece, N throws or resumes, Enter puts a piece to use.',
+    replace:'Choose which piece to replace. Enter to confirm.',
+    done:'Turn the piece to choose the front. Enter to use it.',
     firing:'Kiln firing.'
    })[page])
    messageNow()
   }
   function go(to){
    if(page==='firing')return
-   if(!saved&&!showTest&&!onShelf()&&to==='shelf')store()
+   if(!saved&&!showTest&&!onShelf()&&(to==='forms'||to==='shelf'))store()
    page=to;hide=0;cursor=drawing=false;drag=null;overwrite=-1
    twirl=page==='shape'&&!calm?1:0
-   if(page==='shape'||page==='paint'){
+   if(page==='shape'||page==='paint'||page==='trim'){
     saved=false;showTest=false
     if(state.work)cup=state.work
    }
-   if(page==='shelf')highlight=max(0,state.pick)
-   if(page!=='shelf')store()
+   if(page==='shelf'||page==='replace')highlight=initialSlot()
+   if(!onShelf())store()
    dirty=redraw=true;fx('cloth',.53);tools();layout()
   }
-  function fresh(){
-   cup=newCup();undo.length=0;showTest=false;saved=false
+  function advance(){
+   if(page==='shape'){
+    const problem=fit(cup)
+    if(problem){fx('peg',.35);say(problem,3.1);return}
+    if(hasDrain(cup)||cup.kind==='mug'){
+     cup.angle=0;go('trim');return
+    }
+   }
+   if(page==='trim'&&hasDrain(cup)&&!cup.holes?.length){
+    say('Pierce a hole in the bottom first.');return
+   }
+   go(page==='paint'?'kiln':'paint')
+  }
+  function changeRack(home){
+   homeShelf=home;state.lastShelf=home?'home':'cups'
+   highlight=initialSlot();hide=0;fx('cloth');tools()
+  }
+  function choosePattern(i){
+   const kind=kinds[i]
+   if(!kind)return
+   template=i
+   if(!returnFromForms||returnFromForms.kind!==kind){
+    cup=blank(kind);undo.length=0
+    // Preserve actual paint strokes when a reshaped piece changes purpose.
+    if(returnFromForms?.marks.length){
+     cup.marks=returnFromForms.marks
+     cup.glaze=returnFromForms.glaze;cup.fire=returnFromForms.fire
+    }
+   }
+   state.work=cup;returnFromForms=null
    pigment=0;fine=false;go('shape')
   }
   function resume(){
-   if(!state.work)return fresh()
+   if(!state.work){returnFromForms=null;go('forms');return}
    saved=showTest=false;cup=state.work;go(state.phase||'shape')
   }
   function inspect(){
-   if(!selected(s))return
-   cup=selected(s);saved=true;showTest=false;go('done')
+   if(!currentSlot())return
+   cup=currentSlot();saved=true;showTest=false;go('done')
   }
   function heat(i){
    cup.fire=i;hide=0;redraw=true;fx('peg');store();tools()
   }
   function start(){
    if(page!=='kiln')return
-   if(!showTest&&state.cups.length>=6){go('replace');return}
+   if(!showTest){
+    // Also guard direct entry through the stove when a draft is still wet.
+    if(fit(cup)){go('shape');say(fit(cup));return}
+    if(hasDrain(cup)&&!cup.holes?.length){cup.angle=0;go('trim');return}
+    homeShelf=!drink(cup)
+    if(rack().length>=6){go('replace');return}
+   }
    light()
   }
   function light(){
@@ -530,30 +792,52 @@ window.Ceramics=(()=>{
   function keep(i){
    if(i<0||i>5)return
    if(page==='replace'){overwrite=i;light();return}
-   state.cups[i]=snapshot();state.pick=i;highlight=i;state.work=null
-   delete state.phase
-   cup=state.cups[i];saved=true;undo.length=0;window.Mementos?.fired(s,api);api.save()
+   seat(state,i,snapshot())
+   state.lastShelf=homeShelf?'home':'cups'
+   if(homeShelf)state.lastHome=i
+   highlight=i;state.work=null;delete state.phase
+   cup=rack()[i];saved=true;undo.length=0
+   if(drink(cup))window.Mementos?.fired(s,api)
+   else window.Journal?.remember(s,'ceramic-'+cup.kind,'I fired a '+glazes[cup.glaze].toLowerCase()+' '+title(cup).toLowerCase()+' at Fern Falls.')
+   api.save()
   }
   function finish(){
    if(showTest){
     page='kiln';say('A test piece. Use the brush to make it yours.',3.1)
    }else{
-    keep(overwrite>=0?overwrite:state.cups.length)
-    page='done';twirl=0;overwrite=-1;say(name(cup)+' · Ready for tea and coffee.',2.9)
+    keep(overwrite>=0?overwrite:rack().length)
+    page='done';twirl=0;overwrite=-1
+    say(name(cup)+' · '+(patterns[cup.kind]?.use||'Tea and coffee'),2.9)
    }
    fx('chime',.55);fx('mug',.41)
    tools();redraw=true;layout()
   }
   function pickSlot(n){
-   if(!state.cups[n])return
-   highlight=n;fx('mug',.59)
+   if(!rack()[n])return
+   highlight=n;hide=0;fx('mug',.59)
    if(page==='replace')overwrite=n
+   else if(homeShelf)state.lastHome=n
    else{state.pick=n;window.Mementos?.fired(s,api)}
    store();tools()
   }
   function brew(){
+   const c=page==='done'?cup:currentSlot()
+   if(!c)return
+   const atHome=!drink(c)
+   if(atHome){
+    state.using[c.kind]=highlight
+    state.lastHome=highlight;state.lastShelf='home'
+    api.save()
+   }
    api.close()
-   if(s.room==='sauna')api.act('teaKettle')
+   if(atHome)api.toast(({
+    planter:'Choose a plant at home to repot.',
+    dog:'A water bowl for the pup in the kitchen.',
+    fruit:'The fruit bowl is in the kitchen.',
+    dripper:'Ready for the next pour-over.',
+    vase:'A vase for flowers from the meadow.'
+   })[c.kind])
+   else if(s.room==='sauna')api.act('teaKettle')
   }
   function cycleInk(){
    pigment=(pigment+1)%pigments.length;fx('peg');tools()
@@ -573,7 +857,35 @@ window.Ceramics=(()=>{
    cup.form=a.map((v,i)=>round((a[max(0,i-2)]+v*2+a[min(a.length-1,i+2)])/4))
    redraw=true;fx('water',.39);say('The wet sponge smooths the ridges.',1.6);store()
   }
-  function boundary(i){return [i===0?72:i===11?48:59,i===11?98:154]}
+  function toggleGrip(){
+   remember()
+   if(cup.grip)delete cup.grip
+   else cup.grip={reach:54,bend:0}
+   fx('peg',.4);store();tools()
+  }
+  function handle(length,bend){
+   cup.grip={reach:limit(round(length),29,83),bend:limit(bend,-.125,.21)}
+   if(t-rub>.37){fx('cloth',.31);rub=t}
+  }
+  function pierce(x,z){
+   const cone=cup.kind==='dripper',r=cone?35:min(cup.form[0]-29,cup.form.at(-1)*.78)
+   if(hypot(x,z)>r){
+    say(cone?'Aim right in the centre.':'Make a hole nearer the centre.');return
+   }
+   const holes=cup.holes||[]
+   if(cone&&holes.length||holes.length>=5){say('The bottom is already pierced.');return}
+   if(holes.some(([a,b])=>hypot(x-a,z-b)<18)){say('Leave clay between the holes.');return}
+   remember()
+   cup.holes=[...holes,cone?[0,0]:[round(x),round(z)]]
+   fx('peg',.43);hide=0;store()
+  }
+  function boundary(i){
+   if(cup.kind==='vase')return [32,i===11?100:137]
+   if(cup.kind==='dog')return [90,154]
+   if(cup.kind==='dripper')return [max(35,80-i*6),min(154,72+10*(11-i))]
+   if(cup.kind==='mug')return [i===11?50:61,i===11?100:123]
+   return [i===0?72:i===11?48:59,i===11?(cup.kind==='planter'?122:98):154]
+  }
   function shape(form,y,amount,stretch=0){
    const end=form.length-1
    y=limit(y,0,end)
@@ -657,13 +969,32 @@ window.Ceramics=(()=>{
    e.preventDefault();cursor=drawing=false
    const p=point(e)
    if(onShelf()){
-    const i=slots().findIndex(([x,y])=>abs(x-p.x)<119&&p.y>y-158&&p.y<y+17)
-    if(i!==-1){if(state.cups[i])pickSlot(i);else say('An empty place for a new cup.')}
+    // Include the printed labels. Touching the next row must never select it.
+    const end=page==='forms'?42:20
+    const i=slots().findIndex(([x,y])=>abs(x-p.x)<119&&p.y>y-180+end&&p.y<=y+end)
+    if(i!==-1){
+     if(page==='forms')choosePattern(i)
+     else if(rack()[i])pickSlot(i)
+     else say('An empty place for new work.')
+    }
+    return
+   }
+   if(page==='trim'){
+    if(hasDrain(cup)){
+     pierce(p.x-480,(p.y-355+B-b.box.top)/b.box.angle)
+     return
+    }
+    if(p.x<480+b.box.width*.35||p.y<355+b.box.rim-B-22||p.y>367){
+     say('Pull outwards from the right wall.');return
+    }
+    canvas.setPointerCapture(e.pointerId)
+    drag={...p,id:e.pointerId,kind:'grip',reach:cup.grip?.reach??30,bend:cup.grip?.bend??0}
+    remember();handle(drag.reach,drag.bend);hide=0
     return
    }
    const side=p.x<480?-1:1
    if(wet()&&p.x<168&&p.y>323&&p.y<427){smooth();return}
-   if(wet()&&p.x>766&&p.y<360){go('paint');return}
+   if(wet()&&p.x>766&&p.y<360){advance();return}
    if(page==='paint'&&p.x>760&&p.y<370){go('kiln');return}
    if(page==='paint'&&p.x<172&&p.y>228&&p.y<337){
     chooseGlaze(p.x<42?0:p.x<102?1:2);return
@@ -684,7 +1015,8 @@ window.Ceramics=(()=>{
   function move(e){
    if(!drag||drag.id!==e.pointerId)return
    const p=point(e),x=p.x-drag.x,y=p.y-drag.y
-   if(drag.kind==='wall'){
+   if(drag.kind==='grip')handle(drag.reach+x,drag.bend+y/b.box.h)
+   else if(drag.kind==='wall'){
     shape(drag.form,drag.band,x*drag.side*.83,drag.band<2?y*.39:0)
    }else if(drag.kind==='paint'){drag.brush=p;markAt(p,false)}
    else turn(drag.a+x*.009-cup.angle)
@@ -695,6 +1027,7 @@ window.Ceramics=(()=>{
     const p=point(e)
     if(hypot(p.x-drag.x,p.y-drag.y)<6)toggleWheel(drag.spin)
    }
+   if(drag.kind==='grip')tools()
    drag=null;store()
   }
   function toggleWheel(before=twirl){
@@ -709,16 +1042,41 @@ window.Ceramics=(()=>{
    if(page==='firing'||drag)return true
    if(e.repeat&&!k.startsWith('arrow'))return true
    if(k==='h'){go('shelf');return true}
+   if(page==='forms'){
+    if('123456'.includes(k))choosePattern(+k-1)
+    else if(k==='enter')choosePattern(template)
+    else if(k==='backspace'&&returnFromForms)go('shape')
+    else if(k.startsWith('arrow')){
+     const dy=range.tall?2:3
+     template=mod(template+({arrowup:-dy,arrowdown:dy,arrowleft:-1,arrowright:1}[k]||0),6)
+     say(patterns[kinds[template]].use,1.4)
+    }else return false
+    return true
+   }
+   if(page==='trim'){
+    if(k==='enter'||k==='g')advance()
+    else if(k==='z')back()
+    else if(k==='backspace')go('shape')
+    else if(k===' ')cup.kind==='mug'?toggleGrip():pierce(0,0)
+    else if(cup.kind==='mug'&&k.startsWith('arrow')){
+     const dx=Number(k==='arrowright')-Number(k==='arrowleft'),dy=Number(k==='arrowdown')-Number(k==='arrowup')
+     if(!e.repeat)remember()
+     handle((cup.grip?.reach??47)+dx*4,(cup.grip?.bend??0)+dy*.034)
+     store();tools()
+    }else return false
+    return true
+   }
    if(onShelf()){
     if('123456'.includes(k))pickSlot(+k-1)
     else if(k==='n'&&page==='shelf')resume()
+    else if(k==='c'&&page==='shelf')changeRack(!homeShelf)
     else if(k==='i'&&page==='shelf')inspect()
-    else if(k.startsWith('arrow')&&state.cups.length){
+    else if(k.startsWith('arrow')&&rack().length){
      const dy=range.tall?2:3
-     pickSlot(mod(highlight+({arrowup:-dy,arrowdown:dy,arrowleft:-1,arrowright:1}[k]||0),state.cups.length))
+     pickSlot(mod(highlight+({arrowup:-dy,arrowdown:dy,arrowleft:-1,arrowright:1}[k]||0),rack().length))
     }else if(k==='enter'){
      if(page==='replace'){if(overwrite>=0)light();else pickSlot(highlight)}
-     else if(state.cups.length)brew()
+     else if(rack().length)brew()
      else resume()
     }else if(k==='backspace'&&page==='replace')go('kiln')
     else return false
@@ -741,8 +1099,8 @@ window.Ceramics=(()=>{
    }
    if(k==='z')back()
    else if(k==='p')toggleWheel()
-   else if(k==='enter')go(next())
-   else if(k==='g')go('paint')
+   else if(k==='enter'||k==='g'&&wet())advance()
+   else if(k==='n'&&wet()){returnFromForms=cup;go('forms')}
    else if(k.startsWith('arrow')){
     const dx=Number(k==='arrowright')-Number(k==='arrowleft'),dy=Number(k==='arrowdown')-Number(k==='arrowup')
     cursor=true;hide=0
@@ -884,9 +1242,9 @@ window.Ceramics=(()=>{
     g.drawImage(shelf,0,240*4/3,1280,300*4/3,0,420,960,300)
    }else g.drawImage(shelf,0,0,960,540)
    slots().forEach(([x,y],i)=>{
-    const c=state.cups[i]
+    const forms=page==='forms',c=forms?patternsOnShelf[i]:rack()[i]
     if(!c)return
-    const chosen=i===(page==='replace'?overwrite:state.pick)
+    const chosen=i===(forms?template:page==='replace'?overwrite:highlight)
     const ink=page==='replace'?'#9a3523':'#16404b'
     if(chosen&&refined)runner(x,y,ink)
     else if(chosen){
@@ -898,10 +1256,17 @@ window.Ceramics=(()=>{
      }
      glow(g,x,y-45,126,'#ffd46935')
     }
-    const h=155,w=190,b=still(c)
+    const h=forms?129:155,w=190,b=still(c)
     shadow(g,x+18,y-5,w*.53,.12)
     place(g,b,x,y,w,h)
-    if(refined){
+    if(forms){
+     const text=title(c),width=max(111,text.length*15+24)
+     g.save();g.beginPath();g.roundRect(x-width/2,y+5,width,34,3)
+     g.fillStyle=chosen?'#ffcf82':'#321819';g.fill()
+     g.lineWidth=1.5;g.strokeStyle='#d08946';g.stroke()
+     label(g,text,x,y+29,24,chosen?'#48251a':'#ffeab5')
+     g.restore()
+    }else if(refined){
      rect(g,x-18,y+11,36,14,'#351513')
      rect(g,x-17,y+12,34,12,chosen?'#f3b950':'#af6938')
      rect(g,x-15,y+13,30,9,'#502b1c')
@@ -973,7 +1338,7 @@ window.Ceramics=(()=>{
      g.lineWidth=dy?1.8:1.3;g.strokeStyle=dy?'#fff4b384':'#73341284';g.stroke()
     }
    }
-   if(wet()&&cursor){
+   if(page==='shape'&&cursor){
     const y=355-B+top+h*ring/11,radiusNow=a[ring]
     for(const k of [-1,1]){
      const x=480+k*(radiusNow+8)
@@ -1000,13 +1365,16 @@ window.Ceramics=(()=>{
     }
    }
    if(!b||redraw||dirty){
-    b=painter(cup,.226,wet(),cup.angle,dirty)
+    b=painter(cup,page==='trim'&&hasDrain(cup)?.5:.226,wet(),cup.angle,dirty)
     redraw=dirty=false
    }
    const r=b.box.r
    shadow(g,500,341,r*1.84,.23)
    shadow(g,480,349,r*1.09,.19)
-   g.drawImage(b.image,480-C,355-B)
+   g.save()
+   g.translate(480-C,355-B)
+   assemble(g,cup,b,cup.angle,wet())
+   g.restore()
    pointer()
    if(page==='firing')bake()
   }
@@ -1025,7 +1393,7 @@ window.Ceramics=(()=>{
   canvas.onpointerdown=down;canvas.onpointermove=move
   canvas.onpointerup=up;canvas.onpointercancel=cancel
   canvas.onwheel=e=>{
-   if(onShelf()||page==='firing')return
+   if(onShelf()||page==='firing'||page==='trim')return
    e.preventDefault();twirl=0
    turn(limit(e.deltaY*.004,-.34,.34))
   }
@@ -1037,5 +1405,5 @@ window.Ceramics=(()=>{
    window.removeEventListener('blur',cancel);document.removeEventListener('keyup',release)
   }}
  }
- return {assets,draw,drawAt,open,selected,held,name}
+ return {assets,draw,drawAt,open,selected,held,name,home,fitted,model:{blank,fit,seat,dimensions}}
 })()

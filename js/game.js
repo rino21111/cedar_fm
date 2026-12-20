@@ -84,6 +84,8 @@ function readSave(){
    if(data&&names[data.room]&&Number.isFinite(data.p?.x)&&data.dog){
     if(data.source==='vinyl'&&!('recordLoaded' in data))data.recordLoaded='cup'
     ;(data.discover??={}).originalPressings??=true
+    // A save made before growing herbs already had basil and mushrooms.
+    if(!data.discover.garden)data.discover.legacyGarden=true
     // Saves from the six-record edition keep their original collection.
     data.discover.starterRecords??=6
     // A pot already on the old counter can still be collected once.
@@ -445,6 +447,7 @@ function device(which,spot){
   stones:['Skipping stones','skip',window.openSkipping,s],
   fishing:['Lake fishing','sun',window.openFishing,s.fishing],birding:['Birdwatching','sun',window.openBirding,s.birding],
   grill:['Shore grill','sun',window.openGrill,s.fishing],
+  pancakes:['Pancakes','sun',window.Pancakes?.open,s],
   pizza:['Pizza oven','sun',openPizza,s.pizza],
   board:['Crokinole','sun',openBoard,s.board],patch:['Modular synth','note',openSynth,s.patch],
   guitar:['Parlor guitar','note',openGuitar,s.patch],look:['Binoculars','sun',openLook,s.look],
@@ -473,6 +476,10 @@ function device(which,spot){
   actions.toGrill=()=>walkOver('grill')
  }
  if(which==='grill')actions.toRod=()=>walkOver('fishing')
+ if(which==='pancakes')actions.toTable=()=>{
+  close()
+  if(s.room==='kitchen')request(byId('stack'))
+ }
  if(which==='pizza')actions.toTable=()=>{
   close()
   if(s.room==='deck')request(byId('pizzaSlice'))
@@ -560,7 +567,7 @@ function controls(){
  const outdoor={
   bed:'Drag the curtain across the window. Compare bedroom art in Settings'+(Object.values(s.keys).includes('h')?'.':' or press H.'),
   music:'Choose a record from the shelf to the right of the turntable, then tap the platter. The paper tabs open liner notes. At the lathe beside the guitar, choose a recording and a photo you developed downstairs. The four-track is there if you want to mix several parts.',
-  kitchen:'The freezer holds ice cream. Open the lower door for an apple. Use the red cone for pour-over coffee. At the newspaper, drag between squares or use the arrows. Backspace retraces a step. Page Up and Page Down turn the page.',
+  kitchen:'Tap the stove to make pancakes. Once you mark a favorite tea, use the copper kettle beside the coffee dripper to make it. Tend herbs at the window and root cuttings at the potting bench on the deck. The freezer holds ice cream. Open the lower door for an apple. Use the cone by the toaster for pour-over coffee. At the newspaper, drag between squares or use the arrows. Backspace retraces a step. Page Up and Page Down turn the page.',
   deck:'Tap the chimes from left to right or use 1–5. At the table, tap a plate to eat or the flask to pour coffee.',
   passage:'Turn the red wheels or press 1–4. Z undoes a turn. Space tests the pipes.',
   glasshouse:'Choose a flower with 1–3. Aim with the arrows, hold Shift for finer steps and press Space to drop a pebble.',
@@ -1154,7 +1161,7 @@ function request(o){
   if(!eating())use(o)
   return
  }
- if(s.room==='kitchen'&&p.seat&&['dispatch','breakfast','juice'].includes(o.id)){use(o);return}
+ if(s.room==='kitchen'&&p.seat&&['dispatch','breakfast','stack','juice'].includes(o.id)){use(o);return}
  if(s.room==='deck'&&p.seat==='resting'&&['supper','pizzaSlice','summerTable'].includes(o.id)){
   if(motion!=='supper'||motionTo<=v.t)use(o)
   return
@@ -1294,11 +1301,26 @@ function use(o){
    s.coffee='idle';s.cup='hand';s.sips=0;sound('mug');s.brewCount++
   }else field.show('Pour-over coffee',host=>PourOver.open(host,s,field))
   break
- case 'plant':case 'basil':case 'garden':
+ case 'pancakes':
+  if(s.pancakes?.phase==='served')request(byId('stack'))
+  else device('pancakes')
+  return
+ case 'plant':case 'basil':case 'garden':case 'chili':case 'mushroom':
+ case 'pothos':case 'bench':case 'cutting':{
   if(s.cup==='hand'||s.recordHand||s.duck.room==='hand'){toast('My hands are full.');break}
-  if(HousePlants.begin(s,v,o.id))holdAction('tend',2.24)
-  else toast('The soil is still damp.')
-  break
+  const bed=o.id==='plant'?(s.room==='kitchen'?'rosemary':s.room):o.id==='garden'?'deck':o.id
+  const waterRoom=id=>{
+   // Leave the close view with the can in hand only at the actual pot.
+   if(id===bed&&['bed','music','basil','rosemary','deck'].includes(id)&&HousePlants.begin(s,v,o.id))holdAction('tend',2.24)
+  }
+  const onHarvest=id=>{
+   if(id==='basil')Pantry.keep(s,id,field)
+   else Journal.remember(s,'harvest-'+id,'I picked my first '+({chili:'red peppers',mushroom:'oyster mushrooms',rosemary:'rosemary tips'}[id]||'harvest')+' for the pizza oven.')
+  }
+  dialog('Tending the plants','sun',host=>Garden.open(host,s,api({waterRoom,onHarvest}),bed),'','garden')
+  FieldActivities.start(s,'plants')
+  return
+ }
  case 'water':case 'sink':case 'bowl':
   holdAction('reach',1.7);sound('water');fx.water=v.t+2.3;fx.waterRoom=s.room;fx.waterObject=o.id
   if(o.id==='bowl'){
@@ -1311,15 +1333,31 @@ function use(o){
   break
  case 'leash':sound('leash');callDog();break
  case 'kettle':
+  if(!s.discover.teaFavorite||!TeaLife.canBrew(s,field))break
   if(s.kettleUntil){toast('Almost boiling.');break}
-  if(s.discover.teaFavorite&&s.discover.hotWater>s.elapsed&&s.cup!=='hand'){
-   if(TeaLife.canBrew(s,field)){
-    s.discover.hotWater=0
-    TeaLife.served(s,field,{...s.discover.teaFavorite})
-   }
+  if(s.discover.hotWater>s.elapsed&&s.cup!=='hand'){
+   s.discover.hotWater=0
+   TeaLife.served(s,field,{...s.discover.teaFavorite})
    break
   }
   s.kettleUntil=s.elapsed+7;holdAction();sound('click');break
+ case 'stack':{
+  if(s.pancakes?.phase!=='served'||eating())break
+  if(!p.seat)sit('seat')
+  if(s.cup==='hand')setCup()
+  s.breakfastDay=s.day
+  fx.breakfast='pancake'
+  holdAction('breakfast',1.45)
+  const meal=Pancakes.bite(s)
+  runTimer(()=>{if(p.seat==='kitchen')sound('iceBite',.48)},420)
+  react('food')
+  if(meal){
+   const score=meal.score.toFixed(1)+' / 10'
+   Journal.remember(s,'pancakes-'+s.day,'Pancakes at the nook · '+score+'. '+meal.note)
+   runTimer(()=>toast(score+'  ·  '+meal.note,4800),830)
+  }
+  break
+ }
  case 'breakfast':case 'juice':{
   const juice=o.id==='juice'
   if(!p.seat)sit('seat')
@@ -1339,6 +1377,11 @@ function use(o){
  case 'lamp':s.lamps[s.room]=!s.lamps[s.room];sound('click');holdAction();break
  case 'wardrobe':sound('cloth');s.jacket=!s.jacket;holdAction('reach',.48);break
  case 'books':sound('page');sit('seat');CedarLibrary.open(s,field);break
+ case 'fruit':
+  if(fx.snack&&v.t<motionTo&&motion==='snack')break
+  fx.snack={fruit:true,at:v.t}
+  holdAction('snack',2.31)
+  break
  case 'freezer':case 'fridge':
   if(fx.snack&&v.t<motionTo&&motion==='snack')break
   fx.snack={ice:o.id==='freezer',at:v.t}
@@ -1418,7 +1461,7 @@ function current(){
   if(p.seat==='resting'||p.y>=466&&p.x>306&&p.x<654&&p.dir==='up')return byId('bannerfolk')
  }
  if(p.seat==='kitchen'){
-  const food=byId('breakfast')||byId('juice')
+  const food=byId('stack')||byId('breakfast')||byId('juice')
   if(food)return food
  }
  if(p.seat)return {id:'stand',label:'Stand up'}
@@ -1429,8 +1472,8 @@ function current(){
  const prop=House.nearbyThrow(s)
  let best=87,found=null
  for(const o of items(s)){
-  // From the stove the binoculars would otherwise capture the same key.
-  if(o.id==='look'&&s.room==='deck'&&((p.x>=756&&p.x<=906&&p.y<415)||(p.x>=223&&p.x<=308&&p.y<365)))continue
+  // From the stove or potting bench the binoculars would otherwise capture the same key.
+  if(o.id==='look'&&s.room==='deck'&&((p.x>=370&&p.x<=552&&p.y<385)||(p.x>=756&&p.x<=906&&p.y<415)||(p.x>=223&&p.x<=308&&p.y<365)))continue
   const pickup=o.id==='ball'||o.id==='stone'||o.id==='poolBall'
   if(pickup&&(prop?.id!==o.id||!field.canThrow()))continue
   let delta=dist(pickup?prop:o,p)
@@ -1647,6 +1690,9 @@ function houseTick(dt){
   s.minute+=dt*2/3
   if(s.minute>=1440){s.minute-=1440;ValleyDay.nextDay(s)}
  }
+ // Count only house time, including rests and jumps to the next day.
+ const stamp=s.day*1440+Math.floor(s.minute/3)*3
+ if(fx.gardenTime!==stamp){fx.gardenTime=stamp;window.Garden?.sync(s)}
  const air=ValleyDay.at(s),speed=s.weather==='drift'?dt*.08:dt*.63
  s.rain+=limit(air.rain-s.rain,-speed,speed)
  if(air.storm>.3&&air.thunder>=0&&air.thunder<dt&&v.t>(fx.thunder||0)){

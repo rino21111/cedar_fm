@@ -201,6 +201,41 @@
    rect(412,147.5,14,1,'#fdd496')
   }
  }
+ // Cast iron on the front burner. The short handle clears the crock
+ // and a paused batch stays visible when you leave the stove.
+ function skillet(q,t,night){
+  const cake=q?.phase==='pan'&&q.pan[0]
+  ctx.save()
+  ctx.translate(751,161)
+  oval(-1,7,17,3,'#36182575')
+  oval(0,4,14,4,'#281520')
+  oval(0,3,15,4,night?'#452932':'#5f4037')
+  oval(0,2,15,4,'#36212b')
+  rect(-9,5,6,1,night?'#7c4941':'#a57054')
+  rect(8,4,4,1,'#8b5243')
+  for(let i=0;i<6;i++){
+   const x=-15-i*3,y=-1-i
+   rect(x,y-1,7,5,'#281724')
+   rect(x,y,7,2,night?'#64413a':'#95604a')
+   rect(x,y,3,1,night?'#aa6748':'#f3b675')
+  }
+  rect(-29,-6,3,2,'#37232a')
+  oval(0,0,16,5,'#241622')
+  oval(0,0,15,4.5,night?'#95583c':'#c1845e')
+  oval(0,0,14,3.5,night?'#251927':'#30232c')
+  oval(0,.7,12,2,night?'#382029':'#4b3939')
+  rect(-11,-3,5,1,night?'#d88950':'#ffe1ab')
+  rect(-4,-4,8,1,night?'#b37b56':'#e8af7a')
+  rect(4,1,6,1,night?'#633636':'#825243')
+  rect(-2,4,6,.75,'#dfa767')
+  if(cake){
+   oval(0,0,10,3,'#9f4d24')
+   oval(0,-1,10,2.5,cake.turned?'#cf742c':'#efbe6f')
+   rect(-5,-2,5,1,'#ffdfa0');rect(4,-1,1,1,'#a45225')
+   if(q.temp>112)steam(0,-3,t)
+  }
+  ctx.restore()
+ }
  function waterBowl(t,night,level){
   ctx.save();ctx.translate(House.bowl.x,House.bowl.y)
   oval(0,0,12.5,4.9,night?'#211426':'#37232c')
@@ -308,8 +343,10 @@
  }
  // Match the creamware and pressed glass already painted in the booth.
  function breakfast(s,night,player){
+  const served=s.pancakes?.phase==='served'
+  if(served)Pancakes.plate(ctx,s,196,401,43)
   if(s.breakfastDay!==s.day&&s.juiceDay!==s.day)return
-  if(s.breakfastDay===s.day){
+  if(!served&&s.breakfastDay===s.day){
    const x=195.3,y=403.1
    oval(x,y,19.6,11.4,'#482526')
    oval(x,y-.6,19,11,night?'#edb666':'#dac09a')
@@ -466,7 +503,15 @@
   rect(9,-48,8,1.5,night?'#171621':'#292135')
   ctx.translate(cx,cy)
   ctx.rotate(-q*.21)
-  if(pose.breakfast==='toast'){
+  if(pose.breakfast==='pancake'){
+   // The fork goes back to the plate empty.
+   rect(-3,-12,2,14,'#41211f');rect(-3,-11,.9,13,'#f5dfb2')
+   for(let i=0;i<3;i++)rect(-5+i*2,-15,1,5,'#ecd4b5')
+   if(pose.sipLeft>.69){
+    oval(-3,-14,6,3.8,'#51241a');oval(-3,-14,5,3,'#ffc374')
+    oval(-3,-15.5,5,2,'#be561f');rect(-5,-16,3,1.5,'#ffde7c')
+   }
+  }else if(pose.breakfast==='toast'){
    const bit=pose.sipLeft<.69
    block(-7,-13,[bit?'     aaaa':'  aaaaaaa',bit?'    abbba':' abbbbbba',bit?'  abcccba':'abccccccba','abccddccba','abccddccba','abccccccba',' abbbbbba','  aaaaaa'],{a:'#63291c',b:'#d0752f',c:'#ffd478',d:'#fff2ad'},1.5)
   }else if(pose.breakfast==='juice'){
@@ -726,6 +771,7 @@
   }
   if(place?.houseWindows)RoomArt.animate(ctx,s,v,t,night,dawn)
   if(InteriorArt.active(s))InteriorArt.animate(ctx,s,v,eye,t,night,dawn)
+  if(['bed','kitchen','music','deck'].includes(r))window.GardenArt?.room?.(ctx,s,v,t,night,dawn)
   if(!hybrid)endWall(ctx,r,night,dawn)
   if(r==='music')Woods.door(ctx,s,v,night)
   if(!night){
@@ -740,7 +786,6 @@
    }
    if(hybrid)display(s.minute,t,282.75,177)
    else{Relay.print(ctx,night,s.lamps.bed);display(s.minute,t)}
-   if(refined)BedroomPlants.breeze(ctx,s,v,t,night,dawn)
    fan(fx.rotor,night)
    if(s.lamps.bed===false)unlit('bed',night,hybrid)
    else glow(117,145,90,'#ffc33622')
@@ -754,23 +799,16 @@
     if(s.open.kitchen)edgeOfDoor(night)
    }
    if(window.BrewStation?.fill(ctx,s,night))steam(355,132,t)
+   skillet(s.pancakes,t,night)
    const heating=s.kettleUntil-s.elapsed
-   if(heating>0){
-    // Short blue jets beneath the enamel pot. Steam takes time to form.
-    for(let i=-4;i<=4;i++){
-     const x=782.25+3.75*i,y=169.5-Math.floor(i*i/6)*.75
-     const h=1.5+(sin(t*16+i*7)>.1?.75:0)
-     rect(x,y-h,2.25,h,'#4683ff')
-     rect(x+.75,y-h,.75,h,'#98f9fc')
-    }
-   }
-   if(heating>0&&heating<2.8||fx.boil>v.t)steam(760,143,t)
+   if((heating>0&&heating<2.8)||fx.boil>v.t)steam(302,152,t)
    let level=s.bowl?1:0
    if(level&&!s.calm){
     if(fx.waterObject==='bowl'&&fx.water>v.t)level=clamp((1.56-fx.water+v.t)/1.25)
     else if(fx.laps)level=clamp((fx.laps-v.t)/1.94)
    }
-   waterBowl(t,night,level)
+   if(!BrewStation.dog?.(ctx,s,night,level,t))waterBowl(t,night,level)
+   BrewStation.fruit?.(ctx,s,night,t)
    if(s.toastReady){
     const rise=s.calm?0:Math.sin(pi*clamp((v.t-(fx.pop||-1))/.42))*17
     toastSlice(rise,night)

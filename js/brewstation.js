@@ -2,14 +2,19 @@
    sharpening. Keep the same sun, counter edge and window line at night. */
 window.BrewStation=(()=>{
  'use strict'
- const bare=art=>plate(art,true)
+ // The plate cache keys on this function. Suppress the painted pieces
+ // only where a fitted ceramic will take their place in the live pass.
+ const variations=Array.from({length:8},(_,i)=>art=>plate(art,i&1,i&2,i&4))
  function select(s){
-  return s?.discover&&Mementos.kitchenCup(s)!=='white'?bare:plate
+  const away=s?.discover&&Mementos.kitchenCup(s)!=='white'
+  const dish=!!s&&!!window.Ceramics?.fitted?.(s,'dog')
+  const cone=!!s&&!!window.Ceramics?.fitted?.(s,'dripper')
+  return variations[(away?1:0)+(dish?2:0)+(cone?4:0)]
  }
- function plate(art,clear=false){
+ function plate(art,clear,ownDish,ownCone){
   const c=document.createElement('canvas'),g=c.getContext('2d')
   c.width=art.naturalWidth;c.height=art.naturalHeight;g.drawImage(art,0,0)
-  SpringPortrait.nook(g,art)
+  SpringPortrait.nook(g,art,ownDish)
   SpringPortrait.mount(g,art,Scene.art('spring-portrait'))
   const night=art.key==='kitchen-night'
   function sample(x,y,w,h,X,W){g.drawImage(art,x,y,w,h,X,y,W,h)}
@@ -95,21 +100,23 @@ window.BrewStation=(()=>{
   line([362,160,364,166],null,'#ffe89baf',.9)
   line([349,170,354,171,362,170.8],null,hot,.82)
   oval(356,153,8,2,ink,ink)
-  const glaze=sheen(344,24,'#5b1415','#ee3e0f','#ff9344','#da270e','#831426','#55111a')
-  line('M366 137 C378 134 374 146 362 147',null,ink,3.8)
-  line('M366 137 C378 134 374 146 362 147',null,'#ed4717',2.2)
-  line('M368 136.5 Q371 136 372 137.4',null,hot,.84)
-  oval(356,151.3,10,1.96,glaze,ink)
-  line([343.6,136,351,150,356,151,361,150,368.4,136],glaze,ink,1.1)
-  for(let j=-2;j<=2;j++){
-   const x=356+j*4.45
-   line([x,138,x-j,143,354+j*2,148.4],null,'#761515a6')
-   line([x+.9,139,x+.85-j,143,355+j*2,148],null,'#ff9f457a',.84)
+  if(!ownCone){
+   const glaze=sheen(344,24,'#5b1415','#ee3e0f','#ff9344','#da270e','#831426','#55111a')
+   line('M366 137 C378 134 374 146 362 147',null,ink,3.8)
+   line('M366 137 C378 134 374 146 362 147',null,'#ed4717',2.2)
+   line('M368 136.5 Q371 136 372 137.4',null,hot,.84)
+   oval(356,151.3,10,1.96,glaze,ink)
+   line([343.6,136,351,150,356,151,361,150,368.4,136],glaze,ink,1.1)
+   for(let j=-2;j<=2;j++){
+    const x=356+j*4.45
+    line([x,138,x-j,143,354+j*2,148.4],null,'#761515a6')
+    line([x+.9,139,x+.85-j,143,355+j*2,148],null,'#ff9f457a',.84)
+   }
+   oval(356,136,12.6,2.7,'#e94619',ink,1.12)
+   oval(356,136,10.8,1.58,'#731615')
+   line([345,135.8,349,134.8,354,134.3],null,light,.89)
+   line([349,140,350,143],null,light,1.1)
   }
-  oval(356,136,12.6,2.7,'#e94619',ink,1.12)
-  oval(356,136,10.8,1.58,'#731615')
-  line([345,135.8,349,134.8,354,134.3],null,light,.89)
-  line([349,140,350,143],null,light,1.1)
   if(night){
    const warmth=sheen(300,78,'#260c373c','#792a1425','#7416160e')
    g.fillStyle=warmth;g.fillRect(303,132,71,41)
@@ -148,7 +155,12 @@ window.BrewStation=(()=>{
  function fill(g,s,night){
   const q=s.discover.pourOver,refined=s.kitchenArt==='refined'
   if(refined)details(g,s,night,q)
+  const rim=window.Ceramics?.home?.(g,s,'dripper',356,154.5,27,24,{angle:.23})
   if(!q&&s.coffee!=='ready')return false
+  g.save()
+  if(rim){
+   g.translate(rim.x,rim.y);g.scale(rim.rx/11,1);g.translate(-356,-136)
+  }
   if(q&&['rinse','empty','load','level','pour','drain'].includes(q.phase)){
    g.beginPath();g.moveTo(345,135.8);g.lineTo(346,132);g.quadraticCurveTo(355,129,366,131.85)
    g.lineTo(367,135.8);g.quadraticCurveTo(356,139,345,135.8)
@@ -164,6 +176,7 @@ window.BrewStation=(()=>{
    for(let i=0;i<7;i++)dot(466+i*3,176+i%2,'#bb753c')
    g.restore()
   }
+  g.restore()
   const fraction=water?Math.min(1,q.water/220):s.coffee==='ready'?1:Math.min(1,(q?.brewed||0)/220)
   if(fraction<=0)return false
   const y=170-11*fraction,w=8.7-2*fraction
@@ -174,5 +187,63 @@ window.BrewStation=(()=>{
   g.fillStyle='#ffd186';g.fillRect(349.5,y,2.5,.85)
   return !s.calm
  }
- return {select,fill}
+ function apples(s){
+  const dish=s.discover.fruitDish
+  return dish&&dish.day===s.day?dish.count:3
+ }
+ function dog(g,s,night,level,t){
+  if(!window.Ceramics?.fitted?.(s,'dog'))return false
+  const {x,y}=House.bowl
+  g.save()
+  const base=y+15
+  g.beginPath();g.ellipse(x,base-3,20,5,0,0,Math.PI*2)
+  g.fillStyle='#28112080';g.fill()
+  const rim=Ceramics.home(g,s,'dog',x,base,37.5,23,{
+   angle:.34,level,color:night?'#475a77':'#80a5b6'
+  })
+  if(level>.48){
+   g.beginPath();g.ellipse(rim.x,rim.y,rim.rx,rim.ry,0,0,Math.PI*2);g.clip()
+   g.fillStyle=night?'#abb5c0':'#fffce5'
+   const u=rim.y+rim.ry*(1-level)*2
+   g.fillRect(x-7,u,3,.75)
+   g.fillRect(x+3+(s.calm?0:Math.round(Math.sin(t*2))),u-1.5,4,.75)
+   g.fillRect(x-8,u-.75,1,.75)
+  }
+  g.restore()
+  return true
+ }
+ function fruit(g,s,night){
+  if(!window.Ceramics?.fitted?.(s,'fruit'))return
+  g.save()
+  g.beginPath();g.ellipse(676,171,18,3.3,0,0,Math.PI*2)
+  g.fillStyle='#41202577';g.fill()
+  const rim=Ceramics.home(g,s,'fruit',675,173,33,22,{angle:.27})
+  g.translate(rim.x,rim.y)
+  // Cut against the inner lip. The back row is warm in the afternoon sun.
+  g.beginPath();g.ellipse(0,0,rim.rx,rim.ry,0,0,Math.PI)
+  g.lineTo(-rim.rx,-19);g.lineTo(rim.rx,-19);g.closePath();g.clip()
+  const n=apples(s),w=Math.min(1,rim.rx/13.5)
+  g.scale(w,w)
+  function apple(x,y,shaded){
+   g.save();g.translate(x,y)
+   const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
+   const dark=night?'#361821':'#5c2014'
+   box(-5,-2,11,6,dark);box(-4,-4,9,9,dark);box(-3,-5,7,11,dark)
+   box(-4,-2,9,5,shaded?'#7d2113':'#ba3217');box(-3,-4,7,8,shaded?'#b92b13':'#df4117')
+   box(-3,-4,4,5,shaded?'#f14c17':'#ff672a');box(-4,-2,4,3,shaded?'#ff7124':'#ff6022')
+   box(-3,-3,2,1.5,'#ffe2a2');box(-1,-6,1,3,dark)
+   box(0,-7,4,2,'#35471f');box(1,-7,2,1,'#88a030')
+   if(night){box(-5,-2,11,6,'#52142744');box(-3,-5,7,3,'#52142744')}
+   g.restore()
+  }
+  if(n>0)apple(n===1?0:-6,-1,false)
+  if(n>1)apple(5,-2,true)
+  if(n>2)apple(0,-7,false)
+  g.restore()
+ }
+ window.Discover?.add?.({items(s,A){
+  if(s.room==='kitchen'&&window.Ceramics?.fitted?.(s,'fruit')&&apples(s))
+   A('fruit','Take an apple',657,138,36,38,642,263,'right')
+ }})
+ return {select,fill,dog,fruit,apples}
 })()

@@ -491,7 +491,7 @@ window.CoffeeArt=(()=>{
   path('#fff3aa',[150,-10,'q',164,-11,169,-7],2)
   path('#ffda8d',[181,38,'q',173,50,157,59],2)
  }
- function dripper(low=false){
+ function dripper(low=false,glassOnly=false){
   const h=low?76:120,u=low?106:92
   shadow(40,113,159,68,.9);shadow(89,112,167,86,.65)
   // Glass server below the flange.
@@ -514,6 +514,7 @@ window.CoffeeArt=(()=>{
   path('#fed284',[146,-34,154,-34],2)
   g.restore()
   if(low)g.translate(0,11)
+  if(glassOnly)return
   // The thin foot and viewing slot.
   cuff(0,u,97,7,low?48:61,red)
   ell(0,u,95,low?48:61,grad(-44,75,31,183,'#411420','#be2012','#ff6c22'))
@@ -567,9 +568,40 @@ window.CoffeeArt=(()=>{
   // Ridge of the double-thickness folded tab.
   path(wet?'#be7e3f':'#ffeaaa',[-w*.84,-h*.54,-w*.8,-h*.64,-w*.75,-h*.66],2)
  }
- function seat(s){
+ // Both angles keep the serving jug in the same place. The filter fits
+ // a standard paper size. Project the player's clay around that opening,
+ // foreshortening only the visible skirt when looking straight down.
+ const turned=new WeakMap()
+ function setCone(game,low){
+  const piece=game&&window.Ceramics?.fitted?.(game,'dripper')
+  if(!piece){
+   if(low)plate('emptydrip',-168,-84,378,270,()=>dripper(true),7)
+   else plate('dripper',-169,-125,403,329,()=>dripper(false),7)
+   return
+  }
+  plate('carafe'+low,-169,-125,403,329,()=>dripper(low,true),7)
+  if(!turned.has(piece))turned.set(piece,{})
+  const views=turned.get(piece)
+  if(!views[low]){
+   const tile=canvas(390,390),c=tile.getContext('2d')
+   const rim=Ceramics.home(c,game,'dripper',195,389,374,388,{angle:low?.55:.63})
+   const h=low?74:118,base=low?155:150
+   const width=tile.width*131/rim.rx,top=rim.y-rim.ry
+   const cut=Math.round(rim.y+rim.ry)
+   const view=canvas(350,286),v=view.getContext('2d')
+   v.translate(175,125)
+   // One continuous projection for the glaze, lip, and hand-painted strokes.
+   v.imageSmoothingEnabled=true
+   const x=-width*.5
+   v.drawImage(tile,0,0,390,cut,x,-h-top*h/rim.ry,width,2*h+top*h/rim.ry)
+   v.drawImage(tile,0,cut,390,390-cut,x,h,width,base-h)
+   views[low]=view
+  }
+  g.drawImage(views[low],-175,-125)
+ }
+ function seat(s,game){
   turn(274,222)
-  plate('emptydrip',-168,-84,378,270,()=>dripper(true),7)
+  setCone(game,true)
   g.restore()
   const {x,y}=s.paper
   const focus=clamp(1-hypot(x-274,y-222)/145)
@@ -1185,10 +1217,10 @@ window.CoffeeArt=(()=>{
   }
   steam(179,163,t,1.63)
  }
- function station(s,t){
+ function station(s,t,game){
   const wash=s.phase==='rinse',shift=s.shake||0
   turn(240+shift,192)
-  plate('dripper',-169,-125,403,329,()=>dripper(false),7)
+  setCone(game,false)
   const skew=s.skew||0
   turn(skew*3,-skew*4,0,1+skew*.021,1+skew*.027)
   plate('liner',-133,-119,267,240,()=>placed(129,114),5)
@@ -1212,10 +1244,10 @@ window.CoffeeArt=(()=>{
   switch(s.phase){
    case 'grind':grinder(s,refined);break
    case 'fold':case 'open':filter(s);break
-   case 'seat':seat(s);break
+   case 'seat':seat(s,game);break
    case 'empty':decant(s,t,refined);break
    case 'result':cup(s,t,game);break
-   default:station(s,t)
+   default:station(s,t,game)
   }
   g.restore();g=null
  }

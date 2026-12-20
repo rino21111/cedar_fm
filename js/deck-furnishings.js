@@ -195,8 +195,8 @@ window.DeckFurnishings=(()=>{
  }
  // Fold each leaflet around a bright central vein. The two back ranks
  // of fronds stay on the frame so they also show through the door.
- function foliage(g,x,y,flowers,night,front){
-  const {box:r,oval:o,line:l}=SceneRaster.pens(g)
+ function foliage(g,x,y,night,front){
+  const {oval:o,line:l}=SceneRaster.pens(g)
   const [deep,dark,mid,sage,lime]=night?
    ['#171d23','#303722','#667021','#b79320','#ffdd47']:
    ['#132932','#174033','#4f842c','#8fad28','#efda58']
@@ -205,24 +205,6 @@ window.DeckFurnishings=(()=>{
    l(a,b,(a+u)/2,(b+v)/2,dark,3)
    l(a,b,u,v,c,2)
    if(front&&c!==dark)l((a+u)/2,(b+v)/2,u,v,c===sage?lime:sage)
-  }
-  if(flowers){
-   for(const d of (front?[-28,-7,14,33]:[-46,-26,-5,21,42])){
-    const h=(front?37:65)+round(16*sin(d*.2-1.2))
-    const a=x+d,b=y-h
-    l(x+d*.53,y,a,b,dark,3);l(x+d*.53,y,a,b,sage)
-    for(let i=1;i<=8;i++){
-     const u=x+d*(.53+.047*i),v=y-h*.095*i
-     for(const sign of [-1,1])blade(u,v,u+sign*(10+4*sin(i+d)),v-6+4*sin(i+sign),i%3===0?sage:mid)
-    }
-    for(let j=0;j<8;j++){
-     const u=a+(j%2===0?-1:1)*min(4,(8-j)*.7)-d*j*.022,v=b+13-j*3
-     o(u,v,4,4,'#601828');o(u,v-1,3,3,j%2?'#d63722':'#af2f24')
-     r(u-2,v-3,3,3,'#ff7424');r(u-1,v-3,2,1,'#ffda68')
-     if(j%3===0)r(u+2,v-4,3,2,'#ff4e1f')
-    }
-   }
-   return
   }
   if(!front)o(x,y-7,23,12,deep)
   const arcs=front?[[-50,6,66],[-24,-50,60],[15,-72,71],[45,-32,69],[33,11,57],[-8,22,34]]:
@@ -242,21 +224,21 @@ window.DeckFurnishings=(()=>{
    blade(u,v,tx,ty,front?sage:mid)
   }
  }
- const plants=[[2429,323,true],[81,350,false],[2365,351,false]]
+ const plants=[[81,350],[2365,351]]
  const leaves=new Map()
  function paint(g,night,img){
   settle(g,night);mat(g,161,false,night);mat(g,2008,true,night)
   garden(g,night,img)
-  for(const [x,y,flowers] of plants)foliage(g,x,y,flowers,night,false)
+  for(const [x,y] of plants)foliage(g,x,y,night,false)
  }
  function animate(g,s,v,t,night){
   g.save();g.scale(.75,.75);g.imageSmoothingEnabled=false
-  if(!leaves.has(night))leaves.set(night,plants.map(([x,y,flowers])=>{
+  if(!leaves.has(night))leaves.set(night,plants.map(([x,y])=>{
    const art=document.createElement('canvas')
    art.width=144;art.height=144
    const p=art.getContext('2d')
    p.translate(72-x,112-y)
-   foliage(p,x,y,flowers,night,true)
+   foliage(p,x,y,night,true)
    return art
   }))
   plants.forEach(([x,y],i)=>{

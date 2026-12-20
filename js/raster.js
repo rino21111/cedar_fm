@@ -290,6 +290,8 @@ window.SceneRaster=(()=>{
    const image=music?paintMusicDesk(img,music.patch.links,music.discover?.modules):furnish?furnish(img):img
    const tile=prepare(image,Math.round(roomWidth*scale),Math.round(roomHeight*scale))
    FloorEdge.draw(tile,img.key)
+   if(img.key==='kitchen'||img.key==='kitchen-night')window.KitchenCounter?.stove?.(tile.getContext('2d'),img.key)
+   window.GardenArt?.clearPlate(tile,img.key)
    if(music)coffeeTable(tile)
    if(clear)bareTable(tile)
    cache.push({img,decor,furnish,tile})
