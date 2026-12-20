@@ -33,6 +33,7 @@
  let lead=null,again=0,fronds
  function terrain(g,s){
   if(s.room!=='trail')return
+  if(s.trailArt==='refined')return TrailCedars.fork(g,X,338)
   const sheet=Discover.art('fernway')
   if(!sheet)return
   const dx=sheet.width/290,dy=sheet.height/200

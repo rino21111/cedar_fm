@@ -10,7 +10,7 @@ Cedar FM should feel like a place someone knows by heart. Keep the warm cabin, t
 
 The **Refined lake** is the visual standard. The original bedroom is the warmth reference. The covered deck is the reference for a long view with a moving camera. The player and dog keep their current size, proportions, walk cycles and equipment.
 
-This is the editable guide. The PDF and CSV are snapshots of this edition. Game frames come from test saves on `codex/bedroom-hybrid` at `743c942`. The six Refined rooms are comparisons in the game. The other frames show the current art. The passes, changes and play checks below are recommendations. No new room art ships with this guide.
+This is the editable guide. The PDF and CSV are snapshots of this edition. Game frames come from test saves on `codex/bedroom-hybrid` at `743c942`. The snapshots show the six comparisons available at that revision. The art branch now also includes playable comparisons for [Cedar Trail](#room-trail) and the [boathouse](#room-boathouse). The notes below describe the goals and play checks for each pass.
 
 **First pass.** Start at the trail bench with one trunk and the path under both walkers. Match the green door and step on both sides of the boathouse. Compare at play size. Expand only if the route reads faster, both walkers feel grounded and the location keeps its character.
 
@@ -115,11 +115,15 @@ A room entry may borrow a visual idea or call existing code. Use this inventory 
 
 **Where to look.** [`home.js`](../js/home.js), [`discover.js`](../js/discover.js), [`scenes.js`](../js/scenes.js), [`woods.js`](../js/woods.js), [`terrace.js`](../js/terrace.js), [`bedroom-floor.js`](../js/bedroom-floor.js), [`interior-floor.js`](../js/interior-floor.js), [`bedroom-actors.js`](../js/bedroom-actors.js).
 
-### Three candidates for shared code
+### Shared drawing tools and remaining candidates
 
-These are proposed extractions. Try each one in a second location before changing a working renderer. Keep any operation that changes silhouettes or transparency opt-in.
+Share an operation once a second location needs it. Keep any changes to silhouettes or transparency opt-in.
 
-**Stepped polygons.** Compare lake-pines.js and yard-view.js. Share the scanline fill only. Keep the deck tree buffer and each crown design local.
+**Stepped polygons.** The driveway, trail and moored launch now share the pixel grid in `SceneRaster.shape`. Feed it a drawing context, then a position and scale, then a color and the corners in order. Keep the deck tree buffer and each crown design local.
+
+**Ferns.** The lake, driveway and trail use the same frond construction in [`lake-ferns.js`](../js/lake-ferns.js). The foreground moves with the wind. The trail fork gets a separate planted shape that reacts when the dog noses through it.
+
+The following two changes remain proposals.
 
 **Anchored strips.** Compare kitchen-herbs.js, kitchen-nook.js and deck-furnishings.js. Share integer row shifts. Leave pivot, wind and stillness with each object.
 
@@ -145,7 +149,7 @@ The game registers 32 locations through [`home.js`](../js/home.js), [`discover.j
 | 04 · Follow the vehicles | Test the stops, rides and glass against each other. | [Signal works](#room-shed), [Bluebell meadow](#room-meadow), [Hollow Halt](#room-halt), [The Night Line](#room-carriage), [The Glasshouse](#room-glasshouse), [Lower tram station](#room-station), [Summit observatory](#room-summit) |
 | 05 · Climb the mountain | Start with the moving supports and the paths between them. | [Cedar Falls](#room-ravine), [Lupine Switchbacks](#room-fork), [Blue Tarn](#room-timberline), [Rattleback Bridge](#room-highwire), [High saddle](#room-saddle), [Glasswater Grotto](#room-icefall), [The Prow](#room-crag), [Bellweather Peak](#room-crest), [Mountain refuge](#room-refuge) |
 
-The room notes follow the illustrated spreads. The pass number above and in the CSV gives the recommended production order. The six comparison queries are under [Review sheet](#review-sheet).
+The room notes follow the illustrated spreads. The pass number above and in the CSV gives the recommended production order. The comparison queries are under [Review sheet](#review-sheet).
 
 ### The morning rooms
 
@@ -212,12 +216,12 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 #### Cedar trail `trail`
 
-**Redraw** · Pass 01 · Current art · PDF p. 13
+**Redraw** · Pass 01 · Refined trial available · Original in PDF p. 13
 
 - **Reuse.** Use the existing inlet parallax, sign and branch movement. Borrow the lake's stepped crown shapes and the yard's grouped patches of dirt.
 - **By hand.** Start with one near trunk, the bench and the strip of path under both walkers. Group roots into the shadow of the trunk. Keep rusty soil, a bright gap toward the inlet and a distinct fern at the fork.
 - **Play check.** Walk both ways with the dog. Watch the near trunks fade, then sit. Check bench feet, the deer clearing, foraging spots and the hidden turn as the camera pans.
-- **Source.** [`woods.js`](../js/woods.js), [`inlet.js`](../js/inlet.js), [`deer.js`](../js/deer.js), [`spring.js`](../js/spring.js)
+- **Source.** [`trail-view.js`](../js/trail-view.js), [`trail-path.js`](../js/trail-path.js), [`trail-cedars.js`](../js/trail-cedars.js), [`woods.js`](../js/woods.js), [`inlet.js`](../js/inlet.js), [`deer.js`](../js/deer.js), [`spring.js`](../js/spring.js)
 
 ### Both sides of the green door
 
@@ -236,12 +240,12 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 #### Boathouse `boathouse`
 
-**Redraw** · Pass 01 · Current art · PDF p. 14
+**Redraw** · Pass 01 · Refined trial available · Original in PDF p. 14
 
 - **Reuse.** Borrow the pier's board edges and nail treatment. Keep the opening, launch and foreground chest in their current drawing order. Use the exterior as a scale check.
 - **By hand.** Make the green door and porthole agree from both sides. Seat the truss on its posts and hang the chain vertically. Still the bright floor behind the dog. Break the hull reflection at each piling.
 - **Play check.** Enter from the beach. Walk behind the chest, tune the red radio to 94.7 FM and use the launch. Return at dusk and check the mooring line and water inside the bay.
-- **Source.** [`boathouse.js`](../js/boathouse.js), [`boathouse-exterior.js`](../js/boathouse-exterior.js), [`voyage.js`](../js/voyage.js), [`receivers.js`](../js/receivers.js)
+- **Source.** [`boathouse.js`](../js/boathouse.js), [`boathouse-frame.js`](../js/boathouse-frame.js), [`boathouse-floor.js`](../js/boathouse-floor.js), [`boathouse-bay.js`](../js/boathouse-bay.js), [`boathouse-exterior.js`](../js/boathouse-exterior.js), [`voyage.js`](../js/voyage.js), [`receivers.js`](../js/receivers.js)
 
 ### Water and shelter
 
@@ -554,6 +558,8 @@ From the project root, run `python3 -m http.server 8000` and use the trial links
 | Music room | [`?music=refined`](http://localhost:8000/?music=refined) |
 | Covered deck | [`?deck=refined`](http://localhost:8000/?deck=refined) |
 | Driveway | [`?yard=refined`](http://localhost:8000/?yard=refined) |
+| Cedar Trail | [`?trail=refined`](http://localhost:8000/?trail=refined) |
+| Boathouse | [`?boathouse=refined`](http://localhost:8000/?boathouse=refined) |
 
 Capture a matched pair at the same moment. Record the room, branch revision, time, weather, camera, input device, inventory, intended change and one thing to preserve. Include a short walk in both directions for moving layers.
 
@@ -563,6 +569,6 @@ Capture a matched pair at the same moment. Record the room, branch revision, tim
 - [ ] **State.** Open a door, take a prop and leave. Revisit, save and reload. Check the empty spot, the held version and its destination. Confirm the view back through a window or from a vehicle.
 - [ ] **Devices.** Check desktop, landscape and portrait phone views at both camera limits. Try actual touch targets. Look for jitter on the slowest pan and repeated work when a cached room is idle.
 
-For a code change, run `node --test tests/*.cjs` from the project root. See [beach](../tests/beach.cjs), [bedroom](../tests/bedroom.cjs), [interior](../tests/interior.cjs), [outdoors](../tests/outdoors.cjs) and [overlook](../tests/overlook.cjs) for examples. Review the frames and the controls in play as well.
+For a code change, run `node --test tests/*.cjs` from the project root. See [beach](../tests/beach.cjs), [bedroom](../tests/bedroom.cjs), [interior](../tests/interior.cjs), [outdoors](../tests/outdoors.cjs) [overlook](../tests/overlook.cjs) and [trail and boathouse](../tests/trail-boathouse.cjs) for examples. Review the frames and the controls in play as well.
 
 **When to stop.** Stop when the improvement is visible while walking and the room still feels familiar. If it only shows up under magnification, put that time into a broken join, a missing reaction or the next location.

@@ -301,8 +301,8 @@
  }
  // Re-light the painted lanterns through their actual wire cages.
  // Both crops are taken before the room receives its evening tint.
- let lamps
- function lanterns(g,lamp,t){
+ const lampTiles=[]
+ function lanterns(g,lamp,t,lamps){
   const pulse=.93+.045*sin(t*3.17)+.025*sin(t*6.1)
   g.save();g.imageSmoothingEnabled=false
   if(lamp){
@@ -399,8 +399,10 @@
   // exposes a different part of the ridge through the open bay.
   const pan=!s.calm&&Number.isFinite(v.viewCenter)
   const shift=pan?round((v.viewCenter-480)*.063):0
+  const refined=s.boathouseArt==='refined'
   let mast=689
-  if(pan){
+  if(refined)mast=BoathouseBay.paint(g,s,v,t,night)
+  else if(pan){
    const img=Discover.art('boathouse')
    if(!ridge&&img?.naturalWidth)ridge=SceneRaster.prepare(img,910,205,[385,114,1085,266])
    if(ridge){
@@ -411,9 +413,9 @@
     mast=192+round(682*(1199-385)/1085)+shift
    }
   }
-  launchAtRest(g,s,t,night)
+  if(!refined)launchAtRest(g,s,t,night)
   if(night){
-   lamps??=[[232,160,56,68],[1172,116,52,64]].map(([x,y,w,h])=>{
+   const lamps=lampTiles[+refined]??=[[232,160,56,68],[1172,116,52,64]].map(([x,y,w,h])=>{
     const tile=document.createElement('canvas')
     tile.width=w;tile.height=h
     tile.getContext('2d').drawImage(g.canvas,x,y,w,h,0,0,w,h)
@@ -431,36 +433,43 @@
     Aurora.water(g,252,179,555,46,t,1-.5*s.rain)
    }
    g.restore()
-   lanterns(g,lamp,t)
+   if(refined)BoathouseBay.lights(g,s,v,t)
+   lanterns(g,lamp,t,lamps)
   }else{
    if(dawn||s.minute>=1020)rect(g,0,0,960,540,'#f06a1a31')
    if(s.rain)rect(g,0,0,960,540,'rgba(24,44,66,'+.34*s.rain+')')
   }
-  // The switch is at hand height. Glints on the ball chain disappear
-  // with the lamp and the little wooden toggle rocks after a pull.
-  const age=v.t-lastPull,wiggle=s.calm?0:3*sin(age*14)*Math.exp(-max(0,age)*3)
-  const toggle=198+wiggle
-  const drop=247+(s.calm?0:6*max(0,1-Math.abs(age-.13)*6))
-  line(g,'#211528bc',1.7,194,168,toggle,drop)
-  for(let i=0;i<16;i++)rect(g,round(194+(toggle-194)*i/16),round(169+(drop-169)*i/16),1.5,1.7,lamp?'#efb957':'#815b35')
-  oval(g,toggle,drop+4,3.8,7,'#3d1e1d');oval(g,toggle,drop+3,2.5,5,lamp?'#db8839':'#865130')
-  if(!lamp){
-   poly(g,'#142337d9',180,138,208,138,205,159,182,159)
-   for(const x of [187,199])line(g,'#37242a',1.5,x,138,x,159)
-   line(g,'#301f23',1.5,181,149,206,149)
+  if(refined){
+   g.save();g.resetTransform()
+   BoathouseFrame.animate(g,s,t,night,dawn,v.t-lastPull)
+   g.restore()
+  }else{
+   // The switch is at hand height. Glints on the ball chain disappear
+   // with the lamp and the little wooden toggle rocks after a pull.
+   const age=v.t-lastPull,wiggle=s.calm?0:3*sin(age*14)*Math.exp(-max(0,age)*3)
+   const toggle=198+wiggle
+   const drop=247+(s.calm?0:6*max(0,1-Math.abs(age-.13)*6))
+   line(g,'#211528bc',1.7,194,168,toggle,drop)
+   for(let i=0;i<16;i++)rect(g,round(194+(toggle-194)*i/16),round(169+(drop-169)*i/16),1.5,1.7,lamp?'#efb957':'#815b35')
+   oval(g,toggle,drop+4,3.8,7,'#3d1e1d');oval(g,toggle,drop+3,2.5,5,lamp?'#db8839':'#865130')
+   if(!lamp){
+    poly(g,'#142337d9',180,138,208,138,205,159,182,159)
+    for(const x of [187,199])line(g,'#37242a',1.5,x,138,x,159)
+    line(g,'#301f23',1.5,181,149,206,149)
+   }
   }
   const light=.4+.6*max(0,sin(t*1.98-.9))
   glow(g,mast,105,6,'#ff6152',light)
   rect(g,mast-1,104,2,2,'#f57b5c')
   // The choppy reflections and hull glints run on separate clocks.
-  for(let i=0;i<112;i++){
+  if(!refined)for(let i=0;i<112;i++){
    const x=224+noise(i)*607,y=181+noise(i+41)*156
    if(y>=219&&(x>233&&x<807))continue
    const b=sin(t*2+i*41)
    g.globalAlpha=(.08+.55*max(0,b)**2)*(1-.85*s.rain)
    rect(g,x+round(b*3),y,4+noise(i+1)*10,1.5,night?'#a9ddff':'#f2f6d7')
   }
-  if(!s.calm)for(let j=0;j<52;j++){
+  if(!refined&&!s.calm)for(let j=0;j<52;j++){
    const x=noise(2*j)*885,y=365+noise(4*j+1)*156
    g.globalAlpha=.12*max(0,sin(t*2.6+noise(j+23)*42))**2
    rect(g,x+2*sin(j+t),y,8+noise(3*j+41)*33,1.5,night?'#a4e0e8':'#ffefad')

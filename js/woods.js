@@ -184,7 +184,9 @@ window.Woods=(()=>{
   // The view through the music room door can finish loading before the woodpile.
   const beach=r==='lake'?s.beachArt:null
   const yard=r==='yard'&&s.yardArt==='refined'
-  const key=r+night+!!Scene.art('props')+(beach?'/'+beach:yard?'/refined':'')
+  const trail=r==='trail'&&s.trailArt==='refined'
+  const style=beach||(yard||trail?'refined':'original')
+  const key=r+night+!!Scene.art('props')+'/'+style
   // Each variant replaces its predecessor so a harvest doesn't retain
   // a second full-size hillside. Day and night both use the same drawing.
   const damp=r==='trail'&&ValleyDay.at(s).kind==='dew'
@@ -227,12 +229,17 @@ window.Woods=(()=>{
    props(g,1,863,256,104,65);g.restore()
   }
   if(r==='trail'){
-   g.save();g.resetTransform();Inlet.clearSky(g);g.restore()
+   g.save();g.resetTransform()
+   if(trail){
+    TrailView.paint(g)
+    TrailPath.paint(g)
+   }else Inlet.clearSky(g)
+   g.restore()
    for(const [x,y,z] of [[657,486,.94],[665,487,.57],[807,496,.75],[1036,491,.64],[1044,488,1.1]])flyAgaric(g,x,y,z)
    if(damp){
     for(const [x,y,z] of [[353,488,.84],[364,491,1.24],[371,493,.58],[646,484,1.28],[818,498,1.63],[831,501,1.16],[806,502,.92],[838,502,.65],[1054,497,.87]])flyAgaric(g,x,y,z)
    }
-   window.Discover?.paint('terrain',g,{room:r})
+   window.Discover?.paint('terrain',g,{room:r,trailArt:s.trailArt})
   }
   if(r==='lake'){
    window.LowWater?.landing(g,s)
@@ -535,6 +542,12 @@ window.Woods=(()=>{
    YardGravel.animate(g,s,t,night)
    g.restore()
   }
+  if(r==='trail'&&s.trailArt==='refined'){
+   g.save();g.resetTransform()
+   TrailView.animate(g,s,t,night,dawn)
+   TrailPath.animate(g,s,t,night,dawn)
+   g.restore()
+  }
   if(r==='yard')wagon(g,s,v,t,night)
   if(!night&&sun){
    g.globalAlpha=sun*(1-s.rain*.7)*(1-dusk)
@@ -627,21 +640,24 @@ window.Woods=(()=>{
   const w=House.width(s.room)
   if(s.room==='trail'){
    const camera=(v.viewCenter??w/2)-w/2
+   const refined=s.trailArt==='refined'
    for(const [base,flip] of [[288,true],[1150,false]]){
     const x=Math.round(base-camera*.21)
     // Keep the crown and contact at the roots opaque. Ease out
     // the bark over either walker only while their silhouettes overlap.
     const a=clamp((Math.abs(s.p.x-(x+(flip?15:-10)))-49)/45)
     const size=flip?276:303
-    const trunk=()=>props(g,2,x-Math.round(size*.46),flip?-39:-20,size,flip?612:599,night,flip)
-    const b=s.dog?.room==='trail'?clamp((Math.abs(s.dog.x-x)-45)/41):1
-    if(a===1&&b===1){trunk();continue}
+    const trunk=target=>refined?TrailCedars.draw(target,x,flip,night):
+     props(target,2,x-Math.round(size*.46),flip?-39:-20,size,flip?612:599,night,flip)
+    const center=refined?x+(flip?15:-10):x
+    const b=s.dog?.room==='trail'?clamp((Math.abs(s.dog.x-center)-45)/41):1
+    if(a===1&&b===1){trunk(g);continue}
     // Composite on a small local surface, preserving the parallax and
     // keeping the ferns solid. A soft-edged hole follows each walker.
     if(!screen){screen=document.createElement('canvas');screen.width=420;screen.height=720}
     const c=screen.getContext('2d'),left=x-150
     c.save();c.clearRect(0,0,420,720);c.scale(4/3,4/3);c.translate(-left,0)
-    props(c,2,x-Math.round(size*.46),flip?-39:-20,size,flip?612:599,night,flip)
+    trunk(c)
     c.globalCompositeOperation='destination-out'
     for(const [who,fade,off,w,h] of [[s.p,a,66,98,164],[s.dog,b,19,78,65]]){
      if(fade===1)continue
@@ -652,7 +668,8 @@ window.Woods=(()=>{
     }
     c.restore();g.drawImage(screen,left,0,315,540)
    }
-   for(const [x,wide] of [[132,160],[435,155],[876,138],[1192,174]]){
+   if(refined)TrailCedars.floor(g,camera,s,t,night)
+   else for(const [x,wide] of [[132,160],[435,155],[876,138],[1192,174]]){
     props(g,3,Math.round(x-camera*.26),463+seed(x)*30,wide,wide*.96,night,x>800)
    }
    const a=v.t-v.fx.scatter

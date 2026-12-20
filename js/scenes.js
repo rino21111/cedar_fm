@@ -3,6 +3,25 @@
  const canvas=document.querySelector('#stage canvas')
  const ctx=canvas.getContext('2d',{alpha:false})
  const raster=SceneRaster.stageRaster(ctx)
+ // Keep the room's actual furnished plate intact for in-place comparisons.
+ const boathousePlates=new WeakMap()
+ function boathouse(original,s,t,night,dawn){
+  let plate=boathousePlates.get(original)
+  if(!plate){
+   plate=document.createElement('canvas')
+   plate.width=original.width;plate.height=original.height
+   const g=plate.getContext('2d',{alpha:false})
+   g.imageSmoothingEnabled=false
+   g.drawImage(original,0,0)
+   BoathouseFloor.paint(g)
+   BoathouseFrame.paint(g)
+   boathousePlates.set(original,plate)
+  }
+  ctx.save();ctx.resetTransform();ctx.imageSmoothingEnabled=false
+  ctx.drawImage(plate,0,0)
+  BoathouseFloor.animate(ctx,s,t,night,dawn)
+  ctx.restore()
+ }
  const transition=document.createElement('canvas').getContext('2d')
  const art={},lights={
   yard:['yard','yard','yard'],trail:['trail','trail','trail'],lake:['lake','lake','lake'],bed:['bed','bed-day','bed-night'],kitchen:['kitchen','kitchen','kitchen-night'],music:['music-day','music-day','music'],deck:['deck','deck','deck-night']}
@@ -607,7 +626,9 @@
    WeatherArt.wetGround(ctx,s,t,night)
    if(r==='lake')v.shore.ground(ctx,night)
   }else if(place&&!place.houseWindows){
-   ctx.drawImage(raster.plate(a,null,width,place.furnishFor?.(s)??place.furnish),0,0,width,540)
+   const original=raster.plate(a,null,width,place.furnishFor?.(s)??place.furnish)
+   if(r==='boathouse'&&s.boathouseArt==='refined')boathouse(original,s,t,night,dawn)
+   else ctx.drawImage(original,0,0,width,540)
   }else{
   const eye=Windows.view(s,v)
   const hybrid=BedroomStyle.hybrid(s)

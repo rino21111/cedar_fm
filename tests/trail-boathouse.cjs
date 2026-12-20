@@ -1,0 +1,235 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const {runInNewContext}=require('node:vm')
+const {readFileSync}=require('node:fs')
+const {join}=require('node:path')
+const noop=()=>{}
+
+function load(world,...files){
+ world.window=world
+ for(const file of files)runInNewContext(readFileSync(join(__dirname,'../js/'+file+'.js'),'utf8'),world,{filename:file+'.js'})
+ return world
+}
+
+// Boot the actual comparisons, navigation, settings and save code up to the
+// first frame. No timer or browser is needed to press H or tap a style.
+async function boot(store,search=''){
+ const events={},location={search,hash:''}
+ const el={style:{},hidden:true,classList:{toggle:noop},getAttribute:noop,setAttribute:noop,
+  getBoundingClientRect:()=>({height:720}),addEventListener:noop,querySelector:()=>el}
+ let state,panel
+ const world={
+  Path2D:class {},URLSearchParams,location,history:{replaceState:(_,title,url)=>{location.search=url}},
+  localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},
+  matchMedia:()=>({matches:false}),performance,requestAnimationFrame:noop,addEventListener:noop,
+  document:{body:el,querySelectorAll:()=>[],addEventListener:(name,f)=>events[name]=f,
+   createElement:()=>({querySelector:noop,addEventListener:noop})},
+  UI:{$:()=>el,toast:noop,indicator:noop,modal:{},show:(_,kind,draw)=>draw({append:n=>panel=n})},
+  Sound:{start:noop,update:noop,fx:noop},CedarBeat:{bind:noop,buffer:noop},CedarLoops:{bind:noop},
+  RackPatches:{restore:()=>({})},Tape:{init:async()=>{}},TeaLife:{heat:noop},AlpineAir:{here:noop},
+  Pressing:{restore:async()=>{},ready:Promise.resolve(),list:()=>[]},Records:{refresh:noop,reshelve:noop},
+  FieldCollections:{sync:noop},FieldNotices:{arrive:noop},QuickTools:{refresh:noop},Sprites:{},
+  CedarRoad:{assets:[]},Expansion:{installed:()=>[]},CedarLibrary:{hasBooks:noop},
+  Scene:{load:()=>true,render:s=>state=s,lights:new Proxy({},{get:(_,room)=>[room,room,room]})}
+ }
+ await new Promise((finish,reject)=>{
+  world.CedarStart={stage:noop,finish,fail:(msg,err)=>reject(err||Error(msg))}
+  load(world,'discover','boathouse','home','deck','valleyday','raster','bedroom-style','houseplants','shore','game')
+ })
+ const key=(key,extra)=>events.keydown({key,target:{},preventDefault:noop,...extra})
+ function select(id){
+  key('Escape')
+  assert.match(panel.innerHTML,new RegExp('data-do="'+id+'" aria-pressed="false"'))
+  const button={dataset:{do:id},setAttribute:noop}
+  button.parentNode={children:[button]}
+  panel.onclick({target:{closest:()=>button}})
+ }
+ return {s:state,location,key,select,world}
+}
+
+const regular='cedarFM.house.1'
+
+test('trail and boathouse links remember style changes without overwriting the regular house',async()=>{
+ const store=new Map([[regular,JSON.stringify({room:'bed',p:{x:286,y:305},dog:{room:'bed',x:354,y:350},day:42})]])
+ const original=store.get(regular)
+ for(const room of ['trail','boathouse']){
+  const {s,key,location,select,world}=await boot(store,'?'+room+'=refined')
+  assert.equal(s.room,room)
+  assert.equal(s.dog.room,room)
+  for(const walker of [s.p,s.dog])assert.ok(world.House.coords(room,walker.x,walker.y))
+  assert.equal(!!s.discover.boatOpen,room==='boathouse')
+  assert.equal(s.hold,true)
+  assert.equal(s.minute,566)
+  assert.equal(s.weather,'clear')
+  assert.equal(location.search,'?'+room)
+  const own=room+'Art',other=room==='trail'?'boathouseArt':'trailArt'
+  assert.equal(s[own],'refined')
+  key('h')
+  assert.equal(s[own],'original')
+  key('h',{repeat:true})
+  assert.equal(s[own],'original')
+  key('H',{shiftKey:true})
+  assert.equal(s[own],'refined')
+  select('original')
+  assert.equal(s[own],'original')
+  assert.equal(s[other],'refined')
+  assert.equal(store.get(regular),original)
+ }
+ for(const room of ['trail','boathouse']){
+  const {s}=await boot(store,'?'+room)
+  assert.equal(s.room,room)
+  assert.equal(s[room+'Art'],'original')
+ }
+ const {s}=await boot(store)
+ assert.equal(s.day,42)
+ assert.equal(s.room,'bed')
+ assert.ok(!s.discover.boatOpen)
+})
+
+test('a regular save upgrades missing or stale styles, retains both choices and respects a rebound H',async()=>{
+ const data={room:'trail',p:{x:612,y:419},dog:{room:'trail',x:508,y:421},boathouseArt:'retired',yardArt:'original'}
+ const store=new Map([[regular,JSON.stringify(data)]])
+ const {s,key}=await boot(store)
+ assert.equal(s.trailArt,'refined')
+ assert.equal(s.boathouseArt,'refined')
+ key('h')
+ assert.equal(s.trailArt,'original')
+ assert.equal(s.boathouseArt,'refined')
+ const resumed=await boot(store)
+ assert.equal(resumed.s.trailArt,'original')
+ resumed.s.room='boathouse'
+ resumed.key('h')
+ assert.equal(resumed.s.boathouseArt,'original')
+ assert.ok(!resumed.s.discover.boatOpen)
+ resumed.s.keys.left='h'
+ resumed.select('refined')
+ const again=await boot(store)
+ assert.equal(again.s.room,'boathouse')
+ again.key('h')
+ assert.equal(again.s.boathouseArt,'refined')
+ assert.equal(again.s.trailArt,'original')
+ assert.equal(again.s.yardArt,'original')
+})
+
+test('the lantern and launch remain reachable by keyboard across boathouse comparisons',async()=>{
+ const store=new Map()
+ const game=await boot(store,'?boathouse=original')
+ assert.equal(game.s.boathouseArt,'original')
+ const use=({world,s,key},id)=>{
+  const {x,y,dir}=world.House.items(s).find(item=>item.id===id)
+  assert.ok(world.House.coords('boathouse',x,y))
+  Object.assign(s.p,{x,y,dir})
+  key('e')
+ }
+ use(game,'lantern')
+ assert.equal(game.s.discover.shedDark,true)
+ game.key('h')
+ const resumed=await boot(store,'?boathouse')
+ assert.equal(resumed.s.boathouseArt,'refined')
+ assert.equal(resumed.s.discover.shedDark,true)
+ let port
+ resumed.world.Voyage={open:(_,api,from)=>port=from}
+ use(resumed,'castoff')
+ assert.equal(port,'boathouse')
+})
+
+test('the trail caches each style while its inlet and moving foliage keep drawing',()=>{
+ const steps=[]
+ const brush=new Proxy({},{get:(_,id)=>id==='createRadialGradient'||id==='createLinearGradient'?()=>({addColorStop:noop}):noop})
+ const canvas=()=>({getContext:()=>brush})
+ const layer=name=>({paint:()=>steps.push(name),animate:()=>steps.push(name+' motion')})
+ const {Woods}=load({
+  document:{createElement:canvas},Scene:{art:()=>null},SceneRaster:{prepare:canvas,settle:x=>x},PanelType:{legend:noop},
+  House:{width:()=>1440},ValleyDay:{at:s=>({kind:s.weather})},
+  Pantry:{variant:()=>0,landscape:()=>steps.push('plants')},Expansion:{variant:()=>0,landscape:noop},
+  Discover:{paint:name=>steps.push(name)},Inlet:{draw:()=>steps.push('inlet'),clearSky:()=>steps.push('sky')},
+  TrailView:layer('trees'),TrailPath:layer('path')
+ },'woods')
+ const render=(trailArt,weather='clear')=>{
+  Woods.background(brush,{}, {room:'trail',trailArt,weather,minute:566,rain:0},{fx:{}},1,false,false)
+  return steps.splice(0)
+ }
+ const motion=['inlet','trees motion','path motion']
+ assert.deepEqual(render('original'),['sky','terrain','plants','inlet'])
+ assert.deepEqual(render('refined'),['trees','path','terrain','plants',...motion])
+ assert.deepEqual(render('original'),['inlet'])
+ assert.deepEqual(render('refined'),motion)
+ assert.deepEqual(render('refined','dew'),['trees','path','terrain','plants',...motion])
+})
+
+test('near cedars pan with the trail, cutting around each walker before the ground cover',()=>{
+ const trunks=[],cuts=[]
+ const layer={save:noop,restore:noop,clearRect:noop,scale:noop,translate:noop,
+  fillRect(){cuts.push(this.globalCompositeOperation)},
+  createRadialGradient:()=>({addColorStop:noop})}
+ const stage={save:noop,restore:noop,drawImage:noop}
+ const {Woods}=load({
+  document:{createElement:()=>({getContext:()=>layer})},House:{width:()=>1440},
+  TrailCedars:{draw:(g,x)=>trunks.push([x,g===layer]),floor:()=>trunks.push('ferns')}
+ },'woods')
+ const s={room:'trail',trailArt:'refined',calm:true,minute:566,p:{x:303,y:418},dog:{room:'trail',x:1150,y:409}}
+ const draw=viewCenter=>{
+  Woods.foreground(stage,s,{fx:{},viewCenter},1,false,false)
+  return trunks.splice(0)
+ }
+ assert.deepEqual(draw(720),[[288,true],[1150,true],'ferns'])
+ assert.deepEqual(cuts,['destination-out','destination-out'])
+ s.p.x=680;s.dog.x=580
+ const west=draw(480),east=draw(960)
+ for(const i of [0,1]){
+  assert.ok(west[i][0]>east[i][0])
+  assert.equal(west[i][1],false)
+  assert.equal(east[i][1],false)
+ }
+ assert.deepEqual(cuts,['destination-out','destination-out'])
+})
+
+test('boathouse reflections respond to the water and light and stop with Less motion',()=>{
+ const {BoathouseFloor}=load({Path2D:class {},ValleyDay:{at:s=>s}},'boathouse-floor')
+ function glints(t,s={},night=false){
+  const marks=[]
+  const g={save:noop,restore:noop,fillRect(...p){marks.push([...p,this.globalAlpha])}}
+  BoathouseFloor.animate(g,s,t,night,false)
+  return marks
+ }
+ const day=glints(1)
+ assert.ok(day.length)
+ assert.notDeepEqual(glints(2),day)
+ assert.deepEqual(glints(1,{calm:true}),glints(2,{calm:true}))
+ const strength=points=>points.reduce((sum,p)=>sum+p.at(-1),0)
+ for(const dim of [glints(1,{rain:1}),glints(1,{still:1}),glints(1,{},true)])assert.ok(strength(dim)<strength(day))
+})
+
+test('the launch moves with the water, while the relay light follows the far shore through a pan',()=>{
+ const context=()=>({
+  save:noop,restore:noop,resetTransform:noop,beginPath:noop,rect:noop,clip:noop,translate:noop,
+  fillRect:noop,drawImage:noop,createLinearGradient:()=>({addColorStop:noop})
+ })
+ const document={createElement(){
+  const g=context()
+  g.canvas={getContext:()=>g}
+  return g.canvas
+ }}
+ const {BoathouseBay}=load({
+  document,Path2D:class {},ValleyDay:{at:()=>({wind:.6,still:0})},
+  RidgeArt:()=>({wash:noop}),beachHills:noop,LakePines:{paint:noop}
+ },'raster','boathouse-bay')
+ function view(t,viewCenter,calm=false){
+  const g=context(),hull=[]
+  let shore
+  g.drawImage=(tile,...r)=>{
+   if(r.length===2)shore=r[0]
+   // Keep all full-height hull strips, excluding the broken reflection.
+   else if(r[3]===tile.height)hull.push(r)
+  }
+  const light=BoathouseBay.paint(g,{calm},{viewCenter},t,false)
+  return {shore,light,hull}
+ }
+ const a=view(1,300),b=view(1,660)
+ assert.ok(b.shore>a.shore)
+ assert.equal(b.light-a.light,(b.shore-a.shore)*.75)
+ assert.ok(a.hull.length)
+ assert.deepEqual(a.hull,b.hull)
+ assert.notDeepEqual(a.hull,view(3,300).hull)
+ assert.deepEqual(view(1,300,true),view(3,660,true))
+})

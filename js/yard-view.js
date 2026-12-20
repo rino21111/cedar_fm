@@ -16,28 +16,7 @@ window.YardView=(()=>{
    const n=max(1,round(abs(x-u)),round(abs(y-v)))
    for(let i=0;i<=n;i++)r(c,x+(u-x)*i/n,y+(v-y)*i/n,w,w)
   }
-  // Whole-pixel scanlines keep both edges of a folded spray on the
-  // same grid when drawn on opposite sides of a trunk.
-  function shape(x,y,w=1,h=1){
-   return (c,...a)=>{
-    let lo=500,hi=0
-    for(let i=0;i<a.length;i+=2){
-     a[i]=x+w*a[i]
-     a[i+1]=y+h*a[i+1]
-     lo=min(lo,a[i+1]);hi=max(hi,a[i+1])
-    }
-    g.fillStyle=c
-    for(let j=max(0,round(lo));j<round(hi);j++){
-     const cuts=[],v=j+.5
-     for(let i=0,k=a.length-2;i<a.length;k=i,i+=2){
-      if((a[k+1]>v)!==(a[i+1]>v))
-       cuts.push(round(a[k]+(v-a[k+1])*(a[i]-a[k])/(a[i+1]-a[k+1])))
-     }
-     cuts.sort((a,b)=>a-b)
-     for(let i=0;i<cuts.length;i+=2)g.fillRect(cuts[i],j,cuts[i+1]-cuts[i],1)
-    }
-   }
-  }
+  const shape=SceneRaster.shape(g)
   function grad(y,v,...a){
    const b=g.createLinearGradient(0,y,0,v)
    a.forEach((c,i)=>b.addColorStop(i/(a.length-1),c))

@@ -99,24 +99,35 @@ window.LakeFerns=(()=>{
   return g.canvas
  }
  const beds=[left,right],cache=[],layer=card()
- function paint(g,side,s,t,night,dawn){
-  const {bed,plants}=cache[side]??={bed:roots(side),plants:beds[side].map((spec,i)=>frond(spec,i*1.73+side*3.1))}
+ // A trail rhizome is planted in the middle of the drawing, while
+ // the two lakeside stands grow in from a cropped edge.
+ function stand(specs,phase=0){
+  return {plants:specs.map((spec,i)=>frond(spec,i*1.73+phase))}
+ }
+ function render({bed,plants},s,t,night){
   const rain=s.rain||0
   const wind=s.calm?0:(2.35+rain*2.5)*(1-.68*(window.ValleyDay?.at(s).still||0))
   layer.clearRect(0,0,width,height)
-  layer.drawImage(bed,0,0)
+  if(bed)layer.drawImage(bed,0,0)
   for(const {art,base,tx,ty,phase} of plants){
    // Shear in whole-pixel strips. The base stays planted and the tip
    // travels furthest. No resampling of the fine edges as the wind turns.
    const upright=abs(tx-base)<65
    const flex=wind*(upright?1:.68)*(.72*sin(t*1.4+phase)+.36*sin(t*2.6+phase*.3))
    const steps=round(abs(flex)),sign=Math.sign(flex)
+   // On a left-reaching frond, work back from the right edge of the
+   // cel. The two cuts still advance in the same direction as the stem.
+   const left=tx<base,origin=upright?0:left?width-base:base
+   const length=upright?height-ty:abs(tx-base)
    let edge=0
    for(let i=0;i<=steps;i++){
-    const cut=i===steps?(upright?height:width):round((upright?height-ty:tx-base)*Math.sqrt((i+.5)/abs(flex))+(upright?0:base))
+    const cut=i===steps?(upright?height:width):round(length*Math.sqrt((i+.5)/abs(flex))+origin)
     const size=cut-edge,shift=i*sign
     if(upright)layer.drawImage(art,0,height-cut,width,size,shift,height-cut,width,size)
-    else layer.drawImage(art,edge,0,size,height,edge,shift,size,height)
+    else{
+     const x=left?width-cut:edge
+     layer.drawImage(art,x,0,size,height,x,shift,size,height)
+    }
     edge=cut
    }
   }
@@ -126,6 +137,11 @@ window.LakeFerns=(()=>{
   layer.fillStyle='#ff852e';layer.globalAlpha=gold*(1-rain)*.22;layer.fillRect(0,0,width,height)
   layer.fillStyle='#0c163c';layer.globalAlpha=blue*.66+rain*(.24-blue*.17);layer.fillRect(0,0,width,height)
   layer.restore()
+  return layer.canvas
+ }
+ function paint(g,side,s,t,night,dawn){
+  const group=cache[side]??={bed:roots(side),...stand(beds[side],side*3.1)}
+  render(group,s,t,night)
   g.save()
   if(side){g.translate(1280,0);g.scale(-1,1)}
   for(let i=0;i<3;i++){
@@ -143,5 +159,5 @@ window.LakeFerns=(()=>{
   for(let i=0;i<2;i++)paint(g,i,s,t,night,dawn)
   g.restore()
  }
- return {draw}
+ return {draw,stand,render}
 })()

@@ -128,7 +128,8 @@ window.Inlet=(()=>{
    g.beginPath();g.rect(774,101,166,156);g.clip()
    g.translate(233,37);g.scale(.81,.81)
   }
-  for(const [layer,speed] of planes()){
+  const layers=!yard&&s.trailArt==='refined'?TrailView.planes():planes()
+  for(const [layer,speed] of layers){
    const start=snap(-240+camera*(1-speed))
    g.drawImage(layer.canvas,start,0,1920,322)
    WeatherArt.inlet(g,s,t,night,camera,speed)

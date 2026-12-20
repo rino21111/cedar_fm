@@ -312,6 +312,36 @@ window.SceneRaster=(()=>{
     (grid[(k+127)&8191]*(1-dx)+grid[(k+128)&8191]*dx)*dy
   }
  }
+ // A transformed shape is a reusable drawing function. Round both edges
+ // of each run on the destination grid, including on mirrored branches.
+ function shape(g){
+  const {max,min,round}=Math
+  return function(x,y,w=1,h=1){
+   return (c,...a)=>{
+    let lo=Infinity,hi=-Infinity
+    for(let i=0;i<a.length;i+=2){
+     a[i]=x+w*a[i]
+     a[i+1]=y+h*a[i+1]
+     lo=min(lo,a[i+1]);hi=max(hi,a[i+1])
+    }
+    g.fillStyle=c
+    for(let j=max(0,round(lo));j<round(hi);j++){
+     const cuts=[],v=j+.5
+     for(let i=0,k=a.length-2;i<a.length;k=i,i+=2){
+      if((a[k+1]>v)!==(a[i+1]>v))
+       cuts.push(round(a[k]+(v-a[k+1])*(a[i]-a[k])/(a[i+1]-a[k+1])))
+     }
+     if(cuts.length===2){
+      const a=cuts[0],b=cuts[1]
+      g.fillRect(min(a,b),j,Math.abs(b-a),1)
+     }else{
+      cuts.sort((a,b)=>a-b)
+      for(let i=0;i<cuts.length;i+=2)g.fillRect(cuts[i],j,cuts[i+1]-cuts[i],1)
+     }
+    }
+   }
+  }
+ }
  function pens(g){
   const {round,abs,sqrt}=Math
   const box=(x,y,w,h,k)=>{
@@ -402,5 +432,5 @@ window.SceneRaster=(()=>{
   }
   g.restore()
  }
- return {loadImage,stageRaster,bedroom,cel,prepare,fernPool,pens,dapple,stamp,illustration,settle,width,height,snap,scale}
+ return {loadImage,stageRaster,bedroom,cel,prepare,fernPool,pens,shape,dapple,stamp,illustration,settle,width,height,snap,scale}
 })()

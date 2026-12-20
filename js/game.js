@@ -17,7 +17,11 @@ const artRooms={
  deck:{name:'deck',labels:standardLabels,
   p:{x:425,y:415,dir:'right'},dog:{x:508,y:433,dir:'left'}},
  yard:{name:'yard',labels:standardLabels,
-  p:{x:439,y:453,dir:'right'},dog:{x:522,y:471,dir:'left'}}
+  p:{x:439,y:453,dir:'right'},dog:{x:522,y:471,dir:'left'}},
+ trail:{name:'trail',labels:standardLabels,
+  p:{x:596,y:418,dir:'right'},dog:{x:520,y:434,dir:'right'}},
+ boathouse:{name:'boathouse',labels:standardLabels,
+  p:{x:404,y:438,dir:'right'},dog:{x:327,y:450,dir:'right'}}
 }
 const trialRoom=Object.keys(artRooms).find(room=>query.has(artRooms[room].name))
 const trial=artRooms[trialRoom]?.name
@@ -36,6 +40,7 @@ const seats={
 const start=()=>({
  room:'bed',minute:372,day:1,alarm:true,hold:false,rain:0,weather:'drift',elapsed:0,
  bedroomArt:'refined',beachArt:'refined',kitchenArt:'refined',musicArt:'refined',deckArt:'refined',yardArt:'refined',
+ trailArt:'refined',boathouseArt:'refined',
  p:{...seats.bed,seat:'bed'},dog:{room:'bed',x:165,y:240,dir:'right',bed:true},
  duck:{room:'bed',x:492,y:354},open:{},fan:true,lamps:{bed:true,kitchen:true,music:true},
  coffee:'idle',cup:null,kettleUntil:0,birdLeft:0,jacket:false,toasting:0,toastReady:false,
@@ -80,6 +85,8 @@ function readSave(){
   const {p,dog}=artRooms[trialRoom]
   Object.assign(fresh,{room:trialRoom,minute:566,alarm:false,hold:true,weather:'clear',
    p:{...p},dog:{room:trialRoom,...dog}})
+  // The trial starts inside. Leave the door usable for the return trip.
+  if(trialRoom==='boathouse')fresh.discover.boatOpen=true
  }
  return fresh
 }
