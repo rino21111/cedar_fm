@@ -10,7 +10,7 @@ function load(name,world){
  return world
 }
 
-test('static beach art is reused on H, and both versions follow water level changes',()=>{
+test('H reuses each beach style and all three follow water level changes',()=>{
  const painted=[]
  const noop=()=>{}
  const brush=new Proxy({},{get:(_,id)=>id==='createRadialGradient'||id==='createLinearGradient'?()=>({addColorStop:noop}):noop})
@@ -22,7 +22,7 @@ test('static beach art is reused on H, and both versions follow water level chan
   Pantry:terrain,Expansion:terrain,Aurora:{active:()=>false},
   LowWater:{dry:()=>false,variant:s=>s.low,landing:()=>painted.push('landing')},
   beachHills:()=>painted.push('hills'),beachWood:()=>painted.push('wood'),
-  BeachShore:{paint:()=>painted.push('water'),wavelets:noop}
+  BeachShore:{paint:()=>painted.push('water'),sandTones:()=>painted.push('sand'),wavelets:noop}
  })
  const s={room:'lake',minute:566,low:false,rain:0}
  const paint=art=>{
@@ -30,13 +30,33 @@ test('static beach art is reused on H, and both versions follow water level chan
   Woods.background(brush,{},s,{fx:{}},1,false,false)
   return painted.splice(0)
  }
- const clean=['base','hills','water','wood','landing'],original=['base','landing']
- assert.deepEqual(paint('clean'),clean)
- assert.deepEqual(paint('original'),original)
- assert.deepEqual(paint('clean'),[])
- s.low=true
- assert.deepEqual(paint('clean'),clean)
- assert.deepEqual(paint('original'),original)
+ const layers={
+  original:['base','landing'],
+  balanced:['base','hills','sand','wood','landing'],
+  clean:['base','hills','water','wood','landing']
+ }
+ for(const low of [false,true]){
+  s.low=low
+  for(const [style,expected] of Object.entries(layers))assert.deepEqual(paint(style),expected)
+  for(const style of Object.keys(layers))assert.deepEqual(paint(style),[])
+ }
+})
+
+test('80/20 keeps bright flecks, foliage and the original boundary between sun and shade',()=>{
+ const {BeachShore}=load('beach-shore',{Path2D:class {}})
+ const pixels=new Uint8ClampedArray(1280*4*17)
+ const sample=[168,110,80,255,246,174,94,255,45,78,37,255,255,251,224,255]
+ pixels.set(sample)
+ pixels.set(sample,16*1280*4)
+ const g={
+  getImageData(x,y){assert.equal(y,524);return {data:pixels}},
+  putImageData(frame,x,y){assert.equal(y,524);assert.equal(frame.data,pixels)}
+ }
+ BeachShore.sandTones(g)
+ assert.deepEqual([...pixels.slice(0,sample.length)],sample)
+ const row=pixels.subarray(16*1280*4)
+ assert.deepEqual([...row.slice(0,8)],[174,115,85,255,250,179,97,255])
+ assert.deepEqual([...row.slice(8,16)],sample.slice(8))
 })
 
 test('wavelets respect reduced motion, still water and exposed steps',()=>{

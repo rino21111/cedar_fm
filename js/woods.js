@@ -182,8 +182,8 @@ window.Woods=(()=>{
  }
  function plate(r,img,night,s){
   // The view through the music room door can finish loading before the woodpile.
-  const cleanBeach=r==='lake'&&s.beachArt==='clean'
-  const key=r+night+!!Scene.art('props')+(cleanBeach?'/clean':'')
+  const beach=r==='lake'?s.beachArt:null
+  const key=r+night+!!Scene.art('props')+(beach?'/'+beach:'')
   // Each variant replaces its predecessor so a harvest doesn't retain
   // a second full-size hillside. Day and night both use the same drawing.
   const damp=r==='trail'&&ValleyDay.at(s).kind==='dew'
@@ -193,9 +193,12 @@ window.Woods=(()=>{
   const w=House.width(r)
   const el=SceneRaster.prepare(img,Math.round(w*4/3),720,null,r!=='lake')
   const g=el.getContext('2d')
-  if(cleanBeach){
+  // 80/20 draws the ridges and pier directly on the original painting.
+  // Only the dry sand changes below the pier, preserving the water and foam.
+  if(beach==='clean'||beach==='balanced'){
    beachHills(g)
-   BeachShore.paint(g)
+   if(beach==='clean')BeachShore.paint(g)
+   else BeachShore.sandTones(g)
    beachWood(g)
   }
   g.scale(4/3,4/3)

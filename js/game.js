@@ -4,7 +4,10 @@
 const {$,clock,toast,modal,icon,close,indicator}=UI
 const {dist,coords,nearest,route,items,names,exits,bowl}=House
 // The direct beach link runs the same game in its own save slot.
-const beachTrial=new URLSearchParams(location.search).has('beach')
+const beachStart=new URLSearchParams(location.search).get('beach')
+const beachTrial=beachStart!==null
+const beachLabels={original:'Original',balanced:'80/20',clean:'Clean'}
+const beachChoices=Object.keys(beachLabels)
 const storeKey=beachTrial?'cedarFM.beach.1':'cedarFM.house.1'
 const keysPreset={left:'a',right:'d',up:'w',down:'s',use:'e',call:'c'}
 // Seated cels are anchored below the pelvis at foot level. Reapply the
@@ -17,7 +20,7 @@ const seats={
  lake:House.beachChair,pier:{x:312,y:340,dir:'right'}
 }
 const start=()=>({
- room:'bed',minute:372,day:1,alarm:true,hold:false,rain:0,weather:'drift',elapsed:0,bedroomArt:'clean',beachArt:'clean',
+ room:'bed',minute:372,day:1,alarm:true,hold:false,rain:0,weather:'drift',elapsed:0,bedroomArt:'clean',beachArt:'balanced',
  p:{...seats.bed,seat:'bed'},dog:{room:'bed',x:165,y:240,dir:'right',bed:true},
  duck:{room:'bed',x:492,y:354},open:{},fan:true,lamps:{bed:true,kitchen:true,music:true},
  coffee:'idle',cup:null,kettleUntil:0,birdLeft:0,jacket:false,toasting:0,toastReady:false,
@@ -65,6 +68,13 @@ function readSave(){
  return fresh
 }
 const s=readSave(),p=s.p,d=s.dog
+if(!beachChoices.includes(s.beachArt))s.beachArt='balanced'
+// A comparison link can select an initial look. Refreshing afterwards
+// should still resume the player's most recent choice.
+if(beachChoices.includes(beachStart)){
+ s.beachArt=beachStart
+ history.replaceState(history.state,'','?beach'+location.hash)
+}
 // The bedroom is a picture window. Discard the old slider state on load.
 delete s.open.bed
 if(s.cup&&!['bed','kitchen','deck','music','hand'].includes(s.cup))s.cup='kitchen'
@@ -464,7 +474,7 @@ function controls(){
    '<kbd>Walk</kbd><span>Tap the floor, use the arrows or press '+keys+'. Hold Shift to jog. In portrait, swipe to pan.</span>')+
   '<kbd>Use</kbd><span>Tap an object or press '+s.keys.use.toUpperCase()+' near it. Hover or hold a tool to see its name.</span>'+
   (outdoor?'<kbd>Here</kbd><span>'+outdoor+'</span>':'')+
-  ((s.room==='bed'||s.room==='lake')&&!Object.values(s.keys).includes('h')?'<kbd>H</kbd><span>Compare with the original art</span>':'')+
+  ((s.room==='bed'||s.room==='lake')&&!Object.values(s.keys).includes('h')?'<kbd>H</kbd><span>Compare art styles</span>':'')+
   '<kbd>Esc</kbd><span>Go back or open settings</span>'+
   '<kbd>T</kbd><span>Time and weather</span>'+
   '<kbd>J</kbd><span>Journal</span>'+
@@ -484,7 +494,7 @@ function settings(){
  let art=''
  if(s.room==='bed'||s.room==='lake'){
   const beach=s.room==='lake'
-  const labels=beach?{original:'Original',clean:'Clean'}:BedroomStyle.labels
+  const labels=beach?beachLabels:BedroomStyle.labels
   const choices=[]
   for(const [id,label] of Object.entries(labels)){
    choices.push(button(id,label,id===(beach?s.beachArt:s.bedroomArt)))
@@ -1785,8 +1795,8 @@ document.addEventListener('keydown',e=>{
  if(key==='h'&&(s.room==='bed'||s.room==='lake')&&!Object.values(s.keys).includes(key)){
   e.preventDefault()
   if(s.room==='lake'){
-   s.beachArt=s.beachArt==='clean'?'original':'clean'
-   toast(s.beachArt==='clean'?'Clean beach':'Original beach')
+   s.beachArt=beachChoices[(beachChoices.indexOf(s.beachArt)+1)%beachChoices.length]
+   toast(beachLabels[s.beachArt]+' beach')
   }else{
    BedroomStyle.toggle(s)
    toast(BedroomStyle.labels[s.bedroomArt]+' bedroom')

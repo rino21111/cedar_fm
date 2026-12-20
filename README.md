@@ -8,7 +8,9 @@ An unhurried morning in a house above the trees. Explore in any order. Headphone
 
 Run `python3 -m http.server 8000` on this branch. [Start at the beach](http://localhost:8000/?beach) for a clear morning with the dog, or open [your regular game](http://localhost:8000/). The beach link has its own save slot. Press **T** to change the time or resume the clock.
 
-Hold **→** to walk across the sand. Press **H** as you walk to switch between **Clean** and **Original**, or choose **Settings → Beach art**. Clean redraws the clouds, hills, lake reflections, pier, boathouse and sand. The character and dog use the same sprites and animations in both versions.
+Hold **→** to walk across the sand. Press **H** as you walk to cycle through **Original → 80/20 → Clean**, or pick a style in **Settings → Beach art**. The character and dog use the same sprites and animations in all three.
+
+[Open the beach in 80/20](http://localhost:8000/?beach=balanced) to try the new default. It uses the Clean skyline and pier, reduces grain in the dry sand and keeps the original water, tree shadows and boathouse. Clean also redraws the lake reflections, shoreline, boathouse and sand. The regular beach link remembers your last choice.
 
 The bedroom starts on **Clean**, which keeps the original room and sprites and redraws the floorboards, rug and bedding on the pixel grid. Each room remembers its own choice.
 

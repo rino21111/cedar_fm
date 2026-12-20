@@ -1,4 +1,4 @@
-/* Clean beach. Work on the native grid before low water exposes the steps,
+/* Beach art. Work on the native grid before low water exposes the steps,
    and before weather, wildlife and the two walkers go into the scene. */
 window.BeachShore=(()=>{
  'use strict'
@@ -134,6 +134,22 @@ window.BeachShore=(()=>{
    g.putImageData(tile,x,y)
   }
  }
+ // 80/20 keeps the original pattern of sunlight. Bring the grains closer
+ // to two warm tones without moving any shadow edges or sampling neighbours.
+ function sandTones(g){
+  const frame=g.getImageData(0,524,1280,196),a=frame.data
+  const shade=[183,121,91],sun=[255,187,101]
+  for(let i=0;i<a.length;i+=4){
+   const r=a[i],green=a[i+1],b=a[i+2]
+   // Leave the ferns, deep ink and bright flecks alone. Ease in from
+   // the wet strip over the first sixteen rows of sand.
+   if(r-green<32||green-b<10||green<=60||green>=248)continue
+   const tone=green<147?shade:sun
+   const amount=.42*min(1,floor(i/(1280*4))/16,(green-60)/42,(248-green)/38)
+   for(let j=0;j<3;j++)a[i+j]+=(tone[j]-a[i+j])*amount
+  }
+  g.putImageData(frame,0,524)
+ }
  // The pattern of sun and shade runs from the high right bank down to
  // the left. A few broken edges suggest the shadows of hanging boughs.
  function patch(g,c,cx,cy,w,h,slant){
@@ -248,5 +264,5 @@ window.BeachShore=(()=>{
   }
   g.restore()
  }
- return {paint,wavelets}
+ return {paint,sandTones,wavelets}
 })()
