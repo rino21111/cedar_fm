@@ -17,7 +17,7 @@ window.PaperFold=(()=>{
   glider:{name:'Glider',note:'A broad wing for a slow, gentle glide.',nose:95,sweep:0,keel:22,fins:0},
   jet:{name:'Jet',note:'Deep grip, swept wings. Give it some speed.',nose:42,sweep:1,keel:39,fins:0},
   float:{name:'Floater',note:'A short nose and plenty of wing for still air.',nose:130,sweep:0,keel:11,fins:0},
-  stunt:{name:'Tumbler',note:'Bend the tips down for rolls.',nose:53,sweep:.6,keel:24,fins:20},
+  stunt:{name:'Tumbler',note:'Flick fast and curl up at the end to roll.',nose:53,sweep:.6,keel:24,fins:20},
   custom:{name:'Custom',note:'Set your own creases before you fold.',nose:66,sweep:.6,keel:22,fins:12},
   // Each bevel sets inward and forward reach in mm. A rolled edge
   // goes underneath the corner folds.

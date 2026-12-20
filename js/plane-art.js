@@ -21,7 +21,7 @@ window.PlaneArt=(()=>{
   depth.fill(-Infinity);face.fill(0);img.data.fill(0)
   return buffer
  }
- function render(p,pitch,roll,night,zoom,yaw,chart=false,down=null,wet=0,flex=0){
+ function render(p,pitch,roll,night,zoom,yaw,chart=false,down=null,wet=0,flex=0,tips=null){
   const shape=window.Airframe.profile(p)
   const {length:L,span,keel,fins=0}=shape
   const rear=down!==null
@@ -140,12 +140,13 @@ window.PlaneArt=(()=>{
    const profile=side<0?shape.outline.left:shape.outline.right
    const light=chart?.91+side*.05:(rear?.85:.78)+.1*cr+.11*side*cr+.09*sr*ca
    const tab=(elev+bank*side)*.91
-   let last
+   let last,corner,width=0
    for(const [q,u] of profile){
     const out=abs(q),v=side*out*spread
     const z=di*out+clamp((u/L-.84)/.16)*tab*min(1,out/2)
     const tip=project(u,v,z),root=project(u,0,0)
     const fin=project(u,v+side*.16*fins,z+fins*clamp((out/span-.25)*5))
+    if(tips&&out>=width){corner=fin;width=out}
     if(last){
      strip(last.root,last.tip,tip,root,id,light)
      if(fins>.01)strip(last.tip,last.fin,fin,tip,id+2,light*.78)
@@ -153,6 +154,7 @@ window.PlaneArt=(()=>{
     }
     last={root,tip,fin}
    }
+   if(tips)tips.push([corner[0]-w/2,corner[1]-h/2])
    if(rear)rim(last.root,last.tip,id)
   }
   // One-pixel silhouette; the sun edge falls along the top of a fold.
@@ -178,13 +180,44 @@ window.PlaneArt=(()=>{
   const x=-length*.105,y=-(keel+1)*.64*cos(roll),z=-(keel+1)*.64*sin(roll)
   return {x:k*(x*cos(pitch)-y*sin(pitch)+.17*z),y:k*(.47*z-x*sin(pitch)-y*cos(pitch))}
  }
- function paper(g,p,x,y,pitch,roll,night,zoom=1,yaw=0,flex=0){
-  const img=render(p,pitch,roll,night,zoom,yaw,false,null,0,flex)
+ // A brief pair of highlights in the air coming off the folded tips.
+ // Project the tips with the wing itself, including its bank and flex.
+ // Their length follows the actual surge and never crosses the release.
+ function wake(g,x,y,tips,f,night,rear){
+  const k=f.kick*f.drive.load
+  const length=min(f.x*68,k*(rear?95:126))
+  if(length<6)return
+  const a=Math.atan2(f.v,f.u)
+  g.save();g.scale(.75,.75)
+  g.fillStyle=night?'#b8d9ff':rear?'#efffff':'#ffefca'
+  for(let i=0;i<2;i++){
+   const [tx,ty]=tips[i],side=i?1:-1
+   const size=length*(i?1:.84)
+   const dx=rear?side*.52: -cos(a)
+   const dy=rear?1:sin(a)
+   for(let j=2;j<size;j++){
+    const u=j/size
+    const curl=side*u*u*(rear?14:4)
+    const sx=round(x*4/3+tx+j*dx+(rear?curl:0))
+    const sy=round(y*4/3+ty+j*dy+(rear?0:curl))
+    g.globalAlpha=k*(1-u)*.82
+    const width=u<.38&&k>.6?2:1
+    g.fillRect(sx,sy,rear?width:1,rear?1:width)
+   }
+  }
+  g.restore()
+ }
+ function paper(g,p,x,y,pitch,roll,night,zoom=1,yaw=0,flex=0,f=null){
+  const tips=f?.drive?[]:null
+  const img=render(p,pitch,roll,night,zoom,yaw,false,null,0,flex,tips)
+  if(tips)wake(g,x,y,tips,f,night,false)
   SceneRaster.stamp(g,img,x,y,img.width/2,img.height/2)
  }
- function chase(g,p,x,y,pitch,roll,night,span,yaw=0,down=.25,wet=0,flex=0){
+ function chase(g,p,x,y,pitch,roll,night,span,yaw=0,down=.25,wet=0,flex=0,f=null){
   // Keep the nose on the centreline until wind or steering changes its heading.
-  const img=render(p,pitch,roll,night,span,yaw,false,down,wet,flex)
+  const tips=f?.drive?[]:null
+  const img=render(p,pitch,roll,night,span,yaw,false,down,wet,flex,tips)
+  if(tips)wake(g,x,y,tips,f,night,true)
   SceneRaster.stamp(g,img,x,y,img.width/2,img.height/2)
  }
  function rail(g,p,x,y,night){
