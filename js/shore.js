@@ -144,6 +144,22 @@ window.Shore=(()=>{
    const dog=actor===d
    if(dog&&(wet||dogBusy()))return
    const a=Math.atan2(vy/.58,vx)
+   // On the beach trial the landing carries the actual side and
+   // direction. Imprint the same lanes used for the contact shadows.
+   const face=landing?.facing
+   if(face&&s.room==='lake'&&!(dog?s.duck?.room==='dog':s.recordHand||s.cup==='hand'||s.duck?.room==='hand')){
+    const grid=SceneRaster.scale
+    function mark(lane,sole=0){
+     const x=landing.x+(lane.x+face.x*sole)/grid,y=landing.y+lane.y/grid
+     if(y>=400)tracks.push({x,y,a,dog,boots:s.boots,t:clock,room:s.room})
+    }
+    const i=landing.side
+    if(dog){
+     mark(BeachTrot.lane(face,false,!!i,{}))
+     mark(BeachTrot.lane(face,true,!i,{}))
+    }else mark(BeachWalk.lane(face,i,{}),face.y?4:6)
+    return
+   }
    const offset=dog?4*(pawSide*=-1):6*(footSide*=-1)
    const x=(landing?.x??actor.x)-Math.sin(a)*offset,y=(landing?.y??actor.y)+Math.cos(a)*offset*.58
    // On One Pine the canoe lip and two wedges of ferns overhang the sand.

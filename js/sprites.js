@@ -157,7 +157,7 @@
   }
   if(sleeve&&held&&back)carry(-19,-38+bob,14,24,.065)
   const cel=(g,i)=>frames[Number(!!jacket)][i](g)
-  if(keyed)BeachWalk.draw(ctx,opt,cel,view)
+  if(keyed)BeachWalk.draw(ctx,opt,view)
   else if(walk&&opt.gait>1&&opt.feet){
    Walker.draw(ctx,opt.gait===4?{...opt,gait:3}:opt,cel,held)
    if(held){

@@ -324,10 +324,11 @@ window.Boots=(()=>{
  }
  // Register the sole to the ground, but point the cuff up the shin.
  // Overlap the two cuts through the flexible leather above the heel.
- function step(ctx,sideView,back,far,flex,pitch){
+ function step(ctx,sideView,back,far,flex,pitch,calf){
   const tile=(sideView?S:back?B:F)[+far]
   ctx.save()
   ctx.rotate(flex)
+  if(calf)ctx.scale(1,Math.min(1,Math.max(.52,(calf-3)/18)))
   ctx.drawImage(tile,0,0,30,19,-18,-20,30,19)
   ctx.restore()
   if(sideView){
@@ -348,8 +349,10 @@ window.Boots=(()=>{
  // along the tread so the pivot is continuous when the edge lies flat.
  const approaching=[[-7,9],[-3,10],[7,12],[16,12],[18,11],[19,10]]
  const departing=[[-6,12],[4,12],[7,11],[17,6],[20,4]]
- function obliqueRock(pitch,back){
-  const points=back?departing:approaching
+ const bareFront=[[-8,6],[-5,8],[3,9],[13,9],[16,8],[17,6]]
+ const bareBack=[[-6,9],[3,9],[13,5],[16,3]]
+ function obliqueRock(pitch,back,boots=true){
+  const points=boots?(back?departing:approaching):(back?bareBack:bareFront)
   const c=Math.cos(pitch),s=Math.sin(pitch)
   const flat=back?0:2
   let [x,y]=points[flat],track=x

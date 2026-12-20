@@ -230,7 +230,12 @@ function applyWalk(actor,cycle,pose,step,dt){
   const last=actor===p?v.player:v.pet
   if(gait===4&&rest){
    pose.gait=gait
-   if(last?.gait===4&&last.dir===actor.dir)pose.heading=last.heading
+   if(last?.gait===4&&last.dir===actor.dir){
+    const h=last.heading
+    // A quick release in Less motion skips the settling frames.
+    // Stand facing the destination, even if we stopped halfway round.
+    pose.heading=h?.via===undefined?h:{x:h.x,y:h.y}
+   }
   }
  }
  return pose

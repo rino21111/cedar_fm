@@ -279,3 +279,132 @@ test('both three-quarter cycles have independent elbow and knee poses and return
   }
  }
 })
+
+// Evaluate the same joint and contact functions that the beach draws.
+function beachActors(){
+ const world={
+  SceneRaster:{scale:4/3},Path2D:class{},
+  document:{createElement:()=>({getContext:()=>({drawImage(){},fillRect(){}})})}
+ }
+ world.window=world
+ for(const name of ['boots','beach-walk','beach-trot']){
+  runInNewContext(readFileSync(join(__dirname,'../js/'+name+'.js'),'utf8'),world)
+ }
+ return world
+}
+
+test('the shoulder leads the elbow and wrist through the back swing without stretching an arm',()=>{
+ const {BeachWalk}=beachActors()
+ const poses=Array.from({length:60},(_,n)=>BeachWalk.pose(n/120-.25))
+ const lowest=j=>poses.findIndex(p=>p[j]===Math.min(...poses.map(a=>a[j])))
+ assert.ok(lowest(3)<lowest(5)&&lowest(5)<lowest(7))
+ for(let n=0;n<120;n++){
+  const p=BeachWalk.pose(n/120)
+  for(const j of [3,9]){
+   near(Math.hypot(p[j+2]-p[j],p[j+3]-p[j+1]),24)
+   near(Math.hypot(p[j+4]-p[j+2],p[j+5]-p[j+3]),23)
+  }
+ }
+})
+
+test('a level profile stride keeps the knees and ankles in reach with and without boots',()=>{
+ const {BeachWalk}=beachActors()
+ for(const x of [-1,1])for(const boots of [false,true])for(let n=0;n<120;n++){
+  const step=Footwork.at(n/120,x,0)
+  const pose=BeachWalk.pose(step.stride)
+  for(const [i,f] of step.feet.entries()){
+   const q=BeachWalk.leg(pose,{x,y:0},i,f,boots,false)
+   const thigh=Math.hypot(q.kx-q.hx,q.ky-q.hy),calf=Math.hypot(q.kx-q.ax,q.ky-q.ay)
+   assert.ok(thigh>26&&thigh<30&&calf>26&&calf<30)
+   assert.ok(q.hy<q.ky&&q.ky<q.ay)
+  }
+ }
+})
+
+test('a right-angle input goes through the intermediate view without restarting a stride',()=>{
+ for(const pet of [false,true])for(const stop of [false,true]){
+  const cycle=Footwork.tracker(pet),pos={x:0,y:0,dir:'right'}
+  function advance(x){
+   const delta=1/(60*Footwork.span(x,-1,pet))
+   pos.x+=delta*x;pos.y-=delta
+   return cycle.advance(pos,delta*x,-delta,1,true)
+  }
+  let step
+  for(let n=0;n<23;n++)step=advance(1)
+  const support=step.feet[1]
+  const mark=pos.x+support.x
+  const corner=advance(-1)
+  near(corner.stride,step.stride+1/60)
+  near(corner.heading.facing.x,0)
+  near(corner.heading.facing.y,-1)
+  near(pos.x+corner.feet[1].x,mark)
+  for(let n=0;n<6;n++)step=stop?cycle.settle(pos,1/60):advance(-1)
+  near(step.heading.facing.x,-1)
+  near(step.heading.facing.y,-1)
+  if(!stop)near(pos.x+step.feet[0].x,mark)
+ }
+})
+
+test('a fast change to a diagonal redirects the airborne leg progressively',()=>{
+ for(const pet of [false,true]){
+  const cycle=Footwork.tracker(pet),pos={x:0,y:0,dir:'right'}
+  let previous
+  for(let n=0;n<45;n++){
+   const y=n<36?0:1,delta=1/(60*Footwork.span(1,y,pet))
+   pos.x+=delta;pos.y+=y*delta
+   const step=cycle.advance(pos,delta,delta*y,1,true)
+   if(previous&&n>=36){
+    for(const [i,f] of step.feet.entries()){
+     assert.ok(Footwork.span(f.x-previous[i].x,f.y-previous[i].y,pet)<.08)
+    }
+   }
+   previous=step.feet
+  }
+ }
+})
+
+test('the poodle transfers weight in diagonal pairs in every view, with the hock above the paw',()=>{
+ const {BeachTrot,SceneRaster:{scale}}=beachActors()
+ for(const x of [-1,0,1])for(const y of [-1,0,1]){
+  if(!x&&!y)continue
+  const v={x,y}
+  let lead=false,lag=false
+  for(let n=0;n<120;n++){
+   const {feet,stride}=Footwork.at(n/120,x,y,true)
+   const {hip,shoulder,legs}=BeachTrot.skeleton(v,stride,feet)
+   const quiet=BeachTrot.skeleton(v,stride,feet,true)
+   lead ||= hip.y<quiet.hip.y&&shoulder.y>quiet.shoulder.y
+   lag ||= hip.y>quiet.hip.y&&shoulder.y<quiet.shoulder.y
+   for(const l of legs){
+    const foot=feet[Number(l.hind!==l.far)],mark=BeachTrot.lane(v,l.hind,l.far,foot)
+    near(l.x*(x||1),Math.round(foot.x*scale+mark.x))
+    if(!foot.lift)near(l.y,Math.round(foot.y*scale+mark.y))
+    else assert.ok(l.y<=l.touchY)
+    for(let k=3;k<l.points.length;k+=2)assert.ok(l.points[k]>l.points[k-2])
+    assert.ok(l.points.at(-1)<l.y)
+   }
+  }
+  assert.ok(lead&&lag)
+ }
+})
+
+test('the poodle folds a leg under the chest when a tight turn crosses its old lane',()=>{
+ const {BeachTrot}=beachActors()
+ for(const rate of [.7,1,1.5])for(const direction of [-1,1]){
+  const cycle=Footwork.tracker(true),p={x:222.04,y:344.12,dir:'right'}
+  for(let tick=0;tick<180;tick++){
+   const angle=.9+direction*Math.floor(tick/30)*Math.PI/2
+   const x=Math.cos(angle),y=Math.sin(angle),distance=rate/(30*Footwork.span(x,y,true))
+   p.x+=distance*x;p.y+=distance*y
+   const step=cycle.advance(p,distance*x,distance*y,1,true)
+   const feet=Footwork.align(step.feet,p.x,p.y,1,4/3)
+   const pose=BeachTrot.skeleton(step.heading.facing,step.stride,feet,false,step.settle,step.turn)
+   for(const leg of pose.legs){
+    const chain=leg.points
+    for(let j=3;j<chain.length;j+=2)assert.ok(chain[j]>chain[j-2])
+    assert.ok(leg.y>chain.at(-1))
+    if(!leg.curl)near(leg.y,leg.touchY)
+   }
+  }
+ }
+})

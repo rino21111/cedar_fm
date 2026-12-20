@@ -48,26 +48,39 @@ window.WalkHead=(()=>{
   }
  }
  const glints=[[[-5,-2],[5,-2]],[[1,-2],[10,-4]],[[7,-3]]]
- // Swing only the tufts under the ears. Their roots and the entire
- // face remain in the same drawing, including the far eye and muzzle.
+ // Lower bounds of the ears in each drawing. The inner edges overlap
+ // the cheek by two pixels. Pin the top row and let the ends follow
+ // the head without leaving a second copy at the resting position.
  const tips=[
-  [[-14,6,13],[14,6,13]], [[-11,5,16]], [[-5,4,17]],
-  [[3,4,17]], [[-13,6,14],[13,6,14]]
+  [4,[-21,-9],[8,20]], [4,[-20,-3]], [4,[-14,4]],
+  [4,[-6,12]], [4,[-21,-8],[7,20]]
  ]
  function dog(g,view,ear=0){
   const i=angle(view),art=tile(pup,i)
   const l=-Math.round(art.width/2),t=-Math.round(art.height/2)
   g.save()
-  if(ear)for(const [x,y,w] of tips[i]){
-   g.save()
-   g.translate(x,-5)
-   g.rotate(ear*(x>0&&tips[i].length>1?-.55:.55))
-   g.translate(-x,5)
-   g.beginPath();g.rect(x-w/2,y,w,15);g.clip()
-   g.drawImage(art,l,t)
-   g.restore()
+  if(ear){
+   const [y,...ears]=tips[i],h=art.height+t-y
+   g.drawImage(art,0,0,art.width,y-t,l,t,art.width,y-t)
+   function tuft(a,b,shear=0){
+    if(b<=a)return
+    g.save()
+    g.transform(1,0,shear,1,-shear*y,0)
+    g.drawImage(art,a-l,y-t,b-a,h,a,y,b-a,h)
+    g.restore()
+   }
+   let edge=l
+   for(const [a,b] of ears){
+    tuft(edge,a+2)
+    edge=b-2
+   }
+   tuft(edge,l+art.width)
+   for(const [a,b] of ears)tuft(a,b,ear*(a>0?1:-1))
+  }else g.drawImage(art,l,t)
+  if(i===3){
+   g.fillStyle='#381c1c';g.fillRect(15,1,2,2);g.fillRect(16,2,2,2)
+   g.fillStyle='#ec955e';g.fillRect(15,1,1,1)
   }
-  g.drawImage(art,l,t)
   if(glints[i]){
    g.fillStyle='#fff5d6'
    for(const [x,y] of glints[i])g.fillRect(x,y,1,1)
