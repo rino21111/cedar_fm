@@ -267,9 +267,9 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 **Redraw** · Pass 03 · Refined trial available · Original in PDF p. 15
 
-- **Reuse.** Frame the same three streams in the sliding window. Match the pool reflections to their source, even when the glass moves. Keep the long room's window cutout, kiln, pottery and changing shelf contents.
-- **By hand.** Give the kiln a sooty lip, the bench a worn seat and the sink a stone edge. Project the live glass onto the waxed boards. The four panes should become two outer pairs with an unobstructed opening when the center rails slide apart. Break the shine at the board joints. Let steam cross the dark wood at one end.
-- **Play check.** Pan from kiln to sink. Fire a piece, sit with the dog and take Paper Gardens. Return to check the bare cushion, shelf, lamp reflection and waterfall opening.
+- **Reuse.** Frame the same three streams in the sliding window. Keep the pool reflections outside the window. Keep the long room's window cutout, kiln, pottery and changing shelf contents.
+- **By hand.** Give the kiln a sooty lip, the bench a worn seat and the sink a stone edge. Cast warm sunlight through the four panes onto the dry cedar floor. Let the moving rails interrupt the light, keep the grain visible and fade the shafts in rain. Let steam cross the dark wood at one end.
+- **Play check.** Pan from kiln to sink. Fire a piece, sit with the dog and take Paper Gardens. Return to check the bare cushion, shelf, lamplight and waterfall opening.
 - **Source.** [`tea-finish.js`](../js/tea-finish.js), [`tea-bench.js`](../js/tea-bench.js), [`tea-craft.js`](../js/tea-craft.js), [`fern-falls.js`](../js/fern-falls.js), [`spring.js`](../js/spring.js), [`tealife.js`](../js/tealife.js), [`ceramics.js`](../js/ceramics.js), [`library.js`](../js/library.js)
 
 ### At the waterline

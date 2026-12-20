@@ -16,7 +16,7 @@ At **Intake No. 4**, spin the flywheel, try the four valves and watch their refl
 
 On **One Pine Island**, look under the overturned canoe, try the five stones and watch the dog’s tracks fade. The direct trial gives you the boat key and opens the boathouse for the trip home.
 
-At **Fern Falls**, follow the three streams into the pool. Tap the rope and release with **Space**. Swim with the dog, then tap the bank. Enter the **tea house** on the right and slide the window open to see the same falls. Watch the center rail and waterfall on the waxed floor as the glass moves. Walk left to the kiln or right to the pump. The tea house keeps the historic `sauna` room key for saved games.
+At **Fern Falls**, follow the three streams into the pool. Tap the rope and release with **Space**. Swim with the dog, then tap the bank. Enter the **tea house** on the right and slide the window open to see the same falls. Watch sunlight spread across the cedar boards as the center rails slide apart. Walk left to the kiln or right to the pump. The tea house keeps the historic `sauna` room key for saved games.
 
 On **Cedar Trail**, walk in either direction and compare **Original** with **Refined** at the same spot. Watch the gap between the near cedars and the far shore as the view moves. Sit on the bench, then follow the dog to the ferns.
 

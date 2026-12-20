@@ -420,28 +420,31 @@ test('the lake shimmers in the two sightlines without shifting the banks or fore
  }
 })
 
-test('the tea house projects the live sash upside down in place and dims it at night',()=>{
- const reads=[],strips=[]
- const glass={getContext:()=>({canvas:glass,drawImage:(...args)=>reads.push(args)})}
- const {TeaFinish}=load({Path2D:class{},document:{createElement:()=>glass}},'raster','tea-finish')
- const g={canvas:{},save:noop,restore:noop,resetTransform:noop,clip:noop,translate:noop,scale:noop,
-  createRadialGradient:()=>({addColorStop:noop}),fillRect:noop,
-  drawImage(tile,sx,sy,sw,sh,x,y,w,h){
-   assert.equal(tile,glass)
-   if(sw>300)strips.push({x,y,w,sy,alpha:this.globalAlpha})
-  }}
- const frame=night=>{
-  TeaFinish.reflect(g,{rain:0,minute:night?1230:620},night,false)
-  assert.equal(reads.at(-1)[0],g.canvas)
-  const rows=strips.splice(0)
-  const far=rows[0],near=rows.at(-1)
-  assert.ok(far.y<near.y&&far.sy>near.sy)
-  assert.ok(near.w>far.w)
-  for(const row of rows)assert.ok(Math.abs(row.x+row.w/2-1147)<4)
-  return Math.max(...rows.map(r=>r.alpha))
+test('tea house sunlight follows sliding bars without sampling the scene or lighting wet weather',()=>{
+ const masks=[],shots=[]
+ const tile={getContext:()=>({translate:noop,fillRect:noop})}
+ const {TeaFinish}=load({Path2D:class{},ValleyDay:{at:()=>({fog:0})},
+  document:{createElement:()=>tile}},'raster','tea-finish')
+ const g={save:noop,restore:noop,resetTransform:noop,clip:noop,translate:noop,scale:noop,
+  createRadialGradient:()=>({addColorStop:noop}),fillRect:noop,beginPath:noop,closePath:noop,
+  moveTo:(x,y)=>masks.push(x),lineTo:noop,drawImage:source=>shots.push(source)}
+ const frame=(opening,rain=0,night=false)=>{
+  masks.length=0
+  const shift=opening*153
+  const bars=[702,1018,860-shift,860+shift]
+  if(opening)bars.push(703-shift,1017+shift)
+  TeaFinish.sunlight(g,{minute:night?1200:630,rain},night,bars)
+  return TeaFinish.aperture[3].some(([a,b])=>a<860&&b>860)
  }
- assert.ok(frame(false)>frame(true))
- assert.equal(reads.length,2)
+ assert.equal(frame(0),false)
+ assert.equal(masks.length,5) // door and four panes
+ assert.equal(frame(.5),true)
+ assert.equal(frame(1),true)
+ assert.equal(masks.length,4) // door, outer panes and center opening
+ assert.deepEqual(shots,[tile,tile,tile])
+ frame(1,1)
+ frame(1,0,true)
+ assert.equal(shots.length,3)
 })
 
 test('One Pine paints the lake behind its shoreline once per plate and runs motion only in Refined',()=>{

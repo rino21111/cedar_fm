@@ -291,16 +291,22 @@ window.TeaLife=(()=>{
    const x=round(593+i*46+15*sin(t*.5+i*71)+near),y=round(215+13*sin(t*.69+i*6.8))
    glow(g,x,y,5,5,'#c3ff6a',a*.6);rect(g,x,y,1.5,1.5,'#edf97f')
   }
+  const bars=[]
+  function frame(x,dir,grip){
+   bars.push(snap(x))
+   rail(g,x,dir,grip,night)
+  }
   for(const dir of [-1,1]){
    const inner=860+dir*153*move
    sash(g,860+dir*158,dir,s.rain,t);sash(g,inner,dir,s.rain,t)
-   rail(g,860+dir*158,dir,false,night)
-   if(move>.02)rail(g,inner+dir*157,dir,false,night)
-   rail(g,inner,dir,true,night)
+   frame(860+dir*158,dir,false)
+   if(move>.02)frame(inner+dir*157,dir,false)
+   frame(inner,dir,true)
   }
   rect(g,543,84,636,2,'#241120c9');rect(g,543,244,636,2,'#27140ee0')
   rect(g,543,242,636,1,night?'#66382c':'#eaa150')
   g.restore()
+  if(refined)TeaFinish.sunlight(g,s,night,bars)
  }
  let dialCel,atMinute
  function dial(g,m){
@@ -659,7 +665,6 @@ window.TeaLife=(()=>{
   if(s.rain>.01)rect(g,0,0,1620,540,'rgba(29,44,89,'+s.rain*.33+')')
   shadow(g,s,dusk)
   view(g,s,v,t,night,dawn)
-  if(s.saunaArt==='refined')TeaFinish.reflect(g,s,night,dawn)
   if(!s.lamps.fern){
    ellipse(g,219,104,7,9,'#50321b')
    rect(g,217,105,5,5,'#331612')

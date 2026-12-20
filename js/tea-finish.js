@@ -74,50 +74,77 @@ window.TeaFinish=(()=>{
   b.line(606,547,642,701,'#25131e72',3)
   g.restore()
  }
- // Direct sunlight on the walkers follows the glass in the door and
- // the full opening behind the bench. The centre panels can slide apart.
- const aperture=[344,-.08,.00021,[[384,450],[544,1176]]]
- // Take a single impression of the finished glass, before the actors
- // enter. The reflected view inherits the pan, weather and sash motion.
- // The low door light disappears under the rug at the far end.
- let glass
- function reflect(g,s,night,dawn){
-  if(!glass){
-   const c=document.createElement('canvas')
-   c.width=530;c.height=70
-   glass=c.getContext('2d')
+ // The door and the four window panels cast light from upper right.
+ // Work in the same coordinates as Daylight so paws, shoes and shadows
+ // cross each beam together. Only the door has a horizontal crosspiece.
+ const aperture=[344,-.84,.00027,[[384,450],[543.75,1176.75]]]
+ const project=(u,y)=>round(u*4/3+(aperture[1]+(u-350)*aperture[2])*(y-aperture[0]*4/3))
+ function openings(bars){
+  const gaps=[[384,450]]
+  let start=543.75
+  for(const u of bars.sort((a,b)=>a-b)){
+   if(u-4>start+3)gaps.push([start,u-4])
+   start=max(start,u+4)
   }
-  glass.drawImage(g.canvas,510,112,1060,210,0,0,530,70)
-  g.save()
-  g.resetTransform();g.clip(floor)
-  g.imageSmoothingEnabled=false
-  const level=night?.32:(dawn||s.minute>=1005?.8:1)*(1-.42*s.rain)
-  const {noise}=SceneRaster.pens(g)
-  // Each strip fans out a little towards the viewer, around the
-  // optical centre. The wax takes a shine, the recessed joints don't.
-  function light(x,w,top,h,sourceHeight){
-   g.globalCompositeOperation='screen'
-   g.globalAlpha=.69*level
-   halo(g,x+w/2,top+h*.48,w*.78,h*.91,night?'#48749a85':'#ff98265a')
-   // Group each pass to avoid changing blend modes per strip.
-   for(const screen of [false,true]){
-    g.globalCompositeOperation=screen?'screen':'source-over'
-    let board=0
-    for(let y=top;y<top+h;y+=2){
-     while(courses[board+1]<=y)board++
-     const f=(y-top)/h,r=1+f*.108
-     const lip=courses[board]-y,groove=courses[board+1]-y
-     const glint=lip===0||groove===1?.24:lip===-1?1.27:.52+.27*noise(board)+noise(y)*.22
-     const sheen=min(1,f*6,(1-f)*3.5)*glint*level
-     const u=round(1147+(x-1147)*r+3*noise(y*4)-1)
-     const v=69-round((sourceHeight-1)*f)
-     g.globalAlpha=(screen?.39:.16)*sheen
-     g.drawImage(glass.canvas,(x-510)/2,v,w/2,1,u,y,round(r*w),2)
-    }
+  if(start<1173.75)gaps.push([start,1176.75])
+  return gaps
+ }
+ // Cache the amber light between the boughs. This is a pattern of
+ // sun and shade on dry wood, independent of the view or the camera.
+ let light
+ function canopyLight(){
+  const c=document.createElement('canvas')
+  c.width=1280;c.height=262
+  const g=c.getContext('2d'),{dot,noise}=SceneRaster.pens(g)
+  const patch=SceneRaster.dapple(noise)
+  g.translate(-300,-458)
+  for(let y=483;y<719;y++){
+   const door=y<545
+   const lip=courses.includes(y)?.32:courses.includes(y+1)?.64:courses.includes(y-1)?1.3:1
+   const rake=project(0,y),span=(project(1200,y)-rake)/1200
+   // Light through the door ends at the edge of the rug. A band
+   // of shade just under the bench comes from the deep seat.
+   for(let x=door?375:520;x<1568;x+=2){
+    const u=(x-rake)/span,side=u<470
+    if(side&&(!door||u<380||u>455||y>=516&&y<523))continue
+    if(!side&&(u<540||u>1180))continue
+    const near=side?483:506,far=side?551:705
+    const fade=min(1,(y-near)/16,(far-y)/(side?15:66))
+    if(fade<=0)continue
+    // Two openings in the cedar boughs, with smaller breaks in
+    // the outer foliage. All of them run down the same sun angle.
+    const gap=(center,width)=>max(0,1-Math.abs(u-center)/width)
+    const beam=side?.63:max(gap(645,142)*.68,gap(771,98),gap(939,111)*.96,gap(1051,66)*.48)
+    const d=patch(u/42,y/21)+.51*patch(u/18,y/11)+.21*patch(u/9,y/5)
+    const v=d+.54*beam+.06*sin(y*.046+u*.03)
+    const tone=v<-.18?0:v<.02?1:v<.2?2:v<.42?3:v<.66?4:5
+    g.globalAlpha=lip*fade*(.42+.58*beam)*[.035,.11,.20,.335,.44,.54][tone]
+    dot(x,y,tone<3?'#ff9027':tone===3?'#ffb72e':'#ffce5f',2)
    }
   }
-  light(512,88,488,158,55)
-  light(724,844,495,222,70)
+  return c
+ }
+ function sunlight(g,s,night,bars){
+  const gaps=aperture[3]=openings(bars)
+  if(night)return
+  const power=min(1,(s.minute-325)/95,(1110-s.minute)/100)*max(0,1-1.55*s.rain)*(1-.86*ValleyDay.at(s).fog)
+  if(power<=0)return
+  light??=canopyLight()
+  g.save()
+  g.resetTransform();g.clip(floor)
+  g.globalAlpha=power
+  halo(g,969,586,532,145,'#ff961933')
+  // Clip the same light to the actual fixed and sliding rails. Two
+  // coincident meeting rails leave just one shadow in the middle.
+  g.beginPath()
+  for(const [a,b] of gaps){
+   g.moveTo(project(a,458),458);g.lineTo(project(b,458),458)
+   g.lineTo(project(b,720),720);g.lineTo(project(a,720),720)
+   g.closePath()
+  }
+  g.clip()
+  g.globalCompositeOperation='lighter'
+  g.drawImage(light,300,458)
   g.restore()
  }
  // Wide tongue-and-groove boards run behind the potting shelves and
@@ -532,33 +559,20 @@ window.TeaFinish=(()=>{
   daisies(b)
   g.restore()
  }
- // Broken warm reflections are strongest in the smooth grain between
- // two courses. Leave the old rug and the big pot in front untouched.
+ // Warm pools of lamplight fall off across the grain.
  function lamplight(g,s,t,night){
-  const {dot,noise}=SceneRaster.pens(g)
   const lamps=s.lamps
-  const flame=.95+.035*sin(t*5)+.016*sin(t*13)
   g.save();g.clip(floor)
-  function returnLight(x,y,w,h,strength){
-   halo(g,x,y+18,w*2,h,'#ff872e82')
-   for(let i=0;i<43;i++){
-    const u=noise(i+17),v=round(y+u*h)
-    if(courses.includes(v))continue
-    const glow=(1-u)**2,span=round(w*(.22+.61*noise(i)))
-    const center=x+w*(noise(i+3)-.5)+3*sin(i+3*t)
-    g.globalAlpha=strength*glow*(.71+.28*sin(4*t+i))
-    dot(center-span,v,'#ff9227',span*2)
-    if(i%3)dot(center-span*.65,v,'#ffe989',span)
-   }
-   g.globalAlpha=1
-  }
-  if(lamps.fern&&night)returnLight(283,466,35,69,.7*flame)
+  g.globalAlpha=.95+.035*sin(t*5)+.016*sin(t*13)
+  if(lamps.fern&&night)halo(g,283,466,84,72,'#ff922758')
   if(lamps.fernBar){
-   returnLight(1651,467,61,156,night?.89:.38)
-   returnLight(1904,467,52,123,night?.78:.32)
+   g.save();g.globalAlpha=night?1:.55
+   halo(g,1651,491,158,148,'#ff99266b')
+   halo(g,1904,486,137,125,'#ff99265d')
+   g.restore()
   }
-  if(lamps.pottery)returnLight(133,459,57,113,.84*flame)
-  if(lamps.coals)returnLight(1658,458,48,83,.72*flame)
+  if(lamps.pottery)halo(g,133,468,126,116,'#ff772777')
+  if(lamps.coals)halo(g,1658,466,96,83,'#ff6e235b')
   g.restore()
  }
  // Wisps start at the painted spout, below the existing kettle haze.
@@ -586,5 +600,5 @@ window.TeaFinish=(()=>{
   steam(g,s,t)
   g.restore()
  }
- return {paint,animate,reflect,aperture}
+ return {paint,animate,sunlight,aperture}
 })()
