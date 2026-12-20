@@ -41,6 +41,13 @@ window.FlightNotes=(()=>{
   if(f.valley){
    row.along=round((f.wind?.along||0)*100)
    row.bearing=round(f.bearing||0)
+   // Time under control and in a stall use the same clock as aloft.
+   // Rising air is accumulated updraft, not a change in altitude.
+   row.piloted=!!f.piloted
+   row.turnTime=round((f.turnTime||0)*100)
+   row.buffet=round((f.buffet||0)*100)
+   row.lifted=round((f.lifted||0)*10)
+   row.cores=f.cores||0
   }
   const key=f.valley?'valleyLog':'log'
   p[key]=[row,...(p[key]||[]).slice(0,1)]
@@ -125,12 +132,29 @@ window.FlightNotes=(()=>{
  }
  function remark(p,[r,prior],valley){
   if(valley&&r.hit==='rail')return 'Caught the railing. Try lifting the nose a few degrees.'
+  if(valley&&r.piloted){
+   if(r.buffet>=15)return 'Stalled for '+(r.buffet/100).toFixed(1)+' s. Ease the nose down to regain speed, then level out.'
+   if(r.hit==='trees'){
+    const right=r.contact[2]>0
+    return 'Trees on the '+(right?'right':'left')+' at '+round(r.contact[0]/100)+' m. Bank '+(right?'left':'right')+' a little earlier.'
+   }
+   if(r.cores){
+    const caught=r.cores===1?'Caught an updraft. ':'Caught '+r.cores+' updrafts. '
+    if(prior?.lifted!=null&&r.lifted-prior.lifted>=10)
+     return caught+((r.lifted-prior.lifted)/10).toFixed(1)+' m more lift than last time.'
+    return caught+'Small turns help you stay in the rising air.'
+   }
+   if(r.turnTime>r.time*.7)return 'You steered for most of the flight. Let the wings settle between turns.'
+   if(abs(r.contact[2])>500&&r.gust*r.contact[2]>0)
+    return 'Drifted with the crosswind. Try a small bank to the '+(r.contact[2]>0?'left.':'right.')
+   if(r.lifted>=10)return 'Skimmed the edge of an updraft. Aim for the middle of the rising air.'
+  }
   if(r.rolls)return r.rolls===1?'A full roll before landing.':'A run of '+r.rolls+' rolls before landing.'
   if(abs(r.hook)>25)return 'Your wrist turned '+(r.hook>0?'right':'left')+' on release. Try the same trim with a straight throw.'
   if(r.hitch>40)return 'Your hand slowed at the end. Let go while your arm is still moving.'
   if(r.quality<71)return 'The plane left your hand with a wobble. Try a smoother stroke.'
   if(r.hit==='beam')return 'The nose reached the rafters. Try a shallower launch.'
-  if(abs(r.contact[2])>(valley?500:42)){
+  if(!r.piloted&&abs(r.contact[2])>(valley?500:42)){
    if(abs(p.alignment)>.15&&r.contact[2]*p.alignment>0)
     return 'A straight release, but the folds lean '+(p.alignment>0?'right. Try left trim.':'left. Try right trim.')
    if(r.trim&&r.contact[2]*r.trim>0)return 'The plane turned with the wing trim. Try one step closer to level.'
@@ -154,8 +178,9 @@ window.FlightNotes=(()=>{
  const side=n=>n===0?'Even':abs(n)+(n>0?' R':' L')
  function open(root,p,api,onClose,valley=false){
   const rows=(valley?p.valleyLog:p.log).slice(0,2)
+  const guided=valley&&rows.some(r=>r.piloted)
   const sheet=document.createElement('section')
-  sheet.className=valley?'fl-notes fl-valley':'fl-notes'
+  sheet.className='fl-notes'+(valley?' fl-valley':'')+(guided?' fl-pilot':'')
   sheet.setAttribute('aria-label',valley?'Valley flight log':'Flight log')
   sheet.innerHTML='<div class="fl-paper"><div class="fl-head"><b>Flight log</b><span></span></div>'+
    '<div class="fl-body"><div><canvas width="640" height="400" aria-label="Flight paths from the side and above"></canvas>'+
@@ -180,6 +205,11 @@ window.FlightNotes=(()=>{
   if(valley)row('Landing',r=>r.hit[0].toUpperCase()+r.hit.slice(1))
   row('Distance',r=>(r.contact[0]/100).toFixed(2)+' m')
   row('Aloft',r=>(r.time/100).toFixed(2)+' s')
+  if(guided){
+   // Logs saved before steering was available have no measurements.
+   row('Steering',r=>r.piloted==null?'–':r.piloted?(r.turnTime/100).toFixed(2)+' s':'Free')
+   row('Rising air',r=>r.lifted==null?'–':(r.lifted/10).toFixed(1)+' m')
+  }
   if(valley){
    const wind=(n,a,b)=>abs(n)<5?'Calm':(abs(n)/100).toFixed(1)+' '+(n>0?a:b)
    row('Wind m/s',r=>wind(r.along,'tail','head'))

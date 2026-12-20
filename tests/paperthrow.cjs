@@ -91,3 +91,24 @@ test('a backswing is optional and incomplete gestures or invalid samples never l
  const sparse=measure(pts.map(p=>({...p,t:12})),220)
  assert.ok(sparse.valid&&Number.isFinite(sparse.power))
 })
+
+test('the grip follows a backswing, has weight and settles without overshooting',()=>{
+ const {grip,carry}=window.PaperThrow
+ const light=grip({weight:.78}),heavy=grip({weight:1.16})
+ for(const hand of [light,heavy])carry(hand,1/30,-55,20,-.3)
+ assert.ok(heavy.x>light.x&&heavy.x<0)
+ assert.ok(heavy.y>0&&heavy.y<light.y)
+ assert.ok(heavy.roll<0)
+ carry(heavy,.45,113,-42,.12)
+ assert.ok(Math.abs(heavy.x-113)<.01&&Math.abs(heavy.y+42)<.01)
+ carry(heavy,.65)
+ assert.ok(Math.abs(heavy.x)+Math.abs(heavy.y)+Math.abs(heavy.roll)<.001)
+})
+
+test('the same hand motion has the same response at 30 and 120 frames per second',()=>{
+ const {grip,carry}=window.PaperThrow
+ const a=grip({weight:1}),b=grip({weight:1})
+ carry(a,1/30,62,-17,.44)
+ for(let i=0;i<4;i++)carry(b,1/120,62,-17,.44)
+ for(const key of Object.keys(a))assert.ok(Math.abs(a[key]-b[key])<1e-8)
+})

@@ -54,8 +54,8 @@ test('a skip shows first contact and the whole path to rest',()=>{
  assert.equal(r.quality,100)
 })
 
-function valleyThrow(p,hit,side){
- const f={valley:true,bearing:side*12,angle:6,speed0:10.4,wind:{along:-1.34,across:side*.75}}
+function valleyThrow(p,hit,side,controls={}){
+ const f={valley:true,bearing:side*12,angle:6,speed0:10.4,wind:{along:-1.34,across:side*.75},...controls}
  for(let i=0;i<=42*120;i++){
   const t=i/120,u=t/42
   Object.assign(f,{t,x:299.81*u,y:1.32*(1-u)+15*Math.sin(Math.PI*u)-50*u*u,z:60*side*u})
@@ -94,4 +94,20 @@ test('a rail strike before the first sample still has a two-point valley path',(
  record(p,{valley:true,angle:-35,speed0:10,hit:'rail',x:.18,y:1.2,z:.01,t:.02})
  assert.deepEqual(reload(p.valleyLog[0].path),[0,132,0,18,120,1])
  assert.equal(p.log,undefined)
+})
+test('steering, stalls and rising air belong to one valley flight and leave older logs intact',()=>{
+ const legacy={hit:'water',contact:[12133,-3300,500],time:1234,path:[0,132,0,12133,-3300,500]}
+ const p={valleyLog:[reload(legacy)]}
+ valleyThrow(p,'water',1,{piloted:true,turnTime:6.32,buffet:.53,lifted:11.22,cores:2})
+ const restored=reload(p)
+ const [r,old]=restored.valleyLog
+ assert.deepEqual(old,legacy)
+ assert.deepEqual([r.piloted,r.turnTime,r.buffet,r.lifted,r.cores],[true,632,53,112,2])
+ assert.ok(JSON.stringify(r).length<1000)
+ valleyThrow(restored,'meadow',-1,{lifted:3.75})
+ const free=restored.valleyLog[0]
+ assert.deepEqual([free.piloted,free.turnTime,free.buffet,free.lifted,free.cores],[false,0,0,38,0])
+ assert.equal(restored.valleyLog[1],r)
+ throwOnce(restored,8,0)
+ assert.equal(restored.log[0].piloted,undefined)
 })

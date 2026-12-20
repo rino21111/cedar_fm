@@ -56,6 +56,7 @@
 /* Two extra wind readings and the landing site share the same sheet. */
 .fl-valley .fl-body{grid-template-columns:1.2fr 1fr}
 .fl-valley td{padding-block:.07em}
+.fl-pilot td{padding-block:.03em}
 @media(max-height:390px){
  .fl-valley td{padding-block:0;line-height:1.05}
  .fl-valley .fl-body{gap:.45em}
@@ -69,4 +70,10 @@
 @media(max-width:530px) and (max-height:625px){
  .fl-valley td{padding-block:0;line-height:1.06}
  .fl-valley small{font-size:.83em}
+}
+@media(max-height:480px),(max-width:530px) and (max-height:710px){
+ .fl-pilot table{font-size:clamp(13px,3.4vh,14px)}
+ .fl-pilot td{line-height:1;padding-block:0}
+ .fl-pilot .fl-body{margin:.1em 0}
+ .fl-pilot .fl-foot{padding-top:.2em}
 }

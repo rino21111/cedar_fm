@@ -7,8 +7,8 @@ const window={}
 for(const file of ['paperfold','airframe','flightnotes','valley-flight','plane-awards','glide'])
  runInNewContext(readFileSync(join(__dirname,'../js/'+file+'.js'),'utf8'),{window})
 const {plans,fresh,guide,settle,makePlane}=window.PaperFold.model
-const {launch,step,frame,distanceFor,bookFlight}=window.Glide.model
-const {begin,ground}=window.ValleyFlight
+const {cleared,launch,step,frame,distanceFor,bookFlight}=window.Glide.model
+const {begin,ground,steer,columns}=window.ValleyFlight
 const {list}=window.PlaneAwards
 const reload=o=>JSON.parse(JSON.stringify(o))
 
@@ -19,16 +19,24 @@ function fold(design='dart',stock='letter'){
  return makePlane(d,1)
 }
 
-function fly(p,{power=.8,angle=8,bearing=0,hook=0,wind={},deck=false,basket=0}={}){
+function fly(p,{power=.8,angle=8,bearing=0,hook=0,wind={},pilot,deck=false,basket=0}={}){
  const f=launch(p,power,angle,{along:0,across:0,strength:0,...wind},basket,{hook})
  if(!deck)begin(f,bearing)
- for(let i=0;!f.hit&&i<56/frame;i++){
+ for(let i=0;!f.hit&&i<93/frame;i++){
+  if(pilot&&i%6===0)pilot(f)
   step(f)
   window.FlightNotes.sample(f)
  }
  assert.ok(f.hit,p.design+' did not land')
  for(const n of [f.t,f.x,f.y,f.z,f.roll,f.theta])assert.ok(Number.isFinite(n),p.design)
  return f
+}
+
+const sunny={sun:.9,along:.3,strength:.3}
+// Bank toward the next plume and counter lateral drift as it approaches.
+function follow(f){
+ const c=columns.find(c=>c.x>f.x-1)
+ steer(f,c?(c.z-f.z)*.36-f.w*.43:-f.w*.3,0)
 }
 
 test('every folded pattern lands on the valley terrain even at the limits of the controls',()=>{
@@ -44,26 +52,80 @@ test('every folded pattern lands on the valley terrain even at the limits of the
    const f=fly(p,shot)
    hits.add(f.hit)
    assert.ok(['meadow','trees','water'].includes(f.hit),id+' '+f.hit)
-   if(f.hit!=='trees')assert.equal(f.y,ground(f.x))
+   if(f.hit!=='trees')assert.equal(f.y,ground(f.x,f.z))
   }
  }
  assert.ok(hits.has('water')&&hits.has('meadow'))
 })
 
-test('sunlit air adds hang time and aiming into a crosswind can clear the trees',()=>{
- const p=fold(),cool=fly(p),warm=fly(p,{wind:{sun:1}})
- assert.ok(warm.lifted>cool.lifted&&warm.t>cool.t&&warm.x>cool.x)
+test('aiming into a crosswind clears the trees',()=>{
+ const p=fold()
  const gust={power:.3,wind:{across:1.4}}
  const strike=fly(p,{...gust,bearing:26}),clear=fly(p,{...gust,bearing:-26})
  assert.equal(strike.hit,'trees')
- assert.ok(strike.y>ground(strike.x))
- assert.equal(clear.hit,'water')
+ assert.ok(strike.y>ground(strike.x,strike.z))
+ assert.equal(clear.hit,'meadow')
  assert.ok(clear.x>strike.x&&clear.z>0)
  assert.ok(fly(p,{wind:{across:-.5}}).z<0)
 })
 
+test('banking either way turns the plane, folded tips turn faster and broad wings stay up longer',()=>{
+ const turn=(id,side)=>fly(fold(id),{pilot:f=>steer(f,f.t<1?.65*side:0,0)})
+ const left=turn('stunt',-1),right=turn('stunt',1)
+ const wide=turn('float',1),fast=turn('jet',1)
+ assert.ok(left.z<0&&right.z>0)
+ assert.ok(right.z>fast.z&&fast.z>wide.z)
+ assert.ok(wide.t>fast.t)
+})
+
+test('steering through rising air extends the glide, especially in sunshine',()=>{
+ const p=fold('glider')
+ const straight=fly(p,{wind:sunny}),guided=fly(p,{wind:sunny,pilot:follow})
+ const cool=fly(p,{wind:{...sunny,sun:0},pilot:follow})
+ assert.ok(guided.piloted&&!straight.piloted)
+ assert.ok(guided.cores>=3&&guided.cores>straight.cores)
+ for(const other of [straight,cool]){
+  assert.ok(guided.lifted>other.lifted&&guided.t>other.t&&guided.x>other.x)
+ }
+})
+
+test('pulling too hard stalls the wing and releasing the nose restores the glide',()=>{
+ const p=fold('glider')
+ const held=fly(p,{pilot:f=>steer(f,0,1)})
+ const eased=fly(p,{pilot:f=>steer(f,0,f.buffet<.3?1:0)})
+ assert.ok(held.buffet>eased.buffet&&eased.buffet>0)
+ assert.equal(eased.stalling,false)
+ assert.ok(eased.x>held.x&&eased.t>held.t)
+})
+
+test('only reaching the far post in distance mode unlocks the valley, including old bests',()=>{
+ assert.equal(cleared({farPost:true}),true)
+ assert.equal(cleared({best:21.16}),true)
+ assert.equal(cleared({best:21.15}),false)
+ assert.equal(cleared({valleyBest:200,valley:true,outings:2}),false)
+ const p=fold('jet'),book={}
+ const shoot=basket=>{
+  const f=fly(p,{deck:true,power:1,angle:0,basket})
+  assert.equal(f.hit,'end')
+  bookFlight(book,p,f)
+  return f
+ }
+ shoot(distanceFor(1,0))
+ assert.equal(cleared(book),false)
+ const first=shoot()
+ assert.equal(first.opened,true)
+ assert.equal(book.farPost,true)
+ assert.equal(book.best,21.16)
+ assert.equal(cleared(reload(book)),true)
+ assert.equal(shoot().opened,false)
+ // This throw crosses the post and touches the floor on the same step.
+ const low=fly({...p,flap:.3},{deck:true,power:.92,angle:-1})
+ assert.equal(low.hit,'end')
+ assert.equal(low.x,first.x)
+})
+
 test('the valley has separate flight notes and records without losing saved deck progress',()=>{
- const old={p:fold(),book:{}}
+ const old={p:fold(),book:{best:21.16}}
  bookFlight(old.book,old.p,fly(old.p,{deck:true}))
  bookFlight(old.book,old.p,fly(old.p,{deck:true,power:.3,basket:distanceFor(1,0)}))
  const {p,book}=reload(old)
@@ -105,9 +167,9 @@ test('all ten patterns can be earned from starter sheets, including old deck sav
  earn('dart',{deck:true,power:.3,basket:distanceFor(1,0)},'skiff')
  earn('dart',{deck:true,power:.4,basket:distanceFor(1,1)},'osprey')
  earn('stunt',{power:.86,angle:10,hook:1},'loon','kestrel')
- earn('custom',{wind:{sun:1}},'manta')
- earn('float',{wind:{sun:1,along:.4}},'heron')
- earn('float',{wind:{sun:.8,along:1.6}},'aurora')
+ earn('custom',{wind:{sun:.18},pilot:follow},'manta')
+ earn('glider',{wind:{sun:.18},pilot:follow},'heron')
+ earn('glider',{wind:sunny,pilot:follow},'aurora')
  assert.ok(save.flight.valleyBest>=180)
  assert.equal(list(save).length,10)
 })

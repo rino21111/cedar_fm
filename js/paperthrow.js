@@ -87,5 +87,24 @@ window.PaperThrow=(()=>{
   const angle=clamp(atan2(dy,dx)*.75*180/PI,-26,40)
   return {valid:true,power,angle,quality,hook,speed,hitch,rough}
  }
- return {measure}
+ // The paper trails the grip slightly. Integrate the damped
+ // spring analytically so a slow frame can't throw it off the page.
+ function grip(plane){
+  const breadth=window.Airframe?.profile(plane).broad||0
+  return {x:0,y:0,vx:0,vy:0,roll:0,vr:0,
+   rate:47/Math.sqrt(plane.weight||1)/(1+breadth*.13)}
+ }
+ function carry(hand,dt,x=0,y=0,roll=0){
+  if(dt<=0)return
+  function follow(k,v,goal,rate){
+   const decay=Math.exp(-dt*rate),dx=hand[k]-goal
+   const a=hand[v]+dx*rate
+   hand[k]=goal+(dx+dt*a)*decay
+   hand[v]=(hand[v]-dt*rate*a)*decay
+  }
+  follow('x','vx',x,hand.rate)
+  follow('y','vy',y,hand.rate)
+  follow('roll','vr',roll,hand.rate*.63)
+ }
+ return {measure,grip,carry}
 })()
