@@ -21,7 +21,7 @@ window.PlaneArt=(()=>{
   depth.fill(-Infinity);face.fill(0);img.data.fill(0)
   return buffer
  }
- function render(p,pitch,roll,night,zoom,yaw,chart=false,down=null,wet=0,flex=0,pin=null){
+ function render(p,pitch,roll,night,zoom,yaw,chart=false,down=null,wet=0,flex=0){
   const shape=window.Airframe.profile(p)
   const {length:L,span,keel,fins=0}=shape
   const rear=down!==null
@@ -131,11 +131,6 @@ window.PlaneArt=(()=>{
   // Accent the folded grip by a pixel so that even high banks show a rim.
   const depthKeel=chart?keel:(keel+1)*(1-wet)
   const grip=project(L*.97,0,-depthKeel),tuck=project(L*.32,0,-depthKeel*.65)
-  if(pin){
-   const point=project(L*.79,0,-depthKeel*.82)
-   pin.x=(point[0]-w/2)/SceneRaster.scale
-   pin.y=(point[1]-h/2)/SceneRaster.scale
-  }
   // v on this vertical panel measures descent from the centre seam.
   if(rear){grip[4]=1;tuck[4]=.65}
   strip(project(0,0,0),project(L,0,0),grip,tuck,1,.55)
@@ -187,10 +182,9 @@ window.PlaneArt=(()=>{
   const img=render(p,pitch,roll,night,zoom,yaw,false,null,0,flex)
   SceneRaster.stamp(g,img,x,y,img.width/2,img.height/2)
  }
- function chase(g,p,x,y,pitch,roll,night,span,yaw=0,down=.25,wet=0,flex=0,pin=null){
+ function chase(g,p,x,y,pitch,roll,night,span,yaw=0,down=.25,wet=0,flex=0){
   // Keep the nose on the centreline until wind or steering changes its heading.
-  const img=render(p,pitch,roll,night,span,yaw,false,down,wet,flex,pin)
-  if(pin){pin.x+=x;pin.y+=y}
+  const img=render(p,pitch,roll,night,span,yaw,false,down,wet,flex)
   SceneRaster.stamp(g,img,x,y,img.width/2,img.height/2)
  }
  function rail(g,p,x,y,night){

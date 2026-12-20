@@ -317,12 +317,7 @@ window.ValleyChase=(()=>{
   }
   const attitude=pitch*(1-sink)+.014*bob
   const bankAngle=atan2(sin(roll),cos(roll))*(1-landed)+.039*bob
-  const pin=!f||f.t<.42?{}:null
-  PlaneArt.chase(g,p,px,py+1.55*bob,attitude,bankAngle,dark,span,yaw,.41-.39*clamp(attitude,-.55,.37),sink,flex,pin)
-  if(pin){
-   const time=f?.t||0,open=clamp(time/.094),drop=clamp(time/.39)**2
-   PlaneHand.draw(g,pin.x+drop*132,pin.y+open*12+drop*380,near/159,open,dark,s.jacket)
-  }
+  PlaneArt.chase(g,p,px,py+1.55*bob,attitude,bankAngle,dark,span,yaw,.41-.39*clamp(attitude,-.55,.37),sink,flex)
   if(stick){
    const r=stick.span*stick.scale
    const dx=stick.bank*r,dy=-stick.nose*r
