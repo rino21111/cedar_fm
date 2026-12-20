@@ -278,3 +278,104 @@ test('both Tumbler curls roll, even a rail strike counts, and trim cannot double
   assert.equal(f.twist,undefined)
  }
 })
+
+const {flick}=window.ValleyFlight
+function advance(f,seconds){
+ for(let n=0;n<Math.round(seconds/frame)&&!f.hit;n++)step(f)
+}
+
+test('a flick can roll either way, lose height and return to normal steering',()=>{
+ for(const side of [-1,1]){
+  const f=throwPlane(fold('stunt'),1,still,0,true)
+  advance(f,.5)
+  const before=f.y
+  assert.ok(flick(f,side))
+  assert.equal(flick(f,-side),false)
+  assert.equal(f.roll,0)
+  advance(f,.25)
+  assert.ok(f.roll*side>Math.PI/2&&f.roll*side<3*Math.PI/2)
+  assert.equal(f.rolls,0)
+  advance(f,.85)
+  assert.equal(f.rolls,1)
+  assert.ok(Math.abs(f.roll-2*Math.PI*side)<.2)
+  assert.ok(f.y<before)
+  steer(f,-side,0)
+  advance(f,.72)
+  assert.ok(Math.sin(f.roll)*side<-.35)
+ }
+})
+
+test('a wide wing banks on the same flick that rolls a Tumbler, and speed or tip trim matters',()=>{
+ function attempt(id,strength,speed,tips=0,stock='letter'){
+  const f=throwPlane({...fold(id,stock),dihedral:tips},.7,still,0,true)
+  f.u=speed*f.pilot.cruise
+  flick(f,strength)
+  advance(f,.36)
+  const bank=f.roll
+  advance(f,1)
+  return {rolls:f.rolls,bank}
+ }
+ const glider=attempt('glider',.7,1)
+ assert.equal(glider.rolls,0)
+ assert.ok(glider.bank>.5&&glider.bank<Math.PI/2)
+ assert.equal(attempt('stunt',.7,1).rolls,1)
+ assert.equal(attempt('stunt',1,.55).rolls,0)
+ assert.equal(attempt('glider',1,1.15).rolls,1)
+ assert.equal(attempt('dart',.65,1,-.8).rolls,1)
+ assert.equal(attempt('dart',.65,1,.8).rolls,0)
+ assert.equal(attempt('dart',.67,1,0,'news').rolls,1)
+ assert.equal(attempt('dart',.67,1,0,'graph').rolls,0)
+})
+
+test('successive rolls count independently of direction in the flight log and journal',()=>{
+ for(const second of [1,-1]){
+  const p=fold('stunt'),f=throwPlane(p,1,still,0,true)
+  const book={time:5,best:21.16}
+  advance(f,.42)
+  for(const side of [1,second]){
+   assert.ok(flick(f,side))
+   advance(f,1.1)
+  }
+  assert.equal(f.rolls,2)
+  assert.ok(Math.abs(f.roll-2*Math.PI*(1+second))<.23)
+  advance(f,93)
+  assert.ok(f.hit)
+  assert.equal(flick(f,-1),false)
+  bookFlight(book,p,f)
+  assert.equal(reload(p).valleyLog[0].rolls,2)
+  assert.equal(book.valleyRolls,2)
+  assert.equal(book.rolls,2)
+  assert.ok(list(reload({flight:book})).includes('kestrel'))
+  assert.equal(book.time,5)
+  assert.equal(book.best,21.16)
+ }
+})
+
+test('normal banks, taps after a crash and incomplete rotations never earn a roll',()=>{
+ const f=throwPlane(fold('stunt'),1,still,0,true)
+ assert.equal(flick(f,0),false)
+ steer(f,1,0);advance(f,1.15)
+ assert.ok(f.roll>.6&&f.roll<Math.PI/2)
+ assert.equal(f.rolls,0)
+ f.x=144;f.z=0;f.y=ground(f.x)+.6;f.v=-3
+ assert.ok(flick(f,-1))
+ advance(f,1.5)
+ assert.equal(f.hit,'water')
+ assert.equal(f.rolls,0)
+ assert.equal(flick(f,1),false)
+ assert.equal(flick(throwPlane(fold('stunt'),1,still,0,false),1),false)
+})
+
+test('raised tips and a held countersteer do not swallow an airborne roll',()=>{
+ for(const id of ['stunt','osprey','kestrel']){
+  const f=throwPlane({...fold(id),dihedral:1},1,still,0,true)
+  advance(f,.25)
+  steer(f,1,0)
+  advance(f,.22)
+  flick(f,1)
+  steer(f,-1,0)
+  advance(f,1.65)
+  assert.equal(f.rolls,1,id)
+  assert.ok(Math.sin(f.roll)<0,id)
+ }
+})

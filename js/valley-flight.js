@@ -3,7 +3,7 @@
    hillside and each individual tree, including the gaps between them. */
 window.ValleyFlight=(()=>{
  'use strict'
- const {sin,cos,exp,abs,min,max,hypot,round,floor}=Math
+ const {sin,cos,exp,abs,min,max,hypot,round,floor,PI}=Math
  const clamp=(n,a=0,b=1)=>min(b,max(a,n))
  const shore=94,water=-33
  const ground=x=>max(water,-12-.27*x,-25-.1*(x-14))
@@ -72,13 +72,38 @@ window.ValleyFlight=(()=>{
   const p=f.pilot
   p.bank=clamp(bank,-1,1);p.nose=clamp(nose,-1,1)
  }
+ // A quick sideways flick loads the winglets. Wide, heavy wings have
+ // more inertia, and raising the tips favours levelling over a roll.
+ function flick(f,strength){
+  const p=f.pilot
+  if(!strength||!p||p.snap||f.hit)return false
+  const m=f.wing,side=Math.sign(strength)
+  const agility=(.87+.067*(m.stunt-4)+.014*(18-m.span)-.08*m.broad)*
+   (1-.22*f.tips)*(1-.35*f.rough)/m.weight**.35
+  const airspeed=hypot(f.u-f.flow.along,f.v-f.flow.up)
+  const flow=f.stalling?0:clamp((airspeed/p.cruise-.34)*1.78,0,1.32)
+  const drive=clamp(abs(strength))*agility*flow
+  // Without enough speed and leverage, the plane banks and recovers.
+  // A faster wing snaps through sooner. Account for the existing
+  // bank and angular velocity so one flick can only roll once.
+  const full=drive>=.69,load=clamp((drive-.69)/.87)
+  p.bankOnly=!full&&abs(strength)>.72?f.t:0
+  const origin=round(f.roll/(2*PI))*2*PI
+  const bank=(f.roll-origin)*side
+  // A raised wingtip resists the turn on the way to inverted.
+  const arc=full?2*PI-bank+.48*max(0,f.tips):min(2.6*drive,max(0,2.25-bank))
+  const impulse=side*arc*max(f.damping,7.2)-(full?f.spin:0)
+  p.snap={start:f.t,side,full,origin,impulse,duration:full?.49-.19*load:.31}
+  f.piloted=true
+  return true
+ }
  function current(f,dt){
   const {along,across,phase=0,sun=0,strength=.36}=f.wind
   const q=f.t*.79+phase+f.x*.028,p=f.pilot
   const breeze=f.flow
   p.stick+=(p.bank-p.stick)*min(1,dt*6.9*p.agility)
   p.trim+=(p.nose-p.trim)*min(1,dt*5.3*p.pitch)
-  if(abs(p.bank)+abs(p.nose)>.05){f.turnTime+=dt;f.piloted=true}
+  if(abs(p.bank)+abs(p.nose)>.05||p.snap){f.turnTime+=dt;f.piloted=true}
   let thermal=0
   for(let i=0;i<columns.length;i++){
    const c=columns[i],dx=(f.x-c.x)/c.length,dz=(f.z-c.z)/c.r
@@ -91,6 +116,16 @@ window.ValleyFlight=(()=>{
    }
   }
   breeze.aileron=p.stick*clamp(.69*p.agility,.52,.93)
+  const r=p.snap
+  breeze.torque=0
+  if(r){
+   const u=(f.t-r.start+dt*.5)/r.duration
+   if(u<1){
+    // A smooth pulse of torque. The normal roll damping and restoring
+    // moment stay active, and the wing still has to support the plane.
+    breeze.torque=r.impulse*(1-cos(2*PI*u))/r.duration
+   }
+  }
   breeze.along=along+strength*.37*sin(q)
   breeze.across=across+strength*.41*sin(.7*q)
   const speed=(f.u-breeze.along)/p.cruise
@@ -106,6 +141,16 @@ window.ValleyFlight=(()=>{
   return breeze
  }
  function contact(f,dt){
+  // Count each return to upright separately so alternating rolls add up.
+  const r=f.pilot.snap
+  if(r){
+   const turn=(f.roll-r.origin)*r.side
+   if(r.full&&turn>=2*PI-.12){
+    f.rolls++;f.pilot.rolled=f.t
+    f.spin*=.42
+    f.pilot.snap=null
+   }else if(f.t-r.start>(r.full?1.15:.5))f.pilot.snap=null
+  }
   f.lifted+=f.rising*dt
   const a=max(0,floor((f.x-9)/2.85)),b=min(grove.length,a+5)
   if(f.x<shore){
@@ -128,5 +173,5 @@ window.ValleyFlight=(()=>{
    f.y=y
   }else if(f.t>92||f.x<-.2||!Number.isFinite(f.x))f.hit='stall'
  }
- return {begin,steer,current,contact,breeze,ground,coast,trees,banks,columns,water,shore}
+ return {begin,steer,flick,current,contact,breeze,ground,coast,trees,banks,columns,water,shore}
 })()

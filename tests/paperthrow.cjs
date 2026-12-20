@@ -193,3 +193,50 @@ test('the final stroke starts at the held pose, accelerates and always releases 
  assert.ok(keyboard.at(keyboard.duration)>.99)
  assert.equal(stroke(hand,.86,true,true).wind,0)
 })
+
+test('sideways roll strength tracks distance and speed across stick sizes and sample rates',()=>{
+ const {flick}=window.PaperThrow
+ for(const span of [44,65,92])for(const n of [1,3,7,30])for(const sign of [-1,1]){
+  const sweep=(r,duration,delay=0)=>gesture(flick,sign*r,duration,{span,n,delay})
+  assert.ok(Math.abs(sweep(1.2,110)-sign*.6)<1e-9)
+  assert.ok(Math.abs(sweep(1.7,110,34)-sign)<1e-9)
+  assert.equal(sweep(2.2,93),sign)
+  assert.ok(Math.abs(sweep(1.7,140))<Math.abs(sweep(1.7,110)))
+  assert.equal(sweep(1.7,110,95),0)
+ }
+})
+
+test('a sharp finish after holding still works with sparse touches, duplicates and jitter',()=>{
+ const {flick}=window.PaperThrow
+ for(const sign of [-1,1]){
+  const point=(x,y,t)=>({x:117+sign*x,y:96+y,t})
+  const stroke=[point(0,0,0),point(25,2,480),point(55,0,510),point(80,2,545),point(103,0,575)]
+  const strength=flick(stroke,60)
+  assert.ok(sign*strength>.8&&sign*strength<.85)
+  assert.ok(Math.abs(flick([...stroke,point(102,-1,610)],60)-strength)<.02)
+  assert.equal(flick(stroke.flatMap(p=>[p,p]),60),strength)
+  assert.equal(flick(stroke.map(p=>({...p,t:50})),60),sign)
+  assert.equal(flick([point(0,0,0),point(32,0,150),point(32,0,520),point(140,0,630)],60),sign)
+ }
+})
+
+test('rolls ignore steering, vertical pulls, reversals and stalled or malformed gestures',()=>{
+ const {flick}=window.PaperThrow
+ const sweep=(r,ms,arc)=>gesture(flick,r,ms,{span:80,arc})
+ for(const sign of [-1,1]){
+  assert.equal(sweep(sign,52),0)
+  assert.equal(sweep(sign*1.7,260),0)
+  assert.equal(sweep(sign*1.6,101,t=>t*1.3),0)
+  assert.equal(sweep(sign*.3,90,t=>t*2),0)
+  assert.equal(sweep(sign*1.5,112,t=>Math.sin(Math.PI*t)),0)
+ }
+ const drag=xs=>flick(xs.map((x,i)=>({x,y:0,t:i*27})),60)
+ assert.equal(drag([0,45,96,48,0]),0)
+ assert.equal(drag([0,48,100,90,71]),0)
+ assert.equal(drag([0,75,100,104,109]),0)
+ const pts=[{x:0,y:0,t:0},{x:120,y:0,t:90}]
+ for(const span of [0,-1,NaN,Infinity])assert.equal(flick(pts,span),0)
+ for(const bad of [[],null,[pts[0]],[pts[1],pts[0]],[null,pts[0],{x:NaN,y:0,t:1}]]){
+  assert.equal(flick(bad,60),0)
+ }
+})

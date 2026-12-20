@@ -218,6 +218,7 @@ window.FlightNotes=(()=>{
    if(valley)row('Pitch / aim',r=>sign(r.angle||0)+'° / '+abs(r.bearing||0)+'°'+(r.bearing>0?'R':r.bearing<0?'L':''))
    else row('Launch',r=>sign(r.angle||0)+'°')
   }
+  if(rows.some(r=>r.rolls))row('Rolls',r=>r.rolls||0)
   if(rows.some(r=>abs(r.hook)>25))row('Wrist',r=>abs(r.hook)>25?(r.hook>0?'Right':'Left'):'Straight')
   if(rows.some(r=>r.quality<100))row('Release',r=>r.quality+'%')
   row('Drift',r=>valley&&abs(r.contact[2])>=100?

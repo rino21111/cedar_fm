@@ -116,15 +116,16 @@ window.Glide=(()=>{
   const drag=f.drag*speed**2*(1+f.rough*1.8+aoa**2*7+3*stall)
   // Restore to the nearest upright attitude, including after a full roll.
   const wobble=f.rough*.03*sin(13*f.t)+f.shake*.65*cos(16*f.t)*exp(-2*f.t)
-  const level=f.bank*.35/f.level+wobble+(flow.aileron||0)
+  // Let a snap finish upright before feeding in the next held bank.
+  const level=f.pilot?.snap?.full?0:f.bank*.35/f.level+wobble+(flow.aileron||0)
   const damping=f.piloted?max(f.damping,7.2):f.damping
   if(f.twist&&f.t<.1){
    const turn=t=>.5-.5*cos(PI*clamp(t/.1))
    f.spin+=f.twist*(turn(f.t+dt)-turn(f.t))
   }
-  f.spin+=(33*f.level*sin(level-f.roll)-damping*f.spin)*dt
+  f.spin+=((flow.torque||0)+33*f.level*sin(level-f.roll)-damping*f.spin)*dt
   f.roll+=f.spin*dt
-  if(abs(f.roll)>2*PI*(f.rolls+1)-.05)f.rolls++
+  if(!f.valley&&abs(f.roll)>2*PI*(f.rolls+1)-.05)f.rolls++
   const normal=lift*cos(f.roll)
   f.u+=(-normal*v-drag*u)/speed*dt
   f.v+=((normal*u-drag*v)/speed-9.81)*dt
@@ -259,6 +260,7 @@ window.Glide=(()=>{
    p.valleyTime=max(p.valleyTime||0,round(f.t*100)/100)
    book.valleyTime=max(p.valleyTime,book.valleyTime||0)
    book.valleyBest=max(d,book.valleyBest||0)
+   if(f.rolls)book.valleyRolls=max(f.rolls,book.valleyRolls||0)
    book.rolls=max(f.rolls,book.rolls||0)
    if(p.design==='custom')book.customBest=max(d,book.customBest||0)
    return
@@ -330,7 +332,7 @@ window.Glide=(()=>{
   const book=s.discover.paperPlanes.flight??={}
   const root=document.createElement('div')
   root.className='paper-flight'
-  root.innerHTML='<canvas class="gl-field" tabindex="0" role="application" aria-label="Flick right to aim on the deck. Left and right set strength, up and down set angle, Q and E curl your wrist. Space throws. In Valley flick up for a straight throw. T adjusts trim, L opens your log, B selects basket and V switches views. Steer in the valley by dragging or using the arrows after launch."></canvas>'+
+  root.innerHTML='<canvas class="gl-field" tabindex="0" role="application" aria-label="Flick right to aim on the deck. Left and right set strength, up and down set angle, Q and E curl your wrist. Space throws. In Valley flick up for a straight throw. T adjusts trim, L opens your log, B selects basket and V switches views. After launch, drag or use the arrows to steer. Flick sideways and release or press Q or E to roll."></canvas>'+
    '<nav>'+button('desk','‹ Desk','Back to folding desk')+button('distance','Deck','Distance along the deck')+button('basket','Basket')+button('valley','Valley','Fly over the valley')+button('trim','Trim','Adjust wing tabs')+button('log','Log','Compare flights')+'</nav>'+
    '<div class="gl-wind" hidden></div>'+
    '<div class="gl-status" aria-live="polite"><div><strong></strong><span></span><small></small></div>'+button('fast','2×','Toggle fast flight')+button('again','Again')+'</div>'+
@@ -359,6 +361,7 @@ window.Glide=(()=>{
   let hand=window.PaperThrow.grip(p)
   const stunt=Airframe.profile(p).fin>.68
   const held=new Set()
+  const coarse=window.matchMedia('(pointer: coarse)').matches
   const flying=()=>valley&&(phase==='fly'||phase==='toss')
   function centreStick(){
    held.clear();stick=null
@@ -369,10 +372,21 @@ window.Glide=(()=>{
    const pitch=+held.has('arrowup')-held.has('arrowdown')
    window.ValleyFlight.steer(flight,stick?.bank??roll,stick?.nose??pitch)
   }
+  function flick(strength){
+   if(phase!=='fly'||!window.ValleyFlight.flick(flight,strength))return
+   const turn=flight.pilot.snap
+   if(turn.full)api.fx('paperSweep',.49,turn.side*.52)
+  }
   function cue(){
+   const pilot=flight.pilot
+   if(pilot.rolled&&flight.t-pilot.rolled<1.05)
+    return flight.rolls===1?'Full roll':flight.rolls+' rolls'
    if(flight.stalling)return 'Stall · Ease the nose down'
    if(flight.rising>1.5)return 'Rising air · +'+flight.rising.toFixed(1)+' m/s'
-   if(!flight.piloted&&flight.t<4.2)return 'Drag or use arrows to steer'
+   if(pilot.bankOnly&&flight.t-pilot.bankOnly<1.4)return 'Banked · Dive for speed'
+   if(!book.valleyRolls&&flight.t>1.9&&flight.t<4.6&&!pilot.snap&&!flight.rolls)
+    return coarse?'Flick sideways and release to roll':'Flick sideways or tap Q / E to roll'
+   if(!flight.piloted&&flight.t<4.2)return coarse?'Drag to steer':'Drag or use arrows to steer'
    if(flight.cores)return flight.cores+(flight.cores===1?' updraft':' updrafts')
    return ''
   }
@@ -418,6 +432,7 @@ window.Glide=(()=>{
    if(phase==='result'){
     const first=flight.landing||flight
     let result=meters(first.x)+' · '+first.t.toFixed(2)+' s'
+    if(valley&&flight.rolls)result+=' · '+flight.rolls+(flight.rolls===1?' roll':' rolls')
     if(goal)result=flight.hit==='basket'?goal+' m · '+(book.run>1?book.run+' in a row':'Caught'):'Basket · '+goal+' m'
     return [result,feedback(flight)]
    }
@@ -467,7 +482,8 @@ window.Glide=(()=>{
   }
   function trim(){
    const text=tune.querySelectorAll('span')
-   tune.querySelector('small').textContent=stunt&&!valley&&!goal?
+   tune.querySelector('small').textContent=valley?
+    'Flick sideways in flight to roll. Lower the tips to roll more easily.':stunt&&!goal?
     'For a roll, set Tips down to 8 or 10 and throw fast.':
     'Adjust the bank to straighten a turn. Raise the tips for stability.'
    text[0].textContent=p.trim?(p.trim<0?'Left ':'Right ')+round(abs(p.trim)*10):'Bank even'
@@ -571,10 +587,10 @@ window.Glide=(()=>{
     if(stick)return
     focus();e.preventDefault();canvas.setPointerCapture(e.pointerId)
     const rect=canvas.getBoundingClientRect()
-    stick={id:e.pointerId,x:e.clientX,y:e.clientY,bank:0,nose:0,
+    stick={id:e.pointerId,samples:[],x:e.clientX,y:e.clientY,bank:0,nose:0,
      cx:(e.clientX-rect.x)*w/rect.width,cy:(e.clientY-rect.y)*540/rect.height,
      span:clamp(min(rect.width,rect.height)*.18,44,92),scale:540/rect.height}
-    return
+    move(e);return
    }
    hint=false
    if(phase==='result'){reset();return}
@@ -585,8 +601,16 @@ window.Glide=(()=>{
    drag={id:e.pointerId,samples:[],span,start:axis(e),travel:0,top:e.clientY,angle,unit:540/canvas.getBoundingClientRect().height}
    tip=false;refresh();move(e)
   }
+  function samplePointer(e,samples,steering){
+   const sample=pt=>samples.push({x:steering?pt.clientX:axis(pt),y:pt.clientY,t:pt.timeStamp})
+   for(const pt of e.getCoalescedEvents?.()||[])sample(pt)
+   sample(e)
+   // Keep the initial stick centre, even through a long held turn.
+   if(samples.length>256)samples.splice(steering?1:0,64)
+  }
   function move(e){
    if(stick?.id===e.pointerId){
+    samplePointer(e,stick.samples,true)
     const axis=x=>Math.sign(x)*clamp((abs(x)-2)/stick.span)
     stick.bank=axis(e.clientX-stick.x);stick.nose=axis(stick.y-e.clientY)
     return
@@ -597,11 +621,7 @@ window.Glide=(()=>{
     drag.braced=true
     throwSound('paperGrip',.72)
    }
-   // Keep raw event times, including pen samples between frames.
-   const sample=pt=>drag.samples.push({x:axis(pt),y:pt.clientY,t:pt.timeStamp})
-   for(const pt of e.getCoalescedEvents?.()||[])sample(pt)
-   sample(e)
-   if(drag.samples.length>256)drag.samples.splice(0,64)
+   samplePointer(e,drag.samples,false)
    if(!valley){
     const r=drag.release=PaperThrow.deck(drag.samples,drag.span,stunt)
     angle=r.valid?r.angle:drag.angle
@@ -610,7 +630,13 @@ window.Glide=(()=>{
    }
   }
   function up(e){
-   if(stick&&(!e||stick.id===e.pointerId)){stick=null;return}
+   if(stick&&(!e||stick.id===e.pointerId)){
+    if(e?.type==='pointerup'&&phase==='fly'){
+     samplePointer(e,stick.samples,true)
+     flick(PaperThrow.flick(stick.samples,stick.span))
+    }
+    stick=null;return
+   }
    if(!drag||e&&e.pointerId!==drag.id)return
    if(e?.type==='pointerup')move(e)
    const release=valley?PaperThrow.measure(drag.samples,drag.span):drag.release
@@ -632,7 +658,11 @@ window.Glide=(()=>{
     return true
    }
    if(k==='escape'&&tune.hidden)return false
-   if(valley&&(k==='q'||k==='e'))return false
+   if(valley&&(k==='q'||k==='e')){
+    if(phase!=='fly')return false
+    if(!e.repeat)flick(k==='q'?-1:1)
+    return true
+   }
    if(!['q','e','escape','arrowleft','arrowright','arrowup','arrowdown',' ','enter','b','t','r','d','l','v','+','-','='].includes(k))return false
    if(!visible&&!e.repeat){
     if(k==='d')act('desk')
