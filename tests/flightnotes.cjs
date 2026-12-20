@@ -111,3 +111,27 @@ test('steering, stalls and rising air belong to one valley flight and leave olde
  throwOnce(restored,8,0)
  assert.equal(restored.log[0].piloted,undefined)
 })
+
+test('a Valley trace keeps the roll directions and just the updrafts entered by that throw',()=>{
+ const p={}
+ valleyThrow(p,'water',1,{piloted:true,rolls:3,rollSides:3,cores:2,pilot:{visited:5}})
+ valleyThrow(p,'trees',-1,{piloted:true,rolls:1,rollSides:1,cores:0,pilot:{visited:0}})
+ const [last,prior]=reload(p.valleyLog)
+ assert.deepEqual([last.rolls,last.rollSides,last.cores,last.visited],[1,1,0,undefined])
+ assert.deepEqual([prior.rolls,prior.rollSides,prior.cores,prior.visited],[3,3,2,5])
+ for(const r of [last,prior])assert.ok(JSON.stringify(r).length<1000)
+})
+
+test('trace thinning preserves a short bank near the end of a long glide',()=>{
+ const p={},f={valley:true,angle:0,speed0:8}
+ for(let i=0;i<360;i++){
+  Object.assign(f,{x:i*.5,y:1.32-i/12,t:i*.13,z:Math.max(0,1-Math.abs(i-323)/4)*2.3})
+  sample(f)
+ }
+ f.hit='trees'
+ record(p,f)
+ const [r]=p.valleyLog
+ assert.ok(r.path.length<=33*3)
+ assert.ok(r.path.some((v,i)=>i%3===2&&v===230))
+ assert.deepEqual(reload(r.path.slice(-3)),reload(r.contact))
+})

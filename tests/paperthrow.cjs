@@ -253,25 +253,12 @@ test('Valley steering pushes the nose down moving up, and pulls it up moving dow
  assert.equal(s.bank,1)
 })
 
-test('a long dive can be held, then reversed quickly without retracing the entire screen',()=>{
+test('reversing a long drag passes through neutral and smoothly returns to climb',()=>{
  const s=stick(),{steer}=window.PaperThrow
- steer(s,120,400,0)
- steer(s,120,115,75)
- steer(s,120,117,150)
- assert.ok(s.nose<-.96)
- steer(s,120,135,2050)
- assert.equal(steer(s,120,187,2230),1)
- assert.equal(s.nose,0)
- assert.equal(steer(s,120,187,2230),0)
+ assert.equal(steer(s,120,115),-1)
+ assert.ok(steer(s,120,140)<0)
+ assert.equal(steer(s,120,187),0)
+ assert.ok(steer(s,120,210)>0&&s.nose<.5)
+ assert.equal(steer(s,120,270),1)
  assert.equal(s.travel,285)
-})
-
-test('a slow return to centre or diagonal bank does not request a loop',()=>{
- const s=stick(),{steer}=window.PaperThrow
- steer(s,120,105,0)
- steer(s,120,121,100)
- steer(s,120,149,300)
- assert.equal(steer(s,120,177,520),0)
- steer(s,120,105,800)
- assert.equal(steer(s,200,177,890),0)
 })

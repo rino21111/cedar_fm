@@ -4,7 +4,6 @@ window.ValleyChase=(()=>{
  'use strict'
  const {round,floor,min,max,sin,cos,PI,abs,atan2}=Math
  const clamp=(n,a=0,b=1)=>min(b,max(a,n))
- const smooth=x=>{const t=clamp(x);return t*t*(3-2*t)}
  const snap=x=>round(x*4/3)*.75
  const {ground,coast,trees,shore,columns,water}=window.ValleyFlight
  // The whole set belongs to one visit, including unfinished layers
@@ -266,28 +265,16 @@ window.ValleyChase=(()=>{
   // Keep the horizon stable while the sheet pulls away into the valley.
   const kick=s.calm?0:f?.kick||0
   const away=clamp(x/9),fly=away*away*(3-2*away)
-  // Ease off the tail into a three-quarter view. Position and orientation
-  // use the same viewing angle so the nose leads the paper around the arc.
-  const loop=f?.pilot?.loop
-  const arc=loop?.angle||0
-  const pan=loop?smooth((arc-loop.entry)/(1.62-loop.entry))*smooth((2*PI-arc)/1.62)*(1-landed):0
-  const azimuth=pan*1.08
-  const side=sin(arc),rise=(1-cos(arc))*pan
-  const depthShift=side*(1-cos(azimuth))
-  const radius=loop?.radius||0
-  const size=min(w*.296,clamp(radius*37+40,85,105))
-  const look=.28
   const focal=clamp(w*.47,281,532)
   const centre=w/2,depth=focal/(78-31*fly)
   const track=s.calm?0:clamp((f?.w||0)*.16,-.84,.84)
   const pitch=f?.theta??(.055+.055*push-.05*back)
-  const tilt=loop?atan2(sin(pitch),cos(pitch))*(1-pan):pitch
-  const cx=x-depth-depthShift*radius,cz=z-track*depth*.38
+  const cx=x-depth,cz=z-track*depth*.38
   const pitchLead=s.calm?0:(f?.pilot.trim||0)*.06
   const follow=depth*(.32+.037*clamp((y-ground(x))/8)-pitchLead)
-  const cy=y+follow-rise*radius
+  const cy=y+follow
   const mid=centre-track*focal*.2
-  const horizon=snap(186+(s.calm?0:clamp(f?tilt:0,-.55,.55)*27*fly)-10*fly)
+  const horizon=snap(186+(s.calm?0:clamp(f?pitch:0,-.55,.55)*27*fly)-10*fly)
   const base=snap(horizon+min(88,(cy-water)*focal/max(68,372-cx)))
   const view={w,cx,cy,cz,focal,mid,night:dark,base,horizon,clock}
   if(compact)ValleyCompact.landscape(g,view)
@@ -303,15 +290,13 @@ window.ValleyChase=(()=>{
    hillside(g,cached,view)
   }
   const lead=s.calm?0:(28+30*kick)*(1-Math.exp(-x*(.85+.32*kick)))
-  const lift=size*(rise*cos(look)+side*cos(azimuth)*sin(look)*pan)
-  const py=horizon+focal*follow/depth-lift-(32-59*back+32*push+lead)*(1-fly)
-  const px=mid+(z-cz)*focal/depth+(8+18*back)*(1-push)+size*sin(azimuth)*side
+  const py=horizon+focal*follow/depth-(32-59*back+32*push+lead)*(1-fly)
+  const px=mid+(z-cz)*focal/depth+(8+18*back)*(1-push)
   const floorY=horizon+(cy-ground(x))*focal/depth
   const slope=atan2(ground(x+.5)-ground(x-.5),1)
-  const yaw=f?atan2(f.w,max(1,loop?.speed||f.u))+azimuth:0
+  const yaw=f?atan2(f.w,max(1,f.u)):0
   const near=min(159,w*.39)*(1+.32*back-.13*push)
-  const normal=near*(1-fly)/(1+x*(.26+.33*kick))+fly*clamp(w*.125,72,110)
-  const span=normal*(1-.2*pan-.08*side*pan)
+  const span=near*(1-fly)/(1+x*(.26+.33*kick))+fly*clamp(w*.125,72,110)
   if(floorY<543&&x<coast(z))shadow(g,p,px,floorY,span,yaw,slope,y-ground(x),dark)
   if(compact)ValleyCompact.foliage(g,view,{x,px,py})
   else foliage(g,cached,view,{x,px,py})
@@ -365,10 +350,10 @@ window.ValleyChase=(()=>{
   // Let the nose come to rest on the slope, even after a steep dive.
   const meadow=f?.hit==='meadow'?landed:0
   const settle=s.calm?0:sin(meadow*PI)*(1-meadow)
-  const attitude=(loop?atan2(sin(pitch),cos(pitch)):pitch)*(1-sink-meadow)+
+  const attitude=pitch*(1-sink-meadow)+
    meadow*slope+.12*settle+.014*bob
   const bankAngle=atan2(sin(roll),cos(roll))*(1-landed)+.039*bob
-  const down=(.41-.39*clamp(attitude,-.55,.37))*(1-pan)+look*pan
+  const down=.41-.39*clamp(attitude,-.55,.37)
   PlaneArt.chase(g,p,px,py+1.55*bob-6*settle,attitude,bankAngle,dark,span,yaw,down,sink,flex,kick?f:null)
   if(stick&&stick.travel>5){
    const r=stick.span*stick.scale

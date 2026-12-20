@@ -6,7 +6,7 @@ const {join}=require('node:path')
 const {runInNewContext}=require('node:vm')
 const window={}
 runInNewContext(readFileSync(join(__dirname,'../js/paperfold.js'),'utf8'),{window})
-const {latest,model:{plans,pages,status,shape,panels,ideal,fresh,build,guide,settle,order,area,performanceOf,makePlane,keep}}=window.PaperFold
+const {latest,model:{plans,pages,status,dragPoint,shape,panels,ideal,fresh,build,guide,settle,order,area,performanceOf,makePlane,keep}}=window.PaperFold
 const reload=v=>JSON.parse(JSON.stringify(v))
 function press(d,[dx=0,dy=0,rough=0]=[]){
  const g=guide(d)
@@ -218,5 +218,30 @@ test('a crooked shoulder leaves room to press both tucks forward',()=>{
   while(guide(d))press(d)
   const {left,right}=panels(d)
   for(const wing of [left,right])assert.ok(wing.reduce((n,p)=>n+area(p),0)>10000)
+ }
+})
+
+test('a touch covering both marks on a short fold cannot crease the paper by wobbling',()=>{
+ const d=fresh('custom')
+ while(guide(d).id!=='finL')press(d)
+ const g=guide(d)
+ const [x,y]=g.to
+ for(const delta of [-2,-1,0,1,2]){
+  const point=dragPoint(g,g.to,[x+delta,y])
+  assert.equal(settle(g,point),null)
+ }
+})
+
+test('grabbing just off centre preserves precise and imperfect folds on every plan',()=>{
+ for(const id of Object.keys(plans)){
+  const d=fresh(id)
+  let g
+  while((g=guide(d))){
+   const grab=[g.from[0]+4,g.from[1]-5]
+   assert.deepEqual(reload(dragPoint(g,grab,g.to)),reload(g.to))
+   const miss=[g.to[0]+3,g.to[1]+1]
+   assert.deepEqual(reload(dragPoint(g,grab,miss)),reload(miss))
+   press(d)
+  }
  }
 })

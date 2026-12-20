@@ -13,29 +13,41 @@ window.PlaneAwards=(()=>{
   manta:  ['customBest',105,'Fly a custom plane 105 m over the valley.','m'],
   osprey: ['streak',2,'Land in the basket twice in a row.',''],
   aurora: ['valleyBest',180,'Fly 180 m out over the valley.','m'],
-  swift:  ['valleyCombo',2,'Do a loop and a roll in one Valley flight.','tricks'],
-  lark:   ['loops',3,'Do three loops in one Valley flight.','loops']
+  swift:  ['directions',2,'Roll left and right in one Valley flight.','directions'],
+  lark:   ['updrafts',2,'Catch two different updrafts in one Valley flight.','updrafts']
  }
- // Older saves have individual bests and the last two flights per plane.
- // Only a single log entry can prove both tricks happened on the same throw.
- function hasCombo(book){
-  return book.flight?.valleyCombo||book.planes?.some(p=>
-   p.valleyLog?.some(r=>r.hit!=='stall'&&r.loops>0&&r.rolls>0))
+ // Promote evidence in the last two logs before a drawer swap or another
+ // flight can replace it. The old challenges still count for their owners.
+ function marks(book){
+  const b=book.flight||{}
+  let bothWays=!!(b.bothWays||b.valleyCombo),updrafts=b.updrafts||0
+  for(const plane of book.planes||[])for(const row of plane.valleyLog||[]){
+   if(row.hit==='stall')continue
+   if(row.rollSides===3||row.loops>0&&row.rolls>0)bothWays=true
+   updrafts=Math.max(updrafts,row.cores||0)
+  }
+  return {bothWays,updrafts}
+ }
+ function restore(book){
+  const {bothWays,updrafts}=marks(book)
+  if(!bothWays&&!updrafts)return
+  const b=book.flight??={}
+  if(bothWays)b.bothWays=true
+  if(updrafts)b.updrafts=updrafts
  }
  function status(book,id){
   const rule=goals[id]
   if(!rule)return {unlocked:true}
   const [key,n,goal,unit]=rule
-  let score=book.flight?.[key]||0
-  if(key==='valleyCombo'){
-   const one=book.flight?.loops||book.flight?.valleyRolls
-   score=hasCombo(book)?2:one?1:0
-  }
+  const b=book.flight||{}
+  let score=b[key]||0
+  if(key==='directions')score=marks(book).bothWays?2:b.valleyRolls?1:0
+  if(key==='updrafts')score=b.loops>=3?2:marks(book).updrafts
   const progress=Math.floor(score)+' / '+n+(unit?' '+unit:'')
   return {unlocked:score>=n,goal,progress}
  }
  function list(book){
   return Object.keys(goals).filter(id=>status(book,id).unlocked)
  }
- return {status,list,hasCombo,total:Object.keys(goals).length}
+ return {status,list,restore,total:Object.keys(goals).length}
 })()

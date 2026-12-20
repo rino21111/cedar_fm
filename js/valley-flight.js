@@ -65,11 +65,7 @@ window.ValleyFlight=(()=>{
    lift:clamp(.965+.095*m.load+.06*m.broad,.83,1.16),
    pitch:(.86+.024*m.speed)*(1-.16*f.rough),
    cruise:Math.sqrt(9.81/((.34+6.4*f.attack)*f.lift))}
-  // A tight, clean fold can pull through at a lower airspeed. Broad
-  // wings glide well but resist pitching over the top of a loop.
-  f.pilot.loopSpeed=4.2+.51*f.pilot.cruise+.61*m.broad-.18*(m.stunt-5)
-   +.8*(m.weight-1)+1.55*f.rough
-  f.loops=f.lifted=f.cores=f.turnTime=f.buffet=0
+  f.rollSides=f.lifted=f.cores=f.turnTime=f.buffet=0
   f.piloted=false
   return f
  }
@@ -81,8 +77,7 @@ window.ValleyFlight=(()=>{
  // more inertia, and raising the tips favours levelling over a roll.
  function flick(f,strength){
   const p=f.pilot
-  if(!strength||!p||p.snap||p.loop||f.hit)return false
-  p.dive=null;p.pull=0
+  if(!strength||!p||p.snap||f.hit)return false
   const m=f.wing,side=Math.sign(strength)
   const agility=(.87+.067*(m.stunt-4)+.014*(18-m.span)-.08*m.broad)*
    (1-.22*f.tips)*(1-.35*f.rough)/m.weight**.35
@@ -103,75 +98,13 @@ window.ValleyFlight=(()=>{
   f.piloted=true
   return true
  }
- // A quick reversal can fall between animation frames on a phone.
- // Remember the strongest pull until the next physics step.
- function pull(f,nose){
-  const p=f.pilot
-  if(p.dive&&nose>.76)p.pull=max(p.pull||0,nose)
- }
- function pitchControl(f){
-  const p=f.pilot
-  if(p.snap||p.loop||f.drive)return
-  const u=f.u-f.flow.along,v=f.v-f.flow.up,speed=hypot(u,v)
-  const force=max(p.pull||0,p.nose)
-  p.pull=0
-  if(p.nose<-.48&&p.trim<-.35&&v<-.22*speed&&f.v<-.7){
-   p.dive??={}
-   p.dive.until=f.t+.42
-  }
-  if(!p.dive)return
-  // Allow the thumb to cross centre or briefly leave the glass.
-  if(f.t>p.dive.until||v>=0){p.dive=null;return}
-  p.dive.speed=speed
-  if(force<=.76)return
-  if(cos(f.roll)<.74){p.dive=null;p.missed='Level the wings first';p.missTime=f.t;return}
-  // Pull harder for a tighter turn. The dive, fold and stock determine
-  // whether the wing can support the load through the inverted crest.
-  const need=p.loopSpeed*(1+.42*(1-force))
-  if(speed<need){
-   if(force>.95){p.dive=null;p.missed='Dive for more speed';p.missTime=f.t}
-   return
-  }
-  const radius=min(3.4,need**2/(5.45*9.81)*(speed/need)**1.48)
-  const angle=Math.atan2(v,u)
-  p.loop={angle,entry:angle,radius,speed,age:0,entryRate:f.omega,attack:f.theta-angle}
-  p.dive=null;p.missed=null
-  f.piloted=true
- }
- // The wing loads progressively at the bottom and unloads before
- // level flight. Continue the dive's turn rate through the transition.
- function loopStep(f,dt){
-  const p=f.pilot,l=p.loop
-  const {speed,angle,radius}=l
-  const gravity=9.81
-  const t=clamp((l.age+dt*.5)/.19)
-  const load=t*t*(3-2*t)
-  // Brake over the last part of the pullout. A square-root taper
-  // reaches level in finite time and releases with zero pitch rate.
-  const left=2*PI-angle
-  const ease=Math.sqrt(clamp(left/.62))
-  const lift=max(0,speed*speed/radius+.88*gravity*cos(angle))
-  const rate=(lift-gravity*cos(angle))/speed
-  const turn=((1-load)*l.entryRate+load*rate)*ease
-  const drag=min(.058/radius,clamp(.42*f.drag,.012,.03)*(1+.8*f.rough))
-  l.age+=dt
-  l.angle=min(2*PI,angle+dt*turn)
-  l.speed-=dt*(gravity*sin((angle+l.angle)/2)+drag*speed**2)
-  f.u=l.speed*cos(l.angle)+f.flow.along
-  f.v=l.speed*sin(l.angle)+f.flow.up
-  f.w+=(f.flow.across-f.w)*dt*.74
-  f.roll-=Math.atan2(sin(f.roll),cos(f.roll))*dt*7
-  f.spin=0
-  f.omega=turn
-  f.theta=l.angle+l.attack+(f.attack-l.attack)*load
- }
  function current(f,dt){
   const {along,across,phase=0,sun=0,strength=.36}=f.wind
   const q=f.t*.79+phase+f.x*.028,p=f.pilot
   const breeze=f.flow
   p.stick+=(p.bank-p.stick)*min(1,dt*6.9*p.agility)
-  p.trim+=((p.loop?0:p.nose)-p.trim)*min(1,dt*5.3*p.pitch)
-  if(abs(p.bank)+abs(p.nose)>.05||p.loop||p.snap){f.turnTime+=dt;f.piloted=true}
+  p.trim+=(p.nose-p.trim)*min(1,dt*5.3*p.pitch)
+  if(abs(p.bank)+abs(p.nose)>.05||p.snap){f.turnTime+=dt;f.piloted=true}
   let thermal=0
   for(let i=0;i<columns.length;i++){
    const c=columns[i],dx=(f.x-c.x)/c.length,dz=(f.z-c.z)/c.r
@@ -180,7 +113,7 @@ window.ValleyFlight=(()=>{
    thermal+=strength
    if(strength>.58&&!(p.visited&(1<<i))){
     p.visited|=1<<i
-    f.cores++
+    f.cores++;f.lastCore=f.t
    }
   }
   breeze.aileron=p.stick*clamp(.69*p.agility,.52,.93)
@@ -196,11 +129,10 @@ window.ValleyFlight=(()=>{
   }
   breeze.along=along+strength*.37*sin(q)
   breeze.across=across+strength*.41*sin(.7*q)
-  pitchControl(f)
   const speed=(f.u-breeze.along)/p.cruise
   // Trade speed for height. A hard pull eventually separates the air
   // from the wing. Unloading the nose lets it build speed again.
-  const mush=p.loop?0:clamp((.9-speed)*3.2)*clamp((p.trim-.35)*1.8)
+  const mush=clamp((.9-speed)*3.2)*clamp((p.trim-.35)*1.8)
   breeze.elevator=p.trim*(p.trim>0?.132:.104)*p.pitch-.26*mush
   if(mush>.38)f.buffet+=dt
   f.stalling=mush>.38
@@ -239,15 +171,11 @@ window.ValleyFlight=(()=>{
    const turn=(f.roll-r.origin)*r.side
    if(r.full&&turn>=2*PI-.12){
     f.rolls++;f.pilot.rolled=f.t
+    f.rollSides|=r.side<0?1:2
     f.spin*=.42
     f.pilot.snap=null
    }else if(f.t-r.start>(r.full?1.15:.5))f.pilot.snap=null
   }
-  if(f.pilot.loop?.angle>=2*PI){
-   f.theta=f.attack;f.omega=0
-   f.pilot.loop=null;f.pilot.trim=0;f.pilot.looped=f.t
-   f.loops++
-  }
  }
- return {begin,steer,flick,pull,loopStep,current,contact,breeze,ground,coast,trees,banks,columns,water,shore}
+ return {begin,steer,flick,current,contact,breeze,ground,coast,trees,banks,columns,water,shore}
 })()

@@ -107,10 +107,6 @@ window.Glide=(()=>{
   // throw can balloon, lose speed, drop the nose and recover on the way down.
   const x0=f.x,y0=f.y,z0=f.z
   const flow=f.valley?window.ValleyFlight.current(f,dt):f.wind
-  if(f.pilot?.loop){
-   window.ValleyFlight.loopStep(f,dt)
-   advance(f,dt);return
-  }
   // Only part of the extra speed loads the wings while they flex.
   // Keep the full velocity for travel, steering, contact and the log.
   const d=f.drive,flex=d?d.load*.76:0
@@ -152,9 +148,9 @@ window.Glide=(()=>{
   if(f.valley)return
   // The back rail and the furniture behind the flight lane stop a low
   // plane. At the front edge, the house wall continues along the porch.
-  if(f.bucket&&!f.landing){
+  if(f.bucket){
    const d=f.x-f.bucket
-   if(y0>=rim&&f.y<=rim){
+   if(!f.landing&&y0>=rim&&f.y<=rim){
     const a=(y0-rim)/(y0-f.y)
     const off=mix(x0,f.x,a)-f.bucket,side=mix(z0,f.z,a)
     f.crossing={off,side}
@@ -268,8 +264,8 @@ window.Glide=(()=>{
    p.valleyTime=max(p.valleyTime||0,round(f.t*100)/100)
    book.valleyTime=max(p.valleyTime,book.valleyTime||0)
    book.valleyBest=max(d,book.valleyBest||0)
-   if(f.loops)book.loops=max(book.loops||0,f.loops)
-   if(f.loops&&f.rolls)book.valleyCombo=true
+   if(f.cores)book.updrafts=max(book.updrafts||0,f.cores)
+   if(f.rollSides===3)book.bothWays=true
    if(f.rolls)book.valleyRolls=max(f.rolls,book.valleyRolls||0)
    book.rolls=max(f.rolls,book.rolls||0)
    if(p.design==='custom')book.customBest=max(d,book.customBest||0)
@@ -303,7 +299,6 @@ window.Glide=(()=>{
    if(f.hit==='stall')return 'Lost lift. Try a faster flick.'
    if(f.hit==='trees')return 'Caught in the cedars. Bank toward the clearing.'
    const place=f.hit==='water'?'Lake':'Meadow'
-   if(f.pilot?.loop)return place+' · Start the loop higher.'
    if(f.pilot?.snap?.full)return place+' · Start the roll higher.'
    if(f.v< -5.5)return place+' · Pull out of the dive sooner.'
    if(f.buffet>1.1&&!f.record)return 'Stalled. Ease off the nose sooner.'
@@ -313,6 +308,9 @@ window.Glide=(()=>{
    return place+' · '+(f.personal?'Best for this plane.':f.lifted>4?'Rode the rising air.':'A gentle landing.')
   }
   if(!f.bucket&&f.rolls)return f.rolls>1?f.rolls+' rolls before landing.':'One full roll before landing.'
+  if(f.hit==='lip'&&f.landing)return 'Skipped into the basket wall. Aim higher.'
+  if(f.hit==='lip'&&Math.abs(f.z)*reach>abs(f.x-f.bucket)*mouth)
+   return f.z>0?'Clipped the right rim. Trim left.':'Clipped the left rim. Trim right.'
   if(f.hit==='beam')return 'Clipped the rafters. Try a flatter throw.'
   if(f.twist||(!f.bucket&&f.wing?.fin>.68&&abs(f.release?.hook)>.25)){
    if(f.power<.82)return 'Try a faster flick to finish the roll.'
@@ -321,20 +319,22 @@ window.Glide=(()=>{
   }
   if(f.hit==='end')return f.bucket?'Past the basket. Try less power.':'All the way to the far post.'
   if(f.hit==='basket')return f.center?'Right in the middle.':'Over the rim and in.'
-  if(f.hit==='stall'||f.stall&&f.top>2.85&&f.x<9)return 'Lost speed at the top. Try less lift in Trim.'
+  if(f.hit==='stall'||f.stall&&f.top>2.85&&f.x<9)return 'Lost speed at the top. Lower the nose in Trim.'
   if(f.hit==='edge'||f.crossing&&abs(f.crossing.side)>.37&&abs(f.crossing.off)<reach){
    return (f.crossing?.side??f.z)>0?'Banked right. Try a little left trim.':'Banked left. Try a little right trim.'
   }
   if(f.hit==='lip')return f.x<f.bucket?'Hit the near rim. Give it a little more reach.':'Caught the far rim. Try a lighter throw.'
   if(f.bucket){
    const dy=f.crossing?.off??f.x-f.bucket
-   if(dy<0)return nearest(-dy)+' m short. Give it more reach.'
-   return nearest(dy)+' m long. Ease up a little.'
+   const miss=Math.max(1,round(abs(dy)*100))
+   const away=miss<100?miss+' cm':nearest(miss/100)+' m'
+   if(dy<0)return away+' short. Give it more reach.'
+   return away+' long. Ease up a little.'
   }
   if(f.bounces)return f.bounces>1?'Skipped twice across the boards.':'One skip. Measured at first touch.'
   if(abs(f.z)>.9)return f.z>0?'Drifted right. Try a touch of left trim.':'Drifted left. Try a touch of right trim.'
   if(f.rough>.28)return 'Air caught in the folds. Try a sharper crease.'
-  if(f.x<5)return 'An early dip. Lift the wing tabs or throw a little harder.'
+  if(f.x<5)return 'An early dip. Raise the nose in Trim or throw a little harder.'
   return f.record?'Longest flight on the deck.':f.personal?'Best flight for this plane.':'A clean landing on the boards.'
  }
  const button=(id,text,label=text)=>'<button type="button" data-plane="'+id+'" aria-label="'+label+'">'+text+'</button>'
@@ -342,7 +342,7 @@ window.Glide=(()=>{
   const book=s.discover.paperPlanes.flight??={}
   const root=document.createElement('div')
   root.className='paper-flight'
-  root.innerHTML='<canvas class="gl-field" tabindex="0" role="application" aria-label="Flick right to aim on the deck. Left and right set strength, up and down set angle, Q and E curl your wrist. Space throws. In Valley flick up for a straight throw. T adjusts trim, L opens your log, B selects basket and V switches views. In Valley flight, push up to dive and pull down to climb. Double-tap either side or press the same left or right arrow twice to roll. Build speed in a dive and pull back firmly for a loop."></canvas>'+
+  root.innerHTML='<canvas class="gl-field" tabindex="0" role="application" aria-label="Flick right to aim on the deck. Left and right set strength, up and down set angle, Q and E curl your wrist. Space throws. In Valley flick up for a straight throw. T adjusts trim, L opens your log, B selects basket and V switches views. In Valley flight, push up to dive and pull down to climb. Double-tap either side or press the same left or right arrow twice to roll. Follow the rising leaves for lift."></canvas>'+
    '<nav>'+button('desk','‹ Desk','Back to folding desk')+button('distance','Deck','Distance along the deck')+button('basket','Basket')+button('valley','Valley','Fly over the valley')+button('trim','Trim','Adjust wing tabs')+button('log','Log','Compare flights')+'</nav>'+
    '<div class="gl-wind" hidden></div>'+
    '<div class="gl-status" aria-live="polite"><div><strong></strong><span></span><small></small></div>'+button('fast','2×','Toggle fast flight')+button('again','Again')+'</div>'+
@@ -363,10 +363,18 @@ window.Glide=(()=>{
   const v={viewCenter:480,fade:0,fx:{}}
   const trays=[],loaded=[],pending=[]
   let destroyed=false,raf=0,prev=0,t=0,drag=null,phase='ready',flight=null,age=0
-  let angle=clamp(p.angle??8,-26,40),hook=0
-  let power=p.power??.48,wind=air(0,0,0),rest=0,goal=0
+  let angle,power,hook=0,wind=air(0,0,0),rest=0,goal=0
   let dog=82,camera=0,back=0,lastX=0,w=960,tip=false
   let log=null,valley=startsInValley(book),fast=false
+  // A hard valley release shouldn't carry over to a short basket shot.
+  // Use the older shared aim only for the lane the player returns to.
+  const initial=valley?'valley':book.basket?'basket':'distance'
+  function aim(mode){
+   const last=p.aim?.[mode]??(!p.aim&&mode===initial?p:null)
+   angle=clamp(last?.angle??8,-26,40)
+   power=clamp(last?.power??(mode==='basket'?.4:.48))
+  }
+  aim(initial)
   let stick=null
   let hand=window.PaperThrow.grip(p)
   const stunt=Airframe.profile(p).fin>.68
@@ -395,24 +403,22 @@ window.Glide=(()=>{
   }
   function cue(){
    const pilot=flight.pilot
-   if(pilot.loop)return pilot.loop.speed.toFixed(1)+' m/s'
-   if(pilot.dive){
-    const speed=pilot.dive.speed
-    const cue=cos(flight.roll)<.74?'Level wings':speed>=pilot.loopSpeed?'Pull down to loop':'Diving'
-    return speed.toFixed(1)+' m/s · '+cue
+   if(pilot.rolled&&flight.t-pilot.rolled<1.05){
+    if(flight.rollSides===3&&flight.rolls===2)return 'Rolled both ways'
+    return flight.rolls===1?(flight.rollSides===1?'Left roll':'Right roll'):flight.rolls+' rolls'
    }
-   if(pilot.looped>(pilot.rolled||0)&&flight.t-pilot.looped<1.15)return flight.loops===1?'Full loop':flight.loops+' loops'
-   if(pilot.missed&&flight.t-pilot.missTime<1.4)return pilot.missed
-   if(pilot.rolled&&flight.t-pilot.rolled<1.05)
-    return flight.rolls===1?'Full roll':flight.rolls+' rolls'
-   if(flight.stalling)return 'Stall · Ease the nose down'
-   if(flight.rising>1.5)return 'Rising air · +'+flight.rising.toFixed(1)+' m/s'
    if(pilot.bankOnly&&flight.t-pilot.bankOnly<1.4)return 'Banked · Dive for speed'
-   if(!book.valleyRolls&&flight.t>1.9&&flight.t<4.6&&!pilot.snap&&!flight.rolls)
+   if(flight.lastCore&&flight.t-flight.lastCore<1.1)
+    return flight.cores===1?'Caught an updraft':flight.cores+' updrafts'
+   if(flight.stalling)return 'Stall · Ease the nose down'
+   if(pilot.trim<-.35&&flight.v<-.7)
+    return hypot(flight.u-flight.flow.along,flight.v-flight.flow.up).toFixed(1)+' m/s · Diving'
+   if(flight.rising>1.5)return 'Rising air · +'+flight.rising.toFixed(1)+' m/s'
+   if(!book.valleyRolls&&(book.outings||0)<3&&flight.t>1.9&&flight.t<4.6&&!pilot.snap&&!flight.rolls)
     return coarse?'Double-tap either side to roll':'Roll · Double-click either side or tap ← / → twice'
-   if(!book.loops&&!flight.loops&&!pilot.snap&&flight.t>1.9&&flight.t<4.6)return 'Push up to dive, pull down to loop'
+   if(!flight.cores&&!book.updrafts&&flight.t>4.6&&flight.t<7.4)return 'Follow the rising leaves for lift'
    if(!flight.piloted&&flight.t<4.2)return coarse?'Push up to dive · Pull down to climb':'↑ Dive · ↓ Climb · ← → Bank'
-   if(flight.cores)return flight.cores+(flight.cores===1?' updraft':' updrafts')
+
    return ''
   }
   const award=find('.gl-status small')
@@ -449,6 +455,7 @@ window.Glide=(()=>{
     refresh()
    })
   }
+  const setting=r=>round(r.power*100)+'% · '+round(r.angle)+'°'
   function prompt(){
    if(unavailable)return [valley?'Valley view unavailable.':'Deck view unavailable.','']
    if(failed)return ['The deck couldn’t load.','']
@@ -456,17 +463,12 @@ window.Glide=(()=>{
    if(phase==='result'){
     const first=flight.landing||flight
     let result=meters(first.x)+' · '+first.t.toFixed(2)+' s'
-    if(valley&&(flight.loops||flight.rolls)){
-     const tricks=[]
-     if(flight.loops)tricks.push(flight.loops+(flight.loops===1?' loop':' loops'))
-     if(flight.rolls)tricks.push(flight.rolls+(flight.rolls===1?' roll':' rolls'))
-     if(tricks.length>1)return [result,tricks.join(' · ')+' · '+feedback(flight)]
-     result+=' · '+tricks[0]
-    }
-    if(goal)result=flight.hit==='basket'?goal+' m · '+(book.run>1?book.run+' in a row':'Caught'):'Basket · '+goal+' m'
+    if(valley&&flight.rolls)result+=' · '+flight.rolls+(flight.rolls===1?' roll':' rolls')
+    if(goal)result=flight.hit==='basket'?goal+' m · '+(book.run>1?book.run+' in a row':'Caught'):
+     goal+' m · '+setting(flight)
     return [result,feedback(flight)]
    }
-   if(phase==='toss'||phase==='fly'||phase==='land')return [meters((flight.landing||flight).x),'']
+   if(phase==='toss'||phase==='fly'||phase==='land')return [meters((flight.landing||flight).x),valley?'':setting(flight)]
    if(drag)return [valley?'Flick up':'Flick right','']
    if(tip){
     const wrist=hook?(hook<0?' · Wrist left':' · Wrist right'):''
@@ -478,7 +480,7 @@ window.Glide=(()=>{
    }
    const target=goal?'Basket · '+goal+' m':p.best?'Best · '+meters(p.best):window.PaperFold.model.plans[p.design].name
    if(phase==='look')return [target,'Land inside the basket.']
-   return [target,goal?'Angle your flick to land in the basket.':stunt?'Flick right fast. Curl up at the end to roll.':'Flick right. Angle up or down to aim.']
+   return [target,goal?'Flick right gently. Angle up or down.':stunt?'Flick right fast. Curl up at the end to roll.':'Flick right. Angle up or down to aim.']
   }
   function refresh(){
    const done=phase==='result'
@@ -509,13 +511,17 @@ window.Glide=(()=>{
   function trim(){
    const text=tune.querySelectorAll('span')
    tune.querySelector('small').textContent=valley?
-    'Double-tap either side to roll. Push up to dive, pull down to loop.':stunt&&!goal?
+    'Raise the tips to hold a line. Lower them for quicker rolls.':stunt&&!goal?
     'For a roll, set Tips down to 8 or 10 and throw fast.':
     'Adjust the bank to straighten a turn. Raise the tips for stability.'
    text[0].textContent=p.trim?(p.trim<0?'Left ':'Right ')+round(abs(p.trim)*10):'Bank even'
    text[1].textContent=p.flap?(p.flap<0?'Nose down ':'Nose up ')+round(abs(p.flap)*10):'Nose level'
    const tips=p.dihedral||0
    text[2].textContent=tips?(tips<0?'Tips down ':'Tips up ')+round(abs(tips)*10):'Tips at rest'
+   for(const [a,b,n] of [['left','right',p.trim],['lower','raise',p.flap],['down','up',tips]]){
+    bt(a).disabled=n<=-1;bt(b).disabled=n>=1
+   }
+   bt('level').disabled=!(p.trim||p.flap||tips)
    window.PlaneArt.plan(tune.querySelector('canvas').getContext('2d'),p)
   }
   function closeLog(){
@@ -560,12 +566,14 @@ window.Glide=(()=>{
    }
    if(id==='distance'||id==='basket'||id==='valley'){
     if(unavailable){unavailable=false;fit()}
+    if(id!==(valley?'valley':goal?'basket':'distance'))aim(id)
     if(valley!==(id==='valley')){
      if(valley)window.ValleyChase?.clear()
-     valley=book.valley=!valley
+     valley=!valley
      if(!valley&&!loaded[0]&&!loaded[1])visible=false
      camera=0
     }
+    book.valley=valley
     tune.hidden=true
     setGoal(id==='basket');reset(true);sound('click');return
    }
@@ -578,8 +586,8 @@ window.Glide=(()=>{
    if(tune.hidden)return
    if(id==='level')p.dihedral=p.flap=p.trim=0
    else if(id==='up'||id==='down')p.dihedral=nearest(clamp((p.dihedral||0)+(id==='down'?-.2:.2),-1,1))
-   else if(id==='left'||id==='right')p.trim=nearest(clamp(p.trim+(id==='left'?-.1:.1),-1,1))
-   else p.flap=nearest(clamp(p.flap+(id==='lower'?-.1:.1),-1,1))
+   else if(id==='left'||id==='right')p.trim=nearest(clamp((p.trim||0)+(id==='left'?-.1:.1),-1,1))
+   else p.flap=nearest(clamp((p.flap||0)+(id==='lower'?-.1:.1),-1,1))
    sound('cloth',.32);trim();api.save();focus()
   }
   for(const b of root.querySelectorAll('[data-plane]'))
@@ -591,9 +599,10 @@ window.Glide=(()=>{
    if(!visible||phase!=='ready')return
    centreStick()
    if(release)power=release.power
-   p.power=power
    phase='toss';age=0;tip=false
-   if(!valley)p.angle=angle=release?.angle??angle
+   if(!valley)angle=release?.angle??angle
+   p.aim??={}
+   p.aim[valley?'valley':goal?'basket':'distance']={power,angle:valley?0:angle}
    flight=throwPlane(p,power,wind,goal,valley,release||{angle,hook})
    flight.stroke=PaperThrow.stroke(hand,power,!release,s.calm)
    if(!valley){
@@ -623,7 +632,9 @@ window.Glide=(()=>{
      span:clamp(min(rect.width,rect.height)*.18,44,92),scale:540/rect.height}
     move(e);return
    }
-   if(phase==='result'){reset();return}
+   // A throw started on the landing view is still a throw. A tap
+   // without a stroke simply brings the plane back to the hand.
+   if(phase==='result')reset()
    finishPan()
    if(phase!=='ready')return
    focus();e.preventDefault();canvas.setPointerCapture(e.pointerId)
@@ -632,9 +643,8 @@ window.Glide=(()=>{
    tip=false;refresh();move(e)
   }
   function steerPointer(pt){
-   const pull=PaperThrow.steer(stick,pt.clientX,pt.clientY,pt.timeStamp)
+   PaperThrow.steer(stick,pt.clientX,pt.clientY)
    stick.cy=stick.startY+(stick.center-stick.y)*stick.scale
-   window.ValleyFlight.pull(flight,pull)
   }
   function move(e){
    if(stick?.id===e.pointerId){
@@ -655,6 +665,8 @@ window.Glide=(()=>{
    if(!valley){
     const r=drag.release=PaperThrow.deck(drag.samples,drag.span,stunt)
     angle=r.valid?r.angle:drag.angle
+    const aim=r.valid?setting(r):'Flick right'
+    if(title.textContent!==aim)title.textContent=aim
     drag.y=clamp((e.clientY-drag.top)*drag.unit,-93,75)
     drag.roll=(r.hook||0)*.22+clamp(-drag.y*.002,-.18,.18)
    }
@@ -699,7 +711,6 @@ window.Glide=(()=>{
    }
    if(flying()&&k.startsWith('arrow')){
     if(e.repeat||held.has(k))return true
-    if(k==='arrowdown')window.ValleyFlight.pull(flight,1)
     if(phase==='fly'&&(k==='arrowleft'||k==='arrowright'))tryRoll(k==='arrowleft'?-1:1,e.timeStamp,'key')
     else taps.reset()
     held.set(k,e.timeStamp);return true
@@ -716,8 +727,11 @@ window.Glide=(()=>{
    else if(!tune.hidden){
     const action={arrowdown:'lower',arrowup:'raise',arrowleft:'left',arrowright:'right',r:'level','+':'up','=':'up','-':'down'}[k]
     if(action)act(action)
-   }else if(phase==='result')reset()
-   else{
+   }else{
+    if(phase==='result'){
+     reset()
+     if(k==='enter'||k===' ')return true
+    }
     finishPan()
     if(k==='enter'||k===' ')toss()
     else if(k.startsWith('arrow')||k==='q'||k==='e'){
@@ -787,7 +801,7 @@ window.Glide=(()=>{
     // Ease the camera through a fast roll so the underside is readable.
     // The stopwatch and trace still use the same 120 Hz simulation.
     if(valley)pilot()
-    const cores=flight.cores,loop=flight.pilot?.loop
+    const cores=flight.cores
     const rate=valley?(fast?2:1):.86+.14*flight.kick*clamp((.39-flight.t)/.18)
     rest+=dt*(rate-.37*clamp((abs(flight.spin)-4)/10))
     const hops=flight.bounces
@@ -796,7 +810,6 @@ window.Glide=(()=>{
      window.FlightNotes.sample(flight)
     }
     if(valley){
-     if(!loop&&flight.pilot.loop)sound('paperSweep',.6)
      if(flight.cores>cores)sound('chime',.27)
      const brief=cue()
      if(note.textContent!==brief)note.textContent=brief
@@ -977,10 +990,15 @@ window.Glide=(()=>{
     g.fillStyle='#2e121937'
     g.beginPath();g.ellipse(x-9,base,18,4,0,0,PI*2);g.fill()
    }
-   layer(0)
-   if(goal&&z<-.49&&h<.5)layer(1)
+   // Positive drift is toward the camera. The front rim masks a
+   // catch, but never a sheet that passed in front of the basket.
+   const behind=goal&&z< -mouth&&h<rim+.17
+   const inFront=goal&&z>mouth&&h<rim+.17
+   if(!behind)layer(0)
+   if(inFront)layer(1)
    paper(g,p,x,y,a,roll,dark,1,ready?0:atan2(f.w,max(.8,f.u)),flex(),ready||s.calm?null:f)
-   if(!(goal&&z<-.49&&h<.5))layer(1)
+   if(behind)layer(0)
+   if(!inFront)layer(1)
    guide(x,y)
    g.restore()
    if(!visible){visible=true;refresh()}

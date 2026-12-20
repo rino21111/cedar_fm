@@ -177,7 +177,7 @@ test('lowered tips on the Tumbler induce a roll after release on distance throws
  assert.equal(fly(p,{...shot,basket:distanceFor(1,0)}).rolls,0)
 })
 
-test('the ten field and expert patterns can be earned with straight throws and starter sheets across reloads',()=>{
+test('eleven patterns can be earned with straight throws and starter sheets across reloads',()=>{
  let save={flight:{}}
  function earn(id,shot,...expected){
   const before=list(save)
@@ -194,11 +194,11 @@ test('the ten field and expert patterns can be earned with straight throws and s
  earn('dart',{deck:true,power:.38,basket:distanceFor(1,0)},'skiff')
  earn('dart',{deck:true,power:.48,basket:distanceFor(1,1)},'osprey')
  earn('stunt',{deck:true,power:.94},'kestrel')
- earn('custom',{wind:{sun:.18},pilot:follow},'loon','manta')
+ earn('custom',{wind:{sun:.18},pilot:follow},'loon','manta','lark')
  earn('glider',{wind:{sun:.18},pilot:follow},'heron')
  earn('glider',{wind:sunny,pilot:follow},'aurora')
  assert.ok(save.flight.valleyBest>=180)
- assert.equal(list(save).length,10)
+ assert.equal(list(save).length,11)
 })
 
 const still={along:0,across:0,strength:0}
@@ -391,169 +391,76 @@ function dive(id='stunt',seconds=2.65){
  return f
 }
 
-test('a dive and pull flies a vertical circle, slowing at the crest and returning to level',()=>{
- const f=dive(),p=fold('stunt'),book={valleyRolls:3}
- const entry=f.pilot.dive.speed
- // A quick swipe can return to neutral before the next frame.
- steer(f,0,0)
- window.ValleyFlight.pull(f,1)
- step(f)
- assert.ok(f.pilot.loop)
- assert.equal(flick(f,1),false)
- let high=f.y,far=f.x,reverse=0,slow=entry
- for(let i=0;i<3/frame&&f.pilot.loop;i++){
-  assert.equal(f.loops,0)
-  high=Math.max(high,f.y)
-  far=Math.max(far,f.x)
-  reverse=Math.max(reverse,far-f.x)
-  slow=Math.min(slow,f.pilot.loop.speed)
-  step(f)
-  window.FlightNotes.sample(f)
- }
- assert.ok(high>f.y+2&&reverse>2)
- assert.ok(slow<entry*.75&&f.u>slow+1&&f.u<entry)
- assert.ok(Math.abs(f.v-f.flow.up)<.01)
- assert.equal(f.loops,1)
- assert.equal(f.rolls,0)
- assert.ok(flick(f,-1))
- advance(f,93)
- assert.ok(f.hit)
- assert.equal(f.rolls,1)
- bookFlight(book,p,f)
- const log=reload(p).valleyLog[0]
- assert.equal(log.loops,1)
- assert.equal(book.loops,1)
- assert.equal(book.valleyRolls,3)
- assert.ok(log.path.length<=99&&log.path.some((x,i)=>i>0&&i%3===0&&x<log.path[i-3]))
-})
-
-test('the loop picks up the dive rate and eases back to level across wing shapes',()=>{
- for(const id of ['stunt','glider','jet','lark']){
-  const f=dive(id,2.9)
-  const before=f.theta,rate=f.omega
-  steer(f,0,1);step(f)
-  assert.ok(f.pilot.loop,id)
-  assert.ok(Math.abs((f.theta-before)/frame-rate)<.35,id)
-  steer(f,0,0)
-  let last=0,peak=0
-  for(let i=0;i<3/frame&&f.pilot.loop;i++){
-   const theta=f.theta
+test('pulling out of a dive keeps pitch under direct control across wing shapes',()=>{
+ for(const id of ['stunt','glider','jet','swift','lark']){
+  const f=dive(id,2.5),v=f.v
+  steer(f,0,1)
+  for(let i=0;i<1.2/frame&&!f.hit;i++){
    step(f)
-   const d=f.theta-theta
-   last=Math.atan2(Math.sin(d),Math.cos(d))/frame
-   peak=Math.max(peak,last)
+   assert.ok(Math.abs(f.theta)<Math.PI/2&&f.u>0,id)
   }
-  assert.equal(f.loops,1,id)
-  assert.ok(peak>3&&last<.65&&last>=0,id+' '+peak+' '+last)
-  assert.equal(f.omega,0)
- }
-})
-
-test('different wings need different dives, and holding the climb input only earns one loop',()=>{
- for(const [id,expected] of [['stunt',1],['glider',0]]){
-  const f=dive(id,2)
-  steer(f,0,1)
-  advance(f,3)
-  assert.equal(f.loops,expected,id)
- }
- for(const id of Object.keys(plans)){
-  const f=dive(id,3)
-  steer(f,0,1)
-  advance(f,3)
-  assert.equal(f.loops,1,id)
-  assert.equal(f.rolls,0,id)
- }
-})
-
-test('a climb alone, shallow dive, weak or late pull, and steep bank do not loop',()=>{
- for(const [seconds,force,wait,bank] of [[0,1,0,0],[.8,1,0,0],[2.6,.55,0,0],[2.6,1,.5,0],[2.6,1,0,1]]){
-  const f=dive('stunt',seconds)
-  steer(f,0,0)
-  advance(f,wait)
-  f.roll=bank
-  steer(f,0,force)
-  advance(f,3)
-  assert.equal(f.loops,0)
+  assert.ok(f.v>v,id)
   assert.ok(!f.pilot.loop)
  }
 })
 
-test('the water can interrupt a loop before the nose comes back up',()=>{
- const f=dive()
- f.x=150;f.z=0;f.y=ground(f.x)+.12
- steer(f,0,1);step(f)
- assert.ok(f.pilot.loop)
- advance(f,3)
- assert.equal(f.hit,'water')
- assert.equal(f.loops,0)
-})
-
-test('the Stunt page gives no credit for combining different flights or Deck rolls',()=>{
- const {status}=window.PlaneAwards
+test('the last guide page preserves legacy awards and updraft records across drawer swaps',()=>{
+ const {status,restore}=window.PlaneAwards
  const save={flight:{loops:2,valleyRolls:3,rolls:4},planes:[{valleyLog:[
-  {loops:2,rolls:0},{loops:0,rolls:3}
+  {loops:2,rolls:0,cores:1},{rolls:3,cores:1}
  ]}]}
- assert.equal(status(save,'swift').progress,'1 / 2 tricks')
- assert.equal(status(save,'lark').progress,'2 / 3 loops')
+ assert.equal(status(save,'swift').progress,'1 / 2 directions')
+ assert.equal(status(save,'lark').progress,'1 / 2 updrafts')
  assert.ok(!status(save,'swift').unlocked&&!status(save,'lark').unlocked)
- assert.equal(status({flight:{rolls:3}},'swift').progress,'0 / 2 tricks')
- save.planes[0].valleyLog[0].rolls=1
- assert.ok(status(reload(save),'swift').unlocked)
- assert.ok(!status(save,'lark').unlocked)
- save.planes[0].valleyLog[0].hit='stall'
- assert.ok(!status(save,'swift').unlocked)
+ assert.ok(status({flight:{valleyCombo:true}},'swift').unlocked)
+ assert.ok(status({flight:{loops:3}},'lark').unlocked)
+ save.planes[0].valleyLog.unshift({hit:'stall',loops:1,rolls:1,cores:3})
+ assert.ok(!status(save,'swift').unlocked&&!status(save,'lark').unlocked)
+ save.planes[0].valleyLog[0].hit='meadow'
+ restore(save)
+ save.planes=[]
+ assert.ok(list(reload(save)).includes('swift')&&list(reload(save)).includes('lark'))
 })
 
-test('Valley tricks earn permanent Stunt plans with a starter sheet in either order',()=>{
- for(const first of ['loop','roll','triple']){
-  const p=fold('stunt'),book={}
+test('both roll directions must be completed in one Valley flight to earn the Swift',()=>{
+ const p=fold('stunt'),book={}
+ for(const sides of [[1],[-1],[-1,-1],[1,1],[1,-1],[-1,1]]){
   const f=throwPlane(p,1,still,0,true)
   advance(f,.5)
-  function roll(){
-   assert.ok(flick(f,1))
+  for(const side of sides){
+   assert.ok(flick(f,side))
    advance(f,1)
-   assert.equal(f.rolls,1)
   }
-  if(first==='roll')roll()
-  for(let i=1;i<=(first==='triple'?3:1);i++){
-   steer(f,0,-1)
-   for(let n=0;n<4/frame&&!(f.pilot.dive?.speed>f.pilot.loopSpeed+.15);n++)step(f)
-   steer(f,0,1);step(f);steer(f,0,0)
-   for(let n=0;n<3/frame&&f.pilot.loop;n++)step(f)
-   assert.equal(f.loops,i,first)
-   advance(f,.55)
-  }
-  if(first==='loop')roll()
   advance(f,93)
-  assert.ok(f.hit)
+  assert.equal(f.rolls,sides.length)
+  const both=sides[0]===-sides[1]
+  assert.equal(f.rollSides===3,both)
   bookFlight(book,p,f)
-  const plans=list(reload({flight:book}))
-  assert.equal(plans.includes('swift'),first!=='triple')
-  assert.equal(plans.includes('lark'),first==='triple')
-  assert.equal(window.PlaneAwards.total,12)
+  assert.equal(list(reload({flight:book})).includes('swift'),both)
+  assert.equal(p.valleyLog[0].rollSides,f.rollSides)
  }
+ assert.equal(window.PlaneAwards.total,12)
 })
 
-test('the Swift gains speed quickly and the Lark loops at lower airspeed',()=>{
- const swift=dive('swift',1.55),lark=dive('lark',1.55)
- assert.ok(swift.pilot.dive.speed>lark.pilot.dive.speed+1)
- assert.ok(lark.pilot.loopSpeed+1<swift.pilot.loopSpeed)
- assert.ok(swift.wing.span<lark.wing.span)
+test('the Lark rewards distinct columns of rising air in one flight',()=>{
+ const p=fold('glider'),book={}
+ const f=fly(p,{level:true,power:1,wind:sunny,pilot:follow})
+ assert.ok(f.cores>=2)
+ bookFlight(book,p,f)
+ assert.equal(book.updrafts,f.cores)
+ assert.ok(list(reload({flight:book})).includes('lark'))
 })
 
-test('touching water on the last step cannot finish a roll or a loop',()=>{
- for(const trick of ['roll','loop']){
-  const f=throwPlane(fold('stunt'),1,still,0,true)
-  f.x=150;f.z=0;f.y=ground(150)
-  if(trick==='roll'){
-   assert.ok(flick(f,1))
-   f.roll=Math.PI*2
-  }else f.pilot.loop={angle:Math.PI*2}
-  window.ValleyFlight.contact(f,frame)
-  assert.equal(f.hit,'water')
-  assert.equal(f.rolls+f.loops,0)
-  assert.match(window.Glide.model.feedback(f),new RegExp(trick+' higher'))
- }
+test('touching water on the final step does not finish a roll',()=>{
+ const f=throwPlane(fold('stunt'),1,still,0,true)
+ f.x=150;f.z=0;f.y=ground(150)
+ assert.ok(flick(f,1))
+ f.roll=Math.PI*2
+ window.ValleyFlight.contact(f,frame)
+ assert.equal(f.hit,'water')
+ assert.equal(f.rolls,0)
+ assert.equal(f.rollSides,0)
+ assert.match(window.Glide.model.feedback(f),/roll higher/)
 })
 
 test('the slope stops at the curved shoreline even in a shallow bay',()=>{

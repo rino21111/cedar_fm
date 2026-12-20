@@ -197,3 +197,17 @@ test('the log distinguishes a Deck throw from a missed basket and keeps the rim 
  assert.ok(basket.crossing[0]>0)
  assert.equal(deck.crossing,undefined)
 })
+
+test('a skip into the wicker hits the wall without scoring a catch',()=>{
+ const p=fold()
+ const f=window.Glide.model.throwPlane(p,.94,{along:0,across:0},6.5,false,{angle:-26})
+ for(let i=0;!f.hit&&i<8/frame;i++)step(f)
+ assert.ok(f.landing&&f.landing.x<3.1)
+ assert.equal(f.hit,'lip')
+ assert.ok(f.x<6.5&&f.y<.47)
+ assert.match(feedback(f),/basket wall/)
+ const book={}
+ bookFlight(book,p,f)
+ assert.equal(book.run,0)
+ assert.ok(!book.landings)
+})

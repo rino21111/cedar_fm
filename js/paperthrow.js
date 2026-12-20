@@ -97,22 +97,11 @@ window.PaperThrow=(()=>{
  }
  // The stick follows long vertical drags. Keep the launch stroke
  // separate from flight controls, where pushing forward means nose down.
- function steer(s,x,y,time){
+ function steer(s,x,y){
   s.travel=max(s.travel,hypot(x-s.x,y-s.y))
   const axis=n=>Math.sign(n)*clamp((abs(n)-2)/s.span)
   s.center=clamp(s.center,y-s.span-2,y+s.span+2)
   s.bank=axis(x-s.x);s.nose=axis(y-s.center)
-  // A quick reversal can end at neutral after a long dive. Measure it
-  // from the turn, ignoring time spent holding the stick fully forward.
-  const b=s.back
-  if(!b||y<=b.y||(b.start!=null&&time-b.start>340))s.back={x,y}
-  else if(y-b.y>4){
-   b.start??=time
-   if(y-b.y>=s.span&&y-b.y>abs(x-b.x)*1.4){
-    s.back=null
-    return 1
-   }
-  }
   return s.nose
  }
  // Use the farthest point from the press, in CSS pixels. A steering

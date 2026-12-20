@@ -44,7 +44,11 @@
 .pf-desk.v60{--work:min(calc(96vw - var(--leaf)),107dvh,970px)}
 @media(max-aspect-ratio:11/10){
  .pf-desk.v60{--work:min(100vw,58dvh,600px)}
- .pf-desk:is([data-phase=drawer],[data-phase=swap]) .v60-board{max-width:calc(112dvh - 424px)}
+ /* Let the preview yield to the actual height of the card, including
+    wrapped drawer entries. Keep the paper on its native aspect ratio. */
+ .pf-desk .v60-set{height:calc(100dvh - 22px);width:100%}
+ .pf-desk .v60-card{flex:none}
+ .pf-desk .v60-board{flex:0 1 auto;min-height:0;width:auto;height:calc(var(--work)*400/448)}
  .pf-desk .v60-tip{min-height:2.6em}
 }
 @media(max-height:530px) and (min-aspect-ratio:11/10){
@@ -61,7 +65,6 @@
 }
 @media(max-aspect-ratio:11/10) and (max-height:640px){
  .pf-desk.v60{--work:min(100vw,calc(108dvh - 274px));--leaf:min(95vw,455px)}
- .pf-desk:is([data-phase=drawer],[data-phase=swap]) .v60-board{max-width:calc(112dvh - 400px)}
 }
 .pf-desk .pf-plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .pf-desk .pf-plan button{font-size:max(.87em,13px)}
@@ -94,7 +97,6 @@
 }
 
 @media(max-aspect-ratio:11/10) and (max-height:660px){
- .pf-desk[data-phase=design] .v60-board{max-width:calc(110dvh - 360px)}
  .pf-desk .pf-ruler button{min-height:34px}
 }
 @media(min-aspect-ratio:11/10) and (min-height:401px) and (max-height:464px){
@@ -127,7 +129,4 @@
  .pf-desk .pf-turn{height:32px}
  .pf-desk[data-phase=choose] .v60-title b{font-size:1.2em}
  .pf-desk .pf-plan .pf-lock{min-height:calc(2.72em + 2px)}
-}
-@media(max-aspect-ratio:11/10) and (max-height:700px){
- .pf-desk[data-phase=choose] .v60-board{max-width:calc(110dvh - 343px)}
 }
