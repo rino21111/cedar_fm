@@ -271,6 +271,7 @@ window.Woods=(()=>{
   // to moonlight. The driveway alone uses a reflected background.
   g.save()
   if(r==='yard'){g.translate(960,0);g.scale(-1,1)}
+  if(r==='yard')window.Pastimes?.workshop(g)
   Pantry.landscape(g,r,s)
   Expansion.landscape(g,r,s)
   g.restore()

@@ -237,6 +237,11 @@ window.Terrace=(()=>{
   ctx.restore()
   if(rain)rain()
   ctx.drawImage(art.glass[1],SceneRaster.snap(50+shift*.028),69,141,180)
+  if(open&&window.PaperFold?.latest(s)){
+   ctx.save();ctx.translate(SceneRaster.snap(60+shift*.028),47.5);ctx.scale(.5,.5)
+   window.Pastimes?.rail(ctx,s,night)
+   ctx.restore()
+  }
   if(!open){
    ctx.fillStyle=night?'#2733772d':'#b4dacc22'
    ctx.fillRect(95,80,55,60)

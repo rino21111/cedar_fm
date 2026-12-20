@@ -646,6 +646,19 @@ window.Journal=(()=>{
     note(page,e.note)
     const best={pizza:s.pizza.best,coffee:d.bestBrew}[e.id]
     if(Number.isFinite(best))sub(page,'Personal best · '+rating({score:best}))
+    if(e.id==='bikestand'&&d.bikeStand?.jobs){
+     sub(page,'Best tune-up · '+d.bikeStand.best.toFixed(1)+' / 10')
+    }
+    if(e.id==='sportkite'&&d.kite){
+     const k=d.kite
+     if(k.best)sub(page,'Most tricks in one flight · '+k.best)
+     if(k.courseBest)sub(page,'Day '+k.courseDay+' · Five hoops in '+k.courseBest.toFixed(1)+' s')
+    }
+    if(e.id==='paperfold'&&d.paperPlanes?.flight){
+     const b=d.paperPlanes.flight
+     if(b.best)sub(page,'Longest glide · '+b.best.toFixed(2)+' m')
+     if(b.streak)sub(page,'Best basket streak · '+b.streak)
+    }
     const score={pinball:d.meteorScores?.[0]?.score,dusk:d.duskBest,stones:s.skipBest}[e.id]
     if(score>0)sub(page,'Personal best · '+score+(e.id==='stones'?' skips':' points'))
     if(e.id==='stones'&&s.skipSet>0)sub(page,'Best three in a row · '+s.skipSet+' skips')

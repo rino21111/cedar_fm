@@ -1,0 +1,55 @@
+#modal[data-type=sportkite]{
+ position:fixed;inset:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;
+ margin:0;padding:0;box-shadow:none;border:0;border-radius:0;background:#171821;overflow:hidden
+}
+#modal[data-type=sportkite]::backdrop{background:#101121;backdrop-filter:none}
+#modal[data-type=sportkite] header{background:none;position:absolute;z-index:10;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));height:auto;border:0;padding:0}
+#modal[data-type=sportkite] :is(#modalTitle,#back span){position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#modal[data-type=sportkite] #host{width:100%;height:100%;overflow:hidden}
+.sk-meadow{position:relative;width:min(100vw,245dvh);margin:auto;height:100%;touch-action:none;font:500 clamp(15px,1.44vw,21px)/1.26 var(--pixel);color:#fff8d7;isolation:isolate}
+.sk-meadow canvas{display:block;width:100%;height:100%;touch-action:none;outline:0;cursor:grab;image-rendering:pixelated}
+.sk-meadow canvas:active{cursor:grabbing}
+.sk-mode{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;gap:6px;align-items:center}
+#modal[data-type=sportkite] #back,.sk-mode button{
+ min-height:38px;padding:0 12px;display:flex;gap:9px;align-items:center;justify-content:center;
+ font:inherit;color:#fff4d6;background:#0b192e9c;border-radius:20px;border:1px solid #fff2cd59;outline-offset:1px;text-shadow:1px 1px 1px #171427
+}
+#modal[data-type=sportkite] #back,.sk-mode [data-kite=again]{width:38px;padding:0}
+.sk-mode [data-kite=menu]::after{content:"";height:6px;width:6px;border-right:2px solid;border-bottom:2px solid;transform:translateY(-2px) rotate(45deg)}
+.sk-mode [data-kite=again]{font:26px Arial,sans-serif}
+#modal[data-type=sportkite] #back i{font-size:14px}
+#modal[data-type=sportkite] #back:hover,.sk-mode button:hover{background:#112338dd;color:white}
+.sk-mode span{margin-left:4px;text-shadow:1px 1px 2px #1d1733,0 1px 5px #101333;font-variant-numeric:tabular-nums}
+.sk-caption{position:absolute;left:50%;top:39%;transform:translate(-50%,-50%);width:max-content;max-width:84%;text-align:center;pointer-events:none;text-shadow:0 1px 1px #151521,0 1px 4px #080c21,0 1px 9px #131331}
+.sk-caption strong,.sk-caption span{display:block}
+.sk-caption strong{font-size:1.24em;letter-spacing:.01em}
+.sk-caption strong:not(:empty)+span{margin-top:6px}
+.sk-flying .sk-caption{top:auto;bottom:max(18px,env(safe-area-inset-bottom));max-width:50%}
+.sk-book{position:absolute;inset:0;background:#110e1d72;display:grid;place-items:center;padding:16px}
+.sk-book>div{width:min(100%,440px);max-height:calc(100dvh - 40px);overflow:auto;padding:1.3em;background:linear-gradient(110deg,#f8d292,#ffebc1 35%,#efbf7a);border-radius:4px;box-shadow:0 3px #74422a,0 6px 24px #1d101975;color:#4a291e}
+.sk-book h2{margin:.05em 0 .45em;font:bold 1.5em Georgia,serif;color:#2d473a}
+.sk-book p{margin:0 0 .85em}
+.sk-book nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sk-book button{width:100%;font:inherit;line-height:1.25;background:#9b5d2216;padding:.65em;color:#4a291e;border-radius:3px;border:1px solid #874e2c7d;text-align:left}
+.sk-book [aria-pressed=true],.sk-book button:hover{background:#ffedc8}
+.sk-book button b{display:block;margin-bottom:.35em}
+.sk-book button span{display:block;font-size:.94em}
+.sk-book .sk-records{white-space:pre-line;margin:1em 0;color:#633221}
+.sk-book [data-kite=resume]{background:#29483e;color:#ffebc1;text-align:center}
+.sk-meadow [hidden]{display:none!important}
+@media(max-height:410px){
+ .sk-book>div{padding:.7em 1em;width:min(100%,580px);font-size:14px}
+ .sk-book small{display:none}
+ .sk-book p,.sk-book h2,.sk-book .sk-records{margin:0 0 .45em}
+ .sk-book .sk-records{margin-top:.45em}
+ .sk-book button{padding:.5em}
+ .sk-flying .sk-caption{bottom:5px}
+}
+@media(max-width:410px){
+ .sk-mode{gap:4px}
+ .sk-mode span{position:absolute;top:44px;left:5px}
+ .sk-caption{top:42%}
+}
+.sk-hoops .sk-caption{top:25%}
+@media(max-aspect-ratio:3/4){.sk-hoops .sk-caption{top:32%}}
+.sk-finish .sk-caption{top:52%}

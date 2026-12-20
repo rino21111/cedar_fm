@@ -1,0 +1,60 @@
+/* The throw stays on the deck. Keep the sky and the flight lane clear. */
+.paper-flight{
+ position:relative;isolation:isolate;width:100%;height:100%;overflow:hidden;touch-action:none;
+ font:normal clamp(13px,min(2vw,2.5vh),18px)/1.35 var(--pixel);color:#ffe9c5;
+ background:linear-gradient(#211717,#4c2721 70%,#2e1a1e);user-select:none
+}
+.paper-flight .gl-field{display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);cursor:grab;outline:0;touch-action:none}
+.paper-flight.gl-drag .gl-field{cursor:grabbing}
+.paper-flight.gl-air .gl-field{cursor:default}
+.paper-flight nav,.paper-flight .gl-status{
+ position:absolute;display:flex;gap:3px;align-items:center;background:#201512ba;
+ border:1px solid #ffdb9542;box-shadow:0 2px 6px #210f154d;border-radius:6px
+}
+.paper-flight button{
+ display:inline-flex;justify-content:center;align-items:center;font:inherit;line-height:1.16;
+ color:inherit;min-height:37px;border:1px solid transparent;box-shadow:none;background:none;
+ padding:.38em .62em;border-radius:4px;text-shadow:0 1px #2c1316;cursor:pointer
+}
+.paper-flight nav{top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));padding:2px}
+.paper-flight :is(button[aria-pressed=true],[data-plane=again]){background:#ffc6812c;color:#fff4cd;border-color:#f7b97d73}
+.paper-flight button:hover:not(:disabled){background-color:#ec8a3e45}
+.paper-flight button:focus-visible{outline:2px solid #ffcd8e;outline-offset:2px}
+.paper-flight .gl-status{
+ bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+ padding:.53em .94em;width:max-content;max-width:calc(100% - 20px);gap:.65em;
+ pointer-events:none;text-align:center;text-shadow:0 1px #2c1316
+}
+.paper-flight .gl-status button{pointer-events:auto;flex-shrink:0}
+.paper-flight.gl-wait .gl-status{bottom:auto;top:52%}
+.paper-flight.gl-wait .gl-field{cursor:default}
+.paper-flight button:disabled{opacity:.56;cursor:default}
+.paper-flight .gl-status strong{color:#ffce83;font-weight:500;white-space:nowrap}
+.paper-flight .gl-status span:not(:empty):before{content:'  ·  ';white-space:pre}
+.paper-flight .gl-tune{
+ position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);
+ width:min(320px,91vw);max-height:94%;overflow:auto;display:grid;gap:.5em;
+ padding:1.35em 1.25em;color:#512e21;border-radius:5px;
+ box-shadow:0 4px 0 #8a512f,0 12px 45px #160b16a3;
+ background:repeating-linear-gradient(96deg,#8a57310c 0 1px,transparent 1px 4px),linear-gradient(120deg,#fff3c3,#eec592)
+}
+.paper-flight .gl-tune b{font:bold italic 1.5em Georgia,serif;border-bottom:3px double #9a6438;padding-bottom:.15em}
+.paper-flight .gl-tune small{font-size:.92em}
+.paper-flight .gl-tune canvas{width:min(100%,250px);justify-self:center;image-rendering:pixelated}
+.paper-flight .gl-tune div{display:flex;align-items:center;justify-content:space-between;gap:.51em}
+.paper-flight .gl-tune button{font-size:1.1em;min-width:44px;color:#47261a;text-shadow:none;background:#96592b14;border:1px solid #986844b9;box-shadow:0 2px #b87a45}
+.paper-flight .gl-tune div:last-child button{flex:1;font-size:1em}
+.paper-flight .gl-tune button[data-plane=done]{background:#324d44;color:#ffecb7}
+.paper-flight [hidden]{display:none!important}
+@media(max-width:440px){
+ .paper-flight nav{left:5px;gap:0}
+ .paper-flight button{padding:.36em .43em}
+ .paper-flight .gl-status span:not(:empty){display:block}
+ .paper-flight .gl-status span:not(:empty):before{content:none}
+}
+@media(max-height:460px){
+ .paper-flight .gl-tune{padding:.62em .86em;gap:.34em}
+ .paper-flight .gl-tune canvas{max-height:17vh;width:auto}
+ .paper-flight nav{top:7px}
+ .paper-flight .gl-status{bottom:5px;padding:.3em .7em}
+}

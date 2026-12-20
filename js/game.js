@@ -413,7 +413,10 @@ const onShore=()=>s.room==='lake'||s.room==='island'
 // over during the last part of the move, so the hardware is immediately live.
 let viewMotion,reveal
 function focusView(which){
- const center={stones:[400,406,3.95],grill:[825,385,5.25],fishing:[278,224,4.3],birding:[784,267,5.2],pizza:[831,231,5.25],turntable:[739,174,6],patch:[219,178,5.6],guitar:[276,431,6.6],board:[747,385,5.1]}[which]
+ const center={
+  bikestand:[286,178,4.3],sportkite:[859,348,4],
+  paperfold:s.room==='deck'?[165,190,4.5]:[200,415,4.5],
+  stones:[400,406,3.95],grill:[825,385,5.25],fishing:[278,224,4.3],birding:[784,267,5.2],pizza:[831,231,5.25],turntable:[739,174,6],patch:[219,178,5.6],guitar:[276,431,6.6],board:[747,385,5.1]}[which]
  if(!center||s.calm||!canvas.animate)return
  const [x,y,z]=center,rect=canvas.getBoundingClientRect()
  const sx=x*rect.width/roomWidth(),sy=y*rect.height/540
@@ -447,6 +450,9 @@ function device(which,spot){
   stones:['Skipping stones','skip',window.openSkipping,s],
   fishing:['Lake fishing','sun',window.openFishing,s.fishing],birding:['Birdwatching','sun',window.openBirding,s.birding],
   grill:['Shore grill','sun',window.openGrill,s.fishing],
+  bikestand:['Bicycle repair','sun',window.BikeStand?.open,s],
+  sportkite:['Stunt kite','sun',window.SportKite?.open,s],
+  paperfold:['Paper airplanes','sun',window.PaperFold?.open,s],
   pancakes:['Pancakes','sun',window.Pancakes?.open,s],
   pizza:['Pizza oven','sun',openPizza,s.pizza],
   board:['Crokinole','sun',openBoard,s.board],patch:['Modular synth','note',openSynth,s.patch],
@@ -468,7 +474,7 @@ function device(which,spot){
  // can interrupt this trip and return to their saved catch later.
  function walkOver(id){
   close()
-  if(s.room==='lake')request(byId(id))
+  if(s.room===(id==='rideBike'?'yard':'lake'))request(byId(id))
  }
  const actions={}
  if(which==='fishing'){
@@ -476,6 +482,13 @@ function device(which,spot){
   actions.toGrill=()=>walkOver('grill')
  }
  if(which==='grill')actions.toRod=()=>walkOver('fishing')
+ if(which==='bikestand')actions.ride=()=>walkOver('rideBike')
+ if(which==='paperfold'){
+  // The first throw can come straight from bed on day one. Load the
+  // furnished room, including its shared sheets, before the test flight.
+  actions.loadDeck=()=>loadRoom('deck')
+  actions.loadDeck()
+ }
  if(which==='pancakes')actions.toTable=()=>{
   close()
   if(s.room==='kitchen')request(byId('stack'))
@@ -565,17 +578,17 @@ function sky(){
 function controls(){
  const keys=[s.keys.up,s.keys.left,s.keys.down,s.keys.right].join('').toUpperCase()
  const outdoor={
-  bed:'Drag the curtain across the window. Compare bedroom art in Settings'+(Object.values(s.keys).includes('h')?'.':' or press H.'),
+  bed:'Fold a paper airplane on the low shelf by the cushion. Drag the curtain across the window. Compare bedroom art in Settings'+(Object.values(s.keys).includes('h')?'.':' or press H.'),
   music:'Choose a record from the shelf to the right of the turntable, then tap the platter. The paper tabs open liner notes. At the lathe beside the guitar, choose a recording and a photo you developed downstairs. The four-track is there if you want to mix several parts.',
   kitchen:'Tap the stove to make pancakes. Once you mark a favorite tea, use the copper kettle beside the coffee dripper to make it. Tend herbs at the window and root cuttings at the potting bench on the deck. The freezer holds ice cream. Open the lower door for an apple. Use the cone by the toaster for pour-over coffee. At the newspaper, drag between squares or use the arrows. Backspace retraces a step. Page Up and Page Down turn the page.',
-  deck:'Tap the chimes from left to right or use 1–5. At the table, tap a plate to eat or the flask to pour coffee.',
+  deck:(window.PaperFold?.latest(s)?'Tap the plane on the rail above the chair to fly it again. ':'')+'Tap the chimes from left to right or use 1–5. At the table, tap a plate to eat or the flask to pour coffee.',
   passage:'Turn the red wheels or press 1–4. Z undoes a turn. Space tests the pipes.',
   glasshouse:'Choose a flower with 1–3. Aim with the arrows, hold Shift for finer steps and press Space to drop a pebble.',
   spring:'Tap the rope. Release with a tap or Space. Swim with a tap or the arrows. R takes you back to the rope.',
   sauna:'The wheel and kiln are on the left. The kettle is on the right. Tap the window to slide it open. The book on the rug keeps your recipes. Tap the cup or press V for a sip.',
   shed:'Tap a sign to ride to that stop. Hold left or right to pedal, then coast or brake with Space. Use Enter to park. On the inspection loop, alternate the arrows and brake with Space.',
   halt:'The bicycle is to the left. Tap a sign to ride there or pedal with the arrows. Use Enter near a stop to park.',
-  meadow:'Tap a sign to ride. B rings the bell. On the swing, tap the seat or press Space to push. Pick flowers beside the path.',
+  meadow:'Find the two-line kite in the grass beyond the honey stand. Tap a sign to ride. B rings the bell. On the swing, tap the seat or press Space to push. Pick flowers beside the path.',
   station:'Use 1–4 for the switches and Enter for the starter. At the key, use dots and dashes. Enter ends a letter and S stamps your call.',
   fork:'At a fork, turn toward the next stretch of path or tap it. The stone steps are walkable.',
   highwire:'Walk around broken boards. Move up or down across the planks, or tap the intact wood.',
@@ -593,7 +606,7 @@ function controls(){
   island:'Tap the boat to leave. At the model yacht, tap water or steer with arrows toward the red buoy. Zigzag upwind. Flags or 1–3 change courses. The watch or R restarts.',
   camp:'Tap the boat to head out again, or walk to the water on the left.',
   lodge:'On the piano, the small letters are keyboard shortcuts. Record a take, then choose a score and film at the projector.',
-  yard:'Tap the saddle to ride. Tap a sign for a stop, or hold left or right to pedal. Release to coast. Space brakes, B rings the bell, Enter parks at a stop.',
+  yard:'Use the tools above the bike for a tune-up. Tap the saddle to ride. Tap a sign for a stop, or hold left or right to pedal. Release to coast. Space brakes, B rings the bell, Enter parks at a stop.',
   trail:'Pan with a drag or the arrows. Hold a bird or press Space to photograph it. B opens your journal.',
   lake:(shore.aiming()||House.nearbyThrow(s)?'Throw the ball with a swipe or use arrows and Space. Tap the stones and slide along the shore. Drag to turn a stone in your hand. Choose Ready, then flick right. With keys, use arrows to search and turn, Enter to pick up and confirm, I to inspect again, then ↑ ↓ to aim and Space to throw. ':'')+'Tap the rod and cast into rising rings. G or L opens the field guide between casts. Keep a fish with K to cook it at the red grill.'
  }[s.room]

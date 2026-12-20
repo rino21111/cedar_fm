@@ -73,6 +73,16 @@ The log keeps 120 recent moments and 60 recent catches. The collections and your
 * Check the soil in the bedroom, kitchen, music room and out on the deck. Each pot keeps growing on the game clock. Time away from the game won’t dry the plants out.
 * The basement photo album remembers your page. You can read it from either end of the sofa.
 
+### Paper airplanes
+
+On the low shelf beside the **bedroom reading cushion**, tap the pile of paper. The **Dart** likes a quick, level throw. The **Glider** has room to float. Try the same folds on letter paper, heavier graph paper and light newsprint.
+
+1. Drag each corner from the dot to the ring. Press along the whole spine and crease the wings. A small difference between the two sides can send the plane into a bank. Use **Undo** to redo a crease. You can leave a half-folded plane here and pick up where you left off.
+2. Choose **Fly** to try it on the covered deck or **Put away** to save it. The drawer holds four planes. **Refold** starts a copy so you can compare two builds. On the deck, tap the plane on the rail above the chair for another flight.
+3. Drag to the right and release. Stroke length sets the force and slope sets the pitch. Watch the pennant for a draught. Use **Trim** to adjust the wings, then try for distance or land in the laundry basket. The basket moves after a catch.
+
+With a keyboard, use the arrows and **Enter** to select a sheet and fold. Hold **Shift** for small adjustments. **Z** undoes a fold. In flight, use the arrows to aim, **Space** to throw or reset, **T** for trim, **B** for the basket and **D** for the desk.
+
 ### Pancakes at the nook
 
 Tap the skillet on the kitchen stove. Closing it pauses your batch, even with pancakes on the heat.
@@ -135,6 +145,24 @@ Take the door on the far-right wall of the music room, past the record shelf. Th
   * On a keyboard, search with the arrows and pick up with **Enter**. Turn the stone using the arrows and press **Enter** when ready. Press **I** for another look. Adjust your angle with **↑ ↓**. Hold **Space** and release at the end of the backswing. **Escape** sets the stone down.
   * Keep exploring as long as you like. The journal saves your best single throw and your best three consecutive throws in a day under Activities.
 * **Field recordings** — Open the cassette recorder outdoors with R or the cassette button. The Field input records up to 30 seconds of the game's outdoor sounds. F switches between Field and Mix in the recorder. Play a field recording and use **Loop** or L to keep it going. You can take the sound of the lake home and wake up to it.
+
+### The bicycle workstand
+
+In the driveway, tap the tools on the siding or the floor pump. You can still hop straight on the bike. Each job has different pressures, dirty links and a wheel to straighten. Work in any order.
+
+* **Tyres** — Pump up and down and hold the red valve to bleed off excess air. Check both tyres against the pressures on the card. On keys, use **F** or **R** to choose, **↑ ↓** to pump and **B** to bleed.
+* **Chain** — Choose a rag, oil or inspection. Turn the pedals backwards. Follow the red link to see when the whole chain has come round. Wipe off excess oil. On keys, use **R**, **O** or **I** and hold **Space**.
+* **Wheel** — Spin the wheel, watch the gap at each pad and stop where the rim rubs. Work it towards the wider gap with the brass wheels. A turn affects nearby spokes too. **Space** starts and stops the wheel, **↑ ↓** step between spokes and **← →** make adjustments.
+
+Switch tools with **1–3**. **Check bike** or **Enter** tests your work. Adjust the same bike, take another job or go riding. Good tyre pressure helps the bike coast, a clean chain improves acceleration and a straight rim helps braking. Your normal ride stays available even if you leave a repair unfinished.
+
+### A two-line kite
+
+Look in the grass beyond the honey stand in **Bluebell Meadow**. On the first ride past the signal works, listen for your dog and ring the bike bell by the hanging bell. You can also tap the hanging bell itself.
+
+* Pull with both thumbs to launch. Hold one side to turn towards that hand. Ease both lines upwards with the nose up to land. With one finger or a mouse, tap the kite and drag from the middle to steer.
+* In **Free flight**, try a loop, a figure eight, a low pass and a soft landing. Open the flight menu for **Ribbon run**. Fly through five hoops in order and try to beat your time. The route changes each game day.
+* On keys, **Space** pulls both lines. **A** and **D** or **← →** steer. Hold **↓** to ease both lines. **M** opens the flight menu and **R** resets.
 
 ### Hiking Bellweather Peak
 

@@ -4,7 +4,7 @@ const {runInNewContext}=require('node:vm')
 const {readFileSync}=require('node:fs')
 const {join}=require('node:path')
 
-function setup(room,width=960){
+function setup(room,width=960,tune){
  const s={room,minute:720,rain:0,discover:{},keys:{left:'j',right:'l',down:'k',use:'u'}}
  let plugin,controls,frame,q,angle,cv,now=0
  const events={addEventListener(k,f){this[k]=f},removeEventListener(k){delete this[k]}}
@@ -21,6 +21,7 @@ function setup(room,width=960){
   performance:{now:()=>now},requestAnimationFrame(f){frame=f},cancelAnimationFrame(){},
   capture(state,tilt){q=state;angle=tilt}
  }
+ if(tune)world.BikeStand={bonus:()=>tune}
  world.window=world
  const read=name=>readFileSync(join(__dirname,'../js/'+name+'.js'),'utf8')
  runInNewContext(read('road'),world)
@@ -115,4 +116,30 @@ test('the handcar waits for a stroke and either end of the beam can drive it',()
  }
  assert.equal(car.s.discover.haltStamps,3)
  assert.equal(car.s.discover.railTrack,true)
+})
+
+test('a serviced bicycle gets off the mark quicker, rolls longer and brakes sooner at the same top speed',()=>{
+ function ride(tune){
+  const {q,key,tick,release}=setup('yard',960,tune)
+  key('ArrowRight');tick(21)
+  const start=q.speed
+  tick(45)
+  const top=q.speed
+  release('ArrowRight');tick(22)
+  const coast=q.speed
+  key('ArrowRight');tick(46)
+  assert.equal(q.speed,top)
+  release('ArrowRight');key('k')
+  const x=q.pos
+  tick(40)
+  assert.equal(q.speed,0)
+  return {start,top,coast,stop:q.pos-x}
+ }
+ const base=ride()
+ assert.deepEqual(ride({drive:0,coast:0,brake:0}),base)
+ const tuned=ride({drive:1,coast:1,brake:1})
+ assert.ok(tuned.start>base.start)
+ assert.equal(tuned.top,base.top)
+ assert.ok(tuned.coast>base.coast)
+ assert.ok(tuned.stop<base.stop)
 })

@@ -10,6 +10,7 @@ window.FieldActivities=(()=>{
  }
  add('plants','Tending plants','Damp soil, a new pair of leaves and a few roots against the glass.')
  add('pancakes','Making pancakes','Bubbles on the griddle and butter melting into the top of the stack.')
+ add('paperfold','Paper airplanes','The crease down the spine makes a surprising difference on the glide across the deck.')
  add('coffee','Pour-over coffee','A paper cone, a slow spiral of water and the smell of fresh coffee.','Pour-over coffee')
  add('dispatch','Breakfast puzzles','One pencil line through every square of the morning paper.','The Cedar Dispatch')
  add('board','Crokinole','He watches the red discs. He watches the biscuit even more closely.')
@@ -49,6 +50,8 @@ window.FieldActivities=(()=>{
  add('gates','Sluice gates','The water finds its own level between the gates.','West gates')
  add('organ','Water organ','Air and water through the old pipes. The stone carries the sound.','Water organ')
  add('bike','Cycling','Pedal through the shade and coast into the clearings.','Old forest road')
+ add('bikestand','Bicycle repair','Turning the cranks with one hand, watching each little link roll over the teeth.')
+ add('sportkite','Stunt kite flying','Two lines, a little wind and the whole sky above the bluebells.')
  add('swing','Meadow swing','At the top of the arc everything holds still for a second.')
  add('flowers','Flower arranging','Every stem leans a little differently.','Bluebell meadow','The breakfast table')
  add('handcar','Handcar ride','Two hands on the lever. The wheels pick up the rhythm.','Inspection loop')
@@ -135,6 +138,9 @@ window.FieldActivities=(()=>{
   // Solving the gates loads a default roll, even if the organ was never played.
   credit('organ',d.pipeSpeed!=null||Array.isArray(d.pipePins)&&d.pipePins.join(',')!=='1,0,4,0,16,0,8,0,2,0,4,0','passage')
   credit('bike',d.roadDir||visited.has('meadow')||visited.has('halt')||visited.has('shed'),'yard')
+  credit('bikestand',d.bikeStand,'yard')
+  credit('sportkite',d.kite,'meadow')
+  credit('paperfold',d.paperPlanes,'bed')
   credit('flowers',d.posy)
   credit('handcar',d.loopBest||d.haltStamps||d.railTrack,'shed')
   credit('signals',d.pointLevers||d.worksOpen,'shed')

@@ -278,7 +278,7 @@ function items(s){
  window.Discover?.each('items',s,A)
  if(s.cup==='hand'&&(r==='bed'||r==='kitchen')){
   const [x,y]=mugSpots[r]
-  if(r==='bed')A('table','Set mug down',x-35,y-21,58,36,222,390,'down')
+  if(r==='bed')A('table','Set mug down',x-15,y-21,39,36,233,390,'down')
   else A('table','Set mug down',x-19,y-22,35,37,294,415,'left')
  }
  if(s.cup===r&&mugSpots[r]){

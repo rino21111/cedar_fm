@@ -856,6 +856,9 @@ function resizeRoad(P){
 }
 function boardRide(s,api){
  const origin=s.room,disc=s.discover
+ // Service affects rolling and acceleration, never the route, posted
+ // stops or top speed. An untouched bicycle keeps its original handling.
+ const tune=window.BikeStand?.bonus?.(s)||{drive:0,coast:0,brake:0}
  if(disc.railSignal&&s.shedArt==='refined')Scene.load('workshop')
  api.show('Old forest road',host=>{
   const P=stage(host,'Hold left or right to pedal. Release to coast. Space brakes, B rings the bell. Tap an arrow sign to follow it. Tap a building or press Enter to park.')
@@ -983,8 +986,8 @@ function boardRide(s,api){
    // early, and manual riders can coast or feather the brake.
    const wood=CedarRoad.crossing(q.pos)
    const pace=clamp(w*.62,250,321)
-   const resistance=wood?66:92
-   const grip=845-s.rain*(wood?196:105)
+   const resistance=(wood?66:92)*(1-.17*tune.coast)
+   const grip=(845-s.rain*(wood?196:105))*(1+.09*tune.brake)
    const target=k*min(pace,Math.sqrt(2*(aim&&parkAt!==stopAt[aim]?650:410)*left))
    if(braking)q.speed=towards(prev,0,dt*grip)
    else if(reversing){
@@ -994,7 +997,7 @@ function boardRide(s,api){
      if(!aim&&stepDir===k)coast=turnTime+.23
     }
    }else if(k&&t>=turnTime){
-    q.speed=towards(prev,target,dt*(abs(target)>abs(prev)?376:aim?min(grip,704):535))
+    q.speed=towards(prev,target,dt*(abs(target)>abs(prev)?376*(1+.10*tune.drive):aim?min(grip,704):535))
    }else q.speed=towards(prev,0,dt*(resistance+abs(prev)*.38))
    q.pos=clamp(prior+(prev+q.speed)*.5*dt,0,limit)
    if(k&&!reversing&&q.speed*k>=0&&((goal-q.pos)*k<=0||left<.7)){
@@ -2057,6 +2060,7 @@ function oats(g,s,dark){
  }
 }
 function bellTree(g,s,v,t,dark){
+ window.Pastimes?.kite(g,s,dark,meadowWind(s,860))
  oats(g,s,dark)
  oakSeat(g,s,v,dark)
  if(s.meadowArt!=='refined')text(g,'ROAD',59,299,14,dark?'#97a7c8':ivory)

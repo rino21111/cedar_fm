@@ -766,7 +766,12 @@ window.Mementos=(()=>{
   if(active(s,'mailBookmark')){
    const card=display(s,'mailBookmark')
    if(card){
-    g.save();g.translate(177,409);g.transform(.39,-.023,-.048,.30,0,0)
+    // The postcard stands in a grooved block at the back of the
+    // writing shelf. Leave the front free for the paper and pencil.
+    g.save();g.translate(177,385)
+    px(g,-2,20,44,5,'#3d1d20')
+    px(g,-1,21,42,2,night?'#93573a':'#dc9350')
+    g.transform(.39,-.012,.008,.35,0,0)
     px(g,2,4,100,60,'#35141475')
     cardArt(g,card)
     px(g,0,0,100,60,night?'#40152b66':dawn?'#ac501132':'#91350913')

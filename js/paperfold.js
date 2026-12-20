@@ -1,0 +1,841 @@
+/* One sheet from the writing desk. A crease is the perpendicular
+   bisector of the corner and its landing point. Clip the layers at
+   that line and turn them over in reverse order, print and all. */
+window.PaperFold=(()=>{
+ 'use strict'
+ const {min,max,round,hypot,sin,cos,abs,PI}=Math
+ const clamp=(x,a=0,b=1)=>max(a,min(b,x))
+ const tau=2*PI,half=110,end=310,cx=224,cy=37
+ const stocks={
+  letter:{name:'Letter paper',note:'Medium weight',weight:1,color:'#ffedc2',shade:'#e5b37d'},
+  graph:{name:'Graph paper',note:'Heavier stock',weight:1.16,color:'#d4e2c7',shade:'#96ab92'},
+  news:{name:'Newsprint',note:'Featherweight',weight:.78,color:'#d5bd96',shade:'#ae864c'}
+ }
+ const plans={
+  dart:{name:'Dart',note:'Narrow wings for a fast, level throw.'},
+  glider:{name:'Glider',note:'Wide wings for a slow, gentle glide.'}
+ }
+ const order=design=>design==='dart'?['cornerL','cornerR','edgeL','edgeR','spine','wingR','wingL']:
+  ['cornerL','cornerR','nose','spine','wingR','wingL']
+ const fresh=(design='dart',stock='letter')=>({design,stock,folds:[]})
+ const dist=([x,y],[u,v])=>hypot(u-x,v-y)
+ const mix=(a,b,t)=>a+(b-a)*t
+ const lerp=([x,y],[u,v],t)=>[mix(x,u,t),mix(y,v,t)]
+ const identity=[1,0,0,1,0,0],mirror=[-1,0,0,1,0,0]
+ const project=([a,b,c,d,e,f],[x,y])=>[x*a+y*c+e,x*b+y*d+f]
+ const product=([a,b,c,d,e,f],[u,v,w,x,y,z])=>[
+  a*u+c*v,b*u+d*v,a*w+c*x,b*w+d*x,a*y+c*z+e,b*y+d*z+f
+ ]
+ const signed=({a,b,c},[x,y])=>a*x+b*y-c
+ function normal(x,y,[u,v]){
+  const r=hypot(x,y)||1
+  return {a:x/r,b:y/r,c:(u*x+v*y)/r}
+ }
+ function crease([x,y],[u,v]){
+  return normal(x-u,y-v,[(x+u)/2,(y+v)/2])
+ }
+ function through(p,q){
+  return normal(q[1]-p[1],p[0]-q[0],p)
+ }
+ function reflect({a,b,c},amount=2){
+  return [1-amount*a*a,-amount*a*b,-amount*a*b,1-amount*b*b,amount*a*c,amount*b*c]
+ }
+ function clip(poly,line,side){
+  const out=[]
+  let u=poly.at(-1),x=side*signed(line,u)
+  for(const v of poly){
+   const y=side*signed(line,v)
+   if((x<0)!==(y<0)&&x&&y)out.push(lerp(u,v,x/(x-y)))
+   if(y>=0)out.push(v)
+   x=y;u=v
+  }
+  return out
+ }
+ function wound(p){
+  let sum=0,u=p.at(-1)
+  for(const v of p){sum+=u[0]*v[1]-u[1]*v[0];u=v}
+  return sum/2
+ }
+ const area=p=>abs(wound(p))
+ const sheet=()=>[{poly:[[-half,0],[half,0],[half,end],[-half,end]],m:identity,back:false}]
+ function map(f,m,turn=true){
+  return {poly:f.poly.map(p=>project(m,p)),m:product(m,f.m),back:f.back!==turn}
+ }
+ function fold(faces,line,close=1){
+  const stay=[],lift=[]
+  const m=reflect(line,1-cos(close*PI))
+  for(const f of faces){
+   const a=clip(f.poly,line,-1),b=clip(f.poly,line,1)
+   if(area(a)>.002)stay.push({...f,poly:a})
+   if(area(b)>.002)lift.push(map({...f,poly:b},m,close>.5))
+  }
+  if(close>.5)lift.reverse()
+  return {stay,lift,all:[...stay,...lift]}
+ }
+ // Locate the real shoulder, including a skew left by the previous fold.
+ function near(faces,q){
+  let d=38,p=q
+  for(const f of faces)for(const v of f.poly)if(dist(v,q)<d){p=v;d=dist(v,q)}
+  return p
+ }
+ const nose=d=>d.design==='dart'?0:95
+ function build(d){
+  let faces=sheet(),under=null,verso=null
+  for(const f of d.folds){
+   const part=fold(faces,f.line)
+   if(f.id==='spine'){
+    under=part.stay
+    faces=part.lift
+   }else if(f.id==='wingR'){
+    // Keep both sides for the half-turn after folding the first wing.
+    verso={faces:part.all,under}
+    faces=under.map(v=>map(v,mirror)).reverse()
+    under=part.all.map(v=>map(v,mirror)).reverse()
+   }else faces=part.all
+  }
+  return {under,faces,verso}
+ }
+ function guide(d,state=build(d)){
+  const id=order(d.design)[d.folds.length]
+  if(!id)return null
+  const y=nose(d),r=id.endsWith('R')?1:-1
+  if(id==='spine')return {id,from:[0,y],to:[0,end],line:through([0,y],[0,end])}
+  let from,to
+  if(id==='nose'){
+   from=near(state.faces,[0,0]);to=[from[0],190-from[1]]
+  }else if(id.startsWith('corner')){
+   from=[half*r,0];to=[0,half]
+  }else if(id.startsWith('edge')){
+   from=near(state.faces,[r*half,half])
+   const ideal=crease([r*half,half],[0,Math.SQRT2*half])
+   to=project(reflect(ideal),from)
+  }else{
+   from=near(state.faces,[-half*r,end])
+   to=project(reflect(through([0,y],[-22*r,end])),from)
+  }
+  return {id,from,to,line:crease(from,to)}
+ }
+ function settle(g,p,rough=0){
+  const dx=p[0]-g.to[0],dy=p[1]-g.to[1],deviation=hypot(dx,dy)
+  if(g.id==='spine'){
+   if(dy < -18||abs(dx)>20)return null
+   return {id:g.id,dx,dy:0,rough,line:through(g.from,[dx*.6,end])}
+  }
+  if(deviation>(g.id==='nose'?36:30))return null
+  return {id:g.id,dx,dy,line:crease(g.from,p)}
+ }
+ // Evaluate in sheet units. A pair of matching but shallow folds may
+ // affect lift without producing a persistent roll to one side.
+ function performanceOf(d){
+  const parts=Object.fromEntries(d.folds.map(f=>[f.id,f]))
+  const tip=parts.nose||{dx:0,dy:0}
+  const l=parts.edgeL||parts.cornerL,r=parts.edgeR||parts.cornerR
+  const a=parts.wingR,b=parts.wingL,sp=parts.spine
+  const error=d.folds.reduce((sum,f)=>sum+hypot(f.dx,f.dy)**2+(f.rough||0)**2,0)
+  const rms=Math.sqrt(error/d.folds.length)
+  const accuracy=clamp(1-rms/36)
+  const alignment=clamp((sp.dx*.82+(a.dx+b.dx)*.48+(a.dy-b.dy)*.32+
+   (l.dx+r.dx+tip.dx)*.32+(r.dy-l.dy)*.23+(parts.cornerL.dx+parts.cornerR.dx)*.16)/22,-1,1)
+  const lift=clamp(((a.dy+b.dy)*.5+(a.dx-b.dx)*.18-(l.dy+r.dy)*.14-tip.dy*.32)/22,-1,1)
+  return {accuracy,alignment,lift}
+ }
+ function makePlane(d,id){
+  const {weight,color}=stocks[d.stock]
+  return {design:d.design,stock:d.stock,folds:d.folds,id,color,weight,...performanceOf(d),trim:0,flap:0,best:0,landings:0,flights:0}
+ }
+ function latest(s){
+  const book=s.discover?.paperPlanes
+  return book?.planes?.find(p=>p.id===book.select)||book?.planes?.at(-1)||null
+ }
+ function keep(book,slot){
+  if(!book.draft||guide(book.draft)||book.planes.length===4&&!book.planes[slot])return null
+  const plane=makePlane(book.draft,book.next++)
+  if(book.planes.length<4)book.planes.push(plane)
+  else book.planes[slot]=plane
+  book.select=plane.id
+  delete book.draft
+  return plane
+ }
+ // Front and back share the same fibres. Flashing the blank verso as
+ // a corner turns makes it possible to read a fold from the print.
+ function art(g){
+  const textures=new Map()
+  let seed=9
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+  function fill(c,w){
+   if(w){g.lineWidth=w;g.strokeStyle=c;g.stroke()}
+   else{g.fillStyle=c;g.fill()}
+  }
+  function path(p,c,w){
+   g.beginPath()
+   for(const [x,y] of p)g.lineTo(x,y)
+   if(!w)g.closePath()
+   fill(c,w)
+  }
+  function roundel(x,y,r,c,w=0,h=r){
+   g.beginPath();g.ellipse(x,y,r,h,0,0,tau);fill(c,w)
+  }
+  function band(x,y,u,v,...colors){
+   const k=g.createLinearGradient(x,y,u,v)
+   colors.forEach((c,i)=>k.addColorStop(i/(colors.length-1),c))
+   return k
+  }
+  function pose(x,y,a=0){
+   g.save();g.translate(x,y);g.rotate(a)
+  }
+  function label(text,x,y,font,c,align='left'){
+   g.fillStyle=c;g.font=font;g.textAlign=align;g.fillText(text,x,y)
+  }
+  function evergreen(x,y,w,h,c){
+   box(x-.5,y-h*.67,1,h*.67,c)
+   for(let j=1;j<5;j++){
+    const b=y-h+j*h*.22,a=w*(j*.19+.2)
+    path([[x,b-h*.27],[x-a,b],[x,b-h*.045],[x+a,b]],c)
+   }
+  }
+  function sheetTexture(stock,back){
+   const key=stock+back
+   if(textures.has(key))return textures.get(key)
+   const t=document.createElement('canvas')
+   t.width=half*2;t.height=end
+   const save=g
+   g=t.getContext('2d')
+   const {color,shade}=stocks[stock]
+   box(0,0,t.width,end,band(20,13,180,end,'#fff8d3',color,color,shade))
+   box(0,0,t.width,end,color+'ad')
+   seed=512
+   for(let i=0;i<3100;i++){
+    box(round(rand()*t.width),round(rand()*end),1+round(rand()**5*3),1,i%2?'#62391413':'#fffbcd5e')
+   }
+   const copper='#a74a2d',forest='#28584e'
+   if(stock==='letter'){
+    if(back)g.globalAlpha=.21
+    // Silk-screened two-colour stationery.
+    for(const y of [6,300]){
+     for(let j=8;j<212;j+=12){
+      path([[j+5,y],[j+11,y],[j+8,y+4],[j+2,y+4]],j%24===8?copper:forest)
+     }
+    }
+    g.globalAlpha=back?.34:.92
+    roundel(110,40,17,copper,1)
+    roundel(116,35,6,'#c76636')
+    path([[91,46],[101,36],[110,44],[120,39],[129,46],[110,52]],forest)
+    for(const [x,y,w,h] of [[103,53,6,21],[111,52,4,14],[121,51,5,19]])evergreen(x,y,w,h,forest)
+    label('CEDAR',82,44,'bold 12px Georgia',forest,'right')
+    label('FM',137,44,'bold 12px Georgia',copper)
+    for(let y=75;y<288;y+=15)box(20,y,180,1,'#47635527')
+    for(const x of [10,206])box(x,280,4,1,forest)
+   }else if(stock==='graph'){
+    g.globalAlpha=back?.52:.85
+    for(let x=10;x<220;x+=10)box(x,0,1,end,x%50?'#47726644':'#47726680')
+    for(let y=10;y<end;y+=10)box(0,y,220,1,y%50?'#47726644':'#47726680')
+    box(25,0,1,end,'#b94134a0')
+    for(const y of [23,155,287]){roundel(11,y,4,'#a9927588');roundel(11,y+1,3,'#fff8d3a6')}
+   }else{
+    const ink='#45383a'
+    box(0,0,t.width,end,'#9d6e3347')
+    g.globalAlpha=back?.72:.92
+    box(9,9,202,1,ink)
+    label(back?'Along the Shore':'The Cedar Dispatch',110,30,'bold 19px Georgia',ink,'center')
+    box(9,36,202,2,ink);box(9,39,202,1,ink)
+    const left=back?79:10
+    box(left,48,131,68,ink)
+    box(left+1,49,129,65,shade)
+    roundel(left+72,67,14,'#e7d09e')
+    for(let i=1;i<130;i++){
+     const x=left+i
+     const y=round(80-13*sin(i*.055)-6*cos(i*.087)-3*rand())
+     box(x,y,1,114-y,'#45383a98')
+     const h=round(92-7*cos(i*.1)-3*rand())
+     box(x,h,1,114-h,'#45383ac7')
+     if(i%4===0)evergreen(x,112,2,5+24*abs(.5-i/132)*rand(),ink)
+     if(i%2)box(x,50,1,60,'#ddb77938')
+    }
+    box(74,119,1,182,ink+'8a');box(145,119,1,182,ink+'8a')
+    for(let i=0;i<3;i++){
+     const x=10+i*69
+     for(let y=i===(back?0:2)?48:121;y<300;y+=4){
+      if(rand()<.04){box(x,y,round(32+rand()*30),3,ink+'bd');y+=2;continue}
+      for(let j=0;j<60;){
+       const w=min(60-j,2+round(rand()*16))
+       box(x+j,y,w,1,ink+'ce');box(x+j,y+1,w,1,ink+'8a')
+       for(let k=0;k<w;k+=3)box(x+j+k,y,1,2,shade+'5a')
+       j+=w+2
+      }
+     }
+    }
+    box(9,303,202,1,ink)
+   }
+   g=save
+   textures.set(key,t)
+   return t
+  }
+  function tools(){
+   const key='tools'
+   if(!textures.has(key)){
+    const tile=document.createElement('canvas')
+    tile.width=448;tile.height=400
+    const save=g;g=tile.getContext('2d')
+    const black='#2b1720',metal='#603932'
+    // The boxwood rule sits left of the sweep of the paper.
+    pose(37,28,.087)
+    box(-6,6,32,303,'#1807196b');box(-5,5,30,304,'#22081975')
+    box(-3,-1,30,303,black);box(-2,0,28,301,'#8f512c')
+    box(-2,0,28,299,band(-2,0,26,0,'#bc6f35','#f5c070','#e19a47','#bd692c'))
+    box(-2,0,1,298,'#ffdb98');box(-1,0,27,1,'#ffde98')
+    box(24,0,1,299,'#8a421b')
+    box(10,0,3,298,'#a24a1821')
+    for(let i=0;i<64;i++){
+     const x=round(rand()*26),y=round(rand()*256)
+     box(x,y,1,round(rand()*40),i%2?'#ffda9228':'#3a193121')
+    }
+    for(let i=0;i<=90;i++){
+     const y=15+i*3
+     box(16+(i%5?5:i%10?3:0),y,i%5?5:i%10?7:10,1,black)
+     if(i%10===0&&i)label(String(i/10),6,y+4,'bold 9px Georgia',metal)
+    }
+    box(0,15,2,270,metal);box(1,15,1,270,'#eeae58')
+    roundel(11,8,4,'#ffeaaa');roundel(11,7,4,metal);roundel(11,8,2,black)
+    g.restore()
+    // A worn hex pencil, ferrule, wood at the point and lead.
+    pose(420,82,.123)
+    for(const [offset,c] of [[6,'#1a071624'],[3,'#17091d69']]){
+     box(-10,offset+3,20,201,c)
+     path([[-10,201+offset],[10,201+offset],[0,235+offset]],c)
+    }
+    path([[-8,2],[-6,-2],[5,-2],[8,2],[8,200],[0,233],[-8,200]],black)
+    box(-7,0,14,15,band(-7,0,7,0,'#b04c34','#f2ab74','#d76d50','#9c3226'))
+    for(const y of [11,13,19,22]){
+     box(-9,y,18,4,black);box(-8,y,16,3,band(-8,0,8,0,'#954d32','#f8d4a3','#f7a752','#874320','#cf8139'))
+    }
+    box(-7,26,14,172,'#b84c20');box(-7,26,3,172,'#f0922d')
+    box(-5,26,1,172,'#ffd65e');box(-3,26,7,172,'#e77723')
+    box(4,26,3,172,'#8f3720')
+    for(let j=0;j<40;j++){
+     box(round(rand()*12)-6,round(rand()*161)+28,1,1+round(rand()**2*8),j%3?'#54162536':'#fed99366')
+    }
+    path([[-7,198],[-5,193],[0,197],[3,194],[7,198],[0,228]],'#f3c181')
+    path([[3,194],[7,198],[0,227]],'#b16c38')
+    path([[-7,198],[-5,193],[-1,225]],'#ffdfa0')
+    path([[-2,221],[2,221],[0,233]],'#27232d')
+    pose(-3,68,PI/2);label('No. 2',0,0,'bold 9px Georgia',metal);g.restore()
+    g.restore()
+    g=save;textures.set(key,tile)
+   }
+   g.drawImage(textures.get(key),0,0)
+  }
+  function render(stock,faces,up=0,base=false){
+   const room=base?1:0
+   for(const f of faces){
+    g.save();g.translate(-2-up*3,room*4+2+up*9)
+    path(f.poly,base?'#1b091b61':'#3e1c1170')
+    if(base){g.translate(-3,3);path(f.poly,'#19061238')}
+    g.restore()
+   }
+   for(const f of faces){
+    const {poly,m,back}=f
+    g.save();g.translate(-.7,1.5);path(poly,base?'#66311c':'#9a5e34')
+    g.restore()
+    g.save()
+    path(poly,'#dca365')
+    g.clip()
+    if(abs(m[0]*m[3]-m[1]*m[2])>.001){
+     g.save();g.transform(...m)
+     g.drawImage(sheetTexture(stock,back),-half,0)
+     g.restore()
+    }
+    path(poly,band(-half,80,half,195,'#73512b1b','#fffecc0b','#fffdce42'))
+    if(up)path(poly,'rgba(126,65,23,'+(.21*up)+')')
+    g.restore()
+    path([...poly,poly[0]],base?'#502219b8':'#673516a6',1.16)
+    g.save()
+    g.translate(0,-.55)
+    path([...poly,poly[0]],'#fff5c7eb',.75)
+    g.restore()
+   }
+  }
+  function turn(d,state,step,cursor,rise){
+   if(state.under)render(d.stock,state.under,0,true)
+   if(!cursor||dist(step.from,cursor)<3||signed(step.line,cursor)>=signed(step.line,step.from)){
+    render(d.stock,state.faces,0,!state.under)
+    return
+   }
+   const spine=step.id==='spine'
+   const k=spine?clamp((cursor[1]-step.from[1])/(end-step.from[1])):1
+   const line=spine?through(step.from,[cursor[0]*.6,end]):crease(step.from,cursor)
+   const part=fold(state.faces,line,k)
+   render(d.stock,part.stay,0,!state.under)
+   if(!spine){
+    // A narrow strip of reflected light follows the moving crease.
+    const {a,b,c}=line
+    const x=a*c,y=b*c
+    g.save()
+    for(const f of part.lift){
+     g.save();path(f.poly,'#170b191c');g.clip()
+     box(-300,-100,620,630,band(x,y,x-a*25,y-b*25,'#46221591','#472b1c00'))
+     g.restore()
+    }
+    g.restore()
+   }
+   render(d.stock,part.lift,spine?sin(PI*k):rise)
+  }
+  function flightShape(d,angle){
+   const i=d.folds.findIndex(f=>f.id==='spine')
+   const first=d.folds[i]
+   const top=nose(d),h=end-top
+   const faces=build({...d,folds:d.folds.slice(0,i)}).faces
+   // Swing the wings out along their actual creases. The folded spine
+   // and grip sit below both wings. Look a little over the left wing
+   // so the keel is visible at the tail.
+   pose(0,155,angle)
+   g.translate(0,-155-top*.46)
+   if(top){g.translate(0,top);g.scale(1.13,1.13);g.translate(0,-top)}
+   const grip=first.dx*.46
+   const heel=[grip-4,end+12]
+   const tip=[0,top],join=[grip,end-9]
+   const tabs=[[-12+grip,end-4],[10+grip,end-10]]
+   path([tip,...tabs,heel],'#3814295c')
+   path([tip,tabs[1],heel,tabs[0]],'#704224')
+   path([tip,tabs[1],heel],band(...tip,...heel,'#492d28','#884c32','#d9954d'))
+   path([tip,tabs[0],heel],'#b77e4a')
+   path([tabs[0],heel,tabs[1]],'#4d2d26',1.2)
+   for(const sign of [-1,1]){
+    const wing=d.folds[i+(sign>0?1:2)]
+    const folded=sign>0?reflect(first.line):mirror
+    const boundary=wing.line,wingShape=[]
+    // signed distance from the wing root in the flattened pattern
+    const {a,b,c}=boundary
+    const u=a*folded[0]+b*folded[1],v=a*folded[2]+b*folded[3]
+    const k=a*folded[4]+b*folded[5]-c
+    const breadth=sign*(sign<0?1.02:1.07)
+    const rise=-.12-sign*.105-wing.dy*.003-((d.flap||0)+sign*(d.trim||0))*.038
+    const slope=(grip+sign*3.5)/h
+    const mat=[u*breadth,u*rise,v*breadth+slope,v*rise+1-9/h,
+     k*breadth-slope*top,k*rise+9/h*top]
+    for(const f of faces){
+     const poly=clip(f.poly,{a:u,b:v,c:-k},1)
+     if(area(poly)<.03)continue
+     wingShape.push(map({...f,poly},mat,false))
+    }
+    render(d.stock,wingShape,0,true)
+    // Shade the stack once even where several layers overlap.
+    const tint=sign>0?['#69381e32','#ffeaca18','#fff1cd48']:['#4f2a218b','#732e2038','#71332524']
+    g.beginPath()
+    for(const f of wingShape){
+     const flat=wound(f.poly)<0?f.poly.slice().reverse():f.poly
+     g.moveTo(...flat[0])
+     for(const p of flat)g.lineTo(...p)
+     g.closePath()
+    }
+    fill(band(0,100,sign*82,100,...tint))
+    const corner=[grip+sign*3.5,end-9]
+    path([tip,corner,join],sign>0?'#74472f':'#dbac75')
+    path([tip,corner],sign>0?'#ffefd5':'#ffdeb5',1.3)
+   }
+   path([tip,join,heel],'#4b291a',1.4)
+   g.restore()
+  }
+  function mark(p,r,c){
+   const [x,y]=p
+   roundel(x,y,r+2,'#fff6d9c9',3)
+   roundel(x,y,r,c,2)
+  }
+  function lesson(guide,cursor,time){
+   const {from,to,id,line}=guide
+   const spin=id==='spine',pulse=sin(time*3)*1.2
+   const [x,y]=from,[u,v]=to
+   const graphite='#5b3222ad',green='#1e574f',rust='#a33719'
+   if(!cursor){
+    g.save()
+    g.setLineDash([5,5])
+    if(spin)path([from,to],green,2)
+    else{
+     const {a,b,c}=line
+     const p=a*c,q=b*c
+     g.beginPath();g.rect(-half,0,half*2,end);g.clip()
+     path([[p+430*b,q-430*a],[p-430*b,q+430*a]],graphite,1.2)
+    }
+    g.restore()
+   }
+   if(!cursor||dist(cursor,to)>25){
+    const origin=cursor||from
+    const target=lerp(origin,to,.7)
+    g.save();g.translate(...target);g.rotate(Math.atan2(v-origin[1],u-origin[0]))
+    const p=[[-7,-5],[0,0],[-7,5]]
+    path(p,'#fff7c7e8',4);path(p,green,2)
+    g.restore()
+   }
+   if(!cursor){
+    const radius=10+pulse
+    roundel(x,y,radius+2,'#142f26b3')
+    roundel(x,y,radius,green)
+    roundel(x,y,radius-3,'#fdf4c5',1.5)
+    roundel(x,y,2.5,'#fdf4c5')
+   }else mark(cursor,8,green)
+   mark(to,11,rust)
+   for(const k of [-1,1]){
+    box(u+5*k,v-1.5,12*k,3,'#fff6d9b3')
+    box(u-1.5,v+5*k,3,12*k,'#fff6d9b3')
+    box(u+6*k,v-.5,10*k,1,rust)
+    box(u-.5,v+6*k,1,10*k,rust)
+   }
+   roundel(u,v,2,rust)
+   if(cursor){
+    const [a,b]=cursor
+    if(!spin&&dist(cursor,to)<25){
+     // Extend guide ticks beyond the fingertip.
+     for(const k of [-1,1]){
+      box(a+18*k,b-.75,11*k,1.5,green)
+      box(a-.75,b+18*k,1.5,11*k,green)
+     }
+    }
+    roundel(a,b,1.6,green)
+   }
+  }
+  return (d,state,step,cursor,time,menu,spin)=>{
+   g.clearRect(0,0,448,400)
+   g.imageSmoothingEnabled=false
+   tools()
+   pose(cx,cy)
+   if(!step){
+    flightShape(d,-.33)
+   }else if(menu){
+    pose(0,155,-.106);g.translate(0,-155)
+    for(let i=4;i>0;i--){
+     g.save();g.translate(i*2,i*2)
+     box(-half,-1,half*2,end+3,'#3d171db2');box(-half,0,half*2,end,stocks[d.stock].shade)
+     box(-half,0,half*2,1,'#fff0ab');box(half-1,0,1,end,'#fdecc1')
+     g.restore()
+    }
+    render(d.stock,sheet(),0,true)
+    g.restore()
+   }else{
+    if(spin)g.scale(max(.02,abs(cos(PI*spin))),1)
+    turn(d,spin>.5?state.verso:state,step,cursor,1)
+    if(!spin)lesson(step,cursor,time)
+   }
+   g.restore()
+  }
+ }
+ const notes={
+  cornerL:['Left corner','Bring the top left corner in to the centre.'],
+  cornerR:['Right corner','Bring the right corner down to meet the first.'],
+  edgeL:['Left shoulder','Tuck the long sloping edge against the centre.'],
+  edgeR:['Right shoulder','Match the taper on the other side.'],
+  nose:['Blunt nose','Bring the point straight down to weight the nose.'],
+  spine:['Centre crease','Press down the spine, from the nose to the tail.'],
+  wingR:['First wing','Open the wing across the tail. Leave a slim grip.'],
+  wingL:['Second wing','Flip side up. Match the first wing across the tail.']
+ }
+ function verdict(d){
+  const {alignment,accuracy,lift}=performanceOf(d)
+  if(abs(alignment)>.15)return 'A slight twist to the '+(alignment>0?'right':'left')+'. See how it banks on the deck.'
+  if(abs(lift)>.23)return lift>0?'Both wing tips kick up. The nose may climb.':'Both wings dip a little at the tail.'
+  if(accuracy<.8)return 'The corners are a little ragged, but the wings balance.'
+  return 'Even wings and a straight spine. Ready for a test flight.'
+ }
+ const sketch={
+  dart:'M2 16L39 3L15 23L13 16L39 3L11 19L10 16Z',
+  glider:'M3 12L32 4L38 10L13 23L12 16L35 7L9 19L8 14Z'
+ }
+ function open(host,s,api,spot){
+  const book=s.discover.paperPlanes??={planes:[],next:1}
+  const root=document.createElement('section')
+  root.className='v60 pf-desk'
+  root.style.setProperty('--bench','url("'+asset('worktop.png')+'")')
+  root.innerHTML='<div class="v60-set"><div class="v60-board" tabindex="0" role="application">'+
+   '<canvas width="448" height="400"></canvas></div><aside class="v60-card">'+
+   '<div class="v60-title"><small></small><b></b></div><div class="v60-content"></div>'+
+   '<div class="v60-tip" role="status"></div><nav></nav></aside></div>'
+  const find=sel=>root.querySelector(sel)
+  const pad=find('.v60-board'),main=find('.v60-content'),nav=find('nav'),tip=find('.v60-tip')
+  const draw=art(find('canvas').getContext('2d'))
+  const focus=()=>pad.focus({preventScroll:true})
+  let d,mode,step,model,animation=0,over=false,time=0,last=0,flip=0,pulse=0
+  let pointer=null,keyboard=false,hand=null,air=null,dirty=true,saving=false,selection=0
+  const held=new Map()
+  const fx=(name,n=.43)=>api.fx(name,n)
+  const button=(id,text,on,cls='')=>'<button type="button" class="'+cls+'" data-pf="'+id+'"'+
+   (on==null?'':' aria-pressed="'+on+'"')+'>'+text+'</button>'
+  const names={letter:'Letter',graph:'Graph',news:'News'}
+  const description=p=>plans[p.design].name+' · '+names[p.stock]
+  function hint(){
+   if(mode!=='fold')return
+   const spine=step.id==='spine'
+   tip.textContent=keyboard?(spine?'Hold ↓ and steer with ← →. Enter to press.':
+    'Arrows move the corner. Shift for fine steps. Enter folds, Z undoes.'):
+    (spine?'Slide one finger down the crease to the red ring.':
+     'Drag the green dot to the red ring. Release to crease.')
+  }
+  function prompt(){
+   const n=d.folds.length
+   root.dataset.phase=mode
+   const plan=plans[d.design]
+   let header='',title='',body='',advice='',actions=''
+   if(mode==='choose'){
+    header='Writing desk';title='Paper airplanes'
+    body='<div class="pf-plan">'+Object.entries(plans).map(([id,p])=>
+     button(id,'<svg viewBox="0 0 42 27" aria-hidden="true"><path d="'+sketch[id]+'" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linejoin="round"/></svg>'+p.name,d.design===id)).join('')+
+     '</div><div class="pf-stock">'+Object.keys(stocks).map(id=>button(id,'<i></i>'+names[id],d.stock===id)).join('')+'</div>'
+    advice=keyboard?'← → design · ↑ ↓ paper · Enter to begin':stocks[d.stock].note+'. '+plan.note
+    actions=(book.planes.length?button('drawer','Drawer'):'<span></span>')+button('start','Start folding')
+   }else if(mode==='fold'){
+    header=plan.name+'  ·  '+(n+1)+' / '+order(d.design).length
+    title=notes[step.id][0]
+    body='<div class="pf-fray">'+order(d.design).map((_,i)=>'<i class="'+(i<=n?'filled':'')+'"></i>').join('')+
+     '</div><div class="pf-cue">'+notes[step.id][1]+'</div>'
+    actions=button('undo',n?'Undo':'Paper')+(n?button('reset','New sheet'):'')
+   }else if(mode==='reset'){
+    header='Writing desk';title='Recycle this sheet?'
+    advice='The planes in the drawer will stay there.'
+    actions=button('cancel','Keep folding')+button('recycle','New sheet')
+   }else if(mode==='ready'){
+    header='Test flight';title=description(d)
+    body='<div class="pf-cue">Keep it in the drawer or try it on the deck.</div>'
+    advice=verdict(d)
+    actions=button('undo','Undo')+button('keep','Put away')+button('take','Fly')
+   }else if(mode==='drawer'||mode==='swap'){
+    const swap=mode==='swap'
+    header=swap?'Drawer full':'Writing desk'
+    title=swap?'Which to replace?':'The drawer'
+    body=book.planes.map((p,i)=>button('slot'+i,'<span>'+description(p)+'</span><b>'+
+     (p.best?p.best.toFixed(1)+' m':'Unflown')+'</b>',i===selection,'pf-slot')).join('')
+    const p=book.planes[selection]
+    advice=swap?'Only the selected plane will be replaced.':
+     (p.flights?p.flights+(p.flights===1?' flight':' flights')+' · '+p.landings+(p.landings===1?' landing':' landings')+'.':verdict(p))
+    actions=swap?button('cancel','Cancel')+button('replace','Replace'):
+     button('new',book.draft?'Resume':'New sheet')+(book.draft?'':button('refold','Refold'))+button('fly','Fly')
+   }
+   find('.v60-title small').textContent=header
+   find('.v60-title b').textContent=title
+   main.innerHTML=body;nav.innerHTML=actions;tip.textContent=advice
+   for(const b of root.querySelectorAll('[data-pf]'))api.bindTap(b,()=>{
+    keyboard=!!b.matches(':focus-visible')
+    act(b.dataset.pf)
+   })
+   hint()
+   pad.setAttribute('aria-label',title+'. '+(mode==='fold'?notes[step.id][1]+' Use the arrow keys to move, Enter to fold and Z to undo.':advice))
+   dirty=true
+  }
+  function reset(){
+   hand=null;pointer=null;flip=0;held.clear()
+  }
+  function load(sheet,next){
+   reset()
+   mode=next
+   d=sheet
+   model=build(d)
+   step=guide(d,model)
+   if(mode==='fold'&&!step)mode='ready'
+   prompt();focus()
+  }
+  function desk(){
+   if(book.draft)load(book.draft,'fold')
+   else if(book.planes.length)drawer()
+   else load(fresh(),'choose')
+  }
+  function drawer(){
+   selection=book.planes.indexOf(latest(s))
+   load(book.planes[selection],'drawer')
+  }
+  function leaveFlight(){
+   air?.destroy();air=null
+   host.replaceChildren(root)
+   drawer()
+   last=0;animation=requestAnimationFrame(frame)
+  }
+  function fly(plane){
+   if(!window.Glide?.open){tip.textContent='The deck is still loading.';return}
+   reset();cancelAnimationFrame(animation)
+   root.remove()
+   book.select=plane.id;api.save()
+   air=window.Glide.open(host,s,api,plane,leaveFlight)
+  }
+  function file(index){
+   const first=!book.planes.length
+   const plane=keep(book,index)
+   if(first)window.Journal?.remember(s,'first-plane','I folded a '+plans[plane.design].name.toLowerCase()+' from a sheet of '+stocks[plane.stock].name.toLowerCase()+'.')
+   api.save()
+   if(saving)fly(plane)
+   else drawer()
+  }
+  function act(id){
+   if(over||air)return
+   fx('page',.28)
+   if(mode==='choose'){
+    if(id==='drawer'){drawer();return}
+    if(id==='start'){
+     book.draft=d;load(d,'fold');api.save();return
+    }
+    if(Object.hasOwn(plans,id))d.design=id
+    if(Object.hasOwn(stocks,id))d.stock=id
+    load(d,'choose')
+   }else if(id==='undo'){
+    if(!d.folds.length){delete book.draft;load(d,'choose')}
+    else{d.folds.pop();load(d,'fold')}
+   }else if(id==='reset')load(d,'reset')
+   else if(id==='recycle'){
+    delete book.draft;load(fresh(d.design,d.stock),'choose')
+   }else if(id==='cancel')load(book.draft,'fold')
+   else if(id==='keep'||id==='take'){
+    saving=id==='take'
+    if(book.planes.length===4){
+     selection=max(0,book.planes.findIndex(p=>p.id===d.source));load(book.planes[selection],'swap')
+    }else{file();return}
+   }else if(id==='replace'){file(selection);return}
+   else if(id.startsWith('slot')){
+    selection=+id.slice(4)
+    const p=book.planes[selection]
+    if(mode==='drawer')book.select=p.id
+    load(p,mode)
+   }else if(id==='refold'){
+    book.draft={...fresh(d.design,d.stock),source:d.id,folds:d.folds.slice(0,-1)}
+    desk()
+   }else if(id==='new'){
+    if(book.draft)desk()
+    else load(fresh(d.design,d.stock),'choose')
+   }else if(id==='fly'){fly(d);return}
+   api.save()
+  }
+  function drag(pt){
+   if(step.id==='spine'){
+    const [x,y]=pt
+    const prior=hand.at[1]
+    const advance=clamp(y,prior,end)
+    hand.rough+=min(50,abs(x))*(advance-prior)/(end-step.from[1])
+    hand.at=[clamp(x,-35,35),advance]
+   }else{
+    const [x,y]=pt
+    hand.at=[clamp(x,-165,165),clamp(y,-19,339)]
+   }
+   dirty=true
+  }
+  function commit(){
+   if(!hand)return
+   const {at,rough}=hand
+   hand=null;pointer=null;held.clear()
+   const next=settle(step,at,rough)
+   if(!next){
+    fx('page',.21)
+    tip.textContent=step.id==='spine'?'Press down the entire crease, from green to red.':'Bring the corner closer to the red ring.'
+    dirty=true;return
+   }
+   d.folds.push(next)
+   fx('page',.52)
+   load(d,'fold')
+   if(next.id==='wingR'&&!s.calm)flip=.31
+   api.save()
+  }
+  function point(e){
+   const b=pad.getBoundingClientRect()
+   return [(e.clientX-b.left)*448/b.width-cx,(e.clientY-b.top)*400/b.height-cy]
+  }
+  function start(){
+   flip=0;hand={at:step.from.slice(),rough:0}
+   hint();fx('cloth',.36)
+  }
+  pad.onpointerdown=e=>{
+   if(e.button!==0||mode!=='fold'||pointer!=null)return
+   e.preventDefault();focus();keyboard=false;held.clear()
+   const p=point(e)
+   if(dist(p,step.from)>max(39,10500/pad.clientWidth)){
+    tip.textContent='Start at the green dot and drag it to the red ring.'
+    return
+   }
+   start();hand.grab=p;pointer=e.pointerId;pad.setPointerCapture(pointer)
+  }
+  function pull(e){
+   const p=point(e),t=clamp(1-dist(p,hand.grab)/62)
+   drag(p.map((v,i)=>v+(step.from[i]-hand.grab[i])*t))
+  }
+  pad.onpointermove=e=>{if(hand&&e.pointerId===pointer)pull(e)}
+  pad.onpointerup=e=>{
+   if(e.pointerId!==pointer||!hand)return
+   pull(e);commit()
+  }
+  pad.onlostpointercapture=pad.onpointercancel=e=>{
+   if(e.pointerId===pointer){reset();dirty=true}
+  }
+  const deltas={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,-1],arrowdown:[0,1]}
+  function key(e){
+   if(air)return air.key?.(e)
+   const k=e.key.toLowerCase()
+   if(k==='escape'){
+    if(hand){reset();hint();dirty=true;return true}
+    if(mode==='swap'||mode==='reset'){act('cancel');return true}
+    return false
+   }
+   if(k==='tab'||e.altKey||e.ctrlKey||e.metaKey)return false
+   const enter=k==='enter'||k===' '
+   if(enter&&e.target instanceof HTMLButtonElement)return false
+   if(pointer!=null||e.repeat)return true
+   keyboard=true
+   const dir=deltas[k]
+   if(mode==='reset'){
+    if(enter)act('cancel')
+    else if(k==='n')act('recycle')
+   }else if(mode==='fold'){
+    if(dir){
+     if(!hand)start()
+     const speed=e.shiftKey?1:3
+     held.set(k,{dir,speed:e.shiftKey?30:108,at:time})
+     drag(hand.at.map((v,i)=>v+speed*dir[i]))
+    }else if(enter){
+     if(hand)commit()
+     else{hint();tip.textContent='Use the arrows to move the green dot first.'}
+    }else if(k==='z'||k==='backspace')act('undo')
+    else if(k==='n')act('reset')
+   }else if(mode==='choose'){
+    if(enter)act('start')
+    else if(dir?.[0])act(d.design==='dart'?'glider':'dart')
+    else if(dir?.[1]){
+     const ids=Object.keys(stocks)
+     act(ids[(ids.indexOf(d.stock)+3+dir[1])%3])
+    }else if(k==='d'&&book.planes.length)act('drawer')
+   }else if(mode==='ready'){
+    if(enter)act('take')
+    else if(k==='z'||k==='backspace')act('undo')
+    else if(k==='s')act('keep')
+   }else if(mode==='drawer'||mode==='swap'){
+    if(dir)act('slot'+((selection+dir[0]+dir[1]+book.planes.length)%book.planes.length))
+    else if(enter)act(mode==='drawer'?'fly':'replace')
+    else if(k==='n'&&mode==='drawer')act('new')
+    else if(k==='r'&&mode==='drawer'&&!book.draft)act('refold')
+   }
+   return true
+  }
+  function up(e){held.delete(e.key.toLowerCase())}
+  function blur(){if(!air){reset();dirty=true;last=0}}
+  function frame(now){
+   if(over||air)return
+   const dt=last?clamp((now-last)/1000,0,.068):0
+   time+=dt;last=now
+   if(hand)for(const {dir,speed,at} of held.values()){
+    if(time-at>.16)drag(hand.at.map((v,i)=>v+dt*speed*dir[i]))
+   }
+   if(flip>0){dirty=true;flip=max(0,flip-dt)}
+   if(dirty||(mode==='fold'&&!s.calm&&!hand&&time>=pulse)){
+    pulse=time+.05
+    draw(d,model,step,hand?.at,s.calm?0:time,mode==='choose',flip/.31)
+    dirty=false
+   }
+   animation=requestAnimationFrame(frame)
+  }
+  host.appendChild(root)
+  window.addEventListener('keyup',up)
+  window.addEventListener('blur',blur)
+  document.addEventListener('visibilitychange',blur)
+  if(spot==='fly'&&latest(s))fly(latest(s))
+  else{desk();animation=requestAnimationFrame(frame)}
+  return {key,destroy(){
+   over=true;air?.destroy()
+   cancelAnimationFrame(animation)
+   window.removeEventListener('keyup',up)
+   window.removeEventListener('blur',blur)
+   document.removeEventListener('visibilitychange',blur)
+   root.remove();api.save()
+  }}
+ }
+ return {open,latest,model:{fresh,build,guide,settle,performanceOf,makePlane,keep,area,order}}
+})()
