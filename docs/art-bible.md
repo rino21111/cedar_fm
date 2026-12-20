@@ -78,6 +78,8 @@ These are source colors in the lake renderer. They describe relationships betwee
 
 **Ground contact.** Walk the existing player and dog across the scene before adding detail. Use foot position for light and contact. A lifted paw leaves its print behind. Preserve boots, carried items, listening, dance and seated poses.
 
+**Walk cycle.** Keep the original silhouettes and the length of each step. The 2× option adds a drawing halfway through each pose, giving the player twelve frames in profile and eight facing toward or away from the camera. The dog has eight in every direction. Press **G** mid-stride to compare against the originals.
+
 **Water contact.** BeachShore.shoreHeight includes the low-water offset. Fetch, splash and return must meet the edge the player sees. Dry tracks expire after 2.8 seconds. Wet paw marks can last 11 seconds. Keep those timings local to sand.
 
 **Wind and rest.** A fern moves most at the tip. A towel turns about its top fold. Offset neighboring clusters in whole pixels and vary their response to weather. Keep a fixed root and a still reference beside each moving shape.

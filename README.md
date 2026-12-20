@@ -14,6 +14,8 @@ Each location has a save separate from [the regular game](https://rino21111.gith
 
 Press **H** to compare while walking. To compare a close-up, close it, switch styles and open it again. **Shift + H** goes back. On a phone, open **… → Settings** and choose the artwork for the room you're in. Rooms remember their choices independently.
 
+Press **G** while walking, or open **Settings → Walk cycle**, to switch between **Original** and **2× frames**. The player and dog keep their original pace. Each step has one extra drawing between every pair of original poses. The choice is saved with that game or trial.
+
 At **Intake No. 4**, spin the flywheel, try the four valves and watch their reflections on the wet stone. The direct trial starts with the west hatch open after two dry nights. The valves are yours to solve.
 
 On **One Pine Island**, look under the overturned canoe, try the five stones and watch the dog’s tracks fade. The direct trial gives you the boat key and opens the boathouse for the trip home.

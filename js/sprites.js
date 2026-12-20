@@ -5,7 +5,7 @@
  // The original drawings and their grip coordinates are authored for a
  // 100-unit figure. Scale about the ground anchor before rasterizing a cel.
  const scale=1.30
- const sheets=['cedar','jacket','actions','actions-coat']
+ const sheets=['cedar','jacket','actions','actions-coat','walk-steps']
  const atlases=sheets.map(()=>new Image())
  const ready=Promise.all(atlases.map((img,i)=>SceneRaster.loadImage(img,sheets[i]+'.png')))
  // The game attaches its own handler after the remaining scripts load.
@@ -23,7 +23,7 @@
   [125,1419],[374,1410],[664,1410],[936,1410]
  ]
  const toys=[]
- const frames=atlases.map((img,sheet)=>anchors.map(([ax,ay],index)=>{
+ const frames=atlases.slice(0,4).map((img,sheet)=>anchors.map(([ax,ay],index)=>{
   const row=Math.floor((index%16)/4)
   const crop=[(index%4)*271,[6,368,725,1081][row],270,[345,342,340,356][row]]
   const k=.335*(sheet===3?.985:1)
@@ -46,6 +46,24 @@
  const gait=[19,1,18,17,2,16]
  // One pixel of the shared stage grid in the figure's local coordinates.
  const px=1/(scale*SceneRaster.scale)
+ // One extra drawing halfway through each original hold. Even frames
+ // always come from the existing sheets, including in the 2× cycle.
+ const profileMid=[.0525,.18,.3775,.575,.735,.91]
+ const depthMid=[.1225,.3725,.6225,.8725]
+ function walkFrame(side,phase,gait){
+  const t=phase%.5,half=phase<.5
+  const step=side?(half?(t<.105?0:t<.255?1:2):(t<.15?3:t<.32?4:5)):
+   (half?0:2)+Number(t>.245)
+  return 2*step+Number(gait===2&&phase>=(side?profileMid:depthMid)[step])
+ }
+ // The lower rows omit the swinging arms for carrying a record, mug or duck.
+ const between=Array.from({length:28},(_,i)=>{
+  const x=i%7*128,row=Math.floor(i/7)
+  return [136,80].map((h,k)=>{
+   const y=(k?544:0)+row*h
+   return SceneRaster.nativeCel(atlases[4],x,y,128,h,64,h-8)
+  })
+ })
  // Drawings on the second sheet have slightly different head proportions
  // and a higher hairline. Keep the original face and silhouette registered
  // to one collar. Only the moving limbs and torso come from the other cel.
@@ -74,10 +92,10 @@
   const phase=opt.stride??0,half=phase<.5
   const stride=phase%0.5
   const passing=stride>.245
-  const step=half?(stride<.105?0:stride<.255?1:2):(stride<.15?3:stride<.32?4:5)
+  const frame=walkFrame(side,phase,opt.gait),step=frame>>1
   // A walk cycle is a sequence of distinct contact and passing poses.
   const base=side?0:back?8:4
-  const legs=side?gait[step]:base+(passing?0:back?1:half?1:2)
+  const legs=frame%2?32+(side?0:back?10:6)+step:side?gait[step]:base+(passing?0:back?1:half?1:2)
   const shift=walk&&!side&&!calm?Math.round(Math.sin(phase*Math.PI*2))/SceneRaster.scale:0
   const bob=walk&&!calm?Math.round(Math.cos(stride*Math.PI*4))*px:0
   const sleeve=record&&window.Records?.cover(record)
@@ -105,6 +123,12 @@
    if(atlases[sheet].naturalWidth)frames[sheet][index](ctx)
   }
   function draw(index,flip=false,part=0){
+   if(index>=32){
+    const cel=between[index-32+(jacket?14:0)][Number(part>0)]
+    if(opt.boots)Boots.draw(ctx,index,4,cel,opt.alpine)
+    else cel(ctx)
+    return
+   }
    const sheet=(index>=16?2:0)+Number(!!jacket)
    if(!atlases[sheet].naturalWidth)return
    ctx.save()
@@ -271,5 +295,5 @@
   }
   ctx.restore()
  }
- window.Sprites={person,ready,height:100*scale,dog(ctx,x,y,opts){window.paintPoodle(ctx,x,y,opts)}}
+ window.Sprites={person,ready,walkFrame,height:100*scale,dog(ctx,x,y,opts){window.paintPoodle(ctx,x,y,opts)}}
 })()

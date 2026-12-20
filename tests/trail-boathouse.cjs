@@ -51,6 +51,45 @@ async function boot(store,search=''){
 
 const regular='cedarFM.house.1'
 
+test('the two walk cycles can be compared independently of room art and survive reload',async()=>{
+ const store=new Map()
+ const beach=await boot(store,'?beach=refined&gait=2')
+ assert.equal(beach.location.search,'?beach')
+ assert.equal(beach.s.gait,2)
+ beach.key('g')
+ beach.key('g',{repeat:true})
+ assert.equal(beach.s.gait,1)
+ assert.equal(beach.s.beachArt,'refined')
+ const {s,key,select}=await boot(store,'?beach')
+ assert.equal(s.gait,1)
+ key('h')
+ assert.equal(s.beachArt,'original')
+ assert.equal(s.gait,1)
+ select('gait2')
+ assert.equal(s.gait,2)
+ s.keys.left='g'
+ key('g')
+ assert.equal(s.gait,2)
+ assert.equal(store.has(regular),false)
+ const trial=await boot(store,'?beach&gait=1')
+ assert.equal(trial.location.search,'?beach')
+ assert.equal(trial.s.gait,1)
+})
+
+test('retired beach walks resume with the doubled original cycle and keep the saved adventure',async()=>{
+ const store=new Map()
+ const {s}=await boot(store,'?beach')
+ assert.equal(s.gait,2)
+ for(const retired of [{gait:1,beachWalk:true,beachGait:5},{gait:3}]){
+  store.set('cedarFM.beach.1',JSON.stringify({...s,...retired,day:23}))
+  const trial=await boot(store,'?beach')
+  assert.equal(trial.s.gait,2)
+  assert.equal(trial.s.day,23)
+  assert.equal(trial.s.beachWalk,undefined)
+  assert.equal(trial.s.beachGait,undefined)
+ }
+})
+
 test('trail and boathouse links remember style changes without overwriting the regular house',async()=>{
  const store=new Map([[regular,JSON.stringify({room:'bed',p:{x:286,y:305},dog:{room:'bed',x:354,y:350},day:42})]])
  const original=store.get(regular)

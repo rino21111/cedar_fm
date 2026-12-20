@@ -49,8 +49,12 @@
       return cel;
     });
   }
+  // Four extra drawings per view. The lower three rows carry the duck.
+  const steps=new Image();
+  const between=Array.from({length:24},(_,i)=>
+    SceneRaster.nativeCel(steps,(i%4)*96,Math.floor(i/4)*80,96,80,48,66));
   window.poodleReady=Promise.all([
-    sheet('home',home),sheet('move',move),sheet('fetch',fetch)
+    sheet('home',home),sheet('move',move),sheet('fetch',fetch),SceneRaster.loadImage(steps,'pup-steps.png')
   ]);
 
   window.poodleReady.catch(()=>{});
@@ -129,9 +133,16 @@
     draw(ctx,head,mallard);
     ctx.restore();
   }
-  window.paintPoodle=function paintPoodle(ctx,x,y,{pose='stand',dir='right',t=0,duck=false,mallard=false,stride,poised}={}) {
-    const cel=poised&&pose==='stand'&&!duck&&dir!=='up'&&dir!=='down'
-      ?frames.move?.[1]:select(pose,dir,Math.max(0,t),duck,stride);
+  function walkFrame({stride,t=0,duck,gait}){
+    const tick=Math.floor(stride==null?Math.max(0,t)/(duck?.041:.0525):stride*8)%8;
+    return gait===2?tick:tick-tick%2;
+  }
+  window.paintPoodle=function paintPoodle(ctx,x,y,options={}) {
+    const {pose='stand',dir='right',t=0,duck=false,mallard=false,stride,poised}=options;
+    const tick=pose==='walk'?walkFrame(options):0;
+    const cel=tick%2?between[(duck?12:0)+(dir==='up'?8:dir==='down'?4:0)+(tick>>1)]:
+      poised&&pose==='stand'&&!duck&&dir!=='up'&&dir!=='down'
+        ?frames.move?.[1]:select(pose,dir,Math.max(0,t),duck,stride);
     if(!cel)return;
     ctx.save();
     ctx.translate(x,y);
@@ -140,4 +151,5 @@
     else draw(ctx,cel,mallard&&duck);
     ctx.restore();
   };
+  window.paintPoodle.walkFrame=walkFrame;
 })();

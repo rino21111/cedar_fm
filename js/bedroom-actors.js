@@ -127,7 +127,6 @@ window.BedroomActors=(()=>{
 
  // These keys follow the frame boundaries in poodle.js and sprites.js.
  // Keep time, custom cups, sleeve art and other variable props out of the cache.
- const gait=[.105,.255,.5,.65,.82,1]
  const toy=new Path2D('M22 -29H26L30 -34H36L39 -30H43V-17H23L21 -24Z')
  function place(ctx,x,y,left){
   const {a,d,e,f}=ctx.getTransform()
@@ -137,13 +136,14 @@ window.BedroomActors=(()=>{
   if(o.snack||o.dance||o.boots||o.listening)return false
   const {pose,dir,t=0,stride=0,calm}=o
   const side=dir==='left'||dir==='right'
+  const tick=pose!=='walk'?0:pet?paintPoodle.walkFrame(o):Sprites.walkFrame(side,stride,o.gait)
   let frame=0,rise=0,shift=0
   if(pet&&o.duck){
    if(!side)return false
-   if(pose==='walk')frame=Math.floor(o.stride==null?t/.082:stride*4)%4
+   if(pose==='walk')frame=tick>>1
   }else if(pet){
    const blink=t%6.8,beat=t%2.8
-   if(pose==='walk')frame=Math.floor(o.stride==null?t/.105:stride*4)%4
+   if(pose==='walk')frame=tick>>1
    else if(pose==='sleep'){
     const d=t%31
     frame=d>27.1&&d<28.9?d>27.53&&d<28.47?2:3:t%3.7<1.8?0:1
@@ -161,7 +161,7 @@ window.BedroomActors=(()=>{
    else if(pose==='stand')frame=o.poised?4:blink>5.2&&blink<5.36?3:beat<1.1||beat>=2.15?0:beat<1.48||beat>=1.83?1:2
    else return false
   }else if(pose==='walk'){
-   frame=side?gait.findIndex(end=>stride<end):+(stride%0.5>.245)+2*Number(stride>=.5)
+   frame=tick>>1
    rise=calm?0:Math.round(Math.cos(stride*Math.PI*4))
    if(!side&&!calm)shift=Math.round(Math.sin(stride*Math.PI*2))
   }else if(pose==='stand')frame=+(!calm&&t%4.32>4.18)
@@ -183,7 +183,7 @@ window.BedroomActors=(()=>{
    return true
   }
 
-  const key=[pet,pose,side?'right':dir,frame,rise,shift,!!o.jacket,!!o.duck,!!o.mallard].join(':')
+  const key=[pet,pose,side?'right':dir,frame,tick,rise,shift,!!o.jacket,!!o.duck,!!o.mallard].join(':')
   let tile=cache.get(key)
   if(!tile){
    tile=document.createElement('canvas')

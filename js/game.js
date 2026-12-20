@@ -142,6 +142,17 @@ function readSave(){
  return fresh
 }
 const s=readSave()
+// Only the sprite frames change. Keep movement, stride and sound on
+// the original clock, including when switching mid-step.
+const walkLabels=['','Original','2× frames']
+s.gait=s.gait===1&&!s.beachWalk?1:2
+delete s.beachWalk
+delete s.beachGait
+const chooseWalk=!CedarStart.returning&&trial&&query.has('gait')
+if(chooseWalk){
+ s.gait=query.get('gait')==='1'?1:2
+ query.delete('gait')
+}
 for(const {name,labels} of Object.values(artRooms)){
  if(name!=='bedroom'&&!Object.keys(labels).includes(s[name+'Art']))s[name+'Art']='refined'
 }
@@ -154,8 +165,9 @@ const closeups={
  meadow:['binoculars'],highwire:['binoculars']
 }
 const initialArt=trial&&(query.get(trialLink)??query.get(trial))
+const chooseArt=!CedarStart.returning&&trial&&Object.hasOwn(artRooms[trialRoom].labels,initialArt)
 let activity
-if(!CedarStart.returning&&trial&&Object.hasOwn(artRooms[trialRoom].labels,initialArt)){
+if(chooseArt){
  // An explicit destination may follow a walk into a different room.
  // Move both walkers back, keeping the trial's inventory and discoveries.
  if(s.room!==trialRoom){
@@ -167,8 +179,10 @@ if(!CedarStart.returning&&trial&&Object.hasOwn(artRooms[trialRoom].labels,initia
  }
  activity=query.get('activity')
  s[trial+'Art']=initialArt
- query.delete(trial)
  if(activity)query.delete('activity')
+}
+if(chooseArt||chooseWalk){
+ query.delete(trial)
  if(trialLink!==trial)query.delete(trialLink)
  history.replaceState(history.state,'','?'+trialLink+(query.size?'&'+query:'')+location.hash)
 }
@@ -583,6 +597,7 @@ function controls(){
   '<kbd>Use</kbd><span>Tap an object or press '+s.keys.use.toUpperCase()+' near it. Hover or hold a tool to see its name.</span>'+
   (outdoor?'<kbd>Here</kbd><span>'+outdoor+'</span>':'')+
   (artRooms[s.room]&&!Object.values(s.keys).includes('h')?'<kbd>H</kbd><span>Compare art styles. Shift + H goes back.</span>':'')+
+  (!Object.values(s.keys).includes('g')?'<kbd>G</kbd><span>Compare the original walk with twice the frames.</span>':'')+
   '<kbd>Esc</kbd><span>Go back or open settings</span>'+
   '<kbd>T</kbd><span>Time and weather</span>'+
   '<kbd>J</kbd><span>Journal</span>'+
@@ -615,9 +630,18 @@ function settings(){
   }
   art=block(artTitle(s.room)+' art','<div class="h-line art-choices">'+choices.join('')+'</div>')
  }
+ const walk=block('Walk cycle',row(...[1,2].map(n=>{
+  const id='gait'+n
+  handlers[id]=el=>{
+   s.gait=n
+   for(const b of el.parentNode.children)b.setAttribute('aria-pressed',b===el)
+   save()
+  }
+  return button(id,walkLabels[n],s.gait===n)
+ })))
  const sliders=ranges.map(([k,label])=>'<label class="h-row">'+label+'<input type="range" data-setting="'+k+'" min="0" max="100" value="'+Math.round(s[k]*100)+'"></label>').join('')
  const checks=toggles.map(([k,label])=>'<label><input type="checkbox" data-setting="'+k+'" '+(s[k]?'checked':'')+'>'+label+'</label>').join('')
- panel('Settings','gear',art+block('Mix',sliders)+block('Comfort','<div class="h-opts">'+checks+'</div>')+
+ panel('Settings','gear',art+walk+block('Mix',sliders)+block('Comfort','<div class="h-opts">'+checks+'</div>')+
   block('Controls',row(button('controls','Controls'),button('bind','Rebind keys'),button('full','Fullscreen'))+
   '<p class="hint">'+(storageFail?'This browser has disabled local saves.':trial?'This '+artTitle(trialRoom).toLowerCase()+' trial saves separately from your regular game.':'Autosaving on this device. Tapes stay in this browser.')+'</p>'),
   handlers,'small',container=>{
@@ -1907,7 +1931,8 @@ document.addEventListener('keydown',e=>{
  if(shore.active()&&shore.key(key,e)){e.preventDefault();return}
  // Keep a panned view in place when comparing the same part of a room.
  const compare=key==='h'&&artRooms[s.room]&&!Object.values(s.keys).includes(key)
- if(!compare&&!(artRooms[s.room]&&(key==='shift'||key==='escape')))looking=false
+ const compareWalk=key==='g'&&!Object.values(s.keys).includes(key)
+ if(!compare&&!compareWalk&&!(artRooms[s.room]&&(key==='shift'||key==='escape')))looking=false
  if(Discover.rooms[s.room]?.key?.(key,e,s,v,field)){e.preventDefault();return}
  if(key==='escape'){
   e.preventDefault()
@@ -1925,6 +1950,13 @@ document.addEventListener('keydown',e=>{
   return
  }
  if(e.repeat)return
+ if(compareWalk){
+  e.preventDefault()
+  s.gait=s.gait===2?1:2
+  toast('Walk cycle · '+walkLabels[s.gait])
+  save()
+  return
+ }
  if(compare){
   e.preventDefault()
   const {name,labels}=artRooms[s.room],art=name+'Art'

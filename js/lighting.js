@@ -248,6 +248,7 @@ function shade(L,s,height){
 function actor(ctx,s,x,y,o,pet=false,seat=null,v={}){
  const z=Discover.rooms[s.room]?.scale?.(x,y)??o.distanceScale??1
  body.clearRect(0,0,W,H)
+ if(o.pose==='walk')o={...o,gait:s.gait}
  if(o.duck&&window.Mementos?.toy(s))o={...o,mallard:true}
  if(!pet&&(o.mug||o.pose==='drink')&&s.discover?.pottery?.cups?.length)o={...o,cupState:s}
  const feetY=pet?Y-(o.lift||0):Y

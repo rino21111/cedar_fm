@@ -90,6 +90,18 @@ window.SceneRaster=(()=>{
   }
  }
 
+ // The extra walk frames are already inked at scene resolution.
+ // Stamp each cell once without sharpening the edges a second time.
+ function nativeCel(image,x,y,w,h,cx,cy){
+  return ctx=>{
+   const {a,e,f}=ctx.getTransform()
+   ctx.save()
+   ctx.setTransform(Math.sign(a),0,0,1,Math.round(e),Math.round(f))
+   ctx.drawImage(image,x,y,w,h,-cx,-cy,w,h)
+   ctx.restore()
+  }
+ }
+
  // The old music room paintings have two jackets baked into the
  // tabletop. Continue each row of walnut between the sloping edges,
  // picking up the highlight on the right from the current light plate.
@@ -441,5 +453,5 @@ window.SceneRaster=(()=>{
   }
   g.restore()
  }
- return {loadImage,release,stageRaster,bedroom,cel,prepare,fernPool,pens,shape,dapple,stamp,illustration,settle,width,height,snap,scale}
+ return {loadImage,release,stageRaster,bedroom,cel,nativeCel,prepare,fernPool,pens,shape,dapple,stamp,illustration,settle,width,height,snap,scale}
 })()
