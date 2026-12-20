@@ -660,7 +660,7 @@ window.Journal=(()=>{
      if(b.time)sub(page,'Deck time aloft · '+b.time.toFixed(2)+' s')
      if(b.valleyBest)sub(page,'Valley distance · '+b.valleyBest.toFixed(2)+' m')
      if(b.valleyTime)sub(page,'Valley time aloft · '+b.valleyTime.toFixed(2)+' s')
-     if(window.PlaneAwards)sub(page,'Extra plans · '+window.PlaneAwards.list(d.paperPlanes).length+' / 10')
+     if(window.PlaneAwards)sub(page,'Extra plans · '+window.PlaneAwards.list(d.paperPlanes).length+' / '+window.PlaneAwards.total)
      if(b.rolls)sub(page,'Rolls in one flight · '+b.rolls)
      if(b.loops)sub(page,'Loops in one flight · '+b.loops)
      if(b.streak)sub(page,'Best basket streak · '+b.streak)

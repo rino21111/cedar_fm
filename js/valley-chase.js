@@ -225,16 +225,46 @@ window.ValleyChase=(()=>{
    frame(g,s,p,q)
   }
  }
+ // As the paper approaches the grass the distant spot resolves into
+ // the outline of the actual wings. The tail rests one keel below them.
+ function shadow(g,p,x,y,span,yaw,slope,clearance,dark){
+  const near=clamp(1-clearance/2.6)
+  g.save()
+  g.translate(snap(x),snap(y))
+  g.fillStyle=dark?'#020819':'#17271c'
+  g.globalAlpha=.45*(1-near)
+  g.beginPath();g.ellipse(0,0,23,5,0,0,2*PI);g.fill()
+  if(near){
+   const wing=Airframe.profile(p),k=span*.93/wing.span
+   const drop=k*(wing.keel+1)
+   g.translate(-span*.045,snap(drop))
+   g.scale(k,k*sin(.41+.61*slope))
+   g.rotate(yaw)
+   g.translate(0,-wing.length*.54)
+   const {left,right}=wing.outline
+   g.beginPath()
+   for(const [x,y] of left)g.lineTo(x,y)
+   for(let i=right.length-1;i>=0;i--)g.lineTo(...right[i])
+   g.closePath()
+   g.lineJoin='round';g.lineWidth=1.6
+   g.strokeStyle=g.fillStyle;g.globalAlpha=.16*near;g.stroke()
+   g.globalAlpha=.6*near;g.fill()
+  }
+  g.restore()
+ }
  function frame(g,s,p,q){
   const {flight:f,w,t,wind,reach=0,flex=0,dark,dusk,stick}=q
   const back=clamp(-reach),push=clamp(reach)
-  const x=f?.x||0,z=f?.z||0,y=f?.y??1.32
+  // Coast briefly on the water. The log keeps the exact splash point.
+  const landed=f?.hit?clamp(q.age/.55):0
+  const sink=f?.hit==='water'?landed:0
+  const skid=sink&&!s.calm?clamp(f.u*.21,0,1.75)*sink*(2-sink):0
+  const x=(f?.x||0)+skid,z=f?.z||0,y=f?.y??1.32
   const clock=s.calm?0:t
   // The near rail clears ahead of the chase camera on a hard throw.
   // Keep the horizon stable while the sheet pulls away into the valley.
   const kick=s.calm?0:f?.kick||0
   const away=clamp(x/9),fly=away*away*(3-2*away)
-  const landed=f?.hit?clamp(q.age/.55):0
   // Track the centre of the turn through the climb. Leave the horizon
   // upright and show the arc from the quarter, so the returning sheet
   // crosses the sky nose first and the valley stays legible.
@@ -272,10 +302,12 @@ window.ValleyChase=(()=>{
   const py=horizon+focal*follow/depth-2*rise*swing-(32-59*back+32*push+lead)*(1-fly)
   const px=mid+(z-cz)*focal/depth+(8+18*back)*(1-push)+min(w*.21,swing*.87)*side
   const floorY=horizon+(cy-ground(x))*focal/depth
-  if(floorY<543&&f?.hit!=='water'){
-   g.fillStyle=dark?'#03081a99':'#08253579'
-   g.beginPath();g.ellipse(px,floorY,23,5,0,0,2*PI);g.fill()
-  }
+  const slope=atan2(ground(x+.5)-ground(x-.5),1)
+  const yaw=f?atan2(f.w,max(1,loop?.speed||f.u))+.85*sweep:0
+  const near=min(159,w*.39)*(1+.32*back-.13*push)
+  const normal=near*(1-fly)/(1+x*(.26+.33*kick))+fly*clamp(w*.125,72,110)
+  const span=normal*(1-.22*sweep-.13*side)
+  if(floorY<543&&x<coast(z))shadow(g,p,px,floorY,span,yaw,slope,y-ground(x),dark)
   if(compact)ValleyCompact.foliage(g,view,{x,px,py})
   else foliage(g,cached,view,{x,px,py})
   thermals(g,view)
@@ -301,11 +333,6 @@ window.ValleyChase=(()=>{
    pennant(g,round(centre-min(235,w*.32)),top,wind,clock,dark)
   }
   const roll=f?.roll||0
-  const yaw=f?atan2(f.w,max(1,loop?.speed||f.u))+.85*sweep:0
-  const sink=f?.hit==='water'?landed:0
-  const near=min(159,w*.39)*(1+.32*back-.13*push)
-  const normal=near*(1-fly)/(1+x*(.26+.33*kick))+fly*clamp(w*.125,72,110)
-  const span=normal*(1-.22*sweep-.13*side)
   const bob=s.calm?0:sink*sin(clock*3)
   if(sink){
    const contact=g.createRadialGradient(px,py,0,px,py,span*.51)
@@ -330,9 +357,13 @@ window.ValleyChase=(()=>{
    g.strokeStyle=dark?'#82c5de':'#ecfffe';g.lineWidth=1.5;g.globalAlpha=1-.85*sink
    g.beginPath();g.ellipse(px,py,23+sink*46,5+sink*11,0,0,PI*2);g.stroke();g.globalAlpha=1
   }
-  const attitude=(loop?atan2(sin(pitch),cos(pitch)):pitch)*(1-sink)+.014*bob
+  // Let the nose come to rest on the slope, even after a steep dive.
+  const meadow=f?.hit==='meadow'?landed:0
+  const settle=s.calm?0:sin(meadow*PI)*(1-meadow)
+  const attitude=(loop?atan2(sin(pitch),cos(pitch)):pitch)*(1-sink-meadow)+
+   meadow*slope+.12*settle+.014*bob
   const bankAngle=atan2(sin(roll),cos(roll))*(1-landed)+.039*bob
-  PlaneArt.chase(g,p,px,py+1.55*bob,attitude,bankAngle,dark,span,yaw,.41-.39*clamp(loop?sin(attitude):attitude,-.55,.37),sink,flex,kick?f:null)
+  PlaneArt.chase(g,p,px,py+1.55*bob-6*settle,attitude,bankAngle,dark,span,yaw,.41-.39*clamp(loop?sin(attitude):attitude,-.55,.37),sink,flex,kick?f:null)
   if(stick){
    const r=stick.span*stick.scale
    const dx=stick.bank*r,dy=-stick.nose*r

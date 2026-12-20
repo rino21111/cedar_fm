@@ -8,7 +8,8 @@ window.Glide=(()=>{
  const mix=(a,b,t)=>a+(b-a)*t
  const rad=PI/180,frame=1/120
  const origin=201,base=395,scale=80,lane=39
- const rim=.47,reach=.55,mouth=.43
+ const basket={rim:.47,reach:.55,mouth:.43}
+ const {rim,reach,mouth}=basket
  const end=(1894-origin)/scale
  // A stored deck mark is in centimetres. Saves made before the
  // valley challenge can already have flown as far as this post.
@@ -269,6 +270,7 @@ window.Glide=(()=>{
    book.valleyTime=max(p.valleyTime,book.valleyTime||0)
    book.valleyBest=max(d,book.valleyBest||0)
    if(f.loops)book.loops=max(book.loops||0,f.loops)
+   if(f.loops&&f.rolls)book.valleyCombo=true
    if(f.rolls)book.valleyRolls=max(f.rolls,book.valleyRolls||0)
    book.rolls=max(f.rolls,book.rolls||0)
    if(p.design==='custom')book.customBest=max(d,book.customBest||0)
@@ -302,11 +304,14 @@ window.Glide=(()=>{
  }
  function feedback(f){
   if(f.valley){
+   if(f.hit==='stall')return 'Lost lift. Try a faster flick.'
    if(f.hit==='trees')return 'Caught in the cedars. Bank toward the clearing.'
+   const place=f.hit==='water'?'Lake':'Meadow'
+   if(f.pilot?.loop)return place+' · Start the loop higher.'
+   if(f.pilot?.snap?.full)return place+' · Start the roll higher.'
+   if(f.v< -5.5)return place+' · Pull out of the dive sooner.'
    if(f.buffet>1.1&&!f.record)return 'Stalled. Ease off the nose sooner.'
    if(f.cores)return (f.record?'Record · ':'')+f.cores+(f.cores===1?' updraft':' updrafts')+' · '+round(f.lifted)+' m of lift'
-   if(f.hit==='stall')return 'Lost lift. Try a faster flick.'
-   const place=f.hit==='water'?'Lake':'Meadow'
    if(f.record)return place+' · Valley record!'
    if(abs(f.z)>18)return place+' · Drifted '+nearest(abs(f.z))+' m '+(f.z>0?'right.':'left.')
    return place+' · '+(f.personal?'Best for this plane.':f.lifted>4?'Rode the rising air.':'A gentle landing.')
@@ -394,7 +399,7 @@ window.Glide=(()=>{
     const cue=cos(flight.roll)<.74?'Level wings':speed>=pilot.loopSpeed?'Pull up to loop':'Diving'
     return speed.toFixed(1)+' m/s · '+cue
    }
-   if(pilot.looped&&flight.t-pilot.looped<1.15)return flight.loops===1?'Full loop':flight.loops+' loops'
+   if(pilot.looped>(pilot.rolled||0)&&flight.t-pilot.looped<1.15)return flight.loops===1?'Full loop':flight.loops+' loops'
    if(pilot.missed&&flight.t-pilot.missTime<1.4)return pilot.missed
    if(pilot.rolled&&flight.t-pilot.rolled<1.05)
     return flight.rolls===1?'Full roll':flight.rolls+' rolls'
@@ -520,15 +525,23 @@ window.Glide=(()=>{
    if(!log)return
    log.destroy();log=null;sound('page');focus();refresh()
   }
+  const basketOffscreen=()=>origin+goal*scale+66>start()+w
   function setGoal(bucket){
    goal=bucket?distanceFor(s.day,book.landings||0):0
    book.basket=bucket;api.save()
   }
+  // A quick second throw can begin before the camera gets home.
+  function finishPan(){
+   if(phase!=='look'&&phase!=='return')return
+   phase='ready';camera=start();age=0;refresh()
+  }
   function reset(preview=false){
    hint=false;centreStick();hook=0;hand=window.PaperThrow.grip(p)
-   age=0;back=camera;tip=false;flight=null;dog=82;rest=0;fast=false
+   age=0;back=camera;tip=false;dog=82;rest=0;fast=false
    if(goal)setGoal(true)
-   phase=preview&&goal?'look':!valley&&camera>start()+2&&!s.calm?'return':'ready'
+   const showBasket=goal&&(preview||flight?.hit==='basket')&&basketOffscreen()
+   phase=showBasket?'look':!valley&&camera>start()+2&&!s.calm?'return':'ready'
+   flight=null
    refresh();focus()
   }
   function act(id){
@@ -618,7 +631,7 @@ window.Glide=(()=>{
    }
    hint=false
    if(phase==='result'){reset();return}
-   if(phase==='look'){phase='ready';camera=start()}
+   finishPan()
    if(phase!=='ready')return
    focus();e.preventDefault();canvas.setPointerCapture(e.pointerId)
    const span=min(valley?405:352,canvas.clientWidth*.53,canvas.clientHeight*.58)
@@ -699,6 +712,7 @@ window.Glide=(()=>{
     held.add(k);return true
    }
    if(!e.repeat&&phase==='fly'&&valley&&k===' '){act('fast');return true}
+   if(!e.repeat&&phase==='return')finishPan()
    if(drag||active()||!visible)return true
    if(e.repeat&&!k.startsWith('arrow'))return true
    if(k==='d')act('desk')
@@ -711,7 +725,7 @@ window.Glide=(()=>{
     if(action)act(action)
    }else if(phase==='result')reset()
    else{
-    if(phase==='look'){phase='ready';camera=start()}
+    finishPan()
     if(k==='enter'||k===' ')toss()
     else if(k.startsWith('arrow')||k==='q'||k==='e'){
      if(k==='q'||k==='e'){
@@ -736,7 +750,7 @@ window.Glide=(()=>{
    const caught=flight.hit==='basket'
    phase='land';age=0
    sound(caught||flight.hit==='trees'?'cloth':flight.hit==='water'?'splash':flight.hit==='floor'||flight.hit==='meadow'?'page':'peg',.46)
-   if(caught||flight.record||flight.opened)sound('chime',.45)
+   if(caught||flight.record||flight.opened||flight.earned.length)sound('chime',.45)
    api.save()
   }
   function tick(dt){
@@ -746,7 +760,10 @@ window.Glide=(()=>{
    wind=valley?window.ValleyFlight.breeze(s):air(s.elapsed,s.day,strength)
    if(phase==='look'){
     const dest=origin+goal*scale-w*.52
-    camera=mix(start(),clamp(dest,start(),1920-w),s.calm?1:sin(PI*clamp(age/1.85))**2)
+    // Continue from the last catch when moving to an offscreen basket.
+    const u=clamp(age/1.85)
+    const from=mix(back,start(),clamp(u*2))
+    camera=mix(from,clamp(dest,start(),1920-w),s.calm?1:sin(PI*u)**2)
     if(dest<=start()+4||age>1.85){camera=start();phase='ready';age=0;refresh()}
    }
    if(phase==='return'){
@@ -1006,7 +1023,10 @@ window.Glide=(()=>{
   window.addEventListener('keyup',keyUp)
   window.addEventListener('blur',blur)
   document.addEventListener('visibilitychange',blur)
-  if(book.basket&&!valley)goal=distanceFor(s.day,book.landings||0)
+  if(book.basket&&!valley){
+   goal=distanceFor(s.day,book.landings||0)
+   if(basketOffscreen())phase='look'
+  }
   if(!valley)load(night())
   refresh();focus()
   raf=requestAnimationFrame(loop)
@@ -1020,5 +1040,5 @@ window.Glide=(()=>{
    root.remove()
   }}
  }
- return {open,model:{cleared,air,launch,throwPlane,step,frame,distanceFor,bookFlight,feedback}}
+ return {open,model:{basket,cleared,air,launch,throwPlane,step,frame,distanceFor,bookFlight,feedback}}
 })()

@@ -30,10 +30,12 @@ window.PaperFold=(()=>{
   kestrel:{name:'Kestrel',note:'Swept shoulders and canted tips for rolls.',nose:46,sweep:.91,keel:30,fins:20,taper:-14,bevel:[29,24]},
   manta:{name:'Manta',note:'Broad shoulders and a diamond tail.',nose:88,sweep:0,keel:12,fins:0,roll:46,brow:29,bevel:[66,77]},
   osprey:{name:'Osprey',note:'Fast, with a heavy nose and pinched tail.',nose:37,sweep:.78,keel:34,fins:14,roll:37,taper:12,bevel:[34,45]},
-  aurora:{name:'Aurora',note:'A short, lively wing with a double tuck.',nose:117,sweep:.48,keel:14,fins:19,pinch:59,taper:-13,bevel:[42,30]}
+  aurora:{name:'Aurora',note:'A short, lively wing with a double tuck.',nose:117,sweep:.48,keel:14,fins:19,pinch:59,taper:-13,bevel:[42,30]},
+  swift:{name:'Swift',note:'A rolled nose and narrow wings for fast rolls.',nose:26,sweep:.99,keel:32,fins:20,roll:26,taper:-15},
+  lark:{name:'Lark',note:'A shallow grip and clipped tail for tight loops.',nose:65,sweep:.62,keel:11,fins:20,pinch:32,bevel:[29,28]}
  }
  const ids=Object.keys(plans)
- const capacity=16
+ const capacity=ids.length
  const pattern=d=>plans[typeof d==='string'?d:d.design]||plans.dart
  function shape(d){
   const id=typeof d==='string'?d:d.design
@@ -152,7 +154,9 @@ window.PaperFold=(()=>{
   }else if(id==='pinch'||id==='nose'){
    const z=id==='pinch'?roll:pinch||roll
    from=near(state.faces,[0,z])
-   to=[from[0],2*(id==='pinch'?pinch:y)-from[1]]
+   // A skewed point can already reach the next crease. Leave enough
+   // paper to grip and tuck forward even when the two folds run together.
+   to=[from[0],max(from[1]+24,2*(id==='pinch'?pinch:y)-from[1])]
   }else if(id.startsWith('corner')||id.startsWith('brow')){
    from=near(state.faces,[half*r,roll])
    to=[r*brow,roll+half-brow]
@@ -466,11 +470,13 @@ window.PaperFold=(()=>{
   }
   function turn(d,state,step,cursor,rise){
    if(state.under)render(d.stock,state.under,0,true)
-   if(!cursor||dist(step.from,cursor)<3||signed(step.line,cursor)>=signed(step.line,step.from)){
+   // A spine press runs along the crease. Crossing its centre should
+   // never flip the paper back open halfway through the stroke.
+   const spine=step.id==='spine'
+   if(!cursor||dist(step.from,cursor)<3||(!spine&&signed(step.line,cursor)>=signed(step.line,step.from))){
     render(d.stock,state.faces,0,!state.under)
     return
    }
-   const spine=step.id==='spine'
    const k=spine?clamp((cursor[1]-step.from[1])/(end-step.from[1])):1
    const line=spine?through(step.from,[cursor[0]*.6,end]):crease(step.from,cursor)
    const part=fold(state.faces,line,k)
@@ -702,7 +708,7 @@ window.PaperFold=(()=>{
  }
  // The guide uses the same leading edge and tail as the airborne
  // plane. Keep a single scale so the stubby wings are visible.
- const pages=[ids.slice(0,6),ids.slice(6,11),ids.slice(11)]
+ const pages=[ids.slice(0,6),ids.slice(6,11),ids.slice(11,16),ids.slice(16)]
  const pageOf=id=>pages.findIndex(page=>page.includes(id))
  const drawings={}
  function sketch(id){
@@ -738,6 +744,8 @@ window.PaperFold=(()=>{
  }
  function open(host,s,api,spot){
   const book=s.discover.paperPlanes??={planes:[],next:1}
+  // Keep proof from an older log before a new throw or a drawer swap can erase it.
+  if(book.flight&&window.PlaneAwards?.hasCombo?.(book))book.flight.valleyCombo=true
   const root=document.createElement('section')
   root.className='v60 pf-desk'
   root.style.setProperty('--bench','url("'+asset('worktop.png')+'")')
@@ -791,7 +799,7 @@ window.PaperFold=(()=>{
     const page=pageOf(d.design),keys=pages[page]
     const selected=status(book,d.design)
     header='Guide '+(page+1)+' / '+pages.length
-    title=['Starter plans','Field plans','Expert plans'][page]
+    title=['Starter plans','Field plans','Expert plans','Stunt plans'][page]
     const open=keys.filter(id=>status(book,id).unlocked).length
     const stamp=page?'<div class="pf-stamp">'+open+' / '+keys.length+'<small>earned</small></div>':''
     body='<div class="pf-plan">'+keys.map((id,i)=>{
@@ -818,7 +826,8 @@ window.PaperFold=(()=>{
     title=notes[step.id][0]
     body='<div class="pf-fray">'+order(d).map((_,i)=>'<i class="'+(i<=n?'filled':'')+'"></i>').join('')+
      '</div><div class="pf-cue">'+notes[step.id][1]+'</div>'
-    actions=button('undo',n?'Undo':'Paper')+(n?button('reset','New sheet'):'')
+    actions=button('undo',n?'Undo':'Paper')+(n?button('reset','Recycle'):'')+
+     (book.planes.length?button('drawer','Drawer'):'')
    }else if(mode==='reset'){
     header='Writing desk';title='Recycle this sheet?'
     advice='The planes in the drawer will stay there.'
@@ -844,7 +853,7 @@ window.PaperFold=(()=>{
     const p=book.planes[selection]
     advice=swap?'Only the selected plane will be replaced.':
      p.design==='custom'?(p.shape.nose?p.shape.nose+' mm tuck':'Pointed')+' · '+round(100*p.shape.sweep)+'% sweep · '+p.shape.keel+' mm grip · '+(p.shape.fins?p.shape.fins+' mm tips':'Flat tips'):
-     (p.flights?p.flights+(p.flights===1?' flight':' flights')+' · '+p.landings+(p.landings===1?' landing':' landings')+'.':verdict(p))
+     (p.flights?p.flights+(p.flights===1?' flight':' flights')+' · '+(p.landings||0)+(p.landings===1?' basket':' baskets')+'.':verdict(p))
     actions=swap?button('cancel','Cancel')+button('replace','Replace'):
      button('new',book.draft?'Resume':'New sheet')+(book.draft?'':button('refold','Refold'))+button('fly','Fly')
    }
@@ -913,9 +922,9 @@ window.PaperFold=(()=>{
   function act(id){
    if(over||air)return
    fx('page',.28)
+   if(id==='drawer'){drawer();return}
    if(mode==='choose'){
     if(id.startsWith('locked-'))id=ids[Number(id.slice(7))]
-    if(id==='drawer'){drawer();return}
     if(id==='start'){
      if(!status(book,d.design).unlocked)return
      if(d.design==='custom'){load(d,'design');return}
@@ -1010,7 +1019,11 @@ window.PaperFold=(()=>{
    start();hand.grab=p;pointer=e.pointerId;pad.setPointerCapture(pointer)
   }
   function pull(e){
-   const p=point(e),t=clamp(1-dist(p,hand.grab)/min(62,dist(step.from,step.to)*.8))
+   const p=point(e)
+   // Fade the grab offset by the ring, even for a short wingtip
+   // fold picked up slightly ahead of its dot.
+   const span=min(62,dist(step.from,step.to)*.8,max(1,dist(hand.grab,step.to)))
+   const t=clamp(1-dist(p,hand.grab)/span)
    drag(p.map((v,i)=>v+(step.from[i]-hand.grab[i])*t))
   }
   pad.onpointermove=e=>{if(hand&&e.pointerId===pointer)pull(e)}
@@ -1051,6 +1064,7 @@ window.PaperFold=(()=>{
      else{hint();tip.textContent='Use the arrows to move the green dot first.'}
     }else if(k==='z'||k==='backspace')act('undo')
     else if(k==='n')act('reset')
+    else if(k==='d'&&book.planes.length)act('drawer')
    }else if(mode==='choose'){
     if(enter)act('start')
     else if(k==='pageup'||k==='pagedown')act(k==='pageup'?'prev':'next')

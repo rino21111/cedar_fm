@@ -182,3 +182,18 @@ test('skipping dissipates energy, records the first touch, and traces the final 
  assert.equal(p.log[0].path.at(-3),Math.round(f.x*100))
  assert.equal(attempt(p,.65,2).bounces,0)
 })
+
+test('the log distinguishes a Deck throw from a missed basket and keeps the rim crossing',()=>{
+ const p=fold(),book={}
+ const target=distanceFor(1,0)
+ bookFlight(book,p,fly(p,.48,8))
+ const over=fly(p,.48,8,undefined,target)
+ assert.equal(over.hit,'floor')
+ bookFlight(book,p,over)
+ const [basket,deck]=reload(p).log
+ assert.equal(deck.target,0)
+ assert.equal(basket.target,Math.round(target*100))
+ assert.deepEqual(basket.crossing,[over.crossing.off,over.crossing.side].map(n=>Math.round(100*n)||0))
+ assert.ok(basket.crossing[0]>0)
+ assert.equal(deck.crossing,undefined)
+})

@@ -89,7 +89,7 @@
  .pf-desk .pf-stock button,.pf-desk .pf-plan button{padding:.2em .05em;min-height:33px}
  .pf-desk .pf-ruler button{min-height:32px}
  .pf-desk .v60-card{gap:.32em}
- .pf-desk .v60-title small{display:none}
+ .pf-desk:not([data-phase=fold]) .v60-title small{display:none}
  .pf-desk .pf-slot{min-height:31px}
 }
 

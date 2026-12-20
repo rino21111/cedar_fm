@@ -96,7 +96,7 @@ test('the drawer keeps records, a pending draft and the selected plane across re
  assert.equal(latest(s),null)
  const book=s.discover.paperPlanes={planes:[],next:1,draft:fresh()}
  assert.equal(keep(book),null)
- for(let i=1;i<=16;i++){
+ for(let i=1;i<=18;i++){
   book.draft=folded(i%2?'dart':'glider')
   assert.equal(keep(book).id,i)
   assert.equal(latest(s).id,i)
@@ -111,8 +111,8 @@ test('the drawer keeps records, a pending draft and the selected plane across re
  assert.deepEqual(latest(again),reload(first))
  assert.equal(keep(db),null)
  assert.ok(db.draft)
- assert.equal(keep(db,2).id,17)
- assert.deepEqual(db.planes.map(p=>p.id),[1,2,17,4,5,6,7,8,9,10,11,12,13,14,15,16])
+ assert.equal(keep(db,2).id,19)
+ assert.deepEqual(db.planes.map(p=>p.id),[1,2,19,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18])
  assert.equal(db.planes[0].best,12.9)
  assert.equal(latest(again).stock,'graph')
 })
@@ -184,7 +184,7 @@ test('the guide preserves starter availability and exposes progress for each new
  delete window.PlaneAwards
 })
 
-test('all ten earned patterns have distinct folding steps and survive mid-fold reloads',()=>{
+test('all twelve earned patterns have distinct folding steps and survive mid-fold reloads',()=>{
  const paths=new Set()
  for(const design of pages.slice(1).flat()){
   const steps=order(design)
@@ -202,5 +202,21 @@ test('all ten earned patterns have distinct folding steps and survive mid-fold r
   }
   assert.deepEqual(reload(panels(d)),reload(panels(ideal(design))))
  }
- assert.equal(paths.size,10)
+ assert.equal(paths.size,12)
+})
+
+test('a crooked shoulder leaves room to press both tucks forward',()=>{
+ for(const error of [10,11]){
+  const d=fresh('lark')
+  for(let i=0;i<4;i++)press(d,[error,error])
+  for(const step of ['pinch','nose']){
+   const g=guide(d)
+   assert.equal(g.id,step)
+   assert.ok(g.to[1]-g.from[1]>=23.99)
+   press(d)
+  }
+  while(guide(d))press(d)
+  const {left,right}=panels(d)
+  for(const wing of [left,right])assert.ok(wing.reduce((n,p)=>n+area(p),0)>10000)
+ }
 })

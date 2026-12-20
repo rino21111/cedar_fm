@@ -6,14 +6,15 @@ window.ValleyFlight=(()=>{
  const {sin,cos,exp,abs,min,max,hypot,round,floor,PI}=Math
  const clamp=(n,a=0,b=1)=>min(b,max(a,n))
  const shore=94,water=-33
- const ground=x=>max(water,-12-.27*x,-25-.1*(x-14))
+ const coast=z=>92+.98*sin(z*.26)+.56*sin(z*.73)+.22*cos(z*1.4)
+ // Over a bay the plane must reach the lake before it can land.
+ const ground=(x,z)=>z!=null&&x>=coast(z)?water:max(water,-12-.27*x,-25-.1*(x-14))
  // Forested fingers reach into the inlet from alternating sides.
  // The central channel stays clear. Heights match the bank sprites.
  const banks=[
   [330,-224,332,1],[268,173,244,2],[195,-58,57,3],
   [139,-108,116,2],[111,91,118,1]
  ].map(([x,z,width,i])=>({x,z,width,i}))
- const coast=z=>92+.98*sin(z*.26)+.56*sin(z*.73)+.22*cos(z*1.4)
  const trees=[]
  const grove=[]
  let seed=93
@@ -201,16 +202,6 @@ window.ValleyFlight=(()=>{
   return breeze
  }
  function contact(f,dt){
-  // Count each return to upright separately so alternating rolls add up.
-  const r=f.pilot.snap
-  if(r){
-   const turn=(f.roll-r.origin)*r.side
-   if(r.full&&turn>=2*PI-.12){
-    f.rolls++;f.pilot.rolled=f.t
-    f.spin*=.42
-    f.pilot.snap=null
-   }else if(f.t-r.start>(r.full?1.15:.5))f.pilot.snap=null
-  }
   f.lifted+=f.rising*dt
   const a=max(0,floor((f.x-9)/2.85)),b=min(grove.length,a+5)
   if(f.x<shore){
@@ -227,13 +218,24 @@ window.ValleyFlight=(()=>{
     if(r<1&&f.y<water+b.width*.165*(1-r*r)){f.hit='trees';return}
    }
   }
-  const y=ground(f.x)
+  const y=ground(f.x,f.z)
   if(f.y<=y){
    f.hit=f.x>=coast(f.z)?'water':'meadow'
    f.y=y
   }else if(f.t>92||f.x<-.2||!Number.isFinite(f.x))f.hit='stall'
   // Contact on the final step still ends the attempt short of level.
-  if(!f.hit&&f.pilot.loop?.angle>=2*PI){
+  if(f.hit)return
+  // Count each return to upright separately so alternating rolls add up.
+  const r=f.pilot.snap
+  if(r){
+   const turn=(f.roll-r.origin)*r.side
+   if(r.full&&turn>=2*PI-.12){
+    f.rolls++;f.pilot.rolled=f.t
+    f.spin*=.42
+    f.pilot.snap=null
+   }else if(f.t-r.start>(r.full?1.15:.5))f.pilot.snap=null
+  }
+  if(f.pilot.loop?.angle>=2*PI){
    f.theta=f.attack
    f.pilot.loop=null;f.pilot.trim=0;f.pilot.looped=f.t
    f.loops++
