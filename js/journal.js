@@ -662,6 +662,7 @@ window.Journal=(()=>{
      if(b.valleyTime)sub(page,'Valley time aloft · '+b.valleyTime.toFixed(2)+' s')
      if(window.PlaneAwards)sub(page,'Extra plans · '+window.PlaneAwards.list(d.paperPlanes).length+' / 10')
      if(b.rolls)sub(page,'Rolls in one flight · '+b.rolls)
+     if(b.loops)sub(page,'Loops in one flight · '+b.loops)
      if(b.streak)sub(page,'Best basket streak · '+b.streak)
     }
     const score={pinball:d.meteorScores?.[0]?.score,dusk:d.duskBest,stones:s.skipBest}[e.id]

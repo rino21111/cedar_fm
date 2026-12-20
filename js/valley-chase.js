@@ -235,14 +235,25 @@ window.ValleyChase=(()=>{
   const kick=s.calm?0:f?.kick||0
   const away=clamp(x/9),fly=away*away*(3-2*away)
   const landed=f?.hit?clamp(q.age/.55):0
+  // Track the centre of the turn through the climb. Leave the horizon
+  // upright and show the arc from the quarter, so the returning sheet
+  // crosses the sky nose first and the valley stays legible.
+  const loop=f?.pilot?.loop
+  const arc=loop?max(0,loop.angle):0
+  const rise=(1-cos(arc))*.5*(1-landed),side=sin(arc)*(1-landed)
+  const swing=loop?clamp(loop.radius*49,86,103):0
+  const sweep=loop?sin(arc*.5)*(1-landed):0
   const focal=clamp(w*.47,281,532)
   const centre=w/2,depth=focal/(78-31*fly)
   const track=s.calm?0:clamp((f?.w||0)*.16,-.84,.84)
-  const cx=x-depth,cz=z-track*depth*.38
+  const pitch=f?.theta??(.055+.055*push-.05*back)
+  const tilt=loop?sin(pitch):pitch
+  const cx=x-depth-side*(loop?.radius||0)*.84,cz=z-track*depth*.38
   const pitchLead=s.calm?0:(f?.pilot.trim||0)*.06
-  const cy=y+depth*(.32+.037*clamp((y-ground(x))/8)-pitchLead)
+  const follow=depth*(.32+.037*clamp((y-ground(x))/8)-pitchLead)
+  const cy=y+follow-2*rise*(loop?.radius||0)
   const mid=centre-track*focal*.2
-  const horizon=snap(186+(s.calm?0:clamp(f?.theta||0,-.55,.55)*27*fly)-10*fly)
+  const horizon=snap(186+(s.calm?0:clamp(f?tilt:0,-.55,.55)*27*fly)-10*fly)
   const base=snap(horizon+min(88,(cy-water)*focal/max(68,372-cx)))
   const view={w,cx,cy,cz,focal,mid,night:dark,base,horizon,clock}
   if(compact)ValleyCompact.landscape(g,view)
@@ -258,8 +269,8 @@ window.ValleyChase=(()=>{
    hillside(g,cached,view)
   }
   const lead=s.calm?0:(28+30*kick)*(1-Math.exp(-x*(.85+.32*kick)))
-  const py=horizon+focal*(cy-y)/depth-(32-59*back+32*push+lead)*(1-fly)
-  const px=mid+(z-cz)*focal/depth+(8+18*back)*(1-push)
+  const py=horizon+focal*follow/depth-2*rise*swing-(32-59*back+32*push+lead)*(1-fly)
+  const px=mid+(z-cz)*focal/depth+(8+18*back)*(1-push)+min(w*.21,swing*.87)*side
   const floorY=horizon+(cy-ground(x))*focal/depth
   if(floorY<543&&f?.hit!=='water'){
    g.fillStyle=dark?'#03081a99':'#08253579'
@@ -289,11 +300,12 @@ window.ValleyChase=(()=>{
    }else g.drawImage(cached.rail,left,top,1110*z,132*z)
    pennant(g,round(centre-min(235,w*.32)),top,wind,clock,dark)
   }
-  const pitch=f?.theta??(.055+.055*push-.05*back),roll=f?.roll||0
-  const yaw=f?atan2(f.w,max(1,f.u)):0
+  const roll=f?.roll||0
+  const yaw=f?atan2(f.w,max(1,loop?.speed||f.u))+.85*sweep:0
   const sink=f?.hit==='water'?landed:0
   const near=min(159,w*.39)*(1+.32*back-.13*push)
-  const span=near*(1-fly)/(1+x*(.26+.33*kick))+fly*clamp(w*.125,72,110)
+  const normal=near*(1-fly)/(1+x*(.26+.33*kick))+fly*clamp(w*.125,72,110)
+  const span=normal*(1-.22*sweep-.13*side)
   const bob=s.calm?0:sink*sin(clock*3)
   if(sink){
    const contact=g.createRadialGradient(px,py,0,px,py,span*.51)
@@ -318,9 +330,9 @@ window.ValleyChase=(()=>{
    g.strokeStyle=dark?'#82c5de':'#ecfffe';g.lineWidth=1.5;g.globalAlpha=1-.85*sink
    g.beginPath();g.ellipse(px,py,23+sink*46,5+sink*11,0,0,PI*2);g.stroke();g.globalAlpha=1
   }
-  const attitude=pitch*(1-sink)+.014*bob
+  const attitude=(loop?atan2(sin(pitch),cos(pitch)):pitch)*(1-sink)+.014*bob
   const bankAngle=atan2(sin(roll),cos(roll))*(1-landed)+.039*bob
-  PlaneArt.chase(g,p,px,py+1.55*bob,attitude,bankAngle,dark,span,yaw,.41-.39*clamp(attitude,-.55,.37),sink,flex,kick?f:null)
+  PlaneArt.chase(g,p,px,py+1.55*bob,attitude,bankAngle,dark,span,yaw,.41-.39*clamp(loop?sin(attitude):attitude,-.55,.37),sink,flex,kick?f:null)
   if(stick){
    const r=stick.span*stick.scale
    const dx=stick.bank*r,dy=-stick.nose*r

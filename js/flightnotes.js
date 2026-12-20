@@ -10,18 +10,45 @@ window.FlightNotes=(()=>{
   if(!trace)traces.set(f,trace={last:0,points:[[0,132,0]]})
   // Keep the fast movements just after release, then sample a long
   // valley glide less often once the plane clears the porch.
-  const interval=f.valley&&f.t>2 ? .12 : .032
+  const interval=f.valley&&f.t>2&&!f.pilot?.loop ? .12 : .032
   if(f.t-trace.last<interval)return
   trace.last=f.t
   trace.points.push(point(f))
  }
+ // A uniform stride can skip an entire loop. Spend the same point
+ // budget on the bends, keeping both projections in flight order.
+ function loopPath(points){
+  const keep=[0,points.length-1]
+  while(keep.length<33){
+   let worst=0,index,slot
+   for(let j=1;j<keep.length;j++){
+    const a=keep[j-1],b=keep[j]
+    for(let i=a+1;i<b;i++){
+     const t=(i-a)/(b-a)
+     let error=0
+     for(let k=0;k<3;k++){
+      const chord=points[a][k]+(points[b][k]-points[a][k])*t
+      error+=(points[i][k]-chord)**2
+     }
+     if(error>worst){worst=error;index=i;slot=j}
+    }
+   }
+   if(!worst)break
+   keep.splice(slot,0,index)
+  }
+  return keep.flatMap(i=>points[i])
+ }
  // Even a long flight costs less than a kilobyte. Save the exact contact
  // separately as a marker so thinning the line never moves it.
  function record(p,f){
-  const trace=traces.get(f)?.points||[[0,132,0]],path=[]
-  const stride=max(1,ceil(trace.length/(f.valley?32:34)))
-  for(let i=0;i<trace.length;i+=stride)path.push(...trace[i])
-  path.push(...point(f))
+  const trace=traces.get(f)?.points||[[0,132,0]]
+  let path=[]
+  if(f.valley&&f.loops)path=loopPath([...trace,point(f)])
+  else{
+   const stride=max(1,ceil(trace.length/(f.valley?32:34)))
+   for(let i=0;i<trace.length;i+=stride)path.push(...trace[i])
+   path.push(...point(f))
+  }
   traces.delete(f)
   const contact=f.landing||f,r=f.release||{}
   if(f.landing){
@@ -39,6 +66,7 @@ window.FlightNotes=(()=>{
    tips:round((p.dihedral||0)*10),gust:round((f.wind?.across||0)*100)
   }
   if(f.valley){
+   if(f.loops)row.loops=f.loops
    row.along=round((f.wind?.along||0)*100)
    row.bearing=round(f.bearing||0)
    // Time under control and in a stall use the same clock as aloft.
@@ -219,6 +247,7 @@ window.FlightNotes=(()=>{
    else row('Launch',r=>sign(r.angle||0)+'°')
   }
   if(rows.some(r=>r.rolls))row('Rolls',r=>r.rolls||0)
+  if(valley&&rows.some(r=>r.loops))row('Loops',r=>r.loops||0)
   if(rows.some(r=>abs(r.hook)>25))row('Wrist',r=>abs(r.hook)>25?(r.hook>0?'Right':'Left'):'Straight')
   if(rows.some(r=>r.quality<100))row('Release',r=>r.quality+'%')
   row('Drift',r=>valley&&abs(r.contact[2])>=100?

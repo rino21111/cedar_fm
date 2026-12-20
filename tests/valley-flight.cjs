@@ -379,3 +379,86 @@ test('raised tips and a held countersteer do not swallow an airborne roll',()=>{
   assert.ok(Math.sin(f.roll)<0,id)
  }
 })
+
+function dive(id='stunt',seconds=2.65){
+ const f=throwPlane(fold(id),1,still,0,true)
+ advance(f,.5)
+ steer(f,0,-1)
+ advance(f,seconds)
+ return f
+}
+
+test('a dive and pull flies a vertical circle, slowing at the crest and returning to level',()=>{
+ const f=dive(),p=fold('stunt'),book={valleyRolls:3}
+ const entry=f.pilot.dive.speed
+ // A quick swipe can return to neutral before the next frame.
+ steer(f,0,0)
+ window.ValleyFlight.pull(f,1)
+ step(f)
+ assert.ok(f.pilot.loop)
+ assert.equal(flick(f,1),false)
+ let high=f.y,far=f.x,reverse=0,slow=entry
+ for(let i=0;i<3/frame&&f.pilot.loop;i++){
+  assert.equal(f.loops,0)
+  high=Math.max(high,f.y)
+  far=Math.max(far,f.x)
+  reverse=Math.max(reverse,far-f.x)
+  slow=Math.min(slow,f.pilot.loop.speed)
+  step(f)
+  window.FlightNotes.sample(f)
+ }
+ assert.ok(high>f.y+2&&reverse>2)
+ assert.ok(slow<entry*.75&&f.u>slow+1&&f.u<entry)
+ assert.ok(Math.abs(f.v-f.flow.up)<.01)
+ assert.equal(f.loops,1)
+ assert.equal(f.rolls,0)
+ assert.ok(flick(f,-1))
+ advance(f,93)
+ assert.ok(f.hit)
+ assert.equal(f.rolls,1)
+ bookFlight(book,p,f)
+ const log=reload(p).valleyLog[0]
+ assert.equal(log.loops,1)
+ assert.equal(book.loops,1)
+ assert.equal(book.valleyRolls,3)
+ assert.ok(log.path.length<=99&&log.path.some((x,i)=>i>0&&i%3===0&&x<log.path[i-3]))
+})
+
+test('different wings need different dives, and holding up only earns one loop',()=>{
+ for(const [id,expected] of [['stunt',1],['glider',0]]){
+  const f=dive(id,2)
+  steer(f,0,1)
+  advance(f,3)
+  assert.equal(f.loops,expected,id)
+ }
+ for(const id of Object.keys(plans)){
+  const f=dive(id,3)
+  steer(f,0,1)
+  advance(f,3)
+  assert.equal(f.loops,1,id)
+  assert.equal(f.rolls,0,id)
+ }
+})
+
+test('a climb alone, shallow dive, weak or late pull, and steep bank do not loop',()=>{
+ for(const [seconds,force,wait,bank] of [[0,1,0,0],[.8,1,0,0],[2.6,.55,0,0],[2.6,1,.5,0],[2.6,1,0,1]]){
+  const f=dive('stunt',seconds)
+  steer(f,0,0)
+  advance(f,wait)
+  f.roll=bank
+  steer(f,0,force)
+  advance(f,3)
+  assert.equal(f.loops,0)
+  assert.ok(!f.pilot.loop)
+ }
+})
+
+test('the water can interrupt a loop before the nose comes back up',()=>{
+ const f=dive()
+ f.x=150;f.z=0;f.y=ground(f.x)+.12
+ steer(f,0,1);step(f)
+ assert.ok(f.pilot.loop)
+ advance(f,3)
+ assert.equal(f.hit,'water')
+ assert.equal(f.loops,0)
+})

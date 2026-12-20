@@ -64,7 +64,11 @@ window.ValleyFlight=(()=>{
    lift:clamp(.965+.095*m.load+.06*m.broad,.83,1.16),
    pitch:(.86+.024*m.speed)*(1-.16*f.rough),
    cruise:Math.sqrt(9.81/((.34+6.4*f.attack)*f.lift))}
-  f.lifted=f.cores=f.turnTime=f.buffet=0
+  // A tight, clean fold can pull through at a lower airspeed. Broad
+  // wings glide well but resist pitching over the top of a loop.
+  f.pilot.loopSpeed=4.2+.51*f.pilot.cruise+.61*m.broad-.18*(m.stunt-5)
+   +.8*(m.weight-1)+1.55*f.rough
+  f.loops=f.lifted=f.cores=f.turnTime=f.buffet=0
   f.piloted=false
   return f
  }
@@ -76,7 +80,8 @@ window.ValleyFlight=(()=>{
  // more inertia, and raising the tips favours levelling over a roll.
  function flick(f,strength){
   const p=f.pilot
-  if(!strength||!p||p.snap||f.hit)return false
+  if(!strength||!p||p.snap||p.loop||f.hit)return false
+  p.dive=null;p.pull=0
   const m=f.wing,side=Math.sign(strength)
   const agility=(.87+.067*(m.stunt-4)+.014*(18-m.span)-.08*m.broad)*
    (1-.22*f.tips)*(1-.35*f.rough)/m.weight**.35
@@ -97,13 +102,67 @@ window.ValleyFlight=(()=>{
   f.piloted=true
   return true
  }
+ // A quick reversal can fall between animation frames on a phone.
+ // Remember the strongest pull until the next physics step.
+ function pull(f,nose){
+  const p=f.pilot
+  if(p.dive&&nose>.76)p.pull=max(p.pull||0,nose)
+ }
+ function pitchControl(f){
+  const p=f.pilot
+  if(p.snap||p.loop||f.drive)return
+  const u=f.u-f.flow.along,v=f.v-f.flow.up,speed=hypot(u,v)
+  const force=max(p.pull||0,p.nose)
+  p.pull=0
+  if(p.nose<-.48&&p.trim<-.35&&v<-.22*speed&&f.v<-.7){
+   p.dive??={}
+   p.dive.until=f.t+.42
+  }
+  if(!p.dive)return
+  // Allow the thumb to cross centre or briefly leave the glass.
+  if(f.t>p.dive.until||v>=0){p.dive=null;return}
+  p.dive.speed=speed
+  if(force<=.76)return
+  if(cos(f.roll)<.74){p.dive=null;p.missed='Level the wings first';p.missTime=f.t;return}
+  const need=p.loopSpeed*(1+.5*(1-force))
+  if(speed<need){
+   if(force>.95){p.dive=null;p.missed='Dive for more speed';p.missTime=f.t}
+   return
+  }
+  // Fast planes draw a wider arc. Leave enough kinetic energy to
+  // clear the crest after gaining two radii of height against gravity.
+  const radius=min(3.6,need**2/(5.6*9.81)*(speed/need)**1.2)
+  const angle=Math.atan2(v,u)
+  p.loop={angle,radius,speed,entry:angle,attack:f.theta-angle}
+  p.dive=null;p.missed=null
+  f.piloted=true
+ }
+ // Integrate in the plane of the loop. Unlike normal forward flight,
+ // velocity points back towards the house while the sheet is inverted.
+ function loopStep(f,dt){
+  const p=f.pilot,l=p.loop
+  const {speed,angle,radius}=l
+  const gravity=9.81
+  const lift=max(0,speed*speed/radius+.88*gravity*cos(angle))
+  // Bound the drag loss over the arc even on a very rough custom fold.
+  const drag=min(.058/radius,clamp(.42*f.drag,.012,.03)*(1+.8*f.rough))
+  const rate=(lift-gravity*cos(angle))/speed
+  l.angle=min(2*PI,angle+dt*rate)
+  l.speed-=dt*(gravity*sin((angle+l.angle)/2)+drag*speed**2)
+  f.u=l.speed*cos(l.angle)+f.flow.along
+  f.v=l.speed*sin(l.angle)+f.flow.up
+  f.w+=(f.flow.across-f.w)*dt*.74
+  f.roll-=Math.atan2(sin(f.roll),cos(f.roll))*dt*7
+  f.spin=f.omega=0
+  f.theta=l.angle+f.attack+(l.attack-f.attack)*clamp(1-(l.angle-l.entry))
+ }
  function current(f,dt){
   const {along,across,phase=0,sun=0,strength=.36}=f.wind
   const q=f.t*.79+phase+f.x*.028,p=f.pilot
   const breeze=f.flow
   p.stick+=(p.bank-p.stick)*min(1,dt*6.9*p.agility)
-  p.trim+=(p.nose-p.trim)*min(1,dt*5.3*p.pitch)
-  if(abs(p.bank)+abs(p.nose)>.05||p.snap){f.turnTime+=dt;f.piloted=true}
+  p.trim+=((p.loop?0:p.nose)-p.trim)*min(1,dt*5.3*p.pitch)
+  if(abs(p.bank)+abs(p.nose)>.05||p.loop||p.snap){f.turnTime+=dt;f.piloted=true}
   let thermal=0
   for(let i=0;i<columns.length;i++){
    const c=columns[i],dx=(f.x-c.x)/c.length,dz=(f.z-c.z)/c.r
@@ -128,10 +187,11 @@ window.ValleyFlight=(()=>{
   }
   breeze.along=along+strength*.37*sin(q)
   breeze.across=across+strength*.41*sin(.7*q)
+  pitchControl(f)
   const speed=(f.u-breeze.along)/p.cruise
   // Trade speed for height. A hard pull eventually separates the air
   // from the wing. Unloading the nose lets it build speed again.
-  const mush=clamp((.9-speed)*3.2)*clamp((p.trim-.35)*1.8)
+  const mush=p.loop?0:clamp((.9-speed)*3.2)*clamp((p.trim-.35)*1.8)
   breeze.elevator=p.trim*(p.trim>0?.132:.104)*p.pitch-.26*mush
   if(mush>.38)f.buffet+=dt
   f.stalling=mush>.38
@@ -172,6 +232,12 @@ window.ValleyFlight=(()=>{
    f.hit=f.x>=coast(f.z)?'water':'meadow'
    f.y=y
   }else if(f.t>92||f.x<-.2||!Number.isFinite(f.x))f.hit='stall'
+  // Contact on the final step still ends the attempt short of level.
+  if(!f.hit&&f.pilot.loop?.angle>=2*PI){
+   f.theta=f.attack
+   f.pilot.loop=null;f.pilot.trim=0;f.pilot.looped=f.t
+   f.loops++
+  }
  }
- return {begin,steer,flick,current,contact,breeze,ground,coast,trees,banks,columns,water,shore}
+ return {begin,steer,flick,pull,loopStep,current,contact,breeze,ground,coast,trees,banks,columns,water,shore}
 })()
