@@ -6,6 +6,8 @@ An unhurried morning in a house above the trees. Explore in any order. Headphone
 
 ## Art trials
 
+Use the [Cedar FM art bible](docs/art-bible.md) for the Refined lake benchmark and the room-by-room plan. The [illustrated edition](docs/art-bible.pdf) includes in-game comparisons and a clickable room index on page 10. The [room audit](docs/room-audit.csv) can be sorted by pass or type of work.
+
 Run `python3 -m http.server 8000` on this branch. Start on the [deck](http://localhost:8000/?deck=refined), in the [yard](http://localhost:8000/?yard=refined), [kitchen](http://localhost:8000/?kitchen=refined), [music room](http://localhost:8000/?music=refined), [bedroom](http://localhost:8000/?bedroom=refined) or [at the lake](http://localhost:8000/?beach=refined). Each link selects **Refined** and has a separate save from [your regular game](http://localhost:8000/). Refresh to resume your last choice.
 
 Press **H** to compare while playing. **Shift + H** goes back. On a phone, open **… → Settings** and choose the artwork for the room you're in. Rooms remember their choices independently.
@@ -282,6 +284,8 @@ The little objects in the house have separate scripts. The curtain lives in `js/
 The rider and controls are in `js/bike.js`. The moving layers, road and signposts share a camera in `js/road.js`. The workbench, railway and pinball table use `js/basement.js`, `js/model.js` and `js/pinball.js`. The hideaway retains the original room key in `js/spring.js`. The window, bench and wildlife use `js/tealife.js`. The clay and firing tools are in `js/ceramics.js`, and the plants and recipes use `js/blends.js`. The railway discoveries, passenger car and nursery use `js/line.js` and `js/glasshouse.js`. The camera stores exposures separately from the house save in `js/film.js`.
 
 ### Keeping new art consistent
+
+Start with the [shared drawing tools](docs/art-bible.md#what-to-reuse), find the location in the [room index](docs/art-bible.md#room-index) and review the change in motion with the [play checks](docs/art-bible.md#review-sheet).
 
 Each room uses a 960 × 540 camera and a 1280 × 720 drawing surface. For a small object, start with its size on that surface. Draw the design at that size with `SceneRaster.pens`, or sample a larger illustration once with `SceneRaster.prepare`. Cache the result and position it with `SceneRaster.stamp`. Use a separate detailed drawing when the player picks it up. A thin highlight that works on a close-up can cover an entire screw or stem from across a room.
 
