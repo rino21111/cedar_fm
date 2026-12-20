@@ -177,6 +177,48 @@ window.BoardGames=(()=>{
   })()
   return app
  }
+ // The room's two miniatures face each other across a little folding map
+ // while the guest table is being set. The game supplies its own board.
+ function foldingMap(c){
+  const g=c.getContext('2d'),p=SceneRaster.shape(g)(0,0)
+  const {box,line,oval,noise}=SceneRaster.pens(g)
+  p('#150f1b',2,53,15,34,114,34,126,54,124,60,3,60)
+  p('#8b3d1c',4,53,15,34,114,34,124,53,123,58,5,58)
+  p('#ffbd58',3,55,16,33,112,33,125,55)
+  p('#9e7436',6,54,17,34,111,34,122,54)
+  p('#56713d',8,53,17,35,111,35,120,53)
+  p('#898635',22,51,38,42,60,38,82,39,105,50)
+  p('#f6bf69',30,52,48,46,80,46,99,51,91,53,76,49,51,49,37,53)
+  for(let i=0;i<75;i++){
+   const x=17+noise(i)*94,y=37+noise(i+40)*15
+   box(x,y,1+i%3,1,i%5?'#475829':'#c8b353')
+  }
+  // Serrated timber line and the two keep towers in the middle distance.
+  for(const [x,y,h] of [[16,45,13],[22,39,18],[28,43,11],[44,39,7],[51,37,14],[76,36,8],[97,41,12],[105,37,16],[112,47,14]]){
+   oval(x,y,4,1,'#29452c')
+   box(x,y-h,1,h,'#332520')
+   p('#253827',x,y-h,x+4,y-6,x+2,y-6,x+5,y-1,x-5,y-1,x-2,y-6,x-4,y-6)
+   p('#6e812f',x,y-h,x-3,y-5,x,y-6,x-4,y-2,x-1,y-2)
+   box(x,y-h,1,3,'#c2b643')
+  }
+  for(const x of [40,80]){
+   box(x,22,8,14,'#462638');box(x+1,24,6,11,'#a67451')
+   box(x+1,25,2,9,'#e2a863');box(x+3,28,2,4,'#482235')
+   for(let i=0;i<3;i++)box(x-1+i*4,20,3,4,'#ebad6d')
+   box(x-1,23,11,2,'#bd7950');box(x,23,5,1,'#ffe0a2')
+  }
+  for(const x of [7,115,60]){
+   box(x,56,6,3,'#d77f31');box(x+2,56,2,3,'#ffe499')
+  }
+  p('#183449',51,35,60,35,58,40,69,43,70,53,56,53,61,46,51,40)
+  p('#44928d',52,35,59,35,56,40,68,43,69,53,57,53,63,46,52,40)
+  for(const [x,y] of [[53,38],[55,40],[63,43],[61,51],[65,52]])box(x,y,3,1,'#bde0b6')
+  box(56,44,17,6,'#5d3524')
+  for(let x=57;x<73;x+=2)line(x,44,x,48,'#e8a54b')
+  for(const x of [56,71])for(const y of [42,47]){
+   box(x,y,2,4,'#47221c');box(x,y,2,1,'#ffe59b')
+  }
+ }
  function open(id,s,api){
   const spec=guests[id]
   if(!spec||opened)return
@@ -191,6 +233,7 @@ window.BoardGames=(()=>{
    const setup=host.querySelector('.bf-setup')
    const again=setup.querySelector('button'),message=setup.querySelector('span')
    const warning=host.querySelector('.bf-storage')
+   if(s.gameroomArt==='refined')foldingMap(setup.firstElementChild)
    BannerTable.setup(setup.firstElementChild)
    let app,timer,showing,refresh=false
    function arm(){

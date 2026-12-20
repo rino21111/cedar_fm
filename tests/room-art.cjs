@@ -1,0 +1,95 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const {readFileSync,existsSync}=require('node:fs')
+const {join}=require('node:path')
+const {runInNewContext}=require('node:vm')
+const path=name=>join(__dirname,'..',name)
+const text=name=>readFileSync(path(name),'utf8')
+
+function registry(){
+ const world={document:{createElement(){
+  const tile={width:0,height:0}
+  const context={canvas:tile,drawImage:source=>{tile.pixels=source.pixels.slice()}}
+  tile.getContext=()=>context
+  return tile
+ }}}
+ world.window=world
+ runInNewContext(text('js/room-art.js'),world)
+ return world.RoomArt
+}
+
+test('existing save names select the same style in rooms, zooms and travel views',()=>{
+ const a=registry()
+ for(const [room,key] of [['bed','bedroom'],['lake','beach'],['sauna','sauna'],['haltline','halt'],['crest','crest']]){
+  const state={room,[key+'Art']:'refined'}
+  assert.ok(a.refined(state))
+  assert.ok(!a.refined(state,'camp'))
+  for(const alt of ['balanced','clean','hybrid','original',undefined]){
+   state[key+'Art']=alt
+   assert.ok(!a.refined(state))
+  }
+ }
+})
+
+test('a furnished room keeps its own alpha cutouts and never paints on the source',()=>{
+ const a=registry(),s={room:'hall',hallArt:'refined'}
+ let count=0
+ a.add('hall',{paint(g,state,key){
+  count++
+  assert.equal(g.imageSmoothingEnabled,false)
+  assert.equal(state,s)
+  g.canvas.pixels[0]=key
+ }})
+ const source={width:2160,height:720,pixels:['wood',null]}
+ const day=a.plate(source,s,'day')
+ assert.equal(day.width,2160);assert.equal(day.height,720)
+ assert.deepEqual(day.pixels,['day',null])
+ assert.deepEqual(source.pixels,['wood',null])
+ s.hallArt='original'
+ assert.equal(a.plate(source,s,'day'),source)
+ s.hallArt='refined'
+ assert.equal(a.plate(source,s,'day'),day)
+ assert.equal(count,1)
+ const night=a.plate(source,s,'night')
+ assert.notEqual(night,day)
+ assert.deepEqual(night.pixels,['night',null])
+ const taken=a.plate({...source},s,'night')
+ assert.notEqual(taken,night)
+ assert.equal(count,3)
+ assert.throws(()=>a.add('hall',{}),/Duplicate/)
+})
+
+test('live drawing starts in room pixels and respects Less motion without losing lamp state',()=>{
+ const a=registry(),log=[]
+ const s={room:'room',roomArt:'refined',calm:true}
+ const g={save:()=>log.push('save'),resetTransform:()=>log.push('native'),restore:()=>log.push('restore')}
+ a.add('room',{animate(g,s,v,t,night,dawn){log.push([t,night,dawn,g.imageSmoothingEnabled])}})
+ a.animate(g,s,{},27,true,false)
+ s.calm=false
+ a.animate(g,s,{},12,false,true)
+ s.roomArt='original'
+ a.animate(g,s,{},20,false,false)
+ assert.deepEqual(log,['save','native',[1,true,false,false],'restore','save','native',[12,false,true,false],'restore'])
+})
+
+test('the trial index includes both frames for every location in the art bible',()=>{
+ const guide=[...text('docs/art-bible.md').matchAll(/^#### .+ `(\w+)`/gm)].map(m=>({bed:'bedroom',lake:'beach',sauna:'teahouse'})[m[1]]||m[1])
+ const page=text('art-trials.html')
+ const routes=runInNewContext(page.slice(page.indexOf('const routes='),page.indexOf('const $='))+';routes')
+ const ids=Array.from(routes.flatMap(route=>route[2].map(item=>item[0])))
+ assert.equal(guide.length,32)
+ assert.deepEqual(ids.filter(x=>!x.includes('-')).sort(),guide.sort())
+ const game=text('js/game.js')
+ const activities=runInNewContext('('+game.match(/const closeups=(\{[^}]+\})/)[1]+')')
+ const keys=Object.entries(activities).flatMap(([room,items])=>items.map(item=>(({lake:'beach',sauna:'teahouse'})[room]||room)+'-'+item))
+ assert.deepEqual(ids.filter(x=>x.includes('-')).sort(),keys.sort())
+ for(const id of ids)for(const variant of ['','-orig']){
+  const photo=readFileSync(path('docs/trials/'+id+variant+'.webp'))
+  assert.equal(photo.toString('ascii',8,12),'WEBP')
+ }
+ const scripts=[...text('index.html').matchAll(/<script src="([^"?]+)(?:\?[^"]+)?">/g)].map(m=>m[1])
+ assert.equal(new Set(scripts).size,scripts.length)
+ for(const script of scripts)assert.ok(existsSync(path(script)),script)
+ assert.ok(scripts.indexOf('js/room-art.js')>=0)
+ assert.ok(scripts.indexOf('js/peak-art.js')>scripts.indexOf('js/room-art.js'))
+})

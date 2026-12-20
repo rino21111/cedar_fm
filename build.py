@@ -40,7 +40,8 @@ def main():
     target = ROOT.parent / 'Cedar-FM.html'
     target.write_text(page, encoding='utf-8')
     archive = ROOT.parent / 'Cedar-FM-source.zip'
-    paths = [ROOT / name for name in ('index.html', 'README.md', 'build.py')]
+    paths = [ROOT / name for name in ('index.html', 'art-trials.html', 'README.md', 'build.py')]
+    paths += sorted((ROOT / 'docs').rglob('*'))
     paths += sorted(ROOT.glob('*.css')) + sorted(ROOT.glob('js/*.js'))
     paths += sorted(ROOT.glob('tests/*.cjs')) + sorted(ASSETS.glob('*'))
     with ZipFile(archive, 'w', ZIP_DEFLATED, compresslevel=5) as z:

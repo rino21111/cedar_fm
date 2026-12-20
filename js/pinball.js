@@ -457,10 +457,138 @@ window.Meteor=(()=>{
   }
   box(g,0,0,w,h,g.createPattern(grain,'repeat'))
  }
- function print(g,art){
+ // A second screen print for the glass over the ball lane. The mountains
+ // sit lower than the drop targets. The railway carries the eclipse train.
+ function mountainPrint(g){
+  const p=SceneRaster.shape(g)(0,0)
+  const {box:fill,line:stroke,oval,noise}=SceneRaster.pens(g)
+  g.save()
+  g.beginPath();g.rect(24,317,346,258);g.clip()
+  strip(g,24,317,346,98,'#132e4d00','#3e2854','#bf413a','#fe9441','#fad059')
+  for(const [x,y,w] of [[91,391,96],[122,386,24],[172,378,51],[167,382,21],[217,364,46],[242,362,19],[282,354,38],[77,374,51],[90,378,16]]){
+   fill(x,y,w,1,'#ff915b');fill(x+w*.3,y+1,w*.8,2,'#d85347')
+  }
+  // Red, vermilion and cream inks meet at the head of the meteor.
+  p('#a01e3a',126,377,140,353,202,327,157,353,227,324,149,368,133,377)
+  p('#fe562a',126,372,141,354,182,338,168,347,226,323,150,367,132,376)
+  p('#ffac35',129,371,146,353,181,340,160,353,209,332,136,373)
+  oval(134,367,7,7,'#feb63c');oval(134,367,5,5,'#fff4b7')
+  p('#fff4b7',131,364,169,347,148,360,194,340,136,372)
+  oval(134,367,3,3,'#fa6028')
+  for(const [x,y,n] of [[165,340,17],[171,357,14],[142,376,22],[168,366,7],[124,360,13],[186,344,28],[205,333,13]]){
+   stroke(x,y,x+n,y-n*.48,'#fec96e')
+  }
+  glow(g,135,367,29,'#ff5e12',.64)
+  // Far ridge in the sunset, then the fluted west face of the summit.
+  p('#8e3948',39,389,91,361,124,386,144,397,172,380,192,389,261,362,343,389,369,419,25,421)
+  p('#5e3451',44,395,81,374,106,384,112,381,126,398,144,402,174,385,202,388,288,356,350,367,369,424,38,425)
+  p('#422f4c',63,391,84,382,117,397,140,402,178,384,201,362,206,364,225,340,234,350,241,351,251,366,264,354,294,379,320,386,361,408,364,437,31,437)
+  p('#b24d4e',123,415,182,380,201,362,205,366,224,341,203,383,211,378,180,404)
+  p('#ff9e56',158,396,180,380,201,362,205,366,225,340,216,360,197,376,203,368,183,388,189,380)
+  p('#ffe195',173,386,201,362,206,364,225,340,221,353,218,351,201,370,201,365)
+  p('#c18074',225,341,234,350,241,351,248,364,240,355,241,360,229,351,235,367,225,355,218,363)
+  p('#5c415b',228,355,245,383,233,377,205,389,222,361,219,372)
+  p('#cc6850',236,383,264,354,255,372,252,371,243,382)
+  p('#ffd786',247,371,264,354,259,363,256,362)
+  p('#21334b',40,371,81,373,95,389,126,404,155,407,178,400,194,391,214,385,230,375,249,385,270,366,302,354,358,373,367,428,27,428)
+  // West-facing spruce tips catch a last stripe of the meteor's light.
+  for(let i=0;i<112;i++){
+   const x=52+i*2.5,y=x<134?388+(x-52)*.35:max(355,424-(x-125)*.38)
+   const tip=y-noise(i)*11
+   p(i%4?'#1b2943':'#24435c',x,tip,x+3,y+5,x-3,y+5)
+   if(i%5===2)stroke(x,tip+1,x+(x>137?-1:1),tip+4,'#884756')
+  }
+  p('#111e36',24,364,63,379,93,407,121,412,172,418,220,399,242,400,271,385,308,375,369,335,369,435,24,435)
+  for(let i=0;i<110;i++){
+   const x=52+i*2.6,y=x<121?390+(x-52)*.37:min(419,426-(x-143)*.32)
+   p('#111e36',x,y-noise(100+i)*15,x+3,y+6,x-3,y+7)
+  }
+  // Indigo lake with broken rose-gold reflections between wooded banks.
+  strip(g,25,419,345,109,'#286279','#194260','#132a47','#14253e00')
+  fill(49,419,276,2,'#48808a')
+  for(let i=0;i<200;i++){
+   const y=420+floor(noise(i)*76),x=83+noise(i+211)*207
+   fill(x,y,3+noise(i+457)*20,1,i%3?'#3c809341':'#0c163b77')
+  }
+  for(let y=419;y<486;y++){
+   const spread=7+(y-419)*.33,center=137+(noise(y)-.5)*11
+   fill(center-spread,y,spread*2,1,y%3?'#862b49ac':'#b53f46aa')
+   fill(center+noise(y)*14-spread,y,spread*1.25,1,y%4?'#fa7c3690':'#f7ae6490')
+   if(y%3)fill(center-5,y,6+noise(y+31)*7,1,'#ffdd789a')
+  }
+  // A cut through the trees reveals the lit station at the end of the bridge.
+  p('#0f1b35',211,419,251,403,271,409,350,375,350,434,268,427,268,422)
+  fill(238,406,24,11,'#89323c')
+  fill(242,401,14,4,'#38182a')
+  p('#bd4a32',235,407,239,402,259,402,266,408)
+  stroke(239,402,257,402,'#ffa341')
+  fill(244,397,3,6,'#14132b')
+  for(const x of [239,243,249,257]){
+   fill(x,409,2,4,'#ffce6c');fill(x,414,3,2,'#3a1c30')
+  }
+  for(let i=0;i<60;i++){
+   const x=202+noise(i)*88
+   if(x>234&&x<264)continue
+   fill(x,415+noise(i+4)*4,1+noise(i)*2,1,i%2?'#dc5e34':'#ffc962')
+  }
+  for(let x=67;x<326;x+=28){
+   fill(x,433,4,11,'#101630')
+   fill(x,434,1,9,'#ea8444')
+   stroke(x+3,440,x+14,432,'#181525',2);stroke(x+14,432,x+25,440,'#181525',2)
+   fill(x,444,4,3,'#12203e')
+  }
+  fill(64,430,260,4,'#17172c');fill(64,430,260,1,'#ee8b48')
+  for(let x=70;x<315;x+=14)fill(x,432,8,1,'#954340')
+  // Frame the live rubbers with irregular silhouettes of black spruce.
+  for(const d of sides){
+   const bank=SceneRaster.shape(g)(d<0?394:0,0,d,1)
+   bank('#11162b',24,492,51,486,78,501,104,500,126,520,101,556,24,519)
+   bank('#211b33',26,502,46,493,67,509,92,508,116,527,79,519,64,534,26,519)
+   bank('#4b293d',32,513,50,508,59,514,82,517,91,523,104,521,112,529,86,527,64,520)
+  }
+  for(const [x,y,h] of [[74,441,48],[89,462,53],[105,470,44],[47,513,109],[67,520,84],[295,474,58],[319,446,71],[302,446,49],[343,500,121],[334,509,95]]){
+   fill(x,y-h,2,h,'#0d132a')
+   for(let i=0;i<11;i++){
+    const base=y-h+h*(i+.23)/12
+    for(const d of sides){
+     const w=d*h*.25*(.19+i/12)*(.63+.62*noise(x*i+d))
+     p('#0d132a',x,base-2,x+w*.6,base+5,x+w*.52,base+3,x+w,base+11,x,base+8)
+     if(i%3===1)stroke(x,base,x+w*.53,base+5,d*(x-195)<0?'#794054':'#272243')
+    }
+   }
+  }
+  g.restore()
+ }
+ // Foil facets inside the eclipse medallion and a winged ball-save socket.
+ function foil(g){
+  const {line:stroke,box:fill,oval}=SceneRaster.pens(g)
+  const p=SceneRaster.shape(g)(0,0)
+  p('#803043',157,198,176,179,179,181,198,154,210,171,216,168,238,198)
+  p('#f46b32',157,198,176,179,179,181,198,154,191,181,195,178,184,198)
+  p('#ffc653',163,192,176,179,180,180,198,154,191,172,184,177,171,190,176,182)
+  p('#ffc653',194,194,216,168,213,178,207,179)
+  p('#ffedaa',181,178,198,154,203,163,197,159,194,167,193,164)
+  p('#391e39',166,198,179,190,185,193,199,180,207,188,212,185,230,198)
+  fill(177,145,7,1,gold);fill(213,154,5,1,coral)
+  for(let i=0;i<36;i++){
+   const a=TAU*i/36
+   stroke(X+69*cos(a),187+69*sin(a),X+74*cos(a),187+74*sin(a),i%3?'#b04432':'#ffe390',2)
+  }
+  oval(X,544,16,16,'#dc7840');oval(X,544,14,14,ink);oval(X,544,11,11,'#203e50')
+  star(g,X,544,8,'#518479')
+  for(const d of sides){
+   const wing=SceneRaster.shape(g)(X,544,d,1)
+   for(let j=0;j<3;j++){
+    const y=-6+j*6,w=51-j*9
+    wing([coral,gold,paper][j],18,y,w,y-8,w-4,y-3,18,y+4)
+   }
+  }
+ }
+ function print(g,art,refined){
   lacquer(g,W,H)
   box(g,15,12,400,656,grad(g,0,12,0,600,'#0d1d3c','#096879','#113550','#24172b','#133c58'))
-  if(art){
+  if(refined)mountainPrint(g)
+  else if(art){
    g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high'
    g.drawImage(art,0,481,1536,543,22,322,349,205)
    strip(g,22,319,349,208,'#132b51','#211f4499','#112d4828','#16233466','#162038')
@@ -477,6 +605,7 @@ window.Meteor=(()=>{
   dot(g,X,187,76,'#d43824');dot(g,X,187,69,'#f06f23');dot(g,X,187,61,'#ffc658')
   dot(g,X,187,58,ink)
   for(let i=0;i<12;i++)star(g,X+46*cos(i*PI/6),187+46*sin(i*PI/6),i%3?2:6,paper)
+  if(refined)foil(g)
   // Triptych telescope etchings, clear of the ball path.
   for(const d of sides){
    g.save()
@@ -564,7 +693,7 @@ window.Meteor=(()=>{
   }
   box(g,63,622,268,34,'#ffa14d',5);box(g,65,624,264,30,'#151326',4)
   strip(g,13,664,404,7,'#f9dd97','#6f463e','#e4b06e')
-  patina(g,W,H)
+  if(!refined)patina(g,W,H)
  }
  function lamp(g,x,y,r,c,on){
   dot(g,x,y+2,r+2,'#ba7954');dot(g,x,y,r+2,ink)
@@ -583,7 +712,7 @@ window.Meteor=(()=>{
   star(g,x,y-5,11,light?'#fffefb':paper)
   if(light)glow(g,x,y-4,60,c,.97)
  }
- function bat(g,b){
+ function bat(g,b,refined){
   g.save();g.translate(b.x,b.y);g.rotate(-b.d*b.angle);g.scale(-b.d,1)
   function paddle(y,a,b,col){
    dot(g,0,y,a,col);dot(g,78,y,b,col)
@@ -592,7 +721,10 @@ window.Meteor=(()=>{
   paddle(4,12,8,'#140f23a1');paddle(0,12,8,ink)
   paddle(0,10,7,'#d32d24');paddle(-2,10,7,'#ff5630')
   paddle(-3,7,4,paper)
-  line(g,16,-4,59,-4,'#dd723e',2)
+  if(refined){
+   line(g,17,-4,45,-4,'#de5135',2)
+   for(let x=48;x<=61;x+=6)path(g,[[x,-6],[x+3,-4],[x,-2]],b.held?'#172950':'#c84127',2)
+  }else line(g,16,-4,59,-4,'#dd723e',2)
   screw(g,1,-3,4)
   g.restore()
  }
@@ -660,6 +792,18 @@ window.Meteor=(()=>{
   const now=m.time,active=m.phase==='play',ready=m.phase==='ready'
   const recent=(t,life=.17)=>t>0&&now-t<life
   g.drawImage(plate,0,0)
+  if(m.refined){
+   // The station lamps come on as a ball clears the ramp. Their reflections
+   // and the sunset move only on open water, behind all live hardware.
+   if(recent(m.ramp[0],1)||recent(m.ramp[1],1))glow(g,248,411,29,gold,.73)
+   const t=calm?0:floor(now*5)
+   for(let i=0;i<13;i++){
+    const y=421+round(i*3.2),x=136+round(8*sin(i*5+t*.34))
+    if(y>=430&&y<444)continue
+    box(g,x-3,y,5+i%6,1,'#ffd882bd')
+    box(g,247+round(6*sin(t*.23+i)),y,3,1,'#e9764393')
+   }
+  }
   if(m.eclipse)night(g,m,calm)
   if(m.correct>0){
    glow(g,X,152,24,coral,.72)
@@ -736,7 +880,7 @@ window.Meteor=(()=>{
    const lit=m.saver>2||calm||floor(now*5)%2===0
    lamp(g,X,544,10,mint,lit);star(g,X,543,8,ink)
   }
-  for(const batInfo of m.bats)bat(g,batInfo)
+  for(const batInfo of m.bats)bat(g,batInfo,m.refined)
   if(!calm){
    for(const q of m.hits){
     g.save();g.globalAlpha=clamp(1-q.v)
@@ -832,7 +976,7 @@ window.Meteor=(()=>{
   if(m.balls.length>1)return 'MULTIBALL'
   return 'BALL   '+m.ball+'   /   3'
  }
- function panel(g,art,small,touch){
+ function panel(g,art,small,touch,refined){
   const w=small?430:390,h=small?158:680
   lacquer(g,w,h)
   box(g,14,11,w-28,h-22,grad(g,0,0,0,h,'#095564','#117478','#063443'))
@@ -843,7 +987,7 @@ window.Meteor=(()=>{
    g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high'
    g.drawImage(art,ix,iy,iw,ih);g.imageSmoothingEnabled=false
   }else type(g,'METEOR LAKE',ix+iw/2,iy+ih/2,iw*.12,paper)
-  if(small){patina(g,w,h);return}
+  if(small){if(!refined)patina(g,w,h);return}
   for(const x of [30,360])for(const y of [267,651])screw(g,x,y,4)
   box(g,27,272,336,164,'#130f1d',5)
   box(g,29,274,332,160,'#dfa355',4)
@@ -858,7 +1002,19 @@ window.Meteor=(()=>{
   }
   rules(g,47,497,296,155,touch)
   for(const x of [26,363])for(let i=0;i<11;i++)box(g,x-4,504+i*13,9,6,ink,3)
-  patina(g,w,h)
+  if(refined){
+   for(const x of [26,363])for(let i=0;i<11;i++){
+    box(g,x-3,510+i*13,7,1,'#68bbaa')
+    box(g,x-3,506+i*13,7,2,'#030a19')
+   }
+   for(const d of sides){
+    for(let i=0;i<3;i++){
+     const x=195+d*(58+i*17)
+     star(g,x,447+i*4,5+i,[paper,gold,coral][i])
+    }
+    for(let i=0;i<4;i++)star(g,195+d*(71+i*21),292,5,i%2?coral:paper)
+   }
+  }else patina(g,w,h)
  }
  function display(g,plate,m,small,touch,paused,rows){
   g.drawImage(plate,0,0)
@@ -915,6 +1071,7 @@ window.Meteor=(()=>{
   let paused=false,closed=false,previous='',frame,then=0,elapsed=0,lastPhase=m.phase
   let small=portrait.matches,touch=coarse.matches
   m.artCalm=s.calm
+  m.refined=s.basementArt==='refined'
   let art=api.art?.('meteor')
   function prepare(){
    if(closed)return
@@ -923,7 +1080,7 @@ window.Meteor=(()=>{
    score.width=boxArt.width=small?430:390
    score.height=boxArt.height=small?158:680
    const loaded=(art?.naturalWidth||art?.width)?art:null
-   print(plate.getContext('2d'),loaded);panel(boxArt.getContext('2d'),loaded,small,touch)
+   print(plate.getContext('2d'),loaded,m.refined);panel(boxArt.getContext('2d'),loaded,small,touch,m.refined)
    g.imageSmoothingEnabled=displayG.imageSmoothingEnabled=false
   }
   if(!art){

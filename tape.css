@@ -92,6 +92,17 @@
 }
 .ct-recorder .ct-cassette {position:relative;filter:drop-shadow(0 4px 3px #0008);width:100%;container-type:inline-size;}
 .ct-recorder .ct-face {display:block;width:100%;height:auto;}
+.ct-refined .ct-face {image-rendering:pixelated}
+.ct-refined .ct-deck {
+  background:
+    linear-gradient(110deg,#ffd9900f,transparent 44%),
+    linear-gradient(#50525b 0%,#393a49 19%,#252635 59%,#2e2a32 100%);
+  box-shadow:inset 0 3px #ecb97388,inset 0 -4px #150e19ab,inset 2px 0 #daa26961,inset -2px 0 #231321,
+    0 var(--lip) 0 #190f1c,0 calc(1.5 * var(--lip)) 0 #0e0b11,0 24px 25px #0007;
+}
+.ct-recorder.ct-refined .ct-readout {background:linear-gradient(120deg,#0e161f,#1c313c 31%,#0f1721 32%,#15141d 93%)}
+.ct-recorder.ct-refined .ct-stamp {top:67.2%}
+.ct-recorder.ct-refined .ct-slots [aria-pressed=true] {box-shadow:inset 0 -3px var(--current),inset 1px 4px 6px #130d16bb}
 .ct-recorder .ct-label {
   position:absolute;left:8.5%;right:8.5%;top:12%;height:14%;
   display:flex;align-items:center;gap:2cqw;color:#27262a;font-size:4.1cqw;

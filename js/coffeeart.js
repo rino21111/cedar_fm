@@ -138,7 +138,126 @@ window.CoffeeArt=(()=>{
   for(let i=0;i<3;i++)rect(-12+3*i,6+i*3,24-i*6,1,'#f3be66')
   g.restore()
  }
- function grinder(s){
+ // A folded cotton towel separates the brass and copper from the
+ // honey-coloured worktop. Draw its warp, hem and exposed corner once.
+ function towel(){
+  const {box,dot,line,noise}=SceneRaster.pens(g)
+  const p=SceneRaster.shape(g)(0,0)
+  const edge=x=>round(358-.039*x+sin(x*.04)*1.2+sin(x*.084))
+  p('#3114206e',41,98,386,64,450,335,442,355,64,379,52,372)
+  p('#311522bc',47,75,396,58,453,340,445,349,58,373,49,368)
+  p('#1b3b40',38,83,397,57,449,338,441,347,59,370,48,366)
+  // The free end is doubled back beneath the top layer.
+  for(let x=57;x<443;x++){
+   const y=edge(x)
+   box(x,y,1,9,'#274855')
+   dot(x,y+7,'#10343f')
+   dot(x,y+4,'#537780')
+   if((x%6)<2)box(x,y+2,1,3,'#90a69a59')
+  }
+  for(let x=46;x<439;x++){
+   const base=edge(x+5),start=round(63-x*.045+1.3*sin(x*.04))
+   for(let j=0;j<7;j++){
+    const y=start+round((base-start)*j/7),h=start+round((base-start)*(j+1)/7)-y
+    box(x+j,y,2,h,'#2a5961')
+    if(x%7===0)box(x+j,y,1,h,'#61949628')
+   }
+  }
+  for(let x=49;x<436;x++){
+   const a=x+6,base=edge(a),start=round(63-x*.045+1.3*sin(x*.04))
+   dot(x,start,'#d9d3988a')
+   box(a,base-4,1,5,'#123641');dot(a,base-3,'#526e69')
+   for(const [v,w,c] of [[10,1,'#ffcb79'],[16,4,'#e18042'],[21,1,'#ffc578'],[24,1,'#ffc578']]){
+    box(a,base-v,1,w,c)
+    box(x,start+v-w,1,w,c)
+   }
+   if(x%6<3){dot(a,base-6,'#c3b982');dot(x,start+5,'#b8bea4')}
+  }
+  p('#1e4350',39,66,50,62,65,355,57,361,49,358)
+  p('#447678',42,66,47,65,58,352,52,358)
+  p('#112b3d',434,46,440,44,447,289,445,342,439,339)
+  p('#499097',432,47,436,44,444,311,442,337)
+  for(const [x,v,h] of [[46,66,287],[435,47,285]]){
+   for(let j=0;j<h;j+=5){
+    const a=x+round(j*.033)
+    box(a,v+j,1,3,'#bbb797')
+   }
+  }
+  const fold=grad(46,22,399,286,'#efd68830','#23756212','#050e250b','#26203838')
+  p(fold,42,64,438,46,445,338,55,355)
+  // The checks stop at the seam. A few darts pull at the bottom fold.
+  for(let j=0;j<13;j++){
+   const y=101+j*18
+   dot(58,y,'#9bb79322',304+noise(j)*57)
+  }
+  for(const [x,y,w] of [[71,325,9],[376,309,15],[403,306,8],[163,182,11]]){
+   p('#16344662',x,y,x+w,y,x+7+w,y-32,x+11,y-57)
+   line(x-1,y,x+11,y-59,'#729e8748')
+  }
+  for(const x of [82,101,390,409]){
+   for(let j=0;j<13;j++){
+    const y=104+j*17
+    const a=round(x+.037*(y-160)),b=y-(x>300?16:1)
+    line(a,b+4,a+4,b,'#80aba599')
+    line(a+4,b,a+8,b+4,'#80aba599')
+    line(a+4,b+8,a+8,b+4,'#80aba599')
+    line(a,b+4,a+4,b+8,'#80aba599')
+    dot(a+4,b+4,'#efbf728c',2)
+   }
+  }
+ }
+ // The collar stays fixed while the setting ring passes behind it.
+ // Grounds settle against the brass-framed window of the catcher.
+ function burrs(s,amount){
+  const {box,dot,noise}=SceneRaster.pens(g)
+  for(const x of [-58,58]){
+   ell(x,41,4,5,ink)
+   ell(x,40,3,4,horizontal(x,3,brass))
+   path(ink,[x-1,38,x+1,42],1)
+  }
+  path('#44202a',[-8,93,0,83,8,93,'z'])
+  path('#f05221',[-6,92,0,85,6,92,'z'])
+  path(white,[-2,89,0,85,1,88],1)
+  // Vertical gauge follows the curvature near the edge of the barrel.
+  const x=40
+  box(x-1,170,15,33,'#542317')
+  box(x,168,13,33,ink);box(x+1,169,11,31,horizontal(x+7,6,brass))
+  box(x+2,171,9,27,'#221623')
+  box(x+3,172,7,25,'#553539')
+  const h=round(25*amount)
+  if(h){
+   box(x+3,197-h,7,h,roasts[s.roast][0])
+   for(let i=0;i<h;i++){
+    dot(x+3+round(noise(i)*4),197-h+i,roasts[s.roast][1],2)
+    if(i%4===0)dot(x+4,197-h+i,roasts[s.roast][2])
+   }
+   dot(x+4,197-h,roasts[s.roast][3],5)
+  }
+  box(x+4,173,1,22,'#ffed9b54')
+  for(let i=0;i<4;i++)dot(x+9,174+i*6,'#ffdb77',4)
+ }
+ // Glazed decoration across the belly of the house mug. Leave any
+ // painting the player made on their own cup entirely untouched.
+ function transfer(){
+  const p=SceneRaster.shape(g)(0,0)
+  const {oval,dot,line}=SceneRaster.pens(g)
+  const sea='#205560',mist='#4a8981',red='#db5b23'
+  for(const [v,c,w] of [[29,sea,3],[34,red,1],[99,sea,2],[104,red,1]])arc(0,v,79,31,.04,3.07,c,w)
+  oval(0,87,20,19,'#ed8733')
+  oval(0,90,10,10,'#bc4427')
+  p(sea,-42,102,-20,80,0,90,16,76,44,103)
+  p(mist,-20,80,-15,94,0,102,-8,104,-36,101)
+  p(mist,16,77,44,103,31,103,18,92,12,97)
+  p('#ffe4a4',-30,90,-20,80,-1,91,-18,86,-18,91,-21,85)
+  p('#ffe4a4',1,88,16,76,33,92,20,85,18,91,14,82)
+  for(const [x,y,h] of [[-41,81,22],[-34,91,13],[40,85,17],[46,76,26]]){
+   line(x,y,x,y+h,sea,2)
+   for(let j=4;j<h;j+=4)for(const d of [-1,1])line(x,y+j-2,x+d*round(j*.32),y+j+2,sea,2)
+  }
+  for(const [x,y,w] of [[-41,107,31],[-8,107,56],[-25,111,33],[16,111,21],[-13,116,27],[1,120,9]])dot(x,y,sea,w)
+  p('#fffbd455',-42,48,-35,51,-35,124,-40,120)
+ }
+ function grinder(s,refined){
   const roast=s.roast||0,a=s.angle||0,q=clamp(s.ground||0)
   turn(240,112)
   plate('mill',-108,-36,266,308,millBody,11)
@@ -170,6 +289,7 @@ window.CoffeeArt=(()=>{
    }
   }
   path('#cc3015',[-5,92,0,84,5,92]);path(white,[-2,88,0,84,2,88],1)
+  if(refined)burrs(s,q)
   // Glints and ridged wood on the rotating handle.
   const x=116*cos(a),y=60*sin(a),d=hypot(x,y)
   g.save();ell(0,4,72,33,'#00000000');g.clip()
@@ -853,7 +973,7 @@ window.CoffeeArt=(()=>{
   }
   g.restore()
  }
- function frontGlass(){
+ function frontGlass(refined){
   // Distorted window and lamplight on the curved front wall.
   path('#ffd17055',[-60,29,'q',-63,80,-80,98,'q',-112,144,-69,165,'q',-80,139,-57,94,'q',-46,48,-52,23])
   path('#ffdda9ab',[-38,59,'q',-34,75,-48,103,-42,103,'q',-29,72,-31,61])
@@ -879,7 +999,22 @@ window.CoffeeArt=(()=>{
    path('#ffe8b3d4',[x+7+(i%2?0:6),y,x,y+2],1.5)
   }
   g.font='bold 10px monospace';g.fillStyle='#ffedc9';g.textAlign='right'
-  for(let i=0;i<4;i++)PanelType.draw(g,400-100*i,32+i*4,101+i*20,10)
+  for(let i=0;i<4;i++){
+   const x=32+i*4,y=101+i*20,value=400-100*i
+   if(refined){
+    g.fillStyle='#281123'
+    PanelType.draw(g,value,x+1,y+1,14)
+    g.fillStyle='#fff2cf'
+   }
+   PanelType.draw(g,value,x,y,refined?14:10)
+  }
+  if(refined){
+   for(const x of [-51,51]){
+    ell(x,41,5,6,ink);ell(x,41,4,5,horizontal(x,4,steel))
+    path(ink,[x-1,39,x+1,43],1.5)
+   }
+   arc(0,40,36,14,1.02,2.1,'#fffbc982',1)
+  }
   traced([-104,-9,-62,-4,-65,22,'q',-76,21,-104,-9],'#cb9458aa',2)
   path('#ffeebbe2',[-99,-8,-80,8,-67,20],2)
   traced(lip,grad(0,-26,0,25,'#160e17d5','#48202adb','#76442ac0','#cc8554d2'),2.5)
@@ -891,10 +1026,10 @@ window.CoffeeArt=(()=>{
   path('#fffaca',[-102,-9,-68,-10],2)
   star(-50,-17,.85)
  }
- function carafe(tilt,level,t,coffee){
+ function carafe(tilt,level,t,coffee,refined){
   plate('backglass',-115,-64,279,261,rearGlass,7)
   if(level>.001)meniscus(tilt,level,t,coffee)
-  plate('frontglass',-115,-64,279,261,frontGlass,9)
+  plate(refined?'engraved':'frontglass',-115,-64,279,261,()=>frontGlass(refined),9)
  }
  function rinseBowl(){
   shadow(16,45,108,27)
@@ -911,7 +1046,7 @@ window.CoffeeArt=(()=>{
   arc(0,-2,87,32,.42,1.86,'#c2885c',1.5)
   arc(0,0,76,25,1.78,2.7,'#e3ad74',1.4)
  }
- function decant(s,t){
+ function decant(s,t,refined){
   const q=clamp(s.tilt),theta=-q*1.66
   const x=261-q*115,y=113+q*54
   const fall=clamp((s.tilt-.866)*7.4),volume=min(.67,.055+(s.water||45)/507)
@@ -924,7 +1059,7 @@ window.CoffeeArt=(()=>{
   g.restore()
   shadow(x+sin(-theta)*95,303,136,45,.98-q*.68)
   turn(x,y,theta)
-  carafe(theta,volume*(1-fall*.73),t,false)
+  carafe(theta,volume*(1-fall*.73),t,false,refined)
   g.restore()
   const spX=x-101*cos(theta)+7*sin(theta),spY=y-101*sin(theta)-7*cos(theta)
   if(fall>.02){
@@ -1031,7 +1166,7 @@ window.CoffeeArt=(()=>{
   const roast=s.roast||0
   shadow(353,208,132,59)
   turn(324,76,0,.86)
-  carafe(0,.025,t,true)
+  carafe(0,.025,t,true,game?.kitchenArt==='refined')
   g.restore()
   turn(175,280)
   plate('coaster',-151,-77,349,180,coaster,14)
@@ -1041,6 +1176,7 @@ window.CoffeeArt=(()=>{
   }else{
    turn(175,153)
    plate('cream',-91,-39,250,201,dinerMug,7)
+   if(game?.kitchenArt==='refined')plate('transfer',-83,24,166,117,transfer)
    coffeeSurface(s,t)
    g.restore()
   }
@@ -1067,11 +1203,17 @@ window.CoffeeArt=(()=>{
   if(!flutes)cone(14)
   g=ctx;seed=281;g.save()
   g.lineCap='round';g.lineJoin='round';g.imageSmoothingEnabled=false
+  const refined=game?.kitchenArt==='refined'
+  if(refined){
+   const narrow=['grind','result'].includes(s.phase)
+   plate('cloth',26,38,433,345,towel)
+   if(narrow)shadow(246,328,128,38,.44)
+  }
   switch(s.phase){
-   case 'grind':grinder(s);break
+   case 'grind':grinder(s,refined);break
    case 'fold':case 'open':filter(s);break
    case 'seat':seat(s);break
-   case 'empty':decant(s,t);break
+   case 'empty':decant(s,t,refined);break
    case 'result':cup(s,t,game);break
    default:station(s,t)
   }

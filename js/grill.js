@@ -144,6 +144,103 @@
   c.fillStyle=vignette;c.fillRect(0,0,w,h)
   return tile
  }
+ // The close view looks out from just behind the kettle. Keep the lake
+ // bed registered to the foam, even if the tide is low on arrival.
+ function inlet(w,h,s,sky){
+  const tile=document.createElement('canvas'),lake=document.createElement('canvas')
+  // Pan down to the dry sand when the plate replaces the kettle.
+  const lift=max(0,round(157-h*.187))
+  h+=lift
+  tile.width=w;tile.height=h;lake.width=1280;lake.height=520
+  const g=tile.getContext('2d'),{box,line,oval,dot,noise}=SceneRaster.pens(g)
+  const noise2=SceneRaster.dapple(noise),edge=new Int16Array(w)
+  const night=sky.minute<325||sky.minute>=1110,span=min(w,780)
+  const left=880-span*.5,top=round((h-lift)*.273),depth=min(284,top+73)
+  const colors=['#624050','#884954','#ad6056','#c77356','#db8756','#e69857','#ffb864','#ffcb76']
+  BeachShore.offshore(lake.getContext('2d'),null)
+  g.imageSmoothingEnabled=false
+  g.drawImage(lake,left,464-depth,span,depth,0,0,w,top+73)
+  for(let x=0;x<w;x++){
+   const u=(left+x*span/w)*.75
+   edge[x]=round(top+clamp((BeachShore.shoreHeight(u,s,0)-370)*.9,-33,69))
+   const z=edge[x]
+   for(let y=z;y<h;y+=2){
+    const a=.012*x+.023*y,b=.043*y
+    const sun=.87-.68*y/h+.13*sin(a)+.52*noise2(a,b)+.25*noise2(a*6,b*5)
+    const tone=round(7*clamp(sun+.19*(y<z+54)))
+    box(x,y,1,2,colors[tone])
+   }
+   box(x,z,1,10+3*sin(x*.078),'#93424b78')
+   box(x,z,1,5,'#6c404663')
+   if(noise(x)>.36)box(x,z+6,1,1,'#ffcb7784')
+  }
+  for(let i=0;i<w*h*.008;i++){
+   const x=round(w*noise(i)),y=round(noise(i*5+347)*h)
+   if(y<edge[x]+3)continue
+   dot(x,y,i%4?'#51263038':'#ffe69673',1+i%4)
+   if(i%73===0){
+    const size=3+i%7
+    oval(x+3,y+2,size+2,size*.37,'#411f385e')
+    oval(x,y,size,size*.5,'#572b38')
+    oval(x-1,y-1,size-1,size*.44,i%2?'#b97557':'#967076')
+    line(x-size+2,y-2,x-1,y-round(size*.5),'#ffca83')
+   }
+  }
+  if(night||sky.rain>.4)box(0,0,w,h,night?'#0b163aba':'#1629446e')
+  return {tile,edge,night,lift}
+ }
+ function foam(g,bg,time,lift){
+  const {edge}=bg
+  g.fillStyle=bg.night?'#9dd8faab':'#fff7d2de'
+  for(let x=0;x<edge.length;x+=2){
+   const u=1.46*time+x*.038+.55*sin(x*.09-time)
+   const y=edge[x]-lift+round(3*sin(u)+.9*sin(u*3))-2
+   g.fillRect(x,y,2,sin(u*3)>.76?2:1)
+   if(sin(u+.8)>.55)g.fillRect(x,y-3,2,1)
+   if(x%9===2)g.fillRect(x,y-1-round(4*sin(u*16)**2),1,1)
+  }
+ }
+ // A tucked corner and a pair of woven selvages on the dish cloth.
+ let picnic
+ function placeSetting(g){
+  if(!picnic){
+   picnic=document.createElement('canvas');picnic.width=444;picnic.height=282
+   const c=picnic.getContext('2d'),{box,line,dot,oval,noise}=SceneRaster.pens(c)
+   const shape=SceneRaster.shape(c)(222,140)
+   shape('#30162852',-204,-97,188,-125,215,101,-176,139,-197,119)
+   shape('#622436',-208,-106,192,-134,211,101,-175,134,-191,117)
+   shape('#ffdeb1',-207,-107,191,-134,210,98,-176,129,-190,116)
+   c.translate(222,140)
+   for(let j=-120;j<=115;j++){
+    const start=j>93?round(1.17*(j-93)):0
+    const a=round(j*.081)
+    for(let i=-199+start;i<=199;i++){
+     const x=i+a,y=j-round(i*.076)
+     const check=Number((i+194&31)<16)+Number((j+112&31)<16)
+     box(x,y,1,1,['#ffdaa3','#d36e53','#a53c3d'][check])
+     if(j%4===0||i%7===0)dot(x,y,'#ffe7b122')
+    }
+    for(const k of [-1,1]){
+     if(k===-1&&start>0)continue
+     const x=k*192+a,y=j-k*15
+     box(x-2,y,4,1,'#993339');box(x+2,y,1,1,'#ffddab')
+     if(j%3===0)dot(x-4*k,y,'#ffdda7')
+    }
+   }
+   for(const k of [-1,1]){
+    line(-188+k*9,111*k+14,197+k*9,111*k-15,'#9e3840',2)
+    line(-189+k*9,108*k+14,197+k*9,108*k-15,'#ffdeae')
+   }
+   for(let i=0;i<800;i++)dot(noise(i)*354-177,noise(i+1)*201-101,i%2?'#69283638':'#fff0b543',3)
+   c.translate(-222,-140)
+   shape('#6b1f33ad',-194,100,-163,98,-175,130)
+   shape('#eda078',-190,102,-168,101,-175,128)
+   c.translate(222,140)
+   line(-188,103,-169,102,'#ffdeb2')
+   oval(4,9,177,91,'#39162e55')
+  }
+  g.drawImage(picnic,-222,-140)
+ }
  function taste(a,b){
   if(max(a,b)>1.52)return 'A little too long over the coals.'
   if(abs(a-b)>.38)return 'One side caught a little more heat.'
@@ -152,6 +249,7 @@
   return 'Golden on both sides. The flesh flakes right off.'
  }
  window.openGrill=function(host,book,api){
+  const refined=api.state.beachArt==='refined'
   const fish=book.keeper
   // Old saves may already have a qualifying catch, including releases.
   const choice=fish&&(book.maple||book.best?.pike||book.best?.sturgeon||Object.values(book.best||{}).some(f=>f.cm>=75))
@@ -318,9 +416,11 @@
   function resize(){
    const r=stage.getBoundingClientRect()
    const ratio=clamp(r.width/max(1,r.height),.36,2.8)
-   h=canvas.height=max(365,round(438/ratio));w=canvas.width=round(h*ratio)
+   const height=max(365,round(438/ratio)),width=round(height*ratio)
+   if(w===width&&h===height)return
+   h=canvas.height=height;w=canvas.width=width
    cx=round(w/2);cy=round(h*.46)
-   bg=shoreline(w,h,sky);g.imageSmoothingEnabled=false
+   bg=refined?inlet(w,h,api.state,sky):shoreline(w,h,sky);g.imageSmoothingEnabled=false
   }
   function draw(dt){
    t+=dt
@@ -343,19 +443,29 @@
      api.fx('sizzle',.72+.47*heat);api.fx('oven',.39);nextSound=t+1.25
     }
    }
-   g.drawImage(bg,0,0)
+   const lift=refined&&done?bg.lift:0
+   g.drawImage(refined?bg.tile:bg,0,-lift)
    const now=api.reduced?0:t
+   if(refined)foam(g,bg,now,lift)
    for(let i=0;i<46;i++){
     const x=round(w*(i*.381966%1)+sin(now*.5+i)*6),y=round(h*((i*17)%46)/151)
+    if(refined&&y>=bg.edge[x]-lift-5)continue
     g.globalAlpha=(.19+.17*sin(i+now*1.7))*(sky.minute>=1110||sky.minute<325?.45:1)
     g.fillStyle='#ffffef';g.fillRect(x,y,3+i%9,1)
    }
    g.globalAlpha=1;g.save();g.translate(cx,cy)
-   if(done)plate(g,cook.toast)
+   if(done){
+    if(refined)placeSetting(g)
+    plate(g,cook.toast)
+   }
    else{
     oval(g,9,118,162,35,'#2716274a')
     if(fish)glow(g,0,50,206,'#ff813780')
-    Coals.closeup(g,now,hot?heat:.46,!!fish)
+    if(refined)for(const k of [-1,1]){
+     oval(g,130*k,137,18,4,'#32152b91')
+     oval(g,103*k,112,14,4,'#32152b66')
+    }
+    Coals.closeup(g,now,hot?heat:.46,!!fish,refined)
     if(cook?.alder){
      for(let j=0;j<28;j++){
       const a=j*.903,x=round(cos(a)*137),y=round(sin(a)*49)

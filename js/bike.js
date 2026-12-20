@@ -856,6 +856,7 @@ function resizeRoad(P){
 }
 function boardRide(s,api){
  const origin=s.room,disc=s.discover
+ if(disc.railSignal&&s.shedArt==='refined')Scene.load('workshop')
  api.show('Old forest road',host=>{
   const P=stage(host,'Hold left or right to pedal. Release to coast. Space brakes, B rings the bell. Tap an arrow sign to follow it. Tap a building or press Enter to park.')
   const {g,cv,button,listen,press,active}=P
@@ -1930,13 +1931,16 @@ function vent(g,s,t,dark,brake=false){
  g.restore()
 }
 function shed(g,s,v,t,dark,dawn){
- const d=s.discover,ready=!!d.worksOpen
+ const d=s.discover,ready=!!d.worksOpen,refined=s.shedArt==='refined'&&window.RailStops
+ let opening=0
  if(d.railSignal)vent(g,s,t,dark)
  if(d.railSignal){
   const img=Discover.art('workshop')
   if(img){
    const k=s.calm?1:clamp((s.elapsed-woodsAt)*1.7)
-   const w=81*k*(2-k)
+   opening=k*(2-k)
+   const w=81*opening
+   if(refined&&opening>0&&opening<1)RailStops.fold(g,opening)
    g.save();g.beginPath();g.rect(451-w,184,w*2,173);g.clip()
    Woods.background(g,img,{...s,room:'workshop'},v,t,dark,dawn)
    if(dark){
@@ -1969,6 +1973,19 @@ function shed(g,s,v,t,dark,dawn){
  if(greeting?.room==='shed'&&s.elapsed-greeting.pulse<.21)glow(g,462,217,77,'#ffba5379')
  // Fluted signal glass catches light under the painted hood.
  const col=ready?'#53ea90':'#ff3f1f'
+ if(refined){
+  const needles=targets.map((_,i)=>angle(reading(d.pointLevers||[0,0,0,0,0],i)))
+  g.save();g.resetTransform()
+  RailStops.signals(g,d,dark,opening,needles,leverInk)
+  g.restore()
+  glow(g,808,113,dark?51:28,col+'85')
+ }else originalSignals(g,d,dark,ready,col)
+ if(!d.railTrack)turnout(g,dark)
+ instrumentSlip(g,d,dark)
+ // Fastened to the existing post on the forest road.
+ Woods.sign(g,34,254,true,'ROAD',dark,false)
+}
+function originalSignals(g,d,dark,ready,col){
  oval(g,808,113,8.5,8.5,ready?'#17432e':'#701919')
  glow(g,808,113,dark?49:29,col+'87')
  oval(g,808,113,6,6,ready?'#319b61':'#be230b')
@@ -1994,8 +2011,6 @@ function shed(g,s,v,t,dark,dawn){
    g.restore()
   }
  }
- if(!d.railTrack)turnout(g,dark)
- instrumentSlip(g,d,dark)
  if(ready&&!d.railSignal){
   // The released latch swings free, leaving the steel staple exposed.
   rect(g,447,267,13,21,dark?'#39261b':'#84401c')
@@ -2003,8 +2018,6 @@ function shed(g,s,v,t,dark,dawn){
   box(g,449,275,10,8,1,'#f2ad42');rect(g,454,277,2,4,ink)
   line(g,454,206,454,350,2,'#1f1014')
  }
- // Fastened to the existing post on the forest road.
- Woods.sign(g,34,254,true,'ROAD',dark,false)
 }
 // One gust moves across the field. Long grasses yield first. The empty
 // swing lags behind, and the iron bell barely shifts on its hook.
@@ -2044,7 +2057,7 @@ function oats(g,s,dark){
 function bellTree(g,s,v,t,dark){
  oats(g,s,dark)
  oakSeat(g,s,v,dark)
- text(g,'ROAD',59,299,14,dark?'#97a7c8':ivory)
+ if(s.meadowArt!=='refined')text(g,'ROAD',59,299,14,dark?'#97a7c8':ivory)
  const gust=meadowWind(s,344)
  const dt=s.elapsed-oakAt,wiggle=s.calm?0:.043*gust+sin(dt*11)*.35*clamp(1-dt/3)
  // A bronze bell tied to the same limb as the swing. The dark bronze
@@ -2190,6 +2203,12 @@ function platform(g,s,v,t,dark,dawn){
  linePost(g,s,dark)
  glow(g,868,140,dark?103:42,dark?'#ffae3796':'#ffcc576f')
  oval(g,868,140,4,5,'#fff3b8')
+ if(s.haltArt==='refined'&&window.RailStops){
+  g.save();g.resetTransform()
+  RailStops.clock(g,s.minute,dark,open)
+  g.restore()
+  return
+ }
  g.save();g.translate(304,173);g.rotate(.06)
  if(dark){
   box(g,-49,-12,97,24,6,grad(g,-11,22,'#735342','#9b7850','#614737'))

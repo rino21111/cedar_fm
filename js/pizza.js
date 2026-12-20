@@ -14,6 +14,84 @@
  // paths reproduce it without putting a large data URL in every autosave.
  let peelBoard
  const servingBoard=peel=>peelBoard??=SceneRaster.prepare(peel,1280,720)
+ // A maple peel, two bands of walnut let into its edge. Use a copy of
+ // the painting so a saved print or Original session never inherits it.
+ let worktop
+ function maplePeel(peel){
+  if(worktop)return worktop
+  const board=document.createElement('canvas')
+  board.width=1280;board.height=720
+  const g=board.getContext('2d'),{dot,line,oval,box,noise}=SceneRaster.pens(g)
+  const mark=SceneRaster.shape(g)(638,678)
+  g.drawImage(peel,0,0)
+  const {cos,sin,round}=Math
+  for(let i=0;i<2700;i++){
+   const a=i/2700*TAU,x=cos(a),y=sin(a)
+   for(const [r,col,w] of [[304,'#ffdf9773',2],[303,'#8e3e22a3',1],[296,'#ffefa789',1],[294,'#9e4d25c9',2],[293,'#763425ac',1],[292,'#ffc56baf',1]]){
+    box(638+x*r,328+y*r,w,w,col)
+   }
+  }
+  // Short nicks accumulate where the cutter runs off the crust. Draw
+  // near-parallel pairs where a second pass went through the same cut.
+  for(let i=0;i<44;i++){
+   const a=i*2.315,b=a+.06*(.5-noise(i)),r=222+noise(29+i)*55,t=248+noise(92-i)*47
+   const x=638+cos(a)*r,y=328+sin(a)*r,u=638+cos(b)*t,v=328+sin(b)*t
+   line(x,y,u,v,'#ac452337')
+   line(x+1,y+1,u+1,v+1,'#fff6bb82')
+   if(i%3===1)line(x+2,y+2,u+3,v+3,'#97412035')
+  }
+  for(const k of [-1,1]){
+   const x=round(638+26*k)
+   line(x+10*k,643,x,659,'#ae5d2d',3)
+   box(x,659,3,61,'#994321')
+   box(x+1,659,1,61,'#753b20')
+   line(x+5*k,645,x-4*k,659,'#ffc461',2)
+   box(x-3*k,659,1,61,'#ca722a')
+   box(x-5*k,660,1,60,'#ffe591')
+  }
+  // Burned-in stamp from the maker of the enamel kettle.
+  oval(638,680,21,14,'#ffd47c');oval(638,678,21,14,'#80321b')
+  oval(638,678,19,12,'#ffc36c');oval(638,678,17,10,'#9e4324')
+  mark('#fed989',-14,5,-4,-7,1,-2,6,-6,14,5)
+  mark('#ad5226',-8,5,-2,-1,5,5)
+  for(const k of [-1,1])dot(637+k*14,677,'#ffd588',2)
+  // Swipes of semolina on the dry wood, before a hand presses into it.
+  for(const [a,span,r] of [[.32,.62,276],[1.38,.8,250],[2.53,.42,181],[3.45,.87,236],[4.78,.61,218],[5.6,.4,265]]){
+   for(let i=0;i<440;i++){
+    const u=noise(i*4+a),v=a+u*span,d=r+7*sin(7*v)+(noise(i+a*.3)-.48)*(i%3?8:42)
+    dot(638+d*cos(v),328+d*sin(v),i%4?'#fff8cf83':'#fff6e1d1',i%6?1:2)
+   }
+  }
+  return worktop=board
+ }
+ // A fine ridge of meal pushed out in front of the fingers. Sample
+ // the same curved rim as the dough tool and leave the grip visible.
+ function looseMeal(g,p){
+  const {sin,cos,round}=Math
+  for(let i=0;i<152;i++){
+   const a=TAU*i/152,r=D.radius(p,a),u=cos(a),v=sin(a)
+   const d=r+1.8+sin(i*32.33)*1.38
+   g.fillStyle='#f6b05c5a'
+   g.fillRect(round(d*u),round(d*v),1.6,1.7)
+   for(let j=0;j<3;j++){
+    const t=d+sin(i*20+j*5.1)**4*(j>0?7:3),b=a+.042*j
+    g.fillStyle=j===1?'#fff8d4ce':'#fff6cd8a'
+    g.fillRect(round(t*cos(b)),round(t*sin(b)),j?.9:1.7,j?.78:1.22)
+   }
+  }
+ }
+ function movingPeel(c,board,r,depth){
+  const length=depth*621/309
+  // Project this very board onto the ellipse beneath the sliding pizza.
+  c.save()
+  c.beginPath();c.ellipse(0,0,r,depth,0,0,TAU);c.clip()
+  c.drawImage(board,329,19,618,618,-r,-depth,r*2,depth*2)
+  c.restore()
+  for(const k of [-1,1]){
+   c.fillStyle='#7e321b'
+   c.fillRect(k*11-1,length/2,2,713)
+  }
+ }
  // Keep hundreds of individual shreds without filling the house save.
  // Each flake fits four bytes at the exact precision used by the grater:
  // two signed half-unit positions, a hundredth-radian angle and length.
@@ -128,7 +206,9 @@
   host.append(root)
   const canvas=root.querySelector('canvas'),c=canvas.getContext('2d',{alpha:false})
   const bowls=root.querySelector('.pz-bowls'),bar=root.querySelector('.pz-bar'),note=bar.firstChild
-  const board=servingBoard(Scene.art('peel'))
+  const refined=api.state.deckArt==='refined'
+  const original=servingBoard(Scene.art('peel'))
+  const board=refined?maplePeel(original):original
   const boards={}
   const still=api.reduced,tempo=still?.62:1,fx=(n,l=1)=>api.fx(n,l)
   const night=api.sky().minute>=1110||api.sky().minute<325
@@ -777,7 +857,8 @@
    c.save();c.scale(r,r)
    if(p.phase==='dough'){
     // A dusting of flour from the previous round, left on the wood.
-    for(let i=0;i<990;i++){
+    if(refined)looseMeal(c,p)
+    else for(let i=0;i<990;i++){
      const a=i*2.399963,d=98+Math.sin(i*.7)*5+Math.cos(i*5.27)*2.5+Math.sin(i*.34)*Math.cos(i*1.24)*13
      c.fillStyle=i%4?'#fff6cd8a':'#ffedc657'
      c.fillRect(Math.round(d*Math.cos(a)),Math.round(d*Math.sin(a)),.7+i%3*.63,1+i%2)
@@ -847,7 +928,7 @@
    c.save()
    c.translate(W/2,H*(tall?.465:.43))
    c.scale(size/1254,size/1254);c.translate(-627,-541)
-   Hearth.paint(c,time,night,fire,still)
+   Hearth.paint(c,time,night,fire,still,refined)
    if(p.phase==='fire'){
     if(test)F.flour(c,test,still)
     if(match!=null&&time-match<.6&&!still){
@@ -934,6 +1015,7 @@
     ellipse(0,4,r+14,48+travel*56,'#743420')
     ellipse(0,0,r+15,47+travel*56,'#ffbd6d')
     ellipse(0,0,r+10,44+travel*56,'#d8873f')
+    if(refined)movingPeel(c,board,r+11,45+travel*56)
     c.restore()
    }
    c.save()

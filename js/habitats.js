@@ -361,6 +361,7 @@ window.CedarHabitat=(()=>{
  }
  function backdrop(g,id,img,cam,t,sky){
   const {width,height,crop,flip,visits}=sites[id]
+  if(sky.refined&&OpticsLand.horizon(g,id,img,cam,t,sky))return
   if(id==='summit'){
    g.save();g.scale(width/960,height/540)
    const dark=sky.minute<325||sky.minute>=1110
@@ -374,7 +375,8 @@ window.CedarHabitat=(()=>{
    else g.drawImage(img,0,0,width,height)
    g.restore()
   }else if(id==='saddle'){
-   g.drawImage(Alpine.ridge(img),0,0,width,height)
+   const ridge=Alpine.ridge(img)
+   g.drawImage(sky.refined?UpperValley.finish(ridge,'saddle'):ridge,0,0,width,height)
   }else if(id==='island'){
    const distant=Scene.art('offshore'),pine=distant&&plates(id,img)
    if(!pine){g.drawImage(img,0,0);return}
@@ -397,6 +399,7 @@ window.CedarHabitat=(()=>{
   }
  }
  function weather(g,id,sky,t){
+  if(sky.refined&&['island','lake','offshore'].includes(id))return
   if(id==='timberline'||id==='ravine'){
    g.save();g.scale(sites[id].width/1620,sites[id].height/540)
    AlpineAir.waterView(g,id,t,sky);g.restore();return
@@ -435,6 +438,8 @@ window.CedarHabitat=(()=>{
  const layers=(id,shot)=>{
   if(id==='home'&&shot?.x!=null&&!shot.sky?.pass)return ['roadlake','roadtrees']
   const {image,extra,near}=sites[id]||{}
+  if(shot?.sky?.refined&&['trail','lake','offshore','island'].includes(id))
+   return [image,extra,near,'lake'].filter(Boolean)
   return [image,extra,near,id==='summit'&&'valley'].filter(Boolean)
  }
  const preload=shot=>Promise.all(layers(shot?.site||'trail',shot).map(Scene.load))

@@ -32,6 +32,20 @@ const artRooms={
  island:{name:'island',labels:standardLabels,
   p:{x:594,y:460,dir:'left'},dog:{x:514,y:472,dir:'left'}}
 }
+// Other destinations share the two standard styles. Use each room's
+// own landing unless that would hide its main interaction or doorway.
+const viewpoints={
+ camp:[302,426],lodge:[328,394],basement:[378,332],gameroom:[257,402],
+ station:[446,421],summit:[466,327],ravine:[783,373],timberline:[649,418],
+ fork:[474,717],highwire:[357,287],saddle:[840,370],crag:[404,1342],
+ crest:[623,448,'left'],refuge:[365,412,'left']
+}
+for(const [name,place] of Object.entries(window.Discover?.rooms||{})){
+ if(artRooms[name])continue
+ const [x,y,dir='right']=viewpoints[name]||place.arrival
+ artRooms[name]={name,labels:standardLabels,binoculars:true,p:{x,y,dir},
+  dog:{x:x+(dir==='left'?66:-66),y:y+16,dir}}
+}
 const trialRoom=Object.keys(artRooms).find(room=>{
  const {name,link}=artRooms[room]
  return query.has(name)||link&&query.has(link)
@@ -103,6 +117,19 @@ function readSave(){
   if(trialRoom==='boathouse')fresh.discover.boatOpen=true
   if(trialRoom==='spring'||trialRoom==='sauna')fresh.discover.spring=true
   if(trialRoom==='island')Object.assign(fresh.discover,{boatKey:true,boatOpen:true})
+  // The branch comparisons are independent starting points. Keep
+  // prerequisites for returning home out of the regular house save.
+  if(artRooms[trialRoom].binoculars)fresh.discover.binoculars=true
+  if(trialRoom==='camp'||trialRoom==='lodge'){
+   Object.assign(fresh.discover,{boatKey:true,boatOpen:true,sunKey:true})
+   if(trialRoom==='lodge')fresh.discover.hallOpen=true
+  }
+  if(trialRoom==='basement'||trialRoom==='gameroom')fresh.discover.basement=true
+  if(trialRoom==='meadow')fresh.discover.bellPath=true
+  if(['halt','carriage','glasshouse'].includes(trialRoom)){
+   fresh.discover.nightLine=true
+   if(trialRoom!=='halt')fresh.minute=1190
+  }
   if(trialRoom==='passage'){
    // Two dry nights expose the west steps. Leave the valves unsolved.
    fresh.day=3
@@ -111,19 +138,38 @@ function readSave(){
  }
  return fresh
 }
-const s=readSave(),p=s.p,d=s.dog
+const s=readSave()
 for(const {name,labels} of Object.values(artRooms)){
  if(name!=='bedroom'&&!Object.keys(labels).includes(s[name+'Art']))s[name+'Art']='refined'
 }
-// A comparison link can select an initial look. Refreshing afterwards
-// should still resume the player's most recent choice.
+// Only the index's existing room interactions can be requested. A bare
+// room link (also used for refresh) resumes the trial exactly where it was.
+const closeups={
+ lake:['stone','fishing','grill'],camp:['boardAgain'],island:['pondYacht'],
+ basement:['modelRail','meteorLake','cabinetTV'],kitchen:['board','brew'],
+ music:['guitar','turntable','patch','stereo'],deck:['pizza'],sauna:['teaKettle'],
+ meadow:['binoculars'],highwire:['binoculars']
+}
 const initialArt=trial&&(query.get(trialLink)??query.get(trial))
-if(trial&&Object.keys(artRooms[trialRoom].labels).includes(initialArt)){
+let activity
+if(trial&&Object.hasOwn(artRooms[trialRoom].labels,initialArt)){
+ // An explicit destination may follow a walk into a different room.
+ // Move both walkers back, keeping the trial's inventory and discoveries.
+ if(s.room!==trialRoom){
+  const {p,dog}=trialRoom==='bed'?start():artRooms[trialRoom]
+  s.room=trialRoom
+  s.alarm=trialRoom==='bed'
+  s.p={...p};s.dog={room:trialRoom,...dog}
+  delete s.discover.anchored
+ }
+ activity=query.get('activity')
  s[trial+'Art']=initialArt
  query.delete(trial)
+ if(activity)query.delete('activity')
  if(trialLink!==trial)query.delete(trialLink)
  history.replaceState(history.state,'','?'+trialLink+(query.size?'&'+query:'')+location.hash)
 }
+const p=s.p,d=s.dog
 // The bedroom is a picture window. Discard the old slider state on load.
 delete s.open.bed
 if(s.cup&&!['bed','kitchen','deck','music','hand'].includes(s.cup))s.cup='kitchen'
@@ -1726,6 +1772,11 @@ canvas.addEventListener('wheel',e=>{
  const pixels=delta*(e.deltaMode===1?20:e.deltaMode===2?game.clientWidth:1)
  panTo(cameraX+pixels*roomWidth()/stage.clientWidth)
 },{passive:false})
+// A touch can open an instrument directly under the player's finger.
+// The release belongs to the room. Do not click a new key or Record.
+canvas.addEventListener('touchend',e=>{
+ if(modal.open&&e.cancelable)e.preventDefault()
+},{passive:false})
 canvas.onpointerdown=e=>{
  if(!ready||busy||e.button!==0||shore.dogBusy()&&!shore.aiming())return
  canvas.setPointerCapture(e.pointerId)
@@ -1927,6 +1978,10 @@ async function boot(){
  for(const room of ['bed','kitchen','music','deck'])Scene.lights[room].forEach(Scene.load)
  Scene.load('oven');Scene.load('spring-portrait')
  if(Expansion.installed(s.discover).length)Scene.load('fieldkits')
+ if(s.room===trialRoom&&closeups[trialRoom]?.includes(activity)){
+  if(activity==='binoculars'&&s.discover.binoculars)actions.binoculars()
+  else request(byId(activity))
+ }
 }
 boot().catch(error=>{
  const asset=error?.message?.match(/^Could not load ([a-z0-9-]+\.png)$/i)

@@ -91,6 +91,7 @@ window.BedroomJoinery=(()=>{
    box(x+8,165,1,37,honey);box(x+10,194,1,65,dark);box(x+14,29,1,26,dark)
   }
   g.restore()
+  const patch=SceneRaster.shape(g)(0,0)
   // Book cloth, paper fore edges, short titles and stamped spine marks.
   const cloth=['#535d36','#344660','#a44727','#bd7a39','#254353','#e0ad6d','#784036','#385155','#9e552a']
   function shelf(left,base,width,heights){
@@ -98,10 +99,12 @@ window.BedroomJoinery=(()=>{
    box(left,top,width,base-top,0)
    box(left,top+2,width,base-top-2,night?'#24141a':'#38222a')
    let x=left+2
+   // Leave room for two slipped volumes against the right stile.
+   if(low)width-=34
    for(let i=0;i<heights.length;i++){
     const w=Math.round((width-4-x+left)/(heights.length-i))+(i===heights.length-1?0:(i*7+left)%3-1)
     const h=heights[i],y=base-h,k=(i*5+left+Math.floor(i/4)+(base===141?4:0))%cloth.length
-    const foil=k===5?'#703223':i%3?'#dda351':'#f5cc80'
+    const foil=k===5?'#733a2b':i%3?'#c99a55':'#e4b576'
     // Four steps at the top turn the row into the depth of the case.
     for(let j=1;j<=4;j++){
      box(x+j,y-j,w-1,1,j===4?0:cloth[k])
@@ -122,7 +125,22 @@ window.BedroomJoinery=(()=>{
      if(i%2)box(mid,base-11,1,3,foil)
      if(i%4===0)box(mid-1,y+13,3,1,foil)
     }
+    box(x,base-9,w-1,7,'#2c112728')
     x+=w
+   }
+   if(low){
+    width+=34
+    for(const [u,v,w,h,dx,ink] of [[302,644,8,36,12,'#5d6942'],[311,644,10,42,15,'#94452c']]){
+     patch(p[0],u-1,v,u+dx-1,v-h-1,u+w+dx+4,v-h-3,u+w+1,v+1)
+     patch('#c59464',u+dx,v-h,u+dx+4,v-h-2,u+w+dx+3,v-h-2,u+w+dx,v-h)
+     patch(ink,u,v,u+dx,v-h,u+w+dx,v-h,u+w,v)
+     for(let i=0;i<h;i++){
+      const t=u+Math.round(i*dx/h)
+      box(t,v-i,1,1,honey);box(t+w-1,v-i,1,1,dark)
+      if(i===h-3||i===4||i===6)box(t+1,v-i,w-2,1,'#cb9957')
+      if(i>=h-17&&i<h-7)box(t+4,v-i,1,1,'#ddad64')
+     }
+    }
    }
    if(night)box(left,top,width,base-top,'#2911265c')
    box(left,base-2,width,2,dark)
@@ -135,13 +153,21 @@ window.BedroomJoinery=(()=>{
   }
   // The binocular strap hangs in front of the books until picked up.
   mask('M160 588H338V654H160Z'+(d.binoculars?'':' M200 589H210V608H216V589H224V614L218 619H205L200 611Z'))
-  shelf(161,645,177,[45,41,43,45,39,37,41,46,44,39,35,45,42,43,38,42])
+  shelf(161,645,177,[45,41,43,45,39,37,41,46,44,39,35,45,42])
   wash(161,645,177,8,4,2);box(161,645,177,1,7)
   g.restore()
   mask('M167 539H348L344 581H155Z'+(d.binoculars?'':' M169 537H227L233 552V570L225 582H198L204 575L170 571Z'))
   wash(155,539,194,42,6,5)
-  box(158,539,190,2,8);box(156,579,190,2,8)
+  box(158,539,190,1,7);box(156,579,190,1,7)
   grain(163,542,178,36)
+  // The feet of the field glasses leave the varnish a little darker.
+  for(const [x,y] of [[184,567],[211,568]]){
+   patch(d.binoculars?'#641a2514':'#34111d8a',x-15,y,x-5,y-5,x+15,y-2,x+14,y+4,x+4,y+8,x-10,y+6)
+   box(x-8,y+6,13,1,honey)
+  }
+  for(const [x,y,w] of [[164,573,19],[225,542,23],[247,571,13],[289,567,32],[308,553,11]]){
+   box(x,y,w,1,dark);box(x-3,y+1,w-5,1,honey)
+  }
   g.restore()
 
   // Rails and narrow brass-set drawers, including the open linen drawer.
@@ -159,7 +185,7 @@ window.BedroomJoinery=(()=>{
     box(x-w,y+i-5,w*2,1,0)
     box(x-w+1,y+i-5,w*2-2,1,i<2?8:i<5?7:i<7?6:3)
    }
-   box(x-3,y-3,4,3,9);box(x-2,y-3,2,2,'#fff4bd');box(x-2,y-4,2,1,9);box(x+3,y+1,1,2,7)
+   box(x-3,y-3,4,2,8);box(x-2,y-3,2,1,9);box(x+3,y+1,1,2,7)
   }
   function drawer(x,y,w,h){
    wash(x,y,w,h,4,5);box(x,y,w,2,3);box(x,y+2,w,1,6);box(x,y+h-2,w,1,6)
@@ -180,7 +206,12 @@ window.BedroomJoinery=(()=>{
     'M1036 479H1046L1054 532H1009L1039 509Z'))
   wash(855,479,199,54,6,7);grain(859,480,189,50)
   g.restore()
-  box(863,533,189,2,8);box(867,536,181,1,5)
+  box(863,533,189,1,7);box(867,536,181,1,5)
+  box(883,496,87,2,dark)
+  if(d.recorder){
+   box(981,489,43,1,dark);box(989,490,32,1,honey);box(933,511,28,1,dark)
+   box(962,523,57,1,dark);box(978,524,38,1,honey)
+  }
 
   // Upholstery picks up the blue window light by day and the warmer
   // lamp shadows at either end of the day. Leave the piping in place.
@@ -233,6 +264,36 @@ window.BedroomJoinery=(()=>{
 
   // Dress the wooden rail from back to front. The far sleeve of the
   // linen shirt is only visible when the raincoat has been picked up.
+  // Shadow cast by the rail and the back of the empty hanger. Carry
+  // the two grooves down behind it where taking the coat reveals them.
+  if(jacket){
+   mask('M1175 406H1232V551H1192V517L1203 516L1193 443L1180 428L1175 425Z')
+   wash(1170,406,64,155,2,1)
+   for(const x of [1199,1220]){
+    box(x,410,1,150,0);box(x+1,414,1,146,dark)
+    box(x+2,428,1,134,honey);box(x+9,462,1,38,dark)
+   }
+   patch('#180f2366',1171,406,1232,406,1232,412,1213,410,1194,414,1173,410)
+   patch('#180f238b',1172,423,1197,415,1203,426,1214,478,1208,518,1187,523)
+   const a=SceneRaster.shape(g)(1201,415)
+   a(p[0],-33,19,-6,3,-5,-2,5,-2,7,3,29,19,30,27,-33,27)
+   a(p[4],-32,20,-4,3,-4,-1,4,-1,6,3,28,20,28,25,-32,25)
+   a(p[1],-27,22,-2,6,1,5,25,22)
+   a('#210e20',-22,21,-1,7,24,21)
+   a(p[7],-29,18,-4,3,-3,0,3,0,6,4,26,19,21,17,1,3,-3,4,-24,17)
+   box(1189,437,39,1,6);box(1191,440,36,1,3)
+   box(1199,423,1,13,p[0]);box(1201,424,1,12,honey)
+   g.restore()
+  }
+  // Thin brass hooks turn over the top of the dowel and back under
+  // the collars. The right recess stays visible with the jacket gone.
+  for(const x of [1101,1132,1165,1201]){
+   const hook=SceneRaster.shape(g)(x,401)
+   hook(p[0],-6,-7,-4,-10,0,-10,3,-7,3,3,1,6,1,13,-3,15,-2,5,0,2,0,-6)
+   hook(p[7],-4,-8,0,-9,2,-6,2,3,-1,6,-1,12,-2,12,-1,5,0,2,0,-6)
+   box(x+1,396,1,5,9);box(x-1,407,1,4,6)
+   box(x-4,413,8,2,6);box(x-3,413,4,1,8)
+  }
   const shirt=tint('#e9b393','#d59771','#a26746')
   const chambray=tint('#405885','#3e486e','#292541')
   const shade=tint('#233557','#272b48','#18172c')

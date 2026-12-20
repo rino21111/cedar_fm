@@ -104,14 +104,97 @@ window.Hearth=(()=>{
    if(i%2)rect(g,x,y-1,4,1,'#8e776599')
   }
  }
- function kiln(night,small){
-  const key=(night?'n':'d')+(small?'s':'l')
+ // Follow the two curves of the casting up from the slab. The narrow
+ // copper bead and the dark channel behind it are continuous at the top.
+ function surround(g,night){
+  const {box,line,dot,oval,noise}=SceneRaster.pens(g)
+  const sh=SceneRaster.shape(g)(0,0)
+  g.save()
+  if(night)g.globalAlpha=.62
+  for(const side of [-1,1]){
+   const left=side<0
+   const base=left?370:879,top=left?604:646,control=left?477:778
+   for(const [offset,w,c] of [[6,6,'#211623'],[7,3,'#73332b'],[9,2,'#b86433'],[10,1,'#eba554'],[31,2,'#2d1e27'],[33,1,'#8a5c4b']]){
+    const dx=side*offset
+    box(base+dx-floor(w/2),573,w,58,c)
+    box(left?top:625,414-offset-floor(w/2),22,w,c)
+    for(let i=0;i<=396;i++){
+     const u=i/396,v=1-u
+     const x=(base+dx)*v*v*(1+2*u)+3*(control+dx*.47)*v*u*u+top*u*u*u
+     const y=573*v*v*v+3*(left?471:473)*u*v*v-1.5*offset*u*v*v+(414-offset)*u*u*(1+2*v)
+     box(x-floor(w/2),y-floor(w/2),w,w,c)
+     if(offset===10&&((i>72&&i<98)||(i>111&&i<119)||(i>258&&i<346)))dot(x,y,left?'#ffca75':'#db8540',2)
+    }
+   }
+  }
+  // Cast ridges between the hot bead and cold iron. The slots in the
+  // brass shoulder bolts alternate the way they do on the little grill.
+  for(const [x,y,dx,dy] of [[349,583,0,1],[370,510,1,2],[449,423,5,3],[514,397,7,2],[733,397,7,-2],[801,423,5,-3],[879,510,1,-2],[900,583,0,-1]]){
+   for(let i=-2;i<=2;i++){
+    const length=i===0?8:abs(i)===1?6:3
+    const norm=Math.hypot(dx,dy),u=dx/norm,v=dy/norm,a=x+i*u*5,b=y+i*v*5
+    line(a-v*length,b+u*length,a+v*length,b-u*length,'#281c2792',2)
+    line(a-v*length-1,b+u*length-1,a+v*length-1,b-u*length-1,'#b07856ae')
+   }
+  }
+  for(const [x,y,k] of [[342,622,-1],[410,447,1],[629,392,-1],[841,447,1],[909,622,-1]]){
+   oval(x-1,y+3,13,12,'#1c111abe')
+   oval(x,y,12,12,'#97624a');oval(x,y-1,12,12,'#281925')
+   oval(x,y-1,10,10,'#733922');oval(x,y-2,10,9,'#d58032')
+   oval(x,y-4,9,7,'#ffc25d')
+   dot(x-4,y-9,'#ffe9a5',9);box(x-5,y-7,3,3,'#fff8bf')
+   line(x-6,y-3*k+1,x+5,y+3*k+1,'#ffe5a2',2)
+   line(x-6,y-3*k-1,x+5,y+3*k-1,'#5d291d',2)
+  }
+  // A chipped firebrick nose. The deep scratches run *into* the oven
+  // from the launch edge. Leave the flour-test area in the middle clear.
+  box(369,658,515,6,'#612b2e88');dot(369,658,'#d67845',515)
+  for(const x of [508,737]){
+   sh('#5f2d2caa',x-2,664,x-2,636,x+3,629,x+4,630,x+1,636,x+1,664)
+   line(x+1,638,x+1,655,'#ffac72')
+   dot(x-1,634,'#6a3023',4)
+  }
+  for(let i=0;i<56;i++){
+   const x=372+noise(i)*503
+   dot(x,634+noise(i*8)*3,'#ffe5a396',1+i%5)
+   if(i%4===0){
+    const y=637+noise(i*29)*2
+    dot(x,y,'#7f3531a2',i%8+1)
+    line(x+1,y-2,x+1+(625-x)*.033,627-noise(i+87)*14,'#71222a43')
+   }
+  }
+  for(const [x,w,h] of [[395,9,3],[438,3,4],[528,17,4],[536,5,7],[566,4,2],[698,5,4],[778,13,2],[862,4,3]]){
+   sh('#873e2d',x,637,x+2,636,x+w,636,x+w*.8,638,x+w*.4,637+h)
+   line(x,637,x+w*.4,637+h,'#ffb06f')
+   dot(x+w*.4,637+h,'#ffc57d',1+w*.15)
+  }
+  g.restore()
+ }
+ function glints(g,t,fire){
+  const f=clamp(fire.flame),hot=clamp((fire.stone-20)/500)
+  if(!f&&!hot)return
+  g.save()
+  g.globalAlpha=min(.91,f*(.65+.09*sin(t*9)+.08*cos(t*13))+.25*hot)
+  for(const [y,w,c] of [[634,2,'#ffe494'],[638,1,'#ff9440'],[663,2,'#e14719'],[714,2,'#ffc566']]){
+   rect(g,380,y,120+70*sin(y+t*.6),w,c)
+   rect(g,600,y,16+28*hot,w,c)
+  }
+  rect(g,364,531,1,90,'#ff9d32')
+  rect(g,359,550,2,46,'#ffd475')
+  for(let i=0;i<4;i++){
+   const u=(t*.38+i*.67)%1
+   rect(g,366+round(u*3),582-round(u*39),1,6,'#ffab4a')
+  }
+  g.restore()
+ }
+ function kiln(night,small,refined){
+  const key=(night?'n':'d')+(small?'s':'l')+(refined?'r':'')
   if(cold.has(key))return cold.get(key)
   const painted=plate(1254,night)
   if(!painted)return
   if(small){
    const size=round(side*SceneRaster.scale)
-   const tile=SceneRaster.prepare(kiln(night,false),size,size,null,true)
+   const tile=SceneRaster.prepare(kiln(night,false,refined),size,size,null,true)
    cold.set(key,tile)
    return tile
   }
@@ -164,6 +247,7 @@ window.Hearth=(()=>{
   g.beginPath();g.ellipse(627,315,61,55,0,0,tau);g.clip()
   g.drawImage(painted,464,258,121,111,566,259,122,111)
   g.restore()
+  if(refined)surround(g,night)
   cold.set(key,g.canvas)
   return g.canvas
  }
@@ -437,8 +521,9 @@ window.Hearth=(()=>{
   }
  }
  const dialAngle=n=>PI*(.75+1.5*n/550)
- function bezel(night){
-  if(dials.has(night))return dials.get(night)
+ function bezel(night,refined){
+  const id=(night?2:0)+(refined?1:0)
+  if(dials.has(id))return dials.get(id)
   const g=surface(172),rand=random(1246),ink='#301e21'
   g.translate(86,86)
   disk(g,-4,7,69,'#220f154f')
@@ -452,6 +537,13 @@ window.Hearth=(()=>{
   for(let i=0;i<275;i++){
    const a=i*7.84,r=rand()*54
    rect(g,r*cos(a),r*sin(a),1+(i%2),1,i%3?'#86502a15':'#ffe89a66')
+  }
+  if(refined){
+   // The launch mark starts where the pale-base warning ends.
+   for(const [a,b,color] of [[0,360,'#b87b4b'],[365,425,'#3f856c'],[430,455,'#dc772b'],[460,550,'#ba3521']]){
+    g.beginPath();g.arc(0,0,53,dialAngle(a),dialAngle(b))
+    g.strokeStyle=color;g.lineWidth=4;g.stroke()
+   }
   }
   for(let v=0;v<=550;v+=25){
    const a=dialAngle(v),dx=cos(a),dy=sin(a)
@@ -472,10 +564,10 @@ window.Hearth=(()=>{
    g.beginPath();g.arc(0,0,63,a,b);g.strokeStyle=col;g.lineWidth=w;g.stroke()
   }
   if(night)disk(g,0,0,67,'#291a3d38')
-  dials.set(night,g.canvas)
+  dials.set(id,g.canvas)
   return g.canvas
  }
- function gauge(c,night,fire,small){
+ function gauge(c,night,fire,small,refined){
   // The wide camera looks below the chimney, so mount the probe on
   // the rivet at the right shoulder. Use the top mount for a full view.
   const m=c.getTransform(),wide=!small&&-m.f/m.d>246
@@ -483,7 +575,7 @@ window.Hearth=(()=>{
   c.save();c.translate(x,y)
   if(small)c.scale(.84,.84)
   c.imageSmoothingEnabled=false
-  c.drawImage(bezel(night),-86,-86)
+  c.drawImage(bezel(night,refined),-86,-86)
   c.save()
   c.rotate(dialAngle(fire.stone))
   c.fillStyle='#1b071a42'
@@ -504,30 +596,32 @@ window.Hearth=(()=>{
   glow(c,-32,49,43,28,'#ff711273')
   c.restore()
  }
- function paint(c,t,night,fire,still){
-  const image=kiln(night,false)
+ function paint(c,t,night,fire,still,refined=false){
+  const image=kiln(night,false,refined)
   if(!image)return
   c.save()
   c.imageSmoothingEnabled=false
   c.drawImage(image,0,0)
   firelight(c,still?1:t,fire)
-  gauge(c,night,fire,false)
+  if(refined)glints(c,still?1:t,fire)
+  gauge(c,night,fire,false,refined)
   c.restore()
  }
  // There are only 19 visible pixels across the porch thermometer.
  // Resolve the tick marks once at that scale, then animate the needle.
  const porchDials=new Map()
  let splitWood
- function porchGauge(c,fire,night){
-  if(!porchDials.has(night)){
-   const tile=SceneRaster.prepare(bezel(night),24,24,null,true)
-   porchDials.set(night,tile)
+ function porchGauge(c,fire,night,refined){
+  const id=(night?2:0)+(refined?1:0)
+  if(!porchDials.has(id)){
+   const tile=SceneRaster.prepare(bezel(night,refined),24,24,null,true)
+   porchDials.set(id,tile)
   }
   const angle=dialAngle(fire.stone)
   c.save()
   c.imageSmoothingEnabled=false
   c.translate(78,39)
-  c.drawImage(porchDials.get(night),-9,-9,18,18)
+  c.drawImage(porchDials.get(id),-9,-9,18,18)
   c.strokeStyle='#76191b';c.lineWidth=1.1;c.beginPath()
   c.moveTo(0,0);c.lineTo(cos(angle)*4.55,sin(angle)*4.55);c.stroke()
   disk(c,0,0,.96,'#41201c');rect(c,-.5,-.7,.75,.75,'#ffe892')
@@ -544,8 +638,8 @@ window.Hearth=(()=>{
   c.drawImage(splitWood,45,58.5,24.75,15.75)
   c.restore()
  }
- function patio(c,t,night,rain,fire){
-  const size=Math.round(side*SceneRaster.scale),image=fire?kiln(night,true):plate(size,night)
+ function patio(c,t,night,rain,fire,refined=false){
+  const size=Math.round(side*SceneRaster.scale),image=fire?kiln(night,true,refined):plate(size,night)
   if(!image)return
   c.save();c.translate(831,base)
   // Each leg meets a contact shadow. Sun from the valley falls down-left.
@@ -577,7 +671,7 @@ window.Hearth=(()=>{
    else flame(c,t,false)
    c.restore()
   }
-  if(fire)porchGauge(c,fire,night)
+  if(fire)porchGauge(c,fire,night,refined)
   c.restore()
  }
  return {patio,plate,paint,glow,flame}

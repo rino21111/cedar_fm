@@ -408,6 +408,113 @@
       <g fill="#0d1521">${[101,153,277,329].map(x=>'<circle cx="'+x+'" cy="239" r="8"/>').join('')}</g>
       <g fill="#aeb1a7" stroke="#0e1018">${[[17,18],[413,18],[17,239],[413,239],[215,210]].map(([x,y])=>'<g transform="translate('+x+' '+y+')"><circle r="5" stroke-width="2"/><path d="M-3 2l6-4" stroke-width="1.8"/></g>').join('')}</g>
     </svg>`;
+  // The portable deck keeps its live name, field stamp and transport in
+  // the DOM. Sample the shell and stock once, then wind the tape behind
+  // its own opening. All units here are 430 × 262 cassette pixels.
+  function cassette(c){
+    const {round,sqrt,sin,cos,PI}=Math
+    const shell=document.createElement('canvas')
+    shell.width=c.width=430;shell.height=c.height=262
+    const g=shell.getContext('2d'),live=c.getContext('2d')
+    const {box,dot,line,oval}=SceneRaster.pens(g)
+    const p=SceneRaster.shape(g)(0,0)
+    const dark='#111323',cool='#395568',metal='#dfbd84',ivory='#ffdf9b'
+    function wash(y,h,...colors){
+      const a=g.createLinearGradient(0,y,0,y+h)
+      colors.forEach((v,i)=>a.addColorStop(i/(colors.length-1),v))
+      return a
+    }
+    function plate(x,y,w,h,d,c){
+      p(c,x,y+d,x+d,y,x+w-d,y,x+w,y+d,x+w,y+h-d,x+w-d,y+h,x+d,y+h,x,y+h-d)
+    }
+    plate(1,1,428,260,10,'#0a0f1a')
+    plate(4,4,422,249,9,wash(4,249,'#587287','#2d4254','#203140','#3c5060'))
+    dot(14,4,'#b7cdca',400);dot(11,250,'#667178',407)
+    box(5,13,2,227,'#768794');box(422,13,3,230,'#141c2a')
+    plate(13,12,404,193,8,'#779094')
+    plate(13,12,404,191,8,'#101626')
+    plate(17,16,396,183,8,'#203042')
+    plate(26,26,378,169,5,'#733e31')
+    plate(26,25,378,168,5,wash(26,163,'#fff1ce','#f9d99d','#f2cc96','#ffe6b7'))
+    dot(31,25,'#fffbe7',368)
+    for(const y of [72,78])dot(27,y,'#c78856',376)
+    // The small Cedar sun and pine boughs meet the three stripes.
+    for(const [i,k] of ['#d1542f','#f79935','#277473'].entries())box(26,111+16*i,378,16,k)
+    oval(48,103,10,10,'#f27d30')
+    for(const side of [-1,1]){
+      const f=SceneRaster.shape(g)(side>0?26:404,111,side,1)
+      f('#a65340',0,2,8,-6,14,0,22,-4,32,3,50,7,49,11,0,8)
+      f('#213548',0,24,8,18,16,22,32,17,44,21,46,48,0,48)
+      for(const [x,h] of [[5,26],[12,21],[21,31],[27,15],[35,24]]){
+        const j=29-h
+        f('#213548',x,j,x-4,j+9,x-2,j+8,x-6,j+15,x-3,j+14,x-7,33,x+7,32,x+3,j+14,x+5,j+15,x+2,j+8,x+4,j+9)
+      }
+      for(let j=0;j<4;j++)f('#3c7078',j*3,35+j*3,20+j*7,34+j*3,19+j*7,36+j*3,j*3,36+j*3)
+    }
+    for(const [r,col] of [[43,'#20192a'],[40,cool],[37,'#789296'],[36,'#162238']]){
+      oval(104,132,r,r,col);oval(326,132,r,r,col)
+      box(104,132-r,223,r*2+1,col)
+    }
+    for(const x of [104,326]){
+      oval(x,132,32,32,'#11101a');oval(x,132,29,29,'#725246')
+      oval(x,132,27,27,metal);oval(x,132,25,25,'#ffedb1')
+      oval(x,132,19,19,dark);oval(x,132,11,11,'#53677b');oval(x,132,8,8,dark)
+      oval(x,132,5,5,'#3a394a');dot(x-3,128,metal,5)
+    }
+    plate(146,105,138,54,5,'#53697a');plate(147,106,136,52,5,'#0a0b14')
+    box(153,109,124,46,wash(109,46,'#ba6e36','#edb25b','#713221'))
+    // Recesses for the pressure pad, pinch rollers and capstans.
+    p(dark,65,254,77,211,353,211,365,254)
+    p(cool,69,252,80,214,350,214,361,252)
+    dot(80,214,'#9aa7a2',270)
+    for(const x of [100,153,277,330]){
+      oval(x,237,10,10,'#81909a');oval(x,236,10,10,dark);oval(x,236,7,7,'#382a31')
+      oval(x,236,5,5,'#131823');dot(x-4,242,metal,7)
+    }
+    box(181,225,68,26,'#121421')
+    box(183,227,64,24,wash(227,24,'#0f1c29','#403137','#151320'))
+    box(200,235,31,13,'#815137');box(202,236,27,7,'#ae815c')
+    box(190,244,50,3,metal);box(189,248,52,2,'#56301d')
+    for(const x of [29,368])for(let i=0;i<5;i++){
+      dot(x,215+i*6,'#101824',33);dot(x,216+i*6,'#647885',33)
+    }
+    for(const [x,y] of [[17,18],[413,18],[17,238],[413,238],[215,211]]){
+      oval(x,y,7,7,dark);oval(x,y,5,5,'#947553')
+      oval(x,y-1,4,4,metal);line(x-2,y+2,x+2,y-2,'#583537',2);dot(x-3,y-3,ivory,3)
+    }
+    const pen=SceneRaster.pens(live)
+    live.drawImage(shell,0,0)
+    return (elapsed,p,calm)=>{
+      const fraction=calm?0:p
+      const radii=[1-fraction,fraction].map(k=>sqrt(48*48+k*(103*103-48*48)))
+      // Angular speed follows linear tape speed divided by pack
+      // radius. Integrating the changing radius keeps both hubs
+      // locked to the same clock through scrub, loop and rewind.
+      live.drawImage(shell,60,88,310,89,60,88,310,89)
+      live.save();live.beginPath();live.rect(153,109,124,46);live.clip()
+      for(const [i,r] of radii.entries()){
+        const x=i?326:104
+        for(let y=-23;y<=22;y++){
+          const edge=round(sqrt(r*r-y*y)),dir=i?-1:1
+          pen.dot(x-(i?edge:0),132+y,'#402725',edge)
+          for(let j=0;j<edge-40;j+=3)pen.dot(x+dir*(edge-j),132+y,j%6?'#2d1c25':'#683c28')
+          pen.dot(x+dir*edge,132+y,dark,2)
+        }
+      }
+      pen.box(153,109,124,4,'#1b122774')
+      pen.dot(153,154,'#ffe4a36e',124)
+      for(let j=-4;j<=4;j++)pen.box(214+14*j,109,2,j===0?17:j%2?9:13,'#ffdda3')
+      live.restore()
+      for(const [i,r] of radii.entries()){
+        const angle=calm?0:-elapsed*314/(r+(i?48:103))
+        for(let j=0;j<6;j++){
+          const a=j*PI/3+angle,u=cos(a),v=sin(a),x=i?326:104
+          pen.line(x+u*13-2,130+v*13,x+u*20-2,130+v*20,'#fbe0a3',5)
+          pen.oval(x+u*23,132+v*23,2,2,j?'#b68a61':'#b53b1f')
+        }
+      }
+    }
+  }
   function template() {
     return `<div class="ct-layout">
       <div class="ct-deck">
@@ -474,6 +581,14 @@
     const button = name => $('[data-action="'+name+'"]');
     const slotsEl=all('[data-slot]'), label=$('input'), readout=$('.ct-display'), length=$('.ct-length');
     const progress=$('.ct-track i'), reels=all('.ct-reel'), film=all('.ct-film'), indicator=$('.ct-indicator');
+    let wind
+    if(hooks.state&&window.RoomArt?.refined(hooks.state)){
+      const canvas=document.createElement('canvas')
+      canvas.className='ct-face';canvas.setAttribute('aria-hidden','true')
+      $('.ct-face').replaceWith(canvas)
+      root.classList.add('ct-refined')
+      wind=cassette(canvas)
+    }
     const update = () => {
       const {elapsed} = status();
       const duration = capture ? seconds : slots[selected]?.duration || seconds;
@@ -481,6 +596,10 @@
       progress.style.transform='scaleX('+p+')';
       readout.textContent=clock(elapsed);
       length.textContent=clock(Math.ceil(duration));
+      if(wind){
+        wind(elapsed,p,hooks.state.calm||matchMedia('(prefers-reduced-motion: reduce)').matches)
+        return
+      }
       const degrees = elapsed * 122;
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
         reels.forEach(r=>r.setAttribute('transform','rotate('+degrees+')'));

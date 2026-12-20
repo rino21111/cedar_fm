@@ -187,12 +187,14 @@ window.Woods=(()=>{
   const trail=r==='trail'&&s.trailArt==='refined'
   const falls=r==='spring'&&s.springArt==='refined'
   const island=r==='island'&&s.islandArt==='refined'
-  const style=beach||(yard||trail||falls||island?'refined':'original')
-  const key=r+night+!!Scene.art('props')+'/'+style
+  const pass=s.room===r&&window.RoomArt?.get(s)
+  const style=beach||(yard||trail||falls||island||pass?'refined':'original')
+  const key=r+night+'/'+style
+  const furnished=(r==='lake'||r==='yard')&&!!Scene.art('props')
   // Each variant replaces its predecessor so a harvest doesn't retain
   // a second full-size hillside. Day and night both use the same drawing.
   const damp=r==='trail'&&ValleyDay.at(s).kind==='dew'
-  const variant=Number(damp)+'/'+Pantry.variant(r,s)+'/'+Expansion.variant(r,s)+(r==='lake'?'/'+window.LowWater?.variant(s):'')
+  const variant=Number(furnished)+'/'+Number(damp)+'/'+Pantry.variant(r,s)+'/'+Expansion.variant(r,s)+(r==='lake'?'/'+window.LowWater?.variant(s):'')
   const hit=cache.get(key)
   if(hit&&hit.variant===variant)return hit.el
   const w=House.width(r)
@@ -207,6 +209,9 @@ window.Woods=(()=>{
    if(beach==='balanced')BeachShore.sandTones(g)
    else BeachShore.paint(g,beach==='refined')
    beachWood(g)
+  }
+  if(pass?.paint){
+   g.save();g.imageSmoothingEnabled=false;pass.paint(g,s,img.key);g.restore()
   }
   if(island){
    IslandWater.paint(g)
@@ -564,6 +569,7 @@ window.Woods=(()=>{
    g.restore()
   }
   if(r==='spring'&&s.springArt==='refined')FernFalls.exterior(g,dusk>.45?plate(r,img,true,s):day,s,t,night,dawn)
+  window.RoomArt?.animate(g,s,v,t,night,dawn)
   if(r==='yard')wagon(g,s,v,t,night)
   if(!night&&sun){
    g.globalAlpha=sun*(1-s.rain*.7)*(1-dusk)

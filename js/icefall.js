@@ -283,19 +283,111 @@ window.Icefall=(()=>{
   [600,361],[692,363],[708,355],[771,354],[823,357],[895,363],[983,364],[989,356],
   [1079,362],[1120,358],[1208,363],[1245,360],[1294,370],[1345,364],[1375,372],[1359,382],
   [1374,398],[1416,401],[1453,395],[1478,381],[1524,376],[1578,382],[1620,386]]
- function prepare(tile){
+ // Every slab is drawn around the landing point (72,31). The same
+ // broken edge defines both the upper surface and its submerged draft.
+ const rims=[
+  [[6,32],[22,43],[47,51],[55,50],[72,55],[91,54],[126,46],[139,35]],
+  [[4,32],[20,37],[19,42],[50,51],[57,50],[79,57],[114,50],[137,37]],
+  [[5,32],[12,40],[28,40],[44,51],[75,54],[89,57],[119,48],[139,37]],
+  [[5,34],[31,42],[39,52],[52,51],[65,57],[91,53],[115,46],[139,34]],
+  [[5,35],[17,45],[33,45],[52,52],[59,52],[72,58],[102,51],[118,50],[138,35]],
+  [[6,36],[22,41],[34,50],[45,49],[72,55],[93,54],[101,49],[137,36]]
+ ]
+ function slab(source,crop,width,height,n,i){
+  const c=document.createElement('canvas')
+  c.width=width;c.height=height
+  const g=c.getContext('2d'),sx=width/144,sy=height/78
+  const poly=SceneRaster.shape(g)(0,0,sx,sy)
+  const front=rims[n],l=front[0],r=front.at(-1)
+  const back=[l,[l[0]+9,23],[29,19+n%3],[43+n,13],[60,14],[78,9+n%4],
+   [90,12],[103,12+n],[r[0]-17,21],[r[0]-11,21],[r[0],r[1]-4],r]
+  const drop=f=>11+round(4*rand(i*137+f))
+  for(let j=1;j<front.length;j++){
+   const [x,y]=front[j-1],[u,v]=front[j]
+   const a=y+drop(x),b=v+drop(u),m=(x+u)*.5
+   poly('#011533',x,y,u,v,u,b+2,x,a+2)
+   poly(j%3?'#034998':'#067ac1',x,y,u,v,u,b,x,a)
+   poly(j%2?'#099de5':'#087dd4',x,y,m,(y+v)/2,x+3,a,x,a)
+   poly('#3fdfff',x,y,x+3,y+1,x+1,a,x,a-3)
+   poly('#022869',m,(y+v)/2+3,u,v+2,u-1,b,m+3,(a+b)/2-1)
+   poly('#0085bd',x+1,a-2,u-1,b-1,u-1,b,x+1,a)
+  }
+  const sky=g.createLinearGradient(0,10*sy,0,54*sy)
+  sky.addColorStop(0,'#093993');sky.addColorStop(.6,n===4?'#38d4d9':'#258fe0')
+  sky.addColorStop(1,n===4?'#acffed':'#78e2ff')
+  poly(sky,...back.flat(),...front.slice().reverse().flat())
+  poly('#318be2a1',...back.slice(0,6).flat(),65,24,40,26,32,32)
+  poly('#224eaa86',...back.slice(6).flat(),100,36,94,30,113,24)
+  const [px,py]=front[2+i%4],k=px>72?-1:1
+  poly('#d0ffff45',px,py,px-11*k,40,px+9*k,32,px+8*k,28,px+27*k,17,px+10*k,34)
+  poly('#bef9ffb6',px,py,px-4*k,41,px+9*k,32,px+8*k,28,px+21*k,21,
+   px+7*k,28,px+8*k,32,px-6*k,41)
+  for(let j=0;j<9;j++){
+   const q=28+rand(j*9+i)*80,h=22+rand(j+i*33)*17
+   poly(j%2?'#0055ac73':'#c4ffff96',q,h,q+7,h-2,q+4,h)
+  }
+  // One continuous crisp edge distinguishes ice from the far lake.
+  for(let j=1;j<front.length;j++){
+   const [x,y]=front[j-1],[u,v]=front[j]
+   poly('#7feaff',x,y-2,u,v-2,u,v+2,x,y+2)
+   poly(j<3?'#c6fbff':'#faffff',x,y-1,u,v-1,u,v+1,x,y+1)
+  }
+  const m=i%2?1:-1,drift=SceneRaster.shape(g)((m<0?144:0)*sx,0,sx*m,sy)
+  drift('#1759ad',10,30,19,22,35,17,55,15,72,13,68,19,44,22,37,29,23,28,17,35)
+  drift('#83c5ff',8,30,18,21,29,20,35,16,51,15,59,11,74,13,55,18,36,22,31,28,28,25,22,26,18,30)
+  drift('#e5ffff',12,26,23,20,32,20,36,16,51,15,58,11,74,13,53,15,40,19,36,22,28,21,23,25,23,23)
+  // Keep some of the original snow-flecked fracture lines away from
+  // the walkers' feet. Stop the skim short of the glowing leading edge.
+  g.save();g.globalCompositeOperation='source-atop'
+  polygon(g,[...back,...front.slice().reverse().map(([x,y])=>[x,y-4])].map(([x,y])=>[x*sx,y*sy]))
+  g.clip()
+  g.globalAlpha=.34;g.drawImage(source,...crop,0,0,width,height);g.restore()
+  drift('#a5eaffae',68,37,73,35,98,36,106,34,103,36,117,34,103,37,88,37,81,38)
+  drift('#efffffdb',36,27,43,20,54,20,66,17,56,22,47,21,40,26)
+  drift('#c7efffc9',91,17,107,19,115,23,109,22,99,22,104,21)
+  drift('#2c57965c',26,33,54,26,51,29,71,26,52,32,42,32,48,29)
+  return c
+ }
+ function lamplight(g){
+  const p=SceneRaster.shape(g)(0,0)
+  // The lantern sits at (582,466) in the cutout. Light rakes the
+  // steps toward the mouth of the tunnel and the nearest seam of ice.
+  p('#c856334c',518,371,527,315,547,374,559,433,569,455,524,490,495,472,520,442)
+  p('#ee80386b',523,411,514,382,525,358,533,405,560,427,542,454,517,457)
+  p('#ffa541b0',529,388,532,421,543,432,534,430,528,449,518,452,526,424)
+  p('#ffcb6a',534,412,543,432,534,423)
+  p('#80404c86',241,493,334,478,459,467,572,464,517,482,469,485,429,499,361,495,298,500)
+  p('#ffae436c',296,490,373,477,462,476,511,464,565,466,531,474,439,485,493,485,434,490,366,486)
+  p('#ffc361d6',430,481,525,470,521,475,481,476,495,478)
+  p('#ffdd86',458,486,476,483,501,484)
+  p('#ffd588ad',360,476,425,472,395,477)
+  const {box,line}=SceneRaster.pens(g)
+  box(564,462,38,7,'#392331');box(566,462,31,2,'#e7953d')
+  box(566,458,34,3,'#5a2521');box(571,458,24,1,'#ffcd64')
+  box(564,410,39,6,'#361d2a');box(566,412,32,1,'#ffab3f')
+  box(578,428,10,13,'#ffcd4b');box(580,425,6,16,'#fffbe9')
+  for(const x of [568,595]){box(x,416,3,32,'#392238');box(x+1,418,1,20,'#ffc353')}
+  line(570,417,595,447,'#71331d',2);line(595,417,570,447,'#71331d',2)
+ }
+ function prepare(tile,refined){
   // Split the cavern from its apron along the actual waterline. The
   // ripples below are made of short, displaced samples of that ceiling.
   const source=Scene.art('icefloes')
   const reflection=sheet(W,380)
-  for(let j=0;j<505;j++){
+  const band=refined?4:1
+  for(let j=0;j<505;j+=band){
    const y=j*step,dx=round(4*sin(j*.4)+13*(rand(j)-.5))
-   reflection.drawImage(tile,1,round(552-y*1.26+rand(j+57)*8),2158,1,dx-14,y,W+28,step)
+   reflection.drawImage(tile,1,round(552-y*1.26+rand(j+57)*8),2158,1,dx-14,y,W+28,step*band)
   }
   const w=reflection.createLinearGradient(0,0,0,380)
   w.addColorStop(0,'#083567a5');w.addColorStop(.18,'#0021459d');w.addColorStop(1,'#001039b9')
   reflection.fillStyle=w;reflection.fillRect(0,0,W,380)
-  reflection.globalAlpha=.28
+  if(refined){
+   const dark=reflection.createLinearGradient(0,0,0,347)
+   dark.addColorStop(0,'#07235030');dark.addColorStop(.66,'#03154277');dark.addColorStop(1,'#0425626b')
+   reflection.fillStyle=dark;reflection.fillRect(0,0,W,380)
+  }
+  reflection.globalAlpha=refined?.12:.28
   for(let j=0;j<340;j++){
    const x=rand(j+975)*W
    reflection.drawImage(tile,round(x/step),590+round(52*rand(j)),62,1,x,j*1.1,46.5,step)
@@ -342,6 +434,11 @@ window.Icefall=(()=>{
    [1847,162],[1892,119],[1907,80],[1952,0]]
   main.globalCompositeOperation='destination-out'
   polygon(main,wall.map(([x,y])=>[x*W/2172,y*W/2172-68]));main.fill()
+  if(refined){
+   main.globalCompositeOperation='source-atop'
+   main.resetTransform()
+   lamplight(main)
+  }
   const fore=sheet(W,98)
   fore.save()
   polygon(fore,[[0,27],[12,18],[21,45],[37,44],[45,17],[51,20],[60,59],[76,47],[95,54],[122,45],[138,45],
@@ -352,10 +449,11 @@ window.Icefall=(()=>{
    [1364,52],[1396,55],[1422,49],[1461,40],[1470,42],[1493,60],[1512,53],[1521,58],[1538,31],[1551,54],
    [1566,50],[1577,26],[1594,16],[1603,11],[1610,45],[1620,33],[1620,98],[0,98]])
   fore.clip();fore.drawImage(tile,0,-442,W,540);fore.restore()
-  const floes=stones.map(([x,y,n,w])=>{
+  const floes=stones.map(([x,y,n,w],i)=>{
    if(!w)return null
    const width=round(w/step),height=round(width*.54)
    const crop=[(n%3)*512+5,n>=3?557:190,502,269]
+   if(refined)return slab(source,crop,width,height,n,i)
    return SceneRaster.prepare(source,width,height,crop,true)
   })
   const crystal=SceneRaster.prepare(Scene.art('icefall'),78,94,[800,345,93,123],true)
@@ -363,7 +461,7 @@ window.Icefall=(()=>{
   cg.save();cg.globalCompositeOperation='destination-in'
   polygon(cg,[[0,65],[6,44],[11,43],[12,49],[16,29],[27,9],[36,27],[39,50],[47,28],[56,17],[66,50],[69,66],[78,57],[78,87],[63,93],[23,92],[0,86]])
   cg.fillStyle='black';cg.fill();cg.restore()
-  return {tile,mirror:reflection.canvas,cave:main.canvas,ledge:ledge.canvas,fore:fore.canvas,floes,crystal}
+  return {tile,refined,mirror:reflection.canvas,cave:main.canvas,ledge:ledge.canvas,fore:fore.canvas,floes,crystal}
  }
  function water(g,t,s){
   g.fillStyle='#032157';g.fillRect(0,332,W,H-332)
@@ -375,7 +473,7 @@ window.Icefall=(()=>{
     g.drawImage(art.mirror,16,y,2128,h,snap(12+d),336+y*step,1596,h*step)
    }
   }
-  for(let i=0;i<140;i++){
+  if(!art.refined)for(let i=0;i<140;i++){
    const x=snap(rand(i-134)*W),y=snap(362+rand(i+16)*332)
    const glint=sin(t*.93+i*2.8)
    if(glint<.4)continue
@@ -403,7 +501,7 @@ window.Icefall=(()=>{
   const {x,y}=floating[i],tile=art.floes[i],w=tile.width*step,h=tile.height*step
   const bx=snap(x-w*.5),by=snap(y-h*.40)
   shine(g,x,y+21,w*.66,23,'#000f33',.86)
-  g.save();g.translate(0,by+h-7);g.scale(1,-.78)
+  g.save();g.translate(0,by+h-(art.refined?13:7));g.scale(1,art.refined?-.56:-.78)
   for(let j=0;j<h;j+=3){
    g.globalAlpha=.24*(1-j/h)
    const offset=snap((2+6*j/h)*sin(j*3+t*2))
@@ -431,7 +529,8 @@ window.Icefall=(()=>{
   }
  }
  function landscape(g,tile,s,v,t,night){
-  if(!art||art.tile!==tile)art=prepare(tile)
+  const refined=s.icefallArt==='refined'
+  if(!art||art.tile!==tile||art.refined!==refined)art=prepare(tile,refined)
   const shift=snap(((v.viewCenter??810)-810)*.073)
   t=s.calm?0:clock
   g.save();g.translate(0,-scroll);g.imageSmoothingEnabled=false
@@ -449,13 +548,15 @@ window.Icefall=(()=>{
    g.drawImage(tile,0,sy,tile.width,2,far-195,336+i*1.5,2010,1.5)
   }
   g.globalAlpha=1
-  g.drawImage(art.ledge,0,0,W,430)
-  g.drawImage(art.cave,0,0,W,420)
+  if(!refined){
+   g.drawImage(art.ledge,0,0,W,430)
+   g.drawImage(art.cave,0,0,W,420)
+  }
   g.save();g.globalCompositeOperation='screen'
   // Cold shafts of daylight in the ceiling, warm flame in the leeward
   // side of the entrance. Their refractions fade below the waterline.
   const gold=.72+sin(4*t)*.07+.13*cos(7*t)
-  shine(g,437,324,77,86,'#ff8a22',gold*.47)
+  if(!refined)shine(g,437,324,77,86,'#ff8a22',gold*.47)
   shine(g,437,438,31,97,'#ed8638',gold*.26)
   const ray=g.createLinearGradient(0,0,0,391)
   ray.addColorStop(0,'#ceffffb8');ray.addColorStop(1,'#2ee5ff00')
@@ -474,6 +575,21 @@ window.Icefall=(()=>{
    g.fillRect(snap(x+4*cos(i+t)),snap(y+7*sin(i+t*.83)),step*2,step*2)
   }
   g.restore()
+  if(refined){
+   // Lay the aperture over the light shafts. The rocks facing away
+   // from the source stay dark regardless of camera or water level.
+   g.drawImage(art.ledge,0,0,W,430)
+   g.drawImage(art.cave,0,0,W,420)
+   g.save();g.globalCompositeOperation='screen'
+   shine(g,437,324,83,97,'#ff8828',gold*.5)
+   for(let i=0;i<10;i++){
+    const f=i/10,w=9+rand(i)*22
+    g.globalAlpha=gold*(1-f)*.56
+    g.fillStyle=i%3?'#ff9d49':'#ffc677'
+    g.fillRect(snap(437-w*.5+8*sin(i+t*1.6)),snap(376+i*7+2*sin(i+t)),snap(w),1.5)
+   }
+   g.restore()
+  }
   for(let i=0;i<floating.length;i++)if(!dock(i))floe(g,i,t)
   g.drawImage(art.fore,snap(-55-shift),H-83,W+110,98)
   const shade=darkness(s.minute)

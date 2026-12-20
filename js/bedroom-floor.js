@@ -8,8 +8,13 @@ window.BedroomFloor=(()=>{
  const yAt=z=>round(back+z/(1-z/depth))
  // Project the window openings onto the rug and boards on one plane.
  // Lighting uses the same aperture in the walker's logical coordinates.
- const panes=[[466,486],[518,581],[635,663],[723,784],[823,853],[901,921]]
- const aperture=[234,-1.03,4/3/depth,panes.map(pair=>pair.map(u=>u*.75))]
+ // Widths, reach and transmission from left to right, including the
+ // small openings between folds on the right of the window.
+ const panes=[
+  [466,481,496,.58],[516,594,752,.91],[632,661,488,.68],
+  [716,785,826,1],[825,868,711,.75],[888,904,497,.45],[915,921,398,.31]
+ ]
+ const aperture=[234,-1.03,4/3/depth,panes.map(([a,b])=>[a*.75,b*.75])]
  const project=(u,y)=>round(u+(-1.03+(u-350*4/3)/depth)*(y-back))
  const plank=47
  const stain=['#46182c1a','#ffe0920d','#f07b1c1a','#4c142627','#e692381e','#6523300f','#ffe4a016']
@@ -69,16 +74,41 @@ window.BedroomFloor=(()=>{
   g.fillStyle=glow;g.fillRect(-1,-1,2,2)
   g.restore()
  }
+ // Varnish rubbed pale where the slippers turn towards the end of
+ // the bed. The exposed grain stays parallel to the board under it.
+ function wear(g,night){
+  pool(g,343,467,93,50,night?'#f7874229':'#ffc58235')
+  const base=night?'#f1914929':'#ffcc8438'
+  for(const [u,y,w,n] of [[347,450,4,22],[352,464,7,18],[357,455,2,23],[363,460,6,35],
+   [371,449,4,28],[376,449,8,32],[380,483,3,13],[389,452,3,14],
+   [392,465,3,25],[396,470,10,19],[404,474,6,17],[412,448,3,27],
+   [389,407,2,14],[395,399,5,17],[404,405,4,15],[419,464,3,15]]){
+   strip(g,u,w,y,y+n,base)
+   strip(g,u+1,1,y+3,y+n-4,base)
+   strip(g,u+w-1,1,y+n-6,y+n+3,'#54223342')
+  }
+  g.fillStyle='#51243062'
+  g.fill(new Path2D('M307 477L325 470L321 473L313 476Z M350 478L364 472L356 477Z M365 464L372 462L378 462Z'))
+  g.fillStyle='#ffd2967c'
+  g.fillRect(312,477,5,1);g.fillRect(353,478,4,1);g.fillRect(371,464,6,1)
+ }
+ // Edge of the filtered light at a given depth. The folded cloth bows
+ // across the mat. Farther left a few shaded needles cut into the beams.
+ function edge(a,y){
+  if(a===825)return round(7+5*sin((y-306)/38)+3*sin((y-315)/19))
+  if(a===716)return y<355?max(0,round((355-y)*.34)):0
+  if(a!==516&&a!==632)return 0
+  const d=y-(a===516?376:425)
+  return round(max(0,8-abs(d+21)*1.3,18-abs(d+11)*1.5,23-abs(d),16-abs(d-19)*1.1,7-abs(d-32)))
+ }
  function light(g,dawn,mat){
   const honey=g.createLinearGradient(0,back,0,720)
   honey.addColorStop(0,dawn?'#ffbd5b':'#ffd49d')
   honey.addColorStop(1,dawn?'#ff8126':'#ffa252')
-  for(const [a,b] of panes){
+  for(const [a,b,reach,strength] of panes){
    for(let y=mat?385:back;y<(mat?521:720);y++){
-    const x=project(a,y),w=project(b,y)-x
-    // Shorter shafts below the high cedar boughs outside the glass.
-    const reach=a===635?461:a===901?400:a===466?505:830
-    const lit=min(1,max(0,(reach-y)/64))
+    const x=project(a,y),w=project(b,y)-x-edge(a,y)
+    const lit=strength*min(1,max(0,(reach-y)/125))
     if(!lit)break
     g.globalAlpha=lit
     g.fillStyle='#ffb64126';g.fillRect(x-6,y,w+12,1)
@@ -88,7 +118,15 @@ window.BedroomFloor=(()=>{
     g.globalAlpha=lit
     g.fillStyle='#fff0ae4a';g.fillRect(x,y,2,1)
     g.fillStyle='#b847283b';g.fillRect(x+w-2,y,2,1)
-    if(!mat&&(y+a)%31===0){
+    if(a===825){
+     // Cool silk over the last bright band, a warm slip of lining
+     // between that fold and the next. Both continue over the border.
+     const fold=project(887,y)+round(3*sin(y/29))
+     g.fillStyle='#33204472';g.fillRect(x+w,y,fold-x-w,1)
+     g.fillStyle='#3820445b';g.fillRect(x+w,y,4,1)
+     g.fillStyle='#fdd38e8c';g.fillRect(fold-2,y,3,1)
+    }
+    if(!mat&&w>15&&(y+a)%31===0){
      const q=(y*3+a)%min(23,w-10)
      g.fillStyle='#fff4b45c';g.fillRect(x+3+q,y,min(w-9-q,14+q),1)
     }
@@ -113,6 +151,9 @@ window.BedroomFloor=(()=>{
    pool(g,x,y,w,h,'#120e25a1')
   }
  }
+ // Offcuts at the back wall and lengths between each pair of joints.
+ const starts=[33,115,62,127,78,31,125,62,107,38,147,82,26,120,73,27,158,67,110,55,148,79,37,99,52,122,25,81]
+ const stock=[181,131,217,161,142,198,181,159,208,143,176,166,196]
  function paint(g,key,mask,shade){
   const night=key==='bed-night',dawn=key==='bed'
   g.save();g.clip(mask,'evenodd')
@@ -129,11 +170,12 @@ window.BedroomFloor=(()=>{
    pool(g,659,343,472,471,dawn?'#f990397d':'#ffbe805a')
    light(g,dawn,false)
   }
-  for(let n=0;n<28;n++){
+  wear(g,night)
+  for(let n=0;n<starts.length;n++){
    const u=focus+(n-13.5)*plank
-   let z=-((n*71+43)%160)
+   let z=starts[n]-stock[n*4%stock.length]
    for(let j=0;z<300;j++){
-    const length=146+(n*37+j*13)%35
+    const length=stock[(n*4+j*3)%stock.length]
     timber(g,u,z,length,n*11+j+4,night)
     z+=length
    }

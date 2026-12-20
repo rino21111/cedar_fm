@@ -128,6 +128,7 @@ function darkness(s,v,air){
  return 1-air.daylight
 }
 function aperture(s){
+ if(s.room==='summit'&&s.summitArt==='refined')return RoomArt.get(s).aperture
  if(s.room==='island'&&s.islandArt==='refined')return IslandSand.aperture
  if(s.room==='sauna'&&s.saunaArt==='refined')return TeaFinish.aperture
  if(s.room==='deck'&&s.deckArt==='refined')return DeckBoards.aperture
@@ -282,7 +283,7 @@ function actor(ctx,s,x,y,o,pet=false,seat=null,v={}){
 function floor(ctx,s,night,dawn){
  const r=s.room,ap=aperture(s),h=ap[0],low=dawn||s.minute>=1020
  const lit=bulbs[r].filter(([x,,,name])=>lampOn(s,x,name))
- const paintedBeams=InteriorArt.active(s)||r==='sauna'&&s.saunaArt==='refined'||r==='deck'&&s.deckArt==='refined'||r==='bed'&&(s.bedroomArt==='clean'||s.bedroomArt==='refined')
+ const paintedBeams=InteriorArt.active(s)||r==='summit'&&s.summitArt==='refined'||r==='gameroom'&&s.gameroomArt==='refined'||r==='sauna'&&s.saunaArt==='refined'||r==='deck'&&s.deckArt==='refined'||r==='bed'&&(s.bedroomArt==='clean'||s.bedroomArt==='refined')
  const key=[r,night,low,paintedBeams,...lit.map(lamp=>lamp[0])].join(':')
  if(toneKey!==key){
   toneKey=key

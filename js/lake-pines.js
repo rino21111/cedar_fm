@@ -208,5 +208,13 @@ window.LakePines=(()=>{
   }
   g.restore()
  }
- return {paint,sway}
+ // Smaller trees on the opposite shore never register moving tips.
+ function distant(g,x,base,h,index,back){
+  const bend=index%5-2
+  const ink=back?far:[green,deep,firGreen][index%3]
+  g.save();g.translate(0,base-155)
+  cedar(g,x,155-h,Math.min(.78,h/158),bend,ink,[fir,hemlock,spruce,windswept][index%4])
+  g.restore()
+ }
+ return {paint,sway,distant}
 })()

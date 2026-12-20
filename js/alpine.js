@@ -74,7 +74,7 @@ window.Alpine=(()=>{
  }
  for(const [r,title] of Object.entries(names)){
   const path=trail(r)
-  rooms[r]={title,art:r,width:W,outside:true,landscape,trail:path,bounds:[left,240,right,526],
+  rooms[r]={title,art:r,width:W,outside:true,landscape,refineForeground:true,trail:path,bounds:[left,240,right,526],
    arrival:[66,path.cross(66)[0],'right'],needs:({ravine:['inlet-sky'],timberline:['cirque'],crest:['bluepeaks','valley']})[r]||[],postcard:r==='crest'?0:310}
  }
  function leaveHut(api){api.go('crest',448,418,'down')}
@@ -375,9 +375,14 @@ window.Alpine=(()=>{
   if(!cache||cache.r!==r)cache=prepare(tile,r)
   g.imageSmoothingEnabled=false
   const blue=1-clamp((s.minute-296)/94)*clamp((1164-s.minute)/96)
-  const dx=horizon(g,r,cache.back,eye,v.viewLeft||0)
+  const back=RoomArt.refined(s)?UpperValley.finish(cache.back,r):cache.back
+  const dx=horizon(g,r,back,eye,v.viewLeft||0)
   if(r==='saddle')soar(g,dx,s)
-  g.drawImage(cache.foreground,0,0,W,540)
+  // Finish the near plane after cutting out the sky. The same tree
+  // crowns and roofline shelter the stars from the night pass below.
+  const foreground=window.RoomArt?.plate(cache.foreground,s,r)??cache.foreground
+  g.drawImage(foreground,0,0,W,540)
+  window.RoomArt?.animate(g,s,v,t,night,dawn)
   localBird(g,s)
   waymarks(g,s,t)
   light(g,s,blue)
@@ -391,7 +396,7 @@ window.Alpine=(()=>{
    b.clearRect(0,0,W,165)
    sky(b,r,dx,t,s,blue)
    b.globalCompositeOperation='destination-out'
-   b.drawImage(cache.foreground,0,0,W,540)
+   b.drawImage(foreground,0,0,W,540)
    b.globalCompositeOperation='source-over'
    g.globalCompositeOperation='screen'
    g.drawImage(c,0,0,W,165)
@@ -545,7 +550,7 @@ window.Alpine=(()=>{
   blaze(g,0,0,103)
   plate(g,-37,-79,74,'PEAK',true)
   if(night||s.rain>.2){
-   g.globalAlpha=night?.65:s.rain*.29
+   g.globalAlpha=night?(s.stationArt==='refined'?.28:.65):s.rain*.29
    g.fillStyle='#0c1d41'
    g.beginPath();g.rect(-7,-104,14,106);g.rect(-38,-80,76,23)
    g.moveTo(38,-80);g.lineTo(48,-68);g.lineTo(38,-57);g.fill()

@@ -116,8 +116,38 @@ window.BrewStation=(()=>{
   }
   return c
  }
+ // Match the little brass sight glass on the hand mill, and the two
+ // rings of green glaze on the white mug, at room scale.
+ function details(g,s,night,q){
+  const {box,dot,oval}=SceneRaster.pens(g)
+  g.save();g.scale(.75,.75)
+  if(night)g.globalAlpha*=.71
+  box(453,195,6,9,'#220e1890')
+  box(454,196,4,7,'#995135')
+  box(454,196,1,6,'#d59953')
+  dot(454,196,'#ffcd7c',4)
+  box(455,197,2,5,'#2f2024')
+  const level=q?Math.round(q.ground*(1-q.load)*5):0
+  if(level>0)box(455,202-level,2,level,'#a1552a')
+  dot(455,197,'#ffe6a4')
+  if(Mementos.kitchenCup(s)==='white'){
+   for(const y of [212,224]){
+    dot(503,y-1,'#435648',3);dot(506,y,'#3e6052',11);dot(517,y-1,'#4d513d',3)
+    dot(506,y,'#86a28b',2)
+   }
+   oval(514,218,3,3,'#bb4f26')
+   for(let i=0;i<5;i++)dot(509-i,216+i,'#41695e',1+2*i)
+   dot(509,216,'#fff2c1')
+   dot(508,217,'#ffefb7',2)
+   for(let i=0;i<4;i++)dot(515-i,217+i,'#335250',1+2*i)
+   dot(515,217,'#ffdf81')
+   dot(507,222,'#4a7567',8)
+  }
+  g.restore()
+ }
  function fill(g,s,night){
-  const q=s.discover.pourOver
+  const q=s.discover.pourOver,refined=s.kitchenArt==='refined'
+  if(refined)details(g,s,night,q)
   if(!q&&s.coffee!=='ready')return false
   if(q&&['rinse','empty','load','level','pour','drain'].includes(q.phase)){
    g.beginPath();g.moveTo(345,135.8);g.lineTo(346,132);g.quadraticCurveTo(355,129,366,131.85)
@@ -126,13 +156,21 @@ window.BrewStation=(()=>{
    g.beginPath();g.ellipse(356,132,9.2,1.5,0,0,Math.PI*2)
    g.fillStyle=night?'#976444':'#b98557';g.fill()
   }
-  const fraction=s.coffee==='ready'?1:Math.min(1,(q?.brewed||0)/220)
+  const water=refined&&(q?.phase==='rinse'||q?.phase==='empty')
+  if(refined&&['level','pour','drain'].includes(q?.phase)){
+   const {oval,dot}=SceneRaster.pens(g)
+   g.save();g.scale(.75,.75)
+   oval(475,176,11,1,'#4e2418')
+   for(let i=0;i<7;i++)dot(466+i*3,176+i%2,'#bb753c')
+   g.restore()
+  }
+  const fraction=water?Math.min(1,q.water/220):s.coffee==='ready'?1:Math.min(1,(q?.brewed||0)/220)
   if(fraction<=0)return false
   const y=170-11*fraction,w=8.7-2*fraction
-  g.fillStyle='#3a110fdb';g.beginPath();g.moveTo(356-w,y)
+  g.fillStyle=water?'#60959f91':'#3a110fdb';g.beginPath();g.moveTo(356-w,y)
   g.lineTo(347.5,168);g.quadraticCurveTo(355,173,364.6,168);g.lineTo(356+w,y);g.fill()
   g.beginPath();g.ellipse(356,y,w,1.5,0,0,Math.PI*2)
-  g.fillStyle='#762505';g.fill()
+  g.fillStyle=water?'#bacebe':'#762505';g.fill()
   g.fillStyle='#ffd186';g.fillRect(349.5,y,2.5,.85)
   return !s.calm
  }

@@ -399,6 +399,9 @@ function view(g,s){
    stroke(g,x,y,x+drift*.09,y-4,'#acc4fb65',1.1)
   }
  }
+ if(s.carriageArt==='refined'&&window.RailGlass){
+  g.save();g.resetTransform();RailGlass.glazing(g,panes,z);g.restore()
+ }
  g.restore()
 }
 function plate(g,x,text){
@@ -522,6 +525,9 @@ function under(g,s,v,t,night){
  }
  // The cool glaze of the windows is interrupted by the tunnel mouth.
  const z=position(s.calm?seconds:ride)
+ if(s.carriageArt==='refined'&&window.RailGlass&&!s.calm){
+  g.save();g.resetTransform();RailGlass.passing(g,z);g.restore()
+ }
  for(const [x,y,w] of panes){
   const X=x+w*.5,u=z+X
   const level=unit(min(u-3990,5400-u)/100)

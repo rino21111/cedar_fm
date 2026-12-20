@@ -63,6 +63,10 @@
 .lp-deck .lp-arm{position:absolute;left:75.90%;top:9.68%;width:16.266%;transform-origin:48.148% 23.529%;transition:transform .36s linear;filter:drop-shadow(1px 6px 2px #180e1c6e)}
 .lp-still .lp-arm,.lp-still .lp-sleeve{transition:none}
 .lp-name{position:absolute;top:36%;left:74%;font:700 2.25cqw var(--pixel);text-transform:uppercase;color:#564044;writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.08em}
+.lp-refined .lp-name{left:auto;right:5.5%;top:38%;color:#613733;font-size:2.65cqw}
+.lp-refined .lp-strobe{position:absolute;left:3.313%;top:.403%;width:69.277%}
+.lp-refined .lp-switch{background:linear-gradient(#384454,#18222e);box-shadow:0 .55cqw #11101b,inset 0 .35cqw #849397}
+.lp-refined .lp-eject{background:linear-gradient(#ffe6ae,#d8965a)}
 .lp-switch,.lp-eject{position:absolute;left:74%;width:19%;height:9.45%;font:700 clamp(12px,3.6cqw,23px)/1 var(--pixel);background:linear-gradient(#494044,#2f292e);box-shadow:0 .55cqw #15131d,0 .8cqw .5cqw #301a2457,inset 0 .35cqw #716568;border-radius:.5cqw}
 .lp-switch{top:67.5%;color:#fff5ce}
 .lp-switch:before{content:'';display:inline-block;background:#17161e;width:1.5cqw;height:1.5cqw;margin-right:1.3cqw;border-radius:50%;vertical-align:middle;box-shadow:0 .1cqw #9c8b69}

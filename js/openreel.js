@@ -45,13 +45,15 @@ window.OpenReel=(()=>{
   circle(g,x,y,3,'#76503a');circle(g,x-1,y-1,2.2,'#d79f58')
   line(g,x-2,y+2*slope,x+2,y-2*slope,'#351621',1.7)
  }
- function texture(g,x,y,w,h,seed){
+ function texture(g,x,y,w,h,seed,refined){
   const n=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296)
   for(let i=0;i<720;i++){
    const a=n()*w
    rect(g,x+a,y+n()*(h-1),min(w-a,n()*47+1),1,n()<.5?'#ffe1a00a':'#26101b10')
   }
-  for(let i=0;i<5800;i++)rect(g,x+n()*(w-1),y+n()*(h-1),1,1,n()<.5?'#fffad116':'#17091b24')
+  if(refined){
+   for(let j=1;j<h;j+=3)rect(g,x,y+j,w-1,1,'#fff0be06')
+  }else for(let i=0;i<5800;i++)rect(g,x+n()*(w-1),y+n()*(h-1),1,1,n()<.5?'#fffad116':'#17091b24')
  }
  function walnut(g,x,y,w,h){
   rect(g,x,y,w,h,tone(g,x,0,x+w,0,'#612618','#d68740','#984426','#7c301d','#40141a'))
@@ -88,7 +90,7 @@ window.OpenReel=(()=>{
  }
  // Cutouts in the flanges show the actual wound tape beneath them.
  // The metal changes angle under an overhead light that stays still.
- function flange(){
+ function flange(refined){
   const c=canvas(172,172),g=c.getContext('2d')
   g.translate(86,86)
   circle(g,0,0,83,'#33171d')
@@ -116,20 +118,46 @@ window.OpenReel=(()=>{
    }
    g.rotate(PI/2)
   }
+  if(refined){
+   // Graduations read against the tape exposed in one window.
+   for(let i=0;i<=10;i++){
+    const r=Math.sqrt(1000+460*i),a=.339
+    line(g,r*cos(a),r*sin(a),r*cos(a+.1),r*sin(a+.1),'#772b16',i%5?1:2)
+   }
+   g.rotate(-PI/4)
+   rect(g,-11,-74,22,11,'#834326');rect(g,-11,-75,22,11,'#ffebb8')
+   rect(g,-11,-75,6,11,'#a12b1d');rect(g,-11,-75,2,11,'#e8431a')
+   for(const x of [-3,-1,2,4,7])rect(g,x,-73,1,6,'#3d2524')
+   // A single painted index keeps four identical spokes from looking
+   // stationary at high speeds.
+   rect(g,-3,-81,6,5,'#f05520')
+  }
   return c
  }
- const wheel=canvas(172,172)
- let plate
- function reel(g,x,y,side,progress,angle,calm){
+ const wheel=canvas(172,172),plates={}
+ function tapeSpan(g,x,y,u,v){
+  line(g,x+1,y+3,u+1,v+3,'#090b1977',4)
+  line(g,x,y,u,v,'#130e1b',4)
+  line(g,x,y,u,v,'#ab5b33',1.5)
+ }
+ function reel(g,x,y,side,progress,angle,calm,refined){
   const amount=side<0?1-progress:progress
   const radius=Math.sqrt(1000+4600*amount)
   const pivot=x+side*43
-  line(g,x+side*radius,y,pivot+side*9,188,'#1d0b17',4)
-  line(g,x+side*radius,y,pivot+side*9,188,'#9a4c32',1.3)
-  circle(g,x,y,76,'#372029');circle(g,x,y,radius,'#1b111c')
+  if(refined){
+   // Common outer tangent of the tape pack and guide roller. As the
+   // reel empties, the departure point slides around the spool.
+   const d=Math.hypot(43,100),a=(radius-12)/d,b=Math.sqrt(1-a*a)
+   const nx=side*(43*a+100*b)/d,ny=(100*a-43*b)/d
+   tapeSpan(g,x+radius*nx,y+radius*ny,pivot+12*nx,190+12*ny)
+  }else{
+   line(g,x+side*radius,y,pivot+side*9,188,'#1d0b17',4)
+   line(g,x+side*radius,y,pivot+side*9,188,'#9a4c32',1.3)
+  }
+  circle(g,x,y,76,refined?'#19202a':'#372029');circle(g,x,y,radius,'#1b111c')
   for(let i=32;i<=radius;i+=2)ring(g,x,y,i,i%6?'#452524':'#5b2f21')
   const c=wheel.getContext('2d')
-  plate??=flange()
+  const plate=plates[refined]??=flange(refined)
   c.clearRect(0,0,172,172)
   c.save();c.translate(86,86);c.rotate((side<0?.17:.87)+(calm?0:angle))
   c.drawImage(plate,-86,-86);c.restore()
@@ -190,13 +218,25 @@ window.OpenReel=(()=>{
   label(g,'FOUR TRACK',198,24,11,copper,96)
   rect(g,142,16,1,17,'#9b754d')
  }
- function deckPlate(){
+ function deckPlate(refined){
   const c=canvas(W,H),g=c.getContext('2d')
   bevel(g,0,2,W,H-2,'#98572f','#412123','#1a0d17')
   walnut(g,2,2,16,H-5)
   rect(g,20,5,W-24,H-8,tone(g,20,0,W,0,'#7c5343','#e2ba8a','#ab7d67','#d8af86','#85543b'))
   bevel(g,20,5,W-24,208,'#361b21df','#3f251fbe','#5b322cca','#38182383')
-  texture(g,20,5,W-25,H-9,8701)
+  if(refined){
+   bevel(g,20,5,W-24,208,'#354650','#202b39','#13202c','#363440')
+   bevel(g,20,216,W-24,126,'#ffe1a8','#ecc7a0','#b08773')
+   rect(g,22,8,1,201,'#899296')
+   rect(g,381,8,1,201,'#161824')
+   for(const x of [30,363])for(let j=0;j<4;j++)rect(g,x,183+j*5,11,2,'#0d111e')
+   for(const x of [51,261]){
+    rect(g,x,184,76,21,'#131621')
+    rect(g,x,184,76,1,'#988373')
+    rect(g,x,205,76,1,'#665354')
+   }
+  }
+  texture(g,20,5,W-25,H-9,8701,refined)
   rect(g,20,5,W-24,2,'#ffe8ae')
   rect(g,20,211,W-24,5,'#42181c');rect(g,20,216,W-24,2,'#ffe5b5')
   for(const x of [105,283]){
@@ -211,12 +251,18 @@ window.OpenReel=(()=>{
   for(const x of [32,372])for(const y of [227,333])screw(g,x,y,-1)
   return c
  }
- function mixerPlate(){
+ function mixerPlate(refined){
   const c=canvas(W,H),g=c.getContext('2d')
   bevel(g,0,2,W,H-2,'#98572f','#412123','#1a0d17')
   walnut(g,W-18,2,16,H-5)
   bevel(g,4,5,W-24,H-8,'#504442','#3d3437','#302830','#241d27')
-  texture(g,4,5,W-24,H-8,3571)
+  if(refined){
+   bevel(g,4,5,W-24,H-8,'#36414b','#22313f','#202734','#161a28')
+   bevel(g,4,6,W-24,33,'#535763','#29323e')
+   rect(g,4,43,W-24,61,'#111321')
+   rect(g,4,299,W-24,43,'#0d1320')
+  }
+  texture(g,4,5,W-24,H-8,3571,refined)
   rect(g,4,5,W-24,2,'#bb946c')
   brand(g)
   rect(g,5,39,W-25,2,'#190f17')
@@ -224,6 +270,17 @@ window.OpenReel=(()=>{
   for(let i=0;i<4;i++){
    const x=trackX(i)
    if(i){rect(g,x-45,44,1,H-49,'#140e18');rect(g,x-44,44,1,H-49,'#b5896559')}
+   if(refined){
+    rect(g,x-38,103,76,1,'#788585')
+    rect(g,x-38,171,76,1,'#131824')
+    rect(g,x-38,172,76,1,'#384451')
+    rect(g,x-38,296,76,2,colors[i])
+    rect(g,x-37,108,11,2,colors[i]);rect(g,x+26,108,11,2,colors[i])
+    rect(g,x-8,176,15,111,'#45515b')
+    rect(g,x+21,175,16,112,'#495158')
+    rect(g,x+5,201,8,2,'#ffeecc')
+    rect(g,x+5,204,6,1,'#ffeecc')
+   }
    tick(g,x,132,21,'#d1ad85')
    label(g,'L',x-27,146,8);label(g,'R',x+27,146,8)
    label(g,'PAN',x,161,8,'#dfba91')
@@ -239,19 +296,33 @@ window.OpenReel=(()=>{
   return c
  }
 
- function head(g,t,run,roller){
+ function head(g,t,run,roller,refined){
   for(const side of [-1,1]){
    const x=194+132*side
-   line(g,x+8*side,185,x,201,'#28111e',3)
-   line(g,x,201,194+49*side,185,'#26111a',4)
-   line(g,x,200,194+49*side,184,'#bc6a42')
+   if(refined){
+    ring(g,x,190,12,'#130e1b',4)
+    tapeSpan(g,x-side*3,202,x-side*31,195)
+    tapeSpan(g,x-side*30,195,x-side*53,192)
+    tapeSpan(g,x-side*53,192,194+49*side,192)
+   }else{
+    line(g,x+8*side,185,x,201,'#28111e',3)
+    line(g,x,201,194+49*side,185,'#26111a',4)
+    line(g,x,200,194+49*side,184,'#bc6a42')
+   }
    for(const [u,y,r] of [[x,190,12],[x-29*side,187,8],[x-54*side,198,6]]){
     circle(g,u+1,y+1,r+1,'#271523')
     circle(g,u,y,r,tone(g,u-r,y-r,u+r,y+r,'#fff2c1','#c48148','#522419','#e29b53'))
     circle(g,u,y,r*.67,'#372026')
     circle(g,u,y,r*.43,'#f3b969')
     const a=side*.4+roller*12/r
-    line(g,u+3*sin(a),y+3*cos(a),u-3*sin(a),y-3*cos(a),'#52241d',2)
+    if(refined){
+     const dir=r===6?-1:1
+     if(r===12){
+      ring(g,u,y,10,'#1b1a21',3)
+      circle(g,u+6*cos(a),y+6*sin(a),1.5,'#fff1ae')
+     }
+     line(g,u+3*cos(a),y+dir*3*sin(a),u-3*cos(a),y-dir*3*sin(a),'#52241d',2)
+    }else line(g,u+3*sin(a),y+3*cos(a),u-3*sin(a),y-3*cos(a),'#52241d',2)
    }
   }
   rect(g,133,165,122,46,'#361622')
@@ -262,6 +333,12 @@ window.OpenReel=(()=>{
   const clock=floor(t/60)+':'+String(floor(t)%60).padStart(2,'0')+'.'+floor(t*10)%10
   label(g,clock,194,188,15,'#ffb24d',91)
   rect(g,144,174,100,10,'#ffe3910f');rect(g,184,205,20,2,run?'#96eca2':'#280f1a')
+  if(refined){
+   for(const x of [143,226]){
+    rect(g,x,206,19,2,'#1d1822');rect(g,x,205,19,1,'#d5a169')
+   }
+   if(run)glow(g,194,205,12,'#9cfe854c')
+  }
  }
  const faces=[
   ['#fff6d4','#edcca0','#b98966','#673c34','#281a21'],
@@ -307,7 +384,7 @@ window.OpenReel=(()=>{
   }
   return pair.map(s=>s.length>11?s.slice(0,10)+'…':s)
  }
- function strip(g,i,t,level,active){
+ function strip(g,i,t,level,active,refined){
   const x=trackX(i),color=colors[i],blank=!t.source
   // The source switch carries a replaceable paper label and stamped track number.
   rect(g,x-41,48,82,52,'#201520')
@@ -335,8 +412,14 @@ window.OpenReel=(()=>{
   rect(g,x-17,y-13,34,29,'#392027')
   bevel(g,x-16,y-13,32,26,'#fff9d0','#d5ab84','#aa7a5c','#eac091','#ffdaa1','#895849')
   rect(g,x-15,y-13,30,1,'#ffefc8')
-  rect(g,x-16,y-2,32,4,'#3f2427')
+  rect(g,x-16,y-2,32,4,refined?'#252334':'#3f2427')
   rect(g,x-14,y-1,28,2,color)
+  if(refined){
+   for(const dy of [-10,-7,-4,4,7,10]){
+    rect(g,x-14,y+dy,28,1,'#814f3f85')
+    rect(g,x-14,y+dy+1,28,1,'#fff3c396')
+   }
+  }
   const [u,col]=keycap(g,x,321,68,27,t.mute?2:3,t.mute)
   lamp(g,x-23,u,t.mute,'#fff0b2')
   label(g,'MUTE',x+6,u,10,col,42)
@@ -377,14 +460,15 @@ window.OpenReel=(()=>{
   box.setAttribute('role','group')
   const surface=el(box,'canvas','panel'),g=surface.getContext('2d')
   surface.setAttribute('aria-hidden','true')
-  const left=deckPlate(),right=mixerPlate()
+  const refined=s.musicArt==='refined'
+  const left=deckPlate(refined),right=mixerPlate(refined)
   const controls=el(box,'div','controls')
   const sheet=el(box,'div','index')
   sheet.hidden=true;sheet.setAttribute('role','group')
   const state=()=>deck.state
   const parts=[],drags=new Map(),meters=[0,0,0,0],angles=[0,0],vu=[0,0]
   let current=-1,shown=-1,drawer=null,hover=null,tall=false,notice='',noticeUntil=0,starterUntil=0
-  let raf,previous=0,closed=false,pressed='',lift=0,progress=0,wind=0
+  let raf,previous=0,closed=false,pressed='',lift=0,progress=0,wind=0,roller=0
   let still=''
   const feedback=(msg,delay=1800)=>{notice=msg;noticeUntil=performance.now()+delay}
   function run(fn){
@@ -704,21 +788,22 @@ window.OpenReel=(()=>{
    const scrub=wind*(1-Math.exp(-dt*10))
    wind-=scrub
    const travel=(q.playing?dt*st.speed:0)+scrub
+   if(refined&&!s.calm)roller-=travel*198/12
    for(const i of [0,1]){
     if(!s.calm)angles[i]-=travel*198/Math.sqrt(1000+4600*(i?progress:1-progress))
-    reel(g,i?283:105,90,i?1:-1,progress,angles[i],s.calm)
+    reel(g,i?283:105,90,i?1:-1,progress,angles[i],s.calm,refined)
     const target=clamp(q.levels[i]||0)
     vu[i]+=(target-vu[i])*(1-Math.exp(-dt*(target>vu[i]?21:6)))
     needle(g,i?250:138,vu[i])
    }
-   head(g,q.time||0,q.playing,s.calm?0:angles[0]+angles[1])
+   head(g,q.time||0,q.playing,s.calm?0:refined?roller:angles[0]+angles[1],refined)
    transport(g,q,st,pressed)
    g.save();g.translate(tall?0:W,tall?H:0);g.drawImage(right,0,0)
    label(g,round(st.bpm*st.speed)+' BPM',305,24,11,paper,90)
    lamp(g,350,24,q.playing)
    for(let i=0;i<4;i++){
     meters[i]=max(q.meters[i]||0,meters[i]-dt*1.75)
-    strip(g,i,st.tracks[i],meters[i],shown===i||hover?.id==='source'+i)
+    strip(g,i,st.tracks[i],meters[i],shown===i||hover?.id==='source'+i,refined)
    }
    g.restore()
    display(g,surface.width,message,!!q.error)

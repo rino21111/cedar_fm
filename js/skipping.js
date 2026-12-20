@@ -451,7 +451,7 @@ window.openSkipping=function(host,s,api,direct){
   g.fillStyle=c;g.fillRect(round(x),round(y),max(1,round(w)),max(1,round(h)))
  }
  function strip(width,height,x,y,w,h){
-  const a=Scene.art('lake')
+  const a=window.RoomArt?.refined(s)?LakeSports.strand():Scene.art('lake')
   const tile=SceneRaster.prepare(a,width,height,[a.width*x,a.height*y,a.width*w,a.height*h])
   const c=tile.getContext('2d')
   if(light!=='Day'){

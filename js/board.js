@@ -200,7 +200,7 @@
 
   // A single, static walnut table under the moving pieces. Use the same scale
   // everywhere so spare discs match the ones on the board after a rotation.
-  function tableTop(canvas,board,light) {
+  function tableTop(canvas,board,light,slip) {
     const w=canvas.clientWidth,h=canvas.clientHeight,size=board.clientWidth;
     if(!w||!h||!size)return;
     const unit=size/SIZE;
@@ -292,6 +292,21 @@
       c.fillStyle='#e796523b';c.fillRect(-18,6,19,5);c.fillRect(-10,13,8,6);c.fillRect(-22,13,10,5);
       c.restore();c.restore()
     }
+    // The stub sits below the score slip, clear of the replay button.
+    if(slip&&W>275&&h-slip.y>slip.w*.49+41+27*unit){
+      c.save();c.translate((slip.x*res-x0)/u,(slip.y*res-y0)/u+(slip.w*.49+41)/unit+18);
+      const {box}=SceneRaster.pens(c);
+      for(let i=0;i<58;i++){
+        const y=Math.floor(-i*.14),tip=i<11,h=tip?Math.ceil(i*.32):4;
+        box(i+1,y-h+3,1,2*h+2,'#240f209c');
+        box(i,y-h,1,2*h+2,'#381321');
+        box(i,y-h+1,1,2*h,tip?i<4?'#363143':'#edaa60':i<44?'#c1691e':i<51?'#61616a':'#c34d3a');
+        if(i>4)box(i,y-h+1,1,h,tip?'#ffdb91':i<44?'#fda827':i<51?'#a8a09a':'#ea7951');
+        if(!tip)box(i,y-3,1,1,i<44?'#ffe67e':i<51?'#ffe3b0':'#ffbf7d');
+        if(i===45||i===47||i===50)box(i,y-3,1,7,'#3a2436')
+      }
+      c.restore()
+    }
     c.save();
     for(const [n,b,a] of [[8,8,.26],[4,3,.5],[2,1,.58]]){
       c.save();c.translate(n*.61,n+2);c.shadowColor='rgba(20,10,22,'+a+')';
@@ -347,11 +362,11 @@
     return 0
   }
   const boardArt=new WeakMap();
-  function surfaceArt(view,light){
+  function surfaceArt(view,light,refined=false){
     // Each lighting condition is baked once at each of the two scales.
     if(!boardArt.has(view))boardArt.set(view,new Map());
-    const cache=boardArt.get(view);
-    if(cache.has(light))return cache.get(light);
+    const cache=boardArt.get(view),key=refined?'inlay-'+light:light;
+    if(cache.has(key))return cache.get(key);
     const {w,h,cx,cy,sx,sy,skew,wall}=view;
     const small=view===counter,night=light==='lamplight',cloud=light==='cloud';
     const board=document.createElement('canvas');board.width=w;board.height=h;
@@ -399,6 +414,11 @@
         if(color!==ink&&Math.abs(Math.sin(Math.atan2(y,x)*6))<.032)color=change(color,-37);
         if(r<162&&r>160&&lightness>.75)color=0xffefb8;
         if(lightness>.9&&Math.abs(x)%18<5&&r<161.7&&r>158)color=0xffedaf
+        if(refined&&r>157.4&&r<160.8){
+          const scarf=Math.abs(Math.sin(12*Math.atan2(x,y)));
+          color=scarf<.16?0xffcd72:change(0x82351f,Math.round(23*lightness)+tone(x,y));
+          if(scarf<.066)color=ink
+        }
       }else if(r>FACE){
         // The back wall of the recessed gutter is only visible at the far edge.
         const lip=small?8:3;
@@ -406,11 +426,24 @@
         else if(Math.hypot(x,y-lip*.55)<FACE)color=0x9d4822;
         else if(Math.hypot(x-1,y-2)<FACE+2||r>151)color=0x341220;
         else color=change(0x612825,tone(x,y)+Math.floor(-lightness*8));
+        if(refined&&r>142&&r<150){
+          // Rosewood diamonds stitched with two narrow strips of brass.
+          const cut=Math.abs(Math.sin(32*Math.atan2(y,x)))*5+Math.abs(r-146);
+          if(cut<3.75)color=cut<1.8?0x943e23:0xe89343;
+          else if(Math.abs(r-146)>3)color=0xa4532a
+        }
       }else{
         // Flat honey colors, dark hairline inlays and a scooped center hole.
         const band=Math.floor((x+y*1.7)/92);
         const figuring=small?2.9*Math.sin(.52*y+.32*Math.sin(.074*x))+.024*x-.027*y:0;
         color=change(night?0xf59e3e:0xf3a643,tone(x,y)*(small?1.65:1.18)-band*4+figuring);
+        if(refined){
+          const wave=y+.042*x+3*Math.sin(.025*x+.014*y)+.8*Math.sin(.069*x+.021*y);
+          const figure=4*Math.sin(.59*wave)+2.75*Math.cos(.17*wave)+.03*x-.05*y;
+          const curl=Math.cos(1.1*wave+4*Math.sin(wave*.21));
+          color=change(night?0xf4a045:0xf8ba63,tone(x,wave)*1.15+figure+(curl>.89?-6:0));
+          if(r>128.7)color=r<130?0xf7d68b:r<131.7?0x93401d:r<133?0xfece74:0xc36626;
+        }
         if(small&&r>FACE-16)color=mix(color,0xad551f,.27*clamp((r-FACE+16)/12,0,1));
         if(r>FACE-1.8)color=0x773220;
         else if(r>FACE-3.6)color=lightness>0?0xffdb7b:0xde742e;
@@ -431,6 +464,20 @@
       layer.data[k]=color>>16;layer.data[k+1]=(color>>8)&255;layer.data[k+2]=color&255;layer.data[k+3]=255
     }
     g.putImageData(layer,0,0);
+    if(refined&&!small){
+      // The zone values are burned into the maple below the moving pieces.
+      const glyph={1:[2,6,2,2,2,2,7],5:[15,8,8,14,1,1,14],0:[6,9,9,9,9,9,6]};
+      for(const side of [-1,1])for(const [distance,label] of [[25,'15'],[63,'10'],[106,'5']]){
+        const x=cx+side*distance;
+        for(let i=0;i<label.length;i++)glyph[label[i]].forEach((row,j)=>{
+          for(let k=0;k<4;k++)if(row&(8>>k)){
+            const px=x+i*5+k-(label.length===2?5:2);
+            g.fillStyle='#ffef9ba0';g.fillRect(px,cy+j-3,1,1);
+            g.fillStyle='#894021bb';g.fillRect(px,cy+j-4,1,1)
+          }
+        })
+      }
+    }
     for(const pin of pegs){
       const [x,y]=project(view,pin.x,pin.y);
       const height=small?5:4;
@@ -443,7 +490,7 @@
       lozenge(g,x,y-height,width-.8,width*.61,'#eba12d');
       g.fillStyle='#ffffb5';g.fillRect(Math.round(x)-1,Math.round(y)-height-1,2,1)
     }
-    cache.set(light,board);
+    cache.set(key,board);
     return board
   }
 
@@ -475,21 +522,29 @@
     if(active)lozenge(g,x,y-z,1.55,1.45,'#fff1a8')
   }
 
-  let paintedWood,kitchenLight,kitchenState,counterSprite;
+  let paintedWood,kitchenLight,kitchenState,counterSprite,kitchenRefined;
   const practice=initial();
   const roomCanvas=document.createElement('canvas');
   roomCanvas.width=counter.w;roomCanvas.height=counter.h;
   const roomCtx=roomCanvas.getContext('2d');
-  function restoreTable(table,light){
+  function restoreTable(table,light,refined){
     kitchenState=table;
     kitchenLight=light;
-    roomCtx.drawImage(surfaceArt(counter,light),0,0);
+    kitchenRefined=refined;
+    roomCtx.drawImage(surfaceArt(counter,light,refined),0,0);
     for(const d of table.pieces){
       const [x,y]=project(counter,d.x,d.y);
       disc(roomCtx,x,y,d.red,false,1,true)
     }
     // The dog plays from the far side, so blue waits at the far edge.
     for(let side=0;side<2;side++){
+      if(refined){
+        const x=262+side*6,y=46+side*79,{box}=SceneRaster.pens(roomCtx);
+        box(x-12,y-12,27,61,'#311625');
+        box(x-11,y-11,25,57,'#d97832');
+        box(x-10,y-10,23,55,'#773623');
+        for(let j=0;j<3;j++)lozenge(roomCtx,x+j,y+18*j,10,8,'#3b1921')
+      }
       const left=SIDE-(side?table.shots:table.replies);
       for(let row=0;row<3;row++)for(let n=row;n<left;n+=3){
         const tier=Math.floor(n/3);
@@ -502,7 +557,7 @@
     const light=grade(sky);
     if(!Number.isInteger(table?.replies)||!Array.isArray(table.pieces))table=practice;
     // The engine publishes a fresh snapshot when a shot, reset or undo commits.
-    if(kitchenState!==table||light!==kitchenLight)restoreTable(table,light);
+    if(kitchenState!==table||light!==kitchenLight||sky.refined!==kitchenRefined)restoreTable(table,light,sky.refined);
     ctx.save();
     ctx.beginPath();
     for(const [x,y] of counterArea)ctx.lineTo(x,y);
@@ -546,7 +601,8 @@
     let treatAt=-Infinity,crunched=false,interrupted=null;
     const undo=find('.ck-undo'), rack=find('.ck-rack');
     if(painted&&!paintedWood)paintedWood=paintedTexture();
-    const wood=painted?paintedWood:surfaceArt(closeup,light);
+    const refined=!painted&&api.state?.kitchenArt==='refined';
+    const wood=painted?paintedWood:surfaceArt(closeup,light,refined);
     const puck=painted?paintedPuck:disc;
     const resolution=painted?2:1;
     if(!painted){
@@ -593,7 +649,7 @@
       placeResult();
       root.style.setProperty('--ck-unit',u+'px');
       root.style.setProperty('--ck-center',top+size/2+'px');
-      if(!painted)tableTop(desk,surface,light)
+      if(!painted)tableTop(desk,surface,light,refined&&wide&&{x:scoreX,y:scoreY,w:card})
     }
     function placeResult(){
       const {card,wide}=layout;
@@ -627,9 +683,23 @@
       const c=canvas.getContext('2d');
       const scale=painted?3:1;
       c.setTransform(scale,0,0,scale,32*scale,21*scale);c.clearRect(-32,-21,64,42);
+      if(refined){
+        const {box}=SceneRaster.pens(c);
+        for(const [top,h,edge,col] of [[-11,29,1,'#2b1421'],[-10,26,2,'#86321d'],[-11,24,2,'#ffca6e'],[-10,23,3,'#ba6228'],[-9,21,4,'#863820']]){
+          box(-32+edge,top+2,64-edge*2,h-4,col);
+          box(-30+edge,top,60-edge*2,h,col)
+        }
+        for(const x of [-18,0,18]){
+          lozenge(c,x,2,9.5,9.5,'#f6af4c');
+          lozenge(c,x,1,9.5,9.5,'#321222');
+          lozenge(c,x,2,8,7.5,red?'#6f251f':'#25283d')
+        }
+        box(-25,14,50,1,'#b6501f');box(-8,14,16,1,'#ed9140')
+      }
       for(let i=0;i<n;i++){
         const pile=i%3,row=Math.floor(i/3);
-        puck(c,[-16,2,14][pile]+.3*row,[2,9,-7][pile]-3.8*row,red,false)
+        const x=refined?(pile-1)*18:[-16,2,14][pile],y=refined?2:[2,9,-7][pile];
+        puck(c,x+.3*row,y-3.8*row,red,false)
       }
     }
     // A single score slip, with unplayed discs marked below each score.

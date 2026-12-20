@@ -827,6 +827,9 @@
    return
   }
   if(s.room!=='basement')return
+  // The room tube is an attract loop. Stop its decorative movement
+  // along with the glints and pinball lamps in Less motion.
+  if(s.basementArt==='refined'&&s.calm)t=0
   g.save();g.scale(960/1671,540/941)
   highWindow(g,s,v,t,night,dawn)
   printsAtHome(g,s)
@@ -1321,9 +1324,10 @@
  }
  // DUSK LINE. The miniature television in the room runs the very same
  // attract screen. The car rides a slack cable and leans as it brakes.
- let landscape,poster,tube,lastFrame=-1
+ let landscape,twilight,poster,tube,lastFrame=-1
  const W=256,H=184
- function ridge(){
+ function ridge(refined){
+  if(refined)return twilight??=evening()
   if(landscape)return landscape
   landscape=canvas(W,H)
   const g=landscape.getContext('2d')
@@ -1359,6 +1363,60 @@
   for(let x=0;x<W;x++)px(g,x,cable(x),1,2,'#25172c')
   return landscape
  }
+ // Both channels and the small room preview share the same 256-pixel
+ // cutout. Leave open water between the headlands for the falling icons.
+ function evening(){
+  const c=canvas(W,H),g=c.getContext('2d')
+  const {box,dot,line,noise}=SceneRaster.pens(g),p=SceneRaster.shape(g)(0,0)
+  box(0,0,W,141,grad(g,0,9,0,140,'#100f29','#20265e','#8b456f','#ea7766','#ffc872'))
+  for(let i=1;i<86;i++){
+   const x=round(noise(i)*255),y=round(noise(7+i)*75)
+   dot(x,y,i%7?'#758cc2':'#f2d4a8')
+  }
+  soft(g,190,99,56,'#ff973790')
+  for(let i=-24;i<=24;i++){
+   const w=round(Math.sqrt(589-i*i))
+   if(i<5||i%4!==0)dot(190-w,99+i,i>11?'#ffb34c':'#ffde89',w*2)
+  }
+  for(const [x,y,w] of [[16,94,43],[74,88,23],[217,83,37],[146,91,31],[155,105,25]]){
+   dot(x,y,'#f99a79',w);dot(x+4,y-1,'#dc7975',w-8);dot(x+7,y+2,'#f5a472',w-13)
+  }
+  p('#914264',0,98,12,90,42,111,62,104,74,108,112,91,129,101,135,99,150,112,158,107,185,118,210,105,224,108,256,90,256,143,0,143)
+  p('#f19472',67,111,112,91,125,98,111,95,101,101,103,97,84,107,88,104)
+  p('#623765',0,111,39,98,69,113,77,111,115,125,127,121,157,128,170,121,191,126,223,109,256,104,256,142,0,142)
+  p('#38305b',0,102,27,113,64,121,83,131,114,135,131,128,163,134,185,133,222,119,256,116,256,142,0,142)
+  box(0,141,W,43,grad(g,0,141,0,H,'#a25878','#373a72','#1f2552'))
+  for(let i=0;i<96;i++){
+   const y=round(noise(i+25)*42),x=round(noise(958+i)*255)
+   dot(x,141+y,i%2?'#ab5d836b':'#3337669b',3+i%16)
+   if(i%3)dot(179+x%21-y,141+y,'#ffb969a6',round(2+noise(i)*9))
+  }
+  // Reflections end where the near bank puts a foot into the water.
+  p('#24204a',0,113,47,122,88,142,118,146,118,148,59,146,50,154,0,151)
+  p('#24204a',256,110,210,127,196,140,168,145,173,147,208,146,225,151,256,151)
+  for(const [x,y,h] of [[7,139,42],[23,143,29],[39,141,33],[51,147,16],[69,150,23],[77,152,10],[194,154,14],[211,146,23],[218,139,21],[230,142,38],[245,141,27],[251,140,42]]){
+   const f=SceneRaster.shape(g)(x,y,h/30,h/30)
+   f('#141632',-2,0,-1,-11,-8,-9,-4,-16,-7,-14,-2,-23,-4,-22,0,-30,5,-19,3,-20,8,-12,4,-13,10,-7,2,-9,2,0)
+   f('#302350',0,-29,3,-22,1,-23,4,-18,0,-21)
+  }
+  p('#15152e',0,132,30,137,43,144,66,145,86,156,106,159,111,162,86,165,128,173,136,184,0,184)
+  p('#15152e',256,128,237,136,211,139,199,148,169,153,165,158,194,158,156,168,136,184,256,184)
+  for(const x of [9,246]){
+   const y=cable(x)
+   for(const dir of [-1,1]){
+    line(x,y,x+6*dir,y+43,'#21152d',2)
+    line(x,y+9,x+4*dir,y+42,'#75405c')
+    for(let i=0;i<3;i++)line(x-dir*(1+i),y+7+i*8,x+dir*(i+2),y+15+i*8,'#291838')
+   }
+   box(x-7,y-2,15,4,'#27152d');dot(x-7,y-2,'#ffc170',15)
+   box(x-1,y-5,3,3,'#ff5d3e');dot(x,y-5,'#ffee87')
+  }
+  for(let x=0;x<W;x++){
+   dot(x,cable(x)-1,'#efa777')
+   box(x,cable(x),1,2,'#24132d')
+  }
+  return c
+ }
  const cable=x=>round(124-20*((x-128)/126)**2)
  function glyph(g,rows,c,x,y){
   rows.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(c[r[i]])px(g,x+i,y+j,1,1,c[r[i]])})
@@ -1370,7 +1428,7 @@
   soft(g,x,y,11,bad?'#ff4d8e8a':'#ffe07295')
   glyph(g,bad?storm:star,{x:'#ffbe4d',w:bad?'#ffc4f3':'#fffee5',p:'#ff4282'},x-4,y-4)
  }
- function gondola(g,x,a){
+ function gondola(g,x,a,refined){
   const y=cable(x)
   g.save();g.translate(round(x),y);g.rotate(a)
   line(g,-7,10,0,1,'#1e1631',2);line(g,7,10,0,1,'#1e1631',2)
@@ -1382,6 +1440,15 @@
   for(const u of [-11,-3,5]){
    px(g,u,11,6,7,'#281634')
    px(g,u+1,12,4,5,'#76cfce')
+  }
+  if(refined){
+   px(g,-5,-2,10,5,'#281732')
+   for(const u of [-3,2]){
+    px(g,u,-1,2,2,'#ffde7f')
+    px(g,u,1,2,1,'#bf5d36')
+   }
+   for(const u of [-10,-2,6])px(g,u,12,2,2,'#d3fabe')
+   px(g,-13,22,26,1,'#b82d30');px(g,-11,19,22,1,'#f7b134')
   }
   g.restore()
  }
@@ -1400,8 +1467,8 @@
   for(let i=-6;i<=6;i++)px(g,x+i,y+1-round(Math.abs(i)*.64),1,1,'#bc5340')
   px(g,x-1,y,3,3,'#d6422f')
  }
- function mailSky(g,t){
-  g.drawImage(ridge(),0,0)
+ function mailSky(g,t,refined){
+  g.drawImage(ridge(refined),0,0)
   px(g,0,0,W,H,grad(g,0,0,0,H,'#0908229f','#10176aaa','#210934aa'))
   oval(g,190,71,15,15,'#fceabb');oval(g,184,66,14,14,'#262654')
   for(let i=0;i<41;i++){
@@ -1417,10 +1484,10 @@
    px(g,x-15,146,31,2,'#764559')
   }
  }
- function attract(g,t,record,mail=false,unlocked=false,small=false){
-  if(mail)mailSky(g,t)
-  else g.drawImage(ridge(),0,0)
-  gondola(g,126+sin(t*.8)*85,.09*cos(t*.8))
+ function attract(g,t,record,mail=false,unlocked=false,small=false,refined=false){
+  if(mail)mailSky(g,t,refined)
+  else g.drawImage(ridge(refined),0,0)
+  gondola(g,126+sin(t*.8)*85,.09*cos(t*.8),refined)
   word(g,mail?'NIGHT POST':'DUSK LINE',128,46,29,mail?'#b8edf9':'#ffb860')
   if(small){
    if(mail)mailIcon(g,58,76)
@@ -1441,16 +1508,18 @@
  function preview(t,s){
   poster??=canvas(W,H)
   tube??=canvas(80,57)
-  const mail=!!s.discover.duskMail,frame=floor(t*8)*2+Number(mail)
+  const refined=s.basementArt==='refined'
+  const mail=!!s.discover.duskMail,frame=floor(t*8)*4+Number(mail)+2*Number(refined)
   if(lastFrame!==frame){
    lastFrame=frame
-   attract(poster.getContext('2d'),t,0,mail,s.discover.stars,true)
+   attract(poster.getContext('2d'),t,0,mail,s.discover.stars,true,refined)
    const c=tube.getContext('2d')
    c.imageSmoothingQuality='high';c.drawImage(poster,0,0,80,57)
   }
   return tube
  }
  function openCRT(host,s,api){
+  const refined=s.basementArt==='refined'
   const {c,g,root,loop,aim,destroy}=housing(host,s,'crt','Dusk Line. Catch gold stars and avoid lightning. Drag or use left and right to steer. Tap or press Space to begin. P pauses. T changes channel.')
   const screen=canvas(W,H),ctx=screen.getContext('2d')
   c.width=504;c.height=348;g.imageSmoothingEnabled=false
@@ -1597,12 +1666,12 @@
   }
   function draw(){
    if(phase==='idle'){
-    attract(ctx,s.calm?0:t,mail?s.discover.mailBest:s.discover.duskBest,mail,s.discover.stars)
+    attract(ctx,s.calm?0:t,mail?s.discover.mailBest:s.discover.duskBest,mail,s.discover.stars,false,refined)
     if(tuneTime>t){px(ctx,5,156,246,23,'#12112b');word(ctx,'18 stars to tune Night Post',128,171,12)}
     return
    }
-   if(mail)mailSky(ctx,s.calm?0:t)
-   else ctx.drawImage(ridge(),0,0)
+   if(mail)mailSky(ctx,s.calm?0:t,refined)
+   else ctx.drawImage(ridge(refined),0,0)
    if(phase==='end'){
     const won=mail?score>=3:score>=18&&lives
     word(ctx,won?mail?'Mail delivered':'Sky full of stars':lives?'Last stop':'Line down',128,48,21)
@@ -1624,7 +1693,7 @@
     else prize(ctx,z.x,z.y,z.bad)
    }
    for(const p of dust)px(ctx,p.x,p.y,2,2,p.bad?'#ff4778':'#fffac0')
-   if(shield<=0||s.calm||floor(t*10)%2===0)gondola(ctx,x,lean)
+   if(shield<=0||s.calm||floor(t*10)%2===0)gondola(ctx,x,lean,refined)
    if(flash>0)word(ctx,mail?'+1':'+3',x,cable(x)-4,12,'#fffede')
    px(ctx,9,5,238,16,'#100d27ca')
    for(let i=0;i<3;i++)oval(ctx,21+i*10,13,3,3,i<lives?'#ff8154':'#402f42')

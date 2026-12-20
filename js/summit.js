@@ -566,6 +566,12 @@
    halo(g,910,89,58,'#ffb7555b')
   }
   panes(g,s,v,now,isNight)
+  const finish=window.RoomArt?.get(s)
+  if(finish?.receive){
+   g.save();g.scale(.75,.75)
+   finish.receive(g,s,live&&live.chart.id===playing?live.monitor:null,isNight)
+   g.restore()
+  }
   // Sweeping CRT trace and the station's pilot lamp.
   g.save();g.translate(249.5,160)
   g.globalCompositeOperation='screen'

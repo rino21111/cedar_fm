@@ -9,6 +9,43 @@ window.PourOver=(()=>{
   {origin:'Huila',roast:'Medium',country:'Colombia',note:'Red apple, caramel and almond.',temp:93,grind:6,time:161,sweet:'Like biting into a crisp apple. Caramel and toasted almond at the end.'},
   {origin:'Cerrado',roast:'Dark',country:'Brazil',note:'Cocoa, toasted pecan and brown sugar.',temp:88,grind:7,time:145,sweet:'Dark chocolate melting into brown sugar. A little pecan on the finish.'}
  ]
+ // Fruit from the roaster's tasting notes, stamped into the open
+ // corner of the slip. The narrow single-line title has no margin.
+ function stamp(roast){
+  const c=document.createElement('canvas')
+  c.width=44;c.height=38
+  const g=c.getContext('2d'),p=SceneRaster.shape(g)(0,0)
+  const {line,dot,oval}=SceneRaster.pens(g)
+  const ink='#633323'
+  oval(24,33,14,2,'#85442446')
+  if(roast===2){
+   // Long, ribbed cacao pod.
+   p(ink,7,33,9,22,14,15,26,9,35,10,35,18,30,26,19,32)
+   p('#b35724',9,32,11,22,18,15,25,11,33,11,33,19,27,26)
+   p('#f09430',12,28,15,19,24,13,29,12)
+   for(let i=0;i<3;i++){
+    line(9+2*i,31,19+5*i,18+2*i,ink)
+    line(19+5*i,18+2*i,32,12,ink)
+    line(10+2*i,30,20+5*i,18+2*i,'#ffaa48')
+   }
+   line(33,12,39,6,ink,2)
+  }else{
+   const shade=roast?'#922719':'#d5642a',sun=roast?'#da3720':'#ffa543'
+   oval(18,21,11,12,ink);oval(26,21,11,12,ink)
+   oval(18,21,10,11,shade);oval(26,21,10,11,shade)
+   oval(17,19,9,9,sun);oval(26,19,9,9,sun)
+   oval(14,15,3,2,'#ffd168')
+   dot(12,16,'#fff4ac',3);dot(10,18,'#ffe986',2)
+   line(21,12,24,4,ink,2)
+   line(18,12,24,13,shade)
+   if(!roast){line(25,12,29,18,shade);line(29,18,28,25,shade)}
+  }
+  const x=roast===2?34:22
+  p('#37472d',x,9,x-5,2,x-14,1,x-11,7,x-6,9)
+  p('#799143',x-1,8,x-6,3,x-12,2,x-7,6)
+  line(x-10,3,x-4,6,'#adb249')
+  return 'url('+c.toDataURL()+')'
+ }
  const clock=t=>floor(t/60)+':'+String(floor(t%60)).padStart(2,'0')
  const origin=q=>beans[q.roast]
  const fresh=(last={})=>({
@@ -229,6 +266,8 @@ window.PourOver=(()=>{
    '<div class="v60-tip" role="status"></div><nav></nav></aside></div>'
   host.append(root)
   const el=sel=>root.querySelector(sel)
+  const title=el('.v60-title'),refined=s.kitchenArt==='refined'
+  let stamped=-1
   const board=el('.v60-board'),canvas=el('canvas'),g=canvas.getContext('2d')
   // The copper spout comes in from beyond the frame. Keep overdraw out
   // of the coordinate system that receives the player's touch.
@@ -236,6 +275,7 @@ window.PourOver=(()=>{
   function fit(){
    const r=board.getBoundingClientRect()
    if(!r.width)return
+   if(refined)title.style.backgroundSize=getComputedStyle(title).display==='flex'||title.clientWidth<230?'0':'3.05em auto'
    const scale=480/r.width
    top=limit(Math.ceil(r.top*scale)+1,0,448)
    const width=limit(Math.ceil((innerWidth-r.left)*scale)+1,480,900)
@@ -299,6 +339,13 @@ window.PourOver=(()=>{
   }
   function paintCard(){
    const b=origin(q),r=q.result
+   if(refined&&stamped!==q.roast){
+    stamped=q.roast
+    title.style.backgroundImage=stamp(stamped)
+    title.style.backgroundPosition='right top'
+    title.style.backgroundRepeat='no-repeat'
+    title.style.imageRendering='pixelated'
+   }
    root.dataset.phase=q.phase
    el('.v60-title small').textContent=q.phase==='result'?'Tasting notes':'Cedar   /   V60'
    el('.v60-title b').textContent=q.phase==='result'?b.origin:labels[q.phase]

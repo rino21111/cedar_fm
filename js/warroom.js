@@ -716,8 +716,10 @@ window.BannerTable=(()=>{
   line(g,-58,-90,-50,-90,'#ffc855',2)
   g.restore()
  }
- function furniture(g){
-  carpet(g)
+ function furniture(g,refined=false){
+  // In Refined the rug and floor share a projection and window light.
+  // Leave that rug on the room plate behind the independently saved game.
+  if(!refined)carpet(g)
   for(const side of [-1,1]){
    chair(g,side)
    const back=bx+side*188,front=bx+side*219
@@ -727,7 +729,7 @@ window.BannerTable=(()=>{
   }
   g.save();tabletop(g);furnish(g);g.restore()
  }
- let trim,shelf,shelfKey,settling=0
+ let trim,refinedTrim,shelf,shelfKey,settling=0
  function medals(g,d={},night){
   const unit=names[d.figure]?d.figure:d.special
   const key=String(d.won)+unit+night
@@ -764,22 +766,30 @@ window.BannerTable=(()=>{
   if(s.room!=='gameroom')return
   const d=s.discover.bannerfolk
   const wet=round(s.rain*8),low=dawn||s.minute>=1020
-  const key=JSON.stringify([d?.pieces,night,low,wet])
+  const refined=s.gameroomArt==='refined'
+  const key=JSON.stringify([d?.pieces,night,low,wet,refined])
   if(tableKey!==key){
-   trim??=stamp(220,457,1232,430,furniture)
-   const c=canvas(trim.width,trim.height),q=c.getContext('2d')
+   const base=refined?(refinedTrim??=stamp(220,457,1232,430,a=>furniture(a,true))):
+    (trim??=stamp(220,457,1232,430,furniture))
+   const c=canvas(base.width,base.height),q=c.getContext('2d')
    q.imageSmoothingEnabled=false
-   q.drawImage(trim,0,0)
-   q.scale(trim.width/1232,trim.height/430);q.translate(-220,-457)
+   q.drawImage(base,0,0)
+   q.scale(base.width/1232,base.height/430);q.translate(-220,-457)
    q.save();tabletop(q);paint(q,d);q.restore()
    q.globalCompositeOperation='source-atop'
    if(night){
-    ink(q,220,457,1232,430,grad(q,253,690,1350,690,'#27103437','#0810389c','#1012348f','#40162a44'))
+    ink(q,220,457,1232,430,refined?grad(q,0,556,0,789,'#1117363f','#17133350','#131939a4'):
+     grad(q,253,690,1350,690,'#27103437','#0810389c','#1012348f','#40162a44'))
+    if(refined)pool(q,989,578,241,122,'#ffd7821c')
     pool(q,1164,611,507,305,'#ed713b2f')
    }else{
     ink(q,220,457,1232,430,low?'#7634221d':'#14164314')
-    for(const x of [637,843,1070,1291]){
+    if(!refined)for(const x of [637,843,1070,1291]){
      shape(q,grad(q,0,552,0,716,'#ffdc8240','#ffdc8200'),x,530,x+95,530,x-96,745,x-198,745)
+    }
+    else{
+     ink(q,220,457,1232,430,grad(q,0,560,0,780,'#ffe39423','#ffbc5100','#1c143b55'))
+     pool(q,710,580,229,155,'#ffe79924')
     }
     if(wet){q.globalAlpha=wet*.037;ink(q,220,457,1232,430,'#122650')}
    }

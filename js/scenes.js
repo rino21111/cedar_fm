@@ -634,7 +634,10 @@
   const openAir=House.outdoors(r),place=window.Discover?.rooms[r]
   if(place?.landscape){
    ctx.save()
-   place.landscape(ctx,raster.plate(a,null,width,null,place.height),s,v,t,night,dawn)
+   const source=raster.plate(a,null,width,null,place.height)
+   // Alpine cuts its sky out before passing the foreground to RoomArt.
+   const terrain=place.refineForeground?source:RoomArt.plate(source,s,a.key)
+   place.landscape(ctx,terrain,s,v,t,night,dawn)
    ctx.restore()
   }else if(openAir){
    Woods.background(ctx,a,s,v,t,night,dawn)
@@ -644,7 +647,10 @@
   }else if(place&&!place.houseWindows){
    const original=raster.plate(a,null,width,place.furnishFor?.(s)??place.furnish)
    if(r==='boathouse'&&s.boathouseArt==='refined'||r==='sauna'&&s.saunaArt==='refined'||r==='passage'&&s.passageArt==='refined')refinedInterior(original,s,v,t,night,dawn)
-   else ctx.drawImage(original,0,0,width,540)
+   else{
+    ctx.drawImage(RoomArt.plate(original,s,a.key),0,0,width,540)
+    RoomArt.animate(ctx,s,v,t,night,dawn)
+   }
   }else{
   const eye=Windows.view(s,v)
   const hybrid=BedroomStyle.hybrid(s)
@@ -668,6 +674,7 @@
    }else{
     let plate=r==='bed'?bedroomPlate(img):r==='music'?musicPlate(img,s):
      raster.plate(img,null,960,r==='kitchen'?BrewStation.select(s):place?.furnish)
+    if(place?.houseWindows)plate=RoomArt.plate(plate,s,img.key)
     if(r==='kitchen'&&InteriorArt.active(s))plate=InteriorArt.plate(plate,img.key,s)
     g.drawImage(plate,0,0,960,540)
     if(r==='bed'&&refined&&img.key!=='bed-night'&&(Linen.shade()||s.rain)){
@@ -707,6 +714,7 @@
    ctx.drawImage(transition.canvas,0,0,width,540)
    ctx.globalAlpha=1;v.fade-=v.dt*1.45
   }
+  if(place?.houseWindows)RoomArt.animate(ctx,s,v,t,night,dawn)
   if(InteriorArt.active(s))InteriorArt.animate(ctx,s,v,eye,t,night,dawn)
   if(!hybrid)endWall(ctx,r,night,dawn)
   if(r==='music')Woods.door(ctx,s,v,night)
@@ -760,7 +768,7 @@
    breakfast(s,night,player)
    if(s.lamps.kitchen===false)unlit('kitchen',night)
    switchAt(160,260,s.lamps.kitchen)
-   roomBoard(ctx,s.board.table,{night,dawn,rain:s.rain})
+   roomBoard(ctx,s.board.table,{night,dawn,rain:s.rain,refined:s.kitchenArt==='refined'})
   }
   if(r==='music'){
    const on=s.source!=='off'
@@ -871,7 +879,7 @@
   if(place?.actors?.(ctx,s,v,t,night,dawn)){
    // Traversals can attach the walkers directly to the scenery.
   }else if(r==='lake'){
-   const grill=()=>Coals.world(ctx,825,437,t,night,!!s.fishing?.keeper)
+   const grill=()=>Coals.world(ctx,825,437,t,night,!!s.fishing?.keeper,s.beachArt==='refined')
    const layers=[[p.y,char],[pet.y??dog.y,pup],[432,grill]]
    layers.sort((a,b)=>a[0]-b[0]).forEach(([,draw])=>draw())
   }else if(p.y>(pet.y??dog.y)){pup();char()}else{char();pup()}

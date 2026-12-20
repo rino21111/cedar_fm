@@ -1,6 +1,6 @@
 # Cedar FM art bible
 
-**Edition 01** · [Illustrated guide, 28 pages](art-bible.pdf) · [Room audit, CSV](room-audit.csv) · [Room index](#room-index) · [Review sheet](#review-sheet)
+**Living guide** · [Play the art trials](../art-trials.html) · [Illustrated guide, 28 pages](art-bible.pdf) · [Room audit, CSV](room-audit.csv) · [Room index](#room-index) · [Review sheet](#review-sheet)
 
 ![In the Refined lake view the dog follows the player across warm sand between the pier and the green boathouse door.](lake-refined.png)
 
@@ -10,9 +10,9 @@ Cedar FM should feel like a place someone knows by heart. Keep the warm cabin, t
 
 The **Refined lake** is the visual standard. The original bedroom is the warmth reference. The covered deck is the reference for a long view with a moving camera. The player and dog keep their current size, proportions, walk cycles and equipment.
 
-This is the editable guide. The PDF and CSV are snapshots of this edition. Game frames come from test saves on `codex/bedroom-hybrid` at `743c942`. The snapshots show the six comparisons available at that revision. The art branch now also includes playable comparisons for [Cedar Trail](#room-trail), the [boathouse](#room-boathouse), [Fern Falls](#room-spring), the [tea house](#room-sauna), [Intake No. 4](#room-passage) and [One Pine Island](#room-island). The notes below describe the goals and play checks for each pass.
+This is the editable guide. All 32 locations have an Original and Refined comparison on `codex/bedroom-hybrid`. The [playable index](../art-trials.html) includes 18 activities and close-ups. The Edition 01 PDF and CSV remain snapshots of the first six comparisons at `743c942`. Where the PDF shows the old artwork, use it as a record of the starting point.
 
-**First pass.** Start at the trail bench with one trunk and the path under both walkers. Match the green door and step on both sides of the boathouse. Compare at play size. Expand only if the route reads faster, both walkers feel grounded and the location keeps its character.
+**Review order.** Begin with the pier at the lake, follow the launch out to Camp Sundown and compare its gable from the boat and on foot. Try a minigame from the index and walk out of its room. Check the view behind the player again after returning.
 
 ## The look of Cedar FM
 
@@ -62,7 +62,7 @@ These are source colors in the lake renderer. They describe relationships betwee
 
 **Night.** Let the moon path, lantern and foam carry the view. Keep the door and dog readable.
 
-### Where the current examples still need work
+### Checks when revisiting the cabin
 
 **Keep the warmth.** The original quilt turns from apricot into cool shadow. The blue throw, green rug and lit bedside corner make the room feel occupied. Keep that color contrast and the soft weight of the linen.
 
@@ -111,6 +111,10 @@ A room entry may borrow a visual idea or call existing code. Use this inventory 
 **Inspect the joins.** Move the camera independently of the walkers. Watch both pan limits, foreground occlusion and doorway crops. A repeated post, drifting stem or doubled shadow needs a local fix.
 
 **Choose the room path.** The kitchen and music room share `InteriorArt.plate` and `InteriorArt.animate`. The bedroom uses `BedroomFinish`. `BedroomFloor` and `InteriorFloor` illustrate different perspective setups. The original room art and furniture state must remain available for comparisons. The earlier `BedroomActors` experiment belongs to Hybrid only.
+
+**Room variants.** [RoomArt](../js/room-art.js) keeps a furnished image and its Refined copy separate. Use a room's own plate for pickups and day or night. Apply the finish after cutting out a moving background. Match the alpha of the opening. Draw meters, wind, control positions and light changes in live passes. In particular, changing the time, opening a door or collecting a record must never bring back a prop that has left the room.
+
+**Dry boards and water.** Trace the limits of each window and the feet of the objects in the way. Project warm light and shadows onto boards. In the tea house the light moves with the rails. In the observatory the three legs meet at the shadow of a single tripod collar. Reserve recognizable reflected scenery for water and glass. In the boathouse and intake, break up light on the damp boards or stone.
 
 **Watch the coordinate system.** The deck spans 2560 drawing pixels and the trail spans 1920. The switchbacks use a 1620 x 1080 logical map. The Prow scrolls vertically. The driveway stores its base mirrored and the hobby room retains its original overlay coordinates. Resolve those transforms before reusing marks from a screenshot.
 
@@ -302,23 +306,23 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 #### Camp Sundown `camp`
 
-**Redraw** · Pass 03 · Current art · PDF p. 17
+**Redraw** · Pass 03 · Refined trial available · Original in PDF p. 17
 
 - **Reuse.** Borrow roof planes from the boathouse, foliage masses from the lake and existing dock lights from the crossing. Keep the bell and gulls live.
 - **By hand.** Protect the sunburst gable. Vary moss coverage at the eaves and run the shutter slats into a firm jamb. Let pennants lift from the line. Put thin strips of light through the closed shutters.
 - **Play check.** With the island key, play the five notes on the hall piano, raise the pennant and ring the bell. Approach at night. Check the five lights and the dog’s mallard find.
-- **Source.** [`farshore.js`](../js/farshore.js), [`voyage.js`](../js/voyage.js), [`mementos.js`](../js/mementos.js)
+- **Source.** [`camp-sundown.js`](../js/camp-sundown.js), [`lake-sports.js`](../js/lake-sports.js), [`farshore.js`](../js/farshore.js), [`voyage.js`](../js/voyage.js), [`mementos.js`](../js/mementos.js)
 
 <a id="room-lodge"></a>
 
 #### The rec hall `lodge`
 
-**Tune** · Pass 03 · Current art · PDF p. 17
+**Tune** · Pass 03 · Refined trial available · Original in PDF p. 17
 
 - **Reuse.** Use the music room as a guide to wood, sleeves and powered equipment. Retain the screen, reel playback and personal photographs.
 - **By hand.** Keep a quiet wall around the projected image. Align the twin reel hubs, show a striped edge on the paddles and give the piano a deep key bed. Reserve brass accents for controls.
 - **Play check.** Project a film and use the piano. Take the spring reverb and revisit the empty spot. Mend the six-piece photograph above the piano and reopen it to read the timetable.
-- **Source.** [`farshore.js`](../js/farshore.js), [`expansion.js`](../js/expansion.js), [`line.js`](../js/line.js)
+- **Source.** [`lodge-cinema.js`](../js/lodge-cinema.js), [`farshore.js`](../js/farshore.js), [`expansion.js`](../js/expansion.js), [`line.js`](../js/line.js)
 
 ### Below the cabin
 
@@ -326,23 +330,23 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 #### Hobby room `basement`
 
-**Redraw** · Pass 03 · Current art · PDF p. 18
+**Redraw** · Pass 03 · Refined trial available · Original in PDF p. 18
 
 - **Reuse.** Use the existing workbench and model cutouts. Reuse the bedroom's warm shadow relationships. Keep the original 1671 x 941 overlay coordinates at the source boundary.
 - **By hand.** Make the model railway a miniature pool of light. Group tools by hook and function. Thin the couch grain, set the camera on a solid ledge and line up the runner through the west hall.
 - **Play check.** Remove the camera, switch on the lamp and run the train. Try the projector and album, then cross the west hall to the game room. Check the cleared spot by the brass lamp after reloading.
-- **Source.** [`basement.js`](../js/basement.js), [`model.js`](../js/model.js), [`film.js`](../js/film.js)
+- **Source.** [`hobby-finish.js`](../js/hobby-finish.js), [`pinball.js`](../js/pinball.js), [`basement.js`](../js/basement.js), [`model.js`](../js/model.js), [`film.js`](../js/film.js)
 
 <a id="room-gameroom"></a>
 
 #### Game room `gameroom`
 
-**Motion** · Pass 03 · Current art · PDF p. 18
+**Motion** · Pass 03 · Refined trial available · Original in PDF p. 18
 
 - **Reuse.** Keep the house window lighting and the table's cached states, day and night. Match the jamb to the hobby room. Preserve the separate seated wrist and dog masks.
 - **By hand.** Square the runner to the table feet. Let four panes read as a single view. Keep card faces, board pieces and the edge of a reaching hand clearer than the floor reflections.
 - **Play check.** Take both seats and play a turn. Save with pieces in place. Resume in portrait orientation and check the front rail, the player's wrist and the dog's head.
-- **Source.** [`gameroom.js`](../js/gameroom.js), [`warroom.js`](../js/warroom.js), [`tableview.js`](../js/tableview.js)
+- **Source.** [`gameroom-finish.js`](../js/gameroom-finish.js), [`gameroom.js`](../js/gameroom.js), [`warroom.js`](../js/warroom.js), [`tableview.js`](../js/tableview.js)
 
 ### Along the road
 
@@ -350,23 +354,23 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 #### Signal works `shed`
 
-**Motion** · Pass 04 · Current art · PDF p. 19
+**Motion** · Pass 04 · Refined trial available · Original in PDF p. 19
 
 - **Reuse.** Keep the bike stop, workshop cutout, cabinet and signal logic. Borrow pier joinery for the sill and a dark outline for working controls.
 - **By hand.** Hold the five lever slots vertical. Separate the red and green signal from the tree behind it. Follow each sliding door into a real track. Quiet the ballast at foot level.
 - **Play check.** Brake the handcar at A, B and C. Match the readings with the five levers, check the green signal, then open the doors and try the line bells.
-- **Source.** [`bike.js`](../js/bike.js), [`road.js`](../js/road.js)
+- **Source.** [`rail-art.js`](../js/rail-art.js), [`bike.js`](../js/bike.js), [`road.js`](../js/road.js)
 
 <a id="room-meadow"></a>
 
 #### Bluebell meadow `meadow`
 
-**Redraw** · Pass 04 · Current art · PDF p. 19
+**Redraw** · Pass 04 · Refined trial available · Original in PDF p. 19
 
 - **Reuse.** Use the ridge layers for distance and the lake's groups of foliage for shade. Preserve the existing swing attachment, ropes and seat pose.
 - **By hand.** Make the oak a broad, lopsided canopy with two rope loops over a bough. Gather blooms into banks with strips of open grass. Carry the seat shadow down to the meadow and leave room for the dog.
 - **Play check.** Arrive by bicycle and sit. Push the swing with Space, then watch both ropes and the dog beside it. Check the bouquet tied to the bike on the way home.
-- **Source.** [`bike.js`](../js/bike.js), [`road.js`](../js/road.js)
+- **Source.** [`rail-meadow.js`](../js/rail-meadow.js), [`bike.js`](../js/bike.js), [`road.js`](../js/road.js)
 
 ### The night train
 
@@ -374,23 +378,23 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 #### Hollow Halt `halt`
 
-**Motion** · Pass 04 · Current art · PDF p. 20
+**Motion** · Pass 04 · Refined trial available · Original in PDF p. 20
 
 - **Reuse.** Keep both platform backgrounds registered to the same track, clock and boarding position. Use existing train timing and lettering.
 - **By hand.** Make the clock legible against the gable. Quiet the foliage behind the name board. Align the illuminated step, platform edge and shelter posts in both arrival states.
 - **Play check.** Compare the stopped and ticking clock, board the waiting train and return. Check bench and step alignment across both backgrounds.
-- **Source.** [`bike.js`](../js/bike.js), [`road.js`](../js/road.js), [`line.js`](../js/line.js)
+- **Source.** [`rail-art.js`](../js/rail-art.js), [`bike.js`](../js/bike.js), [`road.js`](../js/road.js), [`line.js`](../js/line.js)
 
 <a id="room-carriage"></a>
 
 #### The Night Line `carriage`
 
-**Motion** · Pass 04 · Current art · PDF p. 20
+**Motion** · Pass 04 · Refined trial available · Original in PDF p. 20
 
 - **Reuse.** Keep the ride's moving layers, window masks and return direction. Take the music room's blue glass and amber lamp contrast as a starting point.
 - **By hand.** Fit the view to five side windows and two door panes. Pin the brass shades to the ceiling. Catch tunnel light along the seat trim and keep the door plate and cup legible.
 - **Play check.** Ride out and back. Watch reflections through the tunnel, check travel direction and sit with the dog. Take coffee and inspect the doorway at both stops.
-- **Source.** [`line.js`](../js/line.js)
+- **Source.** [`rail-glass.js`](../js/rail-glass.js), [`line.js`](../js/line.js)
 
 ### Glass and steel
 
@@ -398,23 +402,23 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 #### The Glasshouse `glasshouse`
 
-**Motion** · Pass 04 · Current art · PDF p. 21
+**Motion** · Pass 04 · Refined trial available · Original in PDF p. 21
 
 - **Reuse.** Keep the pump, mist, floats, koi and growth states. Borrow grouped leaves, wet highlights and the kitchen's hanging plant anchors.
 - **By hand.** Let cool iron ribs frame the moon. Leave a dark patch behind the wheel and three floats. Draw the flower heads distinctly, then let the smaller foliage merge into quiet banks.
 - **Play check.** Restore flow and grow three blooms. Sit by the pool for six seconds for the Moon kite. Match a chime sequence with a pebble and feed the koi. Check the kitchen cutting.
-- **Source.** [`glasshouse.js`](../js/glasshouse.js), [`kitchen-herbs.js`](../js/kitchen-herbs.js)
+- **Source.** [`rail-glass.js`](../js/rail-glass.js), [`glasshouse.js`](../js/glasshouse.js), [`kitchen-herbs.js`](../js/kitchen-herbs.js)
 
 <a id="room-station"></a>
 
 #### Lower tram station `station`
 
-**Motion** · Pass 04 · Current art · PDF p. 21
+**Motion** · Pass 04 · Refined trial available · Original in PDF p. 21
 
 - **Reuse.** Keep the tram machinery, existing door masks, route sign and powered state. Share that state with the cabin seen across the valley.
 - **By hand.** Give orange car 04 a clear silhouette. Align the cable over its grip and support the truss on posts. Frame the four starter lights against a dark panel. Protect the PEAK sign.
 - **Play check.** Use the starter and board. Check moving door edges and the parked car on return. Try the walking route past the sign and check the distant tram from the deck.
-- **Source.** [`lift.js`](../js/lift.js), [`alpine.js`](../js/alpine.js), [`deck-view.js`](../js/deck-view.js)
+- **Source.** [`ascent-termini.js`](../js/ascent-termini.js), [`lift.js`](../js/lift.js), [`alpine.js`](../js/alpine.js), [`deck-view.js`](../js/deck-view.js)
 
 ### Two ways up
 
@@ -422,23 +426,23 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 #### Summit observatory `summit`
 
-**Tune** · Pass 04 · Current art · PDF p. 22
+**Tune** · Pass 04 · Refined trial available · Original in PDF p. 22
 
 - **Reuse.** Keep the separate day and night sources, telescope cutout and broadcast state. Use the music room's treatment of glowing controls and glass.
 - **By hand.** Ground all three tripod feet on the polished floor. Aim the tube through the opening. Keep the amber loft, green display and ON AIR lamp distinct from reflected snow light.
 - **Play check.** Use the scope, align the three survey sights and broadcast. Check the stars through each pane and the controls at night. Ride down and return to the same instrument state.
-- **Source.** [`summit.js`](../js/summit.js), [`line.js`](../js/line.js)
+- **Source.** [`ascent-termini.js`](../js/ascent-termini.js), [`summit.js`](../js/summit.js), [`line.js`](../js/line.js)
 
 <a id="room-ravine"></a>
 
 #### Cedar Falls `ravine`
 
-**Redraw** · Pass 05 · Current art · PDF p. 22
+**Redraw** · Pass 05 · Refined trial available · Original in PDF p. 22
 
 - **Reuse.** Borrow layered distance, groups of dark evergreen branches and the existing gorge air. Use the current bridge path and camera.
 - **By hand.** Give the narrow bridge a solid readable lip across the spray. Show its load resting on two banks. Darken the gap under the span, gather spray at impact and clear the trail behind the bell.
 - **Play check.** Cross both ways with the dog. Watch feet at each bank, look through the opening as the camera pans and test the bell from the approach.
-- **Source.** [`alpine.js`](../js/alpine.js), [`alpineair.js`](../js/alpineair.js)
+- **Source.** [`ascent-trail.js`](../js/ascent-trail.js), [`alpine.js`](../js/alpine.js), [`alpineair.js`](../js/alpineair.js)
 
 ### On the upper trail
 
@@ -446,23 +450,23 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 #### Lupine Switchbacks `fork`
 
-**Redraw** · Pass 05 · Current art · PDF p. 23
+**Redraw** · Pass 05 · Refined trial available · Original in PDF p. 23
 
 - **Reuse.** Keep the tall switchback camera, path and pickup logic. Use the meadow's planned flower grouping and the lake's quiet walking strip as paint references.
 - **By hand.** Separate each bend with its own bank of lupines. Reserve crisp stones for the real steps and put a solid face across the false granite exit. Respect the full 1620 x 1080 logical route.
 - **Play check.** Tap each bend going up, then backtrack. Watch for sliding blossoms and dog overlap on both axes. Try the closed spur. Kneel at the spring twice and check for one pressed lupine.
-- **Source.** [`fork.js`](../js/fork.js), [`alpine.js`](../js/alpine.js)
+- **Source.** [`ascent-trail.js`](../js/ascent-trail.js), [`fork.js`](../js/fork.js), [`alpine.js`](../js/alpine.js)
 
 <a id="room-timberline"></a>
 
 #### Blue Tarn `timberline`
 
-**Redraw** · Pass 05 · Current art · PDF p. 23
+**Redraw** · Pass 05 · Refined trial available · Original in PDF p. 23
 
 - **Reuse.** Borrow the lake's color intervals and distant planes. Keep the tarn's own surface, the seat and the alpine bell.
 - **By hand.** Give the shore an icy turquoise edge against pale granite. Use loose larch groups to show the wind. Keep the resting rock broad enough for a seated figure and the dog.
 - **Play check.** Pan across the tarn. Sit, call the dog, then stand and walk both ways. Check the seat edge, the reflection beneath it and access to the bell.
-- **Source.** [`alpine.js`](../js/alpine.js), [`alpineseat.js`](../js/alpineseat.js)
+- **Source.** [`ascent-trail.js`](../js/ascent-trail.js), [`upper-valley.js`](../js/upper-valley.js), [`alpine.js`](../js/alpine.js), [`alpineseat.js`](../js/alpineseat.js)
 
 ### Exposed crossings
 
@@ -470,7 +474,7 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 #### Rattleback Bridge `highwire`
 
-**Motion** · Pass 05 · Current art · PDF p. 24
+**Motion** · Pass 05 · Refined trial available · Original in PDF p. 24
 
 - **Reuse.** Keep the gorge in the background and all 72 working planks in the bridge renderer. Borrow the pier's seam and nail colors for the moving boards.
 - **By hand.** Draw each board end with the current flex. Preserve the three stretches of broken planks and their alternating safe sides. Split cables around the actors and carry moving shadows below the ropes.
@@ -481,12 +485,12 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 #### High saddle `saddle`
 
-**Tune** · Pass 05 · Current art · PDF p. 24
+**Tune** · Pass 05 · Refined trial available · Original in PDF p. 24
 
 - **Reuse.** Keep cloud inversion, wind tracks and the shared eagle flight. Use the lake's receding bands as a contrast guide for the cold valley.
 - **By hand.** Let wind scour the ridge into long pale streaks. Separate boot grit from snow and save deep blue for the leeward face. Leave open sky around the eagle and a clear final bell.
 - **Play check.** Wait through a thermal, cross the crest of the path and ring the bell. Inspect tracks in the wind. Check the eagle in the climbing view for a duplicate silhouette.
-- **Source.** [`alpine.js`](../js/alpine.js), [`alpineair.js`](../js/alpineair.js), [`crag.js`](../js/crag.js)
+- **Source.** [`peak-art.js`](../js/peak-art.js), [`upper-valley.js`](../js/upper-valley.js), [`alpine.js`](../js/alpine.js), [`alpineair.js`](../js/alpineair.js), [`crag.js`](../js/crag.js)
 
 ### Ice and rock
 
@@ -494,7 +498,7 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 #### Glasswater Grotto `icefall`
 
-**Motion** · Pass 05 · Current art · PDF p. 25
+**Motion** · Pass 05 · Refined trial available · Original in PDF p. 25
 
 - **Reuse.** Keep the moving ice platforms, landing tests, crystal responses and dog timing. Reuse the principle of a single moving water boundary where surfaces meet.
 - **By hand.** Separate lamp-lit left tunnel from the blue ice. Hold one bright edge on each usable floe. Pull stray highlights out of the gaps and confine shafts of light to the rock openings.
@@ -505,12 +509,12 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 #### The Prow `crag`
 
-**Motion** · Pass 05 · Current art · PDF p. 25
+**Motion** · Pass 05 · Refined trial available · Original in PDF p. 25
 
 - **Reuse.** Keep the vertical camera, hold coordinates, handline and existing climb poses. Use the shared eagle once. Group stone into planes behind the route.
 - **By hand.** Light the usable flakes from one side. Preserve extra holds 5, 13 and 17. Keep cracks behind hands a value darker than their fingers. Let the packed dog clear the rock face.
 - **Play check.** Climb, backtrack and rappel. Reload on the route. Inspect hand and boot contact at every added hold and check the dog and rope at the top and bottom.
-- **Source.** [`crag.js`](../js/crag.js), [`scrambler.js`](../js/scrambler.js), [`alpineair.js`](../js/alpineair.js)
+- **Source.** [`upper-valley.js`](../js/upper-valley.js), [`crag.js`](../js/crag.js), [`scrambler.js`](../js/scrambler.js), [`alpineair.js`](../js/alpineair.js)
 
 ### At the top
 
@@ -518,23 +522,23 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 #### Bellweather Peak `crest`
 
-**Tune** · Pass 05 · Current art · PDF p. 26
+**Tune** · Pass 05 · Refined trial available · Original in PDF p. 26
 
 - **Reuse.** Keep the summit panorama, sight and refuge lighting state. Carry the ridge color sequence into snow shadow and use the existing warm window lights.
 - **By hand.** Reserve red for the door and a small warm flash for the brass sight. Group snow into broad wind shelves. Separate the cairn from the cloud line and keep the chimney rooted to the roof.
 - **Play check.** Focus the sight on Home until the postcard saves. Light the stove inside and check the windows and chimney on returning. Pan back to the cairn in fading light.
-- **Source.** [`peakview.js`](../js/peakview.js), [`alpine.js`](../js/alpine.js), [`refuge.js`](../js/refuge.js)
+- **Source.** [`peak-art.js`](../js/peak-art.js), [`upper-valley.js`](../js/upper-valley.js), [`peakview.js`](../js/peakview.js), [`alpine.js`](../js/alpine.js), [`refuge.js`](../js/refuge.js)
 
 <a id="room-refuge"></a>
 
 #### Mountain refuge `refuge`
 
-**Tune** · Pass 05 · Current art · PDF p. 26
+**Tune** · Pass 05 · Refined trial available · Original in PDF p. 26
 
 - **Reuse.** Use the cabin's amber wood and cool window contrast. Keep the stove, register, sleeping clock, bunks and seat mappings in the refuge renderer.
 - **By hand.** Let wool absorb light and varnish catch it. Break the hard floor reflection at the stove feet. Make the rungs reach their supports and pull the window blue back from the writing desk.
 - **Play check.** Sign the register, light the stove, wait for the kettle, make cocoa and tune the radio. Sleep and wake in the bunk. Check the bedding and the rest menu clock.
-- **Source.** [`refuge.js`](../js/refuge.js), [`alpineseat.js`](../js/alpineseat.js), [`receivers.js`](../js/receivers.js)
+- **Source.** [`peak-art.js`](../js/peak-art.js), [`refuge.js`](../js/refuge.js), [`alpineseat.js`](../js/alpineseat.js), [`receivers.js`](../js/receivers.js)
 
 ## Beyond the room list
 
@@ -546,6 +550,18 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 | Fishing and skipping | Check the fishing view and offshore water independently. Skipping uses separate lake strips. Match horizon, depth and light by eye at entry and return. Test ripples against the lure or stone. | [`fishing.js`](../js/fishing.js), [`skipping.js`](../js/skipping.js), [`stoneview.js`](../js/stoneview.js) |
 | Binoculars, camera and album | A viewpoint may use another crop or painting. Check the trail canopy, hideaway pool and boathouse offshore view. Compare a new photo with the room and preserve old exposures. | [`habitats.js`](../js/habitats.js), [`lowperches.js`](../js/lowperches.js), [`film.js`](../js/film.js) |
 | Hands, shelves and controls | Use separate close-up art for a held object. Check it on the shelf, in the hand and in the journal. Trace food, coffee and music controls to their actual state. Read the smallest marked dial on a phone. | [`coffeeart.js`](../js/coffeeart.js), [`hearth.js`](../js/hearth.js), [`lettering.js`](../js/lettering.js), [`journal.js`](../js/journal.js) |
+
+### Close-ups that carry the room style
+
+Use the [activity pictures](../art-trials.html#Activities) for a quick comparison. Pick the title to try the object. The trial uses the same room save as the location above it. Close the activity before pressing **H** in the game. Change style and use the object again. Keep different print runs and the player's recorded audio intact.
+
+| Activity | What to check | Where to look |
+| --- | --- | --- |
+| Fishing, skipping and sailing | The mast lamp stays attached in a portrait crop. The seven lit bays match the cabin offshore. Look for the same canoe on the yacht course and on foot. | [Lake sports](../js/lake-sports.js), [launch](../js/voyage.js) |
+| Field glasses, Cedar 35 and prints | The bird stays on the perch. The lens markings stay outside the exposure. Reopen a saved photo after a style switch. Develop a frame, then check it at home. | [Eyecups](../js/optics-glass.js), [terrain](../js/optics-land.js), [camera](../js/film.js) |
+| Arcade and tabletop | Follow the same railway into the model. Watch the Dusk Line hangers and Meteor Lake ball. Play both sides of the Crokinole board. Check the local loading screen for Bannerfolk. Its hosted game uses its own art. | [Model railway](../js/model.js), [cabinet](../js/basement.js), [pinball](../js/pinball.js), [board](../js/board.js), [table](../js/boardgames.js) |
+| Drinks, clay and meals | Use the cup that came off the wheel. Check the hand mill, kettle lid and tea bowls in sequence. Match the oven and grill at room size and while cooking. Use heat and doneness for changes of color. | [Coffee](../js/coffeeart.js), [pottery](../js/ceramics.js), [tea](../js/spring.js), [oven](../js/hearth.js), [grate](../js/coals.js) |
+| Playing and recording | Trace the guitar strings to their pins and synth cables to sockets. Change pads, pause the record and watch the tape run at half speed. Test a quiet input as well as a loud one. | [Guitar](../js/parlor.js), [synth](../js/rack.js), [drums](../js/drummachine.js), [turntable](../js/records.js), [tape](../js/tape.js), [reels](../js/openreel.js) |
 
 ## Review sheet
 
@@ -565,6 +581,26 @@ From the project root, run `python3 -m http.server 8000` and use the trial links
 | Tea house | [`?teahouse=refined`](http://localhost:8000/?teahouse=refined) |
 | Intake No. 4 | [`?passage=refined`](http://localhost:8000/?passage=refined) |
 | One Pine Island | [`?island=refined`](http://localhost:8000/?island=refined) |
+| Camp Sundown | [`?camp=refined`](http://localhost:8000/?camp=refined) |
+| The rec hall | [`?lodge=refined`](http://localhost:8000/?lodge=refined) |
+| Hobby room | [`?basement=refined`](http://localhost:8000/?basement=refined) |
+| Game room | [`?gameroom=refined`](http://localhost:8000/?gameroom=refined) |
+| Signal works | [`?shed=refined`](http://localhost:8000/?shed=refined) |
+| Bluebell meadow | [`?meadow=refined`](http://localhost:8000/?meadow=refined) |
+| Hollow Halt | [`?halt=refined`](http://localhost:8000/?halt=refined) |
+| The Night Line | [`?carriage=refined`](http://localhost:8000/?carriage=refined) |
+| The Glasshouse | [`?glasshouse=refined`](http://localhost:8000/?glasshouse=refined) |
+| Lower tram station | [`?station=refined`](http://localhost:8000/?station=refined) |
+| Summit observatory | [`?summit=refined`](http://localhost:8000/?summit=refined) |
+| Cedar Falls | [`?ravine=refined`](http://localhost:8000/?ravine=refined) |
+| Lupine Switchbacks | [`?fork=refined`](http://localhost:8000/?fork=refined) |
+| Blue Tarn | [`?timberline=refined`](http://localhost:8000/?timberline=refined) |
+| Rattleback Bridge | [`?highwire=refined`](http://localhost:8000/?highwire=refined) |
+| High saddle | [`?saddle=refined`](http://localhost:8000/?saddle=refined) |
+| Glasswater Grotto | [`?icefall=refined`](http://localhost:8000/?icefall=refined) |
+| The Prow | [`?crag=refined`](http://localhost:8000/?crag=refined) |
+| Bellweather Peak | [`?crest=refined`](http://localhost:8000/?crest=refined) |
+| Mountain refuge | [`?refuge=refined`](http://localhost:8000/?refuge=refined) |
 
 Capture a matched pair at the same moment. Record the room, branch revision, time, weather, camera, input device, inventory, intended change and one thing to preserve. Include a short walk in both directions for moving layers.
 

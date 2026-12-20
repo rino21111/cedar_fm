@@ -3,7 +3,7 @@
    The center of the cooking surface is the local origin in both views. */
 window.Coals=(()=>{
  'use strict'
- const {round,floor,sin,sqrt,PI}=Math
+ const {round,floor,sin,sqrt,PI,abs}=Math
  const tau=2*PI
  const plates=new Map()
  const random=i=>Math.abs(sin(i*71.73+67)*1347.251)%1
@@ -224,9 +224,71 @@ window.Coals=(()=>{
   g.translate(210,small?81:126)
   return g
  }
- function build(small,night){
+ // The oak grips sit between brass collars. The split wire rings hook
+ // under the rolled lip so the grate can still lift out from the back.
+ function fittings(g,ry,small){
+  const {line,box,dot}=SceneRaster.pens(g)
+  const colors=['#5d2722','#ce7135','#ffe3a0','#fff6c5','#eba354','#874427','#5e3027','#d28043']
+  const width=[2,3,2,2,5,3,4,2]
+  const half=54*ry/155
+  for(const side of [-1,1]){
+   const x=side*194
+   for(const y of [11-half,7+half]){
+    box(x-12,y-1,24,9,'#351926')
+    let at=x-11
+    for(let i=0;i<8;i++){
+     box(at,y,width[i],5,colors[i])
+     box(at,y+5,width[i],1,'#8c482d')
+     at+=width[i]
+    }
+    dot(x-10,y,'#ffcf77',18)
+    dot(x-4,y+3,'#fffccc',5)
+   }
+   for(let j=-1;j<=1;j++){
+    const y=12+j*4
+    dot(x-10,y,'#753019',20)
+    dot(x-9,y+1,'#ffdd81ab',15)
+   }
+   const a=side*124,b=ry*.604
+   for(const dy of [0,2]){
+    line(a,b-4+dy,a+side*11,b+4+dy,'#261727',6)
+    line(a,b-4+dy,a+side*11,b+4+dy,'#96746b',4)
+    line(a,b-5+dy,a+side*11,b+3+dy,'#ffdb92',2)
+   }
+   pin(g,a,b-4,3)
+   pin(g,a+side*11,b+4,3)
+  }
+  for(let i=-11;i<=11;i++){
+   const x=i*13,h=sqrt(1-(x/155)**2)*ry
+   for(const k of [-1,1]){
+    const y=k*round(h-5)
+    box(x-2,y-2,5,5,'#372632')
+    box(x-2,y-2,4,3,'#b9835d')
+    dot(x-2,y-2,'#ffe4a1',3)
+   }
+  }
+  if(!small){
+   line(-114,120,114,120,'#271828',7)
+   line(-114,119,114,119,'#675058',5)
+   line(-114,118,114,118,'#cf9767',2)
+   line(-101,118,-19,118,'#ffdc91')
+   for(const x of [-114,114])pin(g,x,119,4)
+  }
+ }
+ function reflection(g,ry,t,heat){
+  // Hot light catches the underside of each bar between the two ties.
+  for(let i=-9;i<=9;i++){
+   const x=13*i,k=sin(3.16*t+i*54.8)
+   g.globalAlpha=heat*(.6-.3*abs(i/10))*(.81+.19*k)
+   box(g,x+2,-ry*.44,1,round(.78*ry),'#ff8227')
+   box(g,x+1,ry*.54-2,2,3,'#ffbd4d')
+   box(g,x-2,-ry*.33+k*4,1,8,'#ffe391')
+  }
+ }
+ function build(small,night,refined){
   const ry=small?49:82,b=layer(small),f=layer(small),h=layer(small)
   body(b,small,ry);bed(b,ry,false);grate(f,ry,small);bed(h,ry,true)
+  if(refined)fittings(f,ry,small)
   if(night)for(const c of [b,f]){
    c.globalCompositeOperation='source-atop'
    box(c,-210,-81,420,336,'#0c193ec2')
@@ -249,9 +311,9 @@ window.Coals=(()=>{
   }
   return {base:imprint(b),fire:imprint(h),grid:imprint(f),ry}
  }
- function paint(g,small,night,t,heat,lit){
-  const id=small?night?2:1:0
-  if(!plates.has(id))plates.set(id,build(small,night))
+ function paint(g,small,night,t,heat,lit,refined){
+  const id=(small?night?2:1:0)+(refined?3:0)
+  if(!plates.has(id))plates.set(id,build(small,night,refined))
   const {base,fire,grid,ry}=plates.get(id)
   const a=g.globalAlpha
   const height=small?-81:-126
@@ -270,6 +332,7 @@ window.Coals=(()=>{
   }
   g.drawImage(grid,-210,height,420,fullH)
   if(!lit)return
+  if(refined&&!small)reflection(g,ry,t,heat)
   g.globalAlpha=a*(.1+.9*heat)
   halo(g,0,0,164,ry*1.3,'#ff530e55')
   if(night)halo(g,0,53,155,79,'#ff510434')
@@ -282,12 +345,12 @@ window.Coals=(()=>{
    box(g,x,y,small?4:1,small?5:2,i%2?'#fff285':'#ff9d23')
   }
  }
- function closeup(g,t,heat,lit){
+ function closeup(g,t,heat,lit,refined=false){
   g.save();g.imageSmoothingEnabled=false
-  paint(g,false,false,t,heat,lit)
+  paint(g,false,false,t,heat,lit,refined)
   g.restore()
  }
- function world(g,x,y,t,night,lit){
+ function world(g,x,y,t,night,lit,refined=false){
   g.save();g.translate(x,y)
   halo(g,0,-6,49,13,'#331126ba')
   if(!night){
@@ -302,7 +365,7 @@ window.Coals=(()=>{
   g.translate(0,-61)
   g.scale(.25,.25)
   g.imageSmoothingEnabled=false
-  paint(g,true,night,t,.72,lit)
+  paint(g,true,night,t,.72,lit,refined)
   g.restore()
  }
  return {world,closeup}

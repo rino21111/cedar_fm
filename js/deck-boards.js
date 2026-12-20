@@ -3,9 +3,18 @@
 window.DeckBoards=(()=>{
  'use strict'
  const {min,max,sin,round}=Math
- const gaps=[[80,170],[182,245],[299,402],[462,544],[595,666],[682,701],[740,839],
-  [888,980],[1023,1125],[1161,1248],[1316,1403],[1455,1551],[1592,1694],
-  [1737,1810],[1874,1968],[2020,2111],[2163,2210],[2221,2258],[2306,2403],[2413,2462]]
+ // Openings between the posts, then reach and brightness. The trees
+ // above the bench and barrel screen most of the light in the end bays.
+ const gaps=[
+  [98,177,112,.52],[201,238,76,.38],[298,408,141,.57],
+  [458,479,119,.59],[489,555,202,.85],[591,644,133,.63],[675,702,95,.44],
+  [734,845,228,.94],[882,922,207,.86],[935,976,132,.74],
+  [1026,1108,151,.53],[1156,1257,190,.92],[1306,1407,116,.71],
+  [1444,1517,133,.49],[1531,1552,88,.39],[1609,1673,161,.54],
+  [1733,1836,240,.84],[1870,1926,191,.76],[1937,1958,91,.43],
+  [2013,2114,137,.57],[2150,2174,209,.91],[2185,2213,176,.79],
+  [2241,2265,101,.47],[2321,2401,198,.65],[2414,2454,152,.59]
+ ]
  const aperture=[280,-.84,.00012,gaps.map(([u,v])=>[u*.75,v*.75])]
  const flecks=[]
  let sunlight
@@ -77,25 +86,30 @@ window.DeckBoards=(()=>{
   const {box:r,noise}=SceneRaster.pens(g)
   const canopy=SceneRaster.dapple(noise)
   if(!night)flecks.length=0
-  for(const [a,b] of gaps){
-   const height=172+round(58*sin(a*.37)+17*sin(a))
-   const strength=night?.17:.78+.16*sin(a*.12)
+  for(const [a,b,height,power] of gaps){
+   const strength=night?.15:power
    // The rails cast three softer bars. Break the shafts into stepped
    // clusters of gold where the canopy interrupts the incoming light.
    for(let y=377;y<377+height;y+=2){
-    const z=y-377,p=z/height,u=ray(a,y),v=ray(b,y)
-    const d=(z>22&&z<30||z>52&&z<60||z>82&&z<92)?.53:1
+    const z=y-377,p=z/height
+    // The head of the centre post interrupts the light. At the edge
+    // of either cedar, longer fingers dip across the high rail.
+    const trim=a===1306?max(0,49-z):a===1733?max(0,34-Math.abs(z-82)*.85):0
+    const notch=a===1156?max(0,28-z*.8):a===489?max(0,29-Math.abs(z-57)):0
+    const u=ray(a+trim,y),v=ray(b-notch,y)
+    const d=(z>22&&z<30||z>52&&z<60||z>82&&z<92)?.46:1
     const brightness=strength*(1-p*p)*d
-    g.globalAlpha=brightness*.48
+    const opening=canopy(a/130,z/52)
+    g.globalAlpha=brightness*(.29+opening*.47)
     r(u,y,v-u,2,night?'#7190d9':'#ffa033')
-    for(let x=u-18;x<v+18;x+=3){
+    for(let x=u-9;x<v+9;x+=3){
      const edge=min(x-u,v-x)
      const i=x+.77*z
-     const sun=.47+canopy(i/32,y/28)*.81+canopy(i/13,y/9)*.75+canopy(i/6,y/4)*.5
-       +min(.2,edge/27)
-     if(sun<.24)continue
+     const sun=.35+opening*.56+canopy(i/34,y/26)*.91+canopy(i/13,y/9)*.75+canopy(i/6,y/4)*.38
+       +min(.26,edge/16)
+     if(sun<.27)continue
      const hot=sun>.95
-     g.globalAlpha=brightness*(hot?.88:sun>.61?.57:.27)
+     g.globalAlpha=brightness*(hot?.91:sun>.61?.66:.35)
      r(x,y,3,2,night?'#7ca7f6':hot?'#ffdc79':sun>.61?'#ffb637':'#ff8c27')
      if(!night&&hot&&noise(x+y*137)>.972)flecks.push([x,y,round(5+7*noise(a+z)),a])
     }
@@ -104,7 +118,11 @@ window.DeckBoards=(()=>{
   g.globalAlpha=1
   // The center pier and deep objects screen the sun. The oven, chairs
   // and pots supply their own contact patches at the feet.
-  if(!night)for(const [x,w,y,h] of [[1280,39,375,207],[194,151,404,39],[2442,76,406,56],[2364,54,404,34],[2242,72,400,33]]){
+  if(!night)for(const [x,w,y,h] of [
+   [433,21,375,103],[719,22,375,96],[1142,19,375,83],[1280,39,375,207],
+   [1712,19,375,112],[1994,20,375,89],[2134,19,375,82],[2280,19,375,91],
+   [194,151,404,39],[2442,76,406,56],[2364,54,404,34],[2242,72,400,33]
+  ]){
    for(let j=0;j<h;j++){
     g.globalAlpha=.45*(1-j/h)
     r(ray(x,374+j)-w/2,y+j,w,1,'#170b2e')

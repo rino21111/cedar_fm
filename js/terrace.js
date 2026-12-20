@@ -257,7 +257,7 @@ window.Terrace=(()=>{
   ctx.drawImage(art.feeder??=feeder(img),-31.5,0,63,116.25)
   ctx.restore()
   window.Perch?.tubes(ctx,s,v,t,img)
-  Hearth.patio(ctx,t,night,s.rain,s.pizza?.fire||PizzaFire.cold())
+  Hearth.patio(ctx,t,night,s.rain,s.pizza?.fire||PizzaFire.cold(),s.deckArt==='refined')
  }
  return {paint,through}
 })()

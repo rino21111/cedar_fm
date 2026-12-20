@@ -41,8 +41,129 @@ window.CedarPerformance=(()=>{
    destroy:synth.destroy
   }
  }
+ // The zampoña travels wrapped in a piece of the refuge wool.
+ function blanket(g){
+  const {box,dot,line}=SceneRaster.pens(g),p=SceneRaster.shape(g)(0,0)
+  p('#210d1790',68,31,653,27,683,57,677,301,669,310,72,315)
+  p('#151421',60,18,642,12,674,46,670,300,665,306,69,309)
+  p('#28464b',62,20,642,14,671,47,667,298,664,302,72,305)
+  p('#385555',63,20,642,14,648,21,64,26)
+  p('#1b333e',72,298,665,295,663,302,72,305)
+  // Twill catches the light on alternating weft threads. A darker band
+  // remains where the cloth has been folded around the longest cane.
+  p('#1020303d',361,25,384,25,389,292,383,298,376,298)
+  p('#a9ddaf15',383,25,387,24,400,284,388,298)
+  for(let y=30;y<295;y+=3){
+   const offset=y%6
+   for(let x=98+offset;x<634;x+=6)dot(x,y,'#c8ffe70b',3)
+  }
+  // Selvedge, wool binding and the cut warp at the bottom.
+  for(let x=74;x<663;x+=4){
+   const y=Math.round(305-(x-74)/180)
+   box(x,y,2,5+(x%7),'#270e1c70')
+   box(x-1,y-2,2,5+x%7,'#15202b')
+   box(x-1,y-2,1,4+x%7,'#43605c')
+   dot(x,y-5,'#59817a',2)
+  }
+  for(let j=0;j<267;j++){
+   const x=65+Math.floor(j/28),y=j+27
+   for(const [dx,w,c] of [[0,2,'#46686a'],[5,2,'#c07749'],[9,13,'#1b323b'],[24,1,'#c88351'],[28,2,'#69423b']]){
+    dot(x+dx,y,c,w)
+    if(j>=21)dot(669-Math.floor(j/60)-dx-w,y,c,w)
+   }
+   const d=Math.abs(j%22-11)
+   for(const cx of [x+15,652-Math.floor(j/60)]){
+    if(cx>600&&j<22)continue
+    const w=6-Math.floor(d*.7)
+    if(w>0)dot(cx-w,y,'#ab5940',1+w*2)
+    if(w>2)dot(cx-w+2,y,'#ffce7e',2*w-3)
+    if(w>3)dot(cx-w+3,y,'#22575b',2*w-5)
+   }
+  }
+  // A few rows of embroidery trace the same two peaks burned into the cane.
+  const snow='#dcc090',shade='#709586',sun='#c46f49'
+  for(let j=-9;j<=9;j+=2){
+   const w=Math.round(Math.sqrt(90-j*j))
+   box(556-w,239+j,2*w,2,sun)
+  }
+  const ridge=(x,y,n,c)=>{
+   for(let i=0;i<n;i++){
+    const h=Math.floor(i/2)
+    box(x-i*2,y+h*3,2,3,c)
+    box(x+i*2,y+h*3,2,3,i>10?shade:c)
+   }
+  }
+  ridge(526,231,26,snow);ridge(572,248,15,snow);ridge(608,260,8,shade)
+  for(const [x,n] of [[481,6],[494,9],[598,5]]){
+   const top=276-n*3
+   box(x,top,2,3*n,shade)
+   for(let j=1;j<n-1;j++){
+    const w=j%3===2?2:2*Math.ceil(j/2)
+    box(x-w,top+3*j,2*w+2,3,shade)
+   }
+  }
+  for(const [x,y] of [[551,251],[562,259],[567,266],[579,269]]){
+   dot(x,y,shade,4);dot(x+1,y+1,shade,2)
+  }
+  for(let x=444;x<628;x+=4)dot(x,278,shade,3)
+  // Folded corner at the right, seam left open to show the other face.
+  p('#17202a84',610,16,641,17,671,49,670,78)
+  p('#182733',612,15,643,13,673,46,671,71)
+  p('#456161',616,16,642,15,671,46,669,65)
+  line(617,17,668,65,'#64827a')
+ }
+ function lining(g){
+  const {box,dot,line,oval}=SceneRaster.pens(g),p=SceneRaster.shape(g)(0,0)
+  // A fitted green liner. The straps pass under the instrument so the
+  // player can lift the horn clear of the padded sides.
+  const rim=(k,d,y)=>SceneRaster.shape(g)(d,y,1-2*d/720,1-2*d/288)(k,
+    1,55,17,34,269,34,321,1,426,1,488,33,612,33,669,51,702,89,718,131,
+    718,220,696,259,661,278,625,288,495,288,124,251,76,227,49,128,1,96)
+  rim('#250e1999',0,4);rim('#170f1a',0,0);rim('#7c4832',2,2)
+  rim('#452931',5,5);rim('#b48050',8,8);rim('#131320',9,9)
+  rim('#21323d',12,12);rim('#2e4c4d',17,17)
+  rim('#273942',22,24);rim('#21313a',27,29)
+  for(const [x,y,h] of [[180,51,188],[550,51,222]]){
+   box(x-3,y,31,h,'#17101a79')
+   box(x-1,y,25,h,'#1f101b')
+   box(x,y+1,22,h-2,'#774130')
+   box(x+1,y+2,3,h-5,'#a25e37')
+   box(x+18,y+2,2,h-6,'#49242a')
+   for(let j=y+4;j<y+h-5;j+=6){
+    box(x+3,j,1,3,'#e2a153');box(x+18,j,1,3,'#ca8c4b')
+   }
+   for(const j of [y+9,y+h-9]){
+    oval(x+11,j+1,5,5,'#281726');oval(x+11,j,4,4,'#9f5932')
+    oval(x+10,j-1,3,3,'#efb557');dot(x+9,j-3,'#fff0ae',3)
+   }
+  }
+  // Interrupted nap beside the neck. The stitches follow the case seam.
+  line(101,64,134,64,'#365057');line(106,68,120,68,'#365057')
+  for(let x=25;x<269;x+=7)dot(x,39,'#d4914a',3)
+  for(let x=495;x<609;x+=7)dot(x,38,'#ce8642',3)
+  for(let x=124;x<502;x+=7)dot(x,247+Math.round((x-124)/10),'#ac6d3a',3)
+ }
+ function caseArt(pipes){
+  const c=document.createElement('canvas')
+  c.width=720;c.height=pipes?352:330
+  const g=c.getContext('2d')
+  if(pipes)blanket(g)
+  else{
+   // Use the actual bell, bow, pads and rods for the cast shadow.
+   const shadow=document.createElement('canvas')
+   shadow.width=c.width;shadow.height=c.height
+   const shade=shadow.getContext('2d')
+   CedarSax.draw(shade)
+   shade.globalCompositeOperation='source-in'
+   shade.fillStyle='#100918ac';shade.fillRect(0,0,c.width,c.height)
+   lining(g)
+   g.drawImage(shadow,6,10)
+  }
+  return c
+ }
  function open(kind,s,api){
   const pipes=kind==='flute',art=pipes?CedarPipes:CedarSax
+  const support=RoomArt.refined(s)?caseArt(pipes):null
   const study=studies[kind],base=pipes?62:50
   const prefs=s.discover.windSettings??={}
   let mode=prefs[kind]?.mode??study.scale,high=prefs[kind]?.high??false
@@ -238,7 +359,22 @@ window.CedarPerformance=(()=>{
    if(index===ambientKey&&pressure===lastPressure)return
    ambientKey=index;lastPressure=pressure
    g.clearRect(0,0,g.canvas.width,g.canvas.height)
+   if(support)g.drawImage(support,0,0)
    art.draw(g,index,pressure)
+   if(support&&!pipes&&art.keys[index]){
+    // The pressed pearl exposes the dark felt beneath the brass lip.
+    const {x,y}=art.keys[index],{line,dot}=SceneRaster.pens(g)
+    for(let i=-10;i<=10;i++){
+     const offset=Math.round(Math.sqrt(225-i*i))
+     dot(x+i,y-offset-1,'#4b2526')
+     dot(x+i,y-offset,'#612933')
+     dot(x+i,y-offset+1,'#9b5736')
+     dot(x+i,y+offset+2,'#ffde7b')
+    }
+    const c=pressure>.55?'#fffde1':'#f7e0b1'
+    line(x-10,y+11,x-5,y+15,c)
+    dot(x+1,y+15,c,6)
+   }
   }
   return {down,up:(x,y,e)=>off(e.pointerId),move,key,keyup,cancel,draw,
    listen,cycle,octave,toggleBeat,arm,loop,jam,study,

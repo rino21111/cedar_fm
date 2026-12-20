@@ -326,13 +326,99 @@ window.Crag=(()=>{
   g.drawImage(eagle,-w/2,-w*.3,w,w*.6)
   g.restore()
  }
- function scenery(tile){
+ // Long, oblique beds of gneiss. Follow the faults between holds,
+ // leaving the flowering arête and exposed snow shelves in full sun.
+ function strata(g){
+  g.save();g.resetTransform()
+  g.globalCompositeOperation='source-atop'
+  g.globalAlpha=.74
+  const p=SceneRaster.shape(g)(0,0,1.25,1.25)
+  p('#273c66a3',624,198,679,111,802,94,792,131,877,128,844,213,793,219,744,255,682,244)
+  p('#8594ac70',702,199,782,109,750,186,756,183,807,138,767,209)
+  p('#21325b72',318,463,364,386,421,358,465,235,550,221,639,224,596,289,551,292,473,410)
+  p('#5e708fae',352,444,430,365,469,349,545,287,514,351,470,364,430,440)
+  p('#29396492',447,565,502,442,647,435,701,399,926,387,906,433,858,456,802,520,587,534,519,577)
+  p('#5f7093a0',561,504,585,440,633,432,618,462,728,408,743,423,655,478,631,480,595,514)
+  p('#1e305473',291,776,423,640,482,596,602,608,677,653,672,720,598,736,516,766)
+  p('#435e83a5',365,764,486,605,547,610,479,681,483,692,425,749)
+  p('#202b5387',313,868,377,807,484,796,466,825,519,811,779,810,718,864,470,910,380,888)
+  p('#1d315967',160,1048,222,920,285,900,248,961,320,962,301,1016,225,1043)
+  p('#485d8394',451,981,491,893,581,879,620,839,745,817,662,888,639,922,614,951)
+  p('#23335587',227,1101,279,1040,325,1040,320,1062,438,1048,586,1042,640,1022,753,991,717,1067,612,1154,464,1159,314,1143,280,1159)
+  p('#82849c67',276,1134,320,1082,486,1055,434,1098,395,1101,335,1145)
+  p('#2e41669d',350,1261,394,1212,515,1213,559,1181,720,1173,637,1251,536,1251,454,1283)
+  p('#34476b97',391,1378,440,1302,593,1303,632,1286,781,1287,734,1379,705,1395,631,1393,607,1385,548,1394)
+  // A few broken overlapping seams continue beneath the flakes.
+  for(const [x,y,s] of [[714,148,.75],[570,374,.92],[803,558,.86],[429,739,.75],[589,752,.92],
+     [476,975,.87],[840,1060,.81],[387,1137,.7],[504,1278,.76],[574,1381,.65]]){
+   const cut=SceneRaster.shape(g)(x*1.25,y*1.25,s*1.25,s*1.25)
+   cut('#212e51cd',-42,1,-16,-6,8,-43,12,-41,48,-88,22,-46,10,-35,-13,-4)
+   cut('#7c88a87c',-18,-7,-12,-26,0,-44,-6,-27,10,-44)
+   cut('#2031578c',9,-37,53,-46,42,-42)
+   cut('#dba16792',-19,-9,-12,-24,-9,-24)
+  }
+  // A clear approach underneath the hanging rope.
+  p('#9c594b9c',12,1440,98,1419,264,1421,340,1411,529,1418,600,1412,817,1427,937,1425,756,1456,525,1453,413,1462,307,1448,184,1458)
+  p('#f69f5782',21,1432,146,1423,288,1434,426,1423,364,1436,301,1438,247,1446,183,1445,145,1435)
+  p('#67506c87',272,1433,417,1414,532,1420,475,1428,371,1426)
+  p('#ffd07d99',434,1442,535,1426,565,1432,653,1428,572,1441,539,1437)
+  for(let i=0;i<51;i++){
+   const q=SceneRaster.shape(g)(29+seed(i)*894,1770+seed(i+71)*52,.8+seed(i+22),.8+seed(i+197))
+   q(i%2?'#743f3d8f':'#ffd68599',-6,0,-2,-1,2,-2,9,0,0,0,-2,1)
+  }
+  g.restore()
+ }
+ // Keep the recess one value below the fingers. The fingers land at
+ // ±28, the soles at ±21 in world units, even on the three extra holds.
+ function wornLip(g,a){
+  g.save();g.resetTransform()
+  const f=SceneRaster.scale,x=round(a.x*f),y=round(a.y*f)
+  const p=SceneRaster.shape(g)(x,y,1,.65+.5*seed(a.i+10))
+  const l=48+round(24*seed(a.i)),r=44+round(18*seed(a.i+17))
+  const shade=['#354469bf','#445072d9','#253963a8'][a.i%3]
+  g.globalAlpha=.62
+  p('#181f42b5',-l,2,-13,-1,r+8,1,r-14,14,18,17,7,23,-35,22,-l-8,28)
+  p(shade,-l,1,3,-4,r,1,r-10,12,11,13,4,19,-30,17,-l,24)
+  p('#82829caf',-l,1,-24,0,-44,17,-52,18)
+  p('#e6a05f9d',-l,1,-35,0,-46,5,-52,12)
+  p('#273254bd',-17,3,-6,3,-23,15,-41,20)
+  g.globalAlpha=.86
+  p('#1e2747',-l,-1,-28,-4,7,-3,r,-2,r-3,3,19,2,9,7,9,4,-26,3,-32,5,-l,3)
+  p('#bb875d',-l-3,-1,-29,-7,-7,-6,24,-8,r,-2,r-6,0,10,-1,-16,1)
+  p('#ffd992',-l,-1,-31,-6,-13,-6,-23,-4,2,-4,17,-6,29,-6,21,-2,-14,-1)
+  p('#ffe0a7',27,-3,42,-4,r,-2,33,-1)
+  p('#fff3b1',-47,-2,-36,-5,-25,-4,-32,-2)
+  p('#f4b576',-43,2,-37,1,-46,8)
+  for(let j=0;j<15;j++){
+   const k=seed(a.i*69+j),u=round(k*90)-45
+   const t=1+round(seed(j+a.i*51)*9)
+   p(j%4?'#8591ac6b':'#1f2949bc',u+6,t-2,u+10,t-1,u,t+5,u-2,t+5)
+   p(j%3?'#ffdeaeb5':'#9f7357a9',u,-5,u+4,-7,u+9,-7,u+3,-5,u,-3)
+  }
+  // Foot chips sit deeper in the same stone. A few of these overlap
+  // a usable lip lower down. Keep them darker than the chalk line.
+  g.globalAlpha=.54
+  if(a.i>0)for(const h of [-1,1]){
+   const hip=round(f*(a.x+h*21)),toe=round(f*(feetOf(a)-(a.i%3&&h===1?7:0)))
+   const foot=SceneRaster.shape(g)(hip,toe,h*(.6+seed(a.i+h)*.57),1)
+   foot('#1d2c49b8',-15,1,-5,-2,11,-1,21,1,11,6,1,6,-11,9)
+   foot('#425473',-13,0,17,-1,9,4,-7,5)
+   foot('#b89977',-16,0,-7,-3,7,-3,15,-2,10,0)
+   foot('#d8af81',-10,-1,4,-2,9,0,-7,1)
+  }
+  g.restore()
+ }
+ let refinedFace
+ function scenery(tile,refined){
+  refinedFace=refined
   eagle=Alpine.saddleAir(SceneRaster.prepare(Scene.art('saddle'),2160,720)).bird
   far=SceneRaster.prepare(Scene.art('bluepeaks'),2700,900)
+  if(refined)far=UpperValley.finish(far,'crest')
   face=document.createElement('canvas');face.width=tile.width;face.height=tile.height
   const g=face.getContext('2d')
   g.scale(SceneRaster.scale,SceneRaster.scale)
   g.save();g.clip(outline);g.drawImage(tile,0,0,960,1440);g.restore()
+  if(refined)strata(g)
   for(const a of ledges){
    if(a.i===summit)continue
    const {x,y,i}=a
@@ -345,6 +431,7 @@ window.Crag=(()=>{
     g.drawImage(tile,300*1.25,1181*1.25,192,53,-65,-14,132,37)
     g.restore()
    }
+   if(refined)continue
    for(const h of [-1,1]){
     if(i>0)chip(g,tile,x+h*21,feetOf(a)-(h===1&&i%3?7:0)+1,i*3+h)
    }
@@ -354,6 +441,7 @@ window.Crag=(()=>{
     dot(g,x+(u-.5)*78,y+v*5-4,1+3*seed(j+2),.75,j%2?'#fff1ca69':'#faa45768')
    }
   }
+  if(refined)for(const a of ledges)if(a.i!==summit)wornLip(g,a)
   for(const [x,y] of [[66,1312],[400,1301],[859,62]]){
    Alpine.contact(g,x,y,61);Alpine.blaze(g,x,y,61)
   }
@@ -402,7 +490,8 @@ window.Crag=(()=>{
   g.restore()
  }
  function landscape(g,tile,s,v,t,night){
-  if(!face)scenery(tile)
+  const refined=s.cragArt==='refined'
+  if(!face||refinedFace!==refined)scenery(tile,refined)
   const cam=viewY(),blue=1-clamp((s.minute-296)/94)*clamp((1164-s.minute)/96)
   g.imageSmoothingEnabled=false
   const shift=snap(-295-(v.viewCenter??480)*.16)

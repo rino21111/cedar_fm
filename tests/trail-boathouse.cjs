@@ -467,3 +467,48 @@ test('One Pine paints the lake behind its shoreline once per plate and runs moti
  assert.deepEqual(render('original'),[])
  assert.deepEqual(render('refined'),motion)
 })
+
+test('far shore comparisons open in their own rooms with a return route and separate saves',async()=>{
+ const store=new Map()
+ for(const room of ['camp','lodge']){
+  const {s,key,select,world}=await boot(store,'?'+room+'=refined')
+  assert.equal(s.room,room)
+  assert.equal(s.dog.room,room)
+  for(const actor of [s.p,s.dog])assert.ok(world.House.coords(room,actor.x,actor.y))
+  assert.equal(s.discover.boatOpen,true)
+  assert.equal(s.discover.sunKey,true)
+  assert.equal(!!s.discover.hallOpen,room==='lodge')
+  assert.equal(s.discover.binoculars,true)
+  key('h')
+  assert.equal(s[room+'Art'],'original')
+  key('H',{shiftKey:true})
+  assert.equal(s[room+'Art'],'refined')
+  select('original')
+  assert.equal((await boot(store,'?'+room)).s[room+'Art'],'original')
+  assert.equal(store.has(regular),false)
+ }
+ const {s}=await boot(store)
+ assert.ok(!s.discover.binoculars&&!s.discover.sunKey&&!s.discover.hallOpen)
+ assert.equal(s.campArt,'refined')
+ assert.equal(s.lodgeArt,'refined')
+})
+
+test('an index destination returns both walkers, while a refresh resumes the previous walk',async()=>{
+ const original={room:'lodge',p:{x:328,y:394},dog:{room:'lodge',x:262,y:410},
+  day:6,alarm:true,campArt:'original',discover:{sunKey:true,binoculars:true,hallOpen:true}}
+ const store=new Map([['cedarFM.camp.1',JSON.stringify(original)]])
+ const resumed=await boot(store,'?camp')
+ assert.equal(resumed.s.room,'lodge')
+ assert.equal(resumed.s.campArt,'original')
+ const {s,key,location}=await boot(store,'?camp=refined&activity=unknown&sound=off')
+ assert.equal(s.room,'camp')
+ assert.equal(s.dog.room,'camp')
+ assert.equal(s.campArt,'refined')
+ assert.equal(s.day,6)
+ assert.equal(s.alarm,false)
+ assert.ok(s.discover.hallOpen&&s.discover.sunKey)
+ assert.equal(location.search,'?camp&sound=off')
+ key('h')
+ assert.equal((await boot(store,'?camp')).s.campArt,'original')
+ assert.ok(!store.has(regular))
+})
