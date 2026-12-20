@@ -7,7 +7,7 @@ const {dist,coords,nearest,route,items,names,exits,bowl}=House
 const query=new URLSearchParams(location.search)
 const standardLabels={original:'Original',refined:'Refined'}
 const artRooms={
- lake:{name:'beach',labels:{original:'Original',balanced:'80/20',clean:'Clean',refined:'Refined'},
+ lake:{name:'beach',title:'Beach',labels:{original:'Original',balanced:'80/20',clean:'Clean',refined:'Refined'},
   p:{x:154,y:467,dir:'right'},dog:{x:91,y:473,dir:'right'}},
  bed:{name:'bedroom',labels:BedroomStyle.labels},
  kitchen:{name:'kitchen',labels:standardLabels,
@@ -21,12 +21,21 @@ const artRooms={
  trail:{name:'trail',labels:standardLabels,
   p:{x:596,y:418,dir:'right'},dog:{x:520,y:434,dir:'right'}},
  boathouse:{name:'boathouse',labels:standardLabels,
-  p:{x:404,y:438,dir:'right'},dog:{x:327,y:450,dir:'right'}}
+  p:{x:404,y:438,dir:'right'},dog:{x:327,y:450,dir:'right'}},
+ spring:{name:'spring',labels:standardLabels,
+  p:{x:233,y:465,dir:'right'},dog:{x:166,y:477,dir:'right'}},
+ // Keep the historic room key for the tea house, including older saves.
+ sauna:{name:'sauna',link:'teahouse',title:'Tea house',labels:standardLabels,
+  p:{x:810,y:419,dir:'right'},dog:{x:731,y:435,dir:'right'}}
 }
-const trialRoom=Object.keys(artRooms).find(room=>query.has(artRooms[room].name))
+const trialRoom=Object.keys(artRooms).find(room=>{
+ const {name,link}=artRooms[room]
+ return query.has(name)||link&&query.has(link)
+})
 const trial=artRooms[trialRoom]?.name
-const artTitle=room=>room==='lake'?'Beach':names[room]
-const storeKey='cedarFM.'+(trial||'house')+'.1'
+const trialLink=artRooms[trialRoom]?.link||trial
+const artTitle=room=>artRooms[room]?.title||names[room]
+const storeKey='cedarFM.'+(trialLink||'house')+'.1'
 const keysPreset={left:'a',right:'d',up:'w',down:'s',use:'e',call:'c'}
 // Seated cels are anchored below the pelvis at foot level. Reapply the
 // matching anchor when an older save opens on a piece of furniture.
@@ -40,7 +49,7 @@ const seats={
 const start=()=>({
  room:'bed',minute:372,day:1,alarm:true,hold:false,rain:0,weather:'drift',elapsed:0,
  bedroomArt:'refined',beachArt:'refined',kitchenArt:'refined',musicArt:'refined',deckArt:'refined',yardArt:'refined',
- trailArt:'refined',boathouseArt:'refined',
+ trailArt:'refined',boathouseArt:'refined',springArt:'refined',saunaArt:'refined',
  p:{...seats.bed,seat:'bed'},dog:{room:'bed',x:165,y:240,dir:'right',bed:true},
  duck:{room:'bed',x:492,y:354},open:{},fan:true,lamps:{bed:true,kitchen:true,music:true},
  coffee:'idle',cup:null,kettleUntil:0,birdLeft:0,jacket:false,toasting:0,toastReady:false,
@@ -87,6 +96,7 @@ function readSave(){
    p:{...p},dog:{room:trialRoom,...dog}})
   // The trial starts inside. Leave the door usable for the return trip.
   if(trialRoom==='boathouse')fresh.discover.boatOpen=true
+  if(trialRoom==='spring'||trialRoom==='sauna')fresh.discover.spring=true
  }
  return fresh
 }
@@ -96,10 +106,12 @@ for(const {name,labels} of Object.values(artRooms)){
 }
 // A comparison link can select an initial look. Refreshing afterwards
 // should still resume the player's most recent choice.
-if(trial&&Object.keys(artRooms[trialRoom].labels).includes(query.get(trial))){
- s[trial+'Art']=query.get(trial)
+const initialArt=trial&&(query.get(trialLink)??query.get(trial))
+if(trial&&Object.keys(artRooms[trialRoom].labels).includes(initialArt)){
+ s[trial+'Art']=initialArt
  query.delete(trial)
- history.replaceState(history.state,'','?'+trial+(query.size?'&'+query:'')+location.hash)
+ if(trialLink!==trial)query.delete(trialLink)
+ history.replaceState(history.state,'','?'+trialLink+(query.size?'&'+query:'')+location.hash)
 }
 // The bedroom is a picture window. Discard the old slider state on load.
 delete s.open.bed

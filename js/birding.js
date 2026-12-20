@@ -670,6 +670,10 @@
    const w=ValleyDay.at(s)
    sky.air={}
    for(const k of ['fog','dew','cold','storm','heat','still','wind','flash'])sky.air[k]=round(w[k]*100)/100
+   // Journal prints keep the waterfall visible at shutter time.
+   if(id==='falls'&&(s.room==='sauna'?s.saunaArt:s.springArt)==='refined'){
+    sky.refinedFalls=true;sky.calm=!!s.calm
+   }
    if(id==='summit')Object.assign(sky,{lights:Aurora.active(s,true),lamps:{...s.lamps}})
    if(look)Object.assign(sky,{pass:true,deckArt:s.deckArt,liftPower:!!s.discover.liftPower,railTime:sceneTime,calm:!!s.calm,
     echo:!!look.echo,lights:Aurora.active(s,true),seed:state.seedDay===s.day&&s.elapsed<state.seedUntil})

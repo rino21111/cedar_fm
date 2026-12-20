@@ -1,0 +1,560 @@
+/* A long cedar room at Fern Falls. Work on the furnished copy, in
+   2160 × 720 display pixels. Leave the three bowls, the pump stroke
+   and both states of the book on the cushion to their owners. */
+window.TeaFinish=(()=>{
+ 'use strict'
+ const {sin,round,min,max}=Math
+ const ink='#241520',umber='#4e241e',cedar='#924823',rust='#bf6631',sun='#ee9443',honey='#ffc36b',flax='#ffebad'
+ const bronze='#714126',brass='#c17b35'
+ const floor=new Path2D(`M0 474L31 459L71 465L102 458H339L336 466H355L361 458
+ H411L407 473L413 476L420 473L424 459H463L466 474H479L475 458H482V463H488V458
+ H1094L1135 466L1143 459H2082L2087 470Q2106 480 2125 470L2133 462L2160 475
+ V720H0V701H644L604 546H413L415 521L374 519L342 515L276 514L225 516
+ L214 533L214 505L223 508L221 500L232 500L228 491L223 486L220 466L212 457H174L173 466L159 465L163 478L153 484L147 495L164 492L161 502L179 502L173 511L174 526L162 521L129 519L123 524L108 546H62L0 672Z`)
+ function wash(g,x,y,w,h,tones){
+  const grad=g.createLinearGradient(x,y,x+w,y+h)
+  tones.forEach((c,i)=>grad.addColorStop(i/(tones.length-1),c))
+  return grad
+ }
+ function halo(g,x,y,w,h,light){
+  g.save();g.translate(x,y);g.scale(w,h)
+  const band=g.createRadialGradient(0,0,0,0,0,1)
+  band.addColorStop(0,light);band.addColorStop(1,light.slice(0,7)+'00')
+  g.fillStyle=band;g.fillRect(-1,-1,2,2);g.restore()
+ }
+ // Each end is supported by a joist. The same joist diverges by a
+ // few pixels as it approaches the camera beneath the next board.
+ const joist=(i,y)=>round(1080+(i*113-33)*(1+(y-458)/1030))
+ const courses=[458,469,481,494,508,523,539,556,575,595,617,641,667,695,726]
+ function planks(g,b){
+  const {box,dot,oval,noise}=b
+  g.save();g.clip(floor)
+  const stain=['#97542f','#8f492b','#984f2a','#a3572a','#8a4226','#a1542b','#954728']
+  for(let j=0;j<courses.length-1;j++){
+   const y=courses[j],h=courses[j+1]-y
+   for(let n=-12+j*3%4;n<12;n+=4){
+    const id=9*j+n+123,base=stain[round(noise(id)*6)]
+    for(let v=y;v<y+h;v++){
+     const x=joist(n,v),end=joist(n+4,v)
+     box(x,v,end-x,1,base)
+     dot(x,v,'#35182c96',2);dot(x+2,v,'#ffbd6348')
+    }
+    for(const v of [y+3,y+h-3]){
+     for(const d of [-7,8]){
+      const x=joist(n,v)+d
+      dot(x,v,'#3d1c239e',2);dot(x+1,v+1,'#ffe69a5c')
+     }
+    }
+    // Grain follows the length of each board, interrupted by a
+    // flattened knot and darker where an end has taken the stain.
+    for(let k=0;k<8;k++){
+     const seed=id*152+k*71,v=y+2+round(noise(seed)*(h-5))
+     const x=joist(n,v)+11+round(noise(seed+1)*282),w=21+noise(seed+18)*109
+     dot(x,v,k%3?'#4f1e2927':'#ffb76d31',w)
+     if(k%3===0)dot(x-7,v+1,'#45172638',w*.48)
+    }
+    if(noise(id+1)<.28){
+     const u=joist(n,y)+76+round(noise(id+3)*247),v=y+round(h*.55)
+     oval(u,v,12,2,'#59212488');dot(u-6,v,'#3c19248e',13)
+     dot(u-41,v-1,'#41152062',32);dot(u-23,v-2,'#f6a96e62',16)
+     dot(u+9,v+1,'#3f16253d',42);dot(u-9,v+3,'#ffbf7c6e',18)
+    }
+   }
+   dot(0,y,'#361625b5',2160);dot(0,y+1,'#ffb66357',2160)
+   dot(0,y+h-1,'#45172652',2160)
+  }
+  box(0,458,2160,262,wash(g,0,458,0,262,['#2e11243b','#f080211c','#eb942919','#54223641']))
+  box(0,458,2160,262,wash(g,0,458,2160,0,['#2d102656','#de80361e','#f594431c','#4a172447','#1b142247']))
+  halo(g,1164,618,457,165,'#4b888b77')
+  // The waterfall appears as a cool return in the wax, underneath
+  // the window light. Wider strokes stop at the grooves in the floor.
+  for(let y=509;y<720;y+=2){
+   if(courses.includes(y))continue
+   const k=sin(y*.55)+.7*sin(y*.18),w=round(38+k*14+noise(y)*42)
+   const u=1175+round(11*sin(y*.09)+4*k)
+   box(u-w+k*8,y,w*2,2,'#a2f9e91e')
+   if(k>-.5)box(u-w*.5,y,w*.84,2,'#8bfff62a')
+   if(k>.36)dot(u-w*.29,y+1,'#dbfffa57',w*.43)
+   if(y%7===1)dot(u+w*1.16,y,'#affff944',24)
+   if(y%5===0)dot(u-w*1.56,y,'#f9cf8960',32)
+  }
+  box(0,456,2160,37,wash(g,0,457,0,36,['#190d1aae','#3412253f','#31102200']))
+  for(const [x,y,w,h] of [[56,463,83,15],[159,457,140,14],[364,460,90,26],[441,470,73,15],[193,530,60,16],[993,458,314,27],[1123,465,70,14],[1841,457,310,29],[2098,471,61,17]]){
+   halo(g,x,y,w,h,'#200f19d7')
+  }
+  for(const x of [411,472])oval(x,475,11,2,'#1a111b97')
+  box(0,700,636,5,'#230f1b85')
+  b.line(606,547,642,701,'#25131e72',3)
+  g.restore()
+ }
+ // Sun comes through the high lights at the ends of the room and
+ // the sliding sash in the middle. Keep the same slope as Daylight.
+ let shafts
+ function daylight(){
+  if(shafts)return shafts
+  const c=document.createElement('canvas')
+  c.width=2160;c.height=262
+  const g=c.getContext('2d')
+  g.translate(0,-458);g.clip(floor)
+  const {box,dot,noise}=SceneRaster.pens(g)
+  const patch=SceneRaster.dapple(noise)
+  function opening(u,y,w,h,k){
+   const slope=-.43+(u*.75-350)*.000075
+   halo(g,u+slope*(y+h*.5-455)+w*.46,y+h*.5,w*.91,h*1.25,'#ff99234a')
+   for(let j=0;j<h;j++){
+    const v=y+j,r=j/h,x=round(u+slope*(v-455))
+    const warm=sin(r*3.14)**.36
+    g.globalAlpha=.39*k*warm
+    box(x-12,v,w+24,1,'#ff9d25')
+    for(let i=0;i<w;i+=2){
+     const d=min(i,w-i,j,h-j)
+     const q=patch((x+i)*.042,v*.085)+.42*patch((x+i)*.097,v*.23)-max(0,(5-d)*.02)
+     if(q<-.23)continue
+     const light=q<-.10?.37:q<.09?.73:.99
+     g.globalAlpha=k*light*(.69+.31*warm)
+     box(x+i,v,2,1,q>.2?'#fff499':q>.085?'#ffcd52':'#ff9a25')
+     if(courses.includes(v)||courses.includes(v+1))dot(x+i,v,'#a24a233d',2)
+     if(courses.includes(v-1))dot(x+i,v,'#fff398ab',2)
+    }
+   }
+  }
+  for(const pane of [
+   [68,482,55,39,.77],[131,483,69,36,.64],[69,526,55,18,.59],
+   [420,505,82,33,.45],[475,545,41,46,.57],
+   [735,492,119,43,.9],[735,542,119,100,.86],[735,650,119,50,.5],
+   [864,497,97,38,.83],[864,542,97,100,.9],[864,650,97,41,.51],
+   [992,499,96,36,.62],[992,542,96,68,.72],[1101,542,93,47,.52],
+   [1380,538,108,45,.41],[1380,591,108,58,.55],[1496,591,50,58,.36],
+   [1848,492,64,30,.73],[1921,489,97,33,.85],[1921,530,97,42,.69],[1848,530,64,42,.59],
+   [1850,579,56,52,.42],[1921,579,80,44,.34]
+  ])opening(...pane)
+  return shafts=c
+ }
+ // Beams terminate at a post. Light catches only the lower arris of
+ // the ceiling timbers and the upper arris of the shelves.
+ function millwork(g,b){
+  const {box,dot,oval,line,noise}=b
+  const p=SceneRaster.shape(g)(0,0)
+  function peg(x,y,size=3){
+   oval(x+1,y+1,size+1,size+1,'#1c101c99')
+   oval(x,y,size,size,ink);oval(x,y,size-1,size-1,bronze)
+   dot(x-1,y-1,brass,3);dot(x-1,y-1,honey,2)
+  }
+  function rail(x,y,w,h,lit=false){
+   box(x,y,w,h,ink)
+   box(x+1,y+1,w-2,h-3,wash(g,x,y,0,h,lit?[sun,rust,cedar,umber]:['#542820','#8f4723','#75341c','#40191b']))
+   dot(x+2,y+(lit?1:h-3),lit?honey:'#e080354f',w-4)
+   for(let i=0;i<w/29;i++){
+    const k=x+31*i,r=x+noise(k)*(w-46)+6,v=y+3+round(noise(k+6)*(h-7))
+    dot(r,v,i%2?'#52221e84':'#ffbb5e48',9+29*noise(k+9))
+   }
+  }
+  function post(x,y,w,h){
+   box(x,y,w,h,ink);box(x+2,y,w-4,h-1,wash(g,x,0,w,0,[umber,cedar,'#703420',umber]))
+   box(x+2,y+4,1,h-6,rust);box(x+w-4,y,1,h-6,'#32151e')
+   box(x+4,y+11,2,round(h*.73),'#fbb64e34')
+   box(x+10,y+22,1,round(h*.43),'#50181e95')
+   peg(x+w*.5,y+8,2);peg(x+w*.5,y+h-11,2)
+  }
+  function bracket(x,y,d){
+   const s=SceneRaster.shape(g)(x,y,d,1)
+   s(ink,-1,0,28,0,27,5,23,6,7,19,6,24,-1,24)
+   s(cedar,0,1,26,1,26,4,22,5,5,18,5,22,0,22)
+   s(umber,4,4,18,4,4,15)
+   line(x+d*6,y+17,x+22*d,y+4,sun)
+   peg(x+2*d,y+15,2)
+  }
+  // Bolted steel shoes under the projecting rafters.
+  g.save()
+  g.clip(new Path2D(`M102 53H2096V79H2060V83H192V78H173V66H118Z M202 76H242V86H202Z`),'evenodd')
+  rail(90,53,2010,30)
+  g.restore()
+  for(const x of [267,465,656,847,1044,1244,1441,1644,1840,2034]){
+   const lean=round((x-1110)*.018)
+   p('#391b19dd',x-14,54,x-15+lean,0,x+14+lean,0,x+14,54)
+   line(x+11,52,x+11+lean,0,'#d9823e92',2)
+   line(x-7,51,x-6+lean,9,'#ff993238',2)
+   box(x-15,53,31,29,'#28121b')
+   box(x-13,55,27,25,'#54312c')
+   box(x-12,55,25,2,'#955b39')
+   box(x-10,76,21,2,'#361923')
+   for(const u of [-6,6])peg(x+u,67,4)
+  }
+  // A solid cedar lintel carries the sliding sash. The bottom rail
+  // disappears behind the throw, pillow and stack of cushions.
+  rail(703,83,883,26)
+  for(const x of [714,1575])peg(x,95,3)
+  for(const [x,y,w,h] of [[693,105,25,213],[1580,106,18,283]])post(x,y,w,h)
+  box(718,108,861,4,'#150f1b')
+  box(721,109,854,1,'#e7a447')
+  box(721,111,853,1,umber)
+  for(const [x,y,w,h] of [[690,84,37,24],[1568,84,40,24]]){
+   box(x,y,w,h,'#2e1825')
+   box(x+1,y+1,w-2,h-2,'#62342b')
+   for(const u of [x+7,x+w-8])peg(u,y+10,3)
+  }
+  g.save();g.clip(new Path2D('M0 0H2160V460H0Z M1603 156H1682L1685 185H1603Z M1721 160H1840L1841 186H1721Z M416 142H465V171H427Z M419 209H470V242H425Z'),'evenodd')
+  // Shelf brackets cast a small triangular shadow on the planks.
+  for(const [x,y,w] of [[242,166,203],[224,239,237],[216,346,251],[1603,179,261],[1599,248,267]]){
+   rail(x,y,w,11,true)
+   box(x,y+11,w,5,'#33101d4f')
+   for(const u of [x+8,x+w-8])peg(u,y+5,2)
+  }
+  for(const [x,y,d] of [[238,250,1],[425,250,-1],[230,357,1],[457,357,-1],[1848,259,-1],[1609,259,1]])bracket(x,y,d)
+  g.restore()
+  // The door slides into a shallow channel behind the apron.
+  rail(473,118,167,21)
+  for(const x of [481,627])peg(x,127,3)
+  post(476,139,14,316)
+  for(const x of [509,600]){
+   box(x,153,3,172,'#31191cb0');box(x+1,154,1,169,'#d78937')
+  }
+  rail(508,224,97,7)
+  rail(509,325,95,22)
+  const blues=['#38615b','#345750','#3c665d','#45665c','#43635c']
+  for(let i=0;i<5;i++){
+   const x=508+19*i
+   box(x,347,19,86,ink);box(x+1,347,18,86,blues[i])
+   box(x+2,348,1,83,'#6d8668')
+   for(let j=0;j<4;j++){
+    const u=round(x+2+13*noise(i*4+j)),v=round(352+49*noise(i*9+j))
+    box(u,v,1,11+noise(u)*17,j%2?'#18233155':'#a6a46635')
+   }
+   p('#b46730',x+1,433,x+2,422+(i*3)%8,x+5,429,x+7,425,x+10,431,x+16,429,x+18,433)
+   box(x+1,347,18,8,'#251a235d')
+  }
+  rail(507,433,98,17)
+  box(492,307,15,41,ink);box(494,308,11,38,bronze)
+  box(495,309,9,36,brass);box(496,312,7,30,umber)
+  box(497,314,5,26,'#251524');dot(496,309,flax,7)
+  box(502,315,1,22,rust)
+  rail(488,450,130,7)
+  dot(494,450,'#ffcf849c',53)
+  // Drawer fronts follow the two sections of the bench, leaving a
+  // clear gap between the feet and the raised plank floor.
+  for(const [x,w] of [[684,210],[988,70],[1154,97]]){
+   box(x,426,w,29,umber)
+   box(x+2,427,w-4,26,wash(g,0,426,0,27,['#43201d',cedar,'#6e301e']))
+   dot(x+3,451,rust,w-7)
+   for(let i=0;i<6;i++)dot(x+13+noise(x+i)*(w-60),433+noise(i)*15,'#f6a95742',19+noise(x-i)*25)
+   for(const u of [x+10,x+w-11])peg(u,441,2)
+  }
+  box(684,420,218,3,umber);dot(684,423,sun,115)
+  box(1159,420,106,3,umber);dot(1159,423,rust,87)
+  for(const [x,w] of [[675,88],[792,68],[1173,58]]){
+   dot(x,400,'#fdc9687e',w);dot(x+1,401,'#c88932aa',w-5)
+   for(let j=0;j<w;j+=6)dot(x+j,416,'#ecc55787',3)
+  }
+  // Repair the loose ochre threads and turn the worn edge over the rail.
+  for(const [x,y] of [[907,394],[957,394],[974,394]]){
+   box(x,y,2,38,'#527077ba');box(x+2,y,1,36,'#ffc2679a')
+  }
+  for(let x=1068;x<1141;x+=4)line(x,438+(x-1068)*.19,x-2,443+(x-1068)*.19,'#ff9c3982')
+  // The drawer pull is a puzzle part. Keep its whole casting intact.
+  rail(1269,393,318,11,true)
+  for(const x of [1270,1569])post(x,403,17,55)
+  box(1286,406,280,43,umber)
+  box(1288,408,276,39,wash(g,1288,407,0,40,['#762f1a','#b05e27','#8c421e']))
+  dot(1289,408,sun,273);dot(1290,445,rust,273)
+  for(let j=0;j<19;j++){
+   const x=1298+noise(j*13)*185
+   dot(x,410+noise(j)*30,j%2?'#55231c73':'#e896374d',19+noise(x)*45)
+  }
+  for(const x of [1301,1553])peg(x,428,3)
+ }
+ // The firebox draws air through the lower grate. Wedge-shaped bricks
+ // leave a blackened throat just outside the live fire and ash.
+ function kiln(g,b){
+  const {dot,box,line,oval,noise}=b
+  const p=SceneRaster.shape(g)(0,0)
+  const soot='#231722',iron='#493239',edge='#a26647'
+  // Steel flue above three brass-edged collars.
+  const steel=wash(g,130,0,36,0,[ink,'#694235','#ac7450','#604034','#352733',ink])
+  box(130,83,36,153,steel)
+  box(143,88,3,136,'#ffc78670')
+  box(145,114,1,67,'#ffe1a8a1')
+  box(137,116,2,83,'#481d1e58')
+  for(const [y,w,h] of [[99,40,7],[215,41,8],[234,45,8]]){
+   box(148-w/2,y,w,h,ink)
+   box(149-w/2,y+1,w-2,h-3,iron)
+   dot(151-w/2,y+1,edge,w-7);dot(139,y+1,honey,10)
+   box(141,y+2,4,h-4,'#ebb06894')
+   for(const x of [133,162])dot(x,y+3,brass,2)
+  }
+  // Thin soot fan above the arch, and a refractory brick ring.
+  halo(g,160,319,62,47,'#2d1019d3')
+  const ring=(r,h,j)=>[160+r*sin(j),349-h*Math.cos(j)]
+  for(let i=0;i<11;i++){
+   const a=(i/11-.5)*Math.PI,c=((i+1)/11-.5)*Math.PI
+   const high=36+round(noise(i)*2)+(i===5?3:0)
+   p(ink,...ring(48,high,a),...ring(48,high,c),...ring(29,21,c),...ring(29,21,a))
+   p([cedar,'#9d5026','#b6612c','#a35125'][i%4],
+    ...ring(47,high-1,a+.015),...ring(47,high-1,c-.015),...ring(30,22,c-.02),...ring(30,22,a+.02))
+   line(...ring(46,high-1,a+.015),...ring(46,high-1,c-.015),i<5?rust:sun)
+   line(...ring(31,23,a+.02),...ring(31,23,c-.01),'#532123',2)
+  }
+  for(const end of [-1,1]){
+   const x=160+end*33,d=160+end*46
+   p(soot,x,347,d,339,d,391,x,382)
+   p(iron,x+end,349,d-end,343,d-end,388,x+end,381)
+   line(d-end,344,d-end,387,edge)
+   for(const y of [353,376]){
+    box(x-2,y,6,8,soot);box(x-1,y+1,4,6,bronze);dot(x-1,y+1,brass,4)
+    dot(x,y+2,honey,2);dot(x-1,y+5,umber,4)
+   }
+  }
+  box(129,381,63,7,soot);dot(129,382,edge,62)
+  for(let i=0;i<8;i++){
+   box(133+i*7,378,3,5,ink);dot(133+i*7,378,rust,2)
+  }
+  box(128,439,63,5,ink);dot(129,440,edge,60)
+  for(let i=0;i<6;i++)box(135+i*9,429,2,10,soot)
+  // Wear on the wheel rim and the lower treadle. A splash of slip
+  // clings below the face of the wheel, above the pedal linkage.
+  oval(356,384,54,14,ink);oval(356,382,53,14,'#83603d')
+  oval(356,382,50,12,'#443831')
+  oval(356,377,44,10,'#231b1c')
+  oval(356,376,43,9,'#ad7e4e')
+  oval(356,375,41,8,'#5b3626')
+  oval(356,373,39,7,'#ce9763')
+  oval(356,372,39,7,'#e0ac79')
+  oval(356,372,32,5,'#aa7044')
+  oval(356,372,30,4,'#d19860')
+  oval(356,372,13,2,'#eec18a')
+  dot(330,369,flax,20)
+  for(const [x,y] of [[325,390],[374,392],[382,391],[344,394]]){
+   box(x,y,3,2,'#eab774')
+   box(x,y+2,1,4,'#eab7749f')
+  }
+  p(ink,347,441,370,441,359,466,334,466)
+  p(iron,348,443,368,443,358,464,336,464)
+  for(let i=0;i<5;i++){
+   dot(349-i*2,445+4*i,edge,16)
+   dot(349-i*2,446+4*i,bronze,16)
+  }
+  line(336,464,347,443,sun)
+ }
+ function counter(g,b){
+  const {box,dot,line,oval,noise}=b,p=SceneRaster.shape(g)(0,0)
+  // Washed green paint. The higher rails stay dark under the counter.
+  const green='#31514a',shadow='#1b2b2e',teal='#477261',shine='#74905e'
+  const face=wash(g,1620,350,0,98,['#1e3234','#386052','#37534b'])
+  function door(x,y,w,h,handle){
+   box(x,y,w,h,ink);box(x+1,y+1,w-2,h-2,face)
+   box(x+11,y+9,w-22,h-18,shadow);box(x+13,y+13,w-26,h-24,wash(g,x,y,0,h,['#1d3333','#31524a','#34554c','#27423e']))
+   dot(x+13,y+13,'#1f322d',w-26);dot(x+13,y+h-12,'#618169',w-26)
+   box(x+w-13,y+10,2,h-19,'#1a3131');box(x+w-11,y+10,1,h-19,'#618169')
+   dot(x+3,y+4,'#6c8664',w-7)
+   dot(x+2,y+h-4,shadow,w-4)
+   box(x+11,y+11,1,h-19,teal);dot(x+10,y+h-9,teal,w-20)
+   box(x+2,y+4,1,h-9,teal);box(x+w-3,y+2,1,h-3,shadow)
+   for(let j=0;j<6;j++){
+    const a=x+16+noise(j+x)*(w-34),v=y+20+noise(j+x+5)*(h-57)
+    box(a,v,1,9+noise(j+a)*16,j%2?'#152b346b':'#7a966633')
+   }
+   for(const i of [0,1,2]){
+    const u=x+5+noise(x+i*5)*(w-14),v=y+h-5
+    dot(u,v,'#c78043',3);dot(u+2,v-1,'#94623f',4)
+   }
+   if(!handle)return
+   const a=handle>0?x+w-8:x+6
+   for(const v of [y+15,y+36])oval(a,v,4,3,ink)
+   box(a-2,y+14,5,24,umber);box(a-1,y+14,3,23,brass)
+   box(a-1,y+15,1,19,honey);dot(a-1,y+14,flax,3);dot(a-1,y+32,honey,3);dot(a-1,y+36,rust,3)
+   for(const v of [y+14,y+h-24]){
+    const u=handle>0?x+1:x+w-5
+    box(u,v,5,11,ink);box(u+1,v+1,3,9,bronze);dot(u+1,v+1,sun,3);dot(u+1,v+5,ink,3)
+   }
+  }
+  box(1601,349,408,108,ink)
+  for(const [x,y,w,h,d] of [[1610,353,73,96,1],[1683,353,72,96,-1],[1858,362,70,87,1],[1928,362,70,87,-1]])door(x,y,w,h,d)
+  g.save();g.clip(new Path2D('M1998 350H2066L2043 368L2030 392L2049 388L2056 391L2048 406L2075 399L2070 423L2062 449H1998Z'))
+  door(1998,353,74,96,-1);g.restore()
+  for(let j=0;j<3;j++){
+   const y=353+32*j
+   box(1755,y,103,32,ink);box(1756,y+1,101,29,green)
+   dot(1759,y+2,teal,95);dot(1759,y+29,shadow,95)
+   dot(1772,y+3,shine,30);dot(1810,y+26,'#415f50',37)
+   for(const x of [1791,1822])oval(x,y+16,6,5,ink)
+   box(1789,y+13,35,6,umber);box(1789,y+13,35,4,brass)
+   dot(1790,y+13,honey,33);dot(1794,y+13,flax,8)
+   for(const x of [1789,1821])box(x,y+14,3,4,sun)
+  }
+  for(const [x,y,l] of [[1618,384,23],[1620,412,16],[1644,413,12],[1663,423,11],[1711,404,18],[1743,387,11],[1767,365,8],[1863,410,14],[1913,434,9],[2005,416,17]]){
+   p('#a56836',x,y,x+1,y+3,x+3,y+2,x+2,y+7,x+4,y+9,x+1,y+l,x+1,y+10,x-1,y+8)
+   box(x+4,y+l-2,1,6,'#c28246')
+   box(x-2,y+6,1,5,'#1b2b31')
+  }
+  box(1603,351,255,10,'#11142373')
+  box(1857,364,140,8,'#11142364')
+  dot(1602,450,'#88552e',454)
+  // A solid slab rests on both side stiles. The cutout around the
+  // pump spout stays free for the actual moving handle and water.
+  for(const [x,w] of [[1597,268],[1994,71]]){
+   box(x,342,w,11,'#603425');box(x,343,w,8,'#c98c54')
+   dot(x,343,'#ffe0a3',w);dot(x,351,'#885333',w)
+   for(let j=0;j<w/17;j++)dot(x+noise(j)*(w-10),345+noise(j+3)*5,'#89472e6e',3+noise(j+6)*8)
+  }
+  box(1867,343,126,23,ink)
+  box(1869,344,122,19,wash(g,0,344,0,19,['#ecc991','#c39669','#af7950']))
+  dot(1869,344,flax,121);dot(1869,362,'#805031',122)
+  p('#8751329a',1988,345,1991,345,1991,362,1972,362,1986,359)
+  p('#674536',1862,333,1977,333,1990,342,1873,342)
+  p('#403335',1865,334,1976,334,1988,341,1874,341)
+  p('#538687',1872,337,1974,337,1984,341,1874,341)
+  dot(1898,339,'#a6bd9d',27);dot(1938,340,'#a4c9b4',22)
+  dot(1880,338,'#fff9bc',11);dot(1908,337,teal,19)
+  for(let j=0;j<19;j++)dot(1874+noise(j)*107,348+noise(j+11)*11,'#6b49313d',noise(j+5)*7)
+  // Hand-painted leaf marks correspond to the three canisters.
+  for(const x of [1731,1780,1829]){
+   const a=SceneRaster.shape(g)(x,234)
+   a('#45232185',-14,-10,11,-10,13,-5,13,7,11,9,-14,9)
+   dot(x-12,226,'#e6a95b',23);dot(x-12,241,'#d68d40',23)
+   if(x===1731){
+    a(honey,-6,4,-5,-1,-3,-4,4,-5,7,-7,6,-2,3,2,-2,4)
+    line(x-6,239,x+4,230,'#816331')
+   }else if(x===1780){
+    for(let j=0;j<5;j++)oval(x+round(4*sin(j*1.257)),233-round(4*Math.cos(j*1.257)),2,2,honey)
+    oval(x,233,2,2,'#894328');dot(x,232,flax,2)
+   }else{
+    oval(x,233,6,6,honey);oval(x+3,231,5,5,'#2b4156')
+    dot(x+6,229,flax,3);box(x+7,228,1,3,flax)
+   }
+  }
+ }
+ // Leaf fans over the clerestory. Light comes through small gaps above
+ // the bench. The thick upper branches stop behind each rafter.
+ function canopy(g,b){
+  const {line,box,noise}=b,pen=SceneRaster.shape(g)
+  g.save()
+  g.clip(new Path2D('M71 15H2096L2085 43L2068 53H108L74 46Z'))
+  box(65,13,2040,44,wash(g,0,13,0,44,['#0f3435e0','#21605e8d','#553710a1']))
+  for(let j=0;j<25;j++){
+   const x=round(72+81*j+noise(j)*24)
+   const lean=j%3?-1:1,y=19+round(noise(j+26)*25)
+   line(x,60,x+37*lean,7,'#182627',4)
+   line(x+3,61,x+40*lean,7,'#705527',1)
+   line(x,y,x-24*lean,y-11,'#272627',2)
+   for(let i=0;i<7;i++){
+    const k=i+j*11,u=x+round(91*noise(k)-33)
+    const v=round(19+36*noise(k+13)),d=i%2?-1:1
+    const a=pen(u,v,d*(.48+.42*noise(k+15)),.48+.42*noise(k+41))
+    const lit=(k+3*j)%5<2
+    a('#103934',0,0,13,-7,25,-5,34,1,40,9,25,5,20,9,9,4,2,10,-7,8)
+    a(lit?'#73973a':'#1d5944',-6,5,1,-2,12,-6,21,-4,31,-1,37,6,25,2,20,5,9,1,3,6)
+    a(lit?'#d3d844':'#498039',1,-2,9,-7,20,-6,25,-3,15,-4,11,0,9,-3,3,1)
+    if(lit)a('#ffeb75',7,-4,12,-8,20,-6,13,-6,11,-3,12,-5)
+   }
+  }
+  for(const x of [316,683,1090,1540,1824])halo(g,x,50,107,54,'#fff49169')
+  box(70,14,2030,8,wash(g,0,14,0,8,['#2c1b19a5','#3a261700']))
+  box(70,51,2030,2,'#241d21ba')
+  g.restore()
+ }
+ // White petals hang in front of the dark bricks and the sun patch by
+ // the cup. The glazed foot of the vase casts a short shadow on the oak.
+ function daisies(b){
+  const {oval,dot,line}=b
+  const flowers=[[181,451],[164,471],[176,481],[205,458],[211,484],[226,470]]
+  for(const [x,y] of flowers){
+   line(x,y,193,505,'#39432b',2);line(x,y,192,505,'#8e9539')
+  }
+  for(const [x,y] of flowers){
+   for(let j=0;j<9;j++){
+    const u=round(8*sin(j*.698)),v=round(8*Math.cos(j*.698))
+    line(x+1,y+1,x+u+1,y+v+1,'#5b361c',3)
+    line(x,y,x+u,y+v,j%3?'#fff3bd':'#ffd885',3)
+    dot(x+u,y+v,'#fff7d5',2)
+   }
+   oval(x+1,y+1,4,4,'#a64f1f');oval(x+1,y,3,3,'#f99728');dot(x,y-2,honey,3)
+  }
+  dot(175,504,honey,10);dot(178,506,flax,5)
+  dot(184,539,'#20162791',22);dot(181,540,'#3f232687',25)
+ }
+ function paint(g){
+  g.save();g.imageSmoothingEnabled=false
+  const b=SceneRaster.pens(g)
+  planks(g,b)
+  canopy(g,b)
+  millwork(g,b)
+  kiln(g,b)
+  counter(g,b)
+  daisies(b)
+  g.restore()
+ }
+ // Broken warm reflections are strongest in the smooth grain between
+ // two courses. Leave the old rug and the big pot in front untouched.
+ function lamplight(g,s,t,night){
+  const {dot,noise}=SceneRaster.pens(g)
+  const lamps=s.lamps
+  const flame=.95+.035*sin(t*5)+.016*sin(t*13)
+  g.save();g.clip(floor)
+  function returnLight(x,y,w,h,strength){
+   halo(g,x,y+18,w*2,h,'#ff872e82')
+   for(let i=0;i<43;i++){
+    const u=noise(i+17),v=round(y+u*h)
+    if(courses.includes(v))continue
+    const glow=(1-u)**2,span=round(w*(.22+.61*noise(i)))
+    const center=x+w*(noise(i+3)-.5)+3*sin(i+3*t)
+    g.globalAlpha=strength*glow*(.71+.28*sin(4*t+i))
+    dot(center-span,v,'#ff9227',span*2)
+    if(i%3)dot(center-span*.65,v,'#ffe989',span)
+   }
+   g.globalAlpha=1
+  }
+  if(lamps.fern&&night)returnLight(283,466,35,69,.7*flame)
+  if(lamps.fernBar){
+   returnLight(1651,467,61,156,night?.89:.38)
+   returnLight(1904,467,52,123,night?.78:.32)
+  }
+  if(lamps.pottery)returnLight(133,459,57,113,.84*flame)
+  if(lamps.coals)returnLight(1658,458,48,83,.72*flame)
+  g.restore()
+ }
+ // Wisps start at the painted spout, below the existing kettle haze.
+ // The draft comes through the open sash, pulling the plume right.
+ function steam(g,s,t){
+  const hot=min(1,((s.discover.stoveEnd||0)-s.elapsed)/43)
+  if(!(hot>0))return
+  const {dot}=SceneRaster.pens(g)
+  const draft=s.discover.fernOpen?9:3
+  for(let k=0;k<3;k++){
+   for(let i=0;i<22;i++){
+    const v=(t*.41+k*.333+i*.009)%1
+    const x=1626+round((draft+6*sin(t*1.8+v*8))*v-4*v)
+    const y=287-round(v*58)
+    g.globalAlpha=hot*.27*(1-v)*sin(i/7)
+    dot(x,y,'#fff9d1',2+v*5)
+    if(i<15)dot(x+1,y-1,'#c7e8ff',1+v*2)
+   }
+  }
+ }
+ function animate(g,s,v,t,night,dawn){
+  g.save()
+  if(s.calm)t=1
+  const {dot,noise}=SceneRaster.pens(g)
+  const daylightLevel=night?0:max(0,1-.89*s.rain)*(dawn||s.minute>1000?.62:1)
+  if(daylightLevel){
+   g.globalAlpha=daylightLevel
+   g.drawImage(daylight(),0,458)
+  }
+  // Luminous returns travelling over the polished boards. Each tiny
+  // movement stays between joints and never displaces the surface.
+  const water=night?.16:daylightLevel*(s.discover.fernOpen?.86:.61)
+  for(let i=0;i<37;i++){
+   const f=sin(t*(1.48+.6*noise(i))+i*38.26)
+   if(f<.15)continue
+   const y=536+round(169*noise(i+23))
+   if(courses.includes(y))continue
+   const x=1163+117*(noise(i)-.5)
+   g.globalAlpha=water*(f-.15)
+   dot(x+3*f,y,'#b5fff2',5+noise(i+15)*22)
+   if(i%3===0)dot(x+23+4*f,y-2,'#fff5cb',9)
+  }
+  g.globalAlpha=1
+  lamplight(g,s,t,night)
+  steam(g,s,t)
+  g.restore()
+ }
+ return {paint,animate}
+})()

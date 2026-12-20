@@ -7,7 +7,7 @@ window.TeaLife=(()=>{
  const seed=n=>abs(sin(n*666.443+67.13)*14342.229)%1
  const room={title:'Fern Falls hideaway',art:'teastudio',width:1620,outside:false,
   reach,bounds:[36,350,1582,514,[0,385,314,540],[280,446,407,540],[1530,343,1620,370]],
-  arrival:[419,364,'down'],needs:['fallsview','roadcanopy','roadflora']}
+  arrival:[419,364,'down'],needs:['fernpool','fallsview','roadcanopy','roadflora']}
  const leaves=['teawater','whitehart','wildlife',...Blends.assets]
  // A slow connection should never make the whole room wait for a
  // close-up. A closed dialog must not be brought back by a late image.
@@ -228,27 +228,31 @@ window.TeaLife=(()=>{
  function view(g,s,v,t,night,dawn){
   // A fixed proscenium. Only an actual camera pan moves the far bank.
   const dx=(v.viewCenter??810)-852
-  const offset=snap(clamp(dx*.45,-154,234)),near=snap(dx*.097)
+  const refined=s.saunaArt==='refined'
+  const offset=snap(refined?64+dx*.122:clamp(dx*.45,-154,234)),near=snap(dx*(refined?.042:.097))
   const move=ease(glass),bank=near-156
   g.save();g.imageSmoothingEnabled=false
   g.beginPath();poly(g,[543.75,84,1176.75,84,1176.75,245.25,939,245.25,921,239,899,243,822,242,807,245,553,245,543.75,242]);g.clip()
   piece(g,'fallsview',298.5+offset,15,1044,294)
   const mid=862+offset
-  for(let i=0;i<62;i++){
-   const h=(seed(i*7+9)+t*(.68+.53*seed(i)))%1
-   const x=round(mid+97*(seed(i+2)-.5)+sin(i+6*h)*3)
-   rect(g,x,round(92+h*h*101),1+seed(i)*1.8,2+10*h,'#efffff63')
-  }
-  for(let i=0;i<16;i++){
-   const f=(t*.49+seed(i))%1
-   glow(g,mid+110*(seed(i+10)-.5)+22*f,204-16*f,24+19*f,10+13*f,'#d7fcff',.29*(1-f))
-  }
-  for(let i=0;i<123;i++){
-   const z=seed(i+31),u=sin(3.5*t+i*3.3)
-   if(u<.53)continue
-   const x=round(mid+(seed(i)-.5)*(350+465*z)+5*sin(i+1.6*t)),y=round(208+36*z)
-   rect(g,x,y,2+5*seed(i+16),1.1,u>.8?'#defbffbd':'#acfffd93')
-   if(i%10===0)rect(g,x+1,y-1,1,3,'#f6ffffc6')
+  if(refined)FernFalls.windowView(g,s,t,mid)
+  else{
+   for(let i=0;i<62;i++){
+    const h=(seed(i*7+9)+t*(.68+.53*seed(i)))%1
+    const x=round(mid+97*(seed(i+2)-.5)+sin(i+6*h)*3)
+    rect(g,x,round(92+h*h*101),1+seed(i)*1.8,2+10*h,'#efffff63')
+   }
+   for(let i=0;i<16;i++){
+    const f=(t*.49+seed(i))%1
+    glow(g,mid+110*(seed(i+10)-.5)+22*f,204-16*f,24+19*f,10+13*f,'#d7fcff',.29*(1-f))
+   }
+   for(let i=0;i<123;i++){
+    const z=seed(i+31),u=sin(3.5*t+i*3.3)
+    if(u<.53)continue
+    const x=round(mid+(seed(i)-.5)*(350+465*z)+5*sin(i+1.6*t)),y=round(208+36*z)
+    rect(g,x,y,2+5*seed(i+16),1.1,u>.8?'#defbffbd':'#acfffd93')
+    if(i%10===0)rect(g,x+1,y-1,1,3,'#f6ffffc6')
+   }
   }
   // Mossy rocks just outside the house and the overhanging cedar move
   // at separate distances. Both extend past the physical window stops.
@@ -525,7 +529,8 @@ window.TeaLife=(()=>{
   const fall=clamp((age-.36)*6),height=33*fall
   // Match the cedar boards behind the original painted stream and
   // continue the sink rim across its old splash mark.
-  g.drawImage(pumpPlate,34,75,10,44,1407.75,224.25,12,33)
+  const clear=s.saunaArt==='refined'?34:44
+  g.drawImage(pumpPlate,34,75,10,clear,1407.75,224.25,12,clear*.75)
   if(flow>.01){
    const w=1.5+3.5*flow
    rect(g,1415-w/2,224,w,height,'#aad7dc98')

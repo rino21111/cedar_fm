@@ -26,7 +26,7 @@ async function boot(store,search=''){
    createElement:()=>({querySelector:noop,addEventListener:noop})},
   UI:{$:()=>el,toast:noop,indicator:noop,modal:{},show:(_,kind,draw)=>draw({append:n=>panel=n})},
   Sound:{start:noop,update:noop,fx:noop},CedarBeat:{bind:noop,buffer:noop},CedarLoops:{bind:noop},
-  RackPatches:{restore:()=>({})},Tape:{init:async()=>{}},TeaLife:{heat:noop},AlpineAir:{here:noop},
+  RackPatches:{restore:()=>({})},Tape:{init:async()=>{}},Blends:{assets:[]},AlpineAir:{here:noop},
   Pressing:{restore:async()=>{},ready:Promise.resolve(),list:()=>[]},Records:{refresh:noop,reshelve:noop},
   FieldCollections:{sync:noop},FieldNotices:{arrive:noop},QuickTools:{refresh:noop},Sprites:{},
   CedarRoad:{assets:[]},Expansion:{installed:()=>[]},CedarLibrary:{hasBooks:noop},
@@ -34,7 +34,7 @@ async function boot(store,search=''){
  }
  await new Promise((finish,reject)=>{
   world.CedarStart={stage:noop,finish,fail:(msg,err)=>reject(err||Error(msg))}
-  load(world,'discover','boathouse','home','deck','valleyday','raster','bedroom-style','houseplants','shore','game')
+  load(world,'discover','boathouse','tealife','spring','home','deck','valleyday','raster','bedroom-style','houseplants','shore','game')
  })
  const key=(key,extra)=>events.keydown({key,target:{},preventDefault:noop,...extra})
  function select(id){
@@ -43,6 +43,7 @@ async function boot(store,search=''){
   const button={dataset:{do:id},setAttribute:noop}
   button.parentNode={children:[button]}
   panel.onclick({target:{closest:()=>button}})
+  return panel.innerHTML
  }
  return {s:state,location,key,select,world}
 }
@@ -84,6 +85,54 @@ test('trail and boathouse links remember style changes without overwriting the r
  assert.equal(s.day,42)
  assert.equal(s.room,'bed')
  assert.ok(!s.discover.boatOpen)
+})
+
+test('Fern Falls and tea house trials remember their own styles and keep the house save separate',async()=>{
+ const store=new Map([[regular,JSON.stringify({room:'bed',p:{x:286,y:305},dog:{room:'bed',x:354,y:350},day:42})]])
+ const previous=store.get(regular)
+ for(const [link,room,title] of [['spring','spring','Fern Falls'],['teahouse','sauna','Tea house']]){
+  const {s,key,location,select,world}=await boot(store,'?'+link+'=refined&sound=off')
+  assert.equal(location.search,'?'+link+'&sound=off')
+  assert.equal(s.room,room)
+  assert.equal(s.dog.room,room)
+  assert.equal(s.discover.spring,true)
+  assert.equal(s.minute,566)
+  assert.equal(s.hold,true)
+  assert.equal(s.weather,'clear')
+  for(const who of [s.p,s.dog])assert.ok(world.House.coords(room,who.x,who.y))
+  assert.equal(s.springArt,'refined')
+  assert.equal(s.saunaArt,'refined')
+  const field=room+'Art'
+  key('h')
+  assert.equal(s[field],'original')
+  key('H',{shiftKey:true})
+  assert.equal(s[field],'refined')
+  assert.ok(select('original').includes(title+' art'))
+  assert.equal(JSON.parse(store.get('cedarFM.'+link+'.1'))[field],'original')
+  assert.equal(s[room==='spring'?'saunaArt':'springArt'],'refined')
+  assert.equal((await boot(store,'?'+link)).s[field],'original')
+  assert.equal((await boot(store,'?'+link+'=refined')).s[field],'refined')
+ }
+ assert.equal(store.get(regular),previous)
+ assert.equal((await boot(store)).s.discover.spring,undefined)
+})
+
+test('the tea house keeps the historical room and the window state across art changes',async()=>{
+ const store=new Map()
+ const {s,world,key,location}=await boot(store,'?sauna=original')
+ assert.equal(location.search,'?teahouse')
+ assert.equal(s.saunaArt,'original')
+ const {x,y,dir}=world.House.items(s).find(item=>item.id==='teaWindow')
+ Object.assign(s.p,{x,y,dir})
+ key('e')
+ assert.equal(s.discover.fernOpen,true)
+ key('h')
+ const {s:resumed}=await boot(store,'?teahouse')
+ assert.equal(resumed.room,'sauna')
+ assert.equal(resumed.saunaArt,'refined')
+ assert.equal(resumed.discover.fernOpen,true)
+ assert.equal(resumed.p.x,x)
+ assert.equal(resumed.p.y,y)
 })
 
 test('a regular save upgrades missing or stale styles, retains both choices and respects a rebound H',async()=>{

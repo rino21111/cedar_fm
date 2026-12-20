@@ -185,7 +185,8 @@ window.Woods=(()=>{
   const beach=r==='lake'?s.beachArt:null
   const yard=r==='yard'&&s.yardArt==='refined'
   const trail=r==='trail'&&s.trailArt==='refined'
-  const style=beach||(yard||trail?'refined':'original')
+  const falls=r==='spring'&&s.springArt==='refined'
+  const style=beach||(yard||trail||falls?'refined':'original')
   const key=r+night+!!Scene.art('props')+'/'+style
   // Each variant replaces its predecessor so a harvest doesn't retain
   // a second full-size hillside. Day and night both use the same drawing.
@@ -194,7 +195,8 @@ window.Woods=(()=>{
   const hit=cache.get(key)
   if(hit&&hit.variant===variant)return hit.el
   const w=House.width(r)
-  const el=SceneRaster.prepare(img,Math.round(w*4/3),720,null,r!=='lake')
+  const el=falls?document.createElement('canvas'):SceneRaster.prepare(img,Math.round(w*4/3),720,null,r!=='lake')
+  if(falls){el.width=1280;el.height=720;el.getContext('2d').drawImage(FernFalls.plate(),0,0)}
   const g=el.getContext('2d')
   // 80/20 draws the ridges and pier directly on the original painting.
   // Only the dry sand changes below the pier, preserving the water and foam.
@@ -548,6 +550,7 @@ window.Woods=(()=>{
    TrailPath.animate(g,s,t,night,dawn)
    g.restore()
   }
+  if(r==='spring'&&s.springArt==='refined')FernFalls.exterior(g,dusk>.45?plate(r,img,true,s):day,s,t,night,dawn)
   if(r==='yard')wagon(g,s,v,t,night)
   if(!night&&sun){
    g.globalAlpha=sun*(1-s.rain*.7)*(1-dusk)

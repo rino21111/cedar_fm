@@ -168,7 +168,7 @@
  }
  function pool(g,s,t,night,angle,hasBall=false){
   const u=s.calm?0:t
-  spray(g,u,night)
+  if(s.springArt!=='refined')spray(g,u,night)
   Woods.sign(g,57,385,true,'TRAIL',night)
   rope(g,angle,night)
   if(!hasBall){

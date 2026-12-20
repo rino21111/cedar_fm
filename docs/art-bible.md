@@ -10,7 +10,7 @@ Cedar FM should feel like a place someone knows by heart. Keep the warm cabin, t
 
 The **Refined lake** is the visual standard. The original bedroom is the warmth reference. The covered deck is the reference for a long view with a moving camera. The player and dog keep their current size, proportions, walk cycles and equipment.
 
-This is the editable guide. The PDF and CSV are snapshots of this edition. Game frames come from test saves on `codex/bedroom-hybrid` at `743c942`. The snapshots show the six comparisons available at that revision. The art branch now also includes playable comparisons for [Cedar Trail](#room-trail) and the [boathouse](#room-boathouse). The notes below describe the goals and play checks for each pass.
+This is the editable guide. The PDF and CSV are snapshots of this edition. Game frames come from test saves on `codex/bedroom-hybrid` at `743c942`. The snapshots show the six comparisons available at that revision. The art branch now also includes playable comparisons for [Cedar Trail](#room-trail), the [boathouse](#room-boathouse), [Fern Falls](#room-spring) and the [tea house](#room-sauna). The notes below describe the goals and play checks for each pass.
 
 **First pass.** Start at the trail bench with one trunk and the path under both walkers. Match the green door and step on both sides of the boathouse. Compare at play size. Expand only if the route reads faster, both walkers feel grounded and the location keeps its character.
 
@@ -254,23 +254,23 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 #### Fern Falls `spring`
 
-**Redraw** · Pass 03 · Current art · PDF p. 15
+**Redraw** · Pass 03 · Refined trial available · Original in PDF p. 15
 
-- **Reuse.** Use the lake's depth progression for the shallows and clusters of fern leaves for the frame. Keep the pool's own swim path and rope physics.
+- **Reuse.** Use the lake’s progression from deep water to sunlit shallows. Keep the pool bottom visible through the broken reflections of the cliffs. Keep the pool's own swim path and rope physics.
 - **By hand.** Separate the three falls with dark moss shelves and still jade water. Leave a clear gap under the rope bough. Group the gravel at the cabin step so the entrance reads in shade.
 - **Play check.** Swing, release and swim away as the dog follows. Tap the bank and walk to the step. Compare the water and canopy in binoculars and the journal with the play view.
-- **Source.** [`spring.js`](../js/spring.js), [`swimmer.js`](../js/swimmer.js), [`habitats.js`](../js/habitats.js)
+- **Source.** [`fern-falls.js`](../js/fern-falls.js), [`fern-pool.js`](../js/fern-pool.js), [`fern-grove.js`](../js/fern-grove.js), [`fern-path.js`](../js/fern-path.js), [`fern-house.js`](../js/fern-house.js), [`spring.js`](../js/spring.js), [`swimmer.js`](../js/swimmer.js), [`habitats.js`](../js/habitats.js)
 
 <a id="room-sauna"></a>
 
-#### Fern Falls hideaway `sauna`
+#### Fern Falls hideaway · Tea house `sauna`
 
-**Redraw** · Pass 03 · Current art · PDF p. 15
+**Redraw** · Pass 03 · Refined trial available · Original in PDF p. 15
 
-- **Reuse.** Use interior board spacing and leaf movement as references. Keep the long room's window cutout, kiln, pottery and changing shelf contents.
+- **Reuse.** Frame the same three streams in the sliding window. Match the pool reflections to their source, even when the glass moves. Keep the long room's window cutout, kiln, pottery and changing shelf contents.
 - **By hand.** Give the kiln a sooty lip, the bench a worn seat and the sink a stone edge. Pull the bright floor speckles into a few shapes from the sash. Let steam cross the dark wood at one end.
 - **Play check.** Pan from kiln to sink. Fire a piece, sit with the dog and take Paper Gardens. Return to check the bare cushion, shelf, lamp reflection and waterfall opening.
-- **Source.** [`spring.js`](../js/spring.js), [`tealife.js`](../js/tealife.js), [`ceramics.js`](../js/ceramics.js), [`library.js`](../js/library.js)
+- **Source.** [`tea-finish.js`](../js/tea-finish.js), [`fern-falls.js`](../js/fern-falls.js), [`spring.js`](../js/spring.js), [`tealife.js`](../js/tealife.js), [`ceramics.js`](../js/ceramics.js), [`library.js`](../js/library.js)
 
 ### At the waterline
 

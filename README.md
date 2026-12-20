@@ -8,9 +8,11 @@ An unhurried morning in a house above the trees. Explore in any order. Headphone
 
 Use the [Cedar FM art bible](docs/art-bible.md) for the Refined lake benchmark and the room-by-room plan. The [illustrated edition](docs/art-bible.pdf) includes in-game comparisons and a clickable room index on page 10. The [room audit](docs/room-audit.csv) can be sorted by pass or type of work.
 
-Run `python3 -m http.server 8000` on this branch. Start on [Cedar Trail](http://localhost:8000/?trail=refined), inside the [boathouse](http://localhost:8000/?boathouse=refined), on the [deck](http://localhost:8000/?deck=refined), in the [yard](http://localhost:8000/?yard=refined), [kitchen](http://localhost:8000/?kitchen=refined), [music room](http://localhost:8000/?music=refined), [bedroom](http://localhost:8000/?bedroom=refined) or [at the lake](http://localhost:8000/?beach=refined). Each link selects **Refined** and has a separate save from [your regular game](http://localhost:8000/). Refresh to resume your last choice.
+Run `python3 -m http.server 8000` on this branch. Start at [Fern Falls](http://localhost:8000/?spring=refined), in the [tea house](http://localhost:8000/?teahouse=refined), on [Cedar Trail](http://localhost:8000/?trail=refined), inside the [boathouse](http://localhost:8000/?boathouse=refined), on the [deck](http://localhost:8000/?deck=refined), in the [yard](http://localhost:8000/?yard=refined), [kitchen](http://localhost:8000/?kitchen=refined), [music room](http://localhost:8000/?music=refined), [bedroom](http://localhost:8000/?bedroom=refined) or [at the lake](http://localhost:8000/?beach=refined). Each link selects **Refined** and has a separate save from [your regular game](http://localhost:8000/). Refresh to resume your last choice.
 
 Press **H** to compare while playing. **Shift + H** goes back. On a phone, open **… → Settings** and choose the artwork for the room you're in. Rooms remember their choices independently.
+
+At **Fern Falls**, follow the three streams into the pool. Tap the rope and release with **Space**. Swim with the dog, then tap the bank. Enter the **tea house** on the right and slide the window open to see the same falls. Walk left to the kiln or right to the pump. The tea house keeps the historic `sauna` room key for saved games.
 
 On **Cedar Trail**, walk in either direction and compare **Original** with **Refined** at the same spot. Watch the gap between the near cedars and the far shore as the view moves. Sit on the bench, then follow the dog to the ferns.
 

@@ -388,7 +388,8 @@ window.CedarHabitat=(()=>{
    WeatherArt.low(g,sky.air,t,false,false,0,1672,829,224,237)
    g.drawImage(plates(id,img),round(cam.x*.14-113),round(cam.y*.044-21))
   }else{
-   g.drawImage(img,0,0)
+   if(id==='falls'&&sky.refinedFalls)FernFalls.lens(g,sky,t)
+   else g.drawImage(img,0,0)
    const overhang=Scene.art('roadcanopy')
    if(overhang){
     g.drawImage(overhang,round(492-(cam.x-556)*.24),round(-93-(cam.y-265)*.17+sin(t*.61)*1.7),835,246)
@@ -401,6 +402,7 @@ window.CedarHabitat=(()=>{
    AlpineAir.waterView(g,id,t,sky);g.restore();return
   }
   if(id==='saddle'||sites[id].visits&&id!=='offshore'&&id!=='camp')return
+  if(id==='falls'&&sky.refinedFalls)return
   if(id==='falls'){
    g.fillStyle='#d4fbff'
    for(let k=0;k<66;k++){
