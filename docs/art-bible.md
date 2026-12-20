@@ -10,7 +10,7 @@ Cedar FM should feel like a place someone knows by heart. Keep the warm cabin, t
 
 The **Refined lake** is the visual standard. The original bedroom is the warmth reference. The covered deck is the reference for a long view with a moving camera. The player and dog keep their current size, proportions, walk cycles and equipment.
 
-This is the editable guide. All 32 locations have an Original and Refined comparison in the game. The [playable index](../art-trials.html) includes 19 activities and close-ups. The Edition 01 PDF and CSV remain snapshots of the first six comparisons at `743c942`. Where the PDF shows the old artwork, use it as a record of the starting point.
+This is the editable guide. All 32 locations have an Original and Refined comparison in the game. The [playable index](../art-trials.html) includes 18 activities and close-ups. The Edition 01 PDF and CSV remain snapshots of the first six comparisons at `743c942`. Where the PDF shows the old artwork, use it as a record of the starting point.
 
 **Review order.** Begin with the pier at the lake, follow the launch out to Camp Sundown and compare its gable from the boat and on foot. Try a minigame from the index and walk out of its room. Check the view behind the player again after returning.
 
@@ -347,8 +347,8 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 - **Reuse.** Keep the house window lighting and the table's cached states, day and night. Match the jamb to the hobby room. Preserve the separate seated wrist and dog masks.
 - **By hand.** Square the runner to the table feet. Let four panes read as a single view. Keep card faces, board pieces and the edge of a reaching hand clearer than the floor reflections.
-- **Play check.** Play darts at the stand on the right. Take both seats and play a turn. Save with pieces in place. Resume in portrait orientation and check the front rail, the player's wrist and the dog's head.
-- **Source.** [`gameroom-finish.js`](../js/gameroom-finish.js), [`gameroom.js`](../js/gameroom.js), [`darts.js`](../js/darts.js), [`warroom.js`](../js/warroom.js), [`tableview.js`](../js/tableview.js)
+- **Play check.** Take both seats and play a turn. Save with pieces in place. Resume in portrait orientation and check the front rail, the player's wrist and the dog's head.
+- **Source.** [`gameroom-finish.js`](../js/gameroom-finish.js), [`gameroom.js`](../js/gameroom.js), [`warroom.js`](../js/warroom.js), [`tableview.js`](../js/tableview.js)
 
 ### Along the road
 

@@ -169,26 +169,25 @@ for(const {name,labels} of Object.values(artRooms)){
 // room link (also used for refresh) resumes the trial exactly where it was.
 const closeups={
  lake:['stone','fishing','grill'],camp:['boardAgain'],island:['pondYacht'],
- basement:['modelRail','meteorLake','cabinetTV'],gameroom:['darts'],kitchen:['board','brew'],
+ basement:['modelRail','meteorLake','cabinetTV'],kitchen:['board','brew'],
  music:['guitar','turntable','patch','stereo'],deck:['pizza'],sauna:['teaKettle'],
  meadow:['binoculars'],highwire:['binoculars']
 }
 const initialArt=trial&&(query.get(trialLink)??query.get(trial))
 const chooseArt=!CedarStart.returning&&trial&&Object.hasOwn(artRooms[trialRoom].labels,initialArt)
-const activity=chooseArt?query.get('activity'):null
-// Keep the old basement trial's save when following a bookmarked darts link.
-const destination=trialRoom==='basement'&&activity==='darts'?'gameroom':trialRoom
+let activity
 if(chooseArt){
  // An explicit destination may follow a walk into a different room.
  // Move both walkers back, keeping the trial's inventory and discoveries.
- if(s.room!==destination){
-  const {p,dog}=destination==='bed'?start():artRooms[destination]
-  s.room=destination
-  s.alarm=destination==='bed'
-  s.p={...p};s.dog={room:destination,...dog}
+ if(s.room!==trialRoom){
+  const {p,dog}=trialRoom==='bed'?start():artRooms[trialRoom]
+  s.room=trialRoom
+  s.alarm=trialRoom==='bed'
+  s.p={...p};s.dog={room:trialRoom,...dog}
   delete s.discover.anchored
  }
- s[artRooms[destination].name+'Art']=initialArt
+ activity=query.get('activity')
+ s[trial+'Art']=initialArt
  if(activity)query.delete('activity')
 }
 if(chooseArt||chooseWalk){
@@ -604,8 +603,8 @@ function controls(){
   crest:'The red door leads inside. Tap the brass disc in the stones to look out over the valley.',
   refuge:'Try the stove, the mug and the open register. Rest on the bunk or stop by the window.',
   summit:'At the telescope, tap a star or press Space. At the radio, use the arrows to choose a song and Enter to broadcast. A opens a star chart arrangement, Space previews and Enter saves.',
-  gameroom:'Play darts on the stand in the lower right. Drag to aim or use the arrows and hold Space. Release when the moving dot reaches your target. Tap the shelf under the plant to move or turn a game box. Sit at the table or tap the board. Choose Fight to play or The March for a campaign. Escape or × leaves your pieces set up. See your miniatures at the painting desk.',
-  basement:'Follow the rug left to the game room for darts. Drag or steer with the arrows on the TV. Hold Space to launch a pinball and use the arrows for the flippers. On the railway, P opens the photos. Use 1–5 to inspect the parts, H for the timetable, A–C for switches and Enter to send the train.',
+  gameroom:'Tap the shelf under the plant to move or turn a game box. Sit at the table or tap the board. Choose Fight to play or The March for a campaign. Escape or × leaves your pieces set up. See your miniatures at the painting desk.',
+  basement:'Drag or steer with the arrows on the TV. Hold Space to launch a pinball and use the arrows for the flippers. On the railway, P opens the photos. Use 1–5 to inspect the parts, H for the timetable, A–C for switches and Enter to send the train.',
   boathouse:'Tap a landing on the chart to cruise there. Or take the boat and steer with a drag or arrows. E docks, F fishes, Home returns.',
   island:'Tap the boat to leave. At the model yacht, tap water or steer with arrows toward the red buoy. Zigzag upwind. Flags or 1–3 change courses. The watch or R restarts.',
   camp:'Tap the boat to head out again, or walk to the water on the left.',
@@ -1775,9 +1774,6 @@ function camera(dt,snap=false){
   let anchor=p.x+limit((center-p.x)*.4,-32,32)
   // Keep the dog beside either chair in shot as the table closes.
   if(s.room==='gameroom'&&p.seat==='resting')anchor+=Math.sign(480-p.x)*limit(extent/2-96,0,177)
-  // Ease the whole dart stand into view as the player approaches on a phone.
-  if(s.room==='gameroom'&&p.x>710&&p.y>367)
-   anchor+=limit(934-anchor-extent/2,0,Math.min(p.x-710,p.y-367,58))
   if(s.room==='lodge'&&p.seat==='resting')anchor=486
   if(s.room==='camp'&&s.discover.campFinale&&Math.abs(p.x-337)<25)anchor-=Math.min(110,Math.max(0,420-extent/2))
   if(s.room==='deck'&&p.seat==='resting')anchor+=Math.min(77,extent*.26)
@@ -2149,7 +2145,7 @@ async function boot(){
  if(CedarStart.returning)save()
  CedarStart.finish();lastFrame=performance.now();requestAnimationFrame(draw)
  if(homeRooms.includes(s.room))warmHouse()
- if(s.room===destination&&closeups[destination]?.includes(activity)){
+ if(s.room===trialRoom&&closeups[trialRoom]?.includes(activity)){
   if(activity==='binoculars'&&s.discover.binoculars)actions.binoculars()
   else request(byId(activity))
  }
