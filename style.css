@@ -34,6 +34,7 @@ i[data-i] svg{width:1em;height:1em;fill:currentColor;display:block}
 #sky i{color:#ffcb70}
 #sky i:is([data-i=rain],[data-i=mist],[data-i=storm]){color:#ade6fc}
 #sky i[data-i=moon]{color:#ffeebc}
+#hud [data-act=home] i{font-size:.8em}
 #hud [data-act=journal]{margin-left:auto}
 :is(#hud,#quick) button:is([data-act],#more){flex:0 1 44px;font-size:clamp(18px,1.55cqw,22px)}
 #hud #more{font-size:22px}
@@ -41,7 +42,7 @@ i[data-i] svg{width:1em;height:1em;fill:currentColor;display:block}
 #game.resting #hud [data-act]:not(:hover,:focus-visible){opacity:.74}
 body:has(#modal[open]) #hud [data-act]{visibility:hidden}
 #more[aria-expanded=true]{color:#ffa862;opacity:1}
-#game.resting #hud #sky{opacity:.56}
+#game.resting #hud #sky,#game.resting #hud [data-act=home]:not(:hover,:focus-visible){opacity:.56}
 #game.resting #hud #more{opacity:.65}
 #game :is(#hud,#quick) button:enabled:is(:hover,:focus-visible){opacity:1;color:white}
 /* Invisible tap targets stay still as the room scrolls. */

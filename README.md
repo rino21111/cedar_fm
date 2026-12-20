@@ -40,7 +40,7 @@ Use the play link above or build and open **Cedar-FM.html** for offline play. Ea
 
 Your first tap or keypress enables sound. Tap the bedside clock to snooze for six more minutes, or tap the floor to get up. Tap any object to walk over and use it.
 
-Tap the small clock to wait or check the forecast. Tap the house beside it to return to the bedroom with your dog at the current time. The journal stays in the top-right corner as you explore. Open **…** for sound, fullscreen, controls or settings.
+Tap the small clock to wait or check the forecast. When you’re away from home, tap the house beside the clock and confirm **Teleport home** to return to the bedroom with your dog at the current time. The journal stays in the top-right corner as you explore. Open **…** for sound, fullscreen, controls or settings.
 
 The small row at the bottom changes as you explore. Hover or hold a button to see its name. Tap the binoculars on the low bedroom shelf by the window seat to pocket them. Pick up the recorder and headphones from the bedroom dresser. Once collected, the binoculars appear at viewpoints and the recorder travels with you. A drink or toy in your hand has its own button. With a record in hand, step up to the player. You can always tap a visible object directly to walk over to it.
 

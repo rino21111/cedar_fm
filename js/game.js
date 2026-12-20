@@ -875,12 +875,14 @@ function change(r,from,landing){
  }).catch(stopDrawing)
 }
 const homeRooms=['bed','kitchen','music','deck']
+const homeProperty=new Set([...homeRooms,'yard','basement','gameroom'])
 function warmHouse(){
  for(const room of homeRooms)Scene.lights[room].forEach(Scene.load)
  Scene.load('oven');Scene.load('spring-portrait')
  if(Expansion.installed(s.discover).length)Scene.load('fieldkits')
 }
 function arrive(from){
+ $('#hud [data-act=home]').hidden=homeProperty.has(s.room)
  if(from&&homeRooms.includes(s.room)&&!homeRooms.includes(from))warmHouse()
  // Called on a completed crossing and when resuming an old save.
  // A normal crossing already saves once the room has been set up.
@@ -1820,7 +1822,13 @@ function beachAction(kind){
  field.act(s.room==='spring'?'poolBall':kind)
 }
 const actions={
- home:()=>change('bed','home'),
+ home(){
+  panel('Teleport home?','home',
+   '<p>You and your dog will return to the bedroom without skipping time.</p>'+
+   '<div class="h-row">'+button('stay','Stay here')+button('return','Teleport home',null,'class="primary"')+'</div>',
+   {stay:close,return(){close();change('bed','home')}},'small',
+   container=>{container.querySelector('[data-do=stay]').focus()})
+ },
  dance,
  carry:()=>{if(s.duck.room==='hand')toss();else if(s.cup==='hand')sip()},
  ball:()=>beachAction('ball'),stone:()=>beachAction('stone'),
