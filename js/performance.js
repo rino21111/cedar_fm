@@ -113,17 +113,18 @@ window.CedarPerformance=(()=>{
   line(617,17,668,65,'#64827a')
  }
  function lining(g){
-  const {box,dot,line,oval}=SceneRaster.pens(g),p=SceneRaster.shape(g)(0,0)
-  // A fitted green liner. The straps pass under the instrument so the
-  // player can lift the horn clear of the padded sides.
-  const rim=(k,d,y)=>SceneRaster.shape(g)(d,y,1-2*d/720,1-2*d/288)(k,
-    1,55,17,34,269,34,321,1,426,1,488,33,612,33,669,51,702,89,718,131,
-    718,220,696,259,661,278,625,288,495,288,124,251,76,227,49,128,1,96)
-  rim('#250e1999',0,4);rim('#170f1a',0,0);rim('#7c4832',2,2)
-  rim('#452931',5,5);rim('#b48050',8,8);rim('#131320',9,9)
-  rim('#21323d',12,12);rim('#2e4c4d',17,17)
-  rim('#273942',22,24);rim('#21313a',27,29)
-  for(const [x,y,h] of [[180,51,188],[550,51,222]]){
+  const {box,dot,line,oval}=SceneRaster.pens(g)
+  // Inset each seam towards the horn, narrowing the neck pocket at the tip.
+  const rim=(k,d,dy=0)=>SceneRaster.shape(g)(0,dy)(k,
+    4+d,129,21+d,96+d,57+d,76+d,293,76+d,378,13+d,412,1+d,451,1+d,
+    499,55+d,634-d,87+d,675-d,107+d,704-d,143+d,716-d,181,716-d,213,
+    699-d,249-d/2,665-d,277-d,625-d,290-d,558,290-d,112-d,205-d,
+    88-d,279-d/2,67-d/2,301-d,22+d/2,301-d,4+d,282-d/2)
+  rim('#250e1999',0,4);rim('#170f1a',0);rim('#7c4832',2)
+  rim('#452931',5);rim('#b48050',8);rim('#131320',9)
+  rim('#21323d',12);rim('#2e4c4d',17)
+  rim('#273942',22,2);rim('#21313a',27,2)
+  for(const [x,y,h] of [[116,95,94],[568,94,178]]){
    box(x-3,y,31,h,'#17101a79')
    box(x-1,y,25,h,'#1f101b')
    box(x,y+1,22,h-2,'#774130')
@@ -138,10 +139,10 @@ window.CedarPerformance=(()=>{
    }
   }
   // Interrupted nap beside the neck. The stitches follow the case seam.
-  line(101,64,134,64,'#365057');line(106,68,120,68,'#365057')
-  for(let x=25;x<269;x+=7)dot(x,39,'#d4914a',3)
-  for(let x=495;x<609;x+=7)dot(x,38,'#ce8642',3)
-  for(let x=124;x<502;x+=7)dot(x,247+Math.round((x-124)/10),'#ac6d3a',3)
+  line(85,165,111,170,'#365057');line(88,170,100,172,'#365057')
+  for(let x=62;x<291;x+=7)dot(x,81,'#d4914a',3)
+  for(let x=503;x<626;x+=7)dot(x,61+Math.round((x-499)*.245),'#ce8642',3)
+  for(let x=124;x<558;x+=7)dot(x,200+Math.round((x-112)*85/446),'#ac6d3a',3)
  }
  function caseArt(pipes){
   const c=document.createElement('canvas')
@@ -365,15 +366,15 @@ window.CedarPerformance=(()=>{
     // The pressed pearl exposes the dark felt beneath the brass lip.
     const {x,y}=art.keys[index],{line,dot}=SceneRaster.pens(g)
     for(let i=-10;i<=10;i++){
-     const offset=Math.round(Math.sqrt(225-i*i))
+     const offset=Math.round(Math.sqrt(art.pearlRadius**2-i*i))
      dot(x+i,y-offset-1,'#4b2526')
      dot(x+i,y-offset,'#612933')
      dot(x+i,y-offset+1,'#9b5736')
      dot(x+i,y+offset+2,'#ffde7b')
     }
     const c=pressure>.55?'#fffde1':'#f7e0b1'
-    line(x-10,y+11,x-5,y+15,c)
-    dot(x+1,y+15,c,6)
+    line(x-9,y+9,x-5,y+12,c)
+    dot(x+1,y+12,c,5)
    }
   }
   return {down,up:(x,y,e)=>off(e.pointerId),move,key,keyup,cancel,draw,

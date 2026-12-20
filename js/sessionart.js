@@ -61,86 +61,102 @@
    const bow=[]
    for(let i=0;i<=32;i++){
     const a=PI*(1-i/32)
-    bow.push([32+10*cos(a),95+10.5*sin(a),7])
+    bow.push([32+10*cos(a),96+10*sin(a),5+i/32])
    }
    tube(bow)
    line(19,101,21,104,gold[9]);line(23,106,25,107,gold[8])
    line(29,110,35,110,gold[2]);line(31,112,36,112,gold[0])
-   for(let y=24;y<=96;y++){
-    const x=17+(y-24)*.07,w=3.6+(y-24)*.047
+   const bore=y=>y<65?21:22
+   for(let y=15;y<=96;y++){
+    const x=bore(y),w=2.7+(y-15)*.028
     for(let j=-round(w);j<=round(w);j++){
      const u=j/w,v=abs(u)>.88?0:u<-.7?4:u<-.52?9:u<-.35?7:u<.05?5:u<.53?2:u<.74?5:3
      dot(x+j,y,brass(v+rnd()*1.35-.55+.46*sin(y*.33)))
     }
    }
-   // Neck taper, octave key and the ligature around the ebonite mouthpiece.
-   tube([[12,10,2.2],[20,5,2.5],[25,4.5,2.5],[28,6,2.6],[29,9,2.8],[27,12,2.9],[20,16,3],[17.5,19,3.5],[17,24,3.8]])
-   line(15,7,22,2,gold[7]);line(22,2,26,2,gold[8])
-   line(14,6,21,1,gold[1]);line(21,1,26,1,gold[1])
-   line(20,20,31,12,gold[1]);line(20,19,31,11,gold[7])
-   box(30,7,2,5,gold[2]);dot(30,7,gold[8])
-   for(let x=1;x<=14;x++){
-    const y=round(17-x*.55),h=x<5?3:5
-    box(x,y-h+2,1,h,steel[0]);dot(x,y-h+3,steel[3])
-    if(x===10||x===13)box(x,y-3,1,6,gold[5])
+   // A low mouthpiece, dipped cork end and high arch over the receiver.
+   tube([[6,9,1.6],[9,8.5,1.7],[14,5,1.9],[16,4.5,2],[18,5,2.1],
+    [20,7,2.2],[21,10,2.4],[21,16,2.7]])
+   line(7,8,10,7,gold[9]);line(11,6,15,4,gold[8])
+   line(16,4,18,5,gold[10]);line(19,6,20,10,gold[8])
+   line(11,4,15,1,gold[1]);line(15,1,19,1,gold[1])
+   line(11,5,15,2,gold[7]);line(15,2,19,2,gold[9])
+   line(19,2,24,8,gold[1],2);line(19,2,24,8,gold[6])
+   line(22,7,18,13,gold[1]);line(22,6,18,12,gold[8])
+   box(5,7,2,4,steel[4]);box(5,8,2,1,steel[6])
+   box(-1,6,6,6,steel[0]);box(-3,7,3,4,steel[0]);box(-5,8,3,2,steel[0])
+   line(-3,8,3,7,steel[3]);line(-4,10,3,11,steel[5])
+   for(const x of [-1,2]){
+    box(x,6,1,7,gold[5]);dot(x,7,gold[9]);dot(x,12,gold[8])
    }
-   for(const y of [23,26,89,92]){
-    const x=round(17+(y-24)*.07),r=round(4.5+(y-24)*.047)
+   for(const y of [14,17,91,94]){
+    const x=bore(y),r=y<20?4:6
     box(x-r,y,2*r,3,gold[0])
     box(x-r+1,y+1,2*r-2,1,gold[5]);box(x-r+2,y+1,3,1,gold[9])
    }
    // Long rods, key cups and mother-of-pearl touches.
-   for(const [x,y,h] of [[13,30,32],[23,27,43],[15,54,29],[27,62,30]]){
-    line(x-1,y,x-1+h*.06,y+h,gold[0],3)
-    line(x,y,x+h*.06,y+h,gold[6])
+   for(const [x,y,h] of [[17,22,32],[25,21,43],[16,55,33],[27,60,30]]){
+    line(x-1,y,x-1,y+h,gold[0],3)
+    line(x,y,x,y+h,gold[6])
     for(let i=0;i<=h;i+=7){
-     box(x-2+i*.06,y+i,4,2,gold[2]);box(x-2+i*.06,y+i,2,1,gold[8])
+     box(x-2,y+i,4,2,gold[2]);box(x-2,y+i,2,1,gold[8])
     }
    }
-   for(let i=0;i<9;i++){
-    const y=[32,37,43,49,55,62,69,76,83][i],x=round(18+(y-24)*.07)
-    const pearl=i!==0&&i!==4&&i!==8
-    line(x-3,y+1,x+6,y-3,gold[1],2);line(x-3,y,x+6,y-4,gold[6])
-    oval(x,y,3.8,3.4,gold[0]);oval(x,y-.4,3,2.2,gold[5])
+   for(const y of [25,31,37]){
+    line(26,y+4,29,y,gold[1],2);line(26,y+3,29,y,gold[6])
+    box(28,y,3,2,gold[7]);dot(29,y,gold[9])
+   }
+   const pearls=[27,34,41,48,58,65,72,79]
+   for(const y of [22,...pearls,86]){
+    const x=bore(y)
+    line(x-4,y+1,x+5,y-3,gold[1],2);line(x-4,y,x+5,y-4,gold[6])
+    oval(x,y,3.6,3.4,gold[0]);oval(x,y-.4,3,2.4,gold[5])
     box(x-2,y-2,4,1,gold[8]);dot(x-2,y-1,gold[10])
-    box(x-1,y-1,3,2,pearl?'#f6dfc6':gold[3]);dot(x+1,y,pearl?'#a97255':gold[6])
+    if(pearls.includes(y)){
+     box(x-1,y-1,3,2,'#f6dfc6');dot(x+1,y,'#a97255')
+    }
    }
    // Bell throat, reflected room, rolled rim.
-   for(let y=53;y<=96;y++){
-    const h=min(1,(y-53)/36),x=42+4*(1-h),w=7+8*(1-h)**3
+   for(let y=58;y<=96;y++){
+    const h=min(1,(y-58)/31),x=42+5*(1-h)**2,w=6+7*(1-h)**3
     for(let j=-round(w);j<=round(w);j++){
      const u=j/w,v=abs(u)>.91?0:u<-.78?4:u<-.62?7:u<-.51?9:u<-.26?6:u<-.15?8:u<.18?5:u<.56?2:u<.7?4:u<.82?6:2
      const bands=.61*sin(y*.27+.6*u)+.3*sin(.41*y-u)+(y<61?-1:0)
-     dot(x+j,y-j*.22*(1-h),brass(v+rnd()*1.64-.83+bands))
+     dot(x+j,y+j*.38*(1-h),brass(v+rnd()*1.64-.83+bands))
     }
    }
-   oval(46,53,16,6.5,gold[0],-.2)
-   oval(46,53,15,5.7,gold[6],-.2)
-   oval(46,52.5,14.6,5.2,gold[9],-.2)
-   oval(46,52.5,13.5,4.3,gold[3],-.2)
-   oval(46,53,12.4,3.7,gold[1],-.2)
-   oval(45,54,9,2.3,gold[0],-.2)
-   line(33,58,40,58,gold[8]);line(36,58,39,58,gold[10])
-   for(const [x,y] of [[43,75],[43,84]]){
-    oval(x,y,4,4,gold[1]);oval(x,y-1,3,3,gold[5])
-    box(x-2,y-3,3,1,gold[9]);box(x-1,y-1,3,2,gold[3])
+   oval(47,58,14.5,7,gold[0],.39)
+   oval(47,58,13.6,6.3,gold[6],.39)
+   oval(47,57.5,13,5.7,gold[9],.39)
+   oval(47,57.5,12,4.8,gold[3],.39)
+   oval(47,58,11,4.2,gold[1],.39)
+   oval(46,59,8.5,2.6,gold[0],.39)
+   line(35,60,41,63,gold[8]);line(37,61,40,62,gold[10])
+   line(28,65,37,69,gold[0],4);line(28,65,37,69,gold[5],2);line(28,65,37,69,gold[8])
+   line(28,51,31,54,gold[1],3);line(31,54,31,81,gold[1],3)
+   line(28,51,31,54,gold[8]);line(31,54,31,81,gold[7])
+   line(31,81,37,87,gold[1],2);line(31,81,37,87,gold[7])
+   for(const y of [78,87]){
+    oval(40,y,4.5,4.5,gold[1]);oval(40,y,3.5,3.5,gold[5])
+    box(38,y-3,3,1,gold[9]);box(39,y-1,3,2,gold[3])
+    line(35,y-2,40,y,gold[8]);line(40,y,45,y-2,gold[7])
+    dot(40,y,gold[1])
    }
-   line(34,81,50,79,gold[0],2);line(34,81,50,79,gold[6])
-   line(26,66,36,70,gold[0],4);line(26,66,36,70,gold[5],2);line(26,66,36,70,gold[8])
+   box(36,93,13,3,gold[1]);box(37,94,10,1,gold[8])
    for(const x of [32,49]){
     line(x,92,x+3,95,steel[0],4);line(x,92,x+3,95,steel[3]);dot(x,92,steel[5])
    }
    if(refined){
     // Rolled lip and the little mountain cut into the lodge bell.
-    line(31,53,36,50,gold[8]);line(35,50,40,49,gold[10])
-    line(51,56,58,53,gold[9])
-    for(const [x,y,d] of [[42,62,4],[47,63,3]]){
+    line(35,54,37,52,gold[8]);line(38,51,42,51,gold[10])
+    line(53,64,57,64,gold[9])
+    for(const [x,y,d] of [[42,66,4],[47,67,3]]){
      line(x-d,y+d+1,x,y+1,gold[9]);line(x,y+1,x+d,y+d+1,gold[7])
      line(x-d,y+d,x,y,gold[2]);line(x,y,x+d,y+d,gold[1])
     }
-    box(40,68,6,1,gold[8]);box(44,69,3,1,gold[2])
-    for(const i of [37,43,49,62,69,76]){
-     const x=round(18+(i-24)*.07)
+    box(40,72,6,1,gold[8]);box(44,73,3,1,gold[2])
+    for(const i of pearls){
+     const x=bore(i)
      box(x-1,i-1,2,2,'#fffcdf');dot(x+1,i-1,'#fff2c5')
      dot(x,i+1,'#bf7a50');dot(x-2,i+1,gold[4])
     }
