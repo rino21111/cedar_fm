@@ -7,17 +7,20 @@ window.BeachTrot=(()=>{
  const grid=SceneRaster.scale
  const apricot={ink:'#441b16',deep:'#742715',low:'#a8411b',mid:'#db692b',light:'#fc9948',rim:'#ffc377'}
  const russet={ink:'#3b1817',deep:'#612018',low:'#842f19',mid:'#a64722',light:'#ce652b',rim:'#ef8e3f'}
- const honey={ink:'#431f1b',deep:'#772e1c',low:'#a44922',mid:'#cd642a',light:'#ed893d',rim:'#ffb066'}
  // Floor marks also drive the contact shadows. The width of the stance
  // changes on lift-off, so each planted pair holds through a turn.
- function lane(view,hind,far,foot){
+ function lane(view,hind,far,foot,stroll=false){
   const reach=(foot.reach??1)*(1-(foot.first||0))
   function mark(v){
    const flip=(v.x<0)!==(view.x<0),other=flip?!far:far
    const edge=(other?1:-1)*v.y
    const distant=v.y<0?!hind:hind
    let x,y
-   if(!v.y){
+   // The original poodle has a shorter back and a closer stance.
+   if(stroll){
+    x=!v.y?(hind?-12:9)+(other?2:0):v.x?(hind?-8:7)+edge*3:edge*(distant?4:6)
+    y=!v.y?(other?-3:0):v.x?(distant?-3:3)-(other?2:0):distant?-10:-2
+   }else if(!v.y){
     const still=hind?(other?-10:-14):(other?14:10)
     x=still+((hind?-16:15)+(other?1:0)-still)*reach
     y=-(other?3:0)-(hind?1:0)
@@ -38,50 +41,22 @@ window.BeachTrot=(()=>{
   }
   return {x:(view.x<0?-1:1)*round(dest.x),y:round(dest.y)}
  }
- // Keep each coat outline with its joint offsets. The second bend
- // value adds the fold at peak lift. Hocks belong to the hind legs.
- const trotShape={
-  hipX:-12,hipY:-24.5,shoulderX:10,shoulderY:-24,back:11,
-  lift:1,tuck:1.6,ankleX:1.8,ankleY:4.75,toe:5.6,
-  fore:{sweep:2.4,bend:-2.7,fold:-3.4,width:8.6,tuft:6.15},
-  hind:{sweep:1.4,bend:3.6,fold:2.3,width:9,tuft:7.5,hock:4.1,curl:1.7}
- }
- const strollShape={
-  hipX:-13,hipY:-26,shoulderX:11.5,shoulderY:-25.5,back:12,
-  lift:.84,tuck:1,ankleX:2.3,ankleY:5.25,toe:5,
-  fore:{sweep:3.5,bend:-2.5,fold:-4.1,width:9.4,tuft:7},
-  hind:{sweep:2.7,bend:4.4,fold:2,width:10,tuft:8.3,hock:3.9,curl:1.6}
- }
  const lateral=v=>!v.x?0:v.y?.72:1
- function skeleton(view,stride,feet,calm,settle=feet[0].flex??1,turn,stroll=false){
-  const build=stroll?strollShape:trotShape
-  // Eight exposures per trot. The legs follow the ground between
-  // exposures as the dog changes speed to catch up. Keep the eye
-  // line level and let the last few curls on the ear follow the step.
-  const t=2*PI*(stroll?(round(8*stride)%8)/8:stride)
-  const z=view.y,side=!!view.x,diagonal=side&&!!z
+ function skeleton(view,stride,feet,calm,settle=feet[0].flex??1,turn){
+  const t=2*PI*stride,z=view.y,side=!!view.x,diagonal=side&&!!z
   const motion=calm?0:settle
   const forward=lateral(view)
   const lag=turn?turn.remaining*(side?.74:.55):0
   const spine=forward+lag*(lateral(turn?.from||view)-forward)
   const slope=z+lag*((turn?.from.y??z)-z)
-  const sway=sin(t-.38)*motion*(stroll?.58:1)
+  const sway=sin(t-.38)*motion
   const shift=-sway*z*(side?.77:1.35)
   // The withers sink into contact before the head, while the haunch
   // starts pushing up a little earlier on the return stroke.
-  const bounce=stroll?.48*motion:motion
-  const chest=bounce*1.57*sin(2*t-.33),rump=bounce*1.35*sin(2*t+.65)
-  // Make room for the paw to swing underneath the ribcage. A longer
-  // back lets the shoulder blade carry more of the reach at contact.
-  const hip={x:build.hipX*spine-shift*.55,y:build.hipY+rump-slope*3}
-  const shoulder={x:build.shoulderX*spine+shift,y:build.shoulderY+chest+slope*2.4}
-  const head=stroll?{
-   x:round((spine+forward)*.5*(z<0?21:18)+shift),
-   y:round(-42+(z<0?-4:0)+motion*.83*sin(2*t-.92)),
-   pitch:0,
-   ear:motion*.082*sin(2*t-2.24),
-   wag:motion*.43*sin(t-.82)
-  }:{
+  const chest=motion*1.57*sin(2*t-.33),rump=motion*1.35*sin(2*t+.65)
+  const hip={x:-12*spine-shift*.55,y:-24.5+rump-slope*3}
+  const shoulder={x:10*spine+shift,y:-24+chest+slope*2.4}
+  const head={
    x:round((spine+forward)*.5*(z<0?21:18)+shift+motion*forward*cos(2*t+.25)),
    y:round(-41+(z<0?-4:0)+motion*1.54*sin(2*t-1)),
    pitch:motion*(forward*.057*sin(2*t-1.7)-z*.041*sin(t-.72)),
@@ -97,54 +72,47 @@ window.BeachTrot=(()=>{
    const edge=(far?1:-1)*z
    const laneX=edge*(side?4.4:6.5)
    const drive=cos(PI*2*q)*settle
-   const limb=hind?build.hind:build.fore
-   const rx=root.x+laneX+forward*limb.sweep*drive
+   const rx=root.x+laneX+forward*(hind?1.4:2.4)*drive
    const curl=foot.lift
    const joint=root.y+(side?far?-1.5:.8:0)+(hind?0:1)
    // A tight turn can take the chest past a paw planted in the old
    // lane. Tuck that leg behind the chest until it clears the body.
    // Preserve the mark on the ground and take up the bend at the root.
-   const high=curl*build.lift*(hind?6.5:8)*(diagonal?.78:side?1:.65)
+   const high=curl*(hind?6.5:8)*(diagonal?.78:side?1:.65)
    const x=touchX,y=touchY-round(min(high,max(1,touchY-joint-3)))
    const ry=min(joint,y-3)
    // Viewed along the path, the wrist tucks in and the elbow opens
    // out. Preserve the order of the joints even in a very short view.
-   const ankleX=x-forward*build.ankleX,ankleY=y-min(build.ankleY,(y-ry)*.46)
+   const ankleX=x-forward*1.8,ankleY=y-min(4.75,(y-ry)*.46)
    const distance=ankleX-rx,drop=ankleY-ry
-   const tuck=min(max(0,drop)*.19,build.tuck*curl)
-   const bend=limb.bend+limb.fold*curl
-   const kx=rx+distance*.36+forward*bend
+   const tuck=min(max(0,drop)*.19,1.6*curl)
+   const kx=rx+distance*.36+forward*(hind?3.6+curl*2.3:-2.7-3.4*curl)
     +edge*(side?.65:1.35+curl*1.85)
    const ky=ry+drop*(hind?.42:.49)-tuck
-   const points=[rx,ry,kx,ky]
-   if(hind){
-    const hockX=rx+distance*.76-forward*(limb.hock+limb.curl*curl)-edge*curl
-    points.push(hockX,ry+.74*drop-1.2*tuck)
-   }
-   points.push(ankleX,ankleY)
+   const hockX=rx+distance*.76-forward*(4.1+1.7*curl)-edge*curl
+   const hockY=ry+.74*drop-1.2*tuck
+   const points=hind?[rx,ry,kx,ky,hockX,hockY,ankleX,ankleY]:[rx,ry,kx,ky,ankleX,ankleY]
    const dark=(side?far:(z<0?!hind:hind))||y<joint
    const tilt=side?curl*forward*(.25-.5*sin(2*PI*q-4.25)):-edge*(.35*curl)
    return {hind,far,points,x,y,dark,tilt,touchX,touchY,curl}
   }
-  return {build,hip,shoulder,head,sway,legs:[leg(false,false),leg(false,true),leg(true,false),leg(true,true)]}
+  return {hip,shoulder,head,sway,legs:[leg(false,false),leg(false,true),leg(true,false),leg(true,true)]}
  }
- function draw(g,view,stride,feet,calm,settle,turn,stroll=false){
-  const {build,hip,shoulder,head,sway,legs}=skeleton(view,stride,feet,calm,settle,turn,stroll)
+ function draw(g,view,stride,feet,calm,settle,turn){
+  const {hip,shoulder,head,sway,legs}=skeleton(view,stride,feet,calm,settle,turn)
   const back=view.y<0,diagonal=!!(view.x&&view.y),side=!!view.x
   const {a,d,e,f}=g.getTransform()
   g.setTransform(a/grid,0,0,d/grid,round(e),round(f))
   g.lineJoin='round';g.lineCap='round';g.imageSmoothingEnabled=false
   const {shape,line,paint,along}=CelInk(g)
-  const fur=stroll?honey:apricot
-  const {ink,deep,low,mid,light,rim}=fur
+  const {ink,deep,low,mid,light,rim}=apricot
   // Fur follows the bend of the leg. Leave a dark scalloped cut on
   // the inside of the hock and a lighter spray above the toes.
   function leg(q){
    const {hind,points,dark,tilt,x,y}=q
-   const c=dark?russet:fur
+   const c=dark?russet:apricot
    const [u,v,k,h]=points
-   const limb=hind?build.hind:build.fore
-   const w=limb.width-(side?0:1)
+   const w=(hind?9:8.6)-(side?0:1)
    line(c.ink,w+1.6,...points)
    line(c.low,w-1.2,...points)
    line(c.mid,w-3.3,...points)
@@ -178,13 +146,13 @@ window.BeachTrot=(()=>{
    }
    g.save();g.translate(x,y);g.rotate(tilt)
    if(!side)g.scale(.88,.93-.14*q.curl)
-   const toe=side?build.toe:4.8
+   const toe=side?5.6:4.8
    shape(c.mid,c.ink,1.35,-4.6,-6,[-4.4,-10,.8,-9,2.4,-7.5],2.7,-6.2,
     [toe,-6,toe,-3.5],[toe+.5,-1.2,toe-1.4,-1],[toe-2.6,-.3,.7,-.8],
     [-1,-.2,-2.6,-1],[-6,-1.1,-4.6,-6])
    paint(c.low,-4.4,-5,-2,-6,-1,-5,-2.4,-3,1,-4,-.6,-1,-3.7,-2)
    paint(c.light,-2,-5.8,[1,-9,3.3,-5.2],1.3,-5.8,.2,-4)
-   if(!stroll)line(c.rim,1,1.7,-4.6,3.6,-4.5)
+   line(c.rim,1,1.7,-4.6,3.6,-4.5)
    line(c.deep,1,2,-1,2.2,-2.8)
    line(c.deep,1,-.9,-1.1,-.6,-3)
    if(back&&hind&&!dark&&q.curl>.24){
@@ -200,7 +168,7 @@ window.BeachTrot=(()=>{
    g.restore()
    if(!side)return
    const l=max(4,along(u,v,k,h))
-   const curl=limb.tuft
+   const curl=hind?7.5:6.15
    // A curved thigh overlaps the lower leg. The root blends into the
    // rib cage without an outline across the top of the shoulder.
    paint(c.mid,-curl+1,-2,[ -curl-2,3,-curl+1,l-1],-curl+1,l+1,
@@ -213,12 +181,10 @@ window.BeachTrot=(()=>{
     3,l-2,2,l-4,0,l-2,1,l-5,-2,l-4,[-1,2,-5,4])
    if(!dark){
     paint(c.mid,-6,3,-5,-2,1,-3,4,0,3,1,-1,0,-3,3)
-    if(!stroll){
-     curlLock(-2,-1,.8)
-     curlLock(2.6,2,.64)
-     curlLock(-2.7,l*.64,.56)
-     line(c.rim,1.1,-1,l-3,[0,l-5,1,l-4])
-    }
+    curlLock(-2,-1,.8)
+    curlLock(2.6,2,.64)
+    curlLock(-2.7,l*.64,.56)
+    line(c.rim,1.1,-1,l-3,[0,l-5,1,l-4])
     line(c.mid,1.2,2,l-.3,3,l-2)
    }
    g.restore()
@@ -239,7 +205,7 @@ window.BeachTrot=(()=>{
    g.translate((hip.x+shoulder.x)/2,(hip.y+shoulder.y)/2)
    if(side)g.rotate(axis)
    const l=-length/2-1,r=length/2
-   const w=side?build.back:13
+   const w=side?11:13
    shape(mid,ink,1.6,l-w,0,[l-w,-8,l-6,-11,l,-11],l+2,-12,
     [l+6,-11,1,-10,r,-12],[r+w,-11,r+w+1,-4,r+w,1],r+w-1,2,
     [r+w,6,r+7,11,r+2,11],r,12,[r-4,12,-3,9,l+2,10],
@@ -252,17 +218,15 @@ window.BeachTrot=(()=>{
     [1,-2,-1,-2],-3,1,-4,-1,l+1,-2,l,-1,l-2,-3,l-6,0,l-6,-3)
    paint(rim,l-6,-7,[l,-12,l+5,-8],l+3,-8,l+2,-6,l,-7,l-2,-5,l-2,-7)
    line(rim,1.45,0,-8,[3,-10,r-2,-9])
-   if(!stroll)curlLock(l-5,-6,.78)
+   curlLock(l-5,-6,.78)
    curlLock(l,-8,1)
    curlLock(l+6,-6,.83)
-   if(!stroll)curlLock(l+10,-8,.7)
+   curlLock(l+10,-8,.7)
    curlLock(r-3,-6,.79)
-   if(!stroll){
-    curlLock(r+2,-8,.76)
-    curlLock(-4,-2,.69,true)
-   }
+   curlLock(r+2,-8,.76)
+   curlLock(-4,-2,.69,true)
    curlLock(1,-3,.81)
-   if(!stroll)curlLock(4,2,.68,true)
+   curlLock(4,2,.68,true)
    line(low,1.2,-2,1,1,3,3,1)
    g.restore()
   }
@@ -283,23 +247,6 @@ window.BeachTrot=(()=>{
     paint(low,-7,0,[-4,2,-1,0],2,2,5,-1,7,0,[5,5,0,3],[-4,5,-7,0])
     curlLock(-3,-2,1);curlLock(2,-3,.84);curlLock(1,1,.7)
     line(rim,1.35,-3,-5,[-1,-6,1,-5])
-    g.restore()
-    return
-   }
-   if(stroll){
-    // A shorter curl like the waiting pose. The root grows out of
-    // the haunch, with most of the side-to-side motion at the tip.
-    g.rotate(-.13+.24*head.wag)
-    shape(mid,ink,1.55,2,2,[-8,1,-11,-4,-11,-8],[-14,-12,-11,-16],
-     [-10,-20,-5,-19],[-2,-22,3,-18],[8,-16,5,-12],[5,-9,1,-9],
-     [-2,-7,-5,-9],[-6,-5,-2,-4,2,-3])
-    paint(low,1,1,[-8,-1,-10,-6,-10,-11],-7,-9,-8,-12,2,-10,
-     [-5,-11,-5,-6,-2,-4])
-    paint(light,-11,-13,[-9,-21,-5,-18],[-2,-21,4,-16,4,-13],1,-14,
-     [2,-12,-2,-11],-2,-13,[-6,-15,-8,-11],-8,-14)
-    curlLock(-6,-15,.9);curlLock(0,-16,.85)
-    line(rim,1.4,-10,-15,-8,-17)
-    line(deep,1.2,-6,-6,[-8,-10,-5,-11])
     g.restore()
     return
    }
@@ -358,7 +305,8 @@ window.BeachTrot=(()=>{
    paint(mid,-7+k,-5,[k,-9,5+k,-4],3+k,2,1+k,0,k-5,2,k-4,-1,-7+k,0)
    curlLock(k-3,-3,.97)
    curlLock(k+1.7,-4,.84)
-   if(!stroll){curlLock(k+3,0,.61,true);curlLock(k-3.5,1,.71,true)}
+   curlLock(k+3,0,.61,true)
+   curlLock(k-3.5,1,.71,true)
    g.restore()
   }
   scarf()

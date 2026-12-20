@@ -12,14 +12,6 @@ window.BeachWalk=(()=>{
  const forearm=[-15,-18,-17,-13,-7,3,15,26,34,37,35,30,21,11,1,-8]
  const thigh=[33,38,36,28,14,1,-10,-12,-9,-5,-1,8,21,32,39,37]
  const rise=[.3,2.2,3,2.1,.1,-1.6,-2.7,-1.9]
- // Stroll. Hold the head and cloth together for a short exposure.
- // The arm trails the shoulder by one pose, then the hand
- // eases past the pocket on the way forward. Angles are in degrees.
- const looseArm=[-23,-25,-24,-20,-14,-8,-2,4,9,10,8,4,-1,-8,-14,-20]
- const looseForearm=[-9,-12,-13,-11,-6,1,10,20,28,31,30,26,19,11,3,-4]
- const softKnee=[32,36,34,26,14,1,-10,-14,-12,-13,-8,-1,16,29,35,34]
- const collarLine=[0,1,2,1,0,-1,-1,-1]
- const cel=t=>(round(t*16)%16)/16
  function at(row,t){
   const a=(t+1)*16,j=Math.floor(a),f=a-j,n=row.length
   const v=row[j%n],w=row[(j+1)%n]
@@ -31,34 +23,30 @@ window.BeachWalk=(()=>{
  // comes in toward the sternum, but the elbow stays outside the ribs.
  // Row order: neck and tilt, two arms (shoulder, elbow, wrist), two
  // legs (hip, knee), then the hem and hood.
- function pose(stride,weight=1,calm=false,turn=0,depth=false,stroll=false){
+ function pose(stride,weight=1,calm=false,turn=0,depth=false){
   const t=weight?stride-Math.floor(stride):0,angle=t*2*PI
   const side=depth?0:turn?.74:1,across=depth?1:turn?.735:0
   const move=calm?0:weight,gesture=calm?.58*weight:weight
-  const upper=stroll?cel(t):t,beat=upper*2*PI
-  const support=-turn*across*sin(beat+.14)
+  const support=-turn*across*sin(angle+.14)
   const sway=support*move
-  const belt=-62+weight*at(rise,t)*(stroll?.68:1)
-  const rock=stroll?collarLine[(upper*16)%8]*(depth?.72:1):at(rise,t-.035)
-  const lean=stroll?1.35:2.8+.65*at(rise,t-.055)
-  const neck=side*(1+lean*move)+sway*(stroll?1.45:2.7)
-  const collar=-117+rock*move-(stroll?0:.45*move*cos(beat-.5))
-  const nod=!move||stroll?0:move*(side*(.5+at(rise,t-.083)*.64)+support*1.35)
+  const belt=-62+weight*at(rise,t)
+  const rock=at(rise,t-.035)*move
+  const lean=(2.8+.65*at(rise,t-.055))*move
+  const neck=side*(1+lean)+sway*2.7
+  const collar=-117+rock-.45*move*cos(angle-.5)
+  const nod=!move?0:move*(side*(.5+at(rise,t-.083)*.64)+support*1.35)
   const p=[neck,collar,nod]
   for(let i=0;i<2;i++){
-   // Interpolate through the passing pose. Holding the wrist while
-   // the body travels would jerk it backwards every few frames.
    const q=t+i*.5,sign=i?1:-1,edge=turn*sign
    const swing=cos(2*PI*(q+.032))*gesture
-   const s=(stroll?at(looseArm,q):at(arm,q)*1.16)*gesture-5*(1-gesture)
-   const f=(stroll?at(looseForearm,q):at(forearm,q)*1.28+3*max(0,-swing))*gesture+6*(1-gesture)
+   const s=at(arm,q)*gesture*1.16-5*(1-gesture)
+   const f=(at(forearm,q)*1.28+3*max(0,-swing))*gesture+6*(1-gesture)
    const a=s*rad,b=f*rad
    const u=sin(a)*24,v=sin(b)*23
-   const twist=(stroll?-3.25:-5.3)*swing
+   const twist=-5.3*swing
    const farEdge=turn&&!depth&&i?2.8:0
    const x=neck+side*(twist-1.6)+edge*across*(18.6+farEdge-.85*swing*swing)
-   const roll=(i?1:-1)*1.45*sway+turn*.25*twist+1.65*swing
-   const y=collar+10.5+(i?-1:1)*side*1.35+roll*(stroll?.62:1)
+   const y=collar+10.5+(i?-1:1)*(side*1.35-1.45*sway)+turn*.25*twist+1.65*swing
    const inward=max(0,(u+v)/21)
    const passing=depth?gesture*(1-swing*swing)*2.1:0
    const elbow=x+u*side+edge*across*(5+passing-2*inward+.45*farEdge)
@@ -67,41 +55,39 @@ window.BeachWalk=(()=>{
    const h=e+cos(b)*23+turn*across*.23*v
    p.push(x,y,elbow,e,hand,h)
   }
-  const shift=-turn*across*sin(angle+.14)*(stroll?2.15:3.2)
   for(let i=0;i<2;i++){
    const q=t+i*.5,sign=i?1:-1,edge=turn*sign
    const lead=cos(2*PI*q)*weight
-   const hx=side*(-1.5+4.1*lead)+across*edge*9.4+shift*weight
+   const hx=side*(-1.5+4.1*lead)+across*edge*9.4+support*weight*3.2
    const hy=belt-1.35*weight*sin(2*PI*(q-.18))-sign*side*1.2+turn*across*lead*1.7
-   const a=rad*at(stroll?softKnee:thigh,q)*weight
+   const a=rad*at(thigh,q)*weight
    const x=hx+side*27*sin(a)+edge*across*(.5-1.5*lead)
    const y=hy+27*cos(a)+turn*across*11*sin(a)
    p.push(hx,hy,x,y)
   }
-  const cloth=stroll?.38*move:move
-  p.push(cloth*(1.65*sin(beat-.9)-.4*at(rise,upper-.08)),cloth*at(rise,upper-.11))
+  p.push(move*(1.65*sin(angle-.9)-.4*at(rise,t-.08)),move*at(rise,t-.11))
   return p
  }
  // The support keeps its original lane through a turn. Only the foot
  // in flight moves across to the new lane.
- function lane(view,i,f){
+ function lane(view,i,f,stroll=false){
   const {x,y}=view,reach=f.reach??1,sign=i?1:-1
   let u,v
   if(!y){
    const stance=reach*(1-(f.first||0))
-   u=(-3+sign*5*(1-stance))*x
+   u=(-3+(stroll?0:sign*5*(1-stance)))*x
    v=i?-2:0
   }
   else if(!x){u=sign*y*9;v=-3*reach*(1-(f.first||0))}
   else{
    const stance=reach*(1-(f.first||0))
-   u=(sign*y*(8-3*stance)-2)*x
+   u=(sign*y*(stroll?8:8-3*stance)-2)*x
    v=i?-2:2
   }
   const old=f.plant
   if(old&&f.release<1&&(old.x!==x||old.y!==y)){
    const j=(old.x<0)!==(x<0)?1-i:i
-   const before=lane(old,j,{first:f.first})
+   const before=lane(old,j,{first:f.first},stroll)
    u=before.x+(u-before.x)*f.release
    v=before.y+(v-before.y)*f.release
   }
@@ -111,12 +97,12 @@ window.BeachWalk=(()=>{
  // The head looks into a turn first. Give the shoulders a few frames
  // to come around, then the pelvis. Sample the same instant of the
  // stride from both flanks, keeping the left hand on the left arm.
- function frame(view,stride,weight,calm,turn,stroll=false){
-  const p=pose(stride,weight,calm,view.y,!view.x,stroll)
+ function frame(view,stride,weight,calm,turn){
+  const p=pose(stride,weight,calm,view.y,!view.x)
   if(!turn)return p
   const {from,remaining:r}=turn
   const flip=(view.x<0)!==(from.x<0)
-  const old=pose(stride+(flip?.5:0),weight,calm,from.y,!from.x,stroll)
+  const old=pose(stride+(flip?.5:0),weight,calm,from.y,!from.x)
   function mix(a,b,count,amount){
    for(let i=0;i<count;i++){
     const source=old[b+i]*(flip&&!(i%2)?-1:1)
@@ -132,9 +118,7 @@ window.BeachWalk=(()=>{
   return p
  }
  const lateral=v=>!v.x?0:v.y?.72:1
- function leg(p,view,i,f,boots,coat,turn,stroll=false){
-  // Shorten the toe arc but keep the same pivot and the time of lift.
-  if(stroll)f={...f,pitch:f.pitch*.82,lift:f.lift*.72}
+ function leg(p,view,i,f,boots,coat,turn){
   const profile=!view.y,diagonal=!!(view.x&&view.y),back=view.y<0
   const j=15+i*4,hx=p[j],hy=p[j+1],face=view.x||1
   const place=lane(view,i,f),dx=round(f.x*grid),dy=round(f.y*grid)
@@ -156,7 +140,7 @@ window.BeachWalk=(()=>{
   let kx=p[j+2],ky=p[j+3]
   if(view.y){
    const extension=(diagonal?.68:1)*view.y
-   const advance=extension*13*sin(rad*at(stroll?softKnee:thigh,f.phase??0))*reach
+   const advance=extension*13*sin(rad*at(thigh,f.phase??0))*reach
    const depth=dy*.39+advance*.49
    ky=hy+(ky-hy)*.62+(ay-hy)*.19+depth*.53
    kx+=.15*(ax-hx)-(diagonal?1:0)*reach
@@ -184,14 +168,13 @@ window.BeachWalk=(()=>{
  }
  function draw(g,o,view){
   const feet=o.feet||rest,stride=o.stride??0,weight=o.settle??feet[0].flex??1
-  const stroll=o.gait===5
-  const p=frame(view,stride,weight,o.calm,o.turn,stroll)
-  const legs=feet.map((f,i)=>leg(p,view,i,f,!!o.boots,!!o.jacket,o.turn,stroll))
+  const p=frame(view,stride,weight,o.calm,o.turn)
+  const legs=feet.map((f,i)=>leg(p,view,i,f,!!o.boots,!!o.jacket,o.turn))
   const {a,d,e,f}=g.getTransform()
   g.save()
   g.setTransform(Math.sign(a),0,0,Math.sign(d),round(e),round(f))
   g.lineJoin='round';g.lineCap='round';g.imageSmoothingEnabled=false
-  BeachFigure.draw(g,o,view,p,legs,weight,stroll?cel(stride):stride)
+  BeachFigure.draw(g,o,view,p,legs,weight)
   g.translate(round(p[0]),round(p[1])+1)
   g.rotate(p[2]*rad)
   WalkHead.person(g,view,!o.calm&&o.t%4.32>4.2)

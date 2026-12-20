@@ -187,7 +187,7 @@ function shadows(ctx,x,y,L,o,pet,seat,z){
    // Cast a contact shadow at the same mark used to paint each paw.
    const view=Footwork.view(o.heading,o.dir)
    for(const hind of [false,true])for(const far of [false,true]){
-    const f=o.feet[Number(hind!==far)],lane=paintPoodle.lane(view,hind,far,f)
+    const f=o.feet[Number(hind!==far)],lane=paintPoodle.lane(view,hind,far,f,o.gait===5)
     falloff(ctx,f.x+lane.x/grid,f.y+lane.y/grid,6,2.3+f.lift,pigment,.55/(1+f.lift*7))
    }
   }else if(!pet&&o.pose==='walk'&&o.feet){
@@ -197,7 +197,7 @@ function shadows(ctx,x,y,L,o,pet,seat,z){
    const heading=o.gait>=4&&!o.duck&&!o.mug&&!o.record&&Footwork.view(o.heading,o.dir)
    for(const [i,f] of o.feet.entries()){
     if(heading){
-     const lane=BeachWalk.lane(heading,i,f)
+     const lane=BeachWalk.lane(heading,i,f,o.gait===5)
      const tilt=clamp(f.pitch*4,-1,1)
      const toe=heading.x*(heading.y?3+7*tilt:5+12*tilt)
      const width=heading.x?(heading.y?13:16)-7*Math.abs(tilt):10

@@ -409,73 +409,66 @@ test('the poodle folds a leg under the chest when a tight turn crosses its old l
  }
 })
 
-test('Stroll holds the gaze and keeps a continuous wrist arc through the passing pose',()=>{
- const {BeachWalk}=beachActors()
- const sample=t=>BeachWalk.pose(t,1,false,0,false,true)
- const side=Array.from({length:60},(_,n)=>sample(n/60))
- const range=i=>Math.max(...side.map(p=>p[i]))-Math.min(...side.map(p=>p[i]))
- assert.deepEqual(sample(0),sample(1))
- near(range(0),0)
- near(range(1),3)
- assert.ok(range(7)>32&&range(7)<40)
- assert.ok(side[0][3]<side[0][9]&&side[0][15]>side[0][19])
- assert.ok(side[30][3]>side[30][9]&&side[30][15]<side[30][19])
- for(const [n,p] of side.entries()){
-  const next=side[(n+1)%60]
-  for(const j of [3,9]){
-   near(Math.hypot(p[j+2]-p[j],p[j+3]-p[j+1]),24)
-   near(Math.hypot(p[j+4]-p[j+2],p[j+5]-p[j+3]),23)
-   assert.ok(Math.abs(p[j+4]-next[j+4])<2.2)
+test('Stroll shortens the stride at the same cadence for keys, tap routes and slow walking',()=>{
+ near(Footwork.speed(1,0,1,1,true),76)
+ near(Footwork.speed(0,-1,1,1,true),40)
+ near(Footwork.speed(1,0,1),96)
+ near(Footwork.speed(0,-1,1),56)
+ for(const rate of [.72,1,1.55])for(const z of [1,.8])for(const [x,y] of [[1,0],[0,-1],[1,1],[-.3,.8]]){
+  const cycle=Footwork.tracker(),p={x:0,y:0,dir:'down'}
+  const d=Footwork.speed(x,y,rate,z,true)/Math.hypot(x,y)
+  let time=0
+  for(const dt of [.01,.03,.07,.11,.16,.17,.05]){
+   time+=dt
+   const dx=d*x*dt,dy=d*y*dt
+   p.x+=dx;p.y+=dy
+   const step=cycle.advance(p,dx,dy,z,true,true)
+   near(step.stride,(.25+rate*time)%1)
+   if(step.landing)near(Footwork.span(step.landing.x,step.landing.y,false,true)/z,
+    Math.floor((.25+rate*time)*2)/2)
   }
-  const step=Footwork.at(n/60,1,0)
-  for(const [i,f] of step.feet.entries()){
-   const {hx,hy,kx,ky,ax,ay}=BeachWalk.leg(p,{x:1,y:0},i,f,true,false,null,true)
-   for(const length of [Math.hypot(kx-hx,ky-hy),Math.hypot(ax-kx,ay-ky)]){
-    assert.ok(length>26&&length<30)
-   }
+  near(Footwork.span(x,y,true,true),Footwork.span(x,y,true))
+ }
+})
+
+test('the two Stroll boots pass on separate tracks in front, rear and three-quarter views',()=>{
+ const {BeachWalk}=beachActors()
+ for(const x of [-1,0,1])for(const y of [-1,1]){
+  const view={x,y}
+  for(let n=0;n<120;n++){
+   const marks=Footwork.at(n/120,x,y,false,true).feet.map((foot,i)=>{
+    const mark=BeachWalk.lane(view,i,foot,true)
+    return {x:mark.x+foot.x*4/3,y:mark.y+foot.y*4/3}
+   })
+   // Project onto the line across the path. A boot can briefly
+   // obscure its partner in the diagonal drawing without crossing it.
+   const dx=marks[1].x-marks[0].x,dy=marks[1].y-marks[0].y
+   assert.ok((dx*y-dy*x)*(x||1)>=17.99)
   }
  }
 })
 
-test('Stroll keeps the original ground contacts in every view between held drawings',()=>{
- const {BeachWalk,BeachTrot}=beachActors()
- for(const x of [-1,0,1])for(const y of [-1,0,1]){
-  if(!x&&!y)continue
-  const view={x,y},heads=new Set(),torsos=new Set()
-  for(let n=0;n<120;n++){
-   const t=n/120
-   const p=BeachWalk.frame(view,t,1,false,null,true)
-   const still=BeachWalk.frame(view,t,1,true,null,true)
-   const old=BeachWalk.frame(view,t,1,false)
-   near(p[2],0)
-   heads.add(p.slice(0,2).join())
-   assert.deepEqual(p.slice(15,23),still.slice(15,23))
-   for(const [i,f] of Footwork.at(t,x,y).feet.entries()){
-    if(f.lift)continue
-    for(const boots of [false,true]){
-     const a=BeachWalk.leg(p,view,i,f,boots,false,null,true)
-     const b=BeachWalk.leg(old,view,i,f,boots,false)
-     near(a.ax-a.contact.x*a.scale,b.ax-b.contact.x*b.scale)
-     near(a.ay-a.contact.y*a.scale,b.ay-b.contact.y*b.scale)
-    }
+test('Stroll holds both supporting paws and the planted boot through changes of view',()=>{
+ const {BeachWalk,BeachTrot}=beachActors(),grid=4/3
+ for(const pet of [false,true]){
+  const cycle=Footwork.tracker(pet),p={x:123.71,y:401.12,dir:'right'}
+  let last,turns=0
+  for(let i=0;i<360;i++){
+   const dx=Math.cos(i*.047),dy=Math.sin(i*.047)
+   p.x+=dx;p.y+=dy
+   const step=cycle.advance(p,dx,dy,1,true,true),view=step.heading.facing
+   const index=step.feet[0].phase<.5?0:1
+   const foot=Footwork.align(step.feet,p.x,p.y,1,grid)[index]
+   const lanes=pet?[false,true].map(hind=>BeachTrot.lane(view,hind,!!index!==hind,foot,true))
+    :[BeachWalk.lane(view,index,foot,true)]
+   const points=lanes.map(m=>[Math.round(p.x*grid)+Math.round(foot.x*grid)+m.x,
+    Math.round(p.y*grid)+Math.round(foot.y*grid)+m.y])
+   if(last&&!step.landing){
+    assert.deepEqual(points,last.points)
+    if(last.view!==view)turns++
    }
-   const feet=Footwork.at(t,x,y,true).feet
-   const {head,hip,shoulder,legs}=BeachTrot.skeleton(view,t,feet,false,1,null,true)
-   near(head.pitch,0)
-   torsos.add([hip.x,hip.y,shoulder.x,shoulder.y].join())
-   const calm=BeachTrot.skeleton(view,t,feet,true,1,null,true)
-   near(calm.head.wag,0)
-   near(calm.head.ear,0)
-   for(const l of legs){
-    const f=feet[Number(l.hind!==l.far)]
-    const lane=BeachTrot.lane(view,l.hind,l.far,f)
-    near(l.x*(x||1),Math.round(f.x*4/3+lane.x))
-    if(!f.lift)near(l.y,Math.round(f.y*4/3+lane.y))
-    for(let j=3;j<l.points.length;j+=2)assert.ok(l.points[j]>l.points[j-2])
-    assert.ok(l.y>l.points.at(-1))
-   }
+   last={view,points}
   }
-  assert.ok(heads.size>1&&heads.size<=16)
-  assert.ok(torsos.size>1&&torsos.size<=8)
+  assert.ok(turns>=16)
  }
 })

@@ -133,45 +133,54 @@ window.Walker=(()=>{
   stamp(g,pieces.arms[index])
   g.restore()
  }
- function draw(ctx,opt,cel,held){
-  const {dir,jacket,feet,stride,gait,calm,boots,alpine}=opt
-  const back=dir==='up',side=!back&&dir!=='down',face=dir==='left'?-1:1
+ const rest=[0,1].map(()=>({x:0,y:0,pitch:0,lift:0,flex:0,reach:0}))
+ function draw(ctx,opt,cel,held,view){
+  const {dir,jacket,feet=rest,stride=0,gait,calm,boots,alpine}=opt
+  const back=view?view.y<0:dir==='up',side=view?!view.y:!back&&dir!=='down'
+  const diagonal=!!(view?.x&&view.y),face=view?(view.x||1):dir==='left'?-1:1
   const partsForView=parts(side?0:back?8:4,!!jacket,cel)
-  const count=6*gait
+  const count=view?12:6*gait
   const t=round(stride*count)/count
   const weight=opt.settle??feet[0].flex??1
   const bend=weight*cos(4*PI*(t-.045)),sway=weight*cos(2*PI*(t-.025))
-  const rise=calm?0:round(2.3*bend)
-  const lean=side||calm?0:round(weight*1.7*sin(2*PI*t))
+  const bounce=view?1.5:2.3
+  const rise=calm?0:round(bounce*bend)
+  const lean=side||calm?0:round(weight*(view?1.2:1.7)*sin(2*PI*t))*(view?view.y:1)
   // Smooth the hip path between torso drawings. Knee extension is
   // particularly sensitive to a one-pixel change at full reach.
-  const waist=-62+(calm?0:weight*2.3*cos(4*PI*(stride-.045)))
+  const waist=-62+(calm?0:weight*bounce*cos(4*PI*(stride-.045)))
   const cold=alpine&&boots
   // Two-link profile IK. As the pelvis passes the planted ankle the
   // knee opens out. In the air the lower leg folds behind the thigh.
   function leg(i,far){
    const f=feet[i],off=i?-1:1
-   const hx=side?-2:lean+off*8
+   const edge=view?-off*view.y:off
+   const hx=side?-2:lean+edge*8
    const hy=waist
-   const lift=f.lift
+   const lift=f.lift*(view?.72:1)
    const flex=f.flex??1
-   const footX=round(f.x*grid*face)+(side?-3:off*9)
-   const footY=round(f.y*grid)-(side?(far?2:round(2*(1-(f.reach??1)))):round(5*(f.reach??1)))
-   const roll=side?f.pitch:0
-   const rock=side?Boots.rocker(roll,!!boots,jacket):{x:0,y:-12}
+   const lane=view?BeachWalk.lane(view,i,f,true):null
+   const footX=round(f.x*grid*face)+(lane?lane.x*face:side?-3:off*9)
+   const footY=round(f.y*grid)+(lane?lane.y:side?far?-2:-round(2*(1-(f.reach??1))):-round(5*(f.reach??1)))
+   const pitch=view?f.pitch*.66:f.pitch
+   const roll=side?pitch:diagonal&&boots?pitch*(back?.55:.36):0
+   const rock=side?Boots.rocker(roll,!!boots,jacket):diagonal&&boots?Boots.obliqueRock(roll,back):{x:0,y:-12}
    const ax=footX+rock.x,ay=footY+rock.y-round(lift*(side?7:5))
    const dx=ax-hx,dy=ay-hy,d=hypot(dx,dy)||1
    // The ankle moves with the rolling shoe. Solve the knee last,
    // retaining a slight bend as the weight comes onto the front heel.
-   const slack=27.5*27.5-.25*d*d
-   const advance=flex*min(19,Math.sqrt(6+.5*(slack+hypot(slack,18))))
-   const kx=side?(hx+ax)*.5+dy/d*advance:(hx+ax)*.5+off*(1+lift*2)
+   const slack=(view?26.5*26.5:27.5*27.5)-.25*d*d
+   const advance=flex*min(view?13:19,Math.sqrt(6+.5*(slack+hypot(slack,18))))
+   const kx=(hx+ax)*.5+(side?dy/d*advance:diagonal?flex*(1.5+6*lift):edge*(1+lift*2))
    const ky=side?(hy+ay)*.5-dx/d*advance:(hy+ay)*.5+(back?4:-4)*lift
    shin(ctx,kx,ky,ax,ay,far,cold)
-   ctx.save();ctx.translate(ax,ay);ctx.rotate(roll)
-   if(!side&&off<0)ctx.scale(-1,1)
+   ctx.save();ctx.translate(ax,ay)
+   if(side)ctx.rotate(roll)
+   if(!side&&!diagonal&&edge<0)ctx.scale(-1,1)
    const shinAngle=Math.atan2(kx-ax,ay-ky)
-   if(boots)Boots.step(ctx,side,back,far,side?shinAngle-roll:shinAngle*off,f.pitch)
+   const calf=view?hypot(kx-ax,ky-ay):undefined
+   if(boots&&diagonal)Boots.oblique(ctx,back,far,shinAngle,roll,calf)
+   else if(boots)Boots.step(ctx,side,back,far,side?shinAngle-roll:shinAngle*edge,pitch,calf)
    else{
     ctx.translate(side?1:-9,side?10:12)
     stamp(ctx,partsForView.toes)
@@ -183,21 +192,39 @@ window.Walker=(()=>{
   ctx.scale(1/unit,1/unit)
   ctx.imageSmoothingEnabled=false
   ctx.lineJoin='round'
-  const front=side?0:feet[0].y>feet[1].y?0:1
-  if(!held&&side){
-   ctx.save();ctx.translate(lean,rise)
-   swing(ctx,partsForView,jacket,-.4*sway)
+  const front=side||diagonal?0:feet[0].y>feet[1].y?0:1
+  // In three-quarter view the original profile sleeve swings past
+  // the pocket. Paint the other hand behind the shorts as well.
+  function sleeve(near){
+   const arm=diagonal?parts(0,!!jacket,cel):partsForView
+   const x=near?(back?15:-10):(back?-12:16)
+   const angle=(near?1:-1)*sway
+   ctx.save()
+   if(diagonal)ctx.translate(x,near?1:0)
+   swing(ctx,arm,jacket,diagonal?.07+.21*angle:view?.06+.28*angle:.4*angle)
    ctx.restore()
   }
-  leg(1-front,true)
+  if(!held&&(side||diagonal)){
+   ctx.save();ctx.translate(lean,rise)
+   sleeve(false)
+   ctx.restore()
+  }
+  leg(1-front,!view||!!view.x)
   ctx.fillStyle='#52381f'
   ctx.fillRect(lean-(side?12:15),waist-7,side?21:30,17)
   leg(front,false)
   if(!held){
    ctx.translate(lean,rise)
-   stamp(ctx,partsForView.trunk)
-   if(side)swing(ctx,partsForView,jacket,.4*sway)
-   else for(let i=0;i<2;i++)facingArm(ctx,partsForView,i,sway,back)
+   if(diagonal){
+    cut(ctx,'M-9 -122 H9 L16 -110 V-65 H-16 V-110Z',()=>stamp(ctx,partsForView.trunk))
+    sleeve(true)
+    ctx.translate(1,-114)
+    WalkHead.person(ctx,view,!calm&&opt.t%4.32>4.2)
+   }else{
+    stamp(ctx,partsForView.trunk)
+    if(side)sleeve(true)
+    else for(let i=0;i<2;i++)facingArm(ctx,partsForView,i,sway,back)
+   }
   }
   ctx.restore()
   if(held)ctx.translate(lean/unit,rise/unit)

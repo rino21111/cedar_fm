@@ -155,9 +155,9 @@ window.Shore=(()=>{
     }
     const i=landing.side
     if(dog){
-     mark(BeachTrot.lane(face,false,!!i,{}))
-     mark(BeachTrot.lane(face,true,!i,{}))
-    }else mark(BeachWalk.lane(face,i,{}),face.y?4:6)
+     mark(BeachTrot.lane(face,false,!!i,{},s.beachGait===5))
+     mark(BeachTrot.lane(face,true,!i,{},s.beachGait===5))
+    }else mark(BeachWalk.lane(face,i,{},s.beachGait===5),face.y?4:6)
     return
    }
    const offset=dog?4*(pawSide*=-1):6*(footSide*=-1)

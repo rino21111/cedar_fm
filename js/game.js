@@ -244,8 +244,8 @@ function applyWalk(actor,cycle,pose,step,dt){
  return pose
 }
 function groundStep(actor,dx,dy){
- const scale=Discover.rooms[s.room]?.scale?.(actor.x,actor.y)??1
- return (actor===p?walkCycle:trotCycle).advance(actor,dx,dy,scale,walkChoice()>=4)
+ const gait=walkChoice(),scale=Discover.rooms[s.room]?.scale?.(actor.x,actor.y)??1
+ return (actor===p?walkCycle:trotCycle).advance(actor,dx,dy,scale,gait>=4,gait===5)
 }
 let lastWalk=0,stride=0,jog=0,motion='stand',motionTo=0,dogMove=0,dogTime=0,dogMood='sit',moodEnd=0,dogDelay=1.2
 let toyOffered=-1,following=false,lastTrot=-2
@@ -1568,7 +1568,7 @@ function updatePlayer(dt){
  const trail=Discover.rooms[s.room]?.trail
  const heading=dx||Math.sign((travel[0]?.x??p.x)-p.x)
  const rate=Footwork.cadence(s.slow,jog)*(trail?trail.pace(p.x,heading,v.t,s):1)
- const speedAt=(x,y)=>Footwork.speed(x,y,rate,Discover.rooms[s.room]?.scale?.(p.x,p.y))
+ const speedAt=(x,y)=>Footwork.speed(x,y,rate,Discover.rooms[s.room]?.scale?.(p.x,p.y),walkChoice()===5)
  const prev={x:p.x,y:p.y}
  let action=null
  // Finish the short turn around the sign while forward is held. Steering

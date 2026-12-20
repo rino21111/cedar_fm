@@ -4,13 +4,19 @@
 window.Footwork=(()=>{
  'use strict'
  const smooth=q=>q*q*(3-2*q)
- const span=(dx,dy,pet)=>pet?Math.hypot(dx/48,dy/30):Math.hypot(dx/96,dy/56)
+ // The smaller stride in Stroll sets both the distance between prints
+ // and the travel speed. Keep the same two beats a second.
+ function span(dx,dy,pet=false,stroll=false){
+  if(pet)return Math.hypot(dx/48,dy/30)
+  return stroll?Math.hypot(dx/76,dy/40):Math.hypot(dx/96,dy/56)
+ }
  const ramp=(x,a,b)=>smooth(Math.max(0,Math.min(1,(x-a)/(b-a))))
  // One stride per second at a comfortable walk. Convert actual floor
  // distance (including foreshortening) to time for keys and tap routes.
  function cadence(slow,jog=0){return (slow?.72:1)*(1+.55*jog)}
- function speed(dx,dy,rate,z=1){
-  return rate*z*(dx||dy?Math.hypot(dx,dy)/span(dx,dy):96)
+ function speed(dx,dy,rate,z=1,stroll=false){
+  if(!dx&&!dy)dx=1
+  return rate*z*(Math.hypot(dx,dy)/span(dx,dy,false,stroll))
  }
  // The back foot continues to support weight for the first 7% of the
  // next step cycle. It rolls onto its toe before leaving the ground.
@@ -27,8 +33,8 @@ window.Footwork=(()=>{
   return {x,y,phase,pitch,lift:height*(first?.68:1)}
  }
  // Sample a straight crossing from either end, even between rendered frames.
- function at(stride,dx,dy,pet=false){
-  const cycles=span(dx,dy,pet)||1
+ function at(stride,dx,dy,pet=false,stroll=false){
+  const cycles=span(dx,dy,pet,stroll)||1
   const feet=[0,.5].map(delay=>{
    const phase=(stride+delay)%1
    const air=pet?Math.max(0,2*phase-1):swing(2*phase-1)
@@ -106,8 +112,8 @@ window.Footwork=(()=>{
    follow(dt*(pet?2:1))
    return {stride,heading,turn,feet:resting,settle:weight*(1-smooth(elapsed/(half*2)))}
   }
-  function advance(pos,dx,dy,z=1,directional=false){
-   const cycles=span(dx,dy,pet)/z
+  function advance(pos,dx,dy,z=1,directional=false,stroll=false){
+   const cycles=span(dx,dy,pet,stroll)/z
    if(!cycles){reset();return}
    const vx=dx/cycles,vy=dy/cycles
    const x0=pos.x-dx,y0=pos.y-dy
@@ -126,7 +132,7 @@ window.Footwork=(()=>{
    // used to move its target an entire boot length in a single frame.
    // Limit the change by distance, including partial frames at contact.
    // The actor and any weight-bearing foot keep their exact positions.
-   const bend=directional?span(vx-aimX,vy-aimY,pet)/z:0
+   const bend=directional?span(vx-aimX,vy-aimY,pet,stroll)/z:0
    const steer=distance=>bend?Math.min(1,distance*6/bend):1
    let landing
    const end=stride+cycles

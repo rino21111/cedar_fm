@@ -193,8 +193,11 @@
   function bounce(angle,calm){
     return calm?0:Math.round(Math.cos(2*angle-2));
   }
-  function planted(ctx,dir,duck,mallard,stride,gait,feet,calm,settle=1){
+  function planted(ctx,dir,duck,mallard,stride,gait,feet,calm,settle=1,view){
+    if(view)dir=view.x?(view.x<0?'left':'right'):view.y<0?'up':'down';
     const profile=dir==='left'||dir==='right',back=dir==='up';
+    const slope=profile&&view?view.y:0,away=slope<0;
+    const swing=view?settle:1;
     const parts=rig(select('walk',dir,0,duck,.25),profile,back,mallard);
     const {round,sin,cos,PI,hypot,atan2}=Math;
     const ticks=4*gait,angle=round(stride*ticks)*2*PI/ticks;
@@ -215,15 +218,16 @@
       const foot=feet[i],side=i?-1:1;
       const offset=round(foot.x*grid)*(dir==='left'?-1:1);
       const reach=round(foot.y*grid);
-      const lift=round(foot.lift*(profile?6:5));
-      const lane=hind?side:-side;
-      const reachX=calm?0:round(1.3*side*cos(angle));
+      const lift=round(foot.lift*(slope?4:profile?6:5));
+      const lane=(hind?side:-side)*(view&&back?-1:1);
+      const reachX=calm?0:round(1.3*side*cos(angle)*swing);
       const rootX=profile?(hind?-12:7)+(far?2:0)+reachX:lane*(far?6:8)+sway;
-      const rootY=(profile?-21:-19)+weight;
-      const x=(profile?(hind?-12:9)+(far?2:0):lane*(far?4:6))+offset;
-      const y=reach-lift-(profile?(far?3:0):(far?10:2));
+      const rootY=(profile?-21:-19)+weight+(hind?-3:3)*slope;
+      const mark=view&&BeachTrot.lane(view,hind,!!i!==hind,foot,true);
+      const x=offset+(mark?mark.x*(view.x||1):profile?(hind?-12:9)+(far?2:0):lane*(far?4:6));
+      const y=reach-lift+(mark?mark.y:profile?(far?-3:0):(far?-10:-2));
       const ankle=x-(profile?2:0),heel=y-5;
-      const fold=Math.max(0,-side*sin(angle));
+      const fold=Math.max(0,-side*sin(angle))*swing;
       const bend=(hind?1:-1)*(2+3*fold);
       const kneeX=round(.56*rootX+.44*ankle+(profile?bend:lane*1.25));
       const kneeY=round(.48*rootY+.52*heel)-round(.3*lift);
@@ -250,17 +254,30 @@
     function tail(){
       if(!parts.tail)return;
       const x=profile?-19:-3,y=profile?-29:-25;
-      ctx.save();ctx.translate(x+sway,y+weight);
-      if(!calm)ctx.rotate(.18*sin(angle-.35));
+      ctx.save();ctx.translate(x+sway,y+weight-slope*4);
+      if(!calm)ctx.rotate(.18*swing*sin(angle-.35));
       ctx.drawImage(parts.tail,(profile?-30:-10)-x,(profile?-49:-35)-y);
       ctx.restore();
     }
-    if(profile)tail();
-    ctx.drawImage(parts.trunk,-22+sway,(profile?-36:-40)+weight);
+    // The original profile already looks over the near shoulder.
+    // Walking away, the turned head sits beyond the back and tail.
+    const headY=round(settle*bounce(angle,calm))+slope*2;
+    if(away){
+      ctx.save();
+      ctx.translate(14,-41+headY);
+      WalkHead.dog(ctx,view);
+      ctx.restore();
+    }else if(profile)tail();
+    if(away)leg(0,false,false);
+    if(slope){
+      ctx.save();ctx.translate(0,-25+weight);ctx.rotate(.2*slope);
+      ctx.drawImage(parts.trunk,-22,-11);
+      ctx.restore();
+    }else ctx.drawImage(parts.trunk,-22+sway,(profile?-36:-40)+weight);
     leg(1,back||profile,false);
-    leg(0,back,false);
-    if(back)tail();
-    ctx.drawImage(parts.head,(profile?-2:-26)+sway,-63+round(settle*bounce(angle,calm)));
+    if(!away)leg(0,back,false);
+    if(back||away)tail();
+    if(!away)ctx.drawImage(parts.head,(slope?-6:profile?-2:-26)+sway,-63+headY);
   }
   const restingPaws=[0,1].map(()=>({x:0,y:0,reach:0,lift:0}));
   window.paintPoodle=function paintPoodle(ctx,x,y,{pose='stand',dir='right',t=0,duck=false,mallard=false,stride,poised,gait,feet,calm,settle,heading,turn}={}) {
@@ -275,8 +292,11 @@
     // Hold the last travel angle until he turns or sits.
     const waiting=trial&&poised&&pose==='stand';
     if((walking||waiting)?view.x<0:dir==='left')ctx.scale(-1,1);
-    if(walking)BeachTrot.draw(ctx,view,stride??.25,feet,calm,settle,turn,gait===5);
-    else if(waiting)BeachTrot.draw(ctx,view,.25,restingPaws,true,0,null,gait===5);
+    if(gait===5&&(walking||waiting)){
+      planted(ctx,dir,false,false,stride??.25,2,feet||restingPaws,calm||waiting,waiting?0:settle??feet[0].flex,view);
+    }
+    else if(walking)BeachTrot.draw(ctx,view,stride??.25,feet,calm,settle,turn);
+    else if(waiting)BeachTrot.draw(ctx,view,.25,restingPaws,true,0);
     else if(pose==='walk'&&gait>1&&feet)planted(ctx,dir,duck,mallard,stride,Math.min(gait,3),feet,calm,settle);
     else if(pose==='walk')trot(ctx,cel,dir,t,duck,mallard,stride);
     else draw(ctx,cel,mallard&&duck);

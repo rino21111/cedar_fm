@@ -88,7 +88,7 @@ These are source colors in the lake renderer. They describe relationships betwee
 
 **Three-quarter views.** Draw the approaching and departing strides separately. Watch the edge of the trailing sleeve, the angle of the hem and the space between the two boots. At rest the feet can stand a little wider. When turning, hold the supporting foot in its original place until it lifts. Change from up-right to up-left mid-stride. Look up the path first, turn the shoulders, then bring the hips around. The sand marks and shadows should stay with the planted boot and paws.
 
-**Head turns.** Use the five views in [the turn sheet](../assets/turns.png) for both walkers. Mirror them for the other flank. From the front three-quarter angle, the far eye narrows as the cheek turns, and the bridge of the nose shifts toward the silhouette. From behind, the ear and jaw show the turn. Let the dog's muzzle project past the ear. Check the gaze and silhouette at native size as well as enlarged.
+**Head turns.** Use the five views in [the turn sheet](../assets/turns.png) for Hand-keyed. Stroll uses the original faces wherever the sprite sheets already cover the angle. Mirror the drawings for the other flank. From the front three-quarter angle, the far eye narrows as the cheek turns, and the bridge of the nose shifts toward the silhouette. From behind, the ear and jaw show the turn. Let the dog's muzzle project past the ear. Check the gaze and silhouette at native size as well as enlarged.
 
 **Water contact.** BeachShore.shoreHeight includes the low-water offset. Fetch, splash and return must meet the edge the player sees. Dry tracks expire after 2.8 seconds. Wet paw marks can last 11 seconds. Keep those timings local to sand.
 
@@ -100,9 +100,9 @@ For a distant tree, break the outline with a few unequal fans. For a near tree, 
 
 ### Beach walk study
 
-Start with [Stroll](../index.html?beach=refined&gait=5) at normal game size. Walk past the end of the pier. Press **Shift + G** for [Hand-keyed](../index.html?beach=refined&gait=4) and **G** to switch back. On touch screens use **Settings → Walk cycle**. Both follow the same route, speed and footfalls. Keep the room art fixed while comparing. These choices are local to the beach.
+Start with [Stroll](../index.html?beach=refined&gait=5) at normal game size. Walk past the end of the pier. Press **G** for [Original](../index.html?beach=refined&gait=1), then **Shift + G** to return. Press **Shift + G** again for [Hand-keyed](../index.html?beach=refined&gait=4). On touch screens use **Settings → Walk cycle**. Keep the room art fixed while comparing. The two eight-direction trials are local to the beach.
 
-**What carries the motion?** In Hand-keyed, even small head rotations change the pixels around the eyes and hair. The little cedar, shirt creases and bright curls move at the same time. In Stroll, start with the face as the stillest shape. Let the silhouette of a sleeve passing a pocket carry most of the swing.
+**What carries the motion?** Start with the player's standing silhouette. Keep the round slope of the shoulders and let the sleeve pass the pocket. On a diagonal, hide the far hand behind the shorts. The dog's original side drawing already looks toward us. Use that expression on approach and put the turned head behind the shoulders on departure.
 
 | Study | Detail worth watching | Use at the lake |
 | --- | --- | --- |
@@ -113,7 +113,7 @@ Start with [Stroll](../index.html?beach=refined&gait=5) at normal game size. Wal
 
 The clips show choices about shape and timing. Their playback rates give no measure of the games’ internal frame rates. Pedro Medeiros’s [top-down walk](https://saint11.art/img/pixel-tutorials/TopDownWalkCycle.gif) and [four-legged walk](https://saint11.art/img/pixel-tutorials/4LegsWalk.gif) are useful guides for breaking down weight transfer and checking which foot is planted.
 
-**Stroll timing.** Use 16 poses per stride for the player's gaze and cloth and eight per trot for the dog's body. Hold the drawings for a distance along the path. Keep the elbow, wrist, boots and paws moving through those holds. In the first pass, holding the wrist as the body advanced made the hand jump backward at each change. In profile the revised head travels three pixels vertically and the wrist swings about 36 pixels relative to the body. Hand-keyed uses roughly six and 57.
+**Stroll timing.** Reuse the 2× walk and trot with twelve upper-body poses per stride and eight per trot. Keep the boots and paws tied to distance between poses. Both eight-way walks take two steps a second. Stroll covers 76 scene units across the sand or 40 along the pier in one stride, compared with 96 and 56 for Hand-keyed. Keep a little space between the paths of the boots when walking toward the camera or at an angle.
 
 **Review in motion.** Check the face at the pier post, a boot against a pebble and the supporting paw against its shadow. Turn from up-right to up-left, stop, then walk toward the camera. Make a second pass with a jacket, bare feet, Slow walk and Less motion. Watch the dog catch up, turn and sit. Use the older 3× walk to check the palette against the other rooms.
 
