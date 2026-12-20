@@ -2,7 +2,7 @@
    gestures. Cache only unlit drawings so that sunlight can still move. */
 window.BedroomActors=(()=>{
  'use strict'
- const cache=new Map(),moving=[]
+ const cache=new Map()
 
  // Narrow material ramps keep the small shapes readable on a lit floor.
  function palette(r,g,b,pet,hair){
@@ -162,8 +162,7 @@ window.BedroomActors=(()=>{
    else return false
   }else if(pose==='walk'){
    frame=side?gait.findIndex(end=>stride<end):+(stride%0.5>.245)+2*Number(stride>=.5)
-   const tick=o.feet?Math.round(stride*6*o.gait)/(6*o.gait):stride
-   rise=calm?0:Math.round(Math.cos(tick*Math.PI*4)*(o.feet?2.3*(o.settle??1):1))
+   rise=calm?0:Math.round(Math.cos(stride*Math.PI*4))
    if(!side&&!calm)shift=Math.round(Math.sin(stride*Math.PI*2))
   }else if(pose==='stand')frame=+(!calm&&t%4.32>4.18)
   else if(pose==='sit')frame=+(o.bed&&!calm&&t%15>12.9&&t%15<14.3)
@@ -185,22 +184,14 @@ window.BedroomActors=(()=>{
   }
 
   const key=[pet,pose,side?'right':dir,frame,rise,shift,!!o.jacket,!!o.duck,!!o.mallard].join(':')
-  // A ground anchor can change on every frame. Reuse the scratch
-  // surface without reusing the previous placement of a limb.
-  const live=pose==='walk'&&o.feet
-  let tile=live?moving[+pet]:cache.get(key)
-  if(!tile||live){
-   if(!tile){
-    tile=document.createElement('canvas')
-    tile.width=pet?104:180;tile.height=pet?84:204
-   }
+  let tile=cache.get(key)
+  if(!tile){
+   tile=document.createElement('canvas')
+   tile.width=pet?104:180;tile.height=pet?84:204
    const g=tile.getContext('2d',{willReadFrequently:true})
-   g.resetTransform()
-   if(live)g.clearRect(0,0,tile.width,tile.height)
    g.translate(tile.width/2,tile.height-12)
    g.save();g.scale(SceneRaster.scale,SceneRaster.scale)
    const options=side?{...o,dir:'right'}:o
-   if(live&&dir==='left')options.feet=o.feet.map(f=>({...f,x:-f.x}))
    Sprites[pet?'dog':'person'](g,0,0,options)
    g.restore()
    ink(g,pet,pose)
@@ -208,17 +199,14 @@ window.BedroomActors=(()=>{
    if(side){
     g.save();(pet?dog:person)(g,o,frame,rise);g.restore()
     if(pet&&o.duck){
-     g.save()
      if(pose==='walk'&&frame%2===0)g.translate(0,-1)
      g.clip(toy)
      if(pose==='walk'&&frame%2===0)g.translate(0,1)
      g.scale(SceneRaster.scale,SceneRaster.scale)
      Sprites.dog(g,0,0,options)
-     g.restore()
     }
    }
-   if(live)moving[+pet]=tile
-   else cache.set(key,tile)
+   cache.set(key,tile)
   }
   ctx.save()
   place(ctx,x,y,dir==='left')

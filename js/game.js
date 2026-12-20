@@ -66,7 +66,7 @@ const seats={
 }
 const start=()=>({
  room:'bed',minute:372,day:1,alarm:true,hold:false,rain:0,weather:'drift',elapsed:0,
- gait:3,bedroomArt:'refined',beachArt:'refined',kitchenArt:'refined',musicArt:'refined',deckArt:'refined',yardArt:'refined',
+ bedroomArt:'refined',beachArt:'refined',kitchenArt:'refined',musicArt:'refined',deckArt:'refined',yardArt:'refined',
  trailArt:'refined',boathouseArt:'refined',springArt:'refined',saunaArt:'refined',
  passageArt:'refined',islandArt:'refined',
  p:{...seats.bed,seat:'bed'},dog:{room:'bed',x:165,y:240,dir:'right',bed:true},
@@ -142,23 +142,6 @@ function readSave(){
  return fresh
 }
 const s=readSave()
-const gaitLabels=['','Original','2×','3×','Hand-keyed','Stroll']
-// Older beach saves have only the beachWalk flag, for Hand-keyed.
-// Keep both eight-way trials local to the lake and leave s.gait alone.
-const walkChoice=()=>s.room==='lake'&&s.beachWalk?(s.beachGait===5?5:4):s.gait
-const walkChoices=(room=s.room)=>room==='lake'?[1,2,3,4,5]:[1,2,3]
-function chooseWalk(room,n){
- if(room==='lake'){
-  s.beachWalk=n>=4
-  if(s.beachWalk)s.beachGait=n
- }
- if(n<4)s.gait=n
-}
-if(![1,2,3].includes(s.gait))s.gait=3
-if(trial&&walkChoices(trialRoom).some(n=>String(n)===query.get('gait'))){
- chooseWalk(trialRoom,Number(query.get('gait')))
- query.delete('gait')
-}
 for(const {name,labels} of Object.values(artRooms)){
  if(name!=='bedroom'&&!Object.keys(labels).includes(s[name+'Art']))s[name+'Art']='refined'
 }
@@ -221,32 +204,6 @@ const stage=$('#stage'),canvas=stage.querySelector('canvas')
 const held=new Set()
 let opened=false,ready=false,busy=false,target=null,travel=[],dogRoute=[],tap=null
 let pendingEntry=false,displayLost=false,displayTimer
-const walkCycle=Footwork.tracker(),trotCycle=Footwork.tracker(true)
-// Retain the last travel angle while the two walkers come to rest.
-// Only their drawing turns. Interaction and doorway checks use dir.
-function applyWalk(actor,cycle,pose,step,dt){
- const gait=walkChoice(),rest=pose.pose==='stand'&&(actor===p||pose.poised)
- if(!step&&rest&&!s.calm)step=cycle.settle(actor,dt)
- if(step)Object.assign(pose,step,{gait})
- else{
-  cycle.reset()
-  const last=actor===p?v.player:v.pet
-  if(gait>=4&&rest){
-   pose.gait=gait
-   if(last?.gait>=4&&last.dir===actor.dir){
-    const h=last.heading
-    // A quick release in Less motion skips the settling frames.
-    // Stand facing the destination, even if we stopped halfway round.
-    pose.heading=h?.via===undefined?h:{x:h.x,y:h.y}
-   }
-  }
- }
- return pose
-}
-function groundStep(actor,dx,dy){
- const gait=walkChoice(),scale=Discover.rooms[s.room]?.scale?.(actor.x,actor.y)??1
- return (actor===p?walkCycle:trotCycle).advance(actor,dx,dy,scale,gait>=4,gait===5)
-}
 let lastWalk=0,stride=0,jog=0,motion='stand',motionTo=0,dogMove=0,dogTime=0,dogMood='sit',moodEnd=0,dogDelay=1.2
 let toyOffered=-1,following=false,lastTrot=-2
 let nextDog=6,fetching=false,rejoin=d.room===s.room?0:1.3,followAt=0,alarmPlaying=false,saveDelta=0,soundDelta=0,captionTimer,storageFail=false
@@ -626,7 +583,6 @@ function controls(){
   '<kbd>Use</kbd><span>Tap an object or press '+s.keys.use.toUpperCase()+' near it. Hover or hold a tool to see its name.</span>'+
   (outdoor?'<kbd>Here</kbd><span>'+outdoor+'</span>':'')+
   (artRooms[s.room]&&!Object.values(s.keys).includes('h')?'<kbd>H</kbd><span>Compare art styles. Shift + H goes back.</span>':'')+
-  (!Object.values(s.keys).includes('g')?'<kbd>G</kbd><span>Compare walk cycles. Shift + G goes back.</span>':'')+
   '<kbd>Esc</kbd><span>Go back or open settings</span>'+
   '<kbd>T</kbd><span>Time and weather</span>'+
   '<kbd>J</kbd><span>Journal</span>'+
@@ -638,11 +594,6 @@ function controls(){
   (s.duck.room==='hand'?'<kbd>'+s.keys.call.toUpperCase()+'</kbd><span>Throw the duck</span>':'')+
   '<kbd>F / M</kbd><span>Fullscreen or mute</span></div>'+
   row(button('bind','Rebind keys'),button('settings','Settings')),{bind:rebind,settings})
-}
-function setGait(n){
- if(walkChoice()===1||n===1){walkCycle.reset();trotCycle.reset()}
- chooseWalk(s.room,n)
- save()
 }
 function settings(){
  const ranges=[['volume','Main volume'],['music','Music'],['ambience','Outdoors'],['fx','House sounds']]
@@ -664,19 +615,9 @@ function settings(){
   }
   art=block(artTitle(s.room)+' art','<div class="h-line art-choices">'+choices.join('')+'</div>')
  }
- const gaits=walkChoices().map(n=>{
-  const id='gait'+n
-  handlers[id]=el=>{
-   setGait(n)
-   for(const b of el.parentNode.children)b.setAttribute('aria-pressed',b===el)
-  }
-  return button(id,gaitLabels[n],walkChoice()===n)
- })
- const gait=block('Walk cycle','<div class="h-line gait-choices'+(s.room==='lake'?' beach-gaits':'')+'">'+gaits.join('')+'</div>'+
-  (s.room==='lake'?'<p class="hint">Try a diagonal with two arrows or tap the sand. From Stroll, Shift + G switches to Hand-keyed. G switches back.</p>':''))
  const sliders=ranges.map(([k,label])=>'<label class="h-row">'+label+'<input type="range" data-setting="'+k+'" min="0" max="100" value="'+Math.round(s[k]*100)+'"></label>').join('')
  const checks=toggles.map(([k,label])=>'<label><input type="checkbox" data-setting="'+k+'" '+(s[k]?'checked':'')+'>'+label+'</label>').join('')
- panel('Settings','gear',art+gait+block('Mix',sliders)+block('Comfort','<div class="h-opts">'+checks+'</div>')+
+ panel('Settings','gear',art+block('Mix',sliders)+block('Comfort','<div class="h-opts">'+checks+'</div>')+
   block('Controls',row(button('controls','Controls'),button('bind','Rebind keys'),button('full','Fullscreen'))+
   '<p class="hint">'+(storageFail?'This browser has disabled local saves.':trial?'This '+artTitle(trialRoom).toLowerCase()+' trial saves separately from your regular game.':'Autosaving on this device. Tapes stay in this browser.')+'</p>'),
   handlers,'small',container=>{
@@ -812,13 +753,7 @@ function cross(was,next,enter){
  else outer=right?[977,299]:[-18,305]
  const inner=[p.x,p.y]
  const beach=enter&&s.room==='lake'
- // The curtain hides the middle of a crossing. Fit the visible ends
- // to the walk instead of sprinting the entire gap during the fade.
- const duration=enter?(beach?590:480):390
- const distance=Footwork.span(outer[0]-p.x,outer[1]-p.y)
- const portion=Math.min(1,Footwork.cadence(s.slow,jog)*duration/1000/(distance||1))
- outer=outer.map((x,i)=>inner[i]+(x-inner[i])*portion)
- v.crossing={at:performance.now(),duration,enter,dir:driveway?(enter?'down':'up'):p.dir,side,driveway,beach,
+ v.crossing={at:performance.now(),duration:beach?590:enter?330:390,enter,dir:driveway?(enter?'down':'up'):p.dir,side,driveway,beach,
   from:enter?outer:inner,to:enter?inner:outer,stride,door:vertical&&!porch}
 }
 function change(r,from,landing){
@@ -854,7 +789,6 @@ function change(r,from,landing){
   }
   // Keep the last playable position until the new view has drawn.
   pendingEntry=true
-  walkCycle.reset();trotCycle.reset()
   s.room=r;v.old=null;v.fade=0
   let dest=[460,463,'up']
   fx.openSide=null
@@ -929,7 +863,7 @@ function stand(){
  motionTo=0;stopAlarm()
 }
 function moveObj(o,path,speed,dt){
- let remaining=dt
+ let remaining=dt*speed
  while(path.length&&remaining>0){
   const b=path[0],dx=b.x-o.x,dy=b.y-o.y,l=Math.hypot(dx,dy)
   if(l>1){
@@ -939,11 +873,8 @@ function moveObj(o,path,speed,dt){
    const horizontal=Math.abs(dx)>Math.abs(dy)*(across?.83:1.2)
    o.dir=horizontal?(dx>0?'right':'left'):(dy>0?'down':'up')
   }
-  // A route can bend from profile to depth during a single frame.
-  // Spend the remaining time at the new segment's projected speed.
-  const duration=l/(typeof speed==='function'?speed(dx,dy):speed)
-  if(duration<=remaining){o.x=b.x;o.y=b.y;path.shift();remaining-=duration}
-  else{o.x+=remaining*dx/duration;o.y+=remaining*dy/duration;remaining=0}
+  if(l<=remaining){o.x=b.x;o.y=b.y;path.shift();remaining-=l}
+  else{o.x+=remaining*dx/l;o.y+=remaining*dy/l;remaining=0}
  }
 }
 function hop(x,y){
@@ -1050,7 +981,7 @@ function doPet(){
 }
 function updateDog(dt,walking,pace,velocity){
  const hiking=!!Discover.rooms[s.room]?.trail&&!fetching
- if(shore.dogBusy()){following=false;trotCycle.reset();return}
+ if(shore.dogBusy()){following=false;return}
  if(!walking||fetching||p.seat||d.couch||d.bed||target?.id==='pet')following=false
  if(d.room!==s.room){
   if(rejoin&&v.t>=rejoin)enterDog()
@@ -1135,7 +1066,7 @@ function updateDog(dt,walking,pace,velocity){
   }
  }
  const jump=fx.hop&&fx.hop.room===s.room?limit((v.t-fx.hop.begin)/.54):1
- let gait,moving=dogRoute.length>0||jump<1
+ let moving=dogRoute.length>0||jump<1
  if(jump<1){
   dogTime+=dt
  }else if(moving){
@@ -1158,10 +1089,9 @@ function updateDog(dt,walking,pace,velocity){
   dogTime+=distance/172
   moving=distance>.01
   if(moving)lastTrot=v.t
-  if(moving&&walkChoice()>1)gait=groundStep(d,d.x-x,d.y-y)
-  if(moving&&(gait?gait.landing:v.t>dogMove)){
+  if(moving&&v.t>dogMove){
    sound('paw',.35,(d.x-p.x)/900);dogMove=v.t+.21/cadence
-   if(onShore())shore.print(d,d.x-x,d.y-y,gait?.landing)
+   if(onShore())shore.print(d,d.x-x,d.y-y)
   }
  }else{
   if(fx.watch?.room===s.room&&fx.watch.until>v.t&&!fetching&&!(motion==='pet'&&v.t<motionTo)){
@@ -1179,8 +1109,7 @@ function updateDog(dt,walking,pace,velocity){
  // Start his response with the actual stroke. The happy profile has
  // a steady head under the hand, then he looks up as the hand lifts.
  const responding=pose==='happy'&&v.t-fx.pat<2.6
- const dogPose={calm:s.calm,t:moving?dogTime:responding?v.t-fx.pat:v.t,stride:moving?(dogTime/.42)%1:undefined,poised:following||v.t-lastTrot<.65,dir:d.dir,pose,duck:s.duck.room==='dog'}
- v.pet=applyWalk(d,trotCycle,dogPose,gait,dt)
+ v.pet={t:moving?dogTime:responding?v.t-fx.pat:v.t,stride:moving?(dogTime/.42)%1:undefined,poised:following||v.t-lastTrot<.65,dir:d.dir,pose,duck:s.duck.room==='dog'}
  if(jump<1&&!s.calm){
   v.pet.x=fx.hop.x+(d.x-fx.hop.x)*jump
   v.pet.y=fx.hop.y+(d.y-fx.hop.y)*jump-Math.sin(jump*Math.PI)*34
@@ -1567,8 +1496,7 @@ function updatePlayer(dt){
  jog=(l||travel.length)&&!modal.open?limit(jog+(held.has('shift')?6:-9)*dt):0
  const trail=Discover.rooms[s.room]?.trail
  const heading=dx||Math.sign((travel[0]?.x??p.x)-p.x)
- const rate=Footwork.cadence(s.slow,jog)*(trail?trail.pace(p.x,heading,v.t,s):1)
- const speedAt=(x,y)=>Footwork.speed(x,y,rate,Discover.rooms[s.room]?.scale?.(p.x,p.y),walkChoice()===5)
+ const speed=(s.slow?73:166)*(1+.55*jog)*(trail?trail.pace(p.x,heading,v.t,s):1)
  const prev={x:p.x,y:p.y}
  let action=null
  // Finish the short turn around the sign while forward is held. Steering
@@ -1576,13 +1504,10 @@ function updatePlayer(dt){
  const turning=s.room==='yard'&&target?.id==='path'&&dx>=0&&dy<=0
  if(l>.1&&!turning&&!modal.open&&!busy){
   interrupt();stand();stopAlarm();motionTo=0
-  // Standing up can teleport from a seat to its aisle.
-  prev.x=p.x;prev.y=p.y
   dx/=l;dy/=l
   p.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up'
   // Short sweeps catch narrow thresholds even on a slow frame. Keep
   // the attempted endpoint so an outward step still opens the door.
-  const speed=speedAt(dx,dy)
   const steps=Math.ceil(dt*speed/2.5),step=dt*speed/steps
   let x,y
   for(let i=0;i<steps;i++){
@@ -1635,25 +1560,21 @@ function updatePlayer(dt){
  }else if(target?.id==='pet'&&!travel.length&&!dogRoute.length&&!modal.open&&!busy){
   action=target;interrupt()
  }else if(travel.length&&!modal.open&&!busy){
-  moveObj(p,travel,speedAt,dt)
+  moveObj(p,travel,speed*1.18,dt)
   if(!travel.length){action=target;interrupt()}
  }
  const travelDistance=dist(prev,p)
  const walk=travelDistance>.01
- let gait=walk&&walkChoice()>1?groundStep(p,p.x-prev.x,p.y-prev.y):null
  if(walk){
   if(v.crossing?.enter)v.crossing=null
   // Use the actual path length. A blocked step is silent, and both
   // tapping and keyboard walking put a foot down on the same beat.
   const previous=stride
-  if(gait)stride=gait.stride
-  else{
-   if(v.t-lastWalk>.22)stride=0
-   stride=(stride+Math.min(16+6*jog,travelDistance)/(109+14*jog))%1
-  }
-  if(gait?gait.landing:Math.floor(previous*2)!==Math.floor(stride*2)||v.t-lastWalk>.22){
+  if(v.t-lastWalk>.22)stride=0
+  stride=(stride+Math.min(16+6*jog,travelDistance)/(109+14*jog))%1
+  if(Math.floor(previous*2)!==Math.floor(stride*2)||v.t-lastWalk>.22){
    sound('step',.43+.095*jog,(p.x/roomWidth()-.5)*.4)
-   if(onShore())shore.print(p,p.x-prev.x,p.y-prev.y,gait?.landing)
+   if(onShore())shore.print(p,p.x-prev.x,p.y-prev.y)
   }
   lastWalk=v.t
  }
@@ -1673,14 +1594,13 @@ function updatePlayer(dt){
  const hike=!!Discover.rooms[s.room]?.trail||s.room==='refuge'
  const alpine=hike&&s.room!=='ravine'
  const watering=HousePlants.update(s,v,motion==='tend'&&v.t<motionTo&&(!walk||action),sound)
- const playerPose={dir:p.dir,watering,alpine,patTime:motion==='pet'&&motionTo>v.t&&v.t-fx.pat<1.48?v.t-fx.pat:null,jacket:s.jacket||alpine,boots:outdoors&&s.boots||hike,calm:s.calm,bed:p.seat==='bed',
+ v.player={dir:p.dir,watering,alpine,patTime:motion==='pet'&&motionTo>v.t&&v.t-fx.pat<1.48?v.t-fx.pat:null,jacket:s.jacket||alpine,boots:outdoors&&s.boots||hike,calm:s.calm,bed:p.seat==='bed',
   pouring:s.room==='kitchen'&&fx.waterObject==='bowl'&&fx.water>v.t&&motion==='reach',
   listening:s.room==='music'&&s.source!=='off'&&(s.source!=='desk'||s.patch.step)&&v.t-lastWalk>11,
   pose:watering?'reach':p.seat?(sipLeft&&!atCupSeat()&&!outdoors&&s.room!=='sauna'&&s.room!=='deck'?'drink':'sit'):walk&&!action?'walk':motionTo>v.t?motion:'stand',
   breakfast:p.seat==='kitchen'&&motion==='breakfast'&&motionTo>v.t?fx.breakfast:null,
   supper:supper?fx.supper:null,
   sipLeft:supper||motion==='breakfast'&&p.seat==='kitchen'?Math.max(0,motionTo-v.t):sipLeft,t:v.t,stride,record:s.recordHand,mug:s.cup==='hand',duck:s.duck.room==='hand'}
- v.player=applyWalk(p,walkCycle,playerPose,gait,dt)
  updateDog(dt,walk&&!p.seat,walk&&!s.slow&&!fetching&&!p.seat?jog:0,travelDistance/dt)
  if(v.dance)danceStep(dt)
  if(shore.dogBusy())v.pet={...v.pet,x:d.x,y:d.y}
@@ -1987,8 +1907,7 @@ document.addEventListener('keydown',e=>{
  if(shore.active()&&shore.key(key,e)){e.preventDefault();return}
  // Keep a panned view in place when comparing the same part of a room.
  const compare=key==='h'&&artRooms[s.room]&&!Object.values(s.keys).includes(key)
- const compareWalk=key==='g'&&!Object.values(s.keys).includes(key)
- if(!compare&&!compareWalk&&!(artRooms[s.room]&&(key==='shift'||key==='escape')))looking=false
+ if(!compare&&!(artRooms[s.room]&&(key==='shift'||key==='escape')))looking=false
  if(Discover.rooms[s.room]?.key?.(key,e,s,v,field)){e.preventDefault();return}
  if(key==='escape'){
   e.preventDefault()
@@ -2006,13 +1925,6 @@ document.addEventListener('keydown',e=>{
   return
  }
  if(e.repeat)return
- if(compareWalk){
-  e.preventDefault()
-  const choices=walkChoices()
-  setGait(choices[(choices.indexOf(walkChoice())+(e.shiftKey?-1:1)+choices.length)%choices.length])
-  toast('Walk cycle · '+gaitLabels[walkChoice()])
-  return
- }
  if(compare){
   e.preventDefault()
   const {name,labels}=artRooms[s.room],art=name+'Art'

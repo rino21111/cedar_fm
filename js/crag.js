@@ -239,21 +239,19 @@ window.Crag=(()=>{
   reach(dir,s,api)
   return true
  }
- let boots,paws
  function traverse(s,v,api,dt,held){
   if(!dt)return true
   const p=s.p,d=s.dog
-  const px=p.x,ox=d.x,oy=d.y
   let moving=false
   if(mode==='walk'){
    const axis=dir=>held.has('arrow'+dir)||held.has(s.keys[dir])
    const dir=walk?Math.sign(walk.x-p.x):+axis('right')-axis('left')
-   const speed=Footwork.speed(1,0,Footwork.cadence(s.slow,+held.has('shift')))
+   const speed=(s.slow?72:146)*(held.has('shift')?1.55:1)
    const dx=dir*min(dt*speed,walk?abs(walk.x-p.x):1e6)
    const x=clamp(p.x+dx,onTop?ropeStart:26,onTop?932:apron)
    if(dir){
     moving=true;p.dir=dir>0?'right':'left'
-    if(!(s.gait>1)&&(!pressed||Math.floor(stroll/47)!==Math.floor((stroll+abs(dx))/47)))api.fx('step',.42)
+    if(!pressed||Math.floor(stroll/47)!==Math.floor((stroll+abs(dx))/47))api.fx('step',.42)
     stroll+=abs(dx);pressed=dir
    }else pressed=0
    p.x=x
@@ -292,19 +290,6 @@ window.Crag=(()=>{
   if(mode!=='walk')Object.assign(d,{x:p.x,y:p.y,dir:'up'})
   v.player={t:v.t,jacket:true,alpine:true,boots:true,pose:moving?'walk':'stand',stride:stroll/98%1,calm:s.calm,dir:p.dir}
   v.pet={t:v.t,pose:moving?'walk':'stand',dir:d.dir,stride:stroll/71%1}
-  if(s.gait>1&&mode==='walk'){
-   boots??=Footwork.tracker();paws??=Footwork.tracker(true)
-   for(const [actor,view,cycle,dx,dy] of [[p,v.player,boots,p.x-px,0],[d,v.pet,paws,d.x-ox,d.y-oy]]){
-    const distance=hypot(dx,dy)
-    if(distance>32){cycle.reset();view.pose='stand';continue}
-    const step=distance?cycle.advance(actor,dx,dy):!s.calm&&cycle.settle(actor,dt)
-    view.pose=step&&!step.settle?'walk':'stand'
-    if(step){
-     Object.assign(view,step,{gait:s.gait,calm:s.calm})
-     if(step.landing)api.fx(actor===p?'step':'paw',.4)
-    }
-   }
-  }else{boots?.reset();paws?.reset()}
   yCam+= (goal(s)-yCam)*(s.calm?1:1-Math.exp(-dt*8.8))
   return true
  }

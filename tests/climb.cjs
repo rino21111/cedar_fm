@@ -9,11 +9,10 @@ function visit(name,x,y,calm=false){
  const noop=()=>{},held=new Set(),sounds=[]
  const Discover={add(plugin){Object.assign(this,plugin)}}
  const nearby={trail:{cross:()=>[0]}}
- const s={room:name,gait:3,p:{x,y},dog:{},keys:{use:'e'},discover:{},calm}
+ const s={room:name,p:{x,y},dog:{},keys:{use:'e'},discover:{},calm}
  const v={t:0}
  const api={fx:id=>sounds.push(id),go:id=>s.exit=id,save:noop,caption:noop,toast:noop}
  runInNewContext(readFileSync(join(__dirname,'../js/'+name+'.js'),'utf8'),{
-  Footwork:runInNewContext(readFileSync(join(__dirname,'../js/footwork.js'),'utf8')+'\nwindow.Footwork',{window:{}}),
   window:{},Discover,Alpine:{rooms:{crest:nearby,saddle:nearby}},
   Journal:{remember:noop},Sound:{},SceneRaster:{snap:n=>Math.round(n/.75)*.75},
   Path2D:class{lineTo(){} closePath(){}},
@@ -57,7 +56,7 @@ test('the crystal tip targets its own floe and the dog keeps a separate landing 
 
 test('a moving camera does not turn the next grip or the summit blaze into a descent',()=>{
  const {s,tick,key,tap}=visit('crag',67,1342)
- tap(400,1284);tick(330)
+ tap(400,1284);tick(240)
  assert.deepEqual(Array.from(s.discover.prow.line),[0])
  tap(623,1090,-70);tick(70)
  assert.equal(s.discover.prow.line.at(-1),19)
@@ -65,7 +64,7 @@ test('a moving camera does not turn the next grip or the summit blaze into a des
   key(dir);tick(70)
  }
  assert.ok(s.discover.prow.top)
- tap(856,320,-70);tick(135)
+ tap(856,320,-70);tick(90)
  assert.equal(s.exit,'crest')
 })
 

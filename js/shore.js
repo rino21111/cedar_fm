@@ -10,7 +10,6 @@ window.Shore=(()=>{
   const {sound,toast,save,holdAction,interrupt,returnDog}=api
   const d=s.dog,p=s.p
   const tracks=[]
-  let trot,grounded
   const refinedSand=()=>s.room==='island'?s.islandArt==='refined':s.beachArt==='refined'
   let pawSide=1,footSide=1
   let item='',phase='',age=0,clock=0,aimAt,queued,launch,goal,body,grasp,dx=0,dy=-1,
@@ -23,7 +22,6 @@ window.Shore=(()=>{
   function end(){
    const ball=dogBusy()
    item=phase='';pet=null;flight=null;queued=null;aimVisible=false
-   trot?.reset()
    if(ball){
     Object.assign(d,House.nearest('lake',d.x,d.y))
     d.dir=d.x>p.x?'left':'right'
@@ -112,11 +110,6 @@ window.Shore=(()=>{
    d.dir=dx<0?'left':'right'
    if(swim){
     if(clock>splashT){sound('swim',.48,(d.x-500)/890);splashT=clock+.51}
-   }else if(s.gait>1&&stride>0){
-    const dir=Math.abs(dx)>Math.abs(dy)*.73?d.dir:dy<0?'up':'down'
-    trot??=Footwork.tracker(true)
-    grounded=trot.advance({x:d.x,y:d.y,dir},stride*dx,stride*dy)
-    if(grounded.landing)sound('paw',.34)
    }else if(clock>foot){
     sound('paw',.34);foot=clock+.166
    }
@@ -139,29 +132,13 @@ window.Shore=(()=>{
   }
   // Each landing already has a sound cue. Use that contact to dent
   // the sand, leaving the wet paw trail from fetch to its own timer.
-  function print(actor,vx,vy,landing){
+  function print(actor,vx,vy){
    if(!refinedSand()||actor.y<400||actor.seat||Math.hypot(vx,vy)>32)return
    const dog=actor===d
    if(dog&&(wet||dogBusy()))return
    const a=Math.atan2(vy/.58,vx)
-   // On the beach trial the landing carries the actual side and
-   // direction. Imprint the same lanes used for the contact shadows.
-   const face=landing?.facing
-   if(face&&s.room==='lake'&&!(dog?s.duck?.room==='dog':s.recordHand||s.cup==='hand'||s.duck?.room==='hand')){
-    const grid=SceneRaster.scale
-    function mark(lane,sole=0){
-     const x=landing.x+(lane.x+face.x*sole)/grid,y=landing.y+lane.y/grid
-     if(y>=400)tracks.push({x,y,a,dog,boots:s.boots,t:clock,room:s.room})
-    }
-    const i=landing.side
-    if(dog){
-     mark(BeachTrot.lane(face,false,!!i,{},s.beachGait===5))
-     mark(BeachTrot.lane(face,true,!i,{},s.beachGait===5))
-    }else mark(BeachWalk.lane(face,i,{},s.beachGait===5),face.y?4:6)
-    return
-   }
    const offset=dog?4*(pawSide*=-1):6*(footSide*=-1)
-   const x=(landing?.x??actor.x)-Math.sin(a)*offset,y=(landing?.y??actor.y)+Math.cos(a)*offset*.58
+   const x=actor.x-Math.sin(a)*offset,y=actor.y+Math.cos(a)*offset*.58
    // On One Pine the canoe lip and two wedges of ferns overhang the sand.
    if(s.room==='island'&&(x>121&&x<386&&y<416||y>458+Math.min(x,960-x)*.4))return
    tracks.push({x,y,a,dog,boots:s.boots,t:clock,room:s.room})
@@ -182,7 +159,6 @@ window.Shore=(()=>{
     }else if(!s.throws)toast('Swipe or tap the water to throw',1650)
    }
    if(phase==='throw')tickThrow()
-   grounded=null
    let pose='ready',carrying=false,anim=age
    if(['pick','aim','throw'].includes(phase)){
     if(!along(dt,234))pose='run'
@@ -231,8 +207,7 @@ window.Shore=(()=>{
     pose='shake';dx=1
     if(age>1.21){end();return}
    }
-   if(!grounded)trot?.reset()
-   pet={phase:pose,x:d.x,y:d.y,dx,dy,age:anim,t:clock,ball:carrying,calm:s.calm,grounded,gait:s.gait}
+   pet={phase:pose,x:d.x,y:d.y,dx,dy,age:anim,t:clock,ball:carrying,calm:s.calm}
   }
   function focus(anchor){
    if(!phase)return anchor

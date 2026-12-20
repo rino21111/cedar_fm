@@ -77,28 +77,6 @@ test('sand holds brief tracks on the Refined beach, never on the pier or across 
  assert.deepEqual(render(),[])
 })
 
-test('the hand-keyed walkers stamp the sand at a boot and its two supporting paw lanes',()=>{
- const world={SceneRaster:{scale:4/3},CedarFish:{surface(){}},Swimmer:{ball(){}}}
- const {BeachWalk}=load('beach-walk',world)
- const {BeachTrot}=load('beach-trot',world)
- const {Shore}=load('shore',world)
- const s={room:'lake',beachArt:'refined',boots:true,p:{x:448,y:440},dog:{x:400,y:456}}
- const shore=Shore.setup(s,{},{}),marks=[]
- const g=new Proxy({translate:(x,y)=>marks.push([x,y])},{get:(o,k)=>o[k]||(()=>{})})
- for(const side of [0,1])for(const x of [-1,0,1])for(const y of [-1,0,1]){
-  if(!x&&!y)continue
-  const facing={x,y},landing={x:412,y:430,side,facing}
-  shore.print(s.p,x,y,landing)
-  shore.print(s.dog,x,y,landing)
-  shore.ground(g,false)
-  const p=BeachWalk.lane(facing,side,{})
-  const f=BeachTrot.lane(facing,false,!!side,{}),h=BeachTrot.lane(facing,true,!side,{})
-  const place=(lane,toe=0)=>[412+(lane.x+toe)*.75,430+lane.y*.75]
-  assert.deepEqual(marks.splice(0),[place(p,x*(y?4:6)),place(f),place(h)])
-  shore.leave()
- }
-})
-
 test('80/20 keeps bright flecks, foliage and the original boundary between sun and shade',()=>{
  const {BeachShore}=load('beach-shore',{Path2D:class {}})
  const pixels=new Uint8ClampedArray(1280*4*17)

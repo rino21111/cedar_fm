@@ -8,7 +8,7 @@
 
 Cedar FM should feel like a place someone knows by heart. Keep the warm cabin, the generous sky and the small scale of the walkers. Give a door a working hinge, a pier a load to carry and a breeze a direction.
 
-The **Refined lake** is the visual standard. The original bedroom is the warmth reference. The covered deck is the reference for a long view with a moving camera. The player and dog keep their current size, proportions and equipment.
+The **Refined lake** is the visual standard. The original bedroom is the warmth reference. The covered deck is the reference for a long view with a moving camera. The player and dog keep their current size, proportions, walk cycles and equipment.
 
 This is the editable guide. All 32 locations have an Original and Refined comparison in the game. The [playable index](../art-trials.html) includes 18 activities and close-ups. The Edition 01 PDF and CSV remain snapshots of the first six comparisons at `743c942`. Where the PDF shows the old artwork, use it as a record of the starting point.
 
@@ -78,18 +78,6 @@ These are source colors in the lake renderer. They describe relationships betwee
 
 **Ground contact.** Walk the existing player and dog across the scene before adding detail. Use foot position for light and contact. A lifted paw leaves its print behind. Preserve boots, carried items, listening, dance and seated poses.
 
-**Steps.** Drive each stride from the distance the actor actually travels. On level ground use two steps per second. Land on the heel, let the sole settle and roll over the toe before lifting. Keep each contact point anchored as the boot turns and the body advances. Point the cuff up the shin and let the laces flex. On the dog, keep each supporting pair of paws fixed until lift. Place the sound and sand mark at touchdown. Bring the moving leg home first when stopping.
-
-**Beach study.** The Hand-keyed trial uses [sixteen poses per stride](../js/beach-walk.js), with the time between them set by distance. Give contact, weight transfer, passing and rise a pose each, then work through the transitions on both sides. Check boots and bare feet. Keep the original carrying and activity poses during the trial.
-
-**Player.** Turn the near shoulder back as the near hip comes forward. The collar sinks just after contact. Let the elbow follow the shoulder and the wrist follow the elbow. In profile the upper arm and forearm measure 24 and 23 scene pixels. Keep those lengths consistent. In [the drawing](../js/beach-figure.js), carry one curve around the elbow, give the wrist room to bend and let the shirt pull between the raised shoulder and opposite hip. Watch the breast stitching, hem, pockets and hood across a full turn.
-
-**Poodle.** In [the trot](../js/beach-trot.js), the near forepaw lands with the far hind paw. Let the chest and haunch rise at different times. Tuck the free wrist under the chest and fold the hock under the thigh. Keep a little daylight between the paws wherever the view allows. Anchor the ears at their roots and let the ends follow the head. From behind, the curl of the tail should read against the rump. Check the bandana knot as the shoulders turn.
-
-**Three-quarter views.** Draw the approaching and departing strides separately. Watch the edge of the trailing sleeve, the angle of the hem and the space between the two boots. At rest the feet can stand a little wider. When turning, hold the supporting foot in its original place until it lifts. Change from up-right to up-left mid-stride. Look up the path first, turn the shoulders, then bring the hips around. The sand marks and shadows should stay with the planted boot and paws.
-
-**Head turns.** Use the five views in [the turn sheet](../assets/turns.png) for Hand-keyed. Stroll uses the original faces wherever the sprite sheets already cover the angle. Mirror the drawings for the other flank. From the front three-quarter angle, the far eye narrows as the cheek turns, and the bridge of the nose shifts toward the silhouette. From behind, the ear and jaw show the turn. Let the dog's muzzle project past the ear. Check the gaze and silhouette at native size as well as enlarged.
-
 **Water contact.** BeachShore.shoreHeight includes the low-water offset. Fetch, splash and return must meet the edge the player sees. Dry tracks expire after 2.8 seconds. Wet paw marks can last 11 seconds. Keep those timings local to sand.
 
 **Wind and rest.** A fern moves most at the tip. A towel turns about its top fold. Offset neighboring clusters in whole pixels and vary their response to weather. Keep a fixed root and a still reference beside each moving shape.
@@ -97,25 +85,6 @@ These are source colors in the lake renderer. They describe relationships betwee
 **Light and sound.** Connect a beam to a real opening and a reflection to its source. Let a record, synth or switch drive the meter. Test paused and muted states. In Less motion hold decorative sway and glints while preserving essential feedback.
 
 For a distant tree, break the outline with a few unequal fans. For a near tree, separate the trunk, canopy shadow and lit shoots. Watch the same branch at rest, in rain and with Less motion enabled. If the trunk drifts, fix the pivot. If the whole wall shimmers, reduce how much of it moves.
-
-### Beach walk study
-
-Start with [Stroll](../index.html?beach=refined&gait=5) at normal game size. Walk past the end of the pier. Press **G** for [Original](../index.html?beach=refined&gait=1), then **Shift + G** to return. Press **Shift + G** again for [Hand-keyed](../index.html?beach=refined&gait=4). On touch screens use **Settings → Walk cycle**. Keep the room art fixed while comparing. The two eight-direction trials are local to the beach.
-
-**What carries the motion?** Start with the player's standing silhouette. Keep the round slope of the shoulders and let the sleeve pass the pocket. On a diagonal, hide the far hand behind the shorts. The dog's original side drawing already looks toward us. Use that expression on approach and put the turned head behind the shoulders on departure.
-
-| Study | Detail worth watching | Use at the lake |
-| --- | --- | --- |
-| [Eastward – Octopia](https://store.steampowered.com/app/2305370/) | In the opening seconds of the [street clip](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2305370/extras/9d86e7c4d2b49fcee5e7724300139035.mp4), two very different strides share a pace. Watch the headband above the changing leg shapes. | Hold each viewing angle steady. Give the dog a livelier rhythm than the player. |
-| [A Space for the Unbound](https://store.steampowered.com/app/1201270/A_Space_for_the_Unbound/) | In the [side run](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1201270/extras/e483eedbebfe2638b285248c6c60e447.mp4), dark hair and a single light shirt shape remain easy to follow against dense foliage. | Keep the navy shirt broad and quiet. Save the darkest edges for the overlap of arm and torso. |
-| [Sea of Stars](https://seaofstarsgame.co/) | The [published running loop](https://seaofstarsgame.co/wp-content/uploads/2020/03/sunboy-running-1x.gif) reads in six drawings. Follow the scarf and the gap between the boots. | Let one accent follow through. On our dog that is the short curl of the tail. |
-| [Thimbleweed Park developer notes](https://blog.thimbleweedpark.com/walktalk.html) | Ron Gilbert describes separating head, body and mouth layers and dialing back head bob during dialogue. | Borrow the independence of the layers. A blink can happen at any point in the walk. |
-
-The clips show choices about shape and timing. Their playback rates give no measure of the games’ internal frame rates. Pedro Medeiros’s [top-down walk](https://saint11.art/img/pixel-tutorials/TopDownWalkCycle.gif) and [four-legged walk](https://saint11.art/img/pixel-tutorials/4LegsWalk.gif) are useful guides for breaking down weight transfer and checking which foot is planted.
-
-**Stroll timing.** Reuse the 2× walk and trot with twelve upper-body poses per stride and eight per trot. Keep the boots and paws tied to distance between poses. Both eight-way walks take two steps a second. Stroll covers 76 scene units across the sand or 40 along the pier in one stride, compared with 96 and 56 for Hand-keyed. Keep a little space between the paths of the boots when walking toward the camera or at an angle.
-
-**Review in motion.** Check the face at the pier post, a boot against a pebble and the supporting paw against its shadow. Turn from up-right to up-left, stop, then walk toward the camera. Make a second pass with a jacket, bare feet, Slow walk and Less motion. Watch the dog catch up, turn and sit. Use the older 3× walk to check the palette against the other rooms.
 
 ## What to reuse
 
@@ -129,7 +98,7 @@ A room entry may borrow a visual idea or call existing code. Use this inventory 
 | Ground and leaves | `SceneRaster.dapple, LakeFerns.draw`<br>[`raster.js`](../js/raster.js), [`lake-ferns.js`](../js/lake-ferns.js), [`yard-gravel.js`](../js/yard-gravel.js) | Deck and yard use dapple. The lake and yard reuse fern corners. Use a fixed seed for stable marks. | Crown silhouette, root and direction of light. |
 | Weather and light | `ValleyDay.at, Daylight.actor`<br>[`valleyday.js`](../js/valleyday.js), [`lighting.js`](../js/lighting.js), [`weatherart.js`](../js/weatherart.js) | Read conditions once. Fit light to the opening and the foot position. Check the existing shadow before adding one. | Window shape, roof shelter and lamp reach. |
 | Room layers | `stageRaster, InteriorArt, BedroomFinish`<br>[`raster.js`](../js/raster.js), [`interior-art.js`](../js/interior-art.js), [`bedroom-finish.js`](../js/bedroom-finish.js), [`scenes.js`](../js/scenes.js) | Keep a cached copy of the furnished source. Change it when the prop state changes. Paint movement over it. | Day and night sources, masks and layer order. |
-| Actors and type | `Sprites, Boots, PanelType`<br>[`sprites.js`](../js/sprites.js), [`boots.js`](../js/boots.js), [`lettering.js`](../js/lettering.js) | Keep the original silhouettes. Check [foot placement](../js/footwork.js), [player](../js/walking.js) and [dog](../js/poodle.js) together. Use the dial lettering for tiny clues. Check the same numbers at pickup scale. | Hand grip, seating, type size and label space. |
+| Actors and type | `Sprites, Boots, PanelType`<br>[`sprites.js`](../js/sprites.js), [`boots.js`](../js/boots.js), [`lettering.js`](../js/lettering.js) | Keep existing poses and the dog. Use the dial lettering for tiny clues. Check the same numbers at pickup scale. | Hand grip, seating, type size and label space. |
 
 ### Drawing and compositing
 
@@ -647,6 +616,6 @@ Capture a matched pair at the same moment. Record the room, branch revision, tim
 - [ ] **State.** Open a door, take a prop and leave. Revisit, save and reload. Check the empty spot, the held version and its destination. Confirm the view back through a window or from a vehicle.
 - [ ] **Devices.** Check desktop, landscape and portrait phone views at both camera limits. Try actual touch targets. Look for jitter on the slowest pan and repeated work when a cached room is idle.
 
-For a code change, run `node --test tests/*.cjs` from the project root. See [walking](../tests/footwork.cjs), [beach](../tests/beach.cjs), [bedroom](../tests/bedroom.cjs), [interior](../tests/interior.cjs), [outdoors](../tests/outdoors.cjs) [overlook](../tests/overlook.cjs) and [trail and boathouse](../tests/trail-boathouse.cjs) for examples. Review the frames and the controls in play as well.
+For a code change, run `node --test tests/*.cjs` from the project root. See [beach](../tests/beach.cjs), [bedroom](../tests/bedroom.cjs), [interior](../tests/interior.cjs), [outdoors](../tests/outdoors.cjs) [overlook](../tests/overlook.cjs) and [trail and boathouse](../tests/trail-boathouse.cjs) for examples. Review the frames and the controls in play as well.
 
 **When to stop.** Stop when the improvement is visible while walking and the room still feels familiar. If it only shows up under magnification, put that time into a broken join, a missing reaction or the next location.

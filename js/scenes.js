@@ -852,14 +852,6 @@
     y=path.from[1]+(path.to[1]-path.from[1])*q
     pose={...player,dir:path.dir,stride:(path.stride+(path.beach?1.1:.8)*q)%1,pose:'walk'}
     if(path.driveway)pose.distanceScale=1-.24*(path.enter?1-q:q)
-    if(s.gait>1){
-     const dx=path.to[0]-path.from[0],dy=path.to[1]-path.from[1]
-     const z=pose.distanceScale||1,initial=path.driveway&&path.enter?.76:1
-     // Integrate the changing perspective scale through the driveway.
-     const progress=path.driveway?Math.log(z/initial)/(path.enter?.24:-.24):q
-     const cycle=Footwork.at((path.stride+Footwork.span(dx,dy)*progress)%1,dx,dy)
-     Object.assign(pose,cycle,{gait:s.gait,settle:undefined})
-    }
     if(path.door){
      // Beyond the sill, sleeves, arms and shadows stay inside the aperture.
      const kitchen=r==='kitchen',l=kitchen?94:489,b=kitchen?157:604,h=kitchen?246:224

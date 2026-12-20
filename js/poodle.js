@@ -1,5 +1,5 @@
 /* Cedar FM · The red miniature poodle
-   Registration is at the floor below the ribcage.
+   Full drawings only. Registration is at the floor below the ribcage.
    The little shifts in the ears, tail, paws and muzzle are hand-aligned
    to a common stride instead of centering the bounding box every frame. */
 (() => {
@@ -129,182 +129,15 @@
     draw(ctx,head,mallard);
     ctx.restore();
   }
-  // The new trot uses the passing cel's own curls, paws, bandanna and
-  // carried toy. Cut at the joints once, on the same grid as the lighting
-  // buffer. Keep the far limbs in the shadow of the chest.
-  const rigs=new WeakMap();
-  const grid=SceneRaster.scale;
-  function cuts(cel){
-    function surface(w,h){
-      const c=document.createElement('canvas');
-      c.width=w;c.height=h;
-      return c.getContext('2d');
-    }
-    const atlas=surface(96,80);
-    atlas.setTransform(grid,0,0,grid,44,66);
-    cel(atlas);
-    return function part(x,y,w,h,path,shade=false){
-      const c=surface(w,h);
-      if(path){
-        c.beginPath();
-        for(let i=0;i<path.length;i+=2)c.lineTo(path[i]-x,path[i+1]-y);
-        c.closePath();c.clip();
-      }
-      c.drawImage(atlas.canvas,-44-x,-66-y);
-      if(shade){
-        c.globalCompositeOperation='source-atop';
-        c.fillStyle='#461b1a77';c.fillRect(0,0,w,h);
-      }
-      return c.canvas;
-    };
-  }
-  function rig(cel,profile,back,mallard){
-    const toy=mallard&&toys.get(cel);
-    if(toy)cel=toy.draw??=toy.make();
-    if(rigs.has(cel))return rigs.get(cel);
-    const part=cuts(cel);
-    const tail=profile?part(-30,-49,24,25,[-30,-49,-6,-49,-6,-36,-13,-33,-18,-28,-20,-24,-30,-24]):
-      back?part(-10,-35,14,15,[-10,-32,-7,-35,1,-35,4,-32,4,-23,1,-20,-7,-20,-10,-25]):null;
-    const trunk=profile?part(-22,-36,40,24,[-22,-26,-16,-32,-11,-35,-6,-36,18,-36,18,-17,7,-13,0,-12,-16,-14,-22,-20]):
-      part(-22,-40,44,28,[-22,-40,22,-40,22,-29,14,-23,12,-18,4,-13,-4,-13,-12,-18,-15,-23,-22,-29]);
-    const head=profile?part(-2,-63,47,49,[-2,-63,45,-63,45,-14,18,-14,13,-15,8,-21,-2,-27]):
-      part(-26,-63,52,back?27:47,back?null:[-26,-63,26,-63,26,-28,10,-28,5,-20,0,-16,-7,-20,-11,-28,-26,-28]);
-    // Source both sets of long bones from the same unobstructed leg.
-    // The paw stays at its original size even when the shin flexes.
-    const base=cel===frames.move[1]?null:rig(frames.move[1],true,false,false);
-    function limb(shade){
-      const ref=base?.[shade?'far':'near'];
-      if(ref&&profile)return ref;
-      const paw=profile?part(0,-9,12,10,[0,-9,8,-9,12,-6,12,1,0,1],shade):
-        part(-13,-11,13,11,[-13,-7,-10,-11,-3,-11,0,-8,0,-3,-2,0,-10,0,-13,-3],shade);
-      if(ref)return {thigh:ref.thigh,shin:ref.shin,paw};
-      const thigh=part(-20,-26,16,18,[-20,-22,-14,-26,-10,-26,-5,-20,-4,-13,-7,-9,-14,-8,-19,-13],shade);
-      const shin=part(-1,-20,11,13,[1,-20,9,-20,10,-16,9,-9,7,-7,1,-7,-1,-10,-1,-16],shade);
-      return {thigh,shin,paw};
-    }
-    const value={tail,trunk,head,cut:cel===frames.move[1]?part:null,near:limb(false),far:limb(true)};
-    rigs.set(cel,value);
-    return value;
-  }
-  // One phase tick per drawing, plus continuous world-space contact.
-  // Each diagonal pair lands together. The foreleg folds back at the
-  // elbow, while the hind knee comes forward and its hock trails behind.
-  // The ball, ears and muzzle share a beat while returning from a throw.
-  function bounce(angle,calm){
-    return calm?0:Math.round(Math.cos(2*angle-2));
-  }
-  function planted(ctx,dir,duck,mallard,stride,gait,feet,calm,settle=1,view){
-    if(view)dir=view.x?(view.x<0?'left':'right'):view.y<0?'up':'down';
-    const profile=dir==='left'||dir==='right',back=dir==='up';
-    const slope=profile&&view?view.y:0,away=slope<0;
-    const swing=view?settle:1;
-    const parts=rig(select('walk',dir,0,duck,.25),profile,back,mallard);
-    const {round,sin,cos,PI,hypot,atan2}=Math;
-    const ticks=4*gait,angle=round(stride*ticks)*2*PI/ticks;
-    const weight=calm?0:round(1.55*settle*sin(2*angle+.2));
-    const sway=calm||profile?0:round(settle*sin(angle));
-    const {a,d,e,f}=ctx.getTransform();
-    ctx.setTransform(a/grid,0,0,d/grid,round(e),round(f));
-    ctx.imageSmoothingEnabled=false;
-    function segment(tile,x,y,u,v,pad,width){
-      ctx.save();
-      ctx.translate(x,y);
-      ctx.rotate(atan2(x-u,v-y));
-      ctx.drawImage(tile,-width/2,-pad,width,hypot(x-u,v-y)+pad*2);
-      ctx.restore();
-    }
-    function leg(i,hind,far){
-      const {thigh,shin,paw}=far?parts.far:parts.near;
-      const foot=feet[i],side=i?-1:1;
-      const offset=round(foot.x*grid)*(dir==='left'?-1:1);
-      const reach=round(foot.y*grid);
-      const lift=round(foot.lift*(slope?4:profile?6:5));
-      const lane=(hind?side:-side)*(view&&back?-1:1);
-      const reachX=calm?0:round(1.3*side*cos(angle)*swing);
-      const rootX=profile?(hind?-12:7)+(far?2:0)+reachX:lane*(far?6:8)+sway;
-      const rootY=(profile?-21:-19)+weight+(hind?-3:3)*slope;
-      const mark=view&&BeachTrot.lane(view,hind,!!i!==hind,foot,true);
-      const x=offset+(mark?mark.x*(view.x||1):profile?(hind?-12:9)+(far?2:0):lane*(far?4:6));
-      const y=reach-lift+(mark?mark.y:profile?(far?-3:0):(far?-10:-2));
-      const ankle=x-(profile?2:0),heel=y-5;
-      const fold=Math.max(0,-side*sin(angle))*swing;
-      const bend=(hind?1:-1)*(2+3*fold);
-      const kneeX=round(.56*rootX+.44*ankle+(profile?bend:lane*1.25));
-      const kneeY=round(.48*rootY+.52*heel)-round(.3*lift);
-      if(heel>kneeY||profile)segment(shin,kneeX,kneeY,ankle,heel,4,11);
-      if(kneeY>rootY||profile)segment(thigh,rootX,rootY,kneeX,kneeY,6,14);
-      ctx.save();
-      ctx.translate(x,y);
-      if(profile&&foot.lift>0)ctx.rotate(.32*fold);
-      if(!profile&&lane===1)ctx.scale(-1,1);
-      ctx.drawImage(paw,-6,profile?-9:-11);
-      ctx.restore();
-    }
-    // In a foreshortened view the far pair disappears behind the
-    // belly instead of emerging beside an ear on a diagonal step.
-    ctx.save();
-    if(!profile){
-      ctx.beginPath();
-      ctx.moveTo(-9,-20);ctx.lineTo(9,-20);ctx.lineTo(23,4);ctx.lineTo(-23,4);
-      ctx.clip();
-    }
-    leg(0,!back,true);
-    leg(1,!back&&!profile,true);
-    ctx.restore();
-    function tail(){
-      if(!parts.tail)return;
-      const x=profile?-19:-3,y=profile?-29:-25;
-      ctx.save();ctx.translate(x+sway,y+weight-slope*4);
-      if(!calm)ctx.rotate(.18*swing*sin(angle-.35));
-      ctx.drawImage(parts.tail,(profile?-30:-10)-x,(profile?-49:-35)-y);
-      ctx.restore();
-    }
-    // The original profile already looks over the near shoulder.
-    // Walking away, the turned head sits beyond the back and tail.
-    const headY=round(settle*bounce(angle,calm))+slope*2;
-    if(away){
-      ctx.save();
-      ctx.translate(14,-41+headY);
-      WalkHead.dog(ctx,view);
-      ctx.restore();
-    }else if(profile)tail();
-    if(away)leg(0,false,false);
-    if(slope){
-      ctx.save();ctx.translate(0,-25+weight);ctx.rotate(.2*slope);
-      ctx.drawImage(parts.trunk,-22,-11);
-      ctx.restore();
-    }else ctx.drawImage(parts.trunk,-22+sway,(profile?-36:-40)+weight);
-    leg(1,back||profile,false);
-    if(!away)leg(0,back,false);
-    if(back||away)tail();
-    if(!away)ctx.drawImage(parts.head,(slope?-6:profile?-2:-26)+sway,-63+headY);
-  }
-  const restingPaws=[0,1].map(()=>({x:0,y:0,reach:0,lift:0}));
-  window.paintPoodle=function paintPoodle(ctx,x,y,{pose='stand',dir='right',t=0,duck=false,mallard=false,stride,poised,gait,feet,calm,settle,heading,turn}={}) {
+  window.paintPoodle=function paintPoodle(ctx,x,y,{pose='stand',dir='right',t=0,duck=false,mallard=false,stride,poised}={}) {
     const cel=poised&&pose==='stand'&&!duck&&dir!=='up'&&dir!=='down'
       ?frames.move?.[1]:select(pose,dir,Math.max(0,t),duck,stride);
     if(!cel)return;
     ctx.save();
     ctx.translate(x,y);
-    const trial=gait>=4&&!duck;
-    const view=trial&&Footwork.view(heading,dir);
-    const walking=trial&&pose==='walk'&&feet;
-    // Hold the last travel angle until he turns or sits.
-    const waiting=trial&&poised&&pose==='stand';
-    if((walking||waiting)?view.x<0:dir==='left')ctx.scale(-1,1);
-    if(gait===5&&(walking||waiting)){
-      planted(ctx,dir,false,false,stride??.25,2,feet||restingPaws,calm||waiting,waiting?0:settle??feet[0].flex,view);
-    }
-    else if(walking)BeachTrot.draw(ctx,view,stride??.25,feet,calm,settle,turn);
-    else if(waiting)BeachTrot.draw(ctx,view,.25,restingPaws,true,0);
-    else if(pose==='walk'&&gait>1&&feet)planted(ctx,dir,duck,mallard,stride,Math.min(gait,3),feet,calm,settle);
-    else if(pose==='walk')trot(ctx,cel,dir,t,duck,mallard,stride);
+    if(dir==='left')ctx.scale(-1,1);
+    if(pose==='walk')trot(ctx,cel,dir,t,duck,mallard,stride);
     else draw(ctx,cel,mallard&&duck);
     ctx.restore();
-  };
-  window.paintPoodle.lane=BeachTrot.lane;
-  window.paintPoodle.bob=(stride,gait,calm)=>{
-    const ticks=4*gait;
-    return bounce(Math.round(stride*ticks)*2*Math.PI/ticks,calm);
   };
 })();
