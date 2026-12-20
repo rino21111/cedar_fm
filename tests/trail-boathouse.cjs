@@ -35,7 +35,7 @@ async function boot(store,search=''){
  await new Promise((finish,reject)=>{
   world.CedarStart={stage:noop,finish,fail:(msg,err)=>reject(err||Error(msg))}
   load(world,'discover','boathouse','tealife','spring','lowwater','waterorgan','intake-stone','passage','farshore',
-   'home','deck','valleyday','raster','bedroom-style','houseplants','shore','game')
+   'home','deck','valleyday','raster','footwork','bedroom-style','houseplants','shore','game')
  })
  const key=(key,extra)=>events.keydown({key,target:{},preventDefault:noop,...extra})
  function select(id){
@@ -535,4 +535,27 @@ test('an index destination returns both walkers, while a refresh resumes the pre
  key('h')
  assert.equal((await boot(store,'?camp')).s.campArt,'original')
  assert.ok(!store.has(regular))
+})
+
+test('walk cycles have a separate, rebind-safe comparison and trial save',async()=>{
+ const store=new Map()
+ const trial=await boot(store,'?trail=refined&gait=2')
+ assert.equal(trial.location.search,'?trail')
+ assert.equal(trial.s.gait,2)
+ trial.key('g')
+ trial.key('g',{repeat:true})
+ assert.equal(trial.s.gait,3)
+ const {s,key,select}=await boot(store,'?trail')
+ assert.equal(s.gait,3)
+ key('h')
+ assert.equal(s.trailArt,'original')
+ assert.equal(s.gait,3)
+ key('g')
+ assert.equal(s.gait,1)
+ select('gait2')
+ assert.equal(s.gait,2)
+ s.keys.left='g'
+ key('g')
+ assert.equal(s.gait,2)
+ assert.equal(store.has(regular),false)
 })

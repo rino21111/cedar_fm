@@ -307,7 +307,7 @@ window.Swimmer=(()=>{
   if(dir==='right')return ['stand',[.1,1.2,1.6,1.95][Math.floor(t*13)%4]]
   return ['stand',0,1]
  }
- function draw(g,{x,y,dx=0,dy=1,phase='ready',t=0,age=0,night=false,minute,rain=0,ball:hasBall=false,calm=false,progress}){
+ function draw(g,{x,y,dx=0,dy=1,phase='ready',t=0,age=0,night=false,minute,rain=0,ball:hasBall=false,calm=false,progress,grounded,gait}){
   const water=phase==='swim',shaking=phase==='shake',leap=phase==='leap'
   const side=Math.abs(dx)>Math.abs(dy)*.73
   const dir=side?'right':dy<0?'up':'down'
@@ -325,7 +325,12 @@ window.Swimmer=(()=>{
   body.save();body.translate(ox,oy)
   if(shaking)shake(body,age,calm)
   else if(leap&&!calm&&dir==='up'&&u>.16&&u<.84)vault(body,u)
-  else body.drawImage(cel(dir,pose,beat),-ox,-oy)
+  else if(grounded&&pose==='walk'){
+   const feet=Footwork.align(grounded.feet,x,y,1,scale)
+   if(sign<0)for(const f of feet)f.x=-f.x
+   body.scale(scale,scale)
+   paintPoodle(body,0,0,{dir,pose,t,gait,calm,feet,stride:grounded.stride})
+  }else body.drawImage(cel(dir,pose,beat),-ox,-oy)
   body.restore()
   // Match the lake and spring backgrounds through dusk, including
   // while the dog is in the water and leaves the normal actor pass.
@@ -344,7 +349,7 @@ window.Swimmer=(()=>{
   }
   rim(dusk,rain,sign)
   if(hasBall&&!shaking&&dir!=='up'){
-   const bob=step%2?0:-1
+   const bob=grounded?paintPoodle.bob(grounded.stride,gait,calm):step%2?0:-1
    // These two attachment points follow the upper jaw in profile and
    // head-on. On the outward leg the head hides the muzzle entirely.
    const level=pose==='stand'?(side?-30:-26):side?-26+bob:-27+bob

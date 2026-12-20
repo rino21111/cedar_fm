@@ -174,6 +174,16 @@ window.Icefall=(()=>{
    pose:entry||move&&f>0&&f<1?'walk':'stand',stride:entry?walk*.68:.1+.8*f}
   v.pet={dir:s.dog.dir,pose:entry||move&&q>0&&q<1?'walk':move||settling?'stand':clock-ring<3?'tilt':'sit',
    t:v.t,stride:entry?walk:q,poised:true}
+  if(entry&&s.gait>1){
+   const depth=.67+clamp(((b.depth??b.y)-365)/238)*.10
+   for(const pose of [v.player,v.pet]){
+    const pup=pose===v.pet,dx=entry.x-b.x+(pup?4:0),dy=entry.y-b.y+(pup?3:0)
+    const stride=(walk*Footwork.span(dx,dy,pup)/depth)%1
+    const sample=Footwork.at(stride,dx,dy,pup),actor=pup?s.dog:s.p
+    sample.feet=Footwork.align(sample.feet,actor.x,actor.y,depth,SceneRaster.scale)
+    Object.assign(pose,sample,{gait:s.gait,calm:s.calm})
+   }
+  }
   v.iceAir=[sin(f*PI)*(s.calm?15:34),sin(q*PI)*(s.calm?12:28)]
   // The floe bobs vertically but only motion along the current changes depth.
   v.iceDepth=[f,q].map(k=>mix(a.depth??a.y,b.depth??b.y,k))

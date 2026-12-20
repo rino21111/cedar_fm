@@ -249,5 +249,10 @@ window.Boots=(()=>{
   }
   ctx.restore()
  }
- return {draw}
+ // Registered at the animated ankle in native scene pixels.
+ function step(ctx,sideView,back,far){
+  const art=sideView?S:back?B:F
+  ctx.drawImage(art[+far],-18,-20)
+ }
+ return {draw,step}
 })()

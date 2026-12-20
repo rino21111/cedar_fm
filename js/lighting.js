@@ -247,6 +247,12 @@ function shade(L,s,height){
 }
 function actor(ctx,s,x,y,o,pet=false,seat=null,v={}){
  const z=Discover.rooms[s.room]?.scale?.(x,y)??o.distanceScale??1
+ const m=ctx.getTransform(),px=Math.round(m.a*x+m.e),py=Math.round(m.d*y+m.f)
+ // Round the sum once. Rounding the body and ankle independently
+ // can move even a firmly planted foot by a pixel on a fractional step.
+ if(o.feet&&(o.pose==='walk'||o.settle)){
+  o={...o,pose:'walk',feet:Footwork.align(o.feet,x+m.e/grid,y+m.f/grid,z,grid)}
+ }
  body.clearRect(0,0,W,H)
  if(o.duck&&window.Mementos?.toy(s))o={...o,mallard:true}
  if(!pet&&(o.mug||o.pose==='drink')&&s.discover?.pottery?.cups?.length)o={...o,cupState:s}
@@ -268,7 +274,6 @@ function actor(ctx,s,x,y,o,pet=false,seat=null,v={}){
  // Stamp both layers around the very same foot pixel. Render the full
  // cel first so a change in trail depth cannot rebuild each limb, boot
  // and mask at a slightly different rounded size on successive frames.
- const m=ctx.getTransform(),px=Math.round(m.a*x+m.e),py=Math.round(m.d*y+m.f)
  ctx.save()
  ctx.setTransform(grid,0,0,grid,px,py)
  shadows(ctx,0,0,L,o,pet,seat,z)

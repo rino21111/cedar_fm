@@ -8,7 +8,7 @@
 
 Cedar FM should feel like a place someone knows by heart. Keep the warm cabin, the generous sky and the small scale of the walkers. Give a door a working hinge, a pier a load to carry and a breeze a direction.
 
-The **Refined lake** is the visual standard. The original bedroom is the warmth reference. The covered deck is the reference for a long view with a moving camera. The player and dog keep their current size, proportions, walk cycles and equipment.
+The **Refined lake** is the visual standard. The original bedroom is the warmth reference. The covered deck is the reference for a long view with a moving camera. The player and dog keep their current size, proportions and equipment.
 
 This is the editable guide. All 32 locations have an Original and Refined comparison in the game. The [playable index](../art-trials.html) includes 18 activities and close-ups. The Edition 01 PDF and CSV remain snapshots of the first six comparisons at `743c942`. Where the PDF shows the old artwork, use it as a record of the starting point.
 
@@ -78,6 +78,10 @@ These are source colors in the lake renderer. They describe relationships betwee
 
 **Ground contact.** Walk the existing player and dog across the scene before adding detail. Use foot position for light and contact. A lifted paw leaves its print behind. Preserve boots, carried items, listening, dance and seated poses.
 
+**Steps.** Drive each stride from the distance the actor actually travels. Keep the supporting sole or diagonal pair of paws on the same patch of ground until lift. Let the body pass over the planted foot, even between poses. Place the sound and sand mark at touchdown. Bring the moving leg home first when stopping.
+
+**Walk check.** On the beach, press **G** to cycle through Original, 2× and 3× independently of the art. Side views use 6, 12 or 18 body poses for the player and 4, 8 or 12 for the dog. Watch one boot beside a pebble, then check both pairs of paws. Try a slow walk, a jog, a diagonal tap, a stop and a turn. Repeat on a moving camera and a path that changes depth.
+
 **Water contact.** BeachShore.shoreHeight includes the low-water offset. Fetch, splash and return must meet the edge the player sees. Dry tracks expire after 2.8 seconds. Wet paw marks can last 11 seconds. Keep those timings local to sand.
 
 **Wind and rest.** A fern moves most at the tip. A towel turns about its top fold. Offset neighboring clusters in whole pixels and vary their response to weather. Keep a fixed root and a still reference beside each moving shape.
@@ -98,7 +102,7 @@ A room entry may borrow a visual idea or call existing code. Use this inventory 
 | Ground and leaves | `SceneRaster.dapple, LakeFerns.draw`<br>[`raster.js`](../js/raster.js), [`lake-ferns.js`](../js/lake-ferns.js), [`yard-gravel.js`](../js/yard-gravel.js) | Deck and yard use dapple. The lake and yard reuse fern corners. Use a fixed seed for stable marks. | Crown silhouette, root and direction of light. |
 | Weather and light | `ValleyDay.at, Daylight.actor`<br>[`valleyday.js`](../js/valleyday.js), [`lighting.js`](../js/lighting.js), [`weatherart.js`](../js/weatherart.js) | Read conditions once. Fit light to the opening and the foot position. Check the existing shadow before adding one. | Window shape, roof shelter and lamp reach. |
 | Room layers | `stageRaster, InteriorArt, BedroomFinish`<br>[`raster.js`](../js/raster.js), [`interior-art.js`](../js/interior-art.js), [`bedroom-finish.js`](../js/bedroom-finish.js), [`scenes.js`](../js/scenes.js) | Keep a cached copy of the furnished source. Change it when the prop state changes. Paint movement over it. | Day and night sources, masks and layer order. |
-| Actors and type | `Sprites, Boots, PanelType`<br>[`sprites.js`](../js/sprites.js), [`boots.js`](../js/boots.js), [`lettering.js`](../js/lettering.js) | Keep existing poses and the dog. Use the dial lettering for tiny clues. Check the same numbers at pickup scale. | Hand grip, seating, type size and label space. |
+| Actors and type | `Sprites, Boots, PanelType`<br>[`sprites.js`](../js/sprites.js), [`boots.js`](../js/boots.js), [`lettering.js`](../js/lettering.js) | Keep the original silhouettes. Check [foot placement](../js/footwork.js), [player](../js/walking.js) and [dog](../js/poodle.js) together. Use the dial lettering for tiny clues. Check the same numbers at pickup scale. | Hand grip, seating, type size and label space. |
 
 ### Drawing and compositing
 
@@ -616,6 +620,6 @@ Capture a matched pair at the same moment. Record the room, branch revision, tim
 - [ ] **State.** Open a door, take a prop and leave. Revisit, save and reload. Check the empty spot, the held version and its destination. Confirm the view back through a window or from a vehicle.
 - [ ] **Devices.** Check desktop, landscape and portrait phone views at both camera limits. Try actual touch targets. Look for jitter on the slowest pan and repeated work when a cached room is idle.
 
-For a code change, run `node --test tests/*.cjs` from the project root. See [beach](../tests/beach.cjs), [bedroom](../tests/bedroom.cjs), [interior](../tests/interior.cjs), [outdoors](../tests/outdoors.cjs) [overlook](../tests/overlook.cjs) and [trail and boathouse](../tests/trail-boathouse.cjs) for examples. Review the frames and the controls in play as well.
+For a code change, run `node --test tests/*.cjs` from the project root. See [walking](../tests/footwork.cjs), [beach](../tests/beach.cjs), [bedroom](../tests/bedroom.cjs), [interior](../tests/interior.cjs), [outdoors](../tests/outdoors.cjs) [overlook](../tests/overlook.cjs) and [trail and boathouse](../tests/trail-boathouse.cjs) for examples. Review the frames and the controls in play as well.
 
 **When to stop.** Stop when the improvement is visible while walking and the room still feels familiar. If it only shows up under magnification, put that time into a broken join, a missing reaction or the next location.

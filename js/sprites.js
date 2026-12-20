@@ -78,7 +78,7 @@
   // A walk cycle is a sequence of distinct contact and passing poses.
   const base=side?0:back?8:4
   const legs=side?gait[step]:base+(passing?0:back?1:half?1:2)
-  const shift=walk&&!side&&!calm?Math.round(Math.sin(phase*Math.PI*2))/SceneRaster.scale:0
+  const shift=walk&&!side&&!calm&&!(opt.gait>1&&opt.feet)?Math.round(Math.sin(phase*Math.PI*2))/SceneRaster.scale:0
   const bob=walk&&!calm?Math.round(Math.cos(stride*Math.PI*4))*px:0
   const sleeve=record&&window.Records?.cover(record)
   const held=!opt.snack&&!opt.pouring&&(duck||mug||sleeve)&&['stand','walk','reach'].includes(pose)
@@ -153,7 +153,13 @@
    ctx.restore()
   }
   if(sleeve&&held&&back)carry(-19,-38+bob,14,24,.065)
-  if(walk&&held){
+  if(walk&&opt.gait>1&&opt.feet){
+   Walker.draw(ctx,opt,(g,i)=>frames[Number(!!jacket)][i](g),held)
+   if(held){
+    ctx.save();ctx.beginPath();ctx.rect(-76,-140,152,140-60*px);ctx.clip()
+    draw(n,false,-1);ctx.restore()
+   }
+  }else if(walk&&held){
    draw(legs,back&&!half,1)
    // Move the grip with the whole upper body, including any cup or sleeve.
    ctx.translate(0,bob)

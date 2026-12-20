@@ -66,7 +66,7 @@ const seats={
 }
 const start=()=>({
  room:'bed',minute:372,day:1,alarm:true,hold:false,rain:0,weather:'drift',elapsed:0,
- bedroomArt:'refined',beachArt:'refined',kitchenArt:'refined',musicArt:'refined',deckArt:'refined',yardArt:'refined',
+ gait:3,bedroomArt:'refined',beachArt:'refined',kitchenArt:'refined',musicArt:'refined',deckArt:'refined',yardArt:'refined',
  trailArt:'refined',boathouseArt:'refined',springArt:'refined',saunaArt:'refined',
  passageArt:'refined',islandArt:'refined',
  p:{...seats.bed,seat:'bed'},dog:{room:'bed',x:165,y:240,dir:'right',bed:true},
@@ -142,6 +142,12 @@ function readSave(){
  return fresh
 }
 const s=readSave()
+const gaitLabels=['','Original','2×','3×']
+if(![1,2,3].includes(s.gait))s.gait=3
+if(trial&&['1','2','3'].includes(query.get('gait'))){
+ s.gait=Number(query.get('gait'))
+ query.delete('gait')
+}
 for(const {name,labels} of Object.values(artRooms)){
  if(name!=='bedroom'&&!Object.keys(labels).includes(s[name+'Art']))s[name+'Art']='refined'
 }
@@ -204,6 +210,11 @@ const stage=$('#stage'),canvas=stage.querySelector('canvas')
 const held=new Set()
 let opened=false,ready=false,busy=false,target=null,travel=[],dogRoute=[],tap=null
 let pendingEntry=false,displayLost=false,displayTimer
+const walkCycle=Footwork.tracker(),trotCycle=Footwork.tracker(true)
+function groundStep(actor,dx,dy){
+ const scale=Discover.rooms[s.room]?.scale?.(actor.x,actor.y)??1
+ return (actor===p?walkCycle:trotCycle).advance(actor,dx,dy,scale)
+}
 let lastWalk=0,stride=0,jog=0,motion='stand',motionTo=0,dogMove=0,dogTime=0,dogMood='sit',moodEnd=0,dogDelay=1.2
 let toyOffered=-1,following=false,lastTrot=-2
 let nextDog=6,fetching=false,rejoin=d.room===s.room?0:1.3,followAt=0,alarmPlaying=false,saveDelta=0,soundDelta=0,captionTimer,storageFail=false
@@ -583,6 +594,7 @@ function controls(){
   '<kbd>Use</kbd><span>Tap an object or press '+s.keys.use.toUpperCase()+' near it. Hover or hold a tool to see its name.</span>'+
   (outdoor?'<kbd>Here</kbd><span>'+outdoor+'</span>':'')+
   (artRooms[s.room]&&!Object.values(s.keys).includes('h')?'<kbd>H</kbd><span>Compare art styles. Shift + H goes back.</span>':'')+
+  (!Object.values(s.keys).includes('g')?'<kbd>G</kbd><span>Compare walk cycles. Extra poses keep the same travel speed.</span>':'')+
   '<kbd>Esc</kbd><span>Go back or open settings</span>'+
   '<kbd>T</kbd><span>Time and weather</span>'+
   '<kbd>J</kbd><span>Journal</span>'+
@@ -594,6 +606,11 @@ function controls(){
   (s.duck.room==='hand'?'<kbd>'+s.keys.call.toUpperCase()+'</kbd><span>Throw the duck</span>':'')+
   '<kbd>F / M</kbd><span>Fullscreen or mute</span></div>'+
   row(button('bind','Rebind keys'),button('settings','Settings')),{bind:rebind,settings})
+}
+function setGait(n){
+ if(s.gait===1||n===1){walkCycle.reset();trotCycle.reset()}
+ s.gait=n
+ save()
 }
 function settings(){
  const ranges=[['volume','Main volume'],['music','Music'],['ambience','Outdoors'],['fx','House sounds']]
@@ -615,9 +632,18 @@ function settings(){
   }
   art=block(artTitle(s.room)+' art','<div class="h-line art-choices">'+choices.join('')+'</div>')
  }
+ const gaits=[1,2,3].map(n=>{
+  const id='gait'+n
+  handlers[id]=el=>{
+   setGait(n)
+   for(const b of el.parentNode.children)b.setAttribute('aria-pressed',b===el)
+  }
+  return button(id,gaitLabels[n],s.gait===n)
+ })
+ const gait=block('Walk cycle','<div class="h-line gait-choices">'+gaits.join('')+'</div>')
  const sliders=ranges.map(([k,label])=>'<label class="h-row">'+label+'<input type="range" data-setting="'+k+'" min="0" max="100" value="'+Math.round(s[k]*100)+'"></label>').join('')
  const checks=toggles.map(([k,label])=>'<label><input type="checkbox" data-setting="'+k+'" '+(s[k]?'checked':'')+'>'+label+'</label>').join('')
- panel('Settings','gear',art+block('Mix',sliders)+block('Comfort','<div class="h-opts">'+checks+'</div>')+
+ panel('Settings','gear',art+gait+block('Mix',sliders)+block('Comfort','<div class="h-opts">'+checks+'</div>')+
   block('Controls',row(button('controls','Controls'),button('bind','Rebind keys'),button('full','Fullscreen'))+
   '<p class="hint">'+(storageFail?'This browser has disabled local saves.':trial?'This '+artTitle(trialRoom).toLowerCase()+' trial saves separately from your regular game.':'Autosaving on this device. Tapes stay in this browser.')+'</p>'),
   handlers,'small',container=>{
@@ -789,6 +815,7 @@ function change(r,from,landing){
   }
   // Keep the last playable position until the new view has drawn.
   pendingEntry=true
+  walkCycle.reset();trotCycle.reset()
   s.room=r;v.old=null;v.fade=0
   let dest=[460,463,'up']
   fx.openSide=null
@@ -981,7 +1008,7 @@ function doPet(){
 }
 function updateDog(dt,walking,pace,velocity){
  const hiking=!!Discover.rooms[s.room]?.trail&&!fetching
- if(shore.dogBusy()){following=false;return}
+ if(shore.dogBusy()){following=false;trotCycle.reset();return}
  if(!walking||fetching||p.seat||d.couch||d.bed||target?.id==='pet')following=false
  if(d.room!==s.room){
   if(rejoin&&v.t>=rejoin)enterDog()
@@ -1066,7 +1093,7 @@ function updateDog(dt,walking,pace,velocity){
   }
  }
  const jump=fx.hop&&fx.hop.room===s.room?limit((v.t-fx.hop.begin)/.54):1
- let moving=dogRoute.length>0||jump<1
+ let gait,moving=dogRoute.length>0||jump<1
  if(jump<1){
   dogTime+=dt
  }else if(moving){
@@ -1089,9 +1116,10 @@ function updateDog(dt,walking,pace,velocity){
   dogTime+=distance/172
   moving=distance>.01
   if(moving)lastTrot=v.t
-  if(moving&&v.t>dogMove){
+  if(moving&&s.gait>1)gait=groundStep(d,d.x-x,d.y-y)
+  if(moving&&(gait?gait.landing:v.t>dogMove)){
    sound('paw',.35,(d.x-p.x)/900);dogMove=v.t+.21/cadence
-   if(onShore())shore.print(d,d.x-x,d.y-y)
+   if(onShore())shore.print(d,d.x-x,d.y-y,gait?.landing)
   }
  }else{
   if(fx.watch?.room===s.room&&fx.watch.until>v.t&&!fetching&&!(motion==='pet'&&v.t<motionTo)){
@@ -1110,6 +1138,9 @@ function updateDog(dt,walking,pace,velocity){
  // a steady head under the hand, then he looks up as the hand lifts.
  const responding=pose==='happy'&&v.t-fx.pat<2.6
  v.pet={t:moving?dogTime:responding?v.t-fx.pat:v.t,stride:moving?(dogTime/.42)%1:undefined,poised:following||v.t-lastTrot<.65,dir:d.dir,pose,duck:s.duck.room==='dog'}
+ if(!moving&&pose==='stand'&&!s.calm)gait=trotCycle.settle(d,dt)
+ if(gait)Object.assign(v.pet,gait,{gait:s.gait,calm:s.calm})
+ else trotCycle.reset()
  if(jump<1&&!s.calm){
   v.pet.x=fx.hop.x+(d.x-fx.hop.x)*jump
   v.pet.y=fx.hop.y+(d.y-fx.hop.y)*jump-Math.sin(jump*Math.PI)*34
@@ -1504,6 +1535,8 @@ function updatePlayer(dt){
  const turning=s.room==='yard'&&target?.id==='path'&&dx>=0&&dy<=0
  if(l>.1&&!turning&&!modal.open&&!busy){
   interrupt();stand();stopAlarm();motionTo=0
+  // Standing up can teleport from a seat to its aisle.
+  prev.x=p.x;prev.y=p.y
   dx/=l;dy/=l
   p.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up'
   // Short sweeps catch narrow thresholds even on a slow frame. Keep
@@ -1565,16 +1598,20 @@ function updatePlayer(dt){
  }
  const travelDistance=dist(prev,p)
  const walk=travelDistance>.01
+ let gait=walk&&s.gait>1?groundStep(p,p.x-prev.x,p.y-prev.y):null
  if(walk){
   if(v.crossing?.enter)v.crossing=null
   // Use the actual path length. A blocked step is silent, and both
   // tapping and keyboard walking put a foot down on the same beat.
   const previous=stride
-  if(v.t-lastWalk>.22)stride=0
-  stride=(stride+Math.min(16+6*jog,travelDistance)/(109+14*jog))%1
-  if(Math.floor(previous*2)!==Math.floor(stride*2)||v.t-lastWalk>.22){
+  if(gait)stride=gait.stride
+  else{
+   if(v.t-lastWalk>.22)stride=0
+   stride=(stride+Math.min(16+6*jog,travelDistance)/(109+14*jog))%1
+  }
+  if(gait?gait.landing:Math.floor(previous*2)!==Math.floor(stride*2)||v.t-lastWalk>.22){
    sound('step',.43+.095*jog,(p.x/roomWidth()-.5)*.4)
-   if(onShore())shore.print(p,p.x-prev.x,p.y-prev.y)
+   if(onShore())shore.print(p,p.x-prev.x,p.y-prev.y,gait?.landing)
   }
   lastWalk=v.t
  }
@@ -1601,6 +1638,9 @@ function updatePlayer(dt){
   breakfast:p.seat==='kitchen'&&motion==='breakfast'&&motionTo>v.t?fx.breakfast:null,
   supper:supper?fx.supper:null,
   sipLeft:supper||motion==='breakfast'&&p.seat==='kitchen'?Math.max(0,motionTo-v.t):sipLeft,t:v.t,stride,record:s.recordHand,mug:s.cup==='hand',duck:s.duck.room==='hand'}
+ if(!walk&&v.player.pose==='stand'&&!s.calm)gait=walkCycle.settle(p,dt)
+ if(gait)Object.assign(v.player,gait,{gait:s.gait})
+ else walkCycle.reset()
  updateDog(dt,walk&&!p.seat,walk&&!s.slow&&!fetching&&!p.seat?jog:0,travelDistance/dt)
  if(v.dance)danceStep(dt)
  if(shore.dogBusy())v.pet={...v.pet,x:d.x,y:d.y}
@@ -1907,7 +1947,8 @@ document.addEventListener('keydown',e=>{
  if(shore.active()&&shore.key(key,e)){e.preventDefault();return}
  // Keep a panned view in place when comparing the same part of a room.
  const compare=key==='h'&&artRooms[s.room]&&!Object.values(s.keys).includes(key)
- if(!compare&&!(artRooms[s.room]&&(key==='shift'||key==='escape')))looking=false
+ const compareWalk=key==='g'&&!Object.values(s.keys).includes(key)
+ if(!compare&&!compareWalk&&!(artRooms[s.room]&&(key==='shift'||key==='escape')))looking=false
  if(Discover.rooms[s.room]?.key?.(key,e,s,v,field)){e.preventDefault();return}
  if(key==='escape'){
   e.preventDefault()
@@ -1925,6 +1966,12 @@ document.addEventListener('keydown',e=>{
   return
  }
  if(e.repeat)return
+ if(compareWalk){
+  e.preventDefault()
+  setGait(s.gait%3+1)
+  toast('Walk cycle · '+gaitLabels[s.gait])
+  return
+ }
  if(compare){
   e.preventDefault()
   const {name,labels}=artRooms[s.room],art=name+'Art'
