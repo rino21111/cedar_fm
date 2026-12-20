@@ -90,8 +90,6 @@ These are source colors in the lake renderer. They describe relationships betwee
 
 **Head turns.** Use the five views in [the turn sheet](../assets/turns.png) for both walkers. Mirror them for the other flank. From the front three-quarter angle, the far eye narrows as the cheek turns, and the bridge of the nose shifts toward the silhouette. From behind, the ear and jaw show the turn. Let the dog's muzzle project past the ear. Check the gaze and silhouette at native size as well as enlarged.
 
-**Walk check.** Open `?beach=refined&gait=4` and try all eight directions, including two arrows held together. Use **Shift + G** for the previous 3× walk and **G** to return to Hand-keyed. The full cycle includes Original, 2× and 3×, all independent of the art toggle. Watch one boot beside a pebble, then check both pairs of paws. Try a slow walk, a jog, a diagonal tap, a stop and a turn. Repeat on a moving camera and a path that changes depth.
-
 **Water contact.** BeachShore.shoreHeight includes the low-water offset. Fetch, splash and return must meet the edge the player sees. Dry tracks expire after 2.8 seconds. Wet paw marks can last 11 seconds. Keep those timings local to sand.
 
 **Wind and rest.** A fern moves most at the tip. A towel turns about its top fold. Offset neighboring clusters in whole pixels and vary their response to weather. Keep a fixed root and a still reference beside each moving shape.
@@ -99,6 +97,25 @@ These are source colors in the lake renderer. They describe relationships betwee
 **Light and sound.** Connect a beam to a real opening and a reflection to its source. Let a record, synth or switch drive the meter. Test paused and muted states. In Less motion hold decorative sway and glints while preserving essential feedback.
 
 For a distant tree, break the outline with a few unequal fans. For a near tree, separate the trunk, canopy shadow and lit shoots. Watch the same branch at rest, in rain and with Less motion enabled. If the trunk drifts, fix the pivot. If the whole wall shimmers, reduce how much of it moves.
+
+### Beach walk study
+
+Start with [Stroll](../index.html?beach=refined&gait=5) at normal game size. Walk past the end of the pier. Press **Shift + G** for [Hand-keyed](../index.html?beach=refined&gait=4) and **G** to switch back. On touch screens use **Settings → Walk cycle**. Both follow the same route, speed and footfalls. Keep the room art fixed while comparing. These choices are local to the beach.
+
+**What carries the motion?** In Hand-keyed, even small head rotations change the pixels around the eyes and hair. The little cedar, shirt creases and bright curls move at the same time. In Stroll, start with the face as the stillest shape. Let the silhouette of a sleeve passing a pocket carry most of the swing.
+
+| Study | Detail worth watching | Use at the lake |
+| --- | --- | --- |
+| [Eastward – Octopia](https://store.steampowered.com/app/2305370/) | In the opening seconds of the [street clip](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2305370/extras/9d86e7c4d2b49fcee5e7724300139035.mp4), two very different strides share a pace. Watch the headband above the changing leg shapes. | Hold each viewing angle steady. Give the dog a livelier rhythm than the player. |
+| [A Space for the Unbound](https://store.steampowered.com/app/1201270/A_Space_for_the_Unbound/) | In the [side run](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1201270/extras/e483eedbebfe2638b285248c6c60e447.mp4), dark hair and a single light shirt shape remain easy to follow against dense foliage. | Keep the navy shirt broad and quiet. Save the darkest edges for the overlap of arm and torso. |
+| [Sea of Stars](https://seaofstarsgame.co/) | The [published running loop](https://seaofstarsgame.co/wp-content/uploads/2020/03/sunboy-running-1x.gif) reads in six drawings. Follow the scarf and the gap between the boots. | Let one accent follow through. On our dog that is the short curl of the tail. |
+| [Thimbleweed Park developer notes](https://blog.thimbleweedpark.com/walktalk.html) | Ron Gilbert describes separating head, body and mouth layers and dialing back head bob during dialogue. | Borrow the independence of the layers. A blink can happen at any point in the walk. |
+
+The clips show choices about shape and timing. Their playback rates give no measure of the games’ internal frame rates. Pedro Medeiros’s [top-down walk](https://saint11.art/img/pixel-tutorials/TopDownWalkCycle.gif) and [four-legged walk](https://saint11.art/img/pixel-tutorials/4LegsWalk.gif) are useful guides for breaking down weight transfer and checking which foot is planted.
+
+**Stroll timing.** Use 16 poses per stride for the player's gaze and cloth and eight per trot for the dog's body. Hold the drawings for a distance along the path. Keep the elbow, wrist, boots and paws moving through those holds. In the first pass, holding the wrist as the body advanced made the hand jump backward at each change. In profile the revised head travels three pixels vertically and the wrist swings about 36 pixels relative to the body. Hand-keyed uses roughly six and 57.
+
+**Review in motion.** Check the face at the pier post, a boot against a pebble and the supporting paw against its shadow. Turn from up-right to up-left, stop, then walk toward the camera. Make a second pass with a jacket, bare feet, Slow walk and Less motion. Watch the dog catch up, turn and sit. Use the older 3× walk to check the palette against the other rooms.
 
 ## What to reuse
 

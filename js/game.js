@@ -142,18 +142,21 @@ function readSave(){
  return fresh
 }
 const s=readSave()
-const gaitLabels=['','Original','2×','3×','Hand-keyed']
-// The fourth comparison is local to the lake. Keep the regular gait
-// for other rooms and activities with their own poses.
-const walkChoice=()=>s.room==='lake'&&s.beachWalk?4:s.gait
-const walkChoices=()=>s.room==='lake'?[1,2,3,4]:[1,2,3]
+const gaitLabels=['','Original','2×','3×','Hand-keyed','Stroll']
+// Older beach saves have only the beachWalk flag, for Hand-keyed.
+// Keep both eight-way trials local to the lake and leave s.gait alone.
+const walkChoice=()=>s.room==='lake'&&s.beachWalk?(s.beachGait===5?5:4):s.gait
+const walkChoices=(room=s.room)=>room==='lake'?[1,2,3,4,5]:[1,2,3]
+function chooseWalk(room,n){
+ if(room==='lake'){
+  s.beachWalk=n>=4
+  if(s.beachWalk)s.beachGait=n
+ }
+ if(n<4)s.gait=n
+}
 if(![1,2,3].includes(s.gait))s.gait=3
-if(trialRoom==='lake'&&query.get('gait')==='4'){
- s.beachWalk=true
- query.delete('gait')
-}else if(trial&&['1','2','3'].includes(query.get('gait'))){
- if(trialRoom==='lake')s.beachWalk=false
- s.gait=Number(query.get('gait'))
+if(trial&&walkChoices(trialRoom).some(n=>String(n)===query.get('gait'))){
+ chooseWalk(trialRoom,Number(query.get('gait')))
  query.delete('gait')
 }
 for(const {name,labels} of Object.values(artRooms)){
@@ -228,9 +231,9 @@ function applyWalk(actor,cycle,pose,step,dt){
  else{
   cycle.reset()
   const last=actor===p?v.player:v.pet
-  if(gait===4&&rest){
+  if(gait>=4&&rest){
    pose.gait=gait
-   if(last?.gait===4&&last.dir===actor.dir){
+   if(last?.gait>=4&&last.dir===actor.dir){
     const h=last.heading
     // A quick release in Less motion skips the settling frames.
     // Stand facing the destination, even if we stopped halfway round.
@@ -242,7 +245,7 @@ function applyWalk(actor,cycle,pose,step,dt){
 }
 function groundStep(actor,dx,dy){
  const scale=Discover.rooms[s.room]?.scale?.(actor.x,actor.y)??1
- return (actor===p?walkCycle:trotCycle).advance(actor,dx,dy,scale,walkChoice()===4)
+ return (actor===p?walkCycle:trotCycle).advance(actor,dx,dy,scale,walkChoice()>=4)
 }
 let lastWalk=0,stride=0,jog=0,motion='stand',motionTo=0,dogMove=0,dogTime=0,dogMood='sit',moodEnd=0,dogDelay=1.2
 let toyOffered=-1,following=false,lastTrot=-2
@@ -638,8 +641,7 @@ function controls(){
 }
 function setGait(n){
  if(walkChoice()===1||n===1){walkCycle.reset();trotCycle.reset()}
- if(s.room==='lake')s.beachWalk=n===4
- if(n!==4)s.gait=n
+ chooseWalk(s.room,n)
  save()
 }
 function settings(){
@@ -671,7 +673,7 @@ function settings(){
   return button(id,gaitLabels[n],walkChoice()===n)
  })
  const gait=block('Walk cycle','<div class="h-line gait-choices'+(s.room==='lake'?' beach-gaits':'')+'">'+gaits.join('')+'</div>'+
-  (s.room==='lake'?'<p class="hint">Walk in any direction. Hold two arrows together or tap the sand to try a diagonal.</p>':''))
+  (s.room==='lake'?'<p class="hint">Try a diagonal with two arrows or tap the sand. From Stroll, Shift + G switches to Hand-keyed. G switches back.</p>':''))
  const sliders=ranges.map(([k,label])=>'<label class="h-row">'+label+'<input type="range" data-setting="'+k+'" min="0" max="100" value="'+Math.round(s[k]*100)+'"></label>').join('')
  const checks=toggles.map(([k,label])=>'<label><input type="checkbox" data-setting="'+k+'" '+(s[k]?'checked':'')+'>'+label+'</label>').join('')
  panel('Settings','gear',art+gait+block('Mix',sliders)+block('Comfort','<div class="h-opts">'+checks+'</div>')+

@@ -269,14 +269,14 @@
     if(!cel)return;
     ctx.save();
     ctx.translate(x,y);
-    const trial=gait===4&&!duck;
+    const trial=gait>=4&&!duck;
     const view=trial&&Footwork.view(heading,dir);
     const walking=trial&&pose==='walk'&&feet;
     // Hold the last travel angle until he turns or sits.
     const waiting=trial&&poised&&pose==='stand';
     if((walking||waiting)?view.x<0:dir==='left')ctx.scale(-1,1);
-    if(walking)BeachTrot.draw(ctx,view,stride??.25,feet,calm,settle,turn);
-    else if(waiting)BeachTrot.draw(ctx,view,.25,restingPaws,true,0);
+    if(walking)BeachTrot.draw(ctx,view,stride??.25,feet,calm,settle,turn,gait===5);
+    else if(waiting)BeachTrot.draw(ctx,view,.25,restingPaws,true,0,null,gait===5);
     else if(pose==='walk'&&gait>1&&feet)planted(ctx,dir,duck,mallard,stride,Math.min(gait,3),feet,calm,settle);
     else if(pose==='walk')trot(ctx,cel,dir,t,duck,mallard,stride);
     else draw(ctx,cel,mallard&&duck);

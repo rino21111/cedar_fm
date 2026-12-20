@@ -144,7 +144,9 @@ body.calm *,body.calm *:after{transition:none!important;animation:none!important
 .h-panel .h-line{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
 .h-panel .h-line button{flex:auto}
 @media(max-width:520px){
- .h-panel .beach-gaits{display:grid;grid-template-columns:1fr 1fr}
+ .h-panel .beach-gaits{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+ .h-panel .beach-gaits button{grid-column:span 2;padding-inline:4px}
+ .h-panel .beach-gaits button:nth-last-child(-n+2){grid-column:span 3}
 }
 @media(max-width:375px){
  .h-panel .art-choices{display:grid;grid-template-columns:1fr 1fr}

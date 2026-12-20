@@ -10,14 +10,19 @@ window.BeachFigure=(()=>{
  const olive={ink:'#201924',deep:'#282923',low:'#3c402a',mid:'#545a37',light:'#727649',rim:'#a4a16a'}
  const twill={ink:'#311e21',deep:'#503022',low:'#70472e',mid:'#94663f',light:'#b78750',rim:'#e5b86a'}
  const muted={ink:'#2d1b20',deep:'#412420',low:'#553424',mid:'#71492d',light:'#875a36',rim:'#b77b48'}
- function draw(g,o,view,p,legs,weight){
+ // Worn indigo and canvas, sampled against the standing outfit. Keep
+ // the high contrast at overlaps and on the collar, away from folds.
+ const indigo={ink:'#191626',deep:'#242338',low:'#2f2e44',mid:'#3c3c55',light:'#474861',rim:'#686680'}
+ const canvas={ink:'#301e20',deep:'#4d3325',low:'#67442d',mid:'#845937',light:'#996b40',rim:'#c69057'}
+ function draw(g,o,view,p,legs,weight,exposure){
   const {paint,line,shape,along}=CelInk(g)
-  const coat=!!o.jacket,c=coat?olive:navy
+  const stroll=o.gait===5
+  const coat=!!o.jacket,c=coat?olive:stroll?indigo:navy
   const z=view.y,profile=!z,depth=!view.x,back=z<0
   const [neck,collar]=p,belt=(p[16]+p[20])*.5,waist=(p[15]+p[19])*.5
   const motion=weight*(o.calm?0:1)
   const phase=(o.stride||0)*2*PI
-  const yaw=motion*cos(phase+.2)
+  const yaw=motion*cos(exposure*2*PI+.2)*(stroll?.45:1)
   const hipSide=profile?0:back?1:-1
   const side=depth?0:profile?1:.68
   // Soft fingers hanging off a narrower wrist. Roll the thumb towards
@@ -61,7 +66,7 @@ window.BeachFigure=(()=>{
    const j=i?9:3,[x,y,u,v,h,k]=p.slice(j,j+6)
    const front=cos(phase+PI*i-.22)
    const far=!depth&&!!i
-   const close=-front*z*motion
+   const close=-front*z*motion*(stroll?.7:1)
    const t=far?shade:flesh
    const start=atan2(x-u,v-y),end=atan2(u-h,k-v)
    const angle=end-start,bend=sin(angle)
@@ -88,7 +93,7 @@ window.BeachFigure=(()=>{
     line(t.rim,1.35,4.3,3.4,[5,6.3,3.8,9])
     line(t.low,1.1,4.5,.6,2.3,1.7)
     line(t.light,1.25,w+.6,.3,w+.6,2.1)
-    const tilt=.59*end+.17*motion*sin(phase+PI*i-.72)
+    const tilt=.59*end+(stroll?.085:.17)*motion*sin(phase+PI*i-.72)
     g.translate(0,r)
     hand(i,t,close,tilt-end)
     // Bury the wrist join in the continuous light and shadow.
@@ -149,12 +154,15 @@ window.BeachFigure=(()=>{
   // before laying in the sleeve. The rib cage leads the hem on turns.
   function shirt(){
    const x=neck-1.6*side,y=collar
-   const hip=waist,hem=belt-(coat?1.8:4.6)
+   // Stroll holds the shirt with the shoulders. The shorts and legs
+   // travel underneath it without tugging on the hem between cels.
+   const hip=stroll?neck-side*(2.5+.95*motion):waist
+   const hem=(stroll?collar+55:belt)-(coat?1.8:4.6)
    const half=(profile?15.5:depth?18.5:17.5)+(coat?1:0)
    const l=hip-half,r=hip+half
    const flare=p[23],a=hem+flare*.78-z*side,b=hem-flare*.58+z*side
    const left=p[back?10:4],right=p[back?4:10]
-   const roll=(left-right)*.32
+   const roll=stroll?Math.round((left-right)*.64)*.5:(left-right)*.32
    const rib=x+side*(back?1:-1)+yaw*side*1.3
    const L=rib-half,R=rib+half
    const turn=side*(back?-1:1)
@@ -194,23 +202,25 @@ window.BeachFigure=(()=>{
    line(c.low,1.3,l+5,a-8,hip-4,hem-5,hip+5,hem-6)
    line(c.rim,1.05,R-1.2,y+13,R-1.2,y+17)
    // Turn the side seam around the torso with the swinging shoulder.
-   if(!depth){
+   if(!depth&&!stroll){
     const s=hipSide,top=rib+s*(profile?2:10)-yaw*2,bot=hip+s*(profile?1:11)+yaw*2
     line(c.deep,1,top,y+23,[bot-s*3,hem-14,bot,hem-4])
     line(c.light,1,bot-1,hem-16,bot-1,hem-9)
    }
-   if(back){
+   if(back&&!stroll){
     line(c.low,1.5,L+5,y+9+roll,[x-1,y+17,R-3,y+9-roll])
     paint(c.low,x-1,y+13,x+2,y+13,hip+1,hem-21,hip,hem-26,x-3,y+19)
     line(c.light,1.5,x-4,y+17,[hip-1,hem-25,hip-4,hem-18])
    }
    // Fabric pulls diagonally toward the lifted shoulder, slackening
    // against the ribs as the arm swings through.
-   const seam=hip+4*yaw
-   paint(c.low,seam-8,hem-21+3*yaw,[hip-2,hem-17,seam+6,hem-20-4*yaw],
-    seam+1,hem-16-2*yaw,hip-4,hem-17)
-   line(c.light,1.25,seam-7,hem-20+3*yaw,seam-3,hem-19+yaw)
-   if(!coat&&!back&&!profile){
+   if(!stroll){
+    const seam=hip+4*yaw
+    paint(c.low,seam-8,hem-21+3*yaw,[hip-2,hem-17,seam+6,hem-20-4*yaw],
+     seam+1,hem-16-2*yaw,hip-4,hem-17)
+    line(c.light,1.25,seam-7,hem-20+3*yaw,seam-3,hem-19+yaw)
+   }
+   if(!stroll&&!coat&&!back&&!profile){
     // Small embroidered cedar on the left breast follows the twist.
     const mark=front+(depth?7:view.x<0?-7:2)-yaw,yy=y+17+roll*.55
     g.save();g.translate(mark,yy)
@@ -285,6 +295,9 @@ window.BeachFigure=(()=>{
    g.save();g.translate(ax,ay)
    g.scale(scale,scale)
    if(o.boots){
+    // The leather tile is drawn at 7/8 size. Sample inside this
+    // transform so a single bright lace cannot blink off as it turns.
+    if(stroll)g.imageSmoothingEnabled=true
     if(profile){
      g.rotate(angle)
      Boots.step(g,true,false,far,shin-angle,angle,l/scale)
@@ -384,7 +397,7 @@ window.BeachFigure=(()=>{
   }
   function shorts(q){
    const {hx,hy,kx,ky,far,i,f}=q
-   const swatch=far?muted:twill
+   const swatch=far?muted:stroll?canvas:twill
    const l=hypot(kx-hx,ky-hy)
    const left=(i?1:-1)*z
    const turn=atan2(hx-kx,ky-hy)*.88
@@ -405,7 +418,14 @@ window.BeachFigure=(()=>{
    line(low,1.3,1,h-6,8,h-9-up)
    line(deep,1.25,-9,h-4,[-4,h-.8,1,h-.9,out-1,h-3.4-up])
    line(light,1.2,-2,h-.7,6,h-1.7)
-   if(!far&&(!depth||back)&&h>12){
+   if(stroll&&!far&&(!depth||back)){
+    // One patch pocket. Keep its flap attached to the seat as the
+    // knee bends, with a quiet seam in place of a flashing fastener.
+    const x=depth?0:hipSide*3
+    paint(low,x-5,2,x+4,1,x+4,8,x,10,x-5,8)
+    line(light,1.3,x-5,2,x+4,1)
+    line(deep,1.15,x-5,3,x,4,x+4,2.5)
+   }else if(!far&&(!depth||back)&&h>12){
     const x=depth?1:hipSide*3
     const k=min(8,h*.4)
     paint(low,x-6,1,x+4,0,x+5,k+3,x+1,k+6,x-5,k+5)

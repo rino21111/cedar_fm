@@ -99,7 +99,7 @@
 
   ctx.save()
   ctx.translate(x+shift,y)
-  const view=opt.gait===4&&!held?Footwork.view(opt.heading,dir):null
+  const view=opt.gait>=4&&!held?Footwork.view(opt.heading,dir):null
   const keyed=view&&(walk&&opt.feet||pose==='stand'&&!listening&&!opt.snack&&!opt.pouring)
   const left=keyed?view.x<0:dir==='left'
   ctx.scale(left?-scale:scale,scale)
@@ -159,7 +159,7 @@
   const cel=(g,i)=>frames[Number(!!jacket)][i](g)
   if(keyed)BeachWalk.draw(ctx,opt,view)
   else if(walk&&opt.gait>1&&opt.feet){
-   Walker.draw(ctx,opt.gait===4?{...opt,gait:3}:opt,cel,held)
+   Walker.draw(ctx,opt.gait>=4?{...opt,gait:3}:opt,cel,held)
    if(held){
     ctx.save();ctx.beginPath();ctx.rect(-76,-140,152,140-60*px);ctx.clip()
     draw(n,false,-1);ctx.restore()

@@ -182,7 +182,7 @@ function shadows(ctx,x,y,L,o,pet,seat,z){
   ctx.restore()
   const contact=height?(.49-.07*L.dark)/(1+height*.11):air?.12:.49-.07*L.dark
   falloff(ctx,0,.55,curl?28:pet?22:24,curl?6.8:5.5,pigment,contact)
-  if(pet&&o.pose==='walk'&&o.feet&&o.gait===4&&!o.duck&&paintPoodle.lane){
+  if(pet&&o.pose==='walk'&&o.feet&&o.gait>=4&&!o.duck&&paintPoodle.lane){
    // A strip cut from the body misses the far pair in a turned view.
    // Cast a contact shadow at the same mark used to paint each paw.
    const view=Footwork.view(o.heading,o.dir)
@@ -194,7 +194,7 @@ function shadows(ctx,x,y,L,o,pet,seat,z){
    // A cropped outline of the sole draws a floating line under the
    // swinging foot. Follow each heel and toe as it takes the weight.
    const side=o.dir==='left'||o.dir==='right'
-   const heading=o.gait===4&&!o.duck&&!o.mug&&!o.record&&Footwork.view(o.heading,o.dir)
+   const heading=o.gait>=4&&!o.duck&&!o.mug&&!o.record&&Footwork.view(o.heading,o.dir)
    for(const [i,f] of o.feet.entries()){
     if(heading){
      const lane=BeachWalk.lane(heading,i,f)
