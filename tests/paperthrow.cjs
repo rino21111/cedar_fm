@@ -9,72 +9,68 @@ const {measure}=window.PaperThrow
 
 // Coordinates are in fractions of one arm extension. The input samples
 // use browser pixels and millisecond timestamps, including pointer-up.
-function swipe(reach,ms,{arc=()=>0,span=320,n=15,delay=0,progress=t=>t}={}){
+function swipe(reach,ms,{arc=()=>0,span=320,n=15,delay=0,progress=t=>t,stunt=false}={}){
  const pts=Array.from({length:n+1},(_,i)=>{
   const u=progress(i/n)
   return {x:120+reach*u*span,y:236-arc(u)*span,t:421+ms*i/n}
  })
  if(delay)pts.push({...pts[n],t:pts[n].t+delay})
- return measure(pts,span)
+ return measure(pts,span,stunt)
 }
 const flick=t=>.68*Math.max(t-.72,0)
 
-test('short controlled tosses span the basket range while a hard full stroke reaches the top',()=>{
- const taps=[swipe(.2,160),swipe(.30,150),swipe(.4,220),swipe(.5,200)]
- const targets=[.2,.34,.40,.55]
- for(const [i,f] of taps.entries()){
-  assert.ok(f.valid&&Math.abs(f.power-targets[i])<.025)
-  assert.equal(f.angle,0);assert.equal(f.hook,0);assert.equal(f.quality,1)
+test('speed alone sets power, including a short fast flick and controlled basket throws',()=>{
+ const targets=[.22,.3,.4,.6,1]
+ for(const power of targets){
+  const shoot=ms=>swipe((.22+power*4.12)*ms/1000,ms).power
+  assert.ok(Math.abs(shoot(180)-power)<.001)
+  assert.ok(Math.abs(shoot(80)-shoot(280))<.001)
  }
- assert.equal(swipe(1,184).power,1)
- assert.ok(swipe(.8,200).power>swipe(.8,530).power+.23)
+ assert.equal(swipe(.35,70).power,1)
+ assert.ok(swipe(.7,180).power>swipe(.7,420).power+.4)
 })
 
-test('sample density, screen size and normal lift-off delay preserve direction and clean technique',()=>{
+test('screen size, sample density and time to lift a finger preserve the launch vector',()=>{
  const arc=t=>t*.14
  const ref=swipe(.70,222,{arc})
- assert.ok(ref.angle>8&&ref.angle<9)
+ assert.ok(Math.abs(ref.angle-Math.atan(.2)*180/Math.PI)<.01)
  for(const span of [145,260,366])for(const n of [1,5,14,31,80]){
-  const release=swipe(.70,222,{span,n,arc,delay:22})
+  const release=swipe(.70,222,{span,n,arc,delay:61})
   assert.ok(Math.abs(release.power-ref.power)<.005)
   assert.ok(Math.abs(release.angle-ref.angle)<.01)
   assert.equal(release.hook,0)
-  assert.equal(release.quality,1)
  }
 })
 
-test('same endpoint with different timing changes power and release quality',()=>{
+test('acceleration at release matters, a stopped hand cancels and a new windup starts fresh',()=>{
  const smooth=swipe(.72,230)
  const snap=swipe(.72,230,{progress:t=>t*t})
  const checked=swipe(.72,230,{progress:t=>1-(1-t)**2})
- const pause=swipe(.72,230,{delay:164})
  assert.ok(snap.power>smooth.power+.1)
- assert.ok(checked.power<smooth.power-.15&&checked.hitch>.3)
- assert.ok(pause.hitch>.95&&pause.quality<.6&&pause.power<.27)
- assert.equal(pause.hook,0)
+ assert.ok(checked.power<smooth.power-.15)
+ assert.equal(swipe(.72,230,{delay:230}).valid,false)
+ const last=[{x:0,y:0,t:420},{x:70,y:-14,t:500},{x:110,y:-22,t:540}]
+ const retry=[{x:0,y:-50,t:0},{x:200,y:-11,t:150},...last]
+ assert.deepEqual(measure(retry,320),measure(last,320))
 })
 
-test('a deliberate late wrist rotation produces a signed hook distinct from launch pitch',()=>{
+test('a late change in direction aims ordinary paper and a deliberate curl rolls stunt wings',()=>{
  for(const sign of [-1,1])for(const n of [5,12,24,90]){
-  const throwArc=swipe(.72,180,{arc:t=>sign*flick(t),n})
-  const direct=swipe(.72,180,{arc:t=>sign*t*flick(1),n})
-  assert.ok(Math.abs(throwArc.angle-direct.angle)<.001)
-  assert.ok(throwArc.hook*sign>.94)
-  assert.equal(throwArc.quality,1)
-  assert.equal(direct.hook,0)
+  const arc=t=>sign*flick(t)
+  const ordinary=swipe(.72,180,{arc,n})
+  const stunt=swipe(.72,180,{arc,n,stunt:true})
+  assert.equal(ordinary.hook,0)
+  assert.ok(ordinary.angle*sign>stunt.angle*sign)
+  assert.ok(stunt.hook*sign>.9)
+  assert.equal(swipe(.72,180,{arc:t=>sign*t*flick(1),n,stunt:true}).hook,0)
  }
- assert.ok(swipe(.72,860,{arc:flick}).hook<.3)
- assert.equal(swipe(.72,180,{arc:flick,delay:210}).hook,0)
 })
 
-test('jitter is tolerated while a wavy or retraced stroke leaves a wobble',()=>{
+test('finger jitter and small lift-off reversals do not spoil an ordinary throw',()=>{
  const jitter=swipe(.6,170,{span:160,n:34,arc:t=>Math.sin(t*41)/160})
- assert.equal(jitter.quality,1);assert.equal(jitter.hook,0)
- const wave=swipe(.72,180,{arc:t=>.06*Math.sin(t*16)})
- assert.ok(wave.quality<.60&&wave.rough>.52)
- const retrace=measure([0,72,168,86,192,240].map((x,i)=>({x,y:0,t:i*46})),300)
- assert.equal(retrace.rough,1)
- assert.ok(retrace.quality<.25)
+ assert.ok(jitter.valid&&Math.abs(jitter.angle)<3)
+ assert.equal(jitter.hook,0)
+ assert.ok(measure([0,80,150,147].map((x,i)=>({x,y:0,t:i*30})),320).valid)
 })
 
 test('a backswing is optional and incomplete gestures or invalid samples never launch',()=>{
@@ -82,6 +78,9 @@ test('a backswing is optional and incomplete gestures or invalid samples never l
  const plain=measure(pts,220)
  const windup=measure([{x:72,y:22,t:-90},...pts],220)
  assert.deepEqual(plain,windup)
+ const slowPull=Array.from({length:140},(_,i)=>({x:140-i,y:12,t:4*i}))
+ const snap=[{x:0,y:12,t:560},{x:45,y:12,t:592},{x:90,y:12,t:624}]
+ assert.deepEqual(measure([...slowPull,...snap],320),measure(snap,320))
  for(const bad of [[],pts.slice(0,1),[null,{x:0,y:0,t:0},{x:NaN,y:0,t:12}]]){
   assert.equal(measure(bad,220).valid,false)
  }

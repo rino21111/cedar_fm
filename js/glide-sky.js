@@ -4,18 +4,23 @@
 window.GlideSky=(()=>{
  'use strict'
  const {round,floor,min,max,sin,cos,abs,sqrt}=Math
- const width=2460,mid=width/2,H=408
- function layer(){
-  const c=document.createElement('canvas')
-  c.width=width;c.height=H
-  const g=c.getContext('2d')
-  g.translate(mid,0)
-  return g
- }
- function build(night){
+ const width=2460,mid=width/2,H=408,treeTop=110
+ function build(night,own=()=>{}){
+  function layer(bottom,top=0){
+   const c=document.createElement('canvas')
+   own(c)
+   c.width=width;c.height=bottom-top
+   const g=c.getContext('2d')
+   if(!g)throw new Error('No canvas for the valley sky')
+   g.translate(mid,-top)
+   return g
+  }
   let seed=9173
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-  const sky=layer(),clouds=layer(),peaks=layer(),hills=layer(),bank=layer(),wood=layer()
+  // Keep the full pan but only allocate visible rows. The peaks move
+  // with pitch, while the three wooded layers meet the lake at row 300.
+  const sky=layer(H),clouds=layer(196),peaks=layer(336)
+  const hills=layer(300,treeTop),bank=layer(300,treeTop),wood=layer(300,treeTop)
   const tint=(a,b)=>night?b:a
   function bar(g,x,y,w,h,c){
    g.fillStyle=c;g.fillRect(round(x),round(y),round(w),round(h))
@@ -84,16 +89,11 @@ window.GlideSky=(()=>{
    for(let i=2;i<points.length;i+=2){
     if(x<=points[i])return points[i-1]+(points[i+1]-points[i-1])*(x-points[i-2])/(points[i]-points[i-2])
    }
-   return points.at(-1)
-  }
-  const back=wash(peaks,92,217,tint('#76afe2','#233967'),tint('#a9d7f4','#425987'))
-  for(let x=-mid;x<mid;x++){
-   const h=164+9*sin(x*.042)+19*sin(x*.016)+1.36*jag(x)
-   bar(peaks,x,300-h,1,h+104,back)
+   return points[points.length-1]
   }
   // Paint a peak in sections. The hanging snowfields follow the rock
   // below the crest. Gaps between them turn into long shadowed gullies.
-  const terrain=peaks.getImageData(0,0,width,300)
+  const terrain=peaks.createImageData(width,300)
   const pixels=new Uint32Array(terrain.data.buffer)
   function peak(x,alt,z,flip){
    const ridge=x<0?
@@ -107,14 +107,16 @@ window.GlideSky=(()=>{
     const n=parseInt(hex.slice(1),16)
     return 0xff000000|(n>>16)|(n&0xff00)|((n&255)<<16)
    })
-   const bands=[-212,-149,-111,-92,-58,-30,0,21,45,71,90,123,148,189]
+   const bands=[-212,-149,-111,-92,-58,-30,0,21,45,71,90,123,148,189,212]
    const depth=[4,7,2,6,18,24,33,18,16,6,18,12,7,4]
+   let n=0
    for(let i=-211;i<=211;i++){
     const X=x+i*flip,Y=300-alt
     const u=i/z
-    if(abs(u)>211)continue
+    if(abs(u)>211||X< -mid||X>=mid)continue
     const line=round(profile(ridge,u)*z+jag(X)*.75)
-    const n=max(0,bands.findLastIndex(v=>u>=v)),d=u-bands[n]
+    while(u>=bands[n+1])n++
+    const d=u-bands[n]
     const sun=(flip>0?1:-1)*(d-(bands[n+1]-bands[n])*.49)
     const pocket=max(0,depth[n]*(.84+.46*sin(u*.31)+.22*sin(u*.92))-.45*abs(sun))
     const col=mid+X
@@ -132,6 +134,14 @@ window.GlideSky=(()=>{
   for(const [x,y,z,f] of [[-1038,230,1.08,-1],[-753,191,.98,1],[-517,196,1.14,-1],[-315,184,.8,1],
    [-36,174,.7,-1],[327,191,1.05,1],[94,226,1.17,1],[671,214,1.2,-1],[825,196,.84,-1],[1080,242,1.23,1]])peak(x,y,z,f)
   peaks.putImageData(terrain,0,0)
+  // Paint through the gaps behind the rock. This keeps the scene
+  // independent of canvas readback permissions.
+  peaks.globalCompositeOperation='destination-over'
+  const back=wash(peaks,92,217,tint('#76afe2','#233967'),tint('#a9d7f4','#425987'))
+  for(let x=-mid;x<mid;x++){
+   const h=164+9*sin(x*.042)+19*sin(x*.016)+1.36*jag(x)
+   bar(peaks,x,300-h,1,h+104,back)
+  }
   peaks.globalCompositeOperation='source-atop'
   bar(peaks,-mid,96,width,310,wash(peaks,99,185,tint('#cceaff00','#567cbe00'),tint('#afe0ffce','#264372ad')))
   // Spruce ridges run in opposite directions at each new depth. A
@@ -219,15 +229,15 @@ window.GlideSky=(()=>{
   g.drawImage(art.sky,-mid,0)
   g.drawImage(art.clouds,-mid-round(drift*.06)+round(18*sin(clock*.055)),night?round(offset*.77):offset)
   g.drawImage(art.peaks,-mid-round(drift*.18),b-300-round(offset*.68))
-  g.drawImage(art.hills,crest-mid,b-300)
+  g.drawImage(art.hills,crest-mid,b-300+treeTop)
   g.save()
   g.translate(crest-132,b-131);g.scale(.86,.86);g.translate(-624,-68-48*1.11)
   Relay.ridge(g,{room:'deck',minute:780,rain},clock,night,dusk)
   g.restore()
   g.translate(lane,b-300)
-  g.drawImage(art.bank,-mid,0)
+  g.drawImage(art.bank,-mid,treeTop)
   express(g,clock,night)
-  g.drawImage(art.wood,-mid,0)
+  g.drawImage(art.wood,-mid,treeTop)
   g.restore()
  }
  return {build,draw}

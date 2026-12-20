@@ -11,7 +11,7 @@ window.Glade=(()=>{
   if(x<86)return -5+11*smooth((x-56)/30)
   return 6-2*smooth(clamp((x-86)/11))
  }
- function paint(night){
+ function paint(night,own=()=>{}){
   let seed=1981
   const rand=()=>((seed=imul(seed,1664525)+1013904223>>>0)/4294967296)
   function palette(day,moon){
@@ -37,6 +37,7 @@ window.Glade=(()=>{
   const W=2048,H=1536
   function surface(w,h){
    const c=document.createElement('canvas')
+   own(c)
    c.width=w;c.height=h
    const g=c.getContext('2d'),img=g.createImageData(w,h)
    return {d:new Uint32Array(img.data.buffer),finish(){g.putImageData(img,0,0);return c}}

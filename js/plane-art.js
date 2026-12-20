@@ -12,7 +12,7 @@ window.PlaneArt=(()=>{
  let buffer,backing
  function surface(w,h){
   if(!buffer||buffer.w!==w||buffer.h!==h){
-   const c=document.createElement('canvas')
+   const c=buffer?.c||document.createElement('canvas')
    c.width=w;c.height=h
    const ctx=c.getContext('2d')
    buffer={ctx,w,h,c,depth:new Float32Array(w*h),face:new Uint8Array(w*h),img:ctx.createImageData(w,h)}
@@ -170,6 +170,14 @@ window.PlaneArt=(()=>{
   ctx.putImageData(img,0,0)
   return c
  }
+ // Same side projection as render(), at the fold between thumb and
+ // forefinger. Different keels and wrist angles change this contact.
+ function pinch(p,pitch,roll){
+  const {length,keel}=window.Airframe.profile(p)
+  const k=(1.25+17/length)/SceneRaster.scale
+  const x=-length*.105,y=-(keel+1)*.64*cos(roll),z=-(keel+1)*.64*sin(roll)
+  return {x:k*(x*cos(pitch)-y*sin(pitch)+.17*z),y:k*(.47*z-x*sin(pitch)-y*cos(pitch))}
+ }
  function paper(g,p,x,y,pitch,roll,night,zoom=1,yaw=0){
   const img=render(p,pitch,roll,night,zoom,yaw)
   SceneRaster.stamp(g,img,x,y,img.width/2,img.height/2)
@@ -214,5 +222,5 @@ window.PlaneArt=(()=>{
   }
   line(126,81,126,82+round(keel*2),'#552c23',2)
  }
- return {paper,plan,rail,chase}
+ return {paper,plan,rail,chase,pinch}
 })()

@@ -218,8 +218,8 @@ window.FlightNotes=(()=>{
   row('Speed',r=>(r.speed/10).toFixed(1)+' m/s')
   if(valley)row('Pitch / aim',r=>sign(r.angle)+'° / '+abs(r.bearing)+'°'+(r.bearing>0?'R':r.bearing<0?'L':''))
   else row('Launch',r=>sign(r.angle)+'°')
-  row('Wrist',r=>abs(r.hook)>25?(r.hook>0?'Right':'Left'):'Straight')
-  row('Release',r=>r.quality+'%')
+  if(rows.some(r=>abs(r.hook)>25))row('Wrist',r=>abs(r.hook)>25?(r.hook>0?'Right':'Left'):'Straight')
+  if(rows.some(r=>r.quality<100))row('Release',r=>r.quality+'%')
   row('Drift',r=>valley&&abs(r.contact[2])>=100?
    (abs(r.contact[2])/100).toFixed(1)+' m '+(r.contact[2]>0?'R':'L'):side(r.contact[2]).replace(' ',' cm '))
   row('Trim',r=>side(r.trim))

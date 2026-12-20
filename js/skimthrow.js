@@ -84,6 +84,10 @@ window.SkimThrow=(()=>{
   const grip=limb(palm,8,handAngle)
   const farElbow=limb(across,25,1.24-.79*load+1.24*reach)
   const farHand=limb(farElbow,17+6*load+5*reach,-.81+.73*load+2.36*reach)
+  return {hip,lean,neck,shoulder,across,elbow,palm,handAngle,grip,farHand,farElbow,
+   ...feet(hip,load,reach,arc,boots),load,reach,arc,aim,after}
+ }
+ function feet(hip,load,reach,arc,boots){
   // Fixed toe, rolling heel. The knee is the intersection of two leg arcs.
   const stride=load+reach
   function foot(front){
@@ -99,8 +103,36 @@ window.SkimThrow=(()=>{
    const cuff=limb(ankle,boots?10:3,tilt-Math.PI/2)
    return {socket,knee,ankle,tilt,cuff}
   }
+  return {front:foot(true),rear:foot(false)}
+ }
+ // Paper is pinched at shoulder height. Drive the two arm angles with
+ // the damped stroke so neither forearm nor paper can stretch away.
+ // follow runs from -1 to the instant the fingers open (0), then to 1.
+ function paperPose(hand,follow,angle,t,calm,boots){
+  const cast=follow==null?0:smooth(1+follow),after=clip(follow||0)
+  const settle=smooth((after-.16)/.84),arc=Math.sin(Math.PI*smooth(after/.56))
+  const side=Math.tanh(hand.x/(hand.x<0?66:99)),raise=-Math.tanh(hand.y/54)
+  const back=Math.max(0,-side),press=Math.max(0,side)
+  const load=back*(1-cast),reach=mix(.79*press,1,cast)*(1-settle)
+  const breathe=calm?0:Math.sin(t*2.3)*.67*(1-load-reach)
+  const hip=[-9*load+11*reach,-65+5*load+5*reach+arc+breathe]
+  const aim=Math.max(-.46,Math.min(.7,angle))
+  const lean=-.12*load+(.23-.13*aim)*reach+.074*arc
+  const neck=limb(hip,54,lean-Math.PI/2)
+  const pivot=limb(hip,41,lean-Math.PI/2)
+  const shoulder=[pivot[0]-3-8*load+7*reach,pivot[1]-load-2*reach]
+  const across=[pivot[0]+6+7*load-11*reach,pivot[1]]
+  const farElbow=limb(across,25,1.26-.62*load+1.03*reach)
+  const farHand=limb(farElbow,22,.57-.86*load+1.46*reach)
+  const u=.87+2.12*back-.59*press+raise*(1.06*back-.62)
+  const v=-.69-1.08*back+.38*press-raise*(.34-.24*back)
+  const bicep=mix(mix(u,-.17-aim*.83,cast)+.18*arc,1.63,settle)
+  const wrist=mix(mix(v,-.49-aim*.75,cast)+.29*arc,1.17,settle)
+  const elbow=limb(shoulder,25.5,bicep),palm=limb(elbow,24,wrist)
+  const handAngle=wrist+.25*(1-settle)+.17*load
+  const grip=limb(palm,8,handAngle)
   return {hip,lean,neck,shoulder,across,elbow,palm,handAngle,grip,farHand,farElbow,
-   front:foot(true),rear:foot(false),load,reach,arc,aim,after}
+   ...feet(hip,load,reach,arc,boots),load,reach,arc,aim,after,follow}
  }
  function joint(from,to){
   const d=Math.hypot(to[0]-from[0],to[1]-from[1])
@@ -157,7 +189,7 @@ window.SkimThrow=(()=>{
   }
   c.restore()
  }
- function arm(start,elbow,hand,jacket,far,gripAngle,open){
+ function arm(start,elbow,hand,jacket,far,gripAngle,open,near=false){
   const skin=far?['#d28a56','#c4764e','#843924']:['#ffd197','#eca469','#b85d39']
   // One silhouette across the elbow, then the ochre and reflected edges.
   const stroke=(color,width)=>{
@@ -165,15 +197,20 @@ window.SkimThrow=(()=>{
    c.strokeStyle=color;c.lineWidth=width;c.stroke()
   }
   stroke(ink,13.3);stroke(skin[2],10.4);stroke(skin[1],8.3)
-  let d=joint(elbow,hand)
-  const edge=Math.cos(gripAngle)<0?2.2:-3.6
-  dot(1,edge,d*.67,1.7,skin[0])
-  c.restore()
-  place(hand,gripAngle)
-  const extent=11+5*open
-  shape('M-3 -4L4 -6Q8 -7 10 -3L'+extent+' -2L'+(extent-.5)+' 3L8 6L1 5L-3 4',skin[1])
-  dot(3,-4,5,1.7,skin[0]);dot(5,2,1,3,shadow);dot(8,2,1,2,shadow)
-  c.restore()
+  // On the backswing the near forearm passes in front of the cuff.
+  // Keep that elbow visible even when the arm is folded toward us.
+  function forearm(){
+   const d=joint(elbow,hand)
+   const edge=Math.cos(gripAngle)<0?2.2:-3.6
+   dot(1,edge,d*.67,1.7,skin[0])
+   c.restore()
+   place(hand,gripAngle)
+   const extent=11+5*open
+   shape('M-3 -4L4 -6Q8 -7 10 -3L'+extent+' -2L'+(extent-.5)+' 3L8 6L1 5L-3 4',skin[1])
+   dot(3,-4,5,1.7,skin[0]);dot(5,2,1,3,shadow);dot(8,2,1,2,shadow)
+   c.restore()
+  }
+  if(!near)forearm()
   joint(start,elbow)
   const fabric=jacket?['#66683a','#505433','#2d3522']:['#52516a','#3d3f56','#292637']
   const cuff=jacket?24:18
@@ -187,10 +224,19 @@ window.SkimThrow=(()=>{
    dot(18,-7,2,11,'#777342')
   }
   c.restore()
+  if(near){
+   const d=joint(elbow,hand)
+   for(const [color,w] of [[ink,12.5],[skin[2],10],[skin[1],8]]){
+    c.beginPath();c.moveTo(0,0);c.lineTo(d,0)
+    c.strokeStyle=color;c.lineWidth=w;c.stroke()
+   }
+   c.restore()
+   forearm()
+  }
  }
- function draw(ctx,s,x,y,height,wind=0,follow=null,angle=0,t=0,night=false){
+ function draw(ctx,s,x,y,height,wind=0,follow=null,angle=0,t=0,night=false,paper=null){
   const jacket=!!s.jacket,boots=!!s.boots,calm=!!s.calm
-  const p=pose(wind,follow,angle,t,calm,boots)
+  const p=paper||pose(wind,follow,angle,t,calm,boots)
   const size=height/H
   const cel=original(jacket,boots,!calm&&t%5.15>5.02&&follow==null)
   c.clearRect(0,0,c.canvas.width,c.canvas.height)
@@ -202,7 +248,13 @@ window.SkimThrow=(()=>{
   torso(p,jacket)
   head(cel,p.neck,.09+p.load*.05+p.arc*.08-p.aim*.39)
   const open=follow==null?0:smooth((p.after+.04)*10)*(1-smooth((p.after-.22)*2.6))
-  arm(p.shoulder,p.elbow,p.palm,jacket,false,p.handAngle,open)
+  arm(p.shoulder,p.elbow,p.palm,jacket,false,p.handAngle,open,!!paper)
+  if(paper){
+   // The deck lights the whole cel and casts its own floor shadow.
+   c.restore()
+   SceneRaster.stamp(ctx,c.canvas,x,y,X,Y)
+   return
+  }
   c.globalCompositeOperation='source-atop'
   c.fillStyle=gradient(-22,-165,9,0,night?['#6374a541','#29255577']:['#ffc0700e','#441e2114'])
   c.fillRect(-X,-Y,c.canvas.width,c.canvas.height)
@@ -236,5 +288,8 @@ window.SkimThrow=(()=>{
   const p=pose(1,0,angle,0,!!s.calm,!!s.boots)
   return {x:p.grip[0]/H,y:p.grip[1]/H}
  }
- return {draw,release}
+ function paper(ctx,s,x,y,p,t){
+  draw(ctx,s,x,y,H,0,p.follow,0,t,false,p)
+ }
+ return {draw,release,paper,paperPose}
 })()

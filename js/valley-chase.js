@@ -6,9 +6,18 @@ window.ValleyChase=(()=>{
  const clamp=(n,a=0,b=1)=>min(b,max(a,n))
  const snap=x=>round(x*4/3)*.75
  const {ground,coast,trees,shore,columns,water}=window.ValleyFlight
- let cached
+ // The whole set belongs to one visit, including unfinished layers
+ // when WebKit cannot allocate a backing store partway through a build.
+ const layers=[]
+ const own=canvas=>{layers.push(canvas);return canvas}
+ let cached,compact=false
+ function clear(){
+  cached=null;compact=false
+  SceneRaster.release(...layers)
+  layers.length=0
+ }
  function surface(w,h){
-  const c=document.createElement('canvas')
+  const c=own(document.createElement('canvas'))
   c.width=w;c.height=h
   const g=c.getContext('2d')
   g.imageSmoothingEnabled=false
@@ -28,11 +37,11 @@ window.ValleyChase=(()=>{
   return stack
  }
  function paint(night){
-  const sky=GlideSky.build(night)
-  const {ground:field,plants}=Glade.paint(night)
+  const sky=GlideSky.build(night,own)
+  const {ground:field,plants}=Glade.paint(night,own)
   const mesh=field.getContext('2d')
-  const treesNear=Array.from({length:7},(_,i)=>DeckTrees.crown(night,i))
-  const lake=FlightLake.build(night,treesNear,plants)
+  const treesNear=Array.from({length:7},(_,i)=>own(DeckTrees.crown(night,i)))
+  const lake=FlightLake.build(night,treesNear,plants,own)
   const rail=surface(1110,132)
   rail.translate(-139,-257);DeckRail.paint(rail,night)
   let seed=5911
@@ -202,9 +211,22 @@ window.ValleyChase=(()=>{
   g.globalAlpha=1
  }
  function draw(g,s,p,q){
+  if(compact)return frame(g,s,p,q)
+  try{
+   if(!cached||cached.night!==q.dark){clear();cached=paint(q.dark)}
+   frame(g,s,p,q)
+  }catch(error){
+   // Release the full set first. Reset any unbalanced clips before
+   // drawing the same instant with just the visible canvas.
+   clear();compact=true
+   console.warn('Using lightweight valley scenery',error)
+   g.canvas.width=g.canvas.width
+   g.scale(4/3,4/3);g.imageSmoothingEnabled=false
+   frame(g,s,p,q)
+  }
+ }
+ function frame(g,s,p,q){
   const {flight:f,w,t,wind,angle,bearing,power,aim,dark,dusk,stick}=q
-  if(!cached||cached.night!==dark)cached=paint(dark)
-  const {rail,back}=cached
   const x=f?.x||0,z=f?.z||0,y=f?.y??1.32
   const clock=s.calm?0:t
   const away=clamp(x/9),fly=away*away*(3-2*away)
@@ -218,14 +240,19 @@ window.ValleyChase=(()=>{
   const mid=centre-track*focal*.2
   const horizon=snap(186+(s.calm?0:clamp(f?.theta||0,-.55,.55)*27)-10*fly)
   const base=snap(horizon+min(88,(cy-water)*focal/max(68,372-cx)))
-  const view={w,cx,cy,cz,focal,mid,night:dark,base,horizon,clock,sky:back.canvas}
-  if(back.canvas.width!==round(w*4/3)){
-   back.canvas.width=round(w*4/3);back.scale(4/3,4/3)
+  const view={w,cx,cy,cz,focal,mid,night:dark,base,horizon,clock}
+  if(compact)ValleyCompact.landscape(g,view)
+  else{
+   const {back}=cached
+   view.sky=back.canvas
+   if(back.canvas.width!==round(w*4/3)){
+    back.canvas.width=round(w*4/3);back.scale(4/3,4/3)
+   }
+   GlideSky.draw(back,cached.sky,{w,base,drift:clamp(cz+track*45,-98,98),t:clock,night:dark,rain:s.rain,dusk,calm:s.calm})
+   g.drawImage(back.canvas,0,0,w,540)
+   FlightLake.draw(g,cached.lake,view)
+   hillside(g,cached,view)
   }
-  GlideSky.draw(back,cached.sky,{w,base,drift:clamp(cz+track*45,-98,98),t:clock,night:dark,rain:s.rain,dusk,calm:s.calm})
-  g.drawImage(back.canvas,0,0,w,540)
-  FlightLake.draw(g,cached.lake,view)
-  hillside(g,cached,view)
   const py=horizon+focal*(cy-y)/depth+13*(1-fly)+q.hand.y
   const px=mid+(z-cz)*focal/depth+q.hand.x
   const floorY=horizon+(cy-ground(x))*focal/depth
@@ -233,7 +260,8 @@ window.ValleyChase=(()=>{
    g.fillStyle=dark?'#03081a99':'#08253579'
    g.beginPath();g.ellipse(px,floorY,23,5,0,0,2*PI);g.fill()
   }
-  foliage(g,cached,view,{x,px,py})
+  if(compact)ValleyCompact.foliage(g,view,{x,px,py})
+  else foliage(g,cached,view,{x,px,py})
   thermals(g,view)
   if(s.rain>.04){
    g.fillStyle=dark?'#b4cdee64':'#eefaff83'
@@ -246,7 +274,12 @@ window.ValleyChase=(()=>{
   if(s.rain){g.fillStyle='rgba(35,54,94,'+s.rain*.26+')';g.fillRect(0,0,w,540)}
   if(away<1){
    const top=snap(397+238*fly),z=1.4+fly*.28
-   g.drawImage(rail,snap(centre-555*z),top,1110*z,132*z)
+   const left=snap(centre-555*z)
+   if(compact){
+    g.save();g.translate(left,top);g.scale(z,z)
+    g.beginPath();g.rect(0,0,1110,132);g.clip()
+    g.translate(-139,-257);DeckRail.paint(g,dark);g.restore()
+   }else g.drawImage(cached.rail,left,top,1110*z,132*z)
    pennant(g,round(centre-min(235,w*.32)),top,wind,clock,dark)
   }
   const a=angle*PI/180
@@ -313,5 +346,5 @@ window.ValleyChase=(()=>{
   }
   g.restore()
  }
- return {draw,clear(){cached=null}}
+ return {draw,clear}
 })()

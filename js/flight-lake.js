@@ -5,13 +5,14 @@ window.FlightLake=(()=>{
  const {round,floor,sin,cos,min,max,abs,PI}=Math
  const snap=n=>round(n*4/3)*.75
  const clamp=(n,a=0,b=1)=>min(b,max(a,n))
- function ctx(w,h){
-  const c=document.createElement('canvas')
-  c.width=w;c.height=h
-  const g=c.getContext('2d');g.imageSmoothingEnabled=false
-  return g
- }
- function build(night,sprigs,plants){
+ function build(night,sprigs,plants,own=()=>{}){
+  function ctx(w,h){
+   const c=document.createElement('canvas')
+   own(c)
+   c.width=w;c.height=h
+   const g=c.getContext('2d');g.imageSmoothingEnabled=false
+   return g
+  }
   let seed=653
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const pick=(set)=>set[floor(rand()*set.length)]
