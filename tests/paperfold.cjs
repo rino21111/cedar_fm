@@ -6,7 +6,7 @@ const {join}=require('node:path')
 const {runInNewContext}=require('node:vm')
 const window={}
 runInNewContext(readFileSync(join(__dirname,'../js/paperfold.js'),'utf8'),{window})
-const {latest,model:{fresh,build,guide,settle,order,area,performanceOf,makePlane,keep}}=window.PaperFold
+const {latest,model:{plans,shape,panels,ideal,fresh,build,guide,settle,order,area,performanceOf,makePlane,keep}}=window.PaperFold
 const reload=v=>JSON.parse(JSON.stringify(v))
 function press(d,[dx=0,dy=0,rough=0]=[]){
  const g=guide(d)
@@ -96,7 +96,7 @@ test('the drawer keeps records, a pending draft and the selected plane across re
  assert.equal(latest(s),null)
  const book=s.discover.paperPlanes={planes:[],next:1,draft:fresh()}
  assert.equal(keep(book),null)
- for(let i=1;i<=4;i++){
+ for(let i=1;i<=8;i++){
   book.draft=folded(i%2?'dart':'glider')
   assert.equal(keep(book).id,i)
   assert.equal(latest(s).id,i)
@@ -111,8 +111,63 @@ test('the drawer keeps records, a pending draft and the selected plane across re
  assert.deepEqual(latest(again),reload(first))
  assert.equal(keep(db),null)
  assert.ok(db.draft)
- assert.equal(keep(db,2).id,5)
- assert.deepEqual(db.planes.map(p=>p.id),[1,2,5,4])
+ assert.equal(keep(db,2).id,9)
+ assert.deepEqual(db.planes.map(p=>p.id),[1,2,9,4,5,6,7,8])
  assert.equal(db.planes[0].best,12.9)
  assert.equal(latest(again).stock,'graph')
+})
+
+test('each plan produces a different wing using the same amount of paper',()=>{
+ const widths=new Set()
+ for(const design of Object.keys(plans)){
+  const d=ideal(design)
+  assert.equal(guide(d),null)
+  const {left,right,body}=panels(d)
+  const areaOf=polys=>polys.reduce((n,p)=>n+area(p),0)
+  assert.ok(Math.abs(areaOf(left)-areaOf(right))<.01)
+  assert.ok(Math.abs(areaOf([...left,...right,...body])-68200)<.05)
+  assert.equal(performanceOf(d).accuracy,1)
+  widths.add(Math.round(Math.max(...right.flat().map(p=>p[0]))*10))
+ }
+ assert.equal(widths.size,Object.keys(plans).length)
+})
+
+test('custom geometry changes the steps, survives reload, and can recreate old designs exactly',()=>{
+ for(const id of ['dart','glider','stunt']){
+  const original=ideal(id)
+  const d=fresh('custom','news',shape(id))
+  assert.deepEqual(order(d),order(original))
+  for(const step of order(d)){
+   assert.equal(guide(d).id,step)
+   assert.equal(settle(guide(d),guide(d).from),null)
+   press(d)
+  }
+  assert.deepEqual(panels(d),panels(original))
+  const p=reload(makePlane(d,4))
+  assert.deepEqual(shape(p),shape(id))
+  assert.deepEqual(reload(panels(p)),reload(panels(original)))
+ }
+})
+
+test('extreme custom creases remain reachable and leave paper for both wings',()=>{
+ for(const nose of [0,42,130])for(const sweep of [0,.35,1])for(const keel of [11,39])for(const fins of [0,12,20]){
+  const d=fresh('custom','letter',{nose,sweep,keel,fins})
+  for(const step of order(d)){
+   const {from,to}=guide(d)
+   assert.ok(Math.hypot(from[0]-to[0],from[1]-to[1])>=23.99,step)
+   assert.ok(Math.abs(to[0])<165&&to[1]<=345,step)
+   press(d)
+  }
+  const {left,right}=panels(d)
+  assert.ok(left.length&&right.length)
+ }
+})
+
+test('a crooked wing changes the actual planform before flight',()=>{
+ const perfect=ideal('jet')
+ const altered=folded('jet',{wingL:[-9,4]})
+ const before=panels(perfect),after=panels(altered)
+ assert.deepEqual(after.right,before.right)
+ assert.notDeepEqual(after.left,before.left)
+ assert.ok(Math.abs([...after.body,...after.left,...after.right].reduce((sum,p)=>sum+area(p),0)-68200)<.05)
 })

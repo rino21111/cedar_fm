@@ -75,13 +75,17 @@ The log keeps 120 recent moments and 60 recent catches. The collections and your
 
 ### Paper airplanes
 
-On the low shelf beside the **bedroom reading cushion**, tap the pile of paper. The **Dart** likes a quick, level throw. The **Glider** has room to float. Try the same folds on letter paper, heavier graph paper and light newsprint.
+Tap the paper beside the **bedroom reading cushion**. For a first throw, try a Dart on letter paper. The Jet likes a fast, level release. A Glider or a Floater will hang in the air on a much gentler push. To try a roll, fold a Tumbler.
 
-1. Drag each corner from the dot to the ring. Press along the whole spine and crease the wings. A small difference between the two sides can send the plane into a bank. Use **Undo** to redo a crease. You can leave a half-folded plane here and pick up where you left off.
-2. Choose **Fly** to try it on the covered deck or **Put away** to save it. The drawer holds four planes. **Refold** starts a copy so you can compare two builds. On the deck, tap the plane on the rail above the chair for another flight.
-3. Drag to the right and release. Stroke length sets the force and slope sets the pitch. Watch the pennant for a draught. Use **Trim** to adjust the wings, then try for distance or land in the laundry basket. The basket moves after a catch.
+1. Choose a pattern or use **Custom** to set the nose tuck, sweep, grip and folded tips. Watch the shape, wingspan and ratings change as you work. Try the same design on letter paper, heavier graph paper or thin newsprint.
+2. Drag the green dot to the ring. Press the spine all the way to the tail. A crooked spine or uneven wings can cause a bank. **Undo** backs up one fold. **Fix fold** takes you back to the biggest miss. You can leave a half-folded sheet on the desk.
+3. **Fly** takes the plane to the deck. **Put away** files it in the drawer, which holds eight planes. **Refold** starts a copy from the crease you want to improve. Tap the plane on the deck rail to fly it again.
+4. Swipe right and release in motion. The reach, speed, slope and smoothness of your stroke matter. Finish with an upward curl to roll right, or turn down to roll left. For a skip, send a Dart low and fast towards the boards. Distance and time count up to the first touch.
+5. Watch the wind streamer. Use **Trim** to steer, adjust the nose or raise the tips for stability. Lower them for faster rolls. **Log** overlays the last two throws of this plane from above and from the side. Try changing just one thing between throws. **Basket** sets out a laundry basket that moves after each catch.
 
-With a keyboard, use the arrows and **Enter** to select a sheet and fold. Hold **Shift** for small adjustments. **Z** undoes a fold. In flight, use the arrows to aim, **Space** to throw or reset, **T** for trim, **B** for the basket and **D** for the desk.
+On a keyboard, use the arrows and **Enter** at the desk. Hold **Shift** for fine adjustments. **Z** undoes a fold. On the deck the arrows set power and pitch, **Q** or **E** adds a left or right wrist flick to the next launch, and **Space** throws or resets. **T** opens trim, where the arrows adjust bank and nose, **− / +** bend the tips and **R** resets. **L** opens the log, **B** switches the basket and **D** returns to the desk.
+
+The game estimates wing area from the exposed paper and balance from all folded layers. It uses a simplified flight model. The speed, glide and aim ratings are relative guides inspired by [Foldable Flight’s Arrowhead](https://www.foldableflight.com/planes/arrowhead) and [Unite](https://www.foldableflight.com/planes/unite).
 
 ### Pancakes at the nook
 

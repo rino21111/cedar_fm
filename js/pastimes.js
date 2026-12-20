@@ -182,7 +182,7 @@ window.Pastimes=(()=>{
  }
  function rail(g,s,night){
   const p=latest(s)
-  if(p)SceneRaster.stamp(g,plane(p.stock,p.design==='glider',night),164,197,35,29)
+  if(p)window.PlaneArt.rail(g,p,164,197,night)
  }
  function writing(g,s){
   const cel=tile('sheets',65,36,(c,{box:b,line:l,oval:o},poly)=>{

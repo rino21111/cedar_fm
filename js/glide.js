@@ -23,17 +23,50 @@ window.Glide=(()=>{
    across:(.31+.27*cos(a*.67))*strength
   }
  }
- function launch(p,power,degrees,wind={along:0,across:0},bucket=0){
-  const dart=p.design==='dart',weight=p.weight||1,rough=1-p.accuracy
+ // The section of the paper that meets the air sets lift and drag.
+ // Moving the grip, folding a fin or missing a corner changes this same
+ // calculation on a named pattern and a sheet of your own design.
+ function launch(p,power,degrees,wind={along:0,across:0},bucket=0,release={}){
+  const m=window.Airframe.profile(p)
+  const {weight,broad,fin,balance}=m,keel=(m.keel-2.2)/1.7
+  const area=clamp(m.area/322,.52,1.62)/weight
+  const spread=max(0,broad-.93)
+  const tips=p.dihedral||0,rough=1-(p.accuracy??1)
+  const hook=release.hook||0,shake=1-(release.quality??1)
   const elev=(p.lift||0)*.68+(p.flap||0)*.67
-  const attack=(dart?5:7.2)*rad+elev*.052
-  const bank=clamp((p.alignment||0)*.79+(p.trim||0)*.62,-1,1)
-  const speed=mix(2.75,dart?12.3:11.2,clamp(power))*(1-rough*.1)/weight**.14
+  const attack=(5+broad*2.2+(.12-balance)*12)*rad+elev*.052
+  const bank=clamp((p.alignment||0)*.69+m.asymmetry*.62+(p.trim||0)*.62,-1,1)
+  const fast=12.3-broad*1.1+keel-fin*.4
+  const speed=mix(2.75,fast,clamp(power))*(1-rough*.1)*(1-.18*shake)/weight**.14
   const angle=degrees*rad
+  // A short span rolls more easily. Canted-up wings resist the initial
+  // wrist impulse and level the plane again after a disturbance.
+  const spin=hook*(3.2+fin*26)*(.33+.67*power)*(1-.44*tips)*18/m.span
   return {t:0,x:0,y:1.32,z:0,u:speed*cos(angle),v:speed*sin(angle),w:0,
-   theta:angle+attack,omega:0,roll:0,attack,bank,wind,bucket,rough,
-   lift:(dart?.156:.231)/weight,drag:(dart?.043:.061)/weight,
+   theta:angle+attack,omega:shake*1.7,roll:0,attack,bank,wind,bucket,rough,
+   release,power,angle:degrees,speed0:speed,shake,spin,rolls:0,bounces:0,
+   level:clamp(1+.6*tips+.19*keel,.25,2),
+   damping:clamp(6.8+tips*2+keel-3.85*fin,1.4,11),
+   stiffness:clamp(1+2*(balance-.12),.62,1.5),
+   lift:.156*area*(1+.12*broad+.31*spread)*(1-.06*tips*tips),
+   drag:.043*area*(1+.075*broad-.22*spread+.13*fin+.08*tips*tips),
    top:1.32,hit:null,stall:false}
+ }
+ // A fast, flat belly can skim the boards. A nose or wingtip strike
+ // absorbs the impact. Only the first touch counts for distance or time.
+ function touch(f,x0,y0,z0,dt){
+  const frac=clamp((y0-.04)/(y0-f.y))
+  f.x=mix(x0,f.x,frac);f.z=mix(z0,f.z,frac);f.y=.04
+  f.t-=dt*(1-frac)
+  const flat=clamp(cos(f.roll)*(1-abs(f.theta)*2.3))
+  const rebound=min(2.25,(-f.v*.39+f.u*.175)*flat)*(1-f.rough*.47)
+  if(f.bounces===2||rebound<1.14||f.u<5.2||f.x>end-.9||f.z<left+.18||f.z>right-.18){
+   f.hit='floor';return
+  }
+  f.landing??={x:f.x,y:f.y,z:f.z,t:f.t}
+  f.bounces++
+  f.v=rebound;f.u*=.69;f.w*=.52;f.spin*=.32
+  f.theta=atan2(f.v,f.u)*.84;f.omega=0
  }
  function step(f,dt=frame){
   if(f.hit)return
@@ -44,12 +77,17 @@ window.Glide=(()=>{
   const speed=max(.1,hypot(u,v))
   const path=atan2(v,max(.01,u)),aoa=clamp(f.theta-path,-.62,.92)
   const target=f.attack-.062*clamp((4.3-speed)/2)
-  f.omega+=((target-aoa)*112-16*f.omega)*dt
+  f.omega+=((target-aoa)*112*f.stiffness-16*f.omega)*dt
   f.theta=clamp(f.theta+f.omega*dt,-1.37,1.4)
   const stall=clamp((abs(aoa)-.32)/.36)
   const lift=f.lift*speed**2*clamp(.34+aoa*6.4,-.46,1.68)*(1-.9*stall)
   const drag=f.drag*speed**2*(1+f.rough*1.8+aoa**2*7+3*stall)
-  f.roll+=(f.bank*.35+f.rough*.03*sin(13*f.t)-f.roll)*(1-exp(-6*dt))
+  // Restore to the nearest upright attitude, including after a full roll.
+  const wobble=f.rough*.03*sin(13*f.t)+f.shake*.65*cos(16*f.t)*exp(-2*f.t)
+  const level=f.bank*.35/f.level+wobble
+  f.spin+=(33*f.level*sin(level-f.roll)-f.damping*f.spin)*dt
+  f.roll+=f.spin*dt
+  if(abs(f.roll)>2*PI*(f.rolls+1)-.05)f.rolls++
   const normal=lift*cos(f.roll)
   f.u+=(-normal*v-drag*u)/speed*dt
   f.v+=((normal*u-drag*v)/speed-9.81)*dt
@@ -59,7 +97,7 @@ window.Glide=(()=>{
   if(f.top>1.75&&speed<4.8&&f.v<0)f.stall=true
   // The back rail and the furniture behind the flight lane stop a low
   // plane. At the front edge, the house wall continues along the porch.
-  if(f.bucket){
+  if(f.bucket&&!f.landing){
    const d=f.x-f.bucket
    if(y0>=rim&&f.y<=rim){
     const a=(y0-rim)/(y0-f.y)
@@ -73,70 +111,15 @@ window.Glide=(()=>{
    if(!f.hit&&f.y<rim&&hypot(d/reach,f.z/mouth)<1.08)f.hit='lip'
   }
   if(!f.hit){
-   if(f.y<=.04){f.y=.04;f.hit='floor'}
+   if(f.y<=.04)touch(f,x0,y0,z0,dt)
+   else if(f.landing&&(f.x>=end||f.z<left||f.z>right))f.hit='floor'
    else if(f.x>=end){f.x=end;f.hit='end'}
    else if(f.y>4.31+.4*f.z)f.hit='beam'
    else if(f.z<left||f.z>right)f.hit='edge'
    else if(f.u<.15||f.t>7)f.hit='stall'
   }
  }
- // Rotate the three paper panels around the folded keel. The wing
- // tips rise in opposing directions as the glider drifts across a bay.
- function paper(g,p,x,y,pitch,roll,night,zoom=1){
-  const dart=p.design==='dart',l=dart?53:43,span=dart?18:26
-  const {line}=SceneRaster.pens(g)
-  const poly=SceneRaster.shape(g)(0,0)
-  const ink=night?'#150e25':'#41252a',edge=night?'#ffe3af':'#fffbd0'
-  const graph=p.stock==='graph',news=p.stock==='news'
-  const far=graph?'#94b8ad':news?'#b49b78':'#dfbb86'
-  const fold=graph?'#506a65':news?'#75604e':'#ad6745'
-  const cream=night?(graph?'#90aba7':news?'#ae947a':'#dcc29e'):p.color
-  g.save();g.translate(snap(x),snap(y));g.scale(.75,.75)
-  function point(a,b,z){
-   const depth=b*cos(roll)-z*sin(roll),top=z*cos(roll)+b*sin(roll)
-   return [round((a*cos(pitch)-top*sin(pitch)+depth*.2)*zoom),
-    round((depth*.61-a*sin(pitch)-top*cos(pitch))*zoom)]
-  }
-  const nose=point(.54*l,0,0),back=point(-.46*l,0,0)
-  const belly=point(-.46*l+1,0,-8)
-  function fill(c,...pts){
-   const raw=pts.flat()
-   // The rasterizer clips negative scanlines, so centre the polygon on
-   // a positive local origin even when the nose is pitched up.
-   const yy=100*zoom
-   g.save();g.translate(0,-yy)
-   poly(c,...raw.map((n,i)=>n+(i%2?yy:0)))
-   g.restore()
-   for(let i=0;i<pts.length;i++)line(...pts[i],...pts[(i+1)%pts.length],ink)
-  }
-  for(const side of [-1,1]){
-   const breadth=span*(1-side*.16*p.alignment)
-   const angle=(p.flap+side*p.trim)*3
-   const tip=point(-.46*l,side*breadth,3+angle)
-   const fore=point((dart?.35:.17)*l,side*(dart?3:span*.73),1)
-   const joint=point(-.46*l,side*4,angle*.5)
-   if(side===1){
-    fill(fold,back,belly,nose)
-    line(...point(-l*.4,0,-5),...point(l*.37,0,0),far)
-   }
-   fill(side===1?cream:far,nose,fore,tip,joint,back)
-   line(...fore,...tip,ink)
-   line(...point(-.4*l,side*3,.3),...point(.35*l,side*1,.2),fold)
-   line(...point(-.4*l,side*4,.3),...point(.33*l,side*2,.2),edge)
-   if(side===1){
-    const tint=graph?'#32577761':news?'#563a295e':'#bd895b4f'
-    for(let i=0;i<(news?8:4);i++){
-     const a=(-.37+i*.075)*l
-     line(...point(a,6,1),...point(a,breadth*(dart?.71-i*.041:.84),2),tint)
-    }
-    if(graph)for(const b of [9,12])line(...point(-l*.41,b,1),...point(-l*.16,b,1),tint)
-    line(...point(-l*.4,breadth-1,3+angle),...point(l*.11,dart?6:span*.73,1),edge)
-   }
-  }
-  line(...nose,...back,ink)
-  line(...point(l*.47,0,.7),...point(-l*.41,0,.7),edge)
-  g.restore()
- }
+ const paper=(...args)=>window.PlaneArt.paper(...args)
  // Split the wicker rim at its widest point. During a good catch the
  // nose really slips behind the front half, down among the linen.
  function hamper(night){
@@ -216,6 +199,7 @@ window.Glide=(()=>{
   return nearest(bay+.37*sin(day*13.15+count*5))
  }
  function bookFlight(book,p,f){
+  window.FlightNotes.record(p,f)
   const win=f.hit==='basket'
   p.flights=(p.flights||0)+1
   book.count=(book.count||0)+1
@@ -227,7 +211,11 @@ window.Glide=(()=>{
     book.streak=max(book.run,book.streak||0)
    }
   }else if(f.hit==='floor'||f.hit==='end'){
-   const d=round(f.x*100)/100
+   const landing=f.landing||f
+   const d=round(landing.x*100)/100
+   p.time=max(p.time||0,round(landing.t*100)/100)
+   book.time=max(p.time,book.time||0)
+   book.rolls=max(f.rolls,book.rolls||0)
    if(d>(p.best||0)){
     f.personal=true
     p.best=d
@@ -239,8 +227,11 @@ window.Glide=(()=>{
   if(f.hit==='beam')return 'Clipped the rafters. Try a flatter throw.'
   if(f.hit==='end')return 'All the way to the far post.'
   if(f.hit==='basket')return f.center?'Right in the middle.':'Over the rim and in.'
+  if(f.release.hitch>.6)return 'The throw slowed at release. Let go while moving.'
+  if(f.release.rough>.47)return 'The wings rocked on release. Try one smooth stroke.'
   if(f.hit==='stall'||f.stall&&f.top>2.85&&f.x<9)return 'Lost speed at the top. Lower the nose.'
   if(f.hit==='edge'||f.crossing&&abs(f.crossing.side)>.37&&abs(f.crossing.off)<reach){
+   if(abs(f.release.hook)>.46)return 'The wrist turn sent it wide. Try a straighter sweep.'
    return (f.crossing?.side??f.z)>0?'Banked right. Try a little left trim.':'Banked left. Try a little right trim.'
   }
   if(f.hit==='lip')return f.x<f.bucket?'Hit the near rim. Give it a little more reach.':'Caught the far rim. Try a lighter throw.'
@@ -249,8 +240,11 @@ window.Glide=(()=>{
    if(dy<0)return nearest(-dy)+' m short. Give it more reach.'
    return nearest(dy)+' m long. Ease up a little.'
   }
+  if(f.rolls)return f.rolls>1?f.rolls+' rolls before landing.':'One full roll before landing.'
+  if(abs(f.release.hook)>.45&&abs(f.z)>.55)return 'Wrist turned '+(f.release.hook<0?'left.':'right.')+' Try a straighter stroke.'
+  if(f.bounces)return f.bounces>1?'Skipped twice across the boards.':'One skip. Measured at first touch.'
   if(abs(f.z)>.9)return f.z>0?'Drifted right. Try a touch of left trim.':'Drifted left. Try a touch of right trim.'
-  if(f.rough>.49)return 'Air caught in the folds. Try a sharper crease.'
+  if(f.rough>.28)return 'Air caught in the folds. Try a sharper crease.'
   if(f.x<5)return 'An early dip. Lift the wing tabs or throw a little harder.'
   return f.record?'Longest flight on the deck.':f.personal?'Best flight for this plane.':'A clean landing on the boards.'
  }
@@ -259,14 +253,15 @@ window.Glide=(()=>{
   const book=s.discover.paperPlanes.flight??={}
   const root=document.createElement('div')
   root.className='paper-flight'
-  root.innerHTML='<canvas class="gl-field" tabindex="0" role="application" aria-label="Throw a paper plane. Drag right and release, or use up and down for angle, left and right for strength and Space to throw. T adjusts trim. B switches between basket and distance."></canvas>'+
-   '<nav>'+button('desk','‹ Desk','Back to folding desk')+button('distance','Distance')+button('basket','Basket')+button('trim','Trim','Adjust wing tabs')+'</nav>'+
+  root.innerHTML='<canvas class="gl-field" tabindex="0" role="application" aria-label="Throw a paper plane. Drag right and release, or use up and down for angle, left and right for strength and Space to throw. Q or E adds a wrist turn. T adjusts trim. L opens your flight log. B switches between basket and distance."></canvas>'+
+   '<nav>'+button('desk','‹ Desk','Back to folding desk')+button('distance','Distance')+button('basket','Basket')+button('trim','Trim','Adjust wing tabs')+button('log','Log','Compare flights')+'</nav>'+
    '<div class="gl-status" aria-live="polite"><div><strong></strong><span></span></div>'+button('again','Again')+'</div>'+
    '<div class="gl-tune" hidden>'+
-    '<b>Wing trim</b><small>Bend both tabs up for more lift, or bend one to correct a turn.</small>'+
+    '<b>Wing trim</b><small>Adjust the bank to straighten a turn. Raise the tips for stability or lower them for rolls.</small>'+
     '<canvas width="252" height="92" aria-hidden="true"></canvas>'+
     '<div>'+button('left','←','Trim left')+'<span></span>'+button('right','→','Trim right')+'</div>'+
     '<div>'+button('lower','↓','Lower nose')+'<span></span>'+button('raise','↑','Lift nose')+'</div>'+
+    '<div>'+button('down','−','Bend tips down')+'<span></span>'+button('up','+','Bend tips up')+'</div>'+
     '<div>'+button('level','Flatten')+button('done','Done')+'</div></div>'
   host.appendChild(root)
   const find=q=>root.querySelector(q),bt=k=>find('[data-plane="'+k+'"]')
@@ -279,6 +274,7 @@ window.Glide=(()=>{
   let destroyed=false,raf=0,prev=0,t=0,drag=null,phase='ready',flight=null,age=0
   let power=p.power??.48,angle=p.angle??8,wind=air(0,0,0),rest=0,goal=0
   let dog=82,camera=0,back=0,lastX=0,w=960,tip=false
+  let log=null,hook=0
   let visible=false,failed=false,retryAt=0
   const sound=(name,value=.45)=>api.fx(name,value)
   const focus=()=>canvas.focus({preventScroll:true})
@@ -293,6 +289,7 @@ window.Glide=(()=>{
    canvas.style.height=height+'px'
    g.imageSmoothingEnabled=false
    g.scale(4/3,4/3)
+   if(flight)camera=clamp(origin+flight.x*scale-w*.45,0,1920-w)
   }
   const watch=new ResizeObserver(fit)
   watch.observe(root);fit()
@@ -312,15 +309,21 @@ window.Glide=(()=>{
    if(failed)return ['The deck couldn’t load.','']
    if(!visible)return ['Opening the deck…','']
    if(phase==='result'){
-    let result=meters(flight.x)
+    const first=flight.landing||flight
+    let result=meters(first.x)+' · '+first.t.toFixed(2)+' s'
     if(goal)result=flight.hit==='basket'?goal+' m · '+(book.run>1?book.run+' in a row':'Caught'):'Basket · '+goal+' m'
     return [result,feedback(flight)]
    }
-   if(phase==='toss'||phase==='fly'||phase==='land')return [meters(flight.x),'']
-   const target=goal?'Basket · '+goal+' m':p.best?'Best · '+meters(p.best):p.design==='dart'?'Dart':'Glider'
-   if(drag||tip)return [target,Math.round(power*100)+'%  ·  '+Math.round(angle)+'°  ·  '+(drag?'Release to throw':'Space to throw')]
+   if(phase==='toss'||phase==='fly'||phase==='land')return [meters((flight.landing||flight).x),'']
+   const target=goal?'Basket · '+goal+' m':p.best?'Best · '+meters(p.best):window.PaperFold.model.plans[p.design].name
+   if(drag||tip||hook){
+    const twist=drag?drag.release?.hook||0:hook
+    const wrist=abs(twist)>.25?(twist<0?' · Wrist left':' · Wrist right'):''
+    return [target,round(power*100)+'%  ·  '+round(angle)+'°'+wrist+'  ·  '+(drag?'Release':'Space to throw')]
+   }
    if(phase==='look')return [target,'Land inside the basket.']
-   return [target,goal?'Drag right and release to land in the basket.':'Drag right and release. A longer stroke goes farther.']
+   const stunt=window.Airframe.profile(p).fin>.68
+   return [target,goal?'Swipe right. Drop it just over the rim.':stunt?'Swipe right fast. Curl up at the end to roll.':'Swipe right and let go in motion. A faster sweep flies farther.']
   }
   function refresh(){
    const done=phase==='result'
@@ -331,7 +334,8 @@ window.Glide=(()=>{
    status.hidden=!tune.hidden
    bt('again').hidden=!(done||failed)
    bt('again').textContent=failed?'Retry':flight?.hit==='basket'?'Next basket':'Again'
-   for(const id of ['trim','distance','basket'])bt(id).disabled=active()||!visible
+   bt('log').hidden=!p.log?.length
+   for(const id of ['trim','distance','basket','log'])bt(id).disabled=active()||!visible
    bt('trim').setAttribute('aria-pressed',String(!tune.hidden))
    bt('distance').setAttribute('aria-pressed',String(!goal))
    bt('basket').setAttribute('aria-pressed',String(!!goal))
@@ -342,22 +346,13 @@ window.Glide=(()=>{
    const text=tune.querySelectorAll('span')
    text[0].textContent=p.trim?(p.trim<0?'Left ':'Right ')+round(abs(p.trim)*10):'Bank even'
    text[1].textContent=p.flap?(p.flap<0?'Nose down ':'Nose up ')+round(abs(p.flap)*10):'Nose level'
-   const h=tune.querySelector('canvas').getContext('2d')
-   h.clearRect(0,0,252,92)
-   const {line,dot}=SceneRaster.pens(h)
-   const poly=SceneRaster.shape(h)(126,0),ink='#4e2e28'
-   for(const d of [-1,1]){
-    const w=(p.design==='dart'?93:112)*d
-    const tip=round(68-16*(p.flap+p.trim*d*.78))
-    const by=round(70-12*p.flap)
-    const z=p.design==='dart'?3:round(w*.64)
-    poly(ink,0,2,z,17,w,67,w-8*d,tip+2,7*d,by+2,0,84)
-    poly(d<0?p.color:'#e0c39a',d,4,z,19,w-d*4,66,d*8,65,d*2,79)
-    poly(ink,d*9,58,w*.82,56,w*.95,tip+1,d*7,by+2)
-    poly(tip<67?'#fff3d2':'#b18963',d*9,59,w*.82,57,w*.92,tip,d*8,by)
-    line(126+d,6,126+d*9,58,'#80553a')
-    for(let i=0;i<abs(w)*.68;i+=5)dot(126+(9+i)*d,58,'#8e4d33',3)
-   }
+   const tips=p.dihedral||0
+   text[2].textContent=tips?(tips<0?'Tips down ':'Tips up ')+round(abs(tips)*10):'Tips at rest'
+   window.PlaneArt.plan(tune.querySelector('canvas').getContext('2d'),p)
+  }
+  function closeLog(){
+   if(!log)return
+   log.destroy();log=null;sound('page');focus();refresh()
   }
   function setGoal(bucket){
    goal=bucket?distanceFor(s.day,book.landings||0):0
@@ -370,8 +365,15 @@ window.Glide=(()=>{
    refresh();focus()
   }
   function act(id){
+   if(log)return
    if(id==='desk'){onReturn();return}
    if(drag||active())return
+   if(id==='log'){
+    if(p.log?.length){
+     sound('page');log=window.FlightNotes.open(root,p,api,closeLog)
+    }
+    return
+   }
    if(id==='again'){
     if(failed){failed=false;load(night());refresh();return}
     sound('page');reset();return
@@ -387,46 +389,48 @@ window.Glide=(()=>{
     sound('page');refresh();focus();return
    }
    if(tune.hidden)return
-   if(id==='level')p.flap=p.trim=0
+   if(id==='level')p.dihedral=p.flap=p.trim=0
+   else if(id==='up'||id==='down')p.dihedral=nearest(clamp((p.dihedral||0)+(id==='down'?-.2:.2),-1,1))
    else if(id==='left'||id==='right')p.trim=nearest(clamp(p.trim+(id==='left'?-.1:.1),-1,1))
    else p.flap=nearest(clamp(p.flap+(id==='lower'?-.1:.1),-1,1))
    sound('cloth',.32);trim();api.save();focus()
   }
   for(const b of root.querySelectorAll('[data-plane]'))
    api.bindTap(b,()=>{if(!b.disabled)act(b.dataset.plane)})
-  function toss(){
+  function toss(release={hook,quality:1}){
    if(!visible||phase!=='ready')return
    p.power=power;p.angle=angle
    phase='toss';age=0;tip=false
-   flight=launch(p,power,angle,wind,goal)
+   flight=launch(p,power,angle,wind,goal,release)
+   hook=0
+   window.FlightNotes.sample(flight)
    sound('page',.57);refresh()
   }
   function down(e){
-   if(!tune.hidden||e.button!==0||drag||!visible)return
+   if(log||!tune.hidden||e.button!==0||drag||!visible)return
    if(phase==='result'){reset();return}
    if(phase==='look'){phase='ready';camera=start()}
    if(phase!=='ready')return
    focus();e.preventDefault();canvas.setPointerCapture(e.pointerId)
-   drag={id:e.pointerId,x:e.clientX,y:e.clientY,valid:false,angle,power}
+   const span=min(366,canvas.clientWidth*.49,canvas.clientHeight*.71)
+   drag={id:e.pointerId,samples:[],span,angle,power}
+   move(e)
   }
   function move(e){
    if(drag?.id!==e.pointerId)return
-   const dx=e.clientX-drag.x,dy=drag.y-e.clientY
-   const length=min(366,canvas.clientWidth*.49,canvas.clientHeight*.71)
-   drag.valid=dx>14
-   if(drag.valid){
-    power=clamp((hypot(dx,dy*.6)-12)/length)
-    angle=clamp(atan2(dy,max(dx,25))/rad*.75,-26,40)
-   }
+   drag.samples.push({x:e.clientX,y:e.clientY,t:e.timeStamp})
+   const r=drag.release=window.PaperThrow.measure(drag.samples,drag.span)
+   if(r.valid){power=r.power;angle=r.angle}
    refresh()
   }
   function up(e){
    if(!drag||e&&e.pointerId!==drag.id)return
    if(e?.type==='pointerup')move(e)
-   const throwing=e?.type==='pointerup'&&drag.valid
+   const release=drag.release
+   const throwing=e?.type==='pointerup'&&release.valid
    if(!throwing){angle=drag.angle;power=drag.power}
    drag=null
-   if(throwing)toss()
+   if(throwing)toss(release)
    refresh()
   }
   canvas.onpointerdown=down;canvas.onpointermove=move
@@ -435,8 +439,13 @@ window.Glide=(()=>{
    if(e.altKey||e.metaKey||e.ctrlKey)return false
    const k=e.key.toLowerCase()
    if((k===' '||k==='enter')&&e.target instanceof HTMLButtonElement)return false
+   if(log){
+    if(k==='tab')return false
+    if(!e.repeat&&['l','escape','enter',' '].includes(k))closeLog()
+    return true
+   }
    if(k==='escape'&&tune.hidden)return false
-   if(!['escape','arrowleft','arrowright','arrowup','arrowdown',' ','enter','b','t','r','d'].includes(k))return false
+   if(!['escape','arrowleft','arrowright','arrowup','arrowdown',' ','enter','b','t','r','d','q','e','l','+','-','='].includes(k))return false
    if(!visible&&!e.repeat){
     if(k==='d')act('desk')
     if(failed&&(k===' '||k==='enter'))act('again')
@@ -445,16 +454,21 @@ window.Glide=(()=>{
    if(drag||active()||!visible)return true
    if(e.repeat&&!k.startsWith('arrow'))return true
    if(k==='d')act('desk')
+   else if(k==='l')act('log')
    else if(k==='b')act(goal?'distance':'basket')
    else if(k==='t'||!tune.hidden&&['escape','enter',' '].includes(k))act('trim')
    else if(!tune.hidden){
-    const action={arrowdown:'lower',arrowup:'raise',arrowleft:'left',arrowright:'right',r:'level'}[k]
+    const action={arrowdown:'lower',arrowup:'raise',arrowleft:'left',arrowright:'right',r:'level','+':'up','=':'up','-':'down'}[k]
     if(action)act(action)
    }else if(phase==='result')reset()
    else{
     if(phase==='look'){phase='ready';camera=start()}
     if(k==='enter'||k===' ')toss()
     else{
+     if(k==='q'||k==='e'){
+      const side=k==='q'?-1:1
+      hook=hook===side?0:side
+     }
      if(k==='arrowup'||k==='arrowdown')angle=clamp(round(angle)+(k==='arrowup'?1:-1),-26,40)
      if(k==='arrowright'||k==='arrowleft')power=clamp(power+(k==='arrowleft'?-.02:.02))
      tip=true;refresh()
@@ -489,10 +503,17 @@ window.Glide=(()=>{
    if(phase==='ready'){camera=start();return}
    if(phase==='toss'&&age>.105){phase='fly';age=0;refresh()}
    if(phase==='fly'){
-    rest+=dt*.86
-    while(rest>=frame&&!flight.hit){step(flight);rest-=frame}
+    // Ease the camera through a fast roll so the underside is readable.
+    // The stopwatch and trace still use the same 120 Hz simulation.
+    rest+=dt*(.86-.37*clamp((abs(flight.spin)-4)/10))
+    const hops=flight.bounces
+    while(rest>=frame&&!flight.hit){
+     step(flight);rest-=frame
+     window.FlightNotes.sample(flight)
+    }
+    if(flight.bounces!==hops)sound('page',.29)
     if(flight.hit)settle()
-    const m=meters(flight.x)
+    const m=meters((flight.landing||flight).x)
     if(title.textContent!==m)title.textContent=m
    }
    if(phase==='land'&&age>.52){phase='result';refresh()}
@@ -594,7 +615,7 @@ window.Glide=(()=>{
     if(goal)g.drawImage((trays[idx]??=hamper(dark))[n],snap(basket-60),snap(base-63),120,87)
    }
    const f=flight,ready=!f||phase==='toss'
-   let x=origin,y=base-87,a=angle*rad,roll=0,h=1.32,z=0
+   let x=origin,y=base-83,a=angle*rad,roll=0,h=1.32,z=0
    if(phase==='toss'){x+=5;y=base-110}
    if(!ready){
     const land=f.hit?clamp(age/.41):0
@@ -603,7 +624,7 @@ window.Glide=(()=>{
     h=f.y;z=f.z;x+=scale*f.x
     if(f.hit){
      const bounce=sin(land*PI)
-     if(f.hit==='floor'){h=.04+.06*bounce;x+=land*7}
+     if(f.hit==='floor'){x+=land*5;h=mix(h,.04,land)}
      else if(caught){
       // The folded towel cushions the plane in the mouth of the basket.
       h=rim-.11*land-.045*bounce
@@ -615,7 +636,7 @@ window.Glide=(()=>{
       wobble=.33*sin(land*PI*2)
      }
     }
-    a=mix(f.theta,-.08,land)+wobble;roll=f.roll*(1-land)
+    a=mix(f.theta,-.08,land)+wobble;roll=atan2(sin(f.roll),cos(f.roll))*(1-land)
     y=base+z*lane-h*scale
     if(!caught){
      g.fillStyle='rgba(25,12,24,'+(.46/(1+h))+')'
@@ -624,7 +645,8 @@ window.Glide=(()=>{
    }
    layer(0)
    if(goal&&z<-.49&&h<.5)layer(1)
-   paper(g,p,x,y,a,roll,dark)
+   if(ready)roll=.23*(drag?drag.release.hook:hook)
+   paper(g,p,x,y,a,roll,dark,1,ready?0:atan2(f.w,max(.8,f.u)))
    if(!(goal&&z<-.49&&h<.5))layer(1)
    guide()
    g.restore()
@@ -632,7 +654,7 @@ window.Glide=(()=>{
   function loop(stamp){
    if(destroyed)return
    const dt=prev?clamp((stamp-prev)/1000,0,.095):0;prev=stamp
-   if(!document.hidden&&root.isConnected){
+   if(!log&&!document.hidden&&root.isConnected){
     if(visible&&tune.hidden)tick(dt)
     draw()
    }
@@ -645,7 +667,7 @@ window.Glide=(()=>{
   load(night());refresh();focus()
   raf=requestAnimationFrame(loop)
   return {key,destroy(){
-   destroyed=true;cancelAnimationFrame(raf);watch.disconnect()
+   destroyed=true;log?.destroy();cancelAnimationFrame(raf);watch.disconnect()
    window.removeEventListener('blur',blur)
    document.removeEventListener('visibilitychange',blur)
    root.remove()

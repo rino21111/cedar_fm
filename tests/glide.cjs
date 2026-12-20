@@ -4,7 +4,7 @@ const {readFileSync}=require('node:fs')
 const {join}=require('node:path')
 const {runInNewContext}=require('node:vm')
 const window={}
-for(const file of ['paperfold','glide'])
+for(const file of ['paperfold','airframe','flightnotes','glide'])
  runInNewContext(readFileSync(join(__dirname,'../js/'+file+'.js'),'utf8'),{window})
 
 const {fresh,guide,settle,makePlane}=window.PaperFold.model
@@ -111,4 +111,74 @@ test('a throw uses its launch gust and reaches a stable, finite resting state',(
   }
  }
  assert.notEqual(fly(p,.4,5,air(2,4,.8)).x,fly(p,.4,5,air(9,4,.8)).x)
+})
+
+function attempt(p,power,angle,hook=0,quality=1){
+ const f=launch(p,power,angle,undefined,0,{hook,quality})
+ while(!f.hit&&f.t<7.1){
+  step(f)
+  window.FlightNotes.sample(f)
+ }
+ assert.ok(f.hit)
+ return f
+}
+
+test('the same folded geometry flies identically under a preset or a custom pattern',()=>{
+ const M=window.PaperFold.model,A=window.Airframe
+ for(const id of ['dart','glider','jet','float','stunt']){
+  const p=fold(id),copy=reload(makePlane(M.ideal(M.fresh('custom','letter',M.shape(id))),2))
+  assert.deepEqual(reload(A.profile(copy)),reload(A.profile(p)))
+  assert.deepEqual(reload(attempt(copy,.84,12,.7)),reload(attempt(p,.84,12,.7)))
+ }
+ const short=fold('float'),long=fold('jet')
+ assert.ok(A.profile(short).span>A.profile(long).span)
+ assert.ok(A.profile(short).area>A.profile(long).area)
+ assert.ok(A.profile(short).speed<A.profile(long).speed)
+ assert.ok(A.profile(short).glide>A.profile(long).glide)
+ assert.ok(fly(short,.45).t>fly(long,.45).t+.4)
+ assert.ok(fly(long,.84).x>fly(short,.84).x+3)
+})
+
+test('a crooked plane changes the measured lift surface, and weight changes wing loading',()=>{
+ const {profile}=window.Airframe
+ const m=profile(fold()),skew=profile(fold('dart','letter',15))
+ assert.ok(Math.abs(m.asymmetry)<.001)
+ assert.ok(skew.asymmetry>.05)
+ assert.ok(Math.abs(m.area-skew.area)>.01)
+ assert.ok(m.area<682&&m.area>300)
+ const heavy=profile(fold('dart','graph')),light=profile(fold('dart','news'))
+ assert.equal(heavy.area,light.area)
+ assert.ok(heavy.glide<light.glide)
+})
+
+test('wrist flicks roll finned wings either way, raised tips resist, and rough releases lose range',()=>{
+ const p=fold('stunt')
+ const right=attempt(p,.85,10,1),left=attempt(p,.85,10,-1)
+ assert.equal(right.rolls,1)
+ assert.equal(right.rolls,left.rolls)
+ assert.ok(right.roll>0&&left.roll<0)
+ assert.ok(Math.abs(right.z+left.z)<1e-6)
+ assert.equal(attempt({...p,dihedral:1},.85,10,1).rolls,0)
+ assert.ok(attempt({...p,dihedral:-1},.85,10,1).rolls>=2)
+ assert.equal(attempt(fold(),.85,10,1).rolls,0)
+ assert.ok(attempt(p,.7,2).x>attempt(p,.7,2,0,.43).x+1)
+ const book={}
+ bookFlight(book,p,right)
+ assert.equal(book.rolls,1)
+ assert.equal(p.log[0].rolls,1)
+})
+
+test('skipping dissipates energy, records the first touch, and traces the final resting place',()=>{
+ const p=fold('jet'),book={}
+ const f=attempt(p,.9,-16)
+ assert.equal(f.hit,'floor')
+ assert.equal(f.bounces,2)
+ assert.ok(f.landing.t<f.t&&f.landing.x<f.x)
+ assert.ok(f.u<f.speed0)
+ bookFlight(book,p,f)
+ assert.equal(book.best,Math.round(f.landing.x*100)/100)
+ assert.equal(book.time,Math.round(f.landing.t*100)/100)
+ assert.equal(p.log[0].contact[0],Math.round(f.landing.x*100))
+ assert.equal(p.log[0].path.at(-3),Math.round(f.x*100))
+ assert.equal(attempt(p,.65,2).bounces,0)
 })

@@ -44,7 +44,7 @@
 .pf-desk.v60{--work:min(calc(96vw - var(--leaf)),107dvh,970px)}
 @media(max-aspect-ratio:11/10){
  .pf-desk.v60{--work:min(100vw,58dvh,600px)}
- .pf-desk:is([data-phase=drawer],[data-phase=swap]) .v60-board{max-width:calc(112dvh - 446px)}
+ .pf-desk:is([data-phase=drawer],[data-phase=swap]) .v60-board{max-width:calc(112dvh - 424px)}
  .pf-desk .v60-tip{min-height:2.6em}
 }
 @media(max-height:530px) and (min-aspect-ratio:11/10){
@@ -61,5 +61,43 @@
 }
 @media(max-aspect-ratio:11/10) and (max-height:640px){
  .pf-desk.v60{--work:min(100vw,calc(108dvh - 274px));--leaf:min(95vw,455px)}
- .pf-desk:is([data-phase=drawer],[data-phase=swap]) .v60-board{max-width:calc(112dvh - 379px)}
+ .pf-desk:is([data-phase=drawer],[data-phase=swap]) .v60-board{max-width:calc(112dvh - 400px)}
+}
+.pf-desk .pf-plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.pf-desk .pf-plan button{font-size:max(.87em,13px)}
+.pf-desk .pf-ruler{font-size:.95em}
+.pf-desk .pf-ruler b{font-size:.96em}
+.pf-desk .pf-on span{color:#913517;text-decoration:underline;text-underline-offset:.24em}
+.pf-desk .pf-page{color:#7c3820;min-height:2em}
+.pf-desk .pf-ratings:empty{display:none}
+.pf-desk .v60-board{container-type:inline-size}
+.pf-desk .pf-ratings{
+ position:absolute;left:20%;right:20%;top:65%;height:24%;pointer-events:none;
+ display:grid;align-items:center;grid-template-columns:1fr 1fr;gap:0 4%;font-size:3.75cqw;
+ color:#53301d;line-height:1
+}
+.pf-desk .pf-ratings div{display:flex;align-items:center;gap:.23em;justify-content:space-between}
+.pf-desk .pf-ratings div:first-child{grid-column:1/-1;font-style:italic;font-family:Georgia,serif;font-weight:bold}
+.pf-desk .pf-ratings div:not(:first-child) span{width:3.4em}
+.pf-desk .pf-ratings b{width:1.15em;text-align:right;color:#79341f}
+.pf-desk .pf-ratings i{
+ flex:auto;display:block;height:.58em;background:linear-gradient(90deg,#2d5148 calc(var(--score)*10%),#9d552934 0);
+ mask:repeating-linear-gradient(90deg,#000 0 8%,transparent 8% 10%)
+}
+@media(max-height:400px) and (min-aspect-ratio:11/10){
+ .pf-desk .pf-stock i{display:none}
+ .pf-desk .pf-stock button,.pf-desk .pf-plan button{padding:.2em .05em;min-height:33px}
+ .pf-desk .pf-ruler button{min-height:32px}
+ .pf-desk .v60-card{gap:.32em}
+ .pf-desk .v60-title small{display:none}
+ .pf-desk .pf-slot{min-height:31px}
+}
+
+@media(max-aspect-ratio:11/10) and (max-height:660px){
+ .pf-desk[data-phase=design] .v60-board{max-width:calc(110dvh - 360px)}
+ .pf-desk .pf-ruler button{min-height:34px}
+}
+@media(min-aspect-ratio:11/10) and (min-height:401px) and (max-height:464px){
+ .pf-desk:is([data-phase=drawer],[data-phase=swap]) .v60-card{font-size:13px;gap:.32em}
+ .pf-desk .pf-slot{min-height:32px;padding:.25em}
 }

@@ -657,6 +657,8 @@ window.Journal=(()=>{
     if(e.id==='paperfold'&&d.paperPlanes?.flight){
      const b=d.paperPlanes.flight
      if(b.best)sub(page,'Longest glide · '+b.best.toFixed(2)+' m')
+     if(b.time)sub(page,'Longest time aloft · '+b.time.toFixed(2)+' s')
+     if(b.rolls)sub(page,'Rolls in one flight · '+b.rolls)
      if(b.streak)sub(page,'Best basket streak · '+b.streak)
     }
     const score={pinball:d.meteorScores?.[0]?.score,dusk:d.duskBest,stones:s.skipBest}[e.id]

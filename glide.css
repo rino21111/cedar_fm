@@ -58,3 +58,16 @@
  .paper-flight nav{top:7px}
  .paper-flight .gl-status{bottom:5px;padding:.3em .7em}
 }
+@media(max-width:520px){
+ .paper-flight nav{left:4px;gap:0;max-width:calc(100% - 50px)}
+ .paper-flight nav button{padding-inline:.33em;min-width:0}
+}
+@media(max-height:460px){
+ .paper-flight .gl-tune{grid-template-columns:1fr 1.2fr;width:min(515px,95vw);align-items:center;column-gap:1.25em}
+ .paper-flight .gl-tune :is(b,small,canvas){grid-column:1}
+ .paper-flight .gl-tune div{grid-column:2}
+ .paper-flight .gl-tune div:nth-of-type(1){grid-row:1}
+ .paper-flight .gl-tune div:nth-of-type(2){grid-row:2}
+ .paper-flight .gl-tune div:nth-of-type(3){grid-row:3}
+ .paper-flight .gl-tune div:last-child{grid-column:1 / -1}
+}

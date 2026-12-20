@@ -11,13 +11,37 @@ window.PaperFold=(()=>{
   graph:{name:'Graph paper',note:'Heavier stock',weight:1.16,color:'#d4e2c7',shade:'#96ab92'},
   news:{name:'Newsprint',note:'Featherweight',weight:.78,color:'#d5bd96',shade:'#ae864c'}
  }
+ // Distances in millimetres, sweep from zero to a second full tuck.
  const plans={
-  dart:{name:'Dart',note:'Narrow wings for a fast, level throw.'},
-  glider:{name:'Glider',note:'Wide wings for a slow, gentle glide.'}
+  dart:{name:'Dart',note:'A long point for a brisk, level throw.',nose:0,sweep:1,keel:22,fins:0},
+  glider:{name:'Glider',note:'A broad wing for a slow, gentle glide.',nose:95,sweep:0,keel:22,fins:0},
+  jet:{name:'Jet',note:'Deep grip, swept wings. Give it some speed.',nose:42,sweep:1,keel:39,fins:0},
+  float:{name:'Floater',note:'A short nose and plenty of wing for still air.',nose:130,sweep:0,keel:11,fins:0},
+  stunt:{name:'Tumbler',note:'Small, folded tips. Try a banked throw.',nose:53,sweep:.6,keel:24,fins:20},
+  custom:{name:'Custom',note:'Set your own creases before you fold.',nose:66,sweep:.6,keel:22,fins:12}
  }
- const order=design=>design==='dart'?['cornerL','cornerR','edgeL','edgeR','spine','wingR','wingL']:
-  ['cornerL','cornerR','nose','spine','wingR','wingL']
- const fresh=(design='dart',stock='letter')=>({design,stock,folds:[]})
+ const ids=Object.keys(plans)
+ const capacity=8
+ function shape(d){
+  const id=typeof d==='string'?d:d.design
+  const spec=id==='custom'&&d.shape
+  const p=plans[id]||plans.dart
+  const pick=(key,lo,hi)=>Number.isFinite(spec?.[key])?clamp(spec[key],lo,hi):p[key]
+  return {nose:pick('nose',0,130),sweep:pick('sweep',0,1),keel:pick('keel',11,39),fins:pick('fins',0,20)}
+ }
+ function order(d){
+  const {nose,sweep,fins}=shape(d)
+  const steps=['cornerL','cornerR']
+  if(sweep)steps.push('edgeL','edgeR')
+  if(nose)steps.push('nose')
+  if(fins)steps.push('finL','finR')
+  return [...steps,'spine','wingR','wingL']
+ }
+ function fresh(design='dart',stock='letter',spec){
+  const d={design,stock,folds:[]}
+  if(design==='custom')d.shape=shape({design,shape:spec})
+  return d
+ }
  const dist=([x,y],[u,v])=>hypot(u-x,v-y)
  const mix=(a,b,t)=>a+(b-a)*t
  const lerp=([x,y],[u,v],t)=>[mix(x,u,t),mix(y,v,t)]
@@ -78,7 +102,7 @@ window.PaperFold=(()=>{
   for(const f of faces)for(const v of f.poly)if(dist(v,q)<d){p=v;d=dist(v,q)}
   return p
  }
- const nose=d=>d.design==='dart'?0:95
+ const nose=d=>shape(d).nose
  function build(d){
   let faces=sheet(),under=null,verso=null
   for(const f of d.folds){
@@ -96,22 +120,25 @@ window.PaperFold=(()=>{
   return {under,faces,verso}
  }
  function guide(d,state=build(d)){
-  const id=order(d.design)[d.folds.length]
+  const id=order(d)[d.folds.length]
   if(!id)return null
-  const y=nose(d),r=id.endsWith('R')?1:-1
+  const {nose:y,sweep,keel,fins}=shape(d),r=id.endsWith('R')?1:-1
   if(id==='spine')return {id,from:[0,y],to:[0,end],line:through([0,y],[0,end])}
   let from,to
   if(id==='nose'){
-   from=near(state.faces,[0,0]);to=[from[0],190-from[1]]
+   from=near(state.faces,[0,0]);to=[from[0],2*y-from[1]]
   }else if(id.startsWith('corner')){
    from=[half*r,0];to=[0,half]
   }else if(id.startsWith('edge')){
    from=near(state.faces,[r*half,half])
-   const ideal=crease([r*half,half],[0,Math.SQRT2*half])
+   const ideal=through([0,0],[r*half*Math.tan(PI/4-sweep*PI/8),half])
    to=project(reflect(ideal),from)
+  }else if(id.startsWith('fin')){
+   from=near(state.faces,[r*half,end])
+   to=[from[0]-2*r*fins,from[1]]
   }else{
-   from=near(state.faces,[-half*r,end])
-   to=project(reflect(through([0,y],[-22*r,end])),from)
+   from=near(state.faces,[(fins-half)*r,end])
+   to=project(reflect(through([0,y],[-keel*r,end])),from)
   }
   return {id,from,to,line:crease(from,to)}
  }
@@ -121,36 +148,68 @@ window.PaperFold=(()=>{
    if(dy < -18||abs(dx)>20)return null
    return {id:g.id,dx,dy:0,rough,line:through(g.from,[dx*.6,end])}
   }
-  if(deviation>(g.id==='nose'?36:30))return null
+  const short=g.id.startsWith('fin')
+  if(deviation>(short?10:g.id==='nose'?36:30)||dist(g.from,p)<.4*dist(g.from,g.to))return null
   return {id:g.id,dx,dy,line:crease(g.from,p)}
+ }
+ function ideal(d){
+  if(typeof d==='string')d={design:d}
+  const copy=fresh(d.design,d.stock,d.shape)
+  let g
+  while((g=guide(copy)))copy.folds.push(settle(g,g.to))
+  return copy
+ }
+ // Unfold the two wings for flight. Split every layer on the actual
+ // spine and wing creases. Shearing to put the roots at x = 0 keeps
+ // the area of each layer and its fore-aft mass distribution intact.
+ function panels(d){
+  if(!d.folds||d.folds.length!==order(d).length)d=ideal(d)
+  const i=d.folds.length-3,spine=d.folds[i].line
+  const {faces}=build({...d,folds:d.folds.slice(0,i)})
+  const out={body:[],left:[],right:[]}
+  for(const sign of [-1,1]){
+   const right=sign>0,m=right?reflect(spine):mirror
+   const {a,b,c}=d.folds[i+(right?1:2)].line
+   const line={a:a*m[0]+b*m[1],b:a*m[2]+b*m[3],c:c-a*m[4]-b*m[5]}
+   for(const {poly} of faces){
+    const side=clip(poly,spine,sign)
+    if(!side.length)continue
+    const wing=clip(side,line,1),body=clip(side,line,-1)
+    if(area(body)>.002)out.body.push(body)
+    if(area(wing)>.002)out[right?'right':'left'].push(
+     wing.map(p=>[sign*signed(line,p)/max(.01,abs(line.a)),p[1]]))
+   }
+  }
+  return out
  }
  // Evaluate in sheet units. A pair of matching but shallow folds may
  // affect lift without producing a persistent roll to one side.
  function performanceOf(d){
   const parts=Object.fromEntries(d.folds.map(f=>[f.id,f]))
   const tip=parts.nose||{dx:0,dy:0}
+  const fl=parts.finL,fr=parts.finR
   const l=parts.edgeL||parts.cornerL,r=parts.edgeR||parts.cornerR
   const a=parts.wingR,b=parts.wingL,sp=parts.spine
   const error=d.folds.reduce((sum,f)=>sum+hypot(f.dx,f.dy)**2+(f.rough||0)**2,0)
   const rms=Math.sqrt(error/d.folds.length)
   const accuracy=clamp(1-rms/36)
-  const alignment=clamp((sp.dx*.82+(a.dx+b.dx)*.48+(a.dy-b.dy)*.32+
+  const alignment=clamp((sp.dx*.82+(fl&&fr?(fl.dx+fr.dx)*.4+(fr.dy-fl.dy)*.5:0)+(a.dx+b.dx)*.48+(a.dy-b.dy)*.32+
    (l.dx+r.dx+tip.dx)*.32+(r.dy-l.dy)*.23+(parts.cornerL.dx+parts.cornerR.dx)*.16)/22,-1,1)
   const lift=clamp(((a.dy+b.dy)*.5+(a.dx-b.dx)*.18-(l.dy+r.dy)*.14-tip.dy*.32)/22,-1,1)
   return {accuracy,alignment,lift}
  }
  function makePlane(d,id){
   const {weight,color}=stocks[d.stock]
-  return {design:d.design,stock:d.stock,folds:d.folds,id,color,weight,...performanceOf(d),trim:0,flap:0,best:0,landings:0,flights:0}
+  return {design:d.design,stock:d.stock,...(d.design==='custom'?{shape:shape(d)}:{}),folds:d.folds,id,color,weight,...performanceOf(d),trim:0,flap:0,best:0,landings:0,flights:0}
  }
  function latest(s){
   const book=s.discover?.paperPlanes
   return book?.planes?.find(p=>p.id===book.select)||book?.planes?.at(-1)||null
  }
  function keep(book,slot){
-  if(!book.draft||guide(book.draft)||book.planes.length===4&&!book.planes[slot])return null
+  if(!book.draft||guide(book.draft)||book.planes.length>=capacity&&!book.planes[slot])return null
   const plane=makePlane(book.draft,book.next++)
-  if(book.planes.length<4)book.planes.push(plane)
+  if(book.planes.length<capacity)book.planes.push(plane)
   else book.planes[slot]=plane
   book.select=plane.id
   delete book.draft
@@ -392,7 +451,7 @@ window.PaperFold=(()=>{
    g.translate(0,-155-top*.46)
    if(top){g.translate(0,top);g.scale(1.13,1.13);g.translate(0,-top)}
    const grip=first.dx*.46
-   const heel=[grip-4,end+12]
+   const heel=[grip-4,end+shape(d).keel*.8-6]
    const tip=[0,top],join=[grip,end-9]
    const tabs=[[-12+grip,end-4],[10+grip,end-10]]
    path([tip,...tabs,heel],'#3814295c')
@@ -443,7 +502,7 @@ window.PaperFold=(()=>{
   }
   function lesson(guide,cursor,time){
    const {from,to,id,line}=guide
-   const spin=id==='spine',pulse=sin(time*3)*1.2
+   const spin=id==='spine',pulse=sin(time*3)*1.2,short=dist(from,to)<43
    const [x,y]=from,[u,v]=to
    const graphite='#5b3222ad',green='#1e574f',rust='#a33719'
    if(!cursor){
@@ -458,7 +517,7 @@ window.PaperFold=(()=>{
     }
     g.restore()
    }
-   if(!cursor||dist(cursor,to)>25){
+   if(!short&&(!cursor||dist(cursor,to)>25)){
     const origin=cursor||from
     const target=lerp(origin,to,.7)
     g.save();g.translate(...target);g.rotate(Math.atan2(v-origin[1],u-origin[0]))
@@ -467,17 +526,17 @@ window.PaperFold=(()=>{
     g.restore()
    }
    if(!cursor){
-    const radius=10+pulse
+    const radius=(short?8:10)+pulse
     roundel(x,y,radius+2,'#142f26b3')
     roundel(x,y,radius,green)
     roundel(x,y,radius-3,'#fdf4c5',1.5)
     roundel(x,y,2.5,'#fdf4c5')
    }else mark(cursor,8,green)
-   mark(to,11,rust)
+   mark(to,short?9:11,rust)
    for(const k of [-1,1]){
-    box(u+5*k,v-1.5,12*k,3,'#fff6d9b3')
+    if(!short||k*(x-u)<0)box(u+5*k,v-1.5,12*k,3,'#fff6d9b3')
     box(u-1.5,v+5*k,3,12*k,'#fff6d9b3')
-    box(u+6*k,v-.5,10*k,1,rust)
+    if(!short||k*(x-u)<0)box(u+6*k,v-.5,10*k,1,rust)
     box(u-.5,v+6*k,1,10*k,rust)
    }
    roundel(u,v,2,rust)
@@ -493,6 +552,52 @@ window.PaperFold=(()=>{
     roundel(a,b,1.6,green)
    }
   }
+  // The narrowest turn is smaller than a thumb. Lift a magnified
+  // view above the hand while making it, leaving the drag 1:1.
+  function detail(cursor,to){
+   const [x,y]=to
+   pose(x,y-109)
+   roundel(-2,4,49,'#1b0b1888')
+   roundel(0,0,48,'#301c1e')
+   roundel(0,0,46,band(0,-45,0,45,'#fbd382','#905038','#d2883b'))
+   roundel(0,0,43,'#361e20')
+   roundel(0,0,41,'#d8bb8b')
+   g.clip()
+   g.drawImage(g.canvas,x+cx-17,y+cy-17,34,34,-41,-41,82,82)
+   roundel(0,0,16,'#ffeacb',4)
+   roundel(0,0,16,'#a33719',2)
+   const a=(cursor[0]-x)*82/34,b=(cursor[1]-y)*82/34
+   roundel(a,b,9,'#20584c')
+   roundel(a,b,7,'#fff4b7',2)
+   roundel(a,b,2,'#fff4b7')
+   g.restore()
+  }
+  function specimen(d){
+   // A layered sample on a worn sheet of plotting paper. Hold the
+   // drawing scale fixed so shorter planes really do get shorter.
+   for(let i=3;i>=0;i--){
+    pose(i*3,150+i*4,i*-.017)
+    box(-146,-165,292,345,'#250e17a8')
+    box(-145,-166,290,341,i?'#cc9663':'#f3d29c')
+    box(-145,-167,290,340,i?'#ecc28a':band(-145,-167,145,173,'#f6d8a2','#fff0be','#edc792'))
+    box(-145,-167,290,1,'#fff3cd')
+    g.restore()
+   }
+   for(let i=-9;i<=9;i++)box(15*i,-8,1,225,'#4880782b')
+   for(let i=0;i<=15;i++)box(-135,-8+i*15,270,1,'#4880782b')
+   box(-135,104,270,1,'#b750344f')
+   box(-135,222,270,1,'#8a452177')
+   for(let i=0;i<40;i++){
+    const x=(i*97)%273-137,y=(i*73)%326-11
+    box(x,y,i%4+1,1,'#61372019')
+   }
+   pose(0,104,PI/2+.13)
+   const k=.765/(nose(d)?1.13:1)
+   g.scale(k,k)
+   g.translate(0,-155)
+   flightShape(ideal(d),0)
+   g.restore()
+  }
   return (d,state,step,cursor,time,menu,spin)=>{
    g.clearRect(0,0,448,400)
    g.imageSmoothingEnabled=false
@@ -501,18 +606,11 @@ window.PaperFold=(()=>{
    if(!step){
     flightShape(d,-.33)
    }else if(menu){
-    pose(0,155,-.106);g.translate(0,-155)
-    for(let i=4;i>0;i--){
-     g.save();g.translate(i*2,i*2)
-     box(-half,-1,half*2,end+3,'#3d171db2');box(-half,0,half*2,end,stocks[d.stock].shade)
-     box(-half,0,half*2,1,'#fff0ab');box(half-1,0,1,end,'#fdecc1')
-     g.restore()
-    }
-    render(d.stock,sheet(),0,true)
-    g.restore()
+    specimen(d)
    }else{
     if(spin)g.scale(max(.02,abs(cos(PI*spin))),1)
     turn(d,spin>.5?state.verso:state,step,cursor,1)
+    if(cursor&&step.id.startsWith('fin'))detail(cursor,step.to)
     if(!spin)lesson(step,cursor,time)
    }
    g.restore()
@@ -521,11 +619,13 @@ window.PaperFold=(()=>{
  const notes={
   cornerL:['Left corner','Bring the top left corner in to the centre.'],
   cornerR:['Right corner','Bring the right corner down to meet the first.'],
-  edgeL:['Left shoulder','Tuck the long sloping edge against the centre.'],
+  edgeL:['Left shoulder','Bring the sloping edge in to narrow the wing.'],
   edgeR:['Right shoulder','Match the taper on the other side.'],
   nose:['Blunt nose','Bring the point straight down to weight the nose.'],
+  finL:['Left wingtip','Turn in a narrow strip at the left edge.'],
+  finR:['Right wingtip','Match the width of the first strip.'],
   spine:['Centre crease','Press down the spine, from the nose to the tail.'],
-  wingR:['First wing','Open the wing across the tail. Leave a slim grip.'],
+  wingR:['First wing','Swing the outer edge across to form the grip.'],
   wingL:['Second wing','Flip side up. Match the first wing across the tail.']
  }
  function verdict(d){
@@ -533,11 +633,33 @@ window.PaperFold=(()=>{
   if(abs(alignment)>.15)return 'A slight twist to the '+(alignment>0?'right':'left')+'. See how it banks on the deck.'
   if(abs(lift)>.23)return lift>0?'Both wing tips kick up. The nose may climb.':'Both wings dip a little at the tail.'
   if(accuracy<.8)return 'The corners are a little ragged, but the wings balance.'
+  if(repairFrom(d)<d.folds.length-1)return 'It still balances. Refold from there or try a test flight.'
   return 'Even wings and a straight spine. Ready for a test flight.'
  }
  const sketch={
   dart:'M2 16L39 3L15 23L13 16L39 3L11 19L10 16Z',
-  glider:'M3 12L32 4L38 10L13 23L12 16L35 7L9 19L8 14Z'
+  glider:'M3 12L32 4L38 10L13 23L12 16L35 7L9 19L8 14Z',
+  jet:'M4 15L36 3L38 6L16 21L13 16L37 5L11 21L10 16Z',
+  float:'M5 9L26 3L35 13L15 24L13 15L31 8L12 19L9 12Z',
+  stunt:'M3 13L32 3L38 9L14 23L13 17L35 6L10 19L9 15ZM6 14L30 4M14 20L37 9',
+  custom:'M7 22L9 16L27 2L32 7L14 21ZM9 16L14 21M24 5L29 9M18 23H37'
+ }
+ const rulers={
+  nose:['Nose tuck',[0,42,53,66,95,116,130],'A deeper tuck shortens the plane and blunts its point.'],
+  sweep:['Sweep',[0,.35,.6,.8,1],'Tuck the shoulders inward for a faster, narrower wing.'],
+  keel:['Grip',[11,16,22,24,30,39],'A deeper grip leaves less paper for lift.'],
+  fins:['Wing tips',[0,12,16,20],'Fold the edges in for tighter rolls.']
+ }
+ const rulerKeys=Object.keys(rulers)
+ const display=(k,n)=>!n?'None':k==='sweep'?round(n*100)+'%':n+' mm'
+ // A full refold should only cost the work after the suspect crease.
+ function repairFrom(d){
+  let index=d.folds.length-1,largest=7
+  d.folds.forEach((f,i)=>{
+   const miss=hypot(f.dx,f.dy,f.rough||0)
+   if(miss>largest){index=i;largest=miss}
+  })
+  return index
  }
  function open(host,s,api,spot){
   const book=s.discover.paperPlanes??={planes:[],next:1}
@@ -545,7 +667,7 @@ window.PaperFold=(()=>{
   root.className='v60 pf-desk'
   root.style.setProperty('--bench','url("'+asset('worktop.png')+'")')
   root.innerHTML='<div class="v60-set"><div class="v60-board" tabindex="0" role="application">'+
-   '<canvas width="448" height="400"></canvas></div><aside class="v60-card">'+
+   '<canvas width="448" height="400"></canvas><div class="pf-ratings"></div></div><aside class="v60-card">'+
    '<div class="v60-title"><small></small><b></b></div><div class="v60-content"></div>'+
    '<div class="v60-tip" role="status"></div><nav></nav></aside></div>'
   const find=sel=>root.querySelector(sel)
@@ -554,6 +676,7 @@ window.PaperFold=(()=>{
   const focus=()=>pad.focus({preventScroll:true})
   let d,mode,step,model,animation=0,over=false,time=0,last=0,flip=0,pulse=0
   let pointer=null,keyboard=false,hand=null,air=null,dirty=true,saving=false,selection=0
+  let measure='nose',spec=shape('custom')
   const held=new Map()
   const fx=(name,n=.43)=>api.fx(name,n)
   const button=(id,text,on,cls='')=>'<button type="button" class="'+cls+'" data-pf="'+id+'"'+
@@ -568,6 +691,16 @@ window.PaperFold=(()=>{
     (spine?'Slide one finger down the crease to the red ring.':
      'Drag the green dot to the red ring. Release to crease.')
   }
+  function ratings(){
+   const panel=find('.pf-ratings')
+   const p=(mode==='choose'||mode==='design')&&window.Airframe?.profile(d)
+   if(!p){panel.replaceChildren();return ''}
+   const scales={speed:'Speed',glide:'Glide',accuracy:'Aim',stunt:'Stunt'}
+   const values=Object.entries(scales)
+   panel.innerHTML='<div><span>'+order(d).length+' folds</span><span>'+p.span.toFixed(1)+' cm span</span></div>'+
+    values.map(([k,title])=>'<div><span>'+title+'</span><i style="--score:'+p[k]+'"></i><b>'+p[k]+'</b></div>').join('')
+   return values.map(([k,title])=>title+' '+p[k]+' out of 10').join('. ')
+  }
   function prompt(){
    const n=d.folds.length
    root.dataset.phase=mode
@@ -579,11 +712,22 @@ window.PaperFold=(()=>{
      button(id,'<svg viewBox="0 0 42 27" aria-hidden="true"><path d="'+sketch[id]+'" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linejoin="round"/></svg>'+p.name,d.design===id)).join('')+
      '</div><div class="pf-stock">'+Object.keys(stocks).map(id=>button(id,'<i></i>'+names[id],d.stock===id)).join('')+'</div>'
     advice=keyboard?'← → design · ↑ ↓ paper · Enter to begin':stocks[d.stock].note+'. '+plan.note
-    actions=(book.planes.length?button('drawer','Drawer'):'<span></span>')+button('start','Start folding')
+    actions=(book.planes.length?button('drawer','Drawer'):'<span></span>')+button('start',d.design==='custom'?'Design':'Start folding')
+   }else if(mode==='design'){
+    header='Custom';title='Set the folds'
+    body=rulerKeys.map(k=>{
+     const [label,steps]=rulers[k],value=d.shape[k]
+     const nudge=(dir,glyph,limit)=>'<button type="button" aria-label="'+dir+' '+label.toLowerCase()+
+      '" data-pf="'+dir+'-'+k+'"'+(limit?' disabled':'')+'>'+glyph+'</button>'
+     return '<div class="v60-stepper pf-ruler'+(measure===k?' pf-on':'')+'"><span>'+label+'</span>'+
+      nudge('Decrease','−',value<=steps[0])+'<b>'+display(k,value)+'</b>'+nudge('Increase','+',value>=steps.at(-1))+'</div>'
+    }).join('')
+    advice=keyboard?'↑ ↓ pick a fold · ← → adjust · Enter to start':rulers[measure][2]
+    actions=button('plans','Plans')+button('start','Start folding')
    }else if(mode==='fold'){
-    header=plan.name+'  ·  '+(n+1)+' / '+order(d.design).length
+    header=plan.name+'  ·  '+(n+1)+' / '+order(d).length
     title=notes[step.id][0]
-    body='<div class="pf-fray">'+order(d.design).map((_,i)=>'<i class="'+(i<=n?'filled':'')+'"></i>').join('')+
+    body='<div class="pf-fray">'+order(d).map((_,i)=>'<i class="'+(i<=n?'filled':'')+'"></i>').join('')+
      '</div><div class="pf-cue">'+notes[step.id][1]+'</div>'
     actions=button('undo',n?'Undo':'Paper')+(n?button('reset','New sheet'):'')
    }else if(mode==='reset'){
@@ -592,17 +736,21 @@ window.PaperFold=(()=>{
     actions=button('cancel','Keep folding')+button('recycle','New sheet')
    }else if(mode==='ready'){
     header='Test flight';title=description(d)
-    body='<div class="pf-cue">Keep it in the drawer or try it on the deck.</div>'
+    const fix=repairFrom(d)
+    body='<div class="pf-cue">'+(fix<n-1?'The '+notes[d.folds[fix].id][0].toLowerCase()+' is a little off.':'Keep it in the drawer or try it on the deck.')+'</div>'
     advice=verdict(d)
-    actions=button('undo','Undo')+button('keep','Put away')+button('take','Fly')
+    actions=(fix<n-1?button('repair','Fix fold'):button('undo','Undo'))+button('keep','Put away')+button('take','Fly')
    }else if(mode==='drawer'||mode==='swap'){
     const swap=mode==='swap'
     header=swap?'Drawer full':'Writing desk'
     title=swap?'Which to replace?':'The drawer'
-    body=book.planes.map((p,i)=>button('slot'+i,'<span>'+description(p)+'</span><b>'+
-     (p.best?p.best.toFixed(1)+' m':'Unflown')+'</b>',i===selection,'pf-slot')).join('')
+    const start=selection<4?0:4
+    body=book.planes.slice(start,start+4).map((p,i)=>button('slot'+(start+i),'<span>'+description(p)+'</span><b>'+
+     (p.best?p.best.toFixed(1)+' m':'Unflown')+'</b>',i+start===selection,'pf-slot')).join('')
+    if(book.planes.length>4)body+=button(start?'slot0':'slot4',start?'‹  Planes 1 – 4':(book.planes.length===5?'Plane 5':'Planes 5 – '+book.planes.length)+'  ›',null,'pf-page')
     const p=book.planes[selection]
     advice=swap?'Only the selected plane will be replaced.':
+     p.design==='custom'?(p.shape.nose?p.shape.nose+' mm tuck':'Pointed')+' · '+round(100*p.shape.sweep)+'% sweep · '+p.shape.keel+' mm grip · '+(p.shape.fins?p.shape.fins+' mm tips':'Flat tips'):
      (p.flights?p.flights+(p.flights===1?' flight':' flights')+' · '+p.landings+(p.landings===1?' landing':' landings')+'.':verdict(p))
     actions=swap?button('cancel','Cancel')+button('replace','Replace'):
      button('new',book.draft?'Resume':'New sheet')+(book.draft?'':button('refold','Refold'))+button('fly','Fly')
@@ -615,7 +763,8 @@ window.PaperFold=(()=>{
     act(b.dataset.pf)
    })
    hint()
-   pad.setAttribute('aria-label',title+'. '+(mode==='fold'?notes[step.id][1]+' Use the arrow keys to move, Enter to fold and Z to undo.':advice))
+   const stats=ratings()
+   pad.setAttribute('aria-label',title+'. '+(mode==='fold'?notes[step.id][1]+' Use the arrow keys to move, Enter to fold and Z to undo.':advice+' '+stats))
    dirty=true
   }
   function reset(){
@@ -655,7 +804,7 @@ window.PaperFold=(()=>{
   function file(index){
    const first=!book.planes.length
    const plane=keep(book,index)
-   if(first)window.Journal?.remember(s,'first-plane','I folded a '+plans[plane.design].name.toLowerCase()+' from a sheet of '+stocks[plane.stock].name.toLowerCase()+'.')
+   if(first)window.Journal?.remember(s,'first-plane','I folded a '+(plane.design==='custom'?'custom plane':plans[plane.design].name.toLowerCase())+' from a sheet of '+stocks[plane.stock].name.toLowerCase()+'.')
    api.save()
    if(saving)fly(plane)
    else drawer()
@@ -666,21 +815,29 @@ window.PaperFold=(()=>{
    if(mode==='choose'){
     if(id==='drawer'){drawer();return}
     if(id==='start'){
+     if(d.design==='custom'){load(d,'design');return}
      book.draft=d;load(d,'fold');api.save();return
     }
-    if(Object.hasOwn(plans,id))d.design=id
-    if(Object.hasOwn(stocks,id))d.stock=id
-    load(d,'choose')
-   }else if(id==='undo'){
-    if(!d.folds.length){delete book.draft;load(d,'choose')}
-    else{d.folds.pop();load(d,'fold')}
+    if(d.shape)spec=d.shape
+    load(fresh(Object.hasOwn(plans,id)?id:d.design,Object.hasOwn(stocks,id)?id:d.stock,spec),'choose')
+   }else if(mode==='design'){
+    if(id==='plans'){load(d,'choose');return}
+    if(id==='start'){book.draft=d;load(d,'fold');api.save();return}
+    const [dir,k]=id.split('-')
+    const values=rulers[k][1]
+    const i=clamp(values.indexOf(d.shape[k])+(dir==='Increase'?1:-1),0,values.length-1)
+    spec={...d.shape,[k]:values[i]};measure=k
+    load(fresh(d.design,d.stock,spec),'design')
+   }else if(id==='undo'||id==='repair'){
+    if(!d.folds.length){delete book.draft;load(d,d.shape?'design':'choose')}
+    else{d.folds.length=id==='repair'?repairFrom(d):d.folds.length-1;load(d,'fold')}
    }else if(id==='reset')load(d,'reset')
    else if(id==='recycle'){
-    delete book.draft;load(fresh(d.design,d.stock),'choose')
+    delete book.draft;load(fresh(d.design,d.stock,d.shape),'choose')
    }else if(id==='cancel')load(book.draft,'fold')
    else if(id==='keep'||id==='take'){
     saving=id==='take'
-    if(book.planes.length===4){
+    if(book.planes.length>=capacity){
      selection=max(0,book.planes.findIndex(p=>p.id===d.source));load(book.planes[selection],'swap')
     }else{file();return}
    }else if(id==='replace'){file(selection);return}
@@ -690,11 +847,11 @@ window.PaperFold=(()=>{
     if(mode==='drawer')book.select=p.id
     load(p,mode)
    }else if(id==='refold'){
-    book.draft={...fresh(d.design,d.stock),source:d.id,folds:d.folds.slice(0,-1)}
+    book.draft={...fresh(d.design,d.stock,d.shape),source:d.id,folds:d.folds.slice(0,repairFrom(d))}
     desk()
    }else if(id==='new'){
     if(book.draft)desk()
-    else load(fresh(d.design,d.stock),'choose')
+    else load(fresh(d.design,d.stock,d.shape),'choose')
    }else if(id==='fly'){fly(d);return}
    api.save()
   }
@@ -707,7 +864,7 @@ window.PaperFold=(()=>{
     hand.at=[clamp(x,-35,35),advance]
    }else{
     const [x,y]=pt
-    hand.at=[clamp(x,-165,165),clamp(y,-19,339)]
+    hand.at=[clamp(x,-165,165),clamp(y,-19,345)]
    }
    dirty=true
   }
@@ -746,7 +903,7 @@ window.PaperFold=(()=>{
    start();hand.grab=p;pointer=e.pointerId;pad.setPointerCapture(pointer)
   }
   function pull(e){
-   const p=point(e),t=clamp(1-dist(p,hand.grab)/62)
+   const p=point(e),t=clamp(1-dist(p,hand.grab)/min(62,dist(step.from,step.to)*.8))
    drag(p.map((v,i)=>v+(step.from[i]-hand.grab[i])*t))
   }
   pad.onpointermove=e=>{if(hand&&e.pointerId===pointer)pull(e)}
@@ -763,6 +920,7 @@ window.PaperFold=(()=>{
    const k=e.key.toLowerCase()
    if(k==='escape'){
     if(hand){reset();hint();dirty=true;return true}
+    if(mode==='design'){act('plans');return true}
     if(mode==='swap'||mode==='reset'){act('cancel');return true}
     return false
    }
@@ -788,11 +946,18 @@ window.PaperFold=(()=>{
     else if(k==='n')act('reset')
    }else if(mode==='choose'){
     if(enter)act('start')
-    else if(dir?.[0])act(d.design==='dart'?'glider':'dart')
+    else if(dir?.[0])act(ids[(ids.indexOf(d.design)+dir[0]+ids.length)%ids.length])
     else if(dir?.[1]){
-     const ids=Object.keys(stocks)
-     act(ids[(ids.indexOf(d.stock)+3+dir[1])%3])
+     const papers=Object.keys(stocks)
+     act(papers[(papers.indexOf(d.stock)+3+dir[1])%3])
     }else if(k==='d'&&book.planes.length)act('drawer')
+   }else if(mode==='design'){
+    if(enter)act('start')
+    else if(dir?.[0])act((dir[0]>0?'Increase-':'Decrease-')+measure)
+    else if(dir?.[1]){
+     measure=rulerKeys[(rulerKeys.indexOf(measure)+4+dir[1])%4]
+     prompt()
+    }
    }else if(mode==='ready'){
     if(enter)act('take')
     else if(k==='z'||k==='backspace')act('undo')
@@ -817,7 +982,7 @@ window.PaperFold=(()=>{
    if(flip>0){dirty=true;flip=max(0,flip-dt)}
    if(dirty||(mode==='fold'&&!s.calm&&!hand&&time>=pulse)){
     pulse=time+.05
-    draw(d,model,step,hand?.at,s.calm?0:time,mode==='choose',flip/.31)
+    draw(d,model,step,hand?.at,s.calm?0:time,mode==='choose'||mode==='design',flip/.31)
     dirty=false
    }
    animation=requestAnimationFrame(frame)
@@ -837,5 +1002,5 @@ window.PaperFold=(()=>{
    root.remove();api.save()
   }}
  }
- return {open,latest,model:{fresh,build,guide,settle,performanceOf,makePlane,keep,area,order}}
+ return {open,latest,model:{plans,shape,ideal,panels,fresh,build,guide,settle,performanceOf,makePlane,keep,area,order}}
 })()
