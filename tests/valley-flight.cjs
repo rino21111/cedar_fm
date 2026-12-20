@@ -7,7 +7,7 @@ const window={}
 for(const file of ['paperfold','airframe','flightnotes','valley-flight','plane-awards','glide'])
  runInNewContext(readFileSync(join(__dirname,'../js/'+file+'.js'),'utf8'),{window})
 const {plans,fresh,guide,settle,makePlane}=window.PaperFold.model
-const {cleared,launch,step,frame,distanceFor,bookFlight}=window.Glide.model
+const {cleared,launch,straight,step,frame,distanceFor,bookFlight}=window.Glide.model
 const {begin,ground,steer,columns}=window.ValleyFlight
 const {list}=window.PlaneAwards
 const reload=o=>JSON.parse(JSON.stringify(o))
@@ -19,9 +19,10 @@ function fold(design='dart',stock='letter'){
  return makePlane(d,1)
 }
 
-function fly(p,{power=.8,angle=8,bearing=0,hook=0,wind={},pilot,deck=false,basket=0}={}){
- const f=launch(p,power,angle,{along:0,across:0,strength:0,...wind},basket,{hook})
- if(!deck)begin(f,bearing)
+function fly(p,{power=.8,angle=8,bearing=0,hook=0,wind={},pilot,deck=false,basket=0,level=false}={}){
+ const air={along:0,across:0,strength:0,...wind}
+ const f=level?straight(p,power,air,basket,!deck):launch(p,power,angle,air,basket,{hook})
+ if(!deck&&!level)begin(f,bearing)
  for(let i=0;!f.hit&&i<93/frame;i++){
   if(pilot&&i%6===0)pilot(f)
   step(f)
@@ -151,23 +152,46 @@ test('the valley has separate flight notes and records without losing saved deck
  assert.equal(book.valleyBest,p.valleyBest)
 })
 
-test('all ten patterns can be earned from starter sheets, including old deck saves',()=>{
+test('every plan leaves level and centred despite previous launch settings and wing trim',()=>{
+ for(const id of Object.keys(plans))for(const valley of [false,true]){
+  const p={...fold(id),pitch:27,angle:-18,bearing:19,hook:.91,dihedral:-1,trim:.65}
+  const wind={along:.12,across:.31,strength:.46}
+  const f=straight(p,.91,wind,0,valley)
+  assert.equal(f.angle,0)
+  assert.equal(f.u,f.speed0)
+  for(const key of ['w','v','spin','roll'])assert.equal(f[key],0,key)
+  assert.ok(f.u>straight(p,.24,wind,0,valley).u)
+ }
+})
+
+test('lowered tips on the Tumbler induce a roll after release on distance throws',()=>{
+ const p=fold('stunt')
+ const shot={level:true,deck:true,power:.96}
+ assert.equal(fly(p,shot).rolls,0)
+ p.dihedral=-1
+ assert.ok(fly(p,shot).rolls>0)
+ assert.equal(fly(p,{...shot,power:.25}).rolls,0)
+ assert.equal(fly(p,{...shot,basket:distanceFor(1,0)}).rolls,0)
+})
+
+test('all ten patterns can be earned with straight throws and starter sheets across reloads',()=>{
  let save={flight:{}}
  function earn(id,shot,...expected){
   const before=list(save)
   const p=fold(id)
-  bookFlight(save.flight,p,fly(p,shot))
+  if(id==='stunt')p.dihedral=-1
+  bookFlight(save.flight,p,fly(p,{...shot,level:true}))
   save=reload(save)
   const gained=Array.from(list(save)).filter(key=>!before.includes(key))
   assert.deepEqual(gained.sort(),expected.sort(),id)
  }
  assert.equal(list(save).length,0)
  earn('dart',{deck:true,power:.22},'wren')
- earn('jet',{deck:true,power:.98,angle:3},'spruce','comet')
- earn('dart',{deck:true,power:.3,basket:distanceFor(1,0)},'skiff')
- earn('dart',{deck:true,power:.4,basket:distanceFor(1,1)},'osprey')
- earn('stunt',{power:.86,angle:10,hook:1},'loon','kestrel')
- earn('custom',{wind:{sun:.18},pilot:follow},'manta')
+ earn('jet',{deck:true,power:.98},'spruce','comet')
+ earn('dart',{deck:true,power:.38,basket:distanceFor(1,0)},'skiff')
+ earn('dart',{deck:true,power:.48,basket:distanceFor(1,1)},'osprey')
+ earn('stunt',{deck:true,power:.94},'kestrel')
+ earn('custom',{wind:{sun:.18},pilot:follow},'loon','manta')
  earn('glider',{wind:{sun:.18},pilot:follow},'heron')
  earn('glider',{wind:sunny,pilot:follow},'aurora')
  assert.ok(save.flight.valleyBest>=180)

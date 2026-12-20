@@ -1,80 +1,78 @@
-/* Both views use the same throw. The forward axis points right on
-   the porch and up over the railing. Time is in milliseconds. */
+/* Project onto the throwing arm. Forward is right on the deck and
+   up over the valley. All velocities are in arm lengths per second. */
 window.PaperThrow=(()=>{
  'use strict'
- const {min,max,abs,hypot,atan2,PI}=Math
+ const {min,max,abs,exp}=Math
  const clamp=(x,a=0,b=1)=>min(b,max(a,x))
- const empty=()=>({valid:false,power:0,angle:0,hook:0,speed:0})
- function measure(samples,span,stunt=false){
+ const empty=()=>({valid:false,power:0,speed:0})
+ function measure(samples,span){
   if(!Number.isFinite(span)||span<=0||!samples?.length)return empty()
   const pts=[]
-  for(const s of samples){
-   if(!s||![s.x,s.y,s.t].every(Number.isFinite))continue
-   if(pts.length&&s.t<pts[pts.length-1].t)continue
-   pts.push(s)
+  for(const p of samples){
+   if(!Number.isFinite(p?.x)||!Number.isFinite(p.t))continue
+   const prior=pts[pts.length-1]
+   if(prior&&p.t<prior.t)continue
+   if(prior&&p.x===prior.x&&p.t===prior.t)continue
+   pts.push(p)
   }
   if(pts.length<2)return empty()
-  // Pointer-up often repeats the last move. Give the player time to
-  // lift a finger, but a deliberate stop puts the plane back in hand.
   const end=pts[pts.length-1]
   let last=pts.length-1
-  while(last>0&&hypot(pts[last-1].x-end.x,pts[last-1].y-end.y)<1.5)last--
+  // A finger stops for a moment as it leaves the glass. Ignore those
+  // final repeats. Resting longer, or reversing direction, cancels.
+  while(last>0&&abs(pts[last-1].x-end.x)<1.5)last--
   if(!last||end.t-pts[last].t>180)return empty()
   let start=last
-  // Compare to the reversal itself. A slow pull can have hundreds
-  // of tiny steps, each individually smaller than the jitter margin.
   for(let i=last-1;i>=0;i--){
-   if(pts[i].x>pts[start].x+max(2,.012*span))break
+   if(pts[i].x>pts[start].x+max(3,.015*span))break
    if(pts[i].x<pts[start].x)start=i
   }
-  const a=pts[start],b=pts[last]
-  if(b.x-a.x<max(7,span*.05))return empty()
-  // Take velocity over the final part of the forward stroke. Interpolate
-  // at the time boundary so event frequency doesn't change the throw.
-  const duration=min(92,b.t-a.t)
-  const cut=b.t-duration
-  let i=last-1
-  while(i>start&&pts[i].t>cut)i--
-  const l=pts[i],r=pts[i+1]
-  const u=clamp((cut-l.t)/max(1,r.t-l.t))
-  const dx=b.x-l.x-u*(r.x-l.x),dy=l.y-b.y+u*(r.y-l.y)
-  if(dx<max(2,abs(dy)*.33))return empty()
-  const speed=hypot(dx,dy)*1000/(span*max(16,duration))
-  if(speed<.22)return empty()
-  const power=clamp((speed-.22)/4.12)
-  let aim=atan2(dy,dx),hook=0
-  // Only a pronounced curl on a stunt wing requests a roll. A normal
-  // throw always follows the hand, even after a long or uneven windup.
-  if(stunt&&speed>1.6&&b.x-a.x>span*.28){
-   const line=atan2(a.y-b.y,b.x-a.x)
-   // Compare the last quarter with the chord, including quick flicks
-   // shorter than the velocity window.
-   let j=last-1
-   while(j>start&&b.x-pts[j].x<(b.x-a.x)*.25)j--
-   const turn=atan2(pts[j].y-b.y,b.x-pts[j].x)-line
-   hook=Math.sign(turn)*clamp((abs(turn)-.15)/.16)||0
-   aim+=(line-aim)*abs(hook)
+  const a=pts[start],b=pts[last],slop=max(7,.046*span)
+  if(b.x-a.x<slop)return empty()
+  // Keep the momentum of the driving stroke through a short finger
+  // follow-through. A long, slow push cannot charge up a fast launch.
+  const pause=max(0,end.t-b.t-84)
+  let speed=0,left=start
+  for(let i=start+1;i<=last;i++){
+   const p=pts[i],age=b.t-p.t
+   if(age>280||p.x-a.x<slop)continue
+   const dt=min(72,p.t-a.t),cut=p.t-dt
+   while(left+1<i&&pts[left+1].t<cut)left++
+   const l=pts[left],r=pts[left+1]
+   const dx=p.x-l.x-(r.x-l.x)*clamp((cut-l.t)/max(1,r.t-l.t))
+   const decay=exp(-(max(0,age-33)+pause)/76)
+   speed=max(speed,dx*1000/(span*max(24,dt))*decay)
   }
-  return {valid:true,power,angle:clamp(aim*180/PI,-26,40),hook,speed}
+  if(speed<.22)return empty()
+  return {valid:true,power:clamp((speed-.22)/4.96),speed}
  }
- // The paper trails the grip slightly. Integrate the damped
- // spring analytically so a slow frame can't throw it off the page.
  function grip(plane){
   const breadth=window.Airframe?.profile(plane).broad||0
-  return {x:0,y:0,vx:0,vy:0,roll:0,vr:0,
-   rate:74/Math.sqrt(plane.weight||1)/(1+breadth*.13)}
+  return {x:0,vx:0,rate:49/Math.sqrt(plane.weight||1)/(1+breadth*.15)}
  }
- function carry(hand,dt,x=0,y=0,roll=0){
+ // A heavy sheet lags the hand more. Solve the damped spring exactly
+ // at display rate. Leave some extension for the final push.
+ function carry(hand,dt,travel=0){
   if(dt<=0)return
-  function follow(k,v,goal,rate){
-   const decay=Math.exp(-dt*rate),dx=hand[k]-goal
-   const a=hand[v]+dx*rate
-   hand[k]=goal+(dx+dt*a)*decay
-   hand[v]=(hand[v]-dt*rate*a)*decay
-  }
-  follow('x','vx',x,hand.rate)
-  follow('y','vy',y,hand.rate)
-  follow('roll','vr',roll,hand.rate*.63)
+  const limit=travel<0?1:.48
+  const goal=limit*Math.tanh(travel*3.3/limit)
+  const decay=exp(-dt*hand.rate),dx=hand.x-goal
+  const a=hand.vx+dx*hand.rate
+  hand.x=goal+(dx+dt*a)*decay
+  hand.vx=(hand.vx-dt*hand.rate*a)*decay
  }
- return {measure,grip,carry}
+ // -1 fully drawn back, 0 ready, 1 fingers open. Finish with a moving
+ // wrist so the plane carries straight on from the last frame in hand.
+ function stroke(hand,power,keyboard,calm){
+  const wind=keyboard&&!calm?.155:0
+  const start=wind?-(.4+.5*power):hand.x
+  const drive=(.064+.052*(1-power))*(1-.43*start)
+  const moving=clamp(hand.vx*drive/(1-start),0,.92)
+  return {wind,duration:wind+drive,at(t){
+   if(t<wind)return hand.x+(start-hand.x)*Math.sin(Math.PI/2*t/wind)**2
+   const u=clamp((t-wind)/drive)
+   return start+(1-start)*u*(moving+(1-moving)*u)
+  }}
+ }
+ return {measure,grip,carry,stroke}
 })()

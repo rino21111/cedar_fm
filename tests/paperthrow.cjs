@@ -9,36 +9,33 @@ const {measure}=window.PaperThrow
 
 // Coordinates are in fractions of one arm extension. The input samples
 // use browser pixels and millisecond timestamps, including pointer-up.
-function swipe(reach,ms,{arc=()=>0,span=320,n=15,delay=0,progress=t=>t,stunt=false}={}){
+function swipe(reach,ms,{arc=()=>0,span=320,n=15,delay=0,progress=t=>t}={}){
  const pts=Array.from({length:n+1},(_,i)=>{
   const u=progress(i/n)
   return {x:120+reach*u*span,y:236-arc(u)*span,t:421+ms*i/n}
  })
  if(delay)pts.push({...pts[n],t:pts[n].t+delay})
- return measure(pts,span,stunt)
+ return measure(pts,span)
 }
-const flick=t=>.68*Math.max(t-.72,0)
+
 
 test('speed alone sets power, including a short fast flick and controlled basket throws',()=>{
  const targets=[.22,.3,.4,.6,1]
  for(const power of targets){
-  const shoot=ms=>swipe((.22+power*4.12)*ms/1000,ms).power
+  const shoot=ms=>swipe((.22+power*4.96)*ms/1000,ms).power
   assert.ok(Math.abs(shoot(180)-power)<.001)
   assert.ok(Math.abs(shoot(80)-shoot(280))<.001)
  }
- assert.equal(swipe(.35,70).power,1)
- assert.ok(swipe(.7,180).power>swipe(.7,420).power+.4)
+ assert.equal(swipe(.37,70).power,1)
+ assert.ok(swipe(.7,180).power>swipe(.7,420).power+.39)
 })
 
 test('screen size, sample density and time to lift a finger preserve the launch vector',()=>{
- const arc=t=>t*.14
- const ref=swipe(.70,222,{arc})
- assert.ok(Math.abs(ref.angle-Math.atan(.2)*180/Math.PI)<.01)
+ const ref=swipe(.70,222)
  for(const span of [145,260,366])for(const n of [1,5,14,31,80]){
-  const release=swipe(.70,222,{span,n,arc,delay:61})
+  const release=swipe(.70,222,{span,n,arc:t=>t*.34,delay:61})
   assert.ok(Math.abs(release.power-ref.power)<.005)
-  assert.ok(Math.abs(release.angle-ref.angle)<.01)
-  assert.equal(release.hook,0)
+  assert.deepEqual(Object.keys(release).sort(),['power','speed','valid'])
  }
 })
 
@@ -54,23 +51,23 @@ test('acceleration at release matters, a stopped hand cancels and a new windup s
  assert.deepEqual(measure(retry,320),measure(last,320))
 })
 
-test('a late change in direction aims ordinary paper and a deliberate curl rolls stunt wings',()=>{
+test('curves, finger jitter and lateral movement cannot aim or spin the plane',()=>{
  for(const sign of [-1,1])for(const n of [5,12,24,90]){
-  const arc=t=>sign*flick(t)
-  const ordinary=swipe(.72,180,{arc,n})
-  const stunt=swipe(.72,180,{arc,n,stunt:true})
-  assert.equal(ordinary.hook,0)
-  assert.ok(ordinary.angle*sign>stunt.angle*sign)
-  assert.ok(stunt.hook*sign>.9)
-  assert.equal(swipe(.72,180,{arc:t=>sign*t*flick(1),n,stunt:true}).hook,0)
+  const arc=t=>sign*.85*Math.max(t-.62,0)
+  const ordinary=swipe(.72,180,{n})
+  assert.deepEqual(swipe(.72,180,{arc,n}),ordinary)
+  assert.deepEqual(swipe(.72,180,{n,arc:t=>Math.sin(t*41)/160}),ordinary)
  }
+ const test=xs=>measure(xs.map((x,i)=>({x,t:i*30})),320)
+ assert.ok(test([0,80,150,147]).valid)
+ assert.equal(test([0,80,150,121]).valid,false)
 })
 
-test('finger jitter and small lift-off reversals do not spoil an ordinary throw',()=>{
- const jitter=swipe(.6,170,{span:160,n:34,arc:t=>Math.sin(t*41)/160})
- assert.ok(jitter.valid&&Math.abs(jitter.angle)<3)
- assert.equal(jitter.hook,0)
- assert.ok(measure([0,80,150,147].map((x,i)=>({x,y:0,t:i*30})),320).valid)
+test('a short coast carries the driving stroke, but a hold dissipates the momentum',()=>{
+ const power=ms=>swipe(.43,106,{delay:ms}).power
+ assert.ok(Math.abs(power(66)-power(0))<1e-8)
+ assert.ok(power(145)<power(0)*.5)
+ assert.equal(power(200),0)
 })
 
 test('a backswing is optional and incomplete gestures or invalid samples never launch',()=>{
@@ -94,20 +91,40 @@ test('a backswing is optional and incomplete gestures or invalid samples never l
 test('the grip follows a backswing, has weight and settles without overshooting',()=>{
  const {grip,carry}=window.PaperThrow
  const light=grip({weight:.78}),heavy=grip({weight:1.16})
- for(const hand of [light,heavy])carry(hand,1/30,-55,20,-.3)
+ for(const hand of [light,heavy])carry(hand,1/30,-.55)
  assert.ok(heavy.x>light.x&&heavy.x<0)
- assert.ok(heavy.y>0&&heavy.y<light.y)
- assert.ok(heavy.roll<0)
- carry(heavy,.45,113,-42,.12)
- assert.ok(Math.abs(heavy.x-113)<.01&&Math.abs(heavy.y+42)<.01)
+ carry(heavy,.45,1)
+ assert.ok(heavy.x>.47&&heavy.x<=.48)
  carry(heavy,.65)
- assert.ok(Math.abs(heavy.x)+Math.abs(heavy.y)+Math.abs(heavy.roll)<.001)
+ assert.ok(Math.abs(heavy.x)+Math.abs(heavy.vx)<.001)
 })
 
 test('the same hand motion has the same response at 30 and 120 frames per second',()=>{
  const {grip,carry}=window.PaperThrow
  const a=grip({weight:1}),b=grip({weight:1})
- carry(a,1/30,62,-17,.44)
- for(let i=0;i<4;i++)carry(b,1/120,62,-17,.44)
+ carry(a,1/30,-.63)
+ for(let i=0;i<4;i++)carry(b,1/120,-.63)
  for(const key of Object.keys(a))assert.ok(Math.abs(a[key]-b[key])<1e-8)
+})
+
+test('the final stroke starts at the held pose, accelerates and always releases at full extension',()=>{
+ const {grip,carry,stroke}=window.PaperThrow
+ for(const pos of [-1,0,.2,.7]){
+  const hand=grip({weight:1})
+  carry(hand,.18,pos)
+  const soft=stroke(hand,.15),snap=stroke(hand,.93)
+  assert.ok(snap.duration<soft.duration)
+  for(const drive of [soft,snap]){
+   assert.equal(drive.at(0),hand.x)
+   assert.ok(drive.at(drive.duration/2)<(hand.x+1)/2)
+   assert.ok(Math.abs(drive.at(drive.duration)-1)<1e-7)
+   assert.ok(Math.abs(drive.at(1)-1)<1e-7)
+  }
+ }
+ const hand=grip({weight:1})
+ const keyboard=stroke(hand,.86,true,false)
+ assert.equal(keyboard.at(0),0)
+ assert.ok(keyboard.at(keyboard.wind)<-.8)
+ assert.ok(keyboard.at(keyboard.duration)>.99)
+ assert.equal(stroke(hand,.86,true,true).wind,0)
 })

@@ -115,15 +115,7 @@
 .pf-desk .pf-turn svg{width:1.15em;height:1.15em}
 .pf-desk .pf-page{display:flex;align-items:center;justify-content:space-between;font-size:.91em}
 .pf-desk .pf-page .pf-turn{height:max(30px,1.72em)}
-.pf-desk .pf-plan button{position:relative}
-.pf-desk .pf-lock{
- position:absolute;right:.36em;top:.54em;width:.52em;height:.45em;background:currentColor;
- border-radius:.07em
-}
-.pf-desk .pf-lock:before{
- content:'';position:absolute;left:.08em;top:-.32em;width:.36em;height:.43em;
- border:.11em solid currentColor;border-bottom:0;border-radius:.22em .22em 0 0;box-sizing:border-box
-}
+.pf-desk .pf-plan .pf-lock{min-height:calc(3.36em + 2px);letter-spacing:.1em}
 .pf-desk .pf-stamp{
  justify-self:center;align-self:center;display:grid;gap:.05em;text-align:center;
  font:bold italic 1em/1 Georgia,serif;color:#8f381c;transform:rotate(-5deg);
@@ -134,7 +126,7 @@
 @media(max-height:400px) and (min-aspect-ratio:11/10){
  .pf-desk .pf-turn{height:32px}
  .pf-desk[data-phase=choose] .v60-title b{font-size:1.2em}
- .pf-desk .pf-lock{right:.23em}
+ .pf-desk .pf-plan .pf-lock{min-height:calc(2.72em + 2px)}
 }
 @media(max-aspect-ratio:11/10) and (max-height:700px){
  .pf-desk[data-phase=choose] .v60-board{max-width:calc(110dvh - 343px)}

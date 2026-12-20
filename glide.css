@@ -72,7 +72,6 @@
  .paper-flight .gl-tune div:last-child{grid-column:1 / -1}
 }
 .paper-flight .gl-status small:not(:empty){display:block;color:#ffe193;margin-top:.13em;font-size:.96em}
-.paper-flight .gl-pitch span{min-width:5.35em;text-align:center}
 @media(max-width:375px){
  .paper-flight nav button{padding-inline:.23em;font-size:12px}
 }

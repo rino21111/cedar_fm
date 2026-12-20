@@ -1649,6 +1649,43 @@
         play(rustle(),.081,.747);
         play(rustle(),.049,.963,.098);
         break;
+      case 'paperGrip': {
+        // Thumb slides up the fold. The two layers slip in little bursts.
+        const fold=rub('paperFold',.78,.32,.0008,.007);
+        play(rub('paperSlide',.48,.11,.014,.056),.081,rnd(.94,1.11));
+        play(fold,.047,rnd(.84,.94),.018);
+        play(fold,.069,rnd(.97,1.11),.035);
+        play(fold,.031,rnd(.71,.83),.078);
+        break;
+      }
+      case 'paperSweep': {
+        // The sleeve leads the flick. Air builds as the forearm extends.
+        const rate=.72+.34*v;
+        play(rub('paperCuff',.31,.066,.008,.034),.13,rate);
+        play(rub('paperArm',.124,.024,.052,.063),.37,rate,.012);
+        break;
+      }
+      case 'paperRelease': {
+        // A dry tick at the fingertips and a short, hollow snap as the
+        // fold springs open. Closely spaced reflections come off each wing.
+        const rate=.77+.29*v+rnd(-.035,.035);
+        const snap=sample('paperSnap',.075,(t,w)=>
+          (.76*w+.34*sin(1183*t)+.22*sin(2095*t))*env(t,.0003,.0038)+
+          (.48*sin(287*t)+.31*sin(473*t)+.27*w)*env(t,.0008,.008));
+        play(snap,.111,rate);
+        play(snap,.039,rate*.68,.009);
+        // Folded edges flutter in the slipstream. High frequencies die
+        // away first, and the tail follows the sheet across the porch.
+        let air=0,body=0;
+        const rush=sample('paperAir',.55,(t,w)=>{
+          air+=(.063+.27*Math.exp(-t*11))*(w-air);
+          body+=.033*(air-body);
+          const flap=1+.28*sin(29*t-19*t*t)+.13*sin(41*t);
+          return (air-body)*flap*env(t,.009,.111);
+        });
+        hit(rush,.193*v,rate,-p*.52,.012);
+        break;
+      }
       case 'page':
         play(rustle(),.125,1.21);
         play(rustle(),.081,1.908,.122);

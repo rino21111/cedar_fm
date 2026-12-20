@@ -109,15 +109,15 @@ window.SkimThrow=(()=>{
  // the damped stroke so neither forearm nor paper can stretch away.
  // follow runs from -1 to the instant the fingers open (0), then to 1.
  function paperPose(hand,follow,angle,t,calm,boots){
-  const cast=follow==null?0:smooth(1+follow),after=clip(follow||0)
+  const cast=follow==null?0:clip(1+follow),after=clip(follow||0)
   const settle=smooth((after-.16)/.84),arc=Math.sin(Math.PI*smooth(after/.56))
   const side=Math.tanh(hand.x/(hand.x<0?66:99)),raise=-Math.tanh(hand.y/54)
   const back=Math.max(0,-side),press=Math.max(0,side)
   const load=back*(1-cast),reach=mix(.79*press,1,cast)*(1-settle)
   const breathe=calm?0:Math.sin(t*2.3)*.67*(1-load-reach)
-  const hip=[-9*load+11*reach,-65+5*load+5*reach+arc+breathe]
+  const hip=[-12*load+11*reach+3*arc,-65+8*load+4*reach+arc+breathe]
   const aim=Math.max(-.46,Math.min(.7,angle))
-  const lean=-.12*load+(.23-.13*aim)*reach+.074*arc
+  const lean=-.15*load+(.23-.13*aim)*reach+.12*arc
   const neck=limb(hip,54,lean-Math.PI/2)
   const pivot=limb(hip,41,lean-Math.PI/2)
   const shoulder=[pivot[0]-3-8*load+7*reach,pivot[1]-load-2*reach]
@@ -126,8 +126,8 @@ window.SkimThrow=(()=>{
   const farHand=limb(farElbow,22,.57-.86*load+1.46*reach)
   const u=.87+2.12*back-.59*press+raise*(1.06*back-.62)
   const v=-.69-1.08*back+.38*press-raise*(.34-.24*back)
-  const bicep=mix(mix(u,-.17-aim*.83,cast)+.18*arc,1.63,settle)
-  const wrist=mix(mix(v,-.49-aim*.75,cast)+.29*arc,1.17,settle)
+  const bicep=mix(mix(u,-.27-aim*.83,cast)+.26*arc,1.63,settle)
+  const wrist=mix(mix(v,-.58-aim*.75,cast)+.45*arc,1.17,settle)
   const elbow=limb(shoulder,25.5,bicep),palm=limb(elbow,24,wrist)
   const handAngle=wrist+.25*(1-settle)+.17*load
   const grip=limb(palm,8,handAngle)
@@ -238,7 +238,7 @@ window.SkimThrow=(()=>{
   const jacket=!!s.jacket,boots=!!s.boots,calm=!!s.calm
   const p=paper||pose(wind,follow,angle,t,calm,boots)
   const size=height/H
-  const cel=original(jacket,boots,!calm&&t%5.15>5.02&&follow==null)
+  const cel=original(jacket,boots,!calm&&t%5.15>5.02&&(follow==null||paper&&follow<0))
   c.clearRect(0,0,c.canvas.width,c.canvas.height)
   c.save();c.translate(X,Y);c.lineJoin='round';c.lineCap='round'
   c.imageSmoothingEnabled=false

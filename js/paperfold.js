@@ -17,7 +17,7 @@ window.PaperFold=(()=>{
   glider:{name:'Glider',note:'A broad wing for a slow, gentle glide.',nose:95,sweep:0,keel:22,fins:0},
   jet:{name:'Jet',note:'Deep grip, swept wings. Give it some speed.',nose:42,sweep:1,keel:39,fins:0},
   float:{name:'Floater',note:'A short nose and plenty of wing for still air.',nose:130,sweep:0,keel:11,fins:0},
-  stunt:{name:'Tumbler',note:'Small, folded tips. Try a banked throw.',nose:53,sweep:.6,keel:24,fins:20},
+  stunt:{name:'Tumbler',note:'Bend the tips down for rolls.',nose:53,sweep:.6,keel:24,fins:20},
   custom:{name:'Custom',note:'Set your own creases before you fold.',nose:66,sweep:.6,keel:22,fins:12},
   // Each bevel sets inward and forward reach in mm. A rolled edge
   // goes underneath the corner folds.
@@ -641,6 +641,10 @@ window.PaperFold=(()=>{
     const x=(i*97)%273-137,y=(i*73)%326-11
     box(x,y,i%4+1,1,'#61372019')
    }
+   if(!d){
+    label('???',0,151,'bold italic 44px Georgia','#784326','center')
+    return
+   }
    pose(0,104,PI/2+.13)
    const k=.765/(nose(d)?1.13:1)
    g.scale(k,k)
@@ -653,10 +657,10 @@ window.PaperFold=(()=>{
    g.imageSmoothingEnabled=false
    tools()
    pose(cx,cy)
-   if(!step){
-    flightShape(d,-.33)
-   }else if(menu){
+   if(menu){
     specimen(d)
+   }else if(!step){
+    flightShape(d,-.33)
    }else{
     if(spin)g.scale(max(.02,abs(cos(PI*spin))),1)
     turn(d,spin>.5?state.verso:state,step,cursor,1)
@@ -750,8 +754,8 @@ window.PaperFold=(()=>{
   let measure='nose',spec=shape('custom')
   const held=new Map()
   const fx=(name,n=.43)=>api.fx(name,n)
-  const button=(id,text,on,cls='')=>'<button type="button" class="'+cls+'" data-pf="'+id+'"'+
-   (on==null?'':' aria-pressed="'+on+'"')+'>'+text+'</button>'
+  const button=(id,text,on,cls='',label='')=>'<button type="button" class="'+cls+'" data-pf="'+id+'"'+
+   (label?' aria-label="'+label+'"':'')+(on==null?'':' aria-pressed="'+on+'"')+'>'+text+'</button>'
   const names={letter:'Letter',graph:'Graph',news:'News'}
   const description=p=>plans[p.design].name+' · '+names[p.stock]
   const turn=(id,label,dir)=>'<button type="button" class="pf-turn" data-pf="'+id+'" aria-label="'+label+'">'+
@@ -765,9 +769,12 @@ window.PaperFold=(()=>{
     (spine?'Slide one finger down the crease to the red ring.':
      'Drag the green dot to the red ring. Release to crease.')
   }
+  // The plotting sheet and its ratings must reveal the same information.
+  const preview=()=>mode==='choose'&&!status(book,d.design).unlocked?null:d
   function ratings(){
    const panel=find('.pf-ratings')
-   const p=(mode==='choose'||mode==='design')&&window.Airframe?.profile(d)
+   const sheet=(mode==='choose'||mode==='design')&&preview()
+   const p=sheet&&window.Airframe?.profile(sheet)
    if(!p){panel.replaceChildren();return ''}
    const scales={speed:'Speed',glide:'Glide',accuracy:'Aim',stunt:'Stunt'}
    const values=Object.entries(scales)
@@ -787,11 +794,10 @@ window.PaperFold=(()=>{
     title=['Starter plans','Field plans','Expert plans'][page]
     const open=keys.filter(id=>status(book,id).unlocked).length
     const stamp=page?'<div class="pf-stamp">'+open+' / '+keys.length+'<small>earned</small></div>':''
-    body='<div class="pf-plan">'+keys.map(id=>{
-     const locked=!status(book,id).unlocked
+    body='<div class="pf-plan">'+keys.map((id,i)=>{
+     if(!status(book,id).unlocked)return button('locked-'+ids.indexOf(id),'???',d.design===id,'pf-lock','Locked plan '+(i+1))
      const icon='<svg viewBox="0 0 42 27" aria-hidden="true"><path d="'+sketch(id)+'" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linejoin="round"/></svg>'
-     const lock=locked?'<i class="pf-lock" role="img" aria-label="Locked"></i>':''
-     return button(id,icon+plans[id].name+lock,d.design===id)
+     return button(id,icon+plans[id].name,d.design===id)
     }).join('')+stamp+'</div><div class="pf-stock">'+Object.keys(stocks).map(id=>button(id,'<i></i>'+names[id],d.stock===id)).join('')+'</div>'
     advice=!selected.unlocked?selected.goal:keyboard?'← → design · ↑ ↓ paper · Enter to begin':stocks[d.stock].note+'. '+plan.note
     actions=(book.planes.length?button('drawer','Drawer'):'<span></span>')+
@@ -908,6 +914,7 @@ window.PaperFold=(()=>{
    if(over||air)return
    fx('page',.28)
    if(mode==='choose'){
+    if(id.startsWith('locked-'))id=ids[Number(id.slice(7))]
     if(id==='drawer'){drawer();return}
     if(id==='start'){
      if(!status(book,d.design).unlocked)return
@@ -1083,7 +1090,7 @@ window.PaperFold=(()=>{
    if(flip>0){dirty=true;flip=max(0,flip-dt)}
    if(dirty||(mode==='fold'&&!s.calm&&!hand&&time>=pulse)){
     pulse=time+.05
-    draw(d,model,step,hand?.at,s.calm?0:time,mode==='choose'||mode==='design',flip/.31)
+    draw(preview(),model,step,hand?.at,s.calm?0:time,mode==='choose'||mode==='design',flip/.31)
     dirty=false
    }
    animation=requestAnimationFrame(frame)

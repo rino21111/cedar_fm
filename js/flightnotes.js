@@ -150,10 +150,7 @@ window.FlightNotes=(()=>{
    if(r.lifted>=10)return 'Skimmed the edge of an updraft. Aim for the middle of the rising air.'
   }
   if(r.rolls)return r.rolls===1?'A full roll before landing.':'A run of '+r.rolls+' rolls before landing.'
-  if(abs(r.hook)>25)return 'Your wrist turned '+(r.hook>0?'right':'left')+' on release. Try the same trim with a straight throw.'
-  if(r.hitch>40)return 'Your hand slowed at the end. Let go while your arm is still moving.'
-  if(r.quality<71)return 'The plane left your hand with a wobble. Try a smoother stroke.'
-  if(r.hit==='beam')return 'The nose reached the rafters. Try a shallower launch.'
+  if(r.hit==='beam')return 'The nose reached the rafters. Try a gentler throw or lower the nose in Trim.'
   if(!r.piloted&&abs(r.contact[2])>(valley?500:42)){
    if(abs(p.alignment)>.15&&r.contact[2]*p.alignment>0)
     return 'A straight release, but the folds lean '+(p.alignment>0?'right. Try left trim.':'left. Try right trim.')
@@ -216,8 +213,11 @@ window.FlightNotes=(()=>{
    row('Cross m/s',r=>wind(r.gust,'R','L'))
   }
   row('Speed',r=>(r.speed/10).toFixed(1)+' m/s')
-  if(valley)row('Pitch / aim',r=>sign(r.angle)+'° / '+abs(r.bearing)+'°'+(r.bearing>0?'R':r.bearing<0?'L':''))
-  else row('Launch',r=>sign(r.angle)+'°')
+  // Preserve the original angles when comparing with an older log.
+  if(rows.some(r=>r.angle||r.bearing)){
+   if(valley)row('Pitch / aim',r=>sign(r.angle||0)+'° / '+abs(r.bearing||0)+'°'+(r.bearing>0?'R':r.bearing<0?'L':''))
+   else row('Launch',r=>sign(r.angle||0)+'°')
+  }
   if(rows.some(r=>abs(r.hook)>25))row('Wrist',r=>abs(r.hook)>25?(r.hook>0?'Right':'Left'):'Straight')
   if(rows.some(r=>r.quality<100))row('Release',r=>r.quality+'%')
   row('Drift',r=>valley&&abs(r.contact[2])>=100?
