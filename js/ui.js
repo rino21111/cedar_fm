@@ -1,6 +1,7 @@
 /* Small pixel pictograms for the faceplate and context controls. */
 (()=> {
 const paths={
+  home:'M7 1h2v1h1v1h1v1h1V2h2v4h1v1h1v2h-2v6h-4v-5H6v5H2V9H0V7h1V6h1V5h1V4h1V3h1V2h2z',
   journal:'M2 1h12v14H2zM4 3v10h8V3h-1v6L9 8 7 9V3zM1 4h2v2H1zM1 10h2v2H1z',
   tennis:'M5 1h6v1h2v1h1v2h1v6h-1v2h-1v1h-2v1H5v-1H3v-1H2v-2H1V5h1V3h1V2h2zM2 7h2V6h2V4h1V2h1v3H7v2H5v1H2zM8 14v-3h1V9h2V8h3v1h-2v1h-2v2H9v2z',
   skip:'M1 10h2v2H1zM3 7h2v2H3zM6 5h2v1H6zM10 3h3v1h-3zM7 9h2V8h4v1h1v2h-2v1H6v-2h1zM0 13h4v1H0zM5 14h6v1H5zM12 13h4v1h-4z',

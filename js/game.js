@@ -144,6 +144,13 @@ function readSave(){
  return fresh
 }
 const s=readSave()
+s.artTrial=!!trial
+// Only art comparisons start clear. Retire old locks and their saved rain,
+// but keep a pressure adjustment made with the glass earlier today.
+if(s.weather!=='drift'&&!(trial&&s.weather==='clear')&&!ValleyDay.setPressure(s,s.weather)){
+ s.weather='drift'
+ s.rain=ValleyDay.at(s).rain
+}
 // Only the sprite frames change. Keep movement, stride and sound on
 // the original clock, including when switching mid-step.
 const walkLabels=['','Original','2× frames']
@@ -189,12 +196,15 @@ if(chooseArt||chooseWalk){
  history.replaceState(history.state,'','?'+trialLink+(query.size?'&'+query:'')+location.hash)
 }
 const p=s.p,d=s.dog
+function placeAtHome(){
+ Object.assign(p,{x:284,y:281,dir:'right',seat:null})
+ Object.assign(d,{room:'bed',x:210,y:314,dir:'right',bed:false,couch:false})
+}
 if(CedarStart.returning&&!CedarStart.failed){
  // Move before loading any scene assets or invoking its entry hooks.
  // This is the same visit, without sleeping or advancing the day.
  s.room='bed';s.alarm=false
- Object.assign(p,{x:284,y:281,dir:'right',seat:null})
- Object.assign(d,{room:'bed',x:210,y:314,dir:'right',bed:false,couch:false})
+ placeAtHome()
 }
 // The bedroom is a picture window. Discard the old slider state on load.
 delete s.open.bed
@@ -314,7 +324,7 @@ function northernLights(){
  return Aurora.active(s,s.minute>=1110||s.minute<325)
 }
 function api(overrides={}){
- return {state:s,journal:(section,id)=>Journal.open(s,field,section,id),fx:sound,react,save:()=>{save();updateMix()},toast,bindTap,note:(n,vel,k)=>{Sound.note(n,vel,k);if(n===62||n===50)react('note')},phase:Sound.phase,close,sky:()=>({room:s.room,sceneTime:v.t,day:s.day,weather:s.weather,calm:s.calm,elapsed:s.elapsed,ambience:s.ambience,minute:s.minute,rain:s.rain,muted:s.muted||!s.music||!s.volume}),turntable:()=>device('turntable'),synth:()=>device('patch'),reduced:s.calm,...overrides}
+ return {state:s,journal:(section,id)=>Journal.open(s,field,section,id),fx:sound,react,save:()=>{save();updateMix()},toast,bindTap,note:(n,vel,k)=>{Sound.note(n,vel,k);if(n===62||n===50)react('note')},phase:Sound.phase,close,sky:()=>({room:s.room,sceneTime:v.t,day:s.day,weather:s.weather,artTrial:s.artTrial,discover:{sluiceOpen:s.discover.sluiceOpen},calm:s.calm,elapsed:s.elapsed,ambience:s.ambience,minute:s.minute,rain:s.rain,muted:s.muted||!s.music||!s.volume}),turntable:()=>device('turntable'),synth:()=>device('patch'),reduced:s.calm,...overrides}
 }
 // Room interactions use the same travel graph, input reset, audio and save
 // path as the house. Close-ups never need a second player or a local save.
@@ -544,27 +554,20 @@ function sky(){
   return '<strong>'+now.title+' · '+now.low+'–'+now.high+'°C</strong><span>'+now.sky+'</span>'+
    '<span>'+ValleyDay.gauge(s)+'</span><span>Tomorrow · '+tom.title+' · '+tom.high+'°</span>'
  }
- const ww=['clear','rain','drift'].map(w=>{
-  handlers[w]=()=>{s.weather=w;updateMix();refresh()}
-  const snow=w==='rain'&&AlpineAir.here(s.room)&&AlpineAir.forecast({...s,weather:'rain'}).snowy
-  return button(w,snow?'Snow':w[0].toUpperCase()+w.slice(1),s.weather===w)
- })
  function refresh(){
   const brief=$('#host .wx-brief')
   brief.innerHTML=outlook();brief.dataset.day=s.day
   $('#host .clock-face small').textContent='Day '+s.day
   indicator($('#host .clock-face i'),skyIcon())
-  document.querySelectorAll('#host [data-do]').forEach(b=>{
-   if(['clear','rain','drift'].includes(b.dataset.do))b.setAttribute('aria-pressed',b.dataset.do===s.weather)
-   if(b.dataset.do==='hold'){b.setAttribute('aria-pressed',s.hold);b.textContent=s.hold?'Resume time':'Hold time'}
-  })
+  const hold=$('#host [data-do="hold"]')
+  hold.setAttribute('aria-pressed',s.hold);hold.textContent=s.hold?'Resume time':'Hold time'
   save()
  }
  handlers.hold=()=>{s.hold=!s.hold;refresh()}
  handlers.sleep=()=>skip(372,true);handlers.finish=close
  panel('Time & weather','sun','<section class="clock-face">'+icon(skyIcon())+'<span id="bigtime">'+clock(s.minute)+'</span><small>Day '+s.day+'</small></section>'+
   block('Rest until',row(...buttons)+'<div class="h-row">'+button('hold',s.hold?'Resume time':'Hold time',s.hold)+button('sleep','Sleep until dawn')+'</div>')+
-  block('Weather',row(...ww)+'<div class="wx-brief">'+outlook()+'</div>')+
+  block('Forecast','<div class="wx-brief">'+outlook()+'</div>')+
   (s.discover.recorder?block('Wake up to','<div class="h-row"><span class="h-alarm">'+escapeHTML(Tape.status().alarm||'Soft chime')+'</span>'+button('tape','Choose tape')+'</div>'):''),{...handlers,tape:()=>device('tape')},'small',container=>{
    const brief=container.querySelector('.wx-brief')
    brief.dataset.day=s.day
@@ -806,7 +809,7 @@ function change(r,from,landing){
  const walkingKeys=continuing?Array.from(held):[]
  busy=true;resetInput()
  for(const key of walkingKeys)held.add(key)
- const was=s.room,wake=from==='wake'
+ const was=s.room,wake=from==='wake',home=from==='home'
  if(d.couch)leaveSofa()
  if(s.duck.room==='air')landDuck()
  if(wake&&s.cup==='hand')s.cup=['bed','music','deck','kitchen'].includes(was)?was:'kitchen'
@@ -841,7 +844,7 @@ function change(r,from,landing){
   else if(r==='trail')dest=was==='yard'?[54,391,'right']:[1386,391,'left']
   else if(r==='lake')dest=[94,468,'right']
   else if(r==='deck')dest=[exits.deck.find(([id])=>id===was)?.[1]??121,463,'up']
-  else if(was==='deck'&&!wake){
+  else if(was==='deck'&&!wake&&!home){
    dest=r==='kitchen'?[119,289,'down']:[548,279,'down'];s.open[r]=true
   }else if(!wake)dest=(r==='music'||was==='bed')?[74,305,'right']:[886,299,'left']
   if(landing||from==='discovery')dest=landing||window.Discover.rooms[r]?.arrival||dest
@@ -850,8 +853,11 @@ function change(r,from,landing){
   v.crossing=null
   if(crossing)cross(was,r,true)
   motionTo=0;lastWalk=v.t;nextDog=v.t+6;moodEnd=0;dogDelay=0
-  arrival=wake?null:nearest(r,...dest.slice(0,2))
-  if(wake){
+  arrival=wake||home?null:nearest(r,...dest.slice(0,2))
+  if(home){
+   placeAtHome()
+   rejoin=0
+  }else if(wake){
    Object.assign(p,{...seats.bed,seat:'bed'})
    Object.assign(d,{x:165,y:240,room:r,bed:true,couch:false,dir:'right'})
    s.alarm=true;alarmPlaying=true;dogMood='sleep';dogDelay=1.8
@@ -1814,6 +1820,7 @@ function beachAction(kind){
  field.act(s.room==='spring'?'poolBall':kind)
 }
 const actions={
+ home:()=>change('bed','home'),
  dance,
  carry:()=>{if(s.duck.room==='hand')toss();else if(s.cup==='hand')sip()},
  ball:()=>beachAction('ball'),stone:()=>beachAction('stone'),

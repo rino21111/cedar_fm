@@ -25,14 +25,28 @@ window.ValleyDay=(()=>{
  const unit=x=>Math.max(0,Math.min(1,x))
  const ramp=(x,a,b)=>{const p=unit((x-a)/(b-a));return p*p*(3-2*p)}
  const dayOf=s=>Math.max(1,Math.floor(s.day||1))
- function kindAt(day,mode){
+ // Each pressure range draws one front per day. Returning to the glass
+ // or rewinding the clock can't reroll it or change tomorrow's forecast.
+ const fronts={low:['storm','dew','fair','rain'],high:['fog','still','heat','cold','clear']}
+ function setPressure(s,mode){
+  if(!s.discover?.sluiceOpen||!(mode==='drift'||Object.hasOwn(fronts,mode)))return false
+  s.weather=mode
+  return true
+ }
+ function kindAt(s,day){
   if(day<1)return 'rain'
-  if(Object.hasOwn(profiles,mode))return mode
+  if(day===dayOf(s)){
+   if(s.artTrial&&s.weather==='clear')return 'clear'
+   if(s.discover?.sluiceOpen&&Object.hasOwn(fronts,s.weather)){
+    const choices=fronts[s.weather]
+    return choices[Math.floor(random(day*37+13)*choices.length)]
+   }
+  }
   const week=Math.floor((day-1)/7)
   return runs[week?Math.floor(random(week+6)*4):0][(day-1)%7]
  }
  function forecast(s,ahead=0){
-  const day=dayOf(s)+ahead,kind=kindAt(day,s.weather)
+  const day=dayOf(s)+ahead,kind=kindAt(s,day)
   const [title,lo,hi,p,mm,sky]=profiles[kind]
   const dv=Math.round(random(day*7)*4-2)
   return {day,kind,title,low:lo+dv,high:hi+dv,pressure:p+Math.round(random(day)*6-3),mm:mm?mm+dv:0,sky}
@@ -42,7 +56,7 @@ window.ValleyDay=(()=>{
   let nights=0
   for(let i=d-1;i>0&&i>=d-3;i--){
    const recorded=s.runoff?.find(e=>e.day===i)
-   if(recorded?recorded.wet:profiles[kindAt(i,i<dayOf(s)?'drift':s.weather)][4])break
+   if(recorded?recorded.wet:profiles[kindAt(s,i)][4])break
    nights++
   }
   return nights
@@ -56,10 +70,11 @@ window.ValleyDay=(()=>{
  function nextDay(s){
   s.runoff=[...(s.runoff||[]).slice(-2),{day:dayOf(s),wet:!!forecast(s).mm}]
   s.day=dayOf(s)+1
+  s.weather='drift'
  }
  let last,token
  function at(s){
-  const k=kindAt(dayOf(s),s.weather),m=s.minute??640,t=s.elapsed||0
+  const k=kindAt(s,dayOf(s)),m=s.minute??640,t=s.elapsed||0
   const id=k+'|'+m+'|'+t+'|'+!!s.calm+'|'+s.day
   if(token===id)return last
   const daylight=ramp(m,292,405)*ramp(m,1200,1060)
@@ -87,5 +102,5 @@ window.ValleyDay=(()=>{
   token=id
   return last={kind:k,daylight,fog,still,dew,heat,cold,storm,rain,wind,flash,thunder:lightning-1.35-2.2*seed}
  }
- return {at,forecast,low,gauge,nextDay}
+ return {at,forecast,low,gauge,nextDay,setPressure}
 })()

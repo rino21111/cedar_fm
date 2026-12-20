@@ -146,7 +146,7 @@ function openPanel(api,title,build,tall=0){
    window.addEventListener('blur',lift)
    document.addEventListener('visibilitychange',lift)
   }
-  return {key(e){
+  return {clockTick(){if(panel.clockTick?.())redraw()},key(e){
    if(e.key==='Escape'||e.key==='Tab'||e.target?.tagName==='BUTTON')return false
    const result=panel.key(e.key.toLowerCase(),time,e)
    redraw()
@@ -616,32 +616,54 @@ function hands(g,x,y,r,p,marker){
  g.restore()
 }
 function glass(s,api){
- const d=s.discover,bar=reading(s),tomorrow=ValleyDay.forecast(s,1)
+ const d=s.discover
+ if(!d.sluiceOpen)return
  openPanel(api,'Weather glass',(base,say)=>{
-  weatherFace(base,260,183,154)
-  plate(base,49,356,422,138,['#f7de9f','#dab582','#dbac71'])
-  patina(base,55,360,410,128)
-  for(const x of [62,458])for(const y of [369,482])screw(base,x,y)
-  let remembered
+  weatherFace(base,260,155,131)
+  plate(base,43,298,434,209,['#f7de9f','#dab582','#dbac71'])
+  patina(base,49,302,422,199)
+  for(const x of [56,464])for(const y of [312,494])screw(base,x,y)
+  const modes=['low','drift','high'],names=['Low','Natural','High']
+  const selected=()=>s.weather==='clear'?1:modes.indexOf(s.weather)
+  let bar,tomorrow
+  function report(){
+   bar=reading(s);tomorrow=ValleyDay.forecast(s,1)
+   say(names[selected()]+' pressure. '+bar.pressure+' hectopascals. '+bar.title+'. '+tomorrow.sky+' tomorrow.')
+  }
+  function adjust(i){
+   if(ValleyDay.setPressure(s,modes[i])){
+    api.fx('click',.48);report();api.save()
+   }
+  }
   function mark(p){
    const n=clamp(round(p),980,1040)
-   if(n===remembered)return
-   remembered=n;d.glassMark=n;d.glassMarkDay=s.day
+   if(n===d.glassMark&&d.glassMarkDay===s.day)return
+   d.glassMark=n;d.glassMarkDay=s.day
    say('Red hand set to '+n)
    api.fx('click',.35)
   }
-  say(bar.pressure+' hectopascals. '+bar.title+'. '+tomorrow.sky+' tomorrow.')
+  report()
   return {
-   static:true,description:'Drag the red comparison hand or use arrow keys. Press Space to match current pressure.',
+   static:true,description:'Drag the red hand or use arrows. Space matches current pressure. Today only, press 1 for low pressure, 2 for natural or 3 for high.',
+   clockTick(){
+    if(bar.day===s.day)return false
+    report();return true
+   },
    touch(x,y,phase){
-    if(y>350){if(phase==='start')mark(bar.pressure);return}
-    const r=hypot(x-260,183-y)
-    if(r<47||r>174)return
-    const a=Math.atan2(x-260,183-y)
+    if(y>294){
+     if(phase!=='start'||x<48||x>472)return
+     if(y>=438&&y<502)adjust(floor((x-48)/142))
+     else if(y<406)mark(bar.pressure)
+     return
+    }
+    const r=hypot(x-260,155-y)
+    if(r<40||r>147)return
+    const a=Math.atan2(x-260,155-y)
     if(abs(a)<=PI*.79)mark(1010+40*a/PI)
    },
    key(k){
-    if(k===' '||k==='enter')mark(bar.pressure)
+    if(/^[123]$/.test(k))adjust(+k-1)
+    else if(k===' '||k==='enter')mark(bar.pressure)
     else if(k==='arrowleft'||k==='arrowdown')mark(d.glassMark-1)
     else if(k==='arrowright'||k==='arrowup')mark(d.glassMark+1)
     else return false
@@ -649,12 +671,18 @@ function glass(s,api){
    },
    paint(g){
     const marked=d.glassMark??bar.pressure
-    hands(g,260,183,154,bar.pressure,marked)
-    label(g,260,377,bar.title+'   •   '+bar.pressure+' hPa   •   '+bar.low+' – '+bar.high+'°C',18,ink,'engrave',375)
-    label(g,260,405,'Tomorrow    /    '+tomorrow.sky,17,teal,'ink',392)
-    label(g,260,430,ValleyDay.gauge(s),16,ink,'bold',372)
-    path(g,[90,446,430,446],'#a47748')
-    label(g,260,467,'Set red hand    ·    '+marked+' hPa    ·    Day '+d.glassMarkDay,16,'#81271c','bold',380)
+    hands(g,260,155,131,bar.pressure,marked)
+    label(g,260,320,bar.title+'   •   '+bar.pressure+' hPa   •   '+bar.low+' – '+bar.high+'°C',18,ink,'engrave',375)
+    label(g,260,345,'Tomorrow    /    '+tomorrow.sky,17,teal,'ink',392)
+    label(g,260,368,ValleyDay.gauge(s),16,ink,'bold',372)
+    label(g,260,392,'Set red hand    ·    '+marked+' hPa    ·    Day '+d.glassMarkDay,16,'#81271c','bold',380)
+    path(g,[84,407,436,407],'#a47748')
+    label(g,260,424,'Pressure until midnight',17,ink,'engrave')
+    for(let i=0;i<3;i++){
+     const x=118+i*142,active=selected()===i
+     plaque(g,x,467,124,names[i],active)
+     lamp(g,x-48,467,active,5)
+    }
    }
   }
  })
@@ -723,7 +751,7 @@ function keepsakes(s){
  const d=s.discover
  if(!d.sluiceOpen)return []
  return [{id:'weatherGlass',kind:'Instrument',title:'Weather glass',day:d.sluiceDay,room:'passage',
-  note:'The spare from the pump house hangs above the fan. I can set its red hand to the pressure before bed, then see how far the black hand has moved by morning.',
+  note:'The spare from the pump house hangs above the fan. The red hand marks a reading. Low pressure brings wetter weather, high pressure drier. By midnight the valley takes over again.',
   paint(g){
    weatherFace(g,55,43,36)
    hands(g,55,43,36,reading(s).pressure,d.glassMark)

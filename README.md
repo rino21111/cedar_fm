@@ -26,11 +26,11 @@ On **Cedar Trail**, walk in either direction and compare **Original** with **Ref
 
 In the **boathouse**, compare the door hardware, the reflected light on the boards and the ropes as the boat rises and falls. Pull the lamp chain, tune the red radio or launch the boat. Only the direct boathouse trial starts with the door unlocked so you can step onto the beach and come back. The regular game keeps its key puzzle.
 
-The deck and yard each have **Original** and **Refined** views. Walk right across both bays of the deck to see the lake through the cedars. The distant train crosses the ravine a few seconds after you arrive. Pan with the wheel or trackpad and press **H** to compare from that spot. In the yard, unplug the wagon, turn on the bicycle light and watch the wind move the branches above the path. Press **T** to try rain or evening light.
+The deck and yard each have **Original** and **Refined** views. Walk right across both bays of the deck to see the lake through the cedars. The distant train crosses the ravine a few seconds after you arrive. Pan with the wheel or trackpad and press **H** to compare from that spot. In the yard, unplug the wagon, turn on the bicycle light and watch the wind move the branches above the path. Press **T** to try evening light.
 
 The kitchen and music room switch between **Original** and **Refined**. In the kitchen, cook pancakes, make toast and run the tap. Open the deck door and watch the herbs and tea towel. In the music room, slide the glass door and watch its reflection on the floor. Start a record or play the synth with sound enabled to see the speakers and meters respond.
 
-At the lake, **H** cycles through **Original → 80/20 → Clean → Refined**. Look along the wooded banks and at the boathouse steps. Hold **→** to follow the footprints in the sand. Swipe from the ball toward the lake to play fetch across the moving waterline. The trial starts with the clock held on a clear morning. Press **T** to try rain or resume the clock.
+At the lake, **H** cycles through **Original → 80/20 → Clean → Refined**. Look along the wooded banks and at the boathouse steps. Hold **→** to follow the footprints in the sand. Swipe from the ball toward the lake to play fetch across the moving waterline. The trial starts with the clock held on a clear morning. Press **T** to change the time or resume the clock.
 
 In the bedroom, **H** cycles through **Original → Clean → Refined**. Drag the curtain and follow the light across the boards and rug. Switch off the fan and watch the curtain edge and nearby leaves settle. The earlier **Hybrid** bedroom is still in Settings and keeps its two-way comparison with Original.
 
@@ -40,7 +40,7 @@ Use the play link above or build and open **Cedar-FM.html** for offline play. Ea
 
 Your first tap or keypress enables sound. Tap the bedside clock to snooze for six more minutes, or tap the floor to get up. Tap any object to walk over and use it.
 
-Tap the small clock for time and weather. The journal stays in the top-right corner as you explore. Open **…** for sound, fullscreen, controls or settings.
+Tap the small clock to wait or check the forecast. Tap the house beside it to return to the bedroom with your dog at the current time. The journal stays in the top-right corner as you explore. Open **…** for sound, fullscreen, controls or settings.
 
 The small row at the bottom changes as you explore. Hover or hold a button to see its name. Tap the binoculars on the low bedroom shelf by the window seat to pocket them. Pick up the recorder and headphones from the bedroom dresser. Once collected, the binoculars appear at viewpoints and the recorder travels with you. A drink or toy in your hand has its own button. With a record in hand, step up to the player. You can always tap a visible object directly to walk over to it.
 
@@ -121,7 +121,7 @@ On a keyboard use B to change beans, − and + for the current setting, and hold
 
 ### Weather and water
 
-Tap the clock or press T. **Drift** follows the valley forecast. **Clear** and **Rain** hold a weather pattern until you change it. The clock shows the lake level and tomorrow’s outlook. The newspaper and FM receiver carry short weather reports. Look for mist in the early hours, puddles after a storm and fireflies on warm evenings. Expect fish to move with temperature and light.
+Tap the clock or press T. The valley gets a new forecast each day. The clock shows the lake level and tomorrow’s outlook. The newspaper and FM receiver carry short weather reports. Look for mist in the early hours, puddles after a storm and fireflies on warm evenings. Expect fish to move with temperature and light.
 
 **Sleep until dawn** advances a day. The other time buttons move within the same day. You can follow a stretch of weather in one sitting.
 
@@ -132,7 +132,7 @@ Two dry days expose the old stonework to the left of the pier the following morn
 
 **Water organ.** Hold one or more brass keys to sustain a chord, or use the number keys 1–8. Slide along the keys to change notes. Tap a pin to add or remove a note, or drag to edit a row. Space starts and stops the drum, T changes tempo and Z undoes the last edit. Your pin pattern stays on the drum when you leave.
 
-**Weather glass.** Look above the bedroom fan. Mark today’s pressure with the red hand and compare it with the black needle tomorrow. Listen at the intake window for the shape of the change in pressure.
+**Weather glass.** Once you balance the pipes, look above the bedroom fan. Mark today’s pressure with the red hand and compare it with the black needle tomorrow. Choose **Low** (1) for wetter weather, **Natural** (2) to restore the forecast or **High** (3) for drier weather. The glass picks a weather pattern for the day and resets at midnight. Listen at the intake window for the shape of the change in pressure.
 
 </details>
 
