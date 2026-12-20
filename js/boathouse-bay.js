@@ -15,14 +15,13 @@ window.BoathouseBay=(()=>{
  // The same notch and relay mast seen from the end of the pier. This
  // sightline runs between the two points of land, just inside the bay.
  function lake(){
-  const g=layer(1280,400)
-  const {box,dot,noise}=SceneRaster.pens(g)
+  const g=layer(1280,444)
+  const {box}=SceneRaster.pens(g)
   const {wash}=RidgeArt(g,160)
   box(0,0,1280,165,wash(0,84,'#1c7cd9','#8cd4ff'))
   beachHills(g)
-  const water=g.createLinearGradient(0,160,0,395)
-  for(const [p,k] of [[0,'#206dbe'],[.17,'#378fce'],[.49,'#107ebc'],[.73,'#066c95'],[.96,'#078d9c'],[1,'#075773']])water.addColorStop(p,k)
-  box(0,160,1280,240,water)
+  box(0,160,1280,16,'#247dbb')
+  box(300,160,680,2,'#91dcf9')
   // Bring a few more crowns into view through the narrow opening.
   LakePines.paint(g)
   for(const side of [1,-1]){
@@ -32,37 +31,12 @@ window.BoathouseBay=(()=>{
    LakePines.paint(g)
    g.restore()
   }
-  const sun=g.createLinearGradient(200,0,1090,0)
-  for(const [p,k] of [[0,'#00204068'],[.35,'#08326918'],[.61,'#83cfff68'],[.82,'#08609911'],[1,'#03254063']])sun.addColorStop(p,k)
-  box(0,167,1280,236,sun)
-  // Invert the two actual headlands and the brighter cloud runs, in
-  // longer broken strips at the waterline, then shorter ones below.
   const shore=layer(1280,167)
   shore.drawImage(g.canvas,0,0)
-  for(let i=0;i<132;i++){
-   const y=166+i
-   const dx=round((noise(i)-.5)*(4+.26*i))
-   g.globalAlpha=(.21+.58*noise(117+i))*(1-i/132)
-   for(const x of [60,901]){
-    const w=round(315+noise(9+i)*24-i*.24)
-    g.drawImage(shore.canvas,x,165-i,w,1,x+dx,y,w,1)
-   }
-   g.globalAlpha*=.35
-   g.drawImage(shore.canvas,395,161-i,485,1,395-dx,y,485,1)
-  }
-  g.globalAlpha=1
-  for(let i=0;i<940;i++){
-   const y=167+228*noise(i)**1.7,x=155+noise(1356+i)*920
-   const w=(5+noise(i+91)*40)*(y/310)
-   const k=i%3?'#c3f4ff38':'#05366d36'
-   box(x,y,w,i%5||y<227?1:2,k)
-   if(i%3===0)dot(x+w*.4,y-2,k,w*.32)
-  }
-  for(let i=0;i<143;i++){
-   const z=noise(i+133)**2,x=730+(noise(i)-.5)*(110+230*z),y=161+z*176
-   dot(x,y,i%4?'#fffde5c4':'#ebfaff80',4+noise(i+42)*16)
-   if(i%6===0)dot(x+8,y-2,'#e3ffffc0',10)
-  }
+  BeachShore.offshore(g,shore.canvas,79)
+  // The slip is shallower than the open lake. Bring the first glints
+  // from the lake bed up under the eaves, keeping the horizon fixed.
+  g.drawImage(g.canvas,0,306,1280,138,0,306,1280,94)
   return g.canvas
  }
 
@@ -274,7 +248,7 @@ window.BoathouseBay=(()=>{
    }
   }
   if(s.rain<.6){
-   const x=806+round((s.calm?0:((v.viewCenter??480)-480)*.084))
+   const x=838+round((s.calm?0:((v.viewCenter??480)-480)*.084))
    oval(x,117,9,9,'#ffeebc');oval(x-3,114,8,8,'#172a5f')
    for(let i=0;i<57;i++){
     const y=244+noise(i)*49
@@ -329,22 +303,15 @@ window.BoathouseBay=(()=>{
   g.imageSmoothingEnabled=false
   g.save();g.clip(aperture)
   g.drawImage(view,x0,80)
+  g.save()
+  g.translate(x0,80)
+  BeachShore.shimmer(g,view,0,160,s,t,night)
+  g.restore()
   if(a.fog){
    const mist=g.createLinearGradient(0,147,0,285)
    mist.addColorStop(0,'#b0e2ff00');mist.addColorStop(.6,'#c4e4fd');mist.addColorStop(1,'#abe7ff00')
    g.globalAlpha=.6*a.fog;box(288,147,848,138,mist);g.globalAlpha=1
   }
-  // Broken highlights travel in short runs, with less light under the
-  // canopy. The bright water beyond the glass is never painted over it.
-  for(let i=0;i<130;i++){
-   const x=i<41?x0+680+noise(i)*101:287+noise(i)*843
-   const y=246+noise(i+132)*(i<41?57:188)
-   const f=max(0,sin(i*1.41+t*(1.5+noise(i+3))))
-   g.globalAlpha=f*f*(1-.88*rain)*(1-.66*a.still)
-   dot(x+3*sin(t+i),y,'#ecffff',3+noise(i+74)*14)
-   if(i%5===0&&f>.71)box(x+4,y-2,1,5,'#fffddb')
-  }
-  g.globalAlpha=1
   if(rain>.08){
    for(let i=0;i<96*rain;i++){
     const x=292+noise(i)*867,y=252+noise(i+117)*98
@@ -362,7 +329,7 @@ window.BoathouseBay=(()=>{
   // Sudden darkening where the roof blocks the sky. The still patches
   // on either side of the launch carry the two upright reflections.
   const shade=g.createLinearGradient(0,402,0,473)
-  shade.addColorStop(0,'#06203c00');shade.addColorStop(1,'#07162b8f')
+  shade.addColorStop(0,'#06203c00');shade.addColorStop(1,'#07162b77')
   box(288,402,848,72,shade)
   for(const side of [-1,1]){
    const post=side<0?294:1129
@@ -375,7 +342,7 @@ window.BoathouseBay=(()=>{
   }
   // The varnish and boot stripe are compressed into separate fragments
   // beneath the chine. Gaps widen and slide with the passing swells.
-  for(let x=342;x<980;x+=38){
+  for(let x=342;x<1020;x+=38){
    const origin=x<390?455:458-6*((x-400)/660)**2
    const y=round(origin+heave(x))
    for(let j=0;j<473-y;j++){
@@ -384,7 +351,7 @@ window.BoathouseBay=(()=>{
     const sy=round(origin-291-j*2.36-abs(3*f))
     g.globalAlpha=(.78-.021*j)*(.8+.2*f)
     g.drawImage(hull,x-315,sy,38,1,x+h+drift,y+j,38,1)
-    if(j%4===2)dot(x+h+drift,y+j,'#43d7df',19)
+    if(j%4===2&&x<980)dot(x+h+drift,y+j,'#43d7df',19)
    }
   }
   g.globalAlpha=1

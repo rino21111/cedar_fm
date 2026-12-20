@@ -622,7 +622,7 @@ function bindTap(button,action,peek=false){
 // Bring the small illustrations in with the rooms that use them. An
 // outdoor plate must have its objects before its first lighting pass.
 const roomArt={
- yard:['harvest'],trail:['harvest','fieldkits'],spring:['harvest'],meadow:['harvest'],
+ yard:['harvest'],trail:['harvest','fieldkits','lake'],boathouse:['lake'],spring:['harvest'],meadow:['harvest'],
  shed:['fieldkits'],summit:['fieldkits'],lodge:['fieldkits'],
  music:['cuckoo'],kitchen:['planters','spring-portrait'],deck:['planters','harvest']
 }
@@ -646,7 +646,7 @@ function loadRoom(r){
  if(place){
   return Promise.all([room,...(place.needs||[]).map(Scene.load)]).then(art=>art.every(Boolean)&&art[0])
  }
- const next={kitchen:['yard'],music:['cuckoo','basement','yard','props','cove','inlet-sky'],yard:['trail','canopy',...CedarRoad.assets],trail:['lake','fishwater','yard'],lake:['trail','cove','canopy','inlet-sky']}
+ const next={kitchen:['yard'],music:['cuckoo','basement','yard','props','cove','inlet-sky'],yard:['trail','canopy',...CedarRoad.assets],trail:['fishwater','yard'],lake:['trail','cove','canopy','inlet-sky']}
  next[r]?.forEach(Scene.load)
  if(House.outdoors(r)){
   const needed=r==='lake'?['fishwater','boathouse']:r==='trail'?['fernway','canopy','cove','deck','inlet-sky']:['cove','deck','inlet-sky']

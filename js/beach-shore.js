@@ -30,13 +30,13 @@ window.BeachShore=(()=>{
    if(y%3)rect(g,x+w+3,y-1,w*.22,1,c)
   }
  }
- function reflections(g,sky){
+ function reflections(g,sky,inset){
   // Mirror slivers of the actual treeline with uneven intervals between
   // crests. The reflections get shorter toward the middle of the inlet.
-  for(const side of [-1,1]){
+  if(sky)for(const side of [-1,1]){
    for(let row=0;row<155;){
     const i=row+side*32,h=1+floor(seed(i)*4),jitter=round((seed(i+9)-.5)*(7+row*.26))
-    const w=round(298-row*1.45+13*sin(row*.16)+jitter)
+    const w=round(298+inset-row*1.45+13*sin(row*.16)+jitter)
     const x=side<0?0:1280-w
     const y=171+row
     g.globalAlpha=(.82-row*.003)*(.72+.25*seed(i+87))
@@ -54,13 +54,13 @@ window.BeachShore=(()=>{
     if(y%5<2)ripple(g,x-w/2,y,w*.65,'#e9f9ff61')
    }
   }
-  for(let i=0;i<13;i++)rect(g,921+4*sin(i*4)-i%4,195+i*4,1+i%5,2,i%3?'#ed87935e':'#e4f4ff76')
+  if(sky)for(let i=0;i<13;i++)rect(g,921+4*sin(i*4)-i%4,195+i*4,1+i%5,2,i%3?'#ed87935e':'#e4f4ff76')
  }
- function water(g,sky,refined){
+ function openWater(g,sky,inset=0){
   const lake=wash(g,163,509,[[0,'#206dbe'],[.14,'#378fce'],[.32,'#107ebc'],[.52,'#066c95'],
    [.66,'#078d9c'],[.76,'#25ab9e'],[.87,'#6bc0a5'],[.94,'#b8c092'],[1,'#edbe88']])
   for(let x=0;x<1280;x++){
-   const y=round(164+max(0,289-x,x-970)*.026)
+   const y=round(164+max(0,289+inset-x,x-970+inset)*.026)
    rect(g,x,y,1,coast[x]-y+1,lake)
   }
   const glow=g.createLinearGradient(0,0,1280,0)
@@ -71,7 +71,7 @@ window.BeachShore=(()=>{
    rect(g,0,y,1280,2,glow)
   }
   g.globalAlpha=1
-  reflections(g,sky)
+  reflections(g,sky,inset)
   // Long runs of colour define the current. Leave pools of open blue
   // between the small ripples so the fish rings and live glints read.
   for(let i=0;i<280;i++){
@@ -103,6 +103,95 @@ window.BeachShore=(()=>{
    rect(g,x-5,y+1,5,1,ink)
    if(i%3===0)rect(g,x-1,y-1,2,3,'#fffad9ff')
   }
+ }
+ // Both overlooks see the same sun path and the same broken cloud light
+ // as the beach. Cut a clean section of open water from the source art.
+ // Below the fishing rod, fold clear water over the pier and lily pads.
+ let lakeLight
+ function light(){
+  if(lakeLight)return lakeLight
+  const base=SceneRaster.prepare(Scene.art('lake'),1280,720)
+  const c=document.createElement('canvas')
+  c.width=1280;c.height=284
+  const g=c.getContext('2d')
+  g.drawImage(base,0,-160)
+  g.save();g.translate(940,0);g.scale(-1,1)
+  for(let j=48;j<64;j++){
+   g.globalAlpha=(j-48)/16
+   g.drawImage(base,470,160+j,470,1,470,j,470,1)
+  }
+  g.globalAlpha=1
+  g.drawImage(base,470,224,470,220,470,64,470,220)
+  g.restore()
+  g.globalCompositeOperation='destination-in'
+  rect(g,0,0,1280,284,wash(g,0,284,[[0,'#0000'],[.02,'#000d'],[.69,'#0009'],[.93,'#000f'],[1,'#000f']]))
+  return lakeLight=c
+ }
+ // Draw once per camera. In the slip the two pine banks come farther
+ // into the opening. On the trail the nearer headland has its own plane.
+ function offshore(g,sky,inset=0){
+  g.save()
+  g.imageSmoothingEnabled=false
+  openWater(g,sky,inset)
+  const tile=light()
+  g.globalAlpha=.48
+  if(sky)g.drawImage(tile,0,160)
+  else{
+   // Continue open sky reflections past the two banks of the beach.
+   // Crossfade inside the clear stretch before the first rocks.
+   const band=(from,to,w)=>g.drawImage(tile,from,0,w,tile.height,to,160,w,tile.height)
+   const left=276,right=912,fade=80
+   band(left+fade,left+fade,right-left-2*fade)
+   for(const [start,end,source] of [[0,left,391],[right,1280,294]]){
+    const shift=source-start
+    g.globalAlpha=.31
+    band(source,start,end-start)
+    for(let i=0;i<fade;i+=2){
+     const x=start?start-2-i:end+i
+     g.globalAlpha=.48*i/fade
+     band(x,x,2)
+     g.globalAlpha=.31*(1-i/fade)
+     band(x+shift,x,2)
+    }
+   }
+  }
+  g.restore()
+ }
+ // Sample the cached water before adding the launch, lines or boughs.
+ // The trail sees only the upper part of the water between the trees.
+ function shimmer(g,base,x,y,s,t,night,far=false){
+  if(s.calm)return
+  const air=ValleyDay.at(s),rain=s.rain||0
+  const strength=1-.93*(air.still||0)
+  const sun=strength*(1-.91*rain)*(1-(air.fog||0))*(night?.18:1)
+  g.save()
+  g.imageSmoothingEnabled=false
+  for(let i=0;i<119;i++){
+   const u=x+round(seed(i+5)*884)+203
+   const d=seed(i+11),v=y+round(13+d*(far?104:197))
+   const w=round(11+seed(i+3)*49),h=d>.64?2:1
+   const f=sin(t*(1.65+d)+i*8.42)
+   g.globalAlpha=strength*abs(f)*.64
+   g.drawImage(base,u,v,w,h,u+round(f*(2+d*3)),v,w,h)
+   if(f>.54&&i%3===0){
+    g.globalAlpha=(f-.54)*sun
+    rect(g,u,v,w*.23,1,'#d9ffff')
+   }
+  }
+  for(let i=0;i<53;i++){
+   const flash=max(0,4*sin(t*(2.1+seed(i))+i*12)-3.08)
+   if(!flash)continue
+   const z=seed(203+i)**1.6
+   const u=x+773+round((seed(i+84)-.5)*(138+z*255))
+   const v=y+7+round(z*(far?105:162))
+   g.globalAlpha=sun*flash
+   rect(g,u-4,v,9,1,'#efffff')
+   rect(g,u,v-2,1,5,'#fff9d1')
+  }
+  g.restore()
+ }
+ function water(g,sky,refined){
+  openWater(g,sky)
   for(let x=0;x<1280;x++){
    const y=coast[x]
    if(refined){
@@ -353,5 +442,5 @@ window.BeachShore=(()=>{
   }
   g.restore()
  }
- return {paint,sandTones,wavelets,surf,shoreHeight}
+ return {paint,sandTones,wavelets,surf,shoreHeight,offshore,shimmer}
 })()

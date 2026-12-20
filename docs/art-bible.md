@@ -94,6 +94,7 @@ A room entry may borrow a visual idea or call existing code. Use this inventory 
 | --- | --- | --- | --- |
 | Drawing grid | `SceneRaster.pens, prepare, stamp`<br>[`raster.js`](../js/raster.js) | Draw small props at display size. Sample a larger asset once, cache it and snap its support point. | Contact, perspective and front edges. |
 | Distant views | `RidgeArt, Inlet.draw`<br>[`beach-hills.js`](../js/beach-hills.js), [`deck-view.js`](../js/deck-view.js), [`inlet.js`](../js/inlet.js) | Lake and deck share ridge tools. The yard and trail share inlet layers. Move distant layers with the camera. | Horizon, gaps, scale and sightlines. |
+| Open water | `BeachShore.offshore, shimmer`<br>[`beach-shore.js`](../js/beach-shore.js) | Share the beach’s painted light, stepped ripples and sun path. Sample moving strips from the water before drawing foreground objects. | Reflect the visible banks. Fit the shallows, shadows and wake to each viewpoint. |
 | Ground and leaves | `SceneRaster.dapple, LakeFerns.draw`<br>[`raster.js`](../js/raster.js), [`lake-ferns.js`](../js/lake-ferns.js), [`yard-gravel.js`](../js/yard-gravel.js) | Deck and yard use dapple. The lake and yard reuse fern corners. Use a fixed seed for stable marks. | Crown silhouette, root and direction of light. |
 | Weather and light | `ValleyDay.at, Daylight.actor`<br>[`valleyday.js`](../js/valleyday.js), [`lighting.js`](../js/lighting.js), [`weatherart.js`](../js/weatherart.js) | Read conditions once. Fit light to the opening and the foot position. Check the existing shadow before adding one. | Window shape, roof shelter and lamp reach. |
 | Room layers | `stageRaster, InteriorArt, BedroomFinish`<br>[`raster.js`](../js/raster.js), [`interior-art.js`](../js/interior-art.js), [`bedroom-finish.js`](../js/bedroom-finish.js), [`scenes.js`](../js/scenes.js) | Keep a cached copy of the furnished source. Change it when the prop state changes. Paint movement over it. | Day and night sources, masks and layer order. |
@@ -219,7 +220,7 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 **Redraw** · Pass 01 · Refined trial available · Original in PDF p. 13
 
 - **Reuse.** Use the existing inlet parallax, sign and branch movement. Borrow the lake's stepped crown shapes and the yard's grouped patches of dirt.
-- **By hand.** Start with one near trunk, the bench and the strip of path under both walkers. Group roots into the shadow of the trunk. Keep rusty soil, a bright gap toward the inlet and a distinct fern at the fork.
+- **By hand.** Start with one near trunk, the bench and the strip of path under both walkers. Keep the headland and its reflection on the same moving layer. Group roots into the shadow of the trunk. Keep rusty soil, a bright gap toward the inlet and a distinct fern at the fork.
 - **Play check.** Walk both ways with the dog. Watch the near trunks fade, then sit. Check bench feet, the deer clearing, foraging spots and the hidden turn as the camera pans.
 - **Source.** [`trail-view.js`](../js/trail-view.js), [`trail-path.js`](../js/trail-path.js), [`trail-cedars.js`](../js/trail-cedars.js), [`woods.js`](../js/woods.js), [`inlet.js`](../js/inlet.js), [`deer.js`](../js/deer.js), [`spring.js`](../js/spring.js)
 
@@ -243,7 +244,7 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 **Redraw** · Pass 01 · Refined trial available · Original in PDF p. 14
 
 - **Reuse.** Borrow the pier's board edges and nail treatment. Keep the opening, launch and foreground chest in their current drawing order. Use the exterior as a scale check.
-- **By hand.** Make the green door and porthole agree from both sides. Seat the truss on its posts and hang the chain vertically. Still the bright floor behind the dog. Break the hull reflection at each piling.
+- **By hand.** Make the green door and porthole agree from both sides. Seat the truss on its posts and hang the chain vertically. Still the bright floor behind the dog. Keep the open lake visible between the pines. Break the hull reflection at each piling and let it move with the launch.
 - **Play check.** Enter from the beach. Walk behind the chest, tune the red radio to 94.7 FM and use the launch. Return at dusk and check the mooring line and water inside the bay.
 - **Source.** [`boathouse.js`](../js/boathouse.js), [`boathouse-frame.js`](../js/boathouse-frame.js), [`boathouse-floor.js`](../js/boathouse-floor.js), [`boathouse-bay.js`](../js/boathouse-bay.js), [`boathouse-exterior.js`](../js/boathouse-exterior.js), [`voyage.js`](../js/voyage.js), [`receivers.js`](../js/receivers.js)
 

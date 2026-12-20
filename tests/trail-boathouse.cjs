@@ -203,17 +203,20 @@ test('boathouse reflections respond to the water and light and stop with Less mo
 test('the launch moves with the water, while the relay light follows the far shore through a pan',()=>{
  const context=()=>({
   save:noop,restore:noop,resetTransform:noop,beginPath:noop,rect:noop,clip:noop,translate:noop,
-  fillRect:noop,drawImage:noop,createLinearGradient:()=>({addColorStop:noop})
+  fillRect:noop,drawImage:noop,scale:noop,createLinearGradient:()=>({addColorStop:noop})
  })
  const document={createElement(){
   const g=context()
   g.canvas={getContext:()=>g}
   return g.canvas
  }}
- const {BoathouseBay}=load({
+ const sources=[]
+ const {BoathouseBay,SceneRaster}=load({
+  Scene:{art:id=>{sources.push(id);return {}}},
   document,Path2D:class {},ValleyDay:{at:()=>({wind:.6,still:0})},
   RidgeArt:()=>({wash:noop}),beachHills:noop,LakePines:{paint:noop}
- },'raster','boathouse-bay')
+ },'raster','beach-shore','boathouse-bay')
+ SceneRaster.prepare=()=>({})
  function view(t,viewCenter,calm=false){
   const g=context(),hull=[]
   let shore
@@ -232,4 +235,32 @@ test('the launch moves with the water, while the relay light follows the far sho
  assert.deepEqual(a.hull,b.hull)
  assert.notDeepEqual(a.hull,view(3,300).hull)
  assert.deepEqual(view(1,300,true),view(3,660,true))
+ assert.deepEqual(sources,['lake'])
+})
+
+test('the lake shimmers in the two sightlines without shifting the banks or foreground',()=>{
+ const {BeachShore}=load({Path2D:class {},ValleyDay:{at:s=>s}},'beach-shore')
+ for(const [x,y,far] of [[640,204,true],[0,160,false]]){
+  const base={}
+  function water(t,s={},night=false){
+   const strips=[],flashes=[]
+   const g={save:noop,restore:noop,
+    drawImage(tile,u,v,w,h,dx,dy){
+     assert.equal(tile,base)
+     assert.ok(u>=x&&u+w<=x+1280&&v>y&&v+h<=y+(far?120:214))
+     assert.equal(v,dy)
+     assert.ok(Math.abs(dx-u)<=5)
+     strips.push([u,v,dx])
+    },
+    fillRect(){flashes.push(this.globalAlpha)}
+   }
+   BeachShore.shimmer(g,base,x,y,s,t,night,far)
+   return {strips,light:flashes.reduce((a,b)=>a+b,0)}
+  }
+  const sun=water(1)
+  assert.ok(sun.light>0)
+  assert.notDeepEqual(sun.strips,water(2).strips)
+  for(const dim of [water(1,{rain:1}),water(1,{fog:1}),water(1,{still:1}),water(1,{},true)])assert.ok(dim.light<sun.light)
+  assert.deepEqual(water(1,{calm:true}),{strips:[],light:0})
+ }
 })

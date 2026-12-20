@@ -128,13 +128,19 @@ window.Inlet=(()=>{
    g.beginPath();g.rect(774,101,166,156);g.clip()
    g.translate(233,37);g.scale(.81,.81)
   }
-  const layers=!yard&&s.trailArt==='refined'?TrailView.planes():planes()
+  const refined=!yard&&s.trailArt==='refined'
+  const layers=refined?TrailView.planes():planes()
   for(const [layer,speed] of layers){
    const start=snap(-240+camera*(1-speed))
    g.drawImage(layer.canvas,start,0,1920,322)
+   if(refined&&speed===.035){
+    g.save();g.translate(start,0);g.scale(.75,.75)
+    BeachShore.shimmer(g,layer.canvas,640,204,s,t,night,true)
+    g.restore()
+   }
    WeatherArt.inlet(g,s,t,night,camera,speed)
    if(lights&&speed===.035)Aurora.water(g,glowX,149,560,89,s.calm?0:t,1-.45*s.rain)
-   if(speed===.145&&!s.calm&&s.rain<.65){
+   if(!refined&&speed===.145&&!s.calm&&s.rain<.65){
     const water=ValleyDay.at(s)
     // Points of sunlight follow the reflection, behind the near pines.
     g.fillStyle=night?'#7fbcff':'#fffddd'

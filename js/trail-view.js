@@ -96,17 +96,26 @@ window.TrailView=(()=>{
   ridge([0,134,770,178,900,143,1150,182,1260,170,1430,188,1583,162,1687,174,1843,133,2125,172,2560,138],wash(148,204,'#185894','#65b2da'),6)
   ridge([0,150,760,183,1000,153,1191,198,1286,190,1440,201,1614,182,1724,192,1835,166,1938,195,2560,131],wash(161,204,'#134b80','#338ac1'),8)
   for(let i=0;i<19;i++)ink(523+i*83,167+17*sin(i*41),45+28*sin(i*3),1,'#d1f4ff73')
-  ink(0,204,2560,225,wash(204,325,'#4ba9e7','#0071a7'))
-  ink(0,204,2560,2,'#88dbff')
-  for(let j=0;j<87;j++){
-   const x=1484+sin(j*27)*min(j*4,164),y=207+sin(j*9.7)**2*79
-   ink(x-36,y,38+sin(j)*31,1,'#d6f6ff96')
-   ink(x+9,y+2,16,1,'#fffddfb5')
+  // A distant view shows the upper part of the water column. Continue
+  // the outer reaches beyond the panorama for narrow phone screens.
+  const water=sheet(1280,390)
+  water.fillStyle='#287eba';water.fillRect(0,160,1280,16)
+  BeachShore.offshore(water,null)
+  // Break the distant ridge into progressively fainter slices. Its
+  // silhouette follows the skyline through the full camera travel.
+  water.imageSmoothingEnabled=false
+  for(let j=0;j<56;j+=2){
+   const drift=round(sin(j*3.5)*(4+j*.16))
+   water.globalAlpha=(1-j/56)*(.33+.11*cos(j*7.3))
+   water.drawImage(g.canvas,640+drift,203-j,1280,1,0,161+j,1280,1+(j%3>0))
   }
-  for(let j=0;j<600;j++){
-   const x=1280+sin(j*29)*792,y=206+sin(j*3.7)**2*139
-   ink(x,y,5+sin(j*.37)*5+j%19,1,j%3?'#98edff58':'#1059b551')
-  }
+  g.save();g.imageSmoothingEnabled=false
+  g.drawImage(water.canvas,0,160,1280,225,640,204,1280,225)
+  g.scale(-1,1)
+  g.drawImage(water.canvas,0,160,640,225,-640,204,640,225)
+  g.drawImage(water.canvas,640,160,640,225,-2560,204,640,225)
+  g.restore()
+  ink(0,204,2560,1,'#8bdcff')
  }
  function promontory(g){
   const orig=sheet(1390,320),coast=runs(orig),{pine,p,pen}=brush(coast)
@@ -127,9 +136,20 @@ window.TrailView=(()=>{
   for(const [x,y,w] of [[905,213,27],[1022,211,47],[1061,197,33],[1075,219,29],[1128,212,31],[1144,222,23],[1164,205,23],[1182,212,25],[1203,222,18]])spray(pen(x,y,w/34,.54),green,5,x%2)
   coast.flush()
   g.drawImage(orig.canvas,0,0)
-  for(let j=0;j<60;j++){
-   g.globalAlpha=(60-j)/83
-   g.drawImage(orig.canvas,0,239-j,1390,1,round(sin(j*5.7)*(j*.18+1)),240+j,1390,1)
+  // The point is closer than the sun path. Keep the broken reflections
+  // of these particular rocks and cedars on the same moving plane.
+  for(let j=0;j<80;){
+   const h=j<8?1:1+round(1+sin(38*j))
+   const shift=round((sin(j*4.8)+.54*cos(j*.53))*(1+j*.21))
+   g.globalAlpha=(1-j/80)*(.68+.15*cos(j*11))
+   g.drawImage(orig.canvas,0,239-j,1390,1,shift,240+j,1390,h)
+   j+=h+(j>12&&cos(j*16)>.32?1:0)
+  }
+  g.fillStyle='#88defb'
+  for(let i=0;i<70;i++){
+   const u=round(1076+232*sin(i*6.7)),v=round(243+18*(1+sin(i*4.45)))
+   g.globalAlpha=.23+.16*cos(i*3)
+   g.fillRect(u,v,8+round(7*sin(i*7)),1)
   }
   g.globalAlpha=1
  }
