@@ -4,11 +4,13 @@ An unhurried morning in a house above the trees. Explore in any order. Headphone
 
 [Play Cedar FM](https://rino21111.github.io/cedar_fm/)
 
-## Beach and bedroom art trials
+## Art trials
 
-Run `python3 -m http.server 8000` on this branch. [Wake up in the bedroom](http://localhost:8000/?bedroom=refined) or [walk the beach with the dog](http://localhost:8000/?beach=refined). Each trial saves separately from [your regular game](http://localhost:8000/). The links select **Refined**. Refresh to resume your last choice.
+Run `python3 -m http.server 8000` on this branch. Start in the [kitchen](http://localhost:8000/?kitchen=refined), [music room](http://localhost:8000/?music=refined), [bedroom](http://localhost:8000/?bedroom=refined) or [at the lake](http://localhost:8000/?beach=refined). Each link selects **Refined** and has a separate save from [your regular game](http://localhost:8000/). Refresh to resume your last choice.
 
-From Refined, press **Shift + H** to see **Clean** and **H** to return, even while walking. You can also choose a style in **Settings → Bedroom art** or **Settings → Beach art**. Each room remembers its own choice.
+Press **H** to compare while playing. **Shift + H** goes back. On a phone, open **… → Settings** and choose the artwork for the room you're in. Rooms remember their choices independently.
+
+The kitchen and music room switch between **Original** and **Refined**. In the kitchen, put on the kettle, make toast and run the tap. Open the deck door and watch the herbs and tea towel. In the music room, slide the glass door and watch its reflection on the floor. Start a record or play the synth with sound enabled to see the speakers and meters respond.
 
 At the lake, **H** cycles through **Original → 80/20 → Clean → Refined**. Look along the wooded banks and at the boathouse steps. Hold **→** to follow the footprints in the sand. Swipe from the ball toward the lake to play fetch across the moving waterline. The trial starts with the clock held on a clear morning. Press **T** to try rain or resume the clock.
 

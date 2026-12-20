@@ -1,6 +1,6 @@
 /* The bedspread is drawn on the finished 1280 × 720 grid. Its folds and
    woven stripe keep their silhouettes under all three lighting plates. */
-window.bedLinen=(ctx,original,key)=>{
+window.bedLinen=(ctx,original,key,refined)=>{
  'use strict'
  const tones={
   'bed-day':['17233e','213251','2c4064','3a4c73','435881','556992','697da1','938fa6','982c0e','d34412','f46615','ffaf32'],
@@ -23,21 +23,76 @@ window.bedLinen=(ctx,original,key)=>{
   }
  }
  ctx.save()
- // Keep the warm pool under the reading lamp. Sharpen just the two
- // pillow creases and the zigzag where the white quilt falls forward.
- const [cream,peach,shade]=key==='bed-day'?['ffebc1','fed0ab','c9947b']:
-  key==='bed'?['ffdc87','ffb882','c68663']:['fff594','f69a56','ad6041']
- ctx.globalAlpha=.63
- patch(cream,137,239,140,226,143,223,155,223,160,227,173,224,186,224,172,232,158,233,150,238)
- patch(shade,255,246,268,241,274,242,280,246,270,243,264,245)
- patch(peach,96,341,104,334,116,331,143,318,157,317,143,326,129,328,113,338)
- patch(shade,142,329,159,326,169,322,188,333,195,334,201,339,191,338,169,329,159,328)
- patch(peach,104,348,123,332,151,329,176,337,165,342,139,338,128,340)
- patch(shade,101,365,112,351,129,341,138,340,135,343,117,351)
- patch(shade,129,363,142,348,150,346,145,342,157,344,161,348,145,352)
- patch(peach,125,367,147,352,169,349,178,346,159,360,156,366,145,366)
- patch(shade,121,399,121,379,125,365,131,361,126,375,125,396)
- ctx.globalAlpha=1
+ // The two pillows meet behind the rolled edge. The quilt catches
+ // the lamp on the left and gathers in deeper pleats at the foot.
+ if(refined){
+  const night=key==='bed-night'
+  const [lit,face,fold,deep,shadow]=key==='bed-day'?
+   ['fff2cc','fbd9ac','dca182','af7162','774446']:
+   night?['ffdc77','e69e5d','b86542','874232','4a2631']:
+   ['ffe0a3','fabe84','d9855f','ad634e','6d3836']
+  for(const x of [126,210]){
+   const y=x===126?222:224
+   const tuck=(ink,...points)=>patch(ink,...points.map((v,i)=>v+(i%2?y:x)))
+   tuck(shadow,0,48,5,22,9,0,28,-2,58,-1,79,0,86,3,80,39,80,47,34,43,12,44)
+   tuck(fold,2,46,7,17,11,1,37,0,59,1,78,1,84,4,79,28,78,45,57,42,22,41)
+   tuck(face,6,38,11,22,12,4,32,2,50,4,69,2,80,4,77,19,71,22,76,23,76,37,51,33,42,37,22,35)
+   tuck(lit,10,24,14,6,31,3,41,6,54,4,63,5,48,10,26,11,23,17)
+   tuck(fold,3,32,11,21,30,17,17,22,34,23,19,24)
+   tuck(fold,72,37,54,30,64,32,69,29,68,33)
+   tuck(deep,4,44,15,35,14,39,38,34,28,38,43,42,23,40)
+   tuck(deep,78,22,73,21,66,24,77,18)
+  }
+  patch(deep,81,410,80,369,98,333,95,311,126,270,158,264,221,267,277,269,321,276,334,290,314,404,185,407,133,397)
+  patch(fold,82,411,82,367,100,334,96,309,119,278,142,269,195,266,258,269,309,274,333,288,313,397,185,403,133,396,110,400)
+  patch(face,83,366,104,329,109,316,99,315,102,303,127,279,151,272,201,267,255,270,307,278,331,290,319,338,284,354,198,350,149,362,108,349)
+  patch(lit,105,302,131,278,162,273,190,272,165,280,151,281,140,290,132,287)
+  patch(fold,115,295,137,292,154,294,175,287,217,280,237,282,192,286,162,300,149,298,131,296)
+  patch(lit,156,306,181,292,199,291,219,284,245,287,222,287,188,299)
+  patch(fold,213,302,254,279,278,283,253,285,233,297)
+  patch(lit,224,305,249,291,267,286,303,291,276,290,264,294,253,294)
+  patch(fold,267,307,286,297,312,304,321,309,289,302)
+  patch(fold,99,313,119,302,132,302,144,311,155,311,191,318,164,316,126,306,107,311)
+  patch(deep,96,321,107,310,125,306,142,313,124,309,108,314)
+  patch(lit,103,336,122,316,144,315,169,321,141,318,122,322)
+  patch(fold,128,329,145,323,164,327,177,337,202,335,186,340,168,336,149,327)
+  patch(lit,131,347,157,338,171,340,198,342,160,342,145,345)
+  patch(deep,85,366,96,351,108,347,92,364,89,397)
+  patch(face,93,399,95,368,109,354,128,348,109,366,103,390)
+  patch(deep,104,399,110,371,117,365,132,363,116,370)
+  patch(face,119,381,128,362,146,354,169,354,145,361,128,368)
+  patch(deep,134,395,143,370,139,399)
+  patch(face,146,394,151,373,173,356,167,375,161,377,159,398)
+  patch(deep,163,403,165,389,178,379,172,397,182,399)
+  patch(deep,320,332,330,306,326,291,313,283,331,290,333,304)
+  // Topstitching runs round the tucked seam, below the sleeping pup.
+  for(let x=114;x<312;x+=6){
+   ctx.fillStyle='#88412863'
+   ctx.fillRect(x,277+Math.round((x-211)**2/1220),3,1)
+  }
+  const lamp=ctx.createRadialGradient(152,211,5,152,211,139)
+  lamp.addColorStop(0,night?'#fff59efa':'#fff4ba70')
+  lamp.addColorStop(.42,night?'#ffb4216e':'#ffdc701c')
+  lamp.addColorStop(1,'#ffb02600')
+  ctx.fillStyle=lamp
+  ctx.fill(new Path2D('M138 223H207V227L220 224H294L277 322H100Z'))
+ }else{
+  // Keep the warm pool under the reading lamp. Sharpen just the two
+  // pillow creases and the zigzag where the white quilt falls forward.
+  const [cream,peach,shade]=key==='bed-day'?['ffebc1','fed0ab','c9947b']:
+   key==='bed'?['ffdc87','ffb882','c68663']:['fff594','f69a56','ad6041']
+  ctx.globalAlpha=.63
+  patch(cream,137,239,140,226,143,223,155,223,160,227,173,224,186,224,172,232,158,233,150,238)
+  patch(shade,255,246,268,241,274,242,280,246,270,243,264,245)
+  patch(peach,96,341,104,334,116,331,143,318,157,317,143,326,129,328,113,338)
+  patch(shade,142,329,159,326,169,322,188,333,195,334,201,339,191,338,169,329,159,328)
+  patch(peach,104,348,123,332,151,329,176,337,165,342,139,338,128,340)
+  patch(shade,101,365,112,351,129,341,138,340,135,343,117,351)
+  patch(shade,129,363,142,348,150,346,145,342,157,344,161,348,145,352)
+  patch(peach,125,367,147,352,169,349,178,346,159,360,156,366,145,366)
+  patch(shade,121,399,121,379,125,365,131,361,126,375,125,396)
+  ctx.globalAlpha=1
+ }
  // Rolled edge and the darker face hanging down over the footboard.
  patch(2,181,422,182,405,189,367,201,358,305,363,301,410,300,426,284,425,276,423,259,422,237,419,223,417,214,419,209,424,194,426,185,425)
  patch(1,181,420,186,388,191,371,198,367,193,397,192,424,187,422)

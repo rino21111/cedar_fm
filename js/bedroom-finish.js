@@ -174,7 +174,7 @@ window.BedroomFinish=(()=>{
   }
   g.restore()
  }
- function plate(original,key,d,refined=false){
+ function plate(original,key,d,refined=false,jacket=false){
   const plates=refined?refinedPlates:cleanPlates
   if(plates.has(original))return plates.get(original)
   const tile=document.createElement('canvas')
@@ -182,12 +182,13 @@ window.BedroomFinish=(()=>{
   const g=tile.getContext('2d',{alpha:false})
   g.imageSmoothingEnabled=false
   g.drawImage(original,0,0)
+  if(refined)BedroomJoinery.paint(g,key,d,jacket)
   if(refined)BedroomFloor.paint(g,key,floor(d),false)
   else{
    boards(g,key,d)
    bedroomRug(g,key)
   }
-  bedLinen(g,original,key)
+  bedLinen(g,original,key,refined)
   if(refined)BedroomPlants.paint(g,key)
   plates.set(original,tile)
   return tile

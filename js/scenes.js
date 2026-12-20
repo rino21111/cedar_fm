@@ -575,6 +575,10 @@
    if(!seated&&y<449&&x>597)cut([663,451,685,435,701,433,701,426,719,426,719,430,773,427,833,433,853,450,846,471,761,485,681,473])
   }
  }
+ function musicPlate(img,s){
+  const original=raster.plate(img,s)
+  return InteriorArt.active(s,'music')?InteriorArt.plate(original,img.key,s):original
+ }
  function render(s,v) {
   const {fx,p,dog,player,pet}=v
   const t=s.calm?1:v.t
@@ -612,7 +616,7 @@
   function bedroomPlate(img){
    if(hybrid)return BedroomStyle.plate(img.key,s)
    const original=raster.plate(img,null,960,SceneRaster.bedroom(s.discover,s.jacket))
-   return finished?BedroomFinish.plate(original,img.key,s.discover,refined):original
+   return finished?BedroomFinish.plate(original,img.key,s.discover,refined,s.jacket):original
   }
   if(r==='bed')motor(s,v)
   function roomArt(g,img,details=true){
@@ -625,7 +629,9 @@
     // front of the trees but behind the entire covered porch.
     Terrace.paint(g,img,s.cup==='deck'&&!s.discover?.pottery?.cups?.length,s,v,t,night,dawn,details,flight,rain)
    }else{
-    const plate=r==='bed'?bedroomPlate(img):raster.plate(img,r==='music'?s:null,960,r==='kitchen'?BrewStation.select(s):place?.furnish)
+    let plate=r==='bed'?bedroomPlate(img):r==='music'?musicPlate(img,s):
+     raster.plate(img,null,960,r==='kitchen'?BrewStation.select(s):place?.furnish)
+    if(r==='kitchen'&&InteriorArt.active(s))plate=InteriorArt.plate(plate,img.key,s)
     g.drawImage(plate,0,0,960,540)
     if(r==='bed'&&refined&&img.key!=='bed-night'&&(Linen.shade()||s.rain)){
      BedroomFinish.shade(g,img.key,Linen.shade(),s.discover,true,s.rain)
@@ -664,6 +670,7 @@
    ctx.drawImage(transition.canvas,0,0,width,540)
    ctx.globalAlpha=1;v.fade-=v.dt*1.45
   }
+  if(InteriorArt.active(s))InteriorArt.animate(ctx,s,v,eye,t,night,dawn)
   if(!hybrid)endWall(ctx,r,night,dawn)
   if(r==='music')Woods.door(ctx,s,v,night)
   if(!night){
@@ -841,5 +848,5 @@
   if(!place?.landscape)WeatherArt.flash(ctx,s,v,night)
   window.Journal?.frame(s,v,canvas)
  }
- window.Scene={load,lights,render,swallows,musicPlate:(img,s)=>raster.plate(img,s),art:name=>art[name]?.ok?art[name]:null}
+ window.Scene={load,lights,render,swallows,musicPlate,art:name=>art[name]?.ok?art[name]:null}
 })()

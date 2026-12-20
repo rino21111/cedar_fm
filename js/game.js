@@ -5,9 +5,19 @@ const {$,clock,toast,modal,icon,close,indicator}=UI
 const {dist,coords,nearest,route,items,names,exits,bowl}=House
 // Each direct comparison link has its own save, separate from the house.
 const query=new URLSearchParams(location.search)
-const trial=['beach','bedroom'].find(room=>query.has(room))
-const beachLabels={original:'Original',balanced:'80/20',clean:'Clean',refined:'Refined'}
-const beachChoices=Object.keys(beachLabels)
+const interiorLabels={original:'Original',refined:'Refined'}
+const artRooms={
+ lake:{name:'beach',labels:{original:'Original',balanced:'80/20',clean:'Clean',refined:'Refined'},
+  p:{x:154,y:467,dir:'right'},dog:{x:91,y:473,dir:'right'}},
+ bed:{name:'bedroom',labels:BedroomStyle.labels},
+ kitchen:{name:'kitchen',labels:interiorLabels,
+  p:{x:420,y:381,dir:'right'},dog:{x:504,y:399,dir:'left'}},
+ music:{name:'music',labels:interiorLabels,
+  p:{x:538,y:403,dir:'left'},dog:{x:451,y:420,dir:'right'}}
+}
+const trialRoom=Object.keys(artRooms).find(room=>query.has(artRooms[room].name))
+const trial=artRooms[trialRoom]?.name
+const artTitle=room=>room==='lake'?'Beach':names[room]
 const storeKey='cedarFM.'+(trial||'house')+'.1'
 const keysPreset={left:'a',right:'d',up:'w',down:'s',use:'e',call:'c'}
 // Seated cels are anchored below the pelvis at foot level. Reapply the
@@ -20,7 +30,8 @@ const seats={
  lake:House.beachChair,pier:{x:312,y:340,dir:'right'}
 }
 const start=()=>({
- room:'bed',minute:372,day:1,alarm:true,hold:false,rain:0,weather:'drift',elapsed:0,bedroomArt:'refined',beachArt:'refined',
+ room:'bed',minute:372,day:1,alarm:true,hold:false,rain:0,weather:'drift',elapsed:0,
+ bedroomArt:'refined',beachArt:'refined',kitchenArt:'refined',musicArt:'refined',
  p:{...seats.bed,seat:'bed'},dog:{room:'bed',x:165,y:240,dir:'right',bed:true},
  duck:{room:'bed',x:492,y:354},open:{},fan:true,lamps:{bed:true,kitchen:true,music:true},
  coffee:'idle',cup:null,kettleUntil:0,birdLeft:0,jacket:false,toasting:0,toastReady:false,
@@ -60,17 +71,21 @@ function readSave(){
   }catch{}
  }
  const fresh=start()
- if(trial==='beach')Object.assign(fresh,{
-  room:'lake',minute:566,alarm:false,hold:true,weather:'clear',
-  p:{x:154,y:467,dir:'right'},dog:{room:'lake',x:91,y:473,dir:'right'}
- })
+ // Keep the bedroom wake-up. Other comparisons begin in steady morning light.
+ if(trial&&trialRoom!=='bed'){
+  const {p,dog}=artRooms[trialRoom]
+  Object.assign(fresh,{room:trialRoom,minute:566,alarm:false,hold:true,weather:'clear',
+   p:{...p},dog:{room:trialRoom,...dog}})
+ }
  return fresh
 }
 const s=readSave(),p=s.p,d=s.dog
-if(!beachChoices.includes(s.beachArt))s.beachArt='refined'
+for(const {name,labels} of Object.values(artRooms)){
+ if(name!=='bedroom'&&!Object.keys(labels).includes(s[name+'Art']))s[name+'Art']='refined'
+}
 // A comparison link can select an initial look. Refreshing afterwards
 // should still resume the player's most recent choice.
-if(trial&&Object.keys(trial==='beach'?beachLabels:BedroomStyle.labels).includes(query.get(trial))){
+if(trial&&Object.keys(artRooms[trialRoom].labels).includes(query.get(trial))){
  s[trial+'Art']=query.get(trial)
  query.delete(trial)
  history.replaceState(history.state,'','?'+trial+(query.size?'&'+query:'')+location.hash)
@@ -474,7 +489,7 @@ function controls(){
    '<kbd>Walk</kbd><span>Tap the floor, use the arrows or press '+keys+'. Hold Shift to jog. In portrait, swipe to pan.</span>')+
   '<kbd>Use</kbd><span>Tap an object or press '+s.keys.use.toUpperCase()+' near it. Hover or hold a tool to see its name.</span>'+
   (outdoor?'<kbd>Here</kbd><span>'+outdoor+'</span>':'')+
-  ((s.room==='bed'||s.room==='lake')&&!Object.values(s.keys).includes('h')?'<kbd>H</kbd><span>Compare art styles. Shift + H goes back.</span>':'')+
+  (artRooms[s.room]&&!Object.values(s.keys).includes('h')?'<kbd>H</kbd><span>Compare art styles. Shift + H goes back.</span>':'')+
   '<kbd>Esc</kbd><span>Go back or open settings</span>'+
   '<kbd>T</kbd><span>Time and weather</span>'+
   '<kbd>J</kbd><span>Journal</span>'+
@@ -492,26 +507,26 @@ function settings(){
  const toggles=[['muted','Mute'],['mono','Mono audio'],['calm','Less motion'],['captions','Sound captions'],['slow','Slow walk']]
  const handlers={controls,bind:rebind,full:fullscreen}
  let art=''
- if(s.room==='bed'||s.room==='lake'){
-  const beach=s.room==='lake'
-  const labels=beach?beachLabels:BedroomStyle.labels
+ const comparison=artRooms[s.room]
+ if(comparison){
+  const {labels,name}=comparison,key=name+'Art'
   const choices=[]
   for(const [id,label] of Object.entries(labels)){
-   choices.push(button(id,label,id===(beach?s.beachArt:s.bedroomArt)))
+   choices.push(button(id,label,id===s[key]))
    handlers[id]=el=>{
-    if(beach)s.beachArt=id
-    else BedroomStyle.select(s,id)
+    if(name==='bedroom')BedroomStyle.select(s,id)
+    else s[key]=id
     for(const b of el.parentNode.children)b.setAttribute('aria-pressed',b===el)
     save()
    }
   }
-  art=block(beach?'Beach art':'Bedroom art','<div class="h-line art-choices">'+choices.join('')+'</div>')
+  art=block(artTitle(s.room)+' art','<div class="h-line art-choices">'+choices.join('')+'</div>')
  }
  const sliders=ranges.map(([k,label])=>'<label class="h-row">'+label+'<input type="range" data-setting="'+k+'" min="0" max="100" value="'+Math.round(s[k]*100)+'"></label>').join('')
  const checks=toggles.map(([k,label])=>'<label><input type="checkbox" data-setting="'+k+'" '+(s[k]?'checked':'')+'>'+label+'</label>').join('')
  panel('Settings','gear',art+block('Mix',sliders)+block('Comfort','<div class="h-opts">'+checks+'</div>')+
   block('Controls',row(button('controls','Controls'),button('bind','Rebind keys'),button('full','Fullscreen'))+
-  '<p class="hint">'+(storageFail?'This browser has disabled local saves.':trial?'This '+trial+' trial saves separately from your regular game.':'Autosaving on this device. Tapes stay in this browser.')+'</p>'),
+  '<p class="hint">'+(storageFail?'This browser has disabled local saves.':trial?'This '+artTitle(trialRoom).toLowerCase()+' trial saves separately from your regular game.':'Autosaving on this device. Tapes stay in this browser.')+'</p>'),
   handlers,'small',container=>{
    const hybrid=container.querySelector('[data-do="hybrid"]')
    if(hybrid&&!BedroomStyle.available()){
@@ -1795,15 +1810,15 @@ document.addEventListener('keydown',e=>{
   return
  }
  if(e.repeat)return
- if(key==='h'&&(s.room==='bed'||s.room==='lake')&&!Object.values(s.keys).includes(key)){
+ if(key==='h'&&artRooms[s.room]&&!Object.values(s.keys).includes(key)){
   e.preventDefault()
-  if(s.room==='lake'){
-   s.beachArt=beachChoices[(beachChoices.indexOf(s.beachArt)+(e.shiftKey?-1:1)+beachChoices.length)%beachChoices.length]
-   toast(beachLabels[s.beachArt]+' beach')
-  }else{
-   BedroomStyle.toggle(s,e.shiftKey)
-   toast(BedroomStyle.labels[s.bedroomArt]+' bedroom')
+  const {name,labels}=artRooms[s.room],art=name+'Art'
+  if(name==='bedroom')BedroomStyle.toggle(s,e.shiftKey)
+  else{
+   const choices=Object.keys(labels)
+   s[art]=choices[(choices.indexOf(s[art])+(e.shiftKey?-1:1)+choices.length)%choices.length]
   }
+  toast(labels[s[art]]+' '+artTitle(s.room).toLowerCase())
   save()
   return
  }
