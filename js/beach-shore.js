@@ -56,7 +56,7 @@ window.BeachShore=(()=>{
   }
   for(let i=0;i<13;i++)rect(g,921+4*sin(i*4)-i%4,195+i*4,1+i%5,2,i%3?'#ed87935e':'#e4f4ff76')
  }
- function water(g,sky){
+ function water(g,sky,refined){
   const lake=wash(g,163,509,[[0,'#206dbe'],[.14,'#378fce'],[.32,'#107ebc'],[.52,'#066c95'],
    [.66,'#078d9c'],[.76,'#25ab9e'],[.87,'#6bc0a5'],[.94,'#b8c092'],[1,'#edbe88']])
   for(let x=0;x<1280;x++){
@@ -105,6 +105,13 @@ window.BeachShore=(()=>{
   }
   for(let x=0;x<1280;x++){
    const y=coast[x]
+   if(refined){
+    // Leave a continuous bed of wet sand under the moving swash.
+    rect(g,x,y-12,1,8,'#cd895781')
+    rect(g,x,y-6,1,17,'#cb8856')
+    rect(g,x,y+4,1,7,'#e3a46677')
+    continue
+   }
    rect(g,x,y-12,1,8,'#b0784b38')
    rect(g,x,y-4,1,4,'#fff5c38a')
    rect(g,x,y-1,1,2,'#fffade')
@@ -162,7 +169,7 @@ window.BeachShore=(()=>{
    g.fillRect(left,a,right-left,1)
   }
  }
- function sand(g){
+ function sand(g,refined){
   const base=wash(g,468,720,[[0,'#f2aa66'],[.34,'#ffc777'],[.63,'#ffb862'],[1,'#c87949']])
   rect(g,0,465,1280,255,base)
   // A wet band of sand follows the same contour as the wave.
@@ -196,6 +203,14 @@ window.BeachShore=(()=>{
     }
    }
   }
+  // Small breaks in the canopy carry the light down to the fern beds.
+  if(refined)for(const [x,y,w,h] of [[15,604,15,5],[75,630,35,8],[120,614,17,3],
+    [186,674,18,6],[45,661,19,4],[1132,695,14,4],[1233,621,29,6],[1184,651,26,5]]){
+   patch(g,'#67344749',x+15,y+3,w+9,h+3,1.85)
+   patch(g,'#ef9a5170',x,y,w,h,1.85)
+   patch(g,'#ffc36b9e',x-6,y-1,round(w*.57),round(h*.6),1.85)
+   rect(g,x+4,y-3,7,1,'#ffcd849e')
+  }
   // A short shadow under each piling continues the diagonal of the trees.
   g.fillStyle='#57284291'
   g.fill(new Path2D('M301 507H454L441 522H298L275 531L277 523Z M445 512H457V524L428 534H412Z'))
@@ -218,7 +233,7 @@ window.BeachShore=(()=>{
   M321 257Q330 248 342 256L343 276H430V256Q439 247 450 255L449 322
   L439 323L444 461Q462 461 457 477V522Q446 530 431 523L430 517H317
   V522Q303 529 291 521V471Q291 463 307 462L318 356L324 321H321Z`)
- function paint(g){
+ function paint(g,refined=false){
   const under=document.createElement('canvas')
   under.width=1280;under.height=720
   under.getContext('2d').drawImage(g.canvas,0,0)
@@ -226,20 +241,43 @@ window.BeachShore=(()=>{
   const details=[
    foreground(g,0,249,155,81,(r,green,b)=>green>b*.96||r>170),
    foreground(g,305,225,82,144,(r,green,b,x,y)=>r>green||green<79||abs(x-(387-(y-224)*.55))<3),
-   foreground(g,242,286,18,10,(r,green)=>r>green||green<88),
-   foreground(g,0,610,213,110,frond),
-   foreground(g,1080,610,200,110,frond)
+   foreground(g,242,286,18,10,(r,green)=>r>green||green<88)
   ]
+  if(!refined)details.push(foreground(g,0,610,213,110,frond),foreground(g,1080,610,200,110,frond))
   g.save()
   g.imageSmoothingEnabled=false
   g.clip(pier,'evenodd')
-  sand(g)
-  water(g,under)
+  sand(g,refined)
+  water(g,under,refined)
   // Keep the original underpainting visible through the open water.
   // Let more of the light pattern on the lake bed through in the shallows.
-  for(const [y,h,opacity] of [[164,191,.30],[355,135,.38],[490,230,.17]]){
-   g.globalAlpha=opacity
-   g.drawImage(under,0,y,1280,h,0,y,1280,h)
+  if(refined){
+   // Keep the caustics right up to the moving edge. Mask out the old
+   // foam and the former fern silhouettes, including their highlights.
+   const layer=under.getContext('2d')
+   layer.globalCompositeOperation='destination-in'
+   const tone=wash(layer,0,720,[[0,'#0000'],[.226,'#0000'],[.232,'#000e'],[.5,'#0009'],[.59,'#000f'],[.73,'#000e'],[.77,'#000a'],[1,'#000b']])
+   rect(layer,0,0,1280,720,tone)
+   layer.globalCompositeOperation="destination-out"
+   for(let x=0;x<1280;x++){
+    const y=coast[x]
+    layer.clearRect(x,y-11,1,26)
+    rect(layer,x,y-19,1,8,'#0006')
+    rect(layer,x,y+15,1,14,'#000a')
+   }
+   const fade=wash(layer,589,613,[[0,'#0000'],[1,'#000']])
+   for(let x=0;x<333;x++){
+    layer.globalAlpha=min(1,(333-x)/120)
+    rect(layer,x,589,1,131,fade)
+    rect(layer,1279-x,589,1,131,fade)
+   }
+   g.globalAlpha=.41
+   g.drawImage(under,0,0)
+  }else{
+   for(const [y,h,opacity] of [[164,191,.30],[355,135,.38],[490,230,.17]]){
+    g.globalAlpha=opacity
+    g.drawImage(under,0,y,1280,h,0,y,1280,h)
+   }
   }
   g.restore()
   for(const restore of details)restore()
@@ -264,5 +302,56 @@ window.BeachShore=(()=>{
   }
   g.restore()
  }
- return {paint,sandTones,wavelets}
+ // Ripples arrive at an angle, run up the bank and drain more slowly.
+ // The dog and the water renderer use the same wet/dry boundary.
+ function edgeAt(x,t,wave){
+  const phase=t*1.73+x*.016+sin(x*.039)*.75
+  return coast[x]+round(wave*(4.8*sin(phase)+1.1*sin(phase*2)+1.6*sin(x*.042-t*2.23)))
+ }
+ function shoreHeight(x,s,t){
+  const u=max(0,min(1279,round(x*4/3)))
+  const strength=s.calm?0:1-.93*(ValleyDay.at(s).still||0)
+  return edgeAt(u,t,strength)*.75-LowWater.recede(x,s)
+ }
+ const tide=new Int16Array(1160)
+ let waterLevel
+ const washArea=new Path2D(`M0 384H1160V536H0Z
+  M6 496L21 479H44V473H59V479H91V512H59V531H44V512H21Z
+  M947 486L980 488L968 524H936Z`)
+ // Paint a narrow strip of translucent water with a broken line of foam.
+ // The high-water mark stays behind on the sand as each front retreats.
+ function surf(g,s,t,dusk,wave){
+  const low=LowWater.variant(s)
+  if(low!==waterLevel){
+   waterLevel=low
+   for(let x=0;x<tide.length;x++)tide[x]=round(LowWater.recede(x*.75,s)*4/3)
+  }
+  const dry=LowWater.dry(s)
+  if(s.calm){t=0;wave=0}
+  const ink=(day,night)=>'rgb('+day.map((c,i)=>round(c+(night[i]-c)*dusk)).join(',')+')'
+  const wash=ink([255,234,172],[74,113,164]),foam=ink([255,254,223],[127,173,222])
+  const teal=ink([105,187,177],[32,63,104])
+  g.save();g.resetTransform();g.clip(washArea,'evenodd')
+  // Group runs on the same scanline. Leave masonry and pilings fixed.
+  for(let x=0;x<tide.length;){
+   if(x===290){x=458;continue}
+   if(dry&&x<290){x=290;continue}
+   const u=x,y=edgeAt(x,t,wave)-tide[x]
+   const top=coast[x]-tide[x]-15
+   while(++x<tide.length&&x!==290&&x-u<7&&coast[x]-tide[x]===top+15&&edgeAt(x,t,wave)-tide[x]===y){}
+   const width=x-u,crest=sin(u*.085+t*2.6)+.7*sin(u*.37-t)
+   g.globalAlpha=.29;rect(g,u,top,width,y-top,teal)
+   g.globalAlpha=.39;rect(g,u,y-5,width,5,wash)
+   g.globalAlpha=.62;rect(g,u,y-2,width,2,wash)
+   g.globalAlpha=.79+.12*crest;rect(g,u,y-1,width,crest>.43?2:1,foam)
+   if(crest>.72)rect(g,u,y-3,width,1,foam)
+   if(crest>-.2){
+    g.globalAlpha=.55
+    rect(g,u,y-9+round(sin(u*.063+t*3)*2),width,1,wash)
+    if(crest>.48)rect(g,u,top-8+round(3*sin(u*.074+t*2.1)),width,1,foam)
+   }
+  }
+  g.restore()
+ }
+ return {paint,sandTones,wavelets,surf,shoreHeight}
 })()

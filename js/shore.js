@@ -5,9 +5,12 @@ window.Shore=(()=>{
  const mix=(x,y,t)=>x+(y-x)*t
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
  function setup(s,v,api){
-  const shoreHeight=x=>(x>692?379-(x-692)*.092:379+4*Math.sin(x/44))-(window.LowWater?.recede(x,s)||0)
+  const shoreHeight=x=>s.beachArt==='refined'?BeachShore.shoreHeight(x,s,v.t):
+   (x>692?379-(x-692)*.092:379+4*Math.sin(x/44))-(window.LowWater?.recede(x,s)||0)
   const {sound,toast,save,holdAction,interrupt,returnDog}=api
   const d=s.dog,p=s.p
+  const tracks=[]
+  let pawSide=1,footSide=1
   let item='',phase='',age=0,clock=0,aimAt,queued,launch,goal,body,grasp,dx=0,dy=-1,
       splashT=0,wet=0,flight,pet,drips=[],marks=[],aimVisible=false,foot=0,shorePath=[]
   const aiming=()=>phase==='aim'
@@ -27,6 +30,7 @@ window.Shore=(()=>{
   function leave(){
    if(phase)end()
    wet=0;marks=[];drips=[]
+   tracks.length=0
   }
   function pick(direct){
    if(phase)end()
@@ -125,8 +129,20 @@ window.Shore=(()=>{
    wet.x=d.x;wet.y=d.y
    marks.push({x:d.x-Math.sin(a)*wet.flip*5,y:d.y+Math.cos(a)*wet.flip*3,a,t:clock})
   }
+  // Each landing already has a sound cue. Use that contact to dent
+  // the sand, leaving the wet paw trail from fetch to its own timer.
+  function print(actor,vx,vy){
+   if(s.beachArt!=='refined'||actor.y<400||actor.seat||Math.hypot(vx,vy)>32)return
+   const dog=actor===d
+   if(dog&&(wet||dogBusy()))return
+   const a=Math.atan2(vy/.58,vx)
+   const offset=dog?4*(pawSide*=-1):6*(footSide*=-1)
+   const x=actor.x-Math.sin(a)*offset,y=actor.y+Math.cos(a)*offset*.58
+   tracks.push({x,y,a,dog,boots:s.boots,t:clock})
+  }
   function tick(dt){
    clock+=dt;age+=dt
+   while(tracks.length&&clock-tracks[0].t>2.8)tracks.shift()
    for(const q of drips)q.age+=dt
    while(drips[0]?.age>1.3)drips.shift()
    while(marks.length&&clock-marks[0].t>11)marks.shift()
@@ -205,6 +221,22 @@ window.Shore=(()=>{
    }
    g.save()
    CedarFish.surface(g,s,night)
+   if(s.beachArt==='refined')for(const m of tracks){
+    g.save();g.translate(m.x,m.y);g.scale(1,.58);g.rotate(m.a)
+    g.globalAlpha=.30*clamp((2.8-clock+m.t)/1.7)
+    const sand=night?'#110e24':'#562534'
+    if(m.dog){
+     oval(-1,0,2.7,2.8,sand)
+     for(const y of [-2.6,0,2.6])oval(y?2:3,y,1.2,1.3,sand)
+    }else{
+     oval(-5,0,3,3.4,sand)
+     oval(3,0,m.boots?6:4,4.4,sand)
+     if(!m.boots)for(const y of [-3,0,3])oval(y?8:9,y,1.3,1.2,sand)
+     g.fillStyle=night?'#69749d':'#ffde90'
+     g.fillRect(-7,3,4,1);g.fillRect(0,4,6,1)
+    }
+    g.restore()
+   }
    for(const m of marks){
     g.save();g.translate(m.x,m.y);g.scale(1,.58);g.rotate(m.a)
     g.fillStyle=night?'#130f25':'#481f19';g.globalAlpha=clamp((11-(clock-m.t))*.07,0,.43)
@@ -247,7 +279,7 @@ window.Shore=(()=>{
    if(phase!=='aim')return
    Swimmer.ball(g,p.x-8,p.y-56,6.5,night)
   }
-  const events={active,dogBusy,aiming,picking:()=>phase==='pick',get item(){return item},label,pick,aim,cast,key,leave,call,focus,tick,cancel:end,ground,dog,hand}
+  const events={active,dogBusy,aiming,picking:()=>phase==='pick',get item(){return item},label,pick,aim,cast,key,leave,call,focus,tick,cancel:end,ground,dog,hand,print}
   v.shore=events
   return events
  }

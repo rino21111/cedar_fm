@@ -195,10 +195,11 @@ window.Woods=(()=>{
   const g=el.getContext('2d')
   // 80/20 draws the ridges and pier directly on the original painting.
   // Only the dry sand changes below the pier, preserving the water and foam.
-  if(beach==='clean'||beach==='balanced'){
+  if(beach==='clean'||beach==='balanced'||beach==='refined'){
    beachHills(g)
-   if(beach==='clean')BeachShore.paint(g)
-   else BeachShore.sandTones(g)
+   if(beach==='refined')LakePines.paint(g)
+   if(beach==='balanced')BeachShore.sandTones(g)
+   else BeachShore.paint(g,beach==='refined')
    beachWood(g)
   }
   g.scale(4/3,4/3)
@@ -440,11 +441,13 @@ window.Woods=(()=>{
  }
  // Ripples on the water use the same texture as the still image. Move
  // isolated horizontal bands only, leaving the pilings and shore anchored.
- function lake(g,base,s,v,t,night){
+ function lake(g,base,s,v,t,night,dusk){
   g.save();g.imageSmoothingEnabled=false
+  if(s.beachArt==='refined')LakePines.sway(g,s,t,night)
   window.WeatherArt?.lake(g,base,s,v,t,night)
   const wave=1-.93*(window.ValleyDay?.at(s).still||0)
   if(s.beachArt==='clean')BeachShore.wavelets(g,s,t,night,wave)
+  if(s.beachArt==='refined')BeachShore.surf(g,s,t,dusk,wave)
   if(Aurora.active(s,night)){
    const now=s.calm?0:t,light=1-.5*s.rain
    Aurora.sky(g,165,-9,631,69,now,light)
@@ -504,7 +507,7 @@ window.Woods=(()=>{
    g.globalAlpha=dusk;g.drawImage(plate(r,img,true,s),0,0,w,540);g.globalAlpha=1
   }
   if(r==='lake'){
-   lake(g,dusk>.45?plate(r,img,true,s):day,s,v,t,night)
+   lake(g,dusk>.45?plate(r,img,true,s):day,s,v,t,night,dusk)
    // A handful of stones can change between visits to the same bank.
    // Paint them before the shared light, without rebuilding the lake.
    window.Discover?.paint('terrain',g,s,v,t,night)
@@ -596,8 +599,9 @@ window.Woods=(()=>{
   g.restore()
  }
  let screen
- function foreground(g,s,v,t,night){
+ function foreground(g,s,v,t,night,dawn){
   g.save()
+  if(s.room==='lake'&&s.beachArt==='refined')LakeFerns.draw(g,s,t,night,dawn)
   const w=House.width(s.room)
   if(s.room==='trail'){
    const camera=(v.viewCenter??w/2)-w/2

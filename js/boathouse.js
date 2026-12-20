@@ -107,7 +107,7 @@
   return c
  }
  let door,board
- function facade(g,s,t,night,dawn){
+ function paintedEntrance(g,s,t,night,dawn){
   const a=Discover.art('boathouse')
   if(!door&&a?.naturalWidth){
    door=entranceTile(a)
@@ -139,7 +139,11 @@
    const k=night?'#0c1d44a9':dawn?'#f5812948':'#18386445'
    poly(g,k,871,171,916,140,960,140,960,395,877,395,877,381,884,344,880,344,880,190,874,190)
   }
-  // Small storm lantern above the life ring.
+ }
+ function facade(g,s,t,night,dawn){
+  if(s.beachArt==='refined')BoathouseExterior.paint(g,s,t,night,dawn)
+  else paintedEntrance(g,s,t,night,dawn)
+  // The lantern, slip number and working lock share their positions.
   g.save();g.translate(951,207);g.scale(.75,.75)
   const brass=night?'#936039':'#ad642a',lit=night?'#fff1b6':'#ffcf89'
   rect(g,-7,-13,14,26,'#2d1520')

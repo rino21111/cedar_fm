@@ -6,17 +6,13 @@ An unhurried morning in a house above the trees. Explore in any order. Headphone
 
 ## Beach and bedroom art trials
 
-Run `python3 -m http.server 8000` on this branch. [Start at the beach](http://localhost:8000/?beach) for a clear morning with the dog, or open [your regular game](http://localhost:8000/). The beach link has its own save slot. Press **T** to change the time or resume the clock.
+Run `python3 -m http.server 8000` on this branch. [Wake up in the bedroom](http://localhost:8000/?bedroom=refined) or [walk the beach with the dog](http://localhost:8000/?beach=refined). Each trial saves separately from [your regular game](http://localhost:8000/). The links select **Refined**. Refresh to resume your last choice.
 
-Hold **→** to walk across the sand. Press **H** as you walk to cycle through **Original → 80/20 → Clean**, or pick a style in **Settings → Beach art**. The character and dog use the same sprites and animations in all three.
+From Refined, press **Shift + H** to see **Clean** and **H** to return, even while walking. You can also choose a style in **Settings → Bedroom art** or **Settings → Beach art**. Each room remembers its own choice.
 
-[Open the beach in 80/20](http://localhost:8000/?beach=balanced) to try the new default. It uses the Clean skyline and pier, reduces grain in the dry sand and keeps the original water, tree shadows and boathouse. Clean also redraws the lake reflections, shoreline, boathouse and sand. The regular beach link remembers your last choice.
+At the lake, **H** cycles through **Original → 80/20 → Clean → Refined**. Look along the wooded banks and at the boathouse steps. Hold **→** to follow the footprints in the sand. Swipe from the ball toward the lake to play fetch across the moving waterline. The trial starts with the clock held on a clear morning. Press **T** to try rain or resume the clock.
 
-The bedroom starts on **Clean**, which keeps the original room and sprites and redraws the floorboards, rug and bedding on the pixel grid. Each room remembers its own choice.
-
-Press **H** in the bedroom to compare with **Original**. Choose **Settings → Bedroom art** to switch between **Original**, **Clean** and the earlier **Hybrid** design. H compares the last selected design with Original. Your choice is saved. If H is bound to another control, use Settings.
-
-Try **T → Morning** for the daylight palette, drag the curtain, then call the dog with **C** and throw the duck. The trial keeps the existing movement, interactions and view through the window. Other rooms use their normal artwork.
+In the bedroom, **H** cycles through **Original → Clean → Refined**. Drag the curtain and follow the light across the boards and rug. Switch off the fan and watch the curtain edge and nearby leaves settle. The earlier **Hybrid** bedroom is still in Settings and keeps its two-way comparison with Original.
 
 ## Start here
 

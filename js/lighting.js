@@ -127,8 +127,11 @@ function darkness(s,v,air){
  if(House.outdoors(r))return clamp(Math.max((m-1064)/46,(373-m)/48))
  return 1-air.daylight
 }
+function aperture(s){
+ return s.room==='bed'&&s.bedroomArt==='refined'?BedroomFloor.aperture:glass[s.room]
+}
 function getLight(s,x,y,elevation,v){
- const r=s.room,ap=glass[r],air=ValleyDay.at(s)
+ const r=s.room,ap=aperture(s),air=ValleyDay.at(s)
  const dark=darkness(s,v,air),day=1-dark
  const exterior=House.outdoors(r)||r==='deck'
  const snow=r==='crest'||r==='crag'
@@ -272,9 +275,9 @@ function actor(ctx,s,x,y,o,pet=false,seat=null,v={}){
 // A cool cel shadow on the floor is interrupted by sloping sunlight.
 // Bake the stationary matte once for each room and lighting condition.
 function floor(ctx,s,night,dawn){
- const r=s.room,ap=glass[r],h=ap[0],low=dawn||s.minute>=1020
+ const r=s.room,ap=aperture(s),h=ap[0],low=dawn||s.minute>=1020
  const lit=bulbs[r].filter(([x,,,name])=>lampOn(s,x,name))
- const paintedBeams=r==='bed'&&s.bedroomArt==='clean'
+ const paintedBeams=r==='bed'&&(s.bedroomArt==='clean'||s.bedroomArt==='refined')
  const key=[r,night,low,paintedBeams,...lit.map(lamp=>lamp[0])].join(':')
  if(toneKey!==key){
   toneKey=key

@@ -10,7 +10,7 @@ function load(name,world){
  return world
 }
 
-test('H reuses each beach style and all three follow water level changes',()=>{
+test('H reuses each beach style and all four follow water level changes',()=>{
  const painted=[]
  const noop=()=>{}
  const brush=new Proxy({},{get:(_,id)=>id==='createRadialGradient'||id==='createLinearGradient'?()=>({addColorStop:noop}):noop})
@@ -22,7 +22,8 @@ test('H reuses each beach style and all three follow water level changes',()=>{
   Pantry:terrain,Expansion:terrain,Aurora:{active:()=>false},
   LowWater:{dry:()=>false,variant:s=>s.low,landing:()=>painted.push('landing')},
   beachHills:()=>painted.push('hills'),beachWood:()=>painted.push('wood'),
-  BeachShore:{paint:()=>painted.push('water'),sandTones:()=>painted.push('sand'),wavelets:noop}
+  LakePines:{paint:()=>painted.push('pines'),sway:noop},
+  BeachShore:{paint:(_,refined)=>painted.push(refined?'tide':'water'),sandTones:()=>painted.push('sand'),wavelets:noop,surf:noop}
  })
  const s={room:'lake',minute:566,low:false,rain:0}
  const paint=art=>{
@@ -33,13 +34,47 @@ test('H reuses each beach style and all three follow water level changes',()=>{
  const layers={
   original:['base','landing'],
   balanced:['base','hills','sand','wood','landing'],
-  clean:['base','hills','water','wood','landing']
+  clean:['base','hills','water','wood','landing'],
+  refined:['base','hills','pines','tide','wood','landing']
  }
  for(const low of [false,true]){
   s.low=low
   for(const [style,expected] of Object.entries(layers))assert.deepEqual(paint(style),expected)
   for(const style of Object.keys(layers))assert.deepEqual(paint(style),[])
  }
+})
+
+test('the Refined fetch boundary follows the surge, water level and motion setting',()=>{
+ const {BeachShore}=load('beach-shore',{
+  Path2D:class {},LowWater:{recede:(x,s)=>s.low?12:0},ValleyDay:{at:()=>({still:0})}
+ })
+ const at=(t,s={})=>BeachShore.shoreHeight(470,s,t)
+ const samples=Array.from({length:60},(_,i)=>at(i/10))
+ assert.ok(Math.max(...samples)-Math.min(...samples)>5)
+ assert.equal(at(0,{calm:true}),at(3,{calm:true}))
+ assert.equal(at(2,{low:true}),at(2)-12)
+})
+
+test('sand holds brief tracks on the Refined beach, never on the pier or across visits',()=>{
+ const {Shore}=load('shore',{CedarFish:{surface(){}},Swimmer:{ball(){}}})
+ const s={beachArt:'refined',p:{x:400,y:460},dog:{x:311,y:343}}
+ const shore=Shore.setup(s,{},{}),contacts=[]
+ const g=new Proxy({translate:(x,y)=>contacts.push(x)},{get:(o,k)=>o[k]||(()=>{})})
+ const render=()=>{shore.ground(g,false);return contacts.splice(0)}
+ shore.print(s.p,2,0)
+ shore.print(s.dog,2,0)
+ assert.deepEqual(render(),[400])
+ s.dog.y=450
+ shore.print(s.dog,2,0)
+ assert.deepEqual(render(),[400,311])
+ s.beachArt='clean'
+ assert.deepEqual(render(),[])
+ shore.tick(3)
+ s.beachArt='refined'
+ assert.deepEqual(render(),[])
+ shore.print(s.p,2,0)
+ shore.leave()
+ assert.deepEqual(render(),[])
 })
 
 test('80/20 keeps bright flecks, foliage and the original boundary between sun and shade',()=>{

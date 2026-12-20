@@ -28,14 +28,21 @@ test('the hybrid art affects only the bedroom after both images load',async()=>{
  assert.equal(style.hybrid({...s,bedroomArt:'clean'}),false)
 })
 
-test('the comparison key returns from Original to the last design, including after reload',async()=>{
+test('H cycles the original bedroom and both finishes, Shift+H goes back',()=>{
+ const style=trial(),s={room:'bed'}
+ style.select(s,'refined')
+ for(const reverse of [true,false]){
+  const order=reverse?['clean','original','refined']:['original','clean','refined']
+  for(const expected of order){
+   style.toggle(s,reverse)
+   assert.equal(s.bedroomArt,expected)
+  }
+ }
+})
+
+test('Hybrid retains its two-way comparison with Original after reload',async()=>{
  const style=trial()
  let s={room:'bed'}
- style.select(s,'clean')
- style.toggle(s)
- assert.equal(s.bedroomArt,'original')
- style.toggle(s)
- assert.equal(s.bedroomArt,'clean')
  await style.load()
  style.select(s,'hybrid')
  style.toggle(s)
@@ -52,7 +59,7 @@ test('missing or retired preferences default to Clean without the optional image
   const s={room:'bed',bedroomArt:id,bedroomCompare:id}
   style.select(s,s.bedroomArt)
   assert.equal(s.bedroomArt,'clean')
-  style.toggle(s)
+  style.toggle(s,true)
   assert.equal(s.bedroomArt,'original')
   s.bedroomCompare=id
   style.toggle(s)
@@ -60,7 +67,7 @@ test('missing or retired preferences default to Clean without the optional image
  }
 })
 
-test('a missing hybrid background or portrait sheet still allows Clean and Original',async()=>{
+test('a missing hybrid background or portrait sheet still allows both finishes and Original',async()=>{
  for(const file of ['bedroom-hybrid','bedroom-portraits']){
   const style=trial(file)
   await style.load()
@@ -69,7 +76,25 @@ test('a missing hybrid background or portrait sheet still allows Clean and Origi
   style.select(s,'hybrid')
   assert.equal(s.bedroomArt,'clean')
   style.toggle(s)
+  assert.equal(s.bedroomArt,'refined')
+  style.toggle(s)
   assert.equal(s.bedroomArt,'original')
+ }
+})
+
+test('Refined light falls on the same line across boards, rug and actors',()=>{
+ const world={window:{}}
+ runInNewContext(readFileSync(join(__dirname,'../js/bedroom-floor.js'),'utf8'),world)
+ const {project,aperture:[sill,slope,spread,openings]}=world.window.BedroomFloor
+ for(const [a,b] of openings){
+  for(const u of [a,b]){
+   for(const y of [sill,290,390,540]){
+    const pixel=project(u*4/3,y*4/3)
+    const actor=u+(slope+(u-350)*spread)*(y-sill)
+    assert.ok(Math.abs(actor-pixel*.75)<=.375)
+   }
+  }
+  assert.ok(project(b*4/3,720)-project(a*4/3,720)>(b-a)*4/3)
  }
 })
 

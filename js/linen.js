@@ -80,9 +80,30 @@ window.Linen=(()=>{
  // aligned with the moving linen. The weather is already behind it.
  let view
  function clipView(g){if(view)g.clip(view)}
+ // With the curtain open the outer fold can still catch the fan.
+ // Pull only the loose edge, keeping the pleats pinned to the rail.
+ function flutter(g,plate,t,wind){
+  g.save()
+  g.resetTransform()
+  g.imageSmoothingEnabled=false
+  for(let v=0;v<244;v++){
+   const h=v/243,edge=rows[v][0]
+   const billow=4+3*sin(t*2.15-4*h)+sin(t*3.6-6*h)
+   const pull=round(wind*h*h*billow*min(1,(244-v)/10))
+   if(!pull)continue
+   const y=33+v
+   g.drawImage(plate,edge+3,y,11,1,edge-pull+1,y,13+pull,1)
+   g.fillStyle='#56322b';g.fillRect(edge-pull,y,1,1)
+   g.fillStyle='#fff3b998';g.fillRect(edge-pull+1,y,1,1)
+  }
+  g.restore()
+ }
  function draw(g,plate,key,s,t,wind){
   view=null
-  if(!slide)return
+  if(!slide){
+   if(s.bedroomArt==='refined'&&!s.calm&&wind>.01)flutter(g,plate,t,wind)
+   return
+  }
   const tile=linen(plate,key,s.bedroomArt),q=slide
   view=new Path2D()
   let previous

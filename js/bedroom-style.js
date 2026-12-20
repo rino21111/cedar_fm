@@ -12,14 +12,20 @@ window.BedroomStyle=(()=>{
  }
  const available=()=>!!art
  const hybrid=s=>s.room==='bed'&&s.bedroomArt==='hybrid'&&available()
- const labels={original:'Original',clean:'Clean',hybrid:'Hybrid'}
+ const labels={original:'Original',clean:'Clean',refined:'Refined',hybrid:'Hybrid'}
+ const cycle=['original','clean','refined']
  function select(s,style){
   const comparison=style==='original'?s.bedroomCompare:style
-  s.bedroomCompare=comparison==='hybrid'&&available()?'hybrid':'clean'
+  s.bedroomCompare=comparison==='hybrid'&&available()?'hybrid':comparison==='refined'?'refined':'clean'
   s.bedroomArt=style==='original'?'original':s.bedroomCompare
  }
- function toggle(s){
-  select(s,s.bedroomArt==='original'?s.bedroomCompare:'original')
+ function toggle(s,reverse=false){
+  // Hybrid has its own portraits and keeps its two-way comparison.
+  if(s.bedroomCompare==='hybrid'){
+   select(s,s.bedroomArt==='original'?'hybrid':'original')
+   return
+  }
+  select(s,cycle[(cycle.indexOf(s.bedroomArt)+(reverse?-1:1)+cycle.length)%cycle.length])
  }
 
  function furnish(s){

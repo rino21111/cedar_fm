@@ -2,7 +2,7 @@
    busiest surfaces with hand-placed shapes on the game's pixel grid. */
 window.BedroomFinish=(()=>{
  'use strict'
- const plates=new WeakMap()
+ const cleanPlates=new WeakMap(),refinedPlates=new WeakMap()
  // Follow the bed, clock legs, fan, flowerpot, mirror and both shelves.
  // The rug and slippers stay in front, including their ink outlines.
  function floor(d){
@@ -142,36 +142,53 @@ window.BedroomFinish=(()=>{
   g.restore()
  }
  const shadeTiles=new Map()
- function shade(g,key,q,d){
+ function shade(g,key,q,d,refined=false,rain=0){
+  const id=refined?key+'-refined':key
   const inventory=(d.binoculars?1:0)+(d.recorder?2:0)
-  if(shadeTiles.get(key)?.inventory!==inventory){
+  if(shadeTiles.get(id)?.inventory!==inventory){
    const tile=document.createElement('canvas')
    tile.width=1280;tile.height=720
    const c=tile.getContext('2d')
-   boards(c,key,d,true)
-   bedroomRug(c,key,true)
+   if(refined)BedroomFloor.paint(c,key,floor(d),true)
+   else{
+    boards(c,key,d,true)
+    bedroomRug(c,key,true)
+   }
    c.globalCompositeOperation='source-atop'
    c.fillStyle='#1d183853';c.fillRect(0,312,1280,408)
-   shadeTiles.set(key,{inventory,tile})
+   shadeTiles.set(id,{inventory,tile})
   }
-  const x=962-q*660
+  const tile=shadeTiles.get(id).tile
   g.save()
   g.resetTransform()
-  g.beginPath();g.moveTo(x,312);g.lineTo(1280,312);g.lineTo(1280,720);g.lineTo(x-444,720);g.clip()
-  g.globalAlpha=Math.min(1,q*6)
-  g.drawImage(shadeTiles.get(key).tile,0,0)
+  if(refined&&rain){
+   g.globalAlpha=rain*.92
+   g.drawImage(tile,0,0)
+  }
+  if(q){
+   const x=refined?928-q*551:962-q*660
+   const end=refined?BedroomFloor.project(x,720):x-444
+   g.beginPath();g.moveTo(x,312);g.lineTo(1280,312);g.lineTo(1280,720);g.lineTo(end,720);g.clip()
+   g.globalAlpha=Math.min(1,q*6)
+   g.drawImage(tile,0,0)
+  }
   g.restore()
  }
- function plate(original,key,d){
+ function plate(original,key,d,refined=false){
+  const plates=refined?refinedPlates:cleanPlates
   if(plates.has(original))return plates.get(original)
   const tile=document.createElement('canvas')
   tile.width=original.width;tile.height=original.height
   const g=tile.getContext('2d',{alpha:false})
   g.imageSmoothingEnabled=false
   g.drawImage(original,0,0)
-  boards(g,key,d)
-  bedroomRug(g,key)
+  if(refined)BedroomFloor.paint(g,key,floor(d),false)
+  else{
+   boards(g,key,d)
+   bedroomRug(g,key)
+  }
   bedLinen(g,original,key)
+  if(refined)BedroomPlants.paint(g,key)
   plates.set(original,tile)
   return tile
  }

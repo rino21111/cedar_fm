@@ -607,10 +607,12 @@
   }else{
   const eye=Windows.view(s,v)
   const hybrid=BedroomStyle.hybrid(s)
+  const refined=s.bedroomArt==='refined'
+  const finished=refined||s.bedroomArt==='clean'
   function bedroomPlate(img){
    if(hybrid)return BedroomStyle.plate(img.key,s)
    const original=raster.plate(img,null,960,SceneRaster.bedroom(s.discover,s.jacket))
-   return s.bedroomArt==='clean'?BedroomFinish.plate(original,img.key,s.discover):original
+   return finished?BedroomFinish.plate(original,img.key,s.discover,refined):original
   }
   if(r==='bed')motor(s,v)
   function roomArt(g,img,details=true){
@@ -625,6 +627,9 @@
    }else{
     const plate=r==='bed'?bedroomPlate(img):raster.plate(img,r==='music'?s:null,960,r==='kitchen'?BrewStation.select(s):place?.furnish)
     g.drawImage(plate,0,0,960,540)
+    if(r==='bed'&&refined&&img.key!=='bed-night'&&(Linen.shade()||s.rain)){
+     BedroomFinish.shade(g,img.key,Linen.shade(),s.discover,true,s.rain)
+    }
     if(r==='kitchen'&&player.breakfast==='juice'){
      // The glass is in his hand. Continue the wood grain and seat seam
      // from beside it on this light plate, including during a crossfade.
@@ -666,13 +671,14 @@
    if(s.rain)rect(0,0,width,540,'rgba(31,47,84,'+s.rain*.23+')')
   }
   if(r==='bed'){
-   if(!night&&Linen.shade()){
+   if(!refined&&!night&&Linen.shade()){
     if(hybrid)BedroomStyle.shade(ctx,s,Linen.shade(),dawn)
-    else if(s.bedroomArt==='clean')BedroomFinish.shade(ctx,a.key,Linen.shade(),s.discover)
+    else if(finished)BedroomFinish.shade(ctx,a.key,Linen.shade(),s.discover)
     else if(art['bed-night']?.ok)Linen.floor(ctx,bedroomPlate(art['bed-night']),s,night)
    }
    if(hybrid)display(s.minute,t,282.75,177)
    else{Relay.print(ctx,night,s.lamps.bed);display(s.minute,t)}
+   if(refined)BedroomPlants.breeze(ctx,s,v,t,night,dawn)
    fan(fx.rotor,night)
    if(s.lamps.bed===false)unlit('bed',night,hybrid)
    else glow(117,145,90,'#ffc33622')
@@ -831,7 +837,7 @@
   }
   ctx.restore()
   window.Discover?.paint('over',ctx,s,v,t,night,dawn)
-  if(openAir&&!place?.landscape)Woods.foreground(ctx,s,v,t,night)
+  if(openAir&&!place?.landscape)Woods.foreground(ctx,s,v,t,night,dawn)
   if(!place?.landscape)WeatherArt.flash(ctx,s,v,night)
   window.Journal?.frame(s,v,canvas)
  }
