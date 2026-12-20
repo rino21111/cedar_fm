@@ -10,7 +10,7 @@ Cedar FM should feel like a place someone knows by heart. Keep the warm cabin, t
 
 The **Refined lake** is the visual standard. The original bedroom is the warmth reference. The covered deck is the reference for a long view with a moving camera. The player and dog keep their current size, proportions, walk cycles and equipment.
 
-This is the editable guide. All 32 locations have an Original and Refined comparison in the game. The [playable index](../art-trials.html) includes 18 activities and close-ups. The Edition 01 PDF and CSV remain snapshots of the first six comparisons at `743c942`. Where the PDF shows the old artwork, use it as a record of the starting point.
+This is the editable guide. All 32 locations have an Original and Refined comparison in the game. The [playable index](../art-trials.html) includes 19 activities and close-ups. The Edition 01 PDF and CSV remain snapshots of the first six comparisons at `743c942`. Where the PDF shows the old artwork, use it as a record of the starting point.
 
 **Review order.** Begin with the pier at the lake, follow the launch out to Camp Sundown and compare its gable from the boat and on foot. Try a minigame from the index and walk out of its room. Check the view behind the player again after returning.
 
@@ -336,8 +336,8 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 - **Reuse.** Use the existing workbench and model cutouts. Reuse the bedroom's warm shadow relationships. Keep the original 1671 x 941 overlay coordinates at the source boundary.
 - **By hand.** Make the model railway a miniature pool of light. Group tools by hook and function. Thin the couch grain, set the camera on a solid ledge and line up the runner through the west hall.
-- **Play check.** Remove the camera, switch on the lamp and run the train. Try the projector and album, then cross the west hall to the game room. Check the cleared spot by the brass lamp after reloading.
-- **Source.** [`hobby-finish.js`](../js/hobby-finish.js), [`pinball.js`](../js/pinball.js), [`basement.js`](../js/basement.js), [`model.js`](../js/model.js), [`film.js`](../js/film.js)
+- **Play check.** Remove the camera, switch on the lamp and run the train. Play darts on the stair door. Try the projector and album, then cross the west hall to the game room. Check the cleared spot by the brass lamp after reloading.
+- **Source.** [`hobby-finish.js`](../js/hobby-finish.js), [`darts.js`](../js/darts.js), [`pinball.js`](../js/pinball.js), [`basement.js`](../js/basement.js), [`model.js`](../js/model.js), [`film.js`](../js/film.js)
 
 <a id="room-gameroom"></a>
 

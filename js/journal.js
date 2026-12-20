@@ -664,6 +664,11 @@ window.Journal=(()=>{
      if(b.rolls)sub(page,'Rolls in one flight · '+b.rolls)
      if(b.streak)sub(page,'Best basket streak · '+b.streak)
     }
+    if(e.id==='darts'&&d.darts){
+     const {wins,best}=d.darts
+     sub(page,'Wins · You '+wins[0]+' · Pup '+wins[1])
+     if(best)sub(page,'Best nine darts · '+best+' points')
+    }
     const score={pinball:d.meteorScores?.[0]?.score,dusk:d.duskBest,stones:s.skipBest}[e.id]
     if(score>0)sub(page,'Personal best · '+score+(e.id==='stones'?' skips':' points'))
     if(e.id==='stones'&&s.skipSet>0)sub(page,'Best three in a row · '+s.skipSet+' skips')

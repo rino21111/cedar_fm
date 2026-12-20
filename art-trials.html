@@ -135,6 +135,7 @@ const routes=[
   ['crest','Bellweather Peak','Sight the cabin through the scope.'],
   ['refuge','Mountain refuge','Light the stove and wait for the kettle.']]],
  ['Activities','Games and close-ups',[
+  ['basement-darts','Basement darts','Hold to aim. Release when the dot meets the cross.'],
   ['basement-meteorLake','Meteor Lake','Launch the ball with Space and play the flippers.'],
   ['kitchen-board','Crokinole','Play the dog on the original board in both styles.'],
   ['basement-cabinetTV','Dusk Line','Steer the gondola and collect stars.'],
@@ -161,7 +162,7 @@ function url(id){
  const [room,activity]=id.split('-')
  return 'index.html?'+room+'='+style+(activity?'&activity='+activity:'')
 }
-const img=id=>'docs/trials/'+id+(style==='original'?'-orig':'')+'.webp?v=95'
+const img=id=>'docs/trials/'+id+(style==='original'?'-orig':'')+'.webp?v=96'
 const expand='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 6V1h5m4 0h5v5m0 4v5h-5m-4 0H1v-5"/></svg>'
 for(const [i,[anchor,title,items]] of routes.entries()){
  $('nav').insertAdjacentHTML('beforeend','<a href="#'+anchor+'">'+anchor+'</a>')
