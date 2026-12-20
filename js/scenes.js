@@ -768,7 +768,7 @@
    breakfast(s,night,player)
    if(s.lamps.kitchen===false)unlit('kitchen',night)
    switchAt(160,260,s.lamps.kitchen)
-   roomBoard(ctx,s.board.table,{night,dawn,rain:s.rain,refined:s.kitchenArt==='refined'})
+   roomBoard(ctx,s.board.table,{night,dawn,rain:s.rain})
   }
   if(r==='music'){
    const on=s.source!=='off'

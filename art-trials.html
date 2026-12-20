@@ -136,7 +136,7 @@ const routes=[
   ['refuge','Mountain refuge','Light the stove and wait for the kettle.']]],
  ['Activities','Games and close-ups',[
   ['basement-meteorLake','Meteor Lake','Launch the ball with Space and play the flippers.'],
-  ['kitchen-board','Crokinole','Play a round against the dog.'],
+  ['kitchen-board','Crokinole','Play the dog on the original board in both styles.'],
   ['basement-cabinetTV','Dusk Line','Steer the gondola and collect stars.'],
   ['basement-modelRail','Valley railway','Set the points and run the train.'],
   ['highwire-binoculars','Bridge binoculars','Pan along the cliffs and focus on a bird.'],
@@ -161,7 +161,7 @@ function url(id){
  const [room,activity]=id.split('-')
  return 'index.html?'+room+'='+style+(activity?'&activity='+activity:'')
 }
-const img=id=>'docs/trials/'+id+(style==='original'?'-orig':'')+'.webp'
+const img=id=>'docs/trials/'+id+(style==='original'?'-orig':'')+'.webp'+(id==='kitchen'||id==='kitchen-board'?'?v=93':'')
 const expand='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 6V1h5m4 0h5v5m0 4v5h-5m-4 0H1v-5"/></svg>'
 for(const [i,[anchor,title,items]] of routes.entries()){
  $('nav').insertAdjacentHTML('beforeend','<a href="#'+anchor+'">'+anchor+'</a>')
