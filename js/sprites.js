@@ -154,7 +154,9 @@
   }
   if(sleeve&&held&&back)carry(-19,-38+bob,14,24,.065)
   if(walk&&opt.gait>1&&opt.feet){
-   Walker.draw(ctx,opt,(g,i)=>frames[Number(!!jacket)][i](g),held)
+   const cel=(g,i)=>frames[Number(!!jacket)][i](g)
+   if(opt.gait===4&&side&&!held)BeachWalk.draw(ctx,opt,cel)
+   else Walker.draw(ctx,opt.gait===4?{...opt,gait:3}:opt,cel,held)
    if(held){
     ctx.save();ctx.beginPath();ctx.rect(-76,-140,152,140-60*px);ctx.clip()
     draw(n,false,-1);ctx.restore()

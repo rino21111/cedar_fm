@@ -14,7 +14,9 @@ Each location has a save separate from [the regular game](https://rino21111.gith
 
 Press **H** to compare while walking. To compare a close-up, close it, switch styles and open it again. **Shift + H** goes back. On a phone, open **… → Settings** and choose the artwork for the room you're in. Rooms remember their choices independently.
 
-Try the walk cycles on the beach with `?beach=refined&gait=3`. Hold a direction and press **G** to cycle through **Original**, **2×** and **3×**. On a phone, choose **… → Settings → Walk cycle**. The setting applies to both walkers and saves independently of room art. All three use the same travel speed. A normal walk takes two steps a second on level ground, whether you tap or use the keys. Hold **Shift** to jog or choose **Slow walk** for a gentler pace.
+Try the beach walk with `?beach=refined&gait=4` and move left or right. **Hand-keyed** gives the player and dog separate eight-pose cycles. Use **Shift + G** for the previous **3×** walk and **G** to switch back. Keep pressing **G** to compare **Original**, **2×**, **3×** and **Hand-keyed**. On a phone, choose **… → Settings → Walk cycle**. The new option is specific to the beach. Walking toward or away from the camera, carrying items and walking in other rooms still use the existing animations.
+
+All modes use the same travel speed. A normal walk takes two steps a second on level ground, whether you tap or use the keys. Hold **Shift** to jog or choose **Slow walk** for a gentler pace.
 
 At **Intake No. 4**, spin the flywheel, try the four valves and watch their reflections on the wet stone. The direct trial starts with the west hatch open after two dry nights. The valves are yours to solve.
 

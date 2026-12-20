@@ -143,6 +143,9 @@ body.calm *,body.calm *:after{transition:none!important;animation:none!important
 .h-row:first-child{margin-top:0}
 .h-panel .h-line{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
 .h-panel .h-line button{flex:auto}
+@media(max-width:520px){
+ .h-panel .beach-gaits{display:grid;grid-template-columns:1fr 1fr}
+}
 @media(max-width:375px){
  .h-panel .art-choices{display:grid;grid-template-columns:1fr 1fr}
 }

@@ -80,7 +80,9 @@ These are source colors in the lake renderer. They describe relationships betwee
 
 **Steps.** Drive each stride from the distance the actor actually travels. On level ground use two steps per second. Land on the heel, let the sole settle and roll over the toe before lifting. Keep each contact point anchored as the boot turns and the body advances. Point the cuff up the shin and let the laces flex. On the dog, keep each supporting pair of paws fixed until lift. Place the sound and sand mark at touchdown. Bring the moving leg home first when stopping.
 
-**Walk check.** On the beach, press **G** to cycle through Original, 2× and 3× independently of the art. Side views use 6, 12 or 18 body poses for the player and 4, 8 or 12 for the dog. Watch one boot beside a pebble, then check both pairs of paws. Try a slow walk, a jog, a diagonal tap, a stop and a turn. Repeat on a moving camera and a path that changes depth.
+**Beach study.** In the Hand-keyed side view, give contact, weight transfer, passing and rise a pose each, then repeat on the opposite side. Turn the near shoulder back as the near hip comes forward. Let the collar drop after contact and rise as the planted leg straightens. Follow the motion through the sleeve, hand, pocket and hood. On the dog, move the chest and hips over diagonal paw pairs and let the ears follow the head. Keep the original carrying poses and depth views during the trial.
+
+**Walk check.** Open `?beach=refined&gait=4` and walk left or right. Use **Shift + G** for the previous 3× walk and **G** to return to Hand-keyed. The full cycle includes Original, 2× and 3×, all independent of the art toggle. Watch one boot beside a pebble, then check both pairs of paws. Try a slow walk, a jog, a diagonal tap, a stop and a turn. Repeat on a moving camera and a path that changes depth.
 
 **Water contact.** BeachShore.shoreHeight includes the low-water offset. Fetch, splash and return must meet the edge the player sees. Dry tracks expire after 2.8 seconds. Wet paw marks can last 11 seconds. Keep those timings local to sand.
 

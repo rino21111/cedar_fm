@@ -158,3 +158,46 @@ test('the actual boot tread meets the floor through each roll without dragging',
   }
  }
 })
+
+test('the side walk turns the shoulders against the hips, drops onto each step and loops smoothly',()=>{
+ const {BeachWalk}=runInNewContext(readFileSync(join(__dirname,'../js/beach-walk.js'),'utf8')+'\nwindow',
+  {window:{},SceneRaster:{scale:4/3}})
+ const {pose}=BeachWalk
+ for(const contact of [0,.5]){
+  const hit=pose(contact),down=pose(contact+.125),passing=pose(contact+.25),rise=pose(contact+.375)
+  const near=contact===0
+  assert.equal(hit[3]<hit[9],near) // shoulders
+  assert.equal(hit[7]<hit[13],near) // hands
+  assert.equal(hit[15]>hit[19],near) // hips
+  assert.equal(hit[17]>hit[21],near) // knees
+  assert.ok(down[1]>hit[1]&&passing[1]<down[1]&&rise[1]<passing[1])
+ }
+ assert.deepEqual(pose(0),pose(1))
+ const rest=pose(0,0)
+ for(let n=0;n<60;n++){
+  const t=n/60,frame=pose(t),next=pose(t+1/60),calm=pose(t,1,true)
+  assert.ok(frame.every((v,i)=>Math.abs(v-next[i])<6))
+  assert.deepEqual(pose(t,0),rest)
+  assert.deepEqual(calm.slice(0,3),rest.slice(0,3))
+  assert.deepEqual(calm.slice(15,23),frame.slice(15,23))
+ }
+})
+
+test('the first pair of paws keeps its standing offset until it leaves the ground',()=>{
+ const cycle=Footwork.tracker(true),p={dir:'left',x:0,y:0}
+ function move(dx){
+  p.x-=dx
+  return cycle.advance(p,-dx,0).feet
+ }
+ const first=move(6)
+ near(first[0].first,1)
+ near(first[1].first,.5)
+ const stop=cycle.settle(p,.025)
+ near(stop.feet[0].first,1)
+ near(stop.feet[1].first,.5)
+ cycle.reset()
+ const next=move(24)
+ near(next[0].first,.5)
+ assert.equal(next[1].first,undefined)
+ assert.ok(move(12).every(f=>f.first===undefined))
+})

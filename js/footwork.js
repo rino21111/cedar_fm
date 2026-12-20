@@ -52,7 +52,7 @@ window.Footwork=(()=>{
     const q=Math.max(0,Math.min(1,elapsed/half-(f.phase<.5?1:0)))
     const k=1-smooth(q)
     const rise=Math.min(.45,Math.hypot(f.x,f.y)/(pet?13:25))
-    return {x:f.x*k,y:f.y*k,lift:f.lift*k+rise*Math.sin(Math.PI*q),pitch:(f.pitch||0)*k,phase:f.phase,reach:k,flex:k*weight}
+    return {x:f.x*k,y:f.y*k,lift:f.lift*k+rise*Math.sin(Math.PI*q),pitch:(f.pitch||0)*k,phase:f.phase,first:f.first,reach:k,flex:k*weight}
    })
    return {stride,feet:resting,settle:weight*(1-smooth(elapsed/(half*2)))}
   }
@@ -87,6 +87,12 @@ window.Footwork=(()=>{
    // From rest the knees unlock gradually, starting over the support.
    weight=starting&&!pet?ramp(air,0,.5):1
    if(weight<1){a.flex=weight;b.flex=weight}
+   // Blend out the pup’s resting paw offsets on the first swing of
+   // each diagonal pair. The other pair stays on its original mark.
+   if(pet){
+    if(anchor.side==null)a.first=1
+    if(previous.side==null)b.first=1-blend
+   }
    elapsed=0
    feet=step?[b,a]:[a,b]
    return {stride,feet,landing}
