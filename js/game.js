@@ -5,15 +5,19 @@ const {$,clock,toast,modal,icon,close,indicator}=UI
 const {dist,coords,nearest,route,items,names,exits,bowl}=House
 // Each direct comparison link has its own save, separate from the house.
 const query=new URLSearchParams(location.search)
-const interiorLabels={original:'Original',refined:'Refined'}
+const standardLabels={original:'Original',refined:'Refined'}
 const artRooms={
  lake:{name:'beach',labels:{original:'Original',balanced:'80/20',clean:'Clean',refined:'Refined'},
   p:{x:154,y:467,dir:'right'},dog:{x:91,y:473,dir:'right'}},
  bed:{name:'bedroom',labels:BedroomStyle.labels},
- kitchen:{name:'kitchen',labels:interiorLabels,
+ kitchen:{name:'kitchen',labels:standardLabels,
   p:{x:420,y:381,dir:'right'},dog:{x:504,y:399,dir:'left'}},
- music:{name:'music',labels:interiorLabels,
-  p:{x:538,y:403,dir:'left'},dog:{x:451,y:420,dir:'right'}}
+ music:{name:'music',labels:standardLabels,
+  p:{x:538,y:403,dir:'left'},dog:{x:451,y:420,dir:'right'}},
+ deck:{name:'deck',labels:standardLabels,
+  p:{x:425,y:415,dir:'right'},dog:{x:508,y:433,dir:'left'}},
+ yard:{name:'yard',labels:standardLabels,
+  p:{x:439,y:453,dir:'right'},dog:{x:522,y:471,dir:'left'}}
 }
 const trialRoom=Object.keys(artRooms).find(room=>query.has(artRooms[room].name))
 const trial=artRooms[trialRoom]?.name
@@ -31,7 +35,7 @@ const seats={
 }
 const start=()=>({
  room:'bed',minute:372,day:1,alarm:true,hold:false,rain:0,weather:'drift',elapsed:0,
- bedroomArt:'refined',beachArt:'refined',kitchenArt:'refined',musicArt:'refined',
+ bedroomArt:'refined',beachArt:'refined',kitchenArt:'refined',musicArt:'refined',deckArt:'refined',yardArt:'refined',
  p:{...seats.bed,seat:'bed'},dog:{room:'bed',x:165,y:240,dir:'right',bed:true},
  duck:{room:'bed',x:492,y:354},open:{},fan:true,lamps:{bed:true,kitchen:true,music:true},
  coffee:'idle',cup:null,kettleUntil:0,birdLeft:0,jacket:false,toasting:0,toastReady:false,
@@ -1792,7 +1796,9 @@ document.addEventListener('keydown',e=>{
  if(s.room==='meadow'&&p.seat&&key===' '){e.preventDefault();request(byId('meadowSwing'));return}
  if(e.target.closest?.('#quick')&&(key.startsWith('arrow')||[s.keys.left,s.keys.right,s.keys.up,s.keys.down].includes(key)))e.target.blur()
  if(shore.active()&&shore.key(key,e)){e.preventDefault();return}
- looking=false
+ // Keep a panned view in place when comparing the same part of a room.
+ const compare=key==='h'&&artRooms[s.room]&&!Object.values(s.keys).includes(key)
+ if(!compare&&!(artRooms[s.room]&&(key==='shift'||key==='escape')))looking=false
  if(Discover.rooms[s.room]?.key?.(key,e,s,v,field)){e.preventDefault();return}
  if(key==='escape'){
   e.preventDefault()
@@ -1810,7 +1816,7 @@ document.addEventListener('keydown',e=>{
   return
  }
  if(e.repeat)return
- if(key==='h'&&artRooms[s.room]&&!Object.values(s.keys).includes(key)){
+ if(compare){
   e.preventDefault()
   const {name,labels}=artRooms[s.room],art=name+'Art'
   if(name==='bedroom')BedroomStyle.toggle(s,e.shiftKey)

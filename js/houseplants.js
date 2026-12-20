@@ -42,19 +42,25 @@ window.HousePlants=(()=>{
   const handX=x+bed.dir*(10.4+31.2*cos(a)),handY=y-79.3-31.2*sin(a)
   return {age,a,tilt,deck,dir:bed.dir,bed,x:handX,y:handY}
  }
- // Recover the painted enamel can from the finished deck, including the
- // negative space in its two handles. The same cut returns to the floor.
+ // Share one cut and grip between the original painted floor and the
+ // freestanding can on the new boards, including both handle openings.
  const cans=new WeakMap()
- function enamel(plate){
-  if(cans.has(plate))return cans.get(plate)
+ function enamel(plate,img){
+  if(cans.has(plate))return cans.get(plate).sprite
   const sprite=document.createElement('canvas')
   sprite.width=128;sprite.height=108
   const g=sprite.getContext('2d')
   g.scale(4/3,4/3);g.translate(-1803,-244.5)
   const hull=new Path2D('M1837 279L1836 271Q1839 246 1863 251L1864 254Q1843 252 1840 270L1851 268L1852 264L1857 264L1859 268Q1873 267 1876 273Q1886 268 1891 276Q1899 287 1876 307L1878 316Q1859 325 1834 316L1836 308L1814 278L1806 279Q1806 273 1816 265L1819 267L1819 274L1837 295Z M1876 277Q1898 267 1877 301Z')
   g.clip(hull,'evenodd')
-  g.drawImage(plate,0,0,1920,540)
-  cans.set(plate,sprite)
+  if(img){
+   // The original artwork covers one bay. Read only the can in the
+   // second bay, at the native resolution of its final animation cel.
+   const sx=img.width/960,sy=img.height/540
+   const cut=SceneRaster.prepare(img,128,108,[(1803-960)*sx,244.5*sy,96*sx,81*sy])
+   g.resetTransform();g.drawImage(cut,0,0)
+  }else g.drawImage(plate,0,0,1920,540)
+  cans.set(plate,{sprite,loose:!!img})
   return sprite
  }
  // Continue the three existing board joints and the curve of the
@@ -165,11 +171,31 @@ window.HousePlants=(()=>{
   g.drawImage(stands.get(plate),1770,215.25,150,115.5)
  }
  function lift(g,plate,job,night){
-  if(!job?.deck)return
-  clearStand(g,plate,night)
-  const amount=ease(job.age/.3)*ease((2.24-job.age)/.32)
+  const loose=cans.get(plate)?.loose
+  if(!job?.deck&&!loose)return
+  const amount=job?.deck?ease(job.age/.3)*ease((2.24-job.age)/.32):0
+  if(!loose)clearStand(g,plate,night)
   g.save()
-  g.translate(snap(1889+(job.x-1889)*amount),snap(278+(job.y-278)*amount))
+  if(loose){
+   // The pot, railing, and moving light are already behind this sprite.
+   // Keep the contact shadow attached to the boards until lift-off.
+   if(amount<1){
+    const alpha=g.globalAlpha
+    g.globalAlpha*=(1-amount)
+    g.fillStyle='#190e2385'
+    g.beginPath();g.ellipse(1856,317,28,5,0,0,2*PI);g.fill()
+    g.globalAlpha=alpha
+   }
+   if(!amount){
+    g.drawImage(enamel(plate),1803,244.5,96,81)
+    g.restore();return
+   }
+  }
+  const x=1889+(job.x-1889)*amount,y=278+(job.y-278)*amount
+  // On a clean floor, snap the cel's top left before rotating around
+  // the grip. The first and last frames then match the resting can.
+  if(loose)g.translate(snap(x-86)+86,snap(y-33.5)+33.5)
+  else g.translate(snap(x),snap(y))
   g.rotate(-job.tilt*.38)
   g.drawImage(enamel(plate),-86,-33.5,96,81)
   g.restore()
@@ -246,5 +272,5 @@ window.HousePlants=(()=>{
   }
   g.restore()
  }
- return {begin,update,lift,stream,beads}
+ return {begin,update,lift,stream,beads,enamel}
 })()

@@ -480,7 +480,14 @@ window.WeatherArt=(()=>{
   const w=air(s)
   if(!w)return
   const wet=max(w.dew,s.rain*.88)
-  if(wet>.05)for(const [x,y,rx,ry,h] of puddles[s.room]||[])pool(g,s,x,y,rx,ry,h,wet,t,night)
+  if(wet>.05){
+   for(const [x,y,rx,ry,h] of puddles[s.room]||[])pool(g,s,x,y,rx,ry,h,wet,t,night)
+   // Shallow depressions left by the wagon fill along the tire tracks.
+   if(s.room==='yard'&&s.yardArt==='refined'){
+    pool(g,s,572,327,59,6,302,wet,t,night)
+    pool(g,s,686,345,45,5,308,wet,t,night)
+   }
+  }
  }
  // These shafts end in the filtered canopy. Warm seeds float on the
  // air between the trees. Moving the camera never moves their anchors.

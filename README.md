@@ -6,9 +6,11 @@ An unhurried morning in a house above the trees. Explore in any order. Headphone
 
 ## Art trials
 
-Run `python3 -m http.server 8000` on this branch. Start in the [kitchen](http://localhost:8000/?kitchen=refined), [music room](http://localhost:8000/?music=refined), [bedroom](http://localhost:8000/?bedroom=refined) or [at the lake](http://localhost:8000/?beach=refined). Each link selects **Refined** and has a separate save from [your regular game](http://localhost:8000/). Refresh to resume your last choice.
+Run `python3 -m http.server 8000` on this branch. Start on the [deck](http://localhost:8000/?deck=refined), in the [yard](http://localhost:8000/?yard=refined), [kitchen](http://localhost:8000/?kitchen=refined), [music room](http://localhost:8000/?music=refined), [bedroom](http://localhost:8000/?bedroom=refined) or [at the lake](http://localhost:8000/?beach=refined). Each link selects **Refined** and has a separate save from [your regular game](http://localhost:8000/). Refresh to resume your last choice.
 
 Press **H** to compare while playing. **Shift + H** goes back. On a phone, open **… → Settings** and choose the artwork for the room you're in. Rooms remember their choices independently.
+
+The deck and yard each have **Original** and **Refined** views. Walk right across both bays of the deck to see the lake through the cedars. The distant train crosses the ravine a few seconds after you arrive. Pan with the wheel or trackpad and press **H** to compare from that spot. In the yard, unplug the wagon, turn on the bicycle light and watch the wind move the branches above the path. Press **T** to try rain or evening light.
 
 The kitchen and music room switch between **Original** and **Refined**. In the kitchen, put on the kettle, make toast and run the tap. Open the deck door and watch the herbs and tea towel. In the music room, slide the glass door and watch its reflection on the floor. Start a record or play the synth with sound enabled to see the speakers and meters respond.
 

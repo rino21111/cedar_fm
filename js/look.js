@@ -858,7 +858,7 @@
       const density=2, left=480+axis-344, top=34;
       pass??=surface(688*density,243*density);
       pass.setTransform(density,0,0,density,-left*density,-top*density);
-      DeckValley.draw(pass,DeckValley.build(img),s,v,s.calm?1:clock,night,dawn,true);
+      DeckValley.draw(pass,DeckValley.build(img,sky.deckArt==='refined'),s,v,s.calm?1:clock,night,dawn,true);
       c.resetTransform();
       c.drawImage(pass.canvas,ox-344*z/unit,oy-(level-top)*z/unit,688*z/unit,243*z/unit);
       if(!night&&(dawn||minute>=1020)){

@@ -302,6 +302,16 @@ window.SceneRaster=(()=>{
  // A prop cel lives at its final size in room pixels. Keep the original
  // artwork for the close-up. Round *both ends* of narrow details here so
  // adjacent boards and metal bands meet without a hairline gap.
+ // Shared stepped shadows from the cedar canopy. Interpolate one small
+ // repeatable lattice at different scales, then cut the result into tones.
+ function dapple(noise){
+  const grid=Float32Array.from({length:8192},(_,i)=>noise(i)-.5)
+  return (x,y)=>{
+   const i=Math.floor(x),j=Math.floor(y),dx=x-i,dy=y-j,k=i+j*127
+   return (grid[k&8191]*(1-dx)+grid[(k+1)&8191]*dx)*(1-dy)+
+    (grid[(k+127)&8191]*(1-dx)+grid[(k+128)&8191]*dx)*dy
+  }
+ }
  function pens(g){
   const {round,abs,sqrt}=Math
   const box=(x,y,w,h,k)=>{
@@ -392,5 +402,5 @@ window.SceneRaster=(()=>{
   }
   g.restore()
  }
- return {loadImage,stageRaster,bedroom,cel,prepare,fernPool,pens,stamp,illustration,settle,width,height,snap,scale}
+ return {loadImage,stageRaster,bedroom,cel,prepare,fernPool,pens,dapple,stamp,illustration,settle,width,height,snap,scale}
 })()

@@ -183,7 +183,8 @@ window.Woods=(()=>{
  function plate(r,img,night,s){
   // The view through the music room door can finish loading before the woodpile.
   const beach=r==='lake'?s.beachArt:null
-  const key=r+night+!!Scene.art('props')+(beach?'/'+beach:'')
+  const yard=r==='yard'&&s.yardArt==='refined'
+  const key=r+night+!!Scene.art('props')+(beach?'/'+beach:yard?'/refined':'')
   // Each variant replaces its predecessor so a harvest doesn't retain
   // a second full-size hillside. Day and night both use the same drawing.
   const damp=r==='trail'&&ValleyDay.at(s).kind==='dew'
@@ -202,8 +203,22 @@ window.Woods=(()=>{
    else BeachShore.paint(g,beach==='refined')
    beachWood(g)
   }
+  if(yard){
+   // Draw against screen coordinates. The historical plate is mirrored,
+   // including the crop visible through the studio's side door.
+   const source=document.createElement('canvas')
+   source.width=1280;source.height=720
+   const front=source.getContext('2d')
+   front.translate(1280,0);front.scale(-1,1);front.drawImage(el,0,0)
+   g.save();g.translate(1280,0);g.scale(-1,1)
+   YardGravel.paint(g)
+   YardView.paint(g)
+   YardCabin.paint(g)
+   YardWheels.paint(g,source)
+   g.restore()
+  }
   g.scale(4/3,4/3)
-  if(r==='yard'){
+  if(r==='yard'&&!yard){
    g.save();g.resetTransform();Inlet.gap(g);g.restore()
    oval(g,895,310,36,6,'#2013218a')
    g.save();g.beginPath()
@@ -513,6 +528,13 @@ window.Woods=(()=>{
    window.Discover?.paint('terrain',g,s,v,t,night)
   }
   if(r==='yard'&&Aurora.active(s,night))Aurora.driveway(g,day,s.calm?0:t,1-.5*s.rain)
+  if(r==='yard'&&s.yardArt==='refined'){
+   g.save();g.translate(960,0);g.scale(-.75,.75)
+   YardView.animate(g,s,t,night)
+   YardCabin.animate(g,s,t,night)
+   YardGravel.animate(g,s,t,night)
+   g.restore()
+  }
   if(r==='yard')wagon(g,s,v,t,night)
   if(!night&&sun){
    g.globalAlpha=sun*(1-s.rain*.7)*(1-dusk)
@@ -601,7 +623,7 @@ window.Woods=(()=>{
  let screen
  function foreground(g,s,v,t,night,dawn){
   g.save()
-  if(s.room==='lake'&&s.beachArt==='refined')LakeFerns.draw(g,s,t,night,dawn)
+  if(s.room==='lake'&&s.beachArt==='refined'||s.room==='yard'&&s.yardArt==='refined')LakeFerns.draw(g,s,t,night,dawn)
   const w=House.width(s.room)
   if(s.room==='trail'){
    const camera=(v.viewCenter??w/2)-w/2

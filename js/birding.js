@@ -671,7 +671,7 @@
    sky.air={}
    for(const k of ['fog','dew','cold','storm','heat','still','wind','flash'])sky.air[k]=round(w[k]*100)/100
    if(id==='summit')Object.assign(sky,{lights:Aurora.active(s,true),lamps:{...s.lamps}})
-   if(look)Object.assign(sky,{pass:true,liftPower:!!s.discover.liftPower,railTime:sceneTime,calm:!!s.calm,
+   if(look)Object.assign(sky,{pass:true,deckArt:s.deckArt,liftPower:!!s.discover.liftPower,railTime:sceneTime,calm:!!s.calm,
     echo:!!look.echo,lights:Aurora.active(s,true),seed:state.seedDay===s.day&&s.elapsed<state.seedUntil})
    return sky
   }

@@ -128,6 +128,7 @@ function darkness(s,v,air){
  return 1-air.daylight
 }
 function aperture(s){
+ if(s.room==='deck'&&s.deckArt==='refined')return DeckBoards.aperture
  if(InteriorArt.active(s))return InteriorFloor.aperture[s.room]
  return s.room==='bed'&&s.bedroomArt==='refined'?BedroomFloor.aperture:glass[s.room]
 }
@@ -278,7 +279,7 @@ function actor(ctx,s,x,y,o,pet=false,seat=null,v={}){
 function floor(ctx,s,night,dawn){
  const r=s.room,ap=aperture(s),h=ap[0],low=dawn||s.minute>=1020
  const lit=bulbs[r].filter(([x,,,name])=>lampOn(s,x,name))
- const paintedBeams=InteriorArt.active(s)||r==='bed'&&(s.bedroomArt==='clean'||s.bedroomArt==='refined')
+ const paintedBeams=InteriorArt.active(s)||r==='deck'&&s.deckArt==='refined'||r==='bed'&&(s.bedroomArt==='clean'||s.bedroomArt==='refined')
  const key=[r,night,low,paintedBeams,...lit.map(lamp=>lamp[0])].join(':')
  if(toneKey!==key){
   toneKey=key

@@ -1,6 +1,6 @@
-/* View up the inlet. The close cedars and both rocky spits frame three
-   planes of distant forest. Work at painting size, before the dusk wash. */
-window.beachHills=g=>{
+/* Same stepped cloud shapes and forest edges from the shore and porch.
+   Draw into each view's own native grid without resampling. */
+window.RidgeArt=(g,base,night)=>{
  'use strict'
  const {round,sin}=Math
  const ink=(x,y,w,h,c)=>{
@@ -12,6 +12,56 @@ window.beachHills=g=>{
   c.addColorStop(0,top);c.addColorStop(1,bottom)
   return c
  }
+ // Each puff has a scalloped, sunlit crown and flat cool underside.
+ // Index both sides by height so even tiny clouds have clean steps.
+ const puffs=[
+  [0,0,6,1,12,4,14,8,13,10,17,12,20,18,17,21,19,23,13,25,-14,25,-20,23,-22,18,-19,14,-15,13,-13,9,-11,7,-12,5,-8,1],
+  [-8,1,0,0,6,1,9,3,4,3,2,5,7,6,5,9,1,10,4,12,1,13,-1,15,-1,12,-6,11,-7,13,-11,14,-13,18,-17,17,-21,20,-22,18,-19,14,-15,13,-13,9,-11,7,-12,5],
+  [-10,4,-6,1,0,0,5,1,0,2,-2,4,-4,4,-3,7,-6,8,-11,7]
+ ]
+ function puff(x,y,z,dir){
+  const colors=night?['#183266','#28477b','#386198']:[y>40?'#a3c3f1':'#88b2ed','#dae2f8','#fff1db']
+  const width=z*dir*(1+.24*sin(x*.37))
+  for(let i=0;i<puffs.length;i++){
+   const points=puffs[i]
+   for(let row=0;row<round(z*25);row++){
+    const h=(row+.5)/z,cuts=[]
+    const shift=sin(x)*h*.22+sin(x*.43+h)*.72
+    for(let a=0,b=points.length-2;a<points.length;b=a,a+=2){
+     const u=points[a+1],v=points[b+1]
+     if((h<u)!==(h<v))cuts.push(round(x+width*(shift+points[a]+(points[b]-points[a])*(h-u)/(v-u))))
+    }
+    cuts.sort((a,b)=>a-b)
+    for(let j=0;j<cuts.length;j+=2)ink(cuts[j],y+row,cuts[j+1]-cuts[j],1,colors[i])
+   }
+  }
+ }
+ // A ridge is a run of stepped silhouettes with little groups of
+ // spruce sharing a shadow, picking up more haze toward the valley.
+ function ridge(points,paint,size=0){
+  g.fillStyle=paint
+  for(let j=2;j<points.length;j+=2){
+   const x0=points[j-2],y0=points[j-1],x1=points[j],y1=points[j+1]
+   for(let x=x0;x<x1;x++){
+    const y=round(y0+(y1-y0)*(x-x0)/(x1-x0)+.45*sin(x*.37)+.66*sin(x*.12))
+    g.fillRect(x,y,1,base-y)
+    if(!size||sin(x*1.23+size)+sin(x*.67)<.25)continue
+    const h=round(size*(.54+.28*sin(x*2.71)+.16*sin(x*.54)+.21*sin(x*.085)))
+    g.fillRect(x,y-h,1,h)
+    if(h>1)g.fillRect(x-1,y-h+2,3,h)
+    if(h>4)g.fillRect(x-2,y-h+5,5,h-3)
+   }
+  }
+ }
+ return {ink,wash,puff,ridge}
+}
+
+/* View up the inlet. The close cedars and both rocky spits frame three
+   planes of distant forest. Work at painting size, before the dusk wash. */
+window.beachHills=g=>{
+ 'use strict'
+ const {round,sin}=Math
+ const {ink,wash,puff,ridge}=RidgeArt(g,160)
  g.save()
  // Keep the banks and the crowns that break the skyline. This opening
  // follows the tree line used by the live mist and weather layers.
@@ -28,30 +78,6 @@ window.beachHills=g=>{
   ink(x,y,w,1,'#c5e9ffb0')
   ink(x+w*.32,y-2,w*.39,2,'#eef8fdb5')
   ink(x+w+5,y,6,1,'#c5e9ffb0')
- }
- // Each puff has a scalloped, sunlit crown and flat cool underside.
- // Index both sides by height so even tiny clouds have clean steps.
- const puffs=[
-  [0,0,6,1,12,4,14,8,13,10,17,12,20,18,17,21,19,23,13,25,-14,25,-20,23,-22,18,-19,14,-15,13,-13,9,-11,7,-12,5,-8,1],
-  [-8,1,0,0,6,1,9,3,4,3,2,5,7,6,5,9,1,10,4,12,1,13,-1,15,-1,12,-6,11,-7,13,-11,14,-13,18,-17,17,-21,20,-22,18,-19,14,-15,13,-13,9,-11,7,-12,5],
-  [-10,4,-6,1,0,0,5,1,0,2,-2,4,-4,4,-3,7,-6,8,-11,7]
- ]
- function puff(x,y,z,dir){
-  const colors=[y>40?'#a3c3f1':'#88b2ed','#dae2f8','#fff1db']
-  const width=z*dir*(1+.24*sin(x*.37))
-  for(let i=0;i<puffs.length;i++){
-   const points=puffs[i]
-   for(let row=0;row<round(z*25);row++){
-    const h=(row+.5)/z,cuts=[]
-    const shift=sin(x)*h*.22+sin(x*.43+h)*.72
-    for(let a=0,b=points.length-2;a<points.length;b=a,a+=2){
-     const u=points[a+1],v=points[b+1]
-     if((h<u)!==(h<v))cuts.push(round(x+width*(shift+points[a]+(points[b]-points[a])*(h-u)/(v-u))))
-    }
-    cuts.sort((a,b)=>a-b)
-    for(let j=0;j<cuts.length;j+=2)ink(cuts[j],y+row,cuts[j+1]-cuts[j],1,colors[i])
-   }
-  }
  }
  for(const [x,y,z] of [
   [220,50,.81],[236,43,.63],[279,27,.9],[309,13,1.12],[329,20,1.48],[353,8,1.45],[373,28,1.05],
@@ -73,23 +99,6 @@ window.beachHills=g=>{
   ink(x,y,41+round(5*sin(i)),3,'#adcdf4')
   if(i%4)ink(x+6,y-1,13+round(9*sin(i)),1,'#eef1fc')
   ink(x+4,y+5,24,2,'#b8d8f9')
- }
- // A ridge is a run of stepped silhouettes with little groups of
- // spruce sharing a shadow, picking up more haze toward the valley.
- function ridge(points,paint,size=0){
-  g.fillStyle=paint
-  for(let j=2;j<points.length;j+=2){
-   const x0=points[j-2],y0=points[j-1],x1=points[j],y1=points[j+1]
-   for(let x=x0;x<x1;x++){
-    const y=round(y0+(y1-y0)*(x-x0)/(x1-x0)+.45*sin(x*.37)+.66*sin(x*.12))
-    g.fillRect(x,y,1,160-y)
-    if(!size||sin(x*1.23+size)+sin(x*.67)<.25)continue
-    const h=round(size*(.54+.28*sin(x*2.71)+.16*sin(x*.54)+.21*sin(x*.085)))
-    g.fillRect(x,y-h,1,h)
-    if(h>1)g.fillRect(x-1,y-h+2,3,h)
-    if(h>4)g.fillRect(x-2,y-h+5,5,h-3)
-   }
-  }
  }
  ridge([180,89,272,85,347,94,418,85,469,83,515,87,594,91,671,80,745,89,793,86,840,78,947,96,1112,66,1160,72],wash(80,121,'#3388d8','#88cbf5'))
  ridge([180,82,246,86,309,91,383,111,452,89,504,96,594,103,673,88,715,94,781,110,939,86,1081,103],wash(88,131,'#2778c7','#87c6f8'))
