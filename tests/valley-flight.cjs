@@ -7,7 +7,7 @@ const window={}
 for(const file of ['paperfold','airframe','flightnotes','valley-flight','plane-awards','glide'])
  runInNewContext(readFileSync(join(__dirname,'../js/'+file+'.js'),'utf8'),{window})
 const {plans,fresh,guide,settle,makePlane}=window.PaperFold.model
-const {cleared,launch,straight,step,frame,distanceFor,bookFlight}=window.Glide.model
+const {cleared,launch,throwPlane,step,frame,distanceFor,bookFlight}=window.Glide.model
 const {begin,ground,steer,columns}=window.ValleyFlight
 const {list}=window.PlaneAwards
 const reload=o=>JSON.parse(JSON.stringify(o))
@@ -21,7 +21,7 @@ function fold(design='dart',stock='letter'){
 
 function fly(p,{power=.8,angle=8,bearing=0,hook=0,wind={},pilot,deck=false,basket=0,level=false}={}){
  const air={along:0,across:0,strength:0,...wind}
- const f=level?straight(p,power,air,basket,!deck):launch(p,power,angle,air,basket,{hook})
+ const f=level?throwPlane(p,power,air,basket,!deck):launch(p,power,angle,air,basket,{hook})
  if(!deck&&!level)begin(f,bearing)
  for(let i=0;!f.hit&&i<93/frame;i++){
   if(pilot&&i%6===0)pilot(f)
@@ -152,15 +152,15 @@ test('the valley has separate flight notes and records without losing saved deck
  assert.equal(book.valleyBest,p.valleyBest)
 })
 
-test('every plan leaves level and centred despite previous launch settings and wing trim',()=>{
+test('level throws ignore stale settings and trim in every plan',()=>{
  for(const id of Object.keys(plans))for(const valley of [false,true]){
   const p={...fold(id),pitch:27,angle:-18,bearing:19,hook:.91,dihedral:-1,trim:.65}
   const wind={along:.12,across:.31,strength:.46}
-  const f=straight(p,.91,wind,0,valley)
+  const f=throwPlane(p,.91,wind,0,valley)
   assert.equal(f.angle,0)
   assert.equal(f.u,f.speed0)
   for(const key of ['w','v','spin','roll'])assert.equal(f[key],0,key)
-  assert.ok(f.u>straight(p,.24,wind,0,valley).u)
+  assert.ok(f.u>throwPlane(p,.24,wind,0,valley).u)
  }
 })
 
@@ -196,4 +196,85 @@ test('all ten patterns can be earned with straight throws and starter sheets acr
  earn('glider',{wind:sunny,pilot:follow},'aurora')
  assert.ok(save.flight.valleyBest>=180)
  assert.equal(list(save).length,10)
+})
+
+const still={along:0,across:0,strength:0}
+test('deck and basket take the release angle while valley ignores aim and wrist',()=>{
+ const p=fold('stunt')
+ p.angle=9
+ for(const angle of [-26,0,16,40]){
+  const release={angle,hook:1}
+  for(const goal of [0,4.6]){
+   const f=throwPlane(p,.95,still,goal,false,release)
+   assert.equal(f.bucket,goal)
+   assert.ok(Math.abs(Math.atan2(f.v,f.u)*180/Math.PI-angle)<1e-6)
+   assert.ok(f.spin>0)
+  }
+  const v=throwPlane(p,1,still,0,true,release)
+  for(const k of ['angle','bearing','spin','v','w'])assert.equal(v[k],0,k)
+  assert.equal(p.angle,9)
+ }
+})
+
+test('a firm release accelerates into the glide, then unloads in both views',()=>{
+ for(const valley of [false,true]){
+  const p=fold('jet')
+  const f=throwPlane(p,1,still,0,valley,{angle:3})
+  const speed=()=>Math.hypot(f.u,f.v)
+  for(let i=0;i<8;i++){
+   const prior=speed()
+   step(f)
+   assert.ok(speed()>prior)
+  }
+  const peak=speed()
+  assert.ok(peak>1.65*f.speed0)
+  for(let i=8;i<24;i++)step(f)
+  assert.ok(f.x>3.8&&speed()<peak)
+  for(let i=24;i<44;i++)step(f)
+  assert.equal(f.drive,null)
+  assert.ok(speed()<f.speed0)
+  while(!f.hit)step(f)
+  bookFlight({},p,f)
+  const [log]=valley?p.valleyLog:p.log
+  assert.equal(log.angle,valley?0:3)
+  assert.equal(log.speed,Math.round(peak*10))
+ }
+})
+
+test('gentle basket tosses keep their range and early impacts end the burst',()=>{
+ const p=fold('jet')
+ const soft=throwPlane(p,.46,still,5,false,{angle:6})
+ const reference=launch(p,.46,6,still,5)
+ while(!soft.hit){step(soft);step(reference)}
+ for(const key of ['hit','x','y','z','t'])assert.equal(soft[key],reference[key])
+ for(const angle of [-26,40]){
+  const f=throwPlane(p,1,still,0,false,{angle})
+  while(!f.hit&&!f.landing)step(f)
+  assert.ok(f.t<.35)
+  assert.equal(f.drive,null)
+ }
+})
+
+test('both Tumbler curls roll, even a rail strike counts, and trim cannot double the wrist impulse',()=>{
+ for(const hook of [-1,1]){
+  const p=fold('stunt')
+  for(const angle of [10,20]){
+   const f=throwPlane(p,1,still,0,false,{angle,hook})
+   while(!f.hit)step(f)
+   assert.equal(Math.sign(f.roll),hook)
+   assert.ok(f.rolls>=1)
+   const book={}
+   bookFlight(book,p,f)
+   assert.equal(book.rolls,f.rolls)
+   assert.ok(list({flight:book}).includes('kestrel'))
+   if(hook===1&&angle===20){
+    assert.equal(f.hit,'edge')
+    assert.equal(book.best,undefined)
+   }
+  }
+  p.dihedral=-1
+  const f=throwPlane(p,1,still,0,false,{angle:10,hook})
+  assert.equal(Math.sign(f.spin),hook)
+  assert.equal(f.twist,undefined)
+ }
 })

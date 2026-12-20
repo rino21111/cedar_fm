@@ -33,7 +33,7 @@ window.FlightNotes=(()=>{
   const row={
    path,contact:point(contact),time:round(contact.t*100),
    hit:f.hit,rolls:f.rolls||0,bounces:f.bounces||0,
-   speed:round(f.speed0*10),angle:round(f.angle),quality:round((r.quality??1)*100),
+   speed:round((f.peak||f.speed0)*10),angle:round(f.angle),quality:round((r.quality??1)*100),
    hook:round((r.hook||0)*100),trim:round((p.trim||0)*10),flap:round((p.flap||0)*10),
    hitch:round((r.hitch||0)*100),
    tips:round((p.dihedral||0)*10),gust:round((f.wind?.across||0)*100)
@@ -150,10 +150,10 @@ window.FlightNotes=(()=>{
    if(r.lifted>=10)return 'Skimmed the edge of an updraft. Aim for the middle of the rising air.'
   }
   if(r.rolls)return r.rolls===1?'A full roll before landing.':'A run of '+r.rolls+' rolls before landing.'
-  if(r.hit==='beam')return 'The nose reached the rafters. Try a gentler throw or lower the nose in Trim.'
+  if(r.hit==='beam')return 'The nose reached the rafters. Try a flatter throw.'
   if(!r.piloted&&abs(r.contact[2])>(valley?500:42)){
    if(abs(p.alignment)>.15&&r.contact[2]*p.alignment>0)
-    return 'A straight release, but the folds lean '+(p.alignment>0?'right. Try left trim.':'left. Try right trim.')
+    return 'The folds lean '+(p.alignment>0?'right. Try left trim.':'left. Try right trim.')
    if(r.trim&&r.contact[2]*r.trim>0)return 'The plane turned with the wing trim. Try one step closer to level.'
    if(abs(r.gust)>18&&r.contact[2]*r.gust>0){
     if(valley)return 'The launch breeze blew '+(r.gust>0?'right':'left')+'. Try a little trim into the wind.'
@@ -213,8 +213,8 @@ window.FlightNotes=(()=>{
    row('Cross m/s',r=>wind(r.gust,'R','L'))
   }
   row('Speed',r=>(r.speed/10).toFixed(1)+' m/s')
-  // Preserve the original angles when comparing with an older log.
-  if(rows.some(r=>r.angle||r.bearing)){
+  // Valley angles only appear when comparing with a pre-steering log.
+  if(!valley||rows.some(r=>r.angle||r.bearing)){
    if(valley)row('Pitch / aim',r=>sign(r.angle||0)+'° / '+abs(r.bearing||0)+'°'+(r.bearing>0?'R':r.bearing<0?'L':''))
    else row('Launch',r=>sign(r.angle||0)+'°')
   }

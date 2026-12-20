@@ -1662,7 +1662,7 @@
         // The sleeve leads the flick. Air builds as the forearm extends.
         const rate=.72+.34*v;
         play(rub('paperCuff',.31,.066,.008,.034),.13,rate);
-        play(rub('paperArm',.124,.024,.052,.063),.37,rate,.012);
+        play(rub('paperArm',.16,.032,.024,.046),.48,rate,.004);
         break;
       }
       case 'paperRelease': {
@@ -1671,8 +1671,8 @@
         const rate=.77+.29*v+rnd(-.035,.035);
         const snap=sample('paperSnap',.075,(t,w)=>
           (.76*w+.34*sin(1183*t)+.22*sin(2095*t))*env(t,.0003,.0038)+
-          (.48*sin(287*t)+.31*sin(473*t)+.27*w)*env(t,.0008,.008));
-        play(snap,.111,rate);
+          (.64*sin(287*t)+.43*sin(473*t)+.27*w)*env(t,.0008,.014));
+        play(snap,.125,rate);
         play(snap,.039,rate*.68,.009);
         // Folded edges flutter in the slipstream. High frequencies die
         // away first, and the tail follows the sheet across the porch.
@@ -1681,7 +1681,7 @@
           air+=(.063+.27*Math.exp(-t*11))*(w-air);
           body+=.033*(air-body);
           const flap=1+.28*sin(29*t-19*t*t)+.13*sin(41*t);
-          return (air-body)*flap*env(t,.009,.111);
+          return (air-body)*flap*env(t,.004,.085);
         });
         hit(rush,.193*v,rate,-p*.52,.012);
         break;

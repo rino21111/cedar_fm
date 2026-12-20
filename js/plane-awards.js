@@ -9,7 +9,7 @@ window.PlaneAwards=(()=>{
   comet:  ['best',19,'Fly 19 m along the deck.','m'],
   heron:  ['valleyTime',22,'Stay aloft for 22 s over the valley.','s'],
   skiff:  ['landings',1,'Land in the laundry basket.',''],
-  kestrel:['rolls',1,'Complete a roll in a distance flight.',''],
+  kestrel:['rolls',1,'Complete a roll on the deck.',''],
   manta:  ['customBest',105,'Fly a custom plane 105 m over the valley.','m'],
   osprey: ['streak',2,'Land in the basket twice in a row.',''],
   aurora: ['valleyBest',180,'Fly 180 m out over the valley.','m']

@@ -230,6 +230,9 @@ window.ValleyChase=(()=>{
   const back=clamp(-reach),push=clamp(reach)
   const x=f?.x||0,z=f?.z||0,y=f?.y??1.32
   const clock=s.calm?0:t
+  // The near rail clears ahead of the chase camera on a hard throw.
+  // Keep the horizon stable while the sheet pulls away into the valley.
+  const kick=s.calm?0:f?.kick||0
   const away=clamp(x/9),fly=away*away*(3-2*away)
   const landed=f?.hit?clamp(q.age/.55):0
   const focal=clamp(w*.47,281,532)
@@ -254,10 +257,8 @@ window.ValleyChase=(()=>{
    FlightLake.draw(g,cached.lake,view)
    hillside(g,cached,view)
   }
-  // The shoulder stays behind as the plane leaves the fingers.
-  // Catch up by distance so a soft toss takes longer to pull away.
-  const lead=s.calm?0:28*(1-Math.exp(-x*.85))
-  const py=horizon+focal*(cy-y)/depth-(40-40*back+24*push+lead)*(1-fly)
+  const lead=s.calm?0:(28+30*kick)*(1-Math.exp(-x*(.85+.32*kick)))
+  const py=horizon+focal*(cy-y)/depth-(32-59*back+32*push+lead)*(1-fly)
   const px=mid+(z-cz)*focal/depth+(8+18*back)*(1-push)
   const floorY=horizon+(cy-ground(x))*focal/depth
   if(floorY<543&&f?.hit!=='water'){
@@ -276,8 +277,10 @@ window.ValleyChase=(()=>{
   }
   if(!dark&&(dusk||s.minute>=1020)){g.fillStyle='#ee70201a';g.fillRect(0,0,w,540)}
   if(s.rain){g.fillStyle='rgba(35,54,94,'+s.rain*.26+')';g.fillRect(0,0,w,540)}
-  if(away<1){
-   const top=snap(397+238*fly+(s.calm?0:7*back)),z=1.4+fly*.28
+  const pass=clamp(x/(9-4.4*kick))
+  if(pass<1){
+   const rail=pass*pass*(3-2*pass)
+   const top=snap(397+238*rail+(s.calm?0:7*back)),z=1.4+rail*.28
    const left=snap(centre-555*z)
    if(compact){
     g.save();g.translate(left,top);g.scale(z,z)
@@ -289,8 +292,8 @@ window.ValleyChase=(()=>{
   const pitch=f?.theta??(.055+.055*push-.05*back),roll=f?.roll||0
   const yaw=f?atan2(f.w,max(1,f.u)):0
   const sink=f?.hit==='water'?landed:0
-  const near=min(159,w*.39)*(1+.23*back-.13*push)
-  const span=near*(1-fly)/(1+x*.26)+fly*clamp(w*.125,72,110)
+  const near=min(159,w*.39)*(1+.32*back-.13*push)
+  const span=near*(1-fly)/(1+x*(.26+.33*kick))+fly*clamp(w*.125,72,110)
   const bob=s.calm?0:sink*sin(clock*3)
   if(sink){
    const contact=g.createRadialGradient(px,py,0,px,py,span*.51)
@@ -317,7 +320,7 @@ window.ValleyChase=(()=>{
   }
   const attitude=pitch*(1-sink)+.014*bob
   const bankAngle=atan2(sin(roll),cos(roll))*(1-landed)+.039*bob
-  PlaneArt.chase(g,p,px,py+1.55*bob,attitude,bankAngle,dark,span,yaw,.41-.39*clamp(attitude,-.55,.37),sink,flex)
+  PlaneArt.chase(g,p,px,py+1.55*bob,attitude,bankAngle,dark,span,yaw,.41-.39*clamp(attitude,-.55,.37),sink,flex,kick?f:null)
   if(stick){
    const r=stick.span*stick.scale
    const dx=stick.bank*r,dy=-stick.nose*r
