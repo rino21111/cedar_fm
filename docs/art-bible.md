@@ -336,8 +336,8 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 - **Reuse.** Use the existing workbench and model cutouts. Reuse the bedroom's warm shadow relationships. Keep the original 1671 x 941 overlay coordinates at the source boundary.
 - **By hand.** Make the model railway a miniature pool of light. Group tools by hook and function. Thin the couch grain, set the camera on a solid ledge and line up the runner through the west hall.
-- **Play check.** Remove the camera, switch on the lamp and run the train. Play darts on the stair door. Try the projector and album, then cross the west hall to the game room. Check the cleared spot by the brass lamp after reloading.
-- **Source.** [`hobby-finish.js`](../js/hobby-finish.js), [`darts.js`](../js/darts.js), [`pinball.js`](../js/pinball.js), [`basement.js`](../js/basement.js), [`model.js`](../js/model.js), [`film.js`](../js/film.js)
+- **Play check.** Remove the camera, switch on the lamp and run the train. Try the projector and album, then cross the west hall to the game room. Check the cleared spot by the brass lamp after reloading.
+- **Source.** [`hobby-finish.js`](../js/hobby-finish.js), [`pinball.js`](../js/pinball.js), [`basement.js`](../js/basement.js), [`model.js`](../js/model.js), [`film.js`](../js/film.js)
 
 <a id="room-gameroom"></a>
 
@@ -347,8 +347,8 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 - **Reuse.** Keep the house window lighting and the table's cached states, day and night. Match the jamb to the hobby room. Preserve the separate seated wrist and dog masks.
 - **By hand.** Square the runner to the table feet. Let four panes read as a single view. Keep card faces, board pieces and the edge of a reaching hand clearer than the floor reflections.
-- **Play check.** Take both seats and play a turn. Save with pieces in place. Resume in portrait orientation and check the front rail, the player's wrist and the dog's head.
-- **Source.** [`gameroom-finish.js`](../js/gameroom-finish.js), [`gameroom.js`](../js/gameroom.js), [`warroom.js`](../js/warroom.js), [`tableview.js`](../js/tableview.js)
+- **Play check.** Play darts at the stand on the right. Take both seats and play a turn. Save with pieces in place. Resume in portrait orientation and check the front rail, the player's wrist and the dog's head.
+- **Source.** [`gameroom-finish.js`](../js/gameroom-finish.js), [`gameroom.js`](../js/gameroom.js), [`darts.js`](../js/darts.js), [`warroom.js`](../js/warroom.js), [`tableview.js`](../js/tableview.js)
 
 ### Along the road
 

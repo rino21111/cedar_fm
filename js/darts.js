@@ -1,4 +1,4 @@
-/* Soft-tip darts on the stair door. Board coordinates are relative to
+/* Soft-tip darts in the game room. Board coordinates are relative to
    the bull, in millimetres. Paint and score from the same wire layout. */
 window.CedarDarts=(()=>{
  'use strict'
@@ -32,20 +32,31 @@ window.CedarDarts=(()=>{
   if(m.round>=3&&you!==dog)m.winner=Number(dog>you)
   else {m.round++;m.darts=[[],[]]}
  }
- // Aim for high trebles, occasionally trying the bull. A pup who
- // needs a big last dart always goes for treble twenty.
+ // Take the wide single 20 or the outer bull if it can win the match.
+ // Otherwise favour high trebles, with a tighter group on the last dart.
  function dogAim(m,random=Math.random){
-  const last=m.round>=3&&m.darts[1].length===count(m)-1
-  const chase=last&&m.scores[0]-m.scores[1]>25
-  const a=chase?0:[0,0,11,6,18][floor(random()*5)]
-  const aim=polar(a*wedge,!chase&&random()<.28?0:triple-wire/2)
-  const spread=m.darts[1].length===count(m)-1?9:20
+  const finalDart=m.darts[1].length===count(m)-1
+  const gap=m.scores[0]-m.scores[1]
+  const finish=finalDart&&m.round>=3&&gap>=0
+  let aim
+  if(finish&&gap<20)aim=polar(0,134)
+  else if(finish&&gap<25)aim=polar(0,0)
+  else {
+   const sector=finish?0:[0,0,0,11,4][floor(random()*5)]
+   aim=polar(sector*wedge,!finish&&random()<.18?0:triple-wire/2)
+  }
+  const spread=finalDart?4:7
   const miss=polar(random()*PI*2,Math.sqrt(-2*Math.log(1-random()))*spread)
   return {x:aim.x+miss.x,y:aim.y+miss.y}
  }
- function sight(aim,age,angle,calm){
-  const r=34*Math.abs(cos(age*2.3))**(calm?2:1)
-  const drift=polar(angle+(calm?0:age*4),r)
+ // Pick the arc once per throw. The dot passes through the cross and
+ // continues out the other side. Its displayed position is the impact.
+ function sweep(calm,random=Math.random){
+  return {angle:random()*2*PI,pace:(calm?2.35:3.1)+random()*1.6,
+   phase:.15-random()*.9,turn:calm?0:random()<.5?-2.4:2.4}
+ }
+ function sight(aim,age,arc){
+  const drift=polar(arc.angle+age*arc.turn,42*cos(arc.phase+age*arc.pace))
   return {x:aim.x+drift.x,y:aim.y+drift.y}
  }
  function disk(g,x,y,r,c){
@@ -118,14 +129,61 @@ window.CedarDarts=(()=>{
   line(g,-6,44,-2,40,'#fff6c8',2)
   g.restore()
  }
- let miniature
- function door(g){
-  miniature??=face(true,false)
-  disk(g,167,168,66,'#230e15ab')
-  g.drawImage(miniature,99,93,128,128)
-  g.save();g.translate(163,157)
-  dart(g,{x:1,y:-27},0,.47);dart(g,{x:14,y:6},1,.45)
+ // A freestanding oak frame with splayed feet, a bristle backstop
+ // and a shallow lip for spare darts. Cache it on the room's pixel grid.
+ function cabinet(night){
+  const c=tile(208),g=c.getContext('2d')
+  const ink='#301525',shade='#51211b',oak='#a64e24',gold='#ed9947',light='#ffd577'
+  const box=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h)}
+  g.translate(104,0)
+  g.save();g.translate(0,185);g.scale(1,.2)
+  disk(g,-4,0,95,'#230e193d')
+  disk(g,3,4,74,'#230e1947')
   g.restore()
+  box(-45,154,90,12,ink);box(-45,155,90,7,oak);box(-45,155,90,2,gold)
+  for(const sign of [-1,1]){
+   g.save();g.scale(sign,1)
+   line(g,44,109,66,173,ink,15)
+   line(g,44,109,66,173,shade,10)
+   line(g,47,109,69,173,oak,3)
+   box(57,172,19,5,ink)
+   box(32,108,18,82,ink);box(34,119,14,67,shade)
+   box(34,135,10,52,oak);box(34,143,2,42,gold)
+   box(30,185,22,7,ink);box(31,185,20,2,gold)
+   box(38,159,4,4,ink);box(38,159,3,2,light)
+   g.restore()
+  }
+  box(-64,10,128,117,ink);box(-61,11,122,114,oak)
+  for(let x=-56;x<56;x+=16){
+   box(x,13,15,108,x%3?'#663027':'#713320')
+   box(x,15,1,105,'#9f4923')
+  }
+  for(const x of [-62,56]){
+   box(x,11,6,114,oak);box(x,13,2,105,gold)
+   for(const y of [23,111]){
+    disk(g,x+3,y,2,ink);box(x+2,y-1,2,2,light)
+   }
+  }
+  box(-68,5,136,12,ink);box(-66,7,132,6,oak)
+  box(-66,7,132,2,light);box(-62,13,124,2,gold)
+  disk(g,1,74,52,'#301021b0')
+  g.drawImage(face(true,false),-52,16,104,104)
+  dart(g,{x:4,y:43},0,.4);dart(g,{x:16,y:74},1,.38)
+  box(-68,119,136,16,ink);box(-66,121,132,7,oak)
+  box(-66,121,132,3,light);box(-64,129,128,3,shade)
+  for(const x of [-43,43])box(x-5,124,10,5,'#d9873e')
+  if(night){
+   g.globalCompositeOperation='source-atop'
+   const wash=g.createLinearGradient(0,0,0,193)
+   wash.addColorStop(0,'#ff86211c');wash.addColorStop(1,'#1a113795')
+   box(-104,0,208,208,wash)
+  }
+  return c
+ }
+ const stands=[]
+ function stand(g,night){
+  const i=Number(night)
+  g.drawImage(stands[i]??=cabinet(night),792,360,156,156)
  }
  function play(host,s,api){
   const record=s.discover.darts??={wins:[0,0],best:0}
@@ -148,7 +206,7 @@ window.CedarDarts=(()=>{
    <div class="dt-guide" hidden>
     <h2>Basement darts</h2>
     <p>Three darts each for three rounds. Highest total wins. Tied? One dart each until someone leads.</p>
-    <p>Hold on the board and drag to aim. Release when the moving dot meets the cross. On a keyboard, aim with the arrows. Hold Space and release to throw. Hold Shift for finer steps.</p>
+    <p>Hold on the board and drag to aim. The dot changes pace each throw. Release when it passes over your target. On a keyboard, aim with the arrows. Hold Space and release to throw. Hold Shift for finer steps.</p>
     <p>Outer stripe doubles, inner stripe triples. The green bull scores 25 and the red centre scores 50.</p>
     <div></div>
     <button>Back to game</button>
@@ -158,8 +216,8 @@ window.CedarDarts=(()=>{
   const board=find('.dt-board'),g=board.getContext('2d'),pup=find('.dt-pup').getContext('2d')
   const slate=find('.dt-slate'),rows=root.querySelectorAll('.dt-scores>div')
   const guide=find('.dt-guide'),again=find('.dt-again'),rules=find('.dt-rules')
-  const plate=face(false,s.basementArt==='refined')
-  const aim={x:0,y:-103}
+  const plate=face(false,s.gameroomArt==='refined')
+  const aim={x:0,y:-66}
   let hold=null,flight=m.pending||null,showing=null,feedback='',elapsed=0,wait=0,frame,last=0
   const over=()=>m.winner!==null
   const ready=()=>!over()&&!side(m)&&!flight&&!showing&&guide.hidden
@@ -177,7 +235,7 @@ window.CedarDarts=(()=>{
    find('.dt-status').textContent=message||feedback
    find('.dt-help').textContent=done?'Wins   You '+record.wins[0]+'  ·  Pup '+record.wins[1]:
     showing?(turn?'Pup’s turn next':m.round>3?'All square!':'Next round'):
-    hold?'Release when the dot meets the cross':
+    hold?'Release the dot over your target':
     feedback||(turn?'Taking aim…':'Hold to aim · Release to throw')
    again.hidden=!done
    board.style.cursor=ready()?'none':'default'
@@ -223,10 +281,10 @@ window.CedarDarts=(()=>{
   }
   function start(id,touch=false){
    if(!ready()||hold)return
-   hold={id,touch,at:elapsed,angle:elapsed*3}
+   hold={id,touch,at:elapsed,arc:sweep(s.calm)}
    update()
   }
-  const target=()=>sight(aim,elapsed-hold.at,hold.angle,s.calm)
+  const target=()=>sight(aim,elapsed-hold.at,hold.arc)
   function point(e){
    const r=board.getBoundingClientRect()
    aim.x=(e.clientX-r.left)*448/r.width-224
@@ -326,12 +384,12 @@ window.CedarDarts=(()=>{
    }
    // A second sight above or below the finger makes timing visible on touch.
    if(hold?.touch){
-    const x=max(-155,min(155,aim.x)),y=aim.y< -60?aim.y+133:aim.y-133
+    const x=max(-151,min(151,aim.x)),y=aim.y< -20?aim.y+133:aim.y-133
     g.save();g.translate(x,y)
-    disk(g,0,0,57,'#281821');disk(g,0,0,54,'#f4c06b')
-    g.beginPath();g.arc(0,0,51,0,PI*2);g.clip()
-    g.fillStyle='#211521';g.fillRect(-52,-52,104,104)
-    g.drawImage(board,224+aim.x-38,224+aim.y-38,76,76,-52,-52,104,104)
+    disk(g,0,0,66,'#281821');disk(g,0,0,63,'#f4c06b')
+    g.beginPath();g.arc(0,0,60,0,PI*2);g.clip()
+    g.fillStyle='#211521';g.fillRect(-61,-61,122,122)
+    g.drawImage(board,224+aim.x-48,224+aim.y-48,96,96,-61,-61,122,122)
     g.restore()
    }
    g.restore();drawPup()
@@ -366,5 +424,5 @@ window.CedarDarts=(()=>{
    api.save()
   }}
  }
- return {door,play,score,fresh,land,side,dogAim,sight}
+ return {stand,play,score,fresh,land,side,dogAim,sweep,sight}
 })()

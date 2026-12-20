@@ -857,7 +857,6 @@
   if(s.basementArt==='refined'&&s.calm)t=0
   g.save();g.scale(960/1671,540/941)
   highWindow(g,s,v,t,night,dawn)
-  CedarDarts.door(g)
   printsAtHome(g,s)
   mailLift(g,s,t)
   ModelRail.mini(g,s,t)
@@ -907,7 +906,6 @@
   }
   if(s.room!=='basement')return
   A('upstairs','Upstairs',19,30,150,248,97,303)
-  A('darts','Play darts with the dog',54,49,80,82,131,325,'up')
   // The lamp and the postcards share a workbench with the film strip.
   if(s.discover.frames?.some(f=>f.fixed))A('deskPrint','Choose a photograph',214,54,60,58,243,314,'up')
   A('postbag','Read postcards',236,201,53,39,267,320)
@@ -951,10 +949,6 @@
   case 'postbag':
    api.fx('page',.65)
    api.show('The mail bundle',host=>openPost(host,s,api))
-   break
-  case 'darts':
-   api.dog(177,328)
-   api.show('Basement darts',host=>CedarDarts.play(host,s,api))
    break
   case 'modelRail':ModelRail.open(s,api);break
   case 'meteorLake':Meteor.open(s,api);break

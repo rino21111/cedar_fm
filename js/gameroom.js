@@ -10,6 +10,7 @@
   if(s.room!=='gameroom')return
   A('eastHall','Hobby room',911,103,49,244,917,315,'right')
   A('eastRug','Hobby room',872,292,39,46,917,315,'right')
+  A('darts','Play darts with the dog',817,363,106,135,774,463,'right')
  }
  function pass(west,s,api){
   const dir=west?'left':'right'
@@ -18,7 +19,10 @@
  }
  function use(id,s,api){
   if(id==='westHall'||id==='westRug'||id==='eastHall'||id==='eastRug')pass(id.startsWith('west'),s,api)
-  else return false
+  else if(s.room==='gameroom'&&id==='darts'){
+   api.dog(740,494)
+   api.show('Basement darts',host=>CedarDarts.play(host,s,api))
+  }else return false
   return true
  }
  function edge(s,api,dx,dy){
@@ -160,6 +164,10 @@
   runner(g,true,night)
   return c
  }
+ // The stand is in the foreground, clear of the runner between rooms.
+ function over(g,s,v,t,night){
+  if(s.room==='gameroom')CedarDarts.stand(g,night)
+ }
  function clip(g,s,x,y){
   if(s.room==='gameroom'&&x>875&&y<350){
    g.beginPath();g.rect(0,0,960,540)
@@ -174,7 +182,7 @@
  Discover.add({
   rooms:{gameroom:{title:'Game room',art:'game-room',lights:['game-room','game-room','game-room-night'],
    outside:false,houseWindows:true,furnish,needs:['hobby'],
-   bounds:[55,300,925,510,[265,351,695,466]],arrival:[892,315,'left']}},
-  enter,edge,items,use,hobbyHall,clip
+   bounds:[55,300,925,510,[265,351,695,466],[796,367,960,540]],arrival:[892,315,'left']}},
+  enter,edge,items,use,hobbyHall,clip,over
  })
 })()

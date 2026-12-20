@@ -153,7 +153,7 @@ window.FieldActivities=(()=>{
   credit('trailBells',d.peakBells||d.bellTune)
   credit('peak',d.peakCard,'crest')
   credit('cocoa',d.refuge?.cup||d.refuge?.cocoaDay,'refuge')
-  credit('darts',d.darts?.match,'basement')
+  credit('darts',d.darts?.match,'gameroom')
   credit('pinball',d.meteorScores?.length||d.meteorArc||d.meteorEclipse,'basement')
   credit('dusk',d.duskBest!=null||d.mailBest!=null,'basement')
   credit('railway',d.railFitted||d.nightLine||d.railPoints!=null,'basement')
