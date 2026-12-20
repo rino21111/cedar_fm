@@ -95,45 +95,46 @@ window.PaperThrow=(()=>{
   }
   return {valid:true,power,angle:clamp(aim*180/PI,-26,40),hook,speed}
  }
- // Roll only on lifting a finger after a fast sideways sweep. A quick
- // bank inside the stick, or snapping it back to centre, is steering.
- function flick(samples,span){
-  if(!Number.isFinite(span)||span<=0||!samples?.length)return 0
-  const pts=[]
-  for(const p of samples){
-   if(!Number.isFinite(p?.x)||!Number.isFinite(p.y)||!Number.isFinite(p.t))continue
-   if(!pts.length||p.t>=pts[pts.length-1].t)pts.push(p)
+ // The stick follows long vertical drags. Keep the launch stroke
+ // separate from flight controls, where pushing forward means nose down.
+ function steer(s,x,y,time){
+  s.travel=max(s.travel,hypot(x-s.x,y-s.y))
+  const axis=n=>Math.sign(n)*clamp((abs(n)-2)/s.span)
+  s.center=clamp(s.center,y-s.span-2,y+s.span+2)
+  s.bank=axis(x-s.x);s.nose=axis(y-s.center)
+  // A quick reversal can end at neutral after a long dive. Measure it
+  // from the turn, ignoring time spent holding the stick fully forward.
+  const b=s.back
+  if(!b||y<=b.y||(b.start!=null&&time-b.start>340))s.back={x,y}
+  else if(y-b.y>4){
+   b.start??=time
+   if(y-b.y>=s.span&&y-b.y>abs(x-b.x)*1.4){
+    s.back=null
+    return 1
+   }
   }
-  const end=pts[pts.length-1]
-  let last=pts.length-1
-  // Preserve the full displacement even at high sample rates, but
-  // exclude time spent hovering over the last few pixels.
-  while(last>0&&hypot(pts[last-1].x-end.x,pts[last-1].y-end.y)<3)last--
-  if(last<1)return 0
-  const finish=pts[last].t,offset=end.x-pts[0].x,dir=Math.sign(offset)
-  if(end.t-finish>65||abs(offset)<span)return 0
-  let reach=0,ms=0,low=end.y,high=end.y,start=last
-  for(let i=last-1;i>=0;i--){
-   const p=pts[i],next=pts[i+1],dx=dir*(end.x-p.x)/span
-   if(dx<reach-.08)break
-   // A stationary thumb produces no events. Allow one 30 Hz frame
-   // for the first moving sample after a hold, with further evidence
-   // of a moving finger before lift-off.
-   const held=next.t-p.t>145
-   if(held&&dir*(end.x-next.x)<span*.35)break
-   const dt=held?finish-next.t+33:finish-p.t
-   if(dt>145)break
-   low=min(low,p.y);high=max(high,p.y)
-   if(dx>reach){reach=dx;ms=dt;start=i}
-   if(held)break
+  return s.nose
+ }
+ // Use the farthest point from the press, in CSS pixels. A steering
+ // drag back to its centre should never finish as a tap.
+ function isTap(duration,maxDistance){
+  return Number.isFinite(duration)&&duration>=0&&duration<=220&&
+   Number.isFinite(maxDistance)&&maxDistance>=0&&maxDistance<=12
+ }
+ // Pair presses on the same side and device. Keep the timing independent
+ // of the flight clock, including when watching the plane at double speed.
+ function rollTaps(){
+  let first=null
+  function reset(){first=null}
+  function tap(side,time,source){
+   const prior=first
+   reset()
+   if((side!==1&&side!==-1)||!Number.isFinite(time)||time<0)return 0
+   if(prior&&prior.side===side&&prior.source===source&&time>=prior.time&&time-prior.time<=320)return side
+   first={side,time,source}
+   return 0
   }
-  const speed=reach*1000/max(24,ms)
-  if(reach<1.05||speed<9||high-low>span*reach*.5)return 0
-  // A long drag easing to a stop is still a bank.
-  let tail=last
-  while(tail>start&&finish-pts[tail].t<50)tail--
-  if(dir*(end.x-pts[tail].x)<span*.24)return 0
-  return dir*clamp(.8*min(reach,speed*.11)-.36)
+  return {tap,reset}
  }
  function grip(plane){
   const breadth=window.Airframe?.profile(plane).broad||0
@@ -167,5 +168,5 @@ window.PaperThrow=(()=>{
    return start+(1-start)*u*(moving+(1-moving)*u)
   }}
  }
- return {measure,deck,flick,grip,carry,stroke}
+ return {measure,deck,steer,isTap,rollTaps,grip,carry,stroke}
 })()

@@ -77,7 +77,7 @@ window.ValleyFlight=(()=>{
   const p=f.pilot
   p.bank=clamp(bank,-1,1);p.nose=clamp(nose,-1,1)
  }
- // A quick sideways flick loads the winglets. Wide, heavy wings have
+ // A double tap loads the winglets. Wide, heavy wings have
  // more inertia, and raising the tips favours levelling over a roll.
  function flick(f,strength){
   const p=f.pilot
@@ -91,7 +91,7 @@ window.ValleyFlight=(()=>{
   const drive=clamp(abs(strength))*agility*flow
   // Without enough speed and leverage, the plane banks and recovers.
   // A faster wing snaps through sooner. Account for the existing
-  // bank and angular velocity so one flick can only roll once.
+  // bank and angular velocity so a pair of taps can only roll once.
   const full=drive>=.69,load=clamp((drive-.69)/.87)
   p.bankOnly=!full&&abs(strength)>.72?f.t:0
   const origin=round(f.roll/(2*PI))*2*PI
@@ -125,37 +125,45 @@ window.ValleyFlight=(()=>{
   p.dive.speed=speed
   if(force<=.76)return
   if(cos(f.roll)<.74){p.dive=null;p.missed='Level the wings first';p.missTime=f.t;return}
-  const need=p.loopSpeed*(1+.5*(1-force))
+  // Pull harder for a tighter turn. The dive, fold and stock determine
+  // whether the wing can support the load through the inverted crest.
+  const need=p.loopSpeed*(1+.42*(1-force))
   if(speed<need){
    if(force>.95){p.dive=null;p.missed='Dive for more speed';p.missTime=f.t}
    return
   }
-  // Fast planes draw a wider arc. Leave enough kinetic energy to
-  // clear the crest after gaining two radii of height against gravity.
-  const radius=min(3.6,need**2/(5.6*9.81)*(speed/need)**1.2)
+  const radius=min(3.4,need**2/(5.45*9.81)*(speed/need)**1.48)
   const angle=Math.atan2(v,u)
-  p.loop={angle,radius,speed,entry:angle,attack:f.theta-angle}
+  p.loop={angle,entry:angle,radius,speed,age:0,entryRate:f.omega,attack:f.theta-angle}
   p.dive=null;p.missed=null
   f.piloted=true
  }
- // Integrate in the plane of the loop. Unlike normal forward flight,
- // velocity points back towards the house while the sheet is inverted.
+ // The wing loads progressively at the bottom and unloads before
+ // level flight. Continue the dive's turn rate through the transition.
  function loopStep(f,dt){
   const p=f.pilot,l=p.loop
   const {speed,angle,radius}=l
   const gravity=9.81
+  const t=clamp((l.age+dt*.5)/.19)
+  const load=t*t*(3-2*t)
+  // Brake over the last part of the pullout. A square-root taper
+  // reaches level in finite time and releases with zero pitch rate.
+  const left=2*PI-angle
+  const ease=Math.sqrt(clamp(left/.62))
   const lift=max(0,speed*speed/radius+.88*gravity*cos(angle))
-  // Bound the drag loss over the arc even on a very rough custom fold.
-  const drag=min(.058/radius,clamp(.42*f.drag,.012,.03)*(1+.8*f.rough))
   const rate=(lift-gravity*cos(angle))/speed
-  l.angle=min(2*PI,angle+dt*rate)
+  const turn=((1-load)*l.entryRate+load*rate)*ease
+  const drag=min(.058/radius,clamp(.42*f.drag,.012,.03)*(1+.8*f.rough))
+  l.age+=dt
+  l.angle=min(2*PI,angle+dt*turn)
   l.speed-=dt*(gravity*sin((angle+l.angle)/2)+drag*speed**2)
   f.u=l.speed*cos(l.angle)+f.flow.along
   f.v=l.speed*sin(l.angle)+f.flow.up
   f.w+=(f.flow.across-f.w)*dt*.74
   f.roll-=Math.atan2(sin(f.roll),cos(f.roll))*dt*7
-  f.spin=f.omega=0
-  f.theta=l.angle+f.attack+(l.attack-f.attack)*clamp(1-(l.angle-l.entry))
+  f.spin=0
+  f.omega=turn
+  f.theta=l.angle+l.attack+(f.attack-l.attack)*load
  }
  function current(f,dt){
   const {along,across,phase=0,sun=0,strength=.36}=f.wind
@@ -236,7 +244,7 @@ window.ValleyFlight=(()=>{
    }else if(f.t-r.start>(r.full?1.15:.5))f.pilot.snap=null
   }
   if(f.pilot.loop?.angle>=2*PI){
-   f.theta=f.attack
+   f.theta=f.attack;f.omega=0
    f.pilot.loop=null;f.pilot.trim=0;f.pilot.looped=f.t
    f.loops++
   }

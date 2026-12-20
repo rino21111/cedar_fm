@@ -7,7 +7,7 @@ const window={}
 for(const file of ['paperfold','airframe','flightnotes','valley-flight','plane-awards','glide'])
  runInNewContext(readFileSync(join(__dirname,'../js/'+file+'.js'),'utf8'),{window})
 const {plans,fresh,guide,settle,makePlane}=window.PaperFold.model
-const {cleared,launch,throwPlane,step,frame,distanceFor,bookFlight}=window.Glide.model
+const {startsInValley,launch,throwPlane,step,frame,distanceFor,bookFlight}=window.Glide.model
 const {begin,ground,steer,columns}=window.ValleyFlight
 const {list}=window.PlaneAwards
 const reload=o=>JSON.parse(JSON.stringify(o))
@@ -99,11 +99,15 @@ test('pulling too hard stalls the wing and releasing the nose restores the glide
  assert.ok(eased.x>held.x&&eased.t>held.t)
 })
 
-test('only reaching the far post in distance mode unlocks the valley, including old bests',()=>{
- assert.equal(cleared({farPost:true}),true)
- assert.equal(cleared({best:21.16}),true)
- assert.equal(cleared({best:21.15}),false)
- assert.equal(cleared({valleyBest:200,valley:true,outings:2}),false)
+test('Valley is the first flight view and an explicit mode choice survives a reload',()=>{
+ assert.equal(startsInValley({}),true)
+ assert.equal(startsInValley({best:4}),true)
+ assert.equal(startsInValley({valley:true}),true)
+ assert.equal(startsInValley({basket:true}),false)
+ assert.equal(startsInValley(reload({best:21.16,valley:false})),false)
+})
+
+test('the far post still records a distance throw without awarding an unlock',()=>{
  const p=fold('jet'),book={}
  const shoot=basket=>{
   const f=fly(p,{deck:true,power:1,angle:0,basket})
@@ -112,13 +116,12 @@ test('only reaching the far post in distance mode unlocks the valley, including 
   return f
  }
  shoot(distanceFor(1,0))
- assert.equal(cleared(book),false)
+ assert.equal(book.farPost,undefined)
  const first=shoot()
- assert.equal(first.opened,true)
+ assert.equal(first.opened,undefined)
  assert.equal(book.farPost,true)
  assert.equal(book.best,21.16)
- assert.equal(cleared(reload(book)),true)
- assert.equal(shoot().opened,false)
+ assert.equal(reload(book).farPost,true)
  // This throw crosses the post and touches the floor on the same step.
  const low=fly({...p,flap:.3},{deck:true,power:.92,angle:-1})
  assert.equal(low.hit,'end')
@@ -424,7 +427,29 @@ test('a dive and pull flies a vertical circle, slowing at the crest and returnin
  assert.ok(log.path.length<=99&&log.path.some((x,i)=>i>0&&i%3===0&&x<log.path[i-3]))
 })
 
-test('different wings need different dives, and holding up only earns one loop',()=>{
+test('the loop picks up the dive rate and eases back to level across wing shapes',()=>{
+ for(const id of ['stunt','glider','jet','lark']){
+  const f=dive(id,2.9)
+  const before=f.theta,rate=f.omega
+  steer(f,0,1);step(f)
+  assert.ok(f.pilot.loop,id)
+  assert.ok(Math.abs((f.theta-before)/frame-rate)<.35,id)
+  steer(f,0,0)
+  let last=0,peak=0
+  for(let i=0;i<3/frame&&f.pilot.loop;i++){
+   const theta=f.theta
+   step(f)
+   const d=f.theta-theta
+   last=Math.atan2(Math.sin(d),Math.cos(d))/frame
+   peak=Math.max(peak,last)
+  }
+  assert.equal(f.loops,1,id)
+  assert.ok(peak>3&&last<.65&&last>=0,id+' '+peak+' '+last)
+  assert.equal(f.omega,0)
+ }
+})
+
+test('different wings need different dives, and holding the climb input only earns one loop',()=>{
  for(const [id,expected] of [['stunt',1],['glider',0]]){
   const f=dive(id,2)
   steer(f,0,1)

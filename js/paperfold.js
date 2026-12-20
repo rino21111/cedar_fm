@@ -17,7 +17,7 @@ window.PaperFold=(()=>{
   glider:{name:'Glider',note:'A broad wing for a slow, gentle glide.',nose:95,sweep:0,keel:22,fins:0},
   jet:{name:'Jet',note:'Deep grip, swept wings. Give it some speed.',nose:42,sweep:1,keel:39,fins:0},
   float:{name:'Floater',note:'A short nose and plenty of wing for still air.',nose:130,sweep:0,keel:11,fins:0},
-  stunt:{name:'Tumbler',note:'Flick fast and curl up at the end to roll.',nose:53,sweep:.6,keel:24,fins:20},
+  stunt:{name:'Tumbler',note:'Light wings for quick rolls and tight loops.',nose:53,sweep:.6,keel:24,fins:20},
   custom:{name:'Custom',note:'Set your own creases before you fold.',nose:66,sweep:.6,keel:22,fins:12},
   // Each bevel sets inward and forward reach in mm. A rolled edge
   // goes underneath the corner folds.
@@ -700,7 +700,7 @@ window.PaperFold=(()=>{
  }
  function verdict(d){
   const {alignment,accuracy,lift}=performanceOf(d)
-  if(abs(alignment)>.15)return 'A slight twist to the '+(alignment>0?'right':'left')+'. See how it banks on the deck.'
+  if(abs(alignment)>.15)return 'A slight twist to the '+(alignment>0?'right':'left')+'. See how it banks in flight.'
   if(abs(lift)>.23)return lift>0?'Both wing tips kick up. The nose may climb.':'Both wings dip a little at the tail.'
   if(accuracy<.8)return 'The corners are a little ragged, but the wings balance.'
   if(repairFrom(d)<d.folds.length-1)return 'It still balances. Refold from there or try a test flight.'
@@ -835,7 +835,7 @@ window.PaperFold=(()=>{
    }else if(mode==='ready'){
     header='Test flight';title=description(d)
     const fix=repairFrom(d)
-    body='<div class="pf-cue">'+(fix<n-1?'The '+notes[d.folds[fix].id][0].toLowerCase()+' is a little off.':'Keep it in the drawer or try it on the deck.')+'</div>'
+    body='<div class="pf-cue">'+(fix<n-1?'The '+notes[d.folds[fix].id][0].toLowerCase()+' is a little off.':'Keep it in the drawer or take it for a flight.')+'</div>'
     advice=verdict(d)
     actions=(fix<n-1?button('repair','Fix fold'):button('undo','Undo'))+button('keep','Put away')+button('take','Fly')
    }else if(mode==='drawer'||mode==='swap'){

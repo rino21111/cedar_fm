@@ -194,49 +194,84 @@ test('the final stroke starts at the held pose, accelerates and always releases 
  assert.equal(stroke(hand,.86,true,true).wind,0)
 })
 
-test('sideways roll strength tracks distance and speed across stick sizes and sample rates',()=>{
- const {flick}=window.PaperThrow
- for(const span of [44,65,92])for(const n of [1,3,7,30])for(const sign of [-1,1]){
-  const sweep=(r,duration,delay=0)=>gesture(flick,sign*r,duration,{span,n,delay})
-  assert.ok(Math.abs(sweep(1.2,110)-sign*.6)<1e-9)
-  assert.ok(Math.abs(sweep(1.7,110,34)-sign)<1e-9)
-  assert.equal(sweep(2.2,93),sign)
-  assert.ok(Math.abs(sweep(1.7,140))<Math.abs(sweep(1.7,110)))
-  assert.equal(sweep(1.7,110,95),0)
+const {rollTaps,isTap}=window.PaperThrow
+test('a pair of taps requests one roll on the chosen side and consumes both taps',()=>{
+ for(const source of ['key','mouse','touch'])for(const side of [-1,1]){
+  const {tap}=rollTaps()
+  assert.equal(tap(side,0,source),0)
+  assert.equal(tap(side,180,source),side)
+  assert.equal(tap(side,300,source),0)
+  assert.equal(tap(side,620,source),side)
  }
 })
 
-test('a sharp finish after holding still works with sparse touches, duplicates and jitter',()=>{
- const {flick}=window.PaperThrow
- for(const sign of [-1,1]){
-  const point=(x,y,t)=>({x:117+sign*x,y:96+y,t})
-  const stroke=[point(0,0,0),point(25,2,480),point(55,0,510),point(80,2,545),point(103,0,575)]
-  const strength=flick(stroke,60)
-  assert.ok(sign*strength>.8&&sign*strength<.85)
-  assert.ok(Math.abs(flick([...stroke,point(102,-1,610)],60)-strength)<.02)
-  assert.equal(flick(stroke.flatMap(p=>[p,p]),60),strength)
-  assert.equal(flick(stroke.map(p=>({...p,t:50})),60),sign)
-  assert.equal(flick([point(0,0,0),point(32,0,150),point(32,0,520),point(140,0,630)],60),sign)
+test('late, opposite and mixed-device presses start fresh pairs',()=>{
+ const {tap}=rollTaps()
+ assert.equal(tap(1,100,'key'),0)
+ assert.equal(tap(1,500,'key'),0)
+ assert.equal(tap(-1,610,'key'),0)
+ assert.equal(tap(-1,730,'mouse'),0)
+ assert.equal(tap(-1,820,'touch'),0)
+ assert.equal(tap(-1,1010,'touch'),-1)
+})
+
+test('a cancelled or malformed press cannot carry into another gesture or flight',()=>{
+ const {tap,reset}=rollTaps()
+ assert.equal(tap(1,40,'touch'),0)
+ reset()
+ assert.equal(tap(1,130,'touch'),0)
+ for(const [side,time] of [[0,131],[2,132],['1',133],[1,NaN],[1,Infinity],[1,-1]]){
+  assert.equal(tap(side,time,'touch'),0)
+  assert.equal(tap(1,150,'touch'),0)
+ }
+ assert.equal(tap(1,121,'touch'),0)
+ assert.equal(rollTaps().tap(1,255,'touch'),0)
+})
+
+test('pointer taps allow slight thumb jitter but reject holds and steering excursions',()=>{
+ assert.ok(isTap(0,0))
+ assert.ok(isTap(195,Math.hypot(7,8)))
+ assert.equal(isTap(330,2),false)
+ assert.equal(isTap(75,16),false)
+ for(const bad of [NaN,Infinity,-1,null,undefined]){
+  assert.equal(isTap(bad,0),false)
+  assert.equal(isTap(0,bad),false)
  }
 })
 
-test('rolls ignore steering, vertical pulls, reversals and stalled or malformed gestures',()=>{
- const {flick}=window.PaperThrow
- const sweep=(r,ms,arc)=>gesture(flick,r,ms,{span:80,arc})
- for(const sign of [-1,1]){
-  assert.equal(sweep(sign,52),0)
-  assert.equal(sweep(sign*1.7,260),0)
-  assert.equal(sweep(sign*1.6,101,t=>t*1.3),0)
-  assert.equal(sweep(sign*.3,90,t=>t*2),0)
-  assert.equal(sweep(sign*1.5,112,t=>Math.sin(Math.PI*t)),0)
- }
- const drag=xs=>flick(xs.map((x,i)=>({x,y:0,t:i*27})),60)
- assert.equal(drag([0,45,96,48,0]),0)
- assert.equal(drag([0,48,100,90,71]),0)
- assert.equal(drag([0,75,100,104,109]),0)
- const pts=[{x:0,y:0,t:0},{x:120,y:0,t:90}]
- for(const span of [0,-1,NaN,Infinity])assert.equal(flick(pts,span),0)
- for(const bad of [[],null,[pts[0]],[pts[1],pts[0]],[null,pts[0],{x:NaN,y:0,t:1}]]){
-  assert.equal(flick(bad,60),0)
- }
+function stick(){
+ return {x:120,y:400,center:400,span:70,travel:0}
+}
+
+test('Valley steering pushes the nose down moving up, and pulls it up moving down',()=>{
+ const s=stick(),{steer}=window.PaperThrow
+ steer(s,120,400,10)
+ assert.equal(steer(s,80,328,70),-1)
+ assert.ok(s.bank<0)
+ assert.equal(steer(s,192,472,680),1)
+ assert.equal(s.nose,1)
+ assert.equal(s.bank,1)
+})
+
+test('a long dive can be held, then reversed quickly without retracing the entire screen',()=>{
+ const s=stick(),{steer}=window.PaperThrow
+ steer(s,120,400,0)
+ steer(s,120,115,75)
+ steer(s,120,117,150)
+ assert.ok(s.nose<-.96)
+ steer(s,120,135,2050)
+ assert.equal(steer(s,120,187,2230),1)
+ assert.equal(s.nose,0)
+ assert.equal(steer(s,120,187,2230),0)
+ assert.equal(s.travel,285)
+})
+
+test('a slow return to centre or diagonal bank does not request a loop',()=>{
+ const s=stick(),{steer}=window.PaperThrow
+ steer(s,120,105,0)
+ steer(s,120,121,100)
+ steer(s,120,149,300)
+ assert.equal(steer(s,120,177,520),0)
+ steer(s,120,105,800)
+ assert.equal(steer(s,200,177,890),0)
 })
