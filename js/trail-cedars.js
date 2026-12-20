@@ -166,7 +166,7 @@ window.TrailCedars=(()=>{
    const id=(i*5+1)%fans.length
    const plants=groups[i]??=LakeFerns.stand(fans[id],i*1.29)
    const art=LakeFerns.render(plants,s,t,night)
-   const root=round(x-camera*.34)
+   const root=round(x-camera*.18)
    const w=i===0||i===9?280:220
    g.drawImage(art,root-w/2,y-120,w,120)
   }

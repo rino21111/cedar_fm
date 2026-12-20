@@ -170,7 +170,7 @@ window.TrailView=(()=>{
    }
    trees.flush()
   }
-  return distant=[[sky,.035],[coast,.145],[back,.42],[near,.69]]
+  return distant={sky,coast,back,near}
  }
  // Each limb spreads in two ranks. The hanging fans overlap below it
  // and a few shorter sprays catch the sun above the bend.

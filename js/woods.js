@@ -642,7 +642,9 @@ window.Woods=(()=>{
    const camera=(v.viewCenter??w/2)-w/2
    const refined=s.trailArt==='refined'
    for(const [base,flip] of [[288,true],[1150,false]]){
-    const x=Math.round(base-camera*.21)
+    // The cedar roots sit just in front of the path. Step once on
+    // the native grid, including when fading the trunk over a walker.
+    const x=refined?base-SceneRaster.snap(camera*.09):Math.round(base-camera*.21)
     // Keep the crown and contact at the roots opaque. Ease out
     // the bark over either walker only while their silhouettes overlap.
     const a=clamp((Math.abs(s.p.x-(x+(flip?15:-10)))-49)/45)

@@ -155,13 +155,13 @@ window.WeatherArt=(()=>{
   else if(layer===2)middle(g,w,t,night,gold,100,760,x,y+18,l)
  }
  // A second wisp crosses the road and disappears behind the tree line.
- function inlet(g,s,t,night,camera,speed){
+ function inlet(g,s,t,night,layer,offset){
   const w=air(s)
   if(!w)return
-  const gold=!night&&(s.minute<510||s.minute>1020),x=719+camera*(1-speed)
-  if(speed===.035)high(g,w,t,night,gold,-210,1880,x,144,0)
-  if(speed===.145)low(g,w,t,night,gold,-210,1880,x,164,196)
-  if(speed===.42)middle(g,w,t,night,gold,-210,1880,x,210,130)
+  const gold=!night&&(s.minute<510||s.minute>1020),x=719+offset
+  if(layer==='sky')high(g,w,t,night,gold,-210,1880,x,144,0)
+  if(layer==='coast')low(g,w,t,night,gold,-210,1880,x,164,196)
+  if(layer==='back')middle(g,w,t,night,gold,-210,1880,x,210,130)
  }
  function deck(g,s,t,night,peak,layer,weather=air(s)){
   const w=hillside(weather)

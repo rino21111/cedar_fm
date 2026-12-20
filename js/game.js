@@ -1687,6 +1687,12 @@ function walkTo(pt){
  motionTo=0
  travel=route(s.room,p,pt)
 }
+// On the trail, scroll the stage on the frame that repaints the inlet.
+// Moving just the CSS transform between frames drags the whole lake.
+function panTo(x){
+ looking=true;cameraX=x
+ if(s.room!=='trail'||s.trailArt!=='refined')camera(0)
+}
 // On a wide screen the full deck is still twice the viewport. A
 // trackpad or wheel can scout ahead. Walking takes the camera back.
 canvas.addEventListener('wheel',e=>{
@@ -1694,7 +1700,7 @@ canvas.addEventListener('wheel',e=>{
  e.preventDefault()
  const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY
  const pixels=delta*(e.deltaMode===1?20:e.deltaMode===2?game.clientWidth:1)
- looking=true;cameraX+=pixels*roomWidth()/stage.clientWidth;camera(0)
+ panTo(cameraX+pixels*roomWidth()/stage.clientWidth)
 },{passive:false})
 canvas.onpointerdown=e=>{
  if(!ready||busy||e.button!==0||shore.dogBusy()&&!shore.aiming())return
@@ -1730,7 +1736,7 @@ canvas.onpointermove=e=>{
    // Keep intentional horizontal pans separate from following the path.
    const upTrail=s.room==='yard'&&pt.x>=House.yardPath.left&&tap.point.y-pt.y>Math.abs(pt.x-tap.point.x)
    if(!upTrail&&Math.abs(e.clientX-tap.client)>6)tap.drag=true
-   if(tap.drag){looking=true;cameraX=tap.camera+(tap.client-e.clientX)*roomWidth()/stage.clientWidth;camera(0)}
+   if(tap.drag)panTo(tap.camera+(tap.client-e.clientX)*roomWidth()/stage.clientWidth)
    return
   }
   if(dist(tap.point,pt)>9)tap.drag=true

@@ -157,6 +157,37 @@ test('the trail caches each style while its inlet and moving foliage keep drawin
  assert.deepEqual(render('refined','dew'),['trees','path','terrain','plants',...motion])
 })
 
+test('the island stays on the lake while the two stands of pines cross the view',()=>{
+ const planes={}
+ for(const key of ['sky','coast','back','near'])planes[key]={canvas:key}
+ const {Inlet,SceneRaster}=load({
+  TrailView:{planes:()=>planes},Aurora:{active:()=>false},BeachShore:{shimmer:noop},
+  WeatherArt:{inlet(g,s,t,night,key,offset){assert.equal(g.pos[key],offset-240)}}
+ },'raster','inlet')
+ function view(left,width){
+  const g={save:noop,restore:noop,translate:noop,scale:noop,pos:{},
+   drawImage(key,x){this.pos[key]=x}}
+  Inlet.draw(g,{room:'trail',trailArt:'refined',minute:566},{viewLeft:left,viewCenter:left+width/2},1,false)
+  assert.equal(g.pos.sky,g.pos.coast)
+  return Object.values(g.pos).map(x=>(x-SceneRaster.snap(left))*SceneRaster.scale)
+ }
+ // Walk from stop to stop at desktop and portrait widths, including
+ // translations that fall between native pixels after browser scaling.
+ for(const width of [960,249.6]){
+  const west=view(0,width)
+  let previous=west
+  for(let i=1;i<=720;i++){
+   const current=view(i*(1440-width)/720,width)
+   for(let j=0;j<4;j++)assert.ok(current[j]<=previous[j])
+   previous=current
+  }
+  const [lake,island,back,near]=west.map((x,i)=>(x-previous[i])/((1440-width)*SceneRaster.scale))
+  assert.equal(lake,island)
+  assert.ok(lake>0&&lake<.04&&back>lake&&back<.25&&near>back&&near<.55)
+  assert.deepEqual(view(0,width),west)
+ }
+})
+
 test('near cedars pan with the trail, cutting around each walker before the ground cover',()=>{
  const trunks=[],cuts=[]
  const layer={save:noop,restore:noop,clearRect:noop,scale:noop,translate:noop,
@@ -166,7 +197,7 @@ test('near cedars pan with the trail, cutting around each walker before the grou
  const {Woods}=load({
   document:{createElement:()=>({getContext:()=>layer})},House:{width:()=>1440},
   TrailCedars:{draw:(g,x)=>trunks.push([x,g===layer]),floor:()=>trunks.push('ferns')}
- },'woods')
+ },'raster','woods')
  const s={room:'trail',trailArt:'refined',calm:true,minute:566,p:{x:303,y:418},dog:{room:'trail',x:1150,y:409}}
  const draw=viewCenter=>{
   Woods.foreground(stage,s,{fx:{},viewCenter},1,false,false)
@@ -177,7 +208,9 @@ test('near cedars pan with the trail, cutting around each walker before the grou
  s.p.x=680;s.dog.x=580
  const west=draw(480),east=draw(960)
  for(const i of [0,1]){
-  assert.ok(west[i][0]>east[i][0])
+  const shift=west[i][0]-east[i][0]
+  assert.ok(shift>0&&shift<480*.12)
+  assert.equal(shift%.75,0)
   assert.equal(west[i][1],false)
   assert.equal(east[i][1],false)
  }

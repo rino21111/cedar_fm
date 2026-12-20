@@ -220,8 +220,8 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 **Redraw** · Pass 01 · Refined trial available · Original in PDF p. 13
 
 - **Reuse.** Use the existing inlet parallax, sign and branch movement. Borrow the lake's stepped crown shapes and the yard's grouped patches of dirt.
-- **By hand.** Start with one near trunk, the bench and the strip of path under both walkers. Keep the headland and its reflection on the same moving layer. Group roots into the shadow of the trunk. Keep rusty soil, a bright gap toward the inlet and a distinct fern at the fork.
-- **Play check.** Walk both ways with the dog. Watch the near trunks fade, then sit. Check bench feet, the deer clearing, foraging spots and the hidden turn as the camera pans.
+- **By hand.** Start with one near trunk, the bench and the strip of path under both walkers. Move the island and its reflection with the open lake. Let the pines on the slope pass in front of them. Group roots into the shadow of the trunk. Keep rusty soil, a bright gap toward the inlet and a distinct fern at the fork.
+- **Play check.** Walk both ways with the dog. Pan across the opening and check that the island holds its position against the far ridge. Watch the near trunks fade, then sit. Check bench feet, the deer clearing, foraging spots and the hidden turn as the camera pans.
 - **Source.** [`trail-view.js`](../js/trail-view.js), [`trail-path.js`](../js/trail-path.js), [`trail-cedars.js`](../js/trail-cedars.js), [`woods.js`](../js/woods.js), [`inlet.js`](../js/inlet.js), [`deer.js`](../js/deer.js), [`spring.js`](../js/spring.js)
 
 ### Both sides of the green door
