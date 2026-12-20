@@ -50,7 +50,17 @@ window.Windows=(()=>{
  // The additional row of modules sits in front of the music-room
  // pane. Keep rain, the forest and dawn light behind its cabinet.
  const expanded=shape([[212,24,338,24,338,135,280.5,135,280.5,111,212,111],...specs.music.openings.slice(1)])
- const glass=s=>s.room==='music'&&window.Expansion?.installed(s.discover).length?expanded:specs[s.room].mask
+ // The trial painting has narrower mullions and a slightly higher hem.
+ const bedroomGlass=shape([
+  [279,24,334,24,334,167,315,167,315,162,312,160,279,160],
+  [341,22.5,602,22.5,602,223.5,341,223.5],
+  [609,24,691,24,685,83,678,128,668,149,646,177,634,199,650,205,678,217,684,211,692,211,692,223.5,609,223.5],
+  [699,214,711,219,727,220,735,224,699,224]
+ ])
+ function glass(s){
+  if(BedroomStyle.hybrid(s))return bedroomGlass
+  return s.room==='music'&&window.Expansion?.installed(s.discover).length?expanded:specs[s.room].mask
+ }
  const pane=new Path2D()
  for(const x of [98,124])for(const y of [82,109])pane.rect(x,y,x===98?21:20,y===82?22:26)
  const doorway=new Path2D()
@@ -405,7 +415,8 @@ window.Windows=(()=>{
    }
    return
   }
-  const layers=build(img,r)
+  const original=build(img,r)
+  const layers=img.key==='bed-day'&&BedroomStyle.hybrid(s)?BedroomStyle.panorama(original,X*scale):original
   c.save()
   c.imageSmoothingEnabled=false
   c.clip(glass(s))
@@ -448,7 +459,7 @@ window.Windows=(()=>{
   }
   WeatherArt.glass(c,s,t,night,eye.slide||0)
   c.restore()
-  if(r==='bed'){
+  if(r==='bed'&&!BedroomStyle.hybrid(s)){
    // One uninterrupted timber sill spans the middle picture pane.
    c.save()
    c.fillStyle=night?'#0f1023':'#311618';c.fillRect(352.5,222,252,4.5)

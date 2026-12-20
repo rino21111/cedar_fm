@@ -71,6 +71,18 @@ window.CedarFilm=(()=>{
    host.innerHTML='<section class="cf-view"><div class="cf-glass"><canvas width="768" height="512" tabindex="0" aria-label="Drag or use arrow keys to frame a shot. Pinch or plus and minus to zoom. Space takes a photo. T sets the timer."></canvas><i></i><span></span></div><nav><button data-lens="-1" aria-label="Wider lens">−</button><output></output><button data-lens="1" aria-label="Longer lens">+</button><button class="cf-shoot" aria-label="Take photo" title="Take photo (Space)"></button><button class="cf-timer" title="Take a photo in seven seconds (T)">Timer 7s</button></nav></section>'
    const $=q=>host.querySelector(q),canvas=$('canvas'),g=canvas.getContext('2d')
    const focal=[35,50,85,135],touch=new Map()
+   // Etch the frame on the finder, never on the negative. The six
+   // perforations track undeveloped film. The collar indexes the lens.
+   const refined=window.RoomArt?.refined(s)
+   if(refined){
+    $('.cf-view').classList.add('cf-refined')
+    $('.cf-glass').insertAdjacentHTML('beforeend',
+     '<div class="cf-dial" aria-hidden="true"><b>Cedar 35</b><div class="cf-frames">'+
+     '<i></i>'.repeat(rollSize)+'</div></div>'+
+     '<div class="cf-focus" aria-hidden="true"><b></b><b></b><b></b><b></b></div>')
+    $('output').insertAdjacentHTML('afterend','<div class="cf-focal" aria-hidden="true">'+
+     focal.map(v=>'<b>'+v+'</b>').join('')+'</div>')
+   }
    let zoom=0,x=(s.p.x/House.width(s.room))*original.width,y=(s.p.y-(Discover.rooms[s.room]?.viewY?.(s)||0)-55)/540*original.height,drag,w,h
    function frame(){
     h=original.height*35/focal[zoom];w=h*1.5
@@ -78,7 +90,12 @@ window.CedarFilm=(()=>{
     g.imageSmoothingEnabled=w>canvas.width
     g.drawImage(original,x-w/2,y-h/2,w,h,0,0,768,512)
     $('output').textContent=focal[zoom]+' mm'
-    $('.cf-glass span').textContent=String(negatives(d)).padStart(2,'0')+' / 06'
+    const used=negatives(d)
+    $('.cf-glass span').textContent=String(used).padStart(2,'0')+' / 06'
+    if(refined){
+     host.querySelectorAll('.cf-frames i').forEach((slot,i)=>slot.classList.toggle('filled',i<used))
+     host.querySelectorAll('.cf-focal b').forEach((tick,i)=>tick.classList.toggle('active',i===zoom))
+    }
     $('[data-lens="-1"]').disabled=zoom===0;$('[data-lens="1"]').disabled=zoom===3
    }
    function focus(dz){zoom=clamp(zoom+dz,0,3);api.fx('peg',.52);frame()}
@@ -262,6 +279,7 @@ window.CedarFilm=(()=>{
   api.show('Darkroom',host=>{
    const root=document.createElement('section')
    root.className='cf-darkroom'
+   if(window.RoomArt?.refined(s))root.classList.add('cf-refined')
    root.style.setProperty('--cf-bg','url("'+asset('worktop.png')+'")')
    host.append(root)
    let ix=list.length-1,confirm=false,tray

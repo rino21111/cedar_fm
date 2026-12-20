@@ -291,6 +291,14 @@ window.Fork=(()=>{
   glimpse(g,tile,v)
   g.save()
   g.translate(0,-scroll)
+  // Flower stems share the posts' origin on the full hill. Account
+  // for vertical scrolling only once, including on a slow diagonal pan.
+  const pass=window.RoomArt?.get(s)
+  if(pass?.animate){
+   g.save();g.scale(.75,.75)
+   pass.animate(g,s,v,s.calm?1:t,night)
+   g.restore()
+  }
   for(const [x,y] of posts){
    const p=xy(x,y),z=Math.round(scale(p.x,p.y)*8)/8
    g.save();g.translate(snap(p.x),snap(p.y));g.scale(z,z);g.translate(-p.x,-p.y)
@@ -299,7 +307,7 @@ window.Fork=(()=>{
    g.restore()
   }
   stream(g,t,s,night)
-  closure(g,tile)
+  if(!pass)closure(g,tile)
   g.restore()
   Alpine.light(g,s,blue)
  }
@@ -453,5 +461,5 @@ window.Fork=(()=>{
  const fork={title:'Lupine Switchbacks',art:'fork',needs:['inlet-sky'],outside:true,width:W,height:H,viewY,scale,trail,landscape,
   portrait:s=>s.p.y<521&&s.p.y>402,arrival:[landing.x,landing.y,'right'],arrive,bounds:[20,70,W-20,H-3],postcard:70,postcardY:169}
  Discover.add({rooms:{fork},enter,tick,items,use,edge,keepsakes})
- return {arrive}
+ return {arrive,eachLane:fn=>lanes.forEach(fn)}
 })()

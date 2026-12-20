@@ -372,6 +372,7 @@ window.Voyage=(()=>{
   woodland(g,base)
   landing(g)
   waterline(g,s)
+  if(window.RoomArt?.refined(s))LakeSports.crossing(g,s)
   return g.canvas
  }
  // The intake steps are barely visible from across the lake. Only
@@ -715,9 +716,9 @@ window.Voyage=(()=>{
  // The tops of the pines, radio mast and tower stay with the shore. The
  // mountain behind them is a separate, unbroken plate shared with the trail.
  // Key the summer art once, before the night and rain passes change its ink.
- let headland
+ const coastlines=new WeakMap()
  function banks(base){
-  if(headland)return headland
+  if(coastlines.has(base))return coastlines.get(base)
   const g=layer(W,456)
   g.drawImage(base,0,0)
   let f
@@ -752,7 +753,8 @@ window.Voyage=(()=>{
    }
   }
   g.putImageData(f,0,0)
-  return headland=g.canvas
+  coastlines.set(base,g.canvas)
+  return g.canvas
  }
  function skyline(image,night,low,rain){
   const g=layer(W,456)
@@ -828,6 +830,11 @@ window.Voyage=(()=>{
     box(g,X,Y,i%7?1:2,i%7?1:2,i%3?'#b1e2ff9b':'#ffefbedd')
    }
    homeLights(g,s)
+   if(s.discover.hallOpen&&window.RoomArt?.refined(s))for(const x of [1874,1939,1980,2003,2028,2056]){
+    const y=x<2000?387:370
+    box(g,x,y,9,11,'#e77832');box(g,x,y+3,9,5,'#ffcf73');box(g,x+4,y,1,11,'#562b2c')
+    lampTrail(g,x,456,21,8,'#ffa845')
+   }
   }else if(low){
    g.globalCompositeOperation='multiply';box(g,0,0,W,H,low===1?'#ffe7c5':'#ffc2b9')
    g.globalCompositeOperation='source-over'
@@ -1253,8 +1260,9 @@ window.Voyage=(()=>{
      }
      plate?.close?.()
      plate=night||low||rain?lighting(view,s,night,low,rain):view
-     const far=Scene.art('inlet-sky')
-     if(far&&banks(view)){
+     const far=window.RoomArt?.refined(s)?LakeSports.panorama():Scene.art('inlet-sky')
+     const headland=far&&banks(view)
+     if(headland){
       const cut=layer(W,456)
       cut.drawImage(plate,0,0)
       cut.globalCompositeOperation='destination-in'
@@ -1658,7 +1666,10 @@ window.Voyage=(()=>{
     sx=W*.86/720;sy=min(251,H*.57)/520
     k=clip(min(W/564,H/398),.72,1.15)
     const bg=layer(W,H)
-    bg.drawImage(Scene.art('island'),round(510-W/2),411-mid,W,H,0,0,W,H)
+    const src=Scene.art('island')
+    const cove=window.RoomArt?.refined(s)?LakeSports.course(src):src
+    const scale=cove.width/src.width
+    bg.drawImage(cove,round(510-W/2)*scale,(411-mid)*scale,W*scale,H*scale,0,0,W,H)
     if(night||low){
      bg.globalCompositeOperation='multiply'
      box(bg,0,0,W,H,night?'#334679':low===1?'#ffeac5':'#ffb9af')

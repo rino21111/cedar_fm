@@ -37,10 +37,11 @@ test('a permanent failure identifies the file and stops retrying',async()=>{
 
 function resume(saved,returning=true){
  const game=readFileSync(join(__dirname,'../js/game.js'),'utf8')
- const init=game.slice(game.indexOf('const storeKey='),game.indexOf('const roomWidth='))
+ const init=game.slice(game.indexOf('const query='),game.indexOf('const roomWidth='))
  const CedarStart={returning,fail(message){this.failed=message}}
  const writes=[]
  const state=runInNewContext(init+'\ns',{
+  URLSearchParams,location:{search:''},window:{},BedroomStyle:{labels:{original:'Original',refined:'Refined'}},
   CedarStart,names:{saddle:'High saddle',icefall:'Glasswater Grotto'},House:{beachChair:{x:0,y:0}},
   matchMedia:()=>({matches:false}),localStorage:{
    getItem:k=>saved[k],setItem:(...a)=>writes.push(a)

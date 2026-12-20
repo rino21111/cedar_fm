@@ -146,6 +146,19 @@
    g.globalAlpha=(.34+heat*.65)*flicker
    glow(g,201,262,54,'#ff701173')
    glow(g,203,293,184,'#ff691d50')
+   if(s.refugeArt==='refined'){
+    // Each short reflection belongs to a particular varnished seam.
+    // The stone beneath the two iron feet interrupts the nearest one.
+    g.save();g.resetTransform()
+    const {box}=SceneRaster.pens(g)
+    for(const [x,y,w] of [[248,431,29],[212,431,8],[287,431,12],
+     [237,451,51],[264,451,26],[226,463,36],[273,463,23],[264,476,42],
+     [231,489,58],[270,505,51],[250,522,30],[275,538,26]]){
+     box(x,y,w,2,y>500?'#ff8f273d':'#ff963575')
+     box(x+5,y+2,w*.58,1,'#e84e164e')
+    }
+    g.restore()
+   }
    g.translate(212,371);g.scale(1,.49)
    glow(g,0,0,156,'#fb7a315d')
    g.restore()

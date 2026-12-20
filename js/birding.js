@@ -479,8 +479,10 @@
  }
  // Merge the two eyepieces in the middle. On a vertical screen they
  // collapse to a single large field so the shutter stays within reach.
- function glass(w,h){
-  const g=surface(w,h),image=g.createImageData(w,h),data=image.data
+ function glass(w,h,refined){
+  const g=surface(w,h)
+  if(refined)return FieldGlass.mask(g,w,h)
+  const image=g.createImageData(w,h),data=image.data
   const gap=clamp((w-h*1.03)*.5,0,w*.185)
   const rx=w*.49-gap,ry=h*.483
   const rim=[[8,15,25],[14,23,34],[27,39,49],[69,73,72],[35,45,49],[12,22,30],[6,12,20]]
@@ -574,7 +576,7 @@
  function sightline(x,y){
   return {dx:round((x-836)*.115),dy:round((y-470)*.062)}
  }
- // All five habitats share the camera, its film, and its touch/keyboard
+ // All habitats share the camera, its film, and its touch/keyboard
  // gestures. Only the planes visible through the glass vary by position.
  function render(g,W,H,cam,scale,frames,sky,t,scene,offset){
   const {id,home,still}=scene
@@ -592,15 +594,20 @@
   if(extra){
    const plates=shoreline(src,Scene.art(extra)),a=offset||sightline(cam.x,cam.y)
    if(plates){
-    g.drawImage(plates.lake,a.dx,a.dy)
-    WeatherArt.high(g,sky.air,t,false,false,-194,2154,828,312,-86)
-    WeatherArt.low(g,sky.air,t,false,false,-194,2154,821,403,438)
+    if(sky.refined&&Scene.art('lake'))OpticsLand.cove(g,a,sky,t)
+    else{
+     g.drawImage(plates.lake,a.dx,a.dy)
+     WeatherArt.high(g,sky.air,t,false,false,-194,2154,828,312,-86)
+     WeatherArt.low(g,sky.air,t,false,false,-194,2154,821,403,438)
+    }
     g.drawImage(plates.forest,0,0)
    }else g.drawImage(src,0,0)
   }else{
    CedarHabitat.backdrop(g,id,src,scene.pivot||cam,t,sky)
+   if(sky.refined)OpticsLand.rooms(g,id)
    CedarHabitat.weather(g,id,sky,t)
   }
+  if(sky.refined)OpticsLand.close(g,id,sky,t)
   g.restore()
   if(id!=='summit')lighting(g,sky,W,H)
   g.save();g.translate(ox,oy);g.scale(scale,scale)
@@ -670,8 +677,17 @@
    const w=ValleyDay.at(s)
    sky.air={}
    for(const k of ['fog','dew','cold','storm','heat','still','wind','flash'])sky.air[k]=round(w[k]*100)/100
+   // A print belongs to the rendering seen at shutter time. The earlier
+   // waterfall and deck editions also have their own saved variants.
+   if(window.RoomArt?.refined(s)){
+    sky.refined=true
+    sky.calm=!!(s.calm||api.reduced)
+   }
+   if(id==='falls'&&(s.room==='sauna'?s.saunaArt:s.springArt)==='refined'){
+    sky.refinedFalls=true;sky.calm??=!!s.calm
+   }
    if(id==='summit')Object.assign(sky,{lights:Aurora.active(s,true),lamps:{...s.lamps}})
-   if(look)Object.assign(sky,{pass:true,liftPower:!!s.discover.liftPower,railTime:sceneTime,calm:!!s.calm,
+   if(look)Object.assign(sky,{pass:true,deckArt:sky.refined?'refined':s.deckArt,liftPower:!!s.discover.liftPower,railTime:sceneTime,calm:sky.calm??!!s.calm,
     echo:!!look.echo,lights:Aurora.active(s,true),seed:state.seedDay===s.day&&s.elapsed<state.seedUntil})
    return sky
   }
@@ -679,8 +695,8 @@
   const all=state.sightings??={},seen=i=>all[birds[i].id]
   const prefs=look||((state.glass??={})[id]??={})
   const home=look?CedarOverlook.create():null
-  let ready=false
-  CedarHabitat.preload({site:id}).then(()=>{ready=true})
+  let ready=false,sky=skyNow()
+  CedarHabitat.preload({site:id,sky}).then(()=>{ready=true})
   const unit=home?2:1,horizon=home?103:0,still=!!api.reduced
   const scene={id,home,still}
   const root=document.createElement('div')
@@ -712,7 +728,7 @@
   // Briefly track the subject on a narrow phone as the lens comes up.
   // The first pan takes control immediately.
   let followUntil=0,following
-  let sky=skyNow(),flock=[],drag,guard=false,z=id==='saddle'||CedarHabitat.sites[id].visits?1:1+clamp(Number(prefs.zoom)||0,0,2)/2,zoom=z
+  let flock=[],drag,guard=false,z=id==='saddle'||CedarHabitat.sites[id].visits?1:1+clamp(Number(prefs.zoom)||0,0,2)/2,zoom=z
   const at=k=>flock.find(f=>f.key===k&&!f.hidden)
   const clock=()=>still?0:s.elapsed||0
   function cueFor(text,seconds){
@@ -783,7 +799,8 @@
    H=round(clamp(461/aspect**.23,303,556));W=round(min(934,H*aspect))
    H=round(W/aspect)
    view.width=W;view.height=H;g.imageSmoothingEnabled=false
-   mask=glass(W,H)
+   root.classList.toggle('bd-refined',!!sky.refined)
+   mask=glass(W,H,sky.refined)
    if(cam){cam=fit(cam,z);goal=fit(goal)}
    cancel()
   }
@@ -981,6 +998,7 @@
     if(mark.textContent!==inscription)mark.textContent=inscription
    }
    g.drawImage(mask,0,0)
+   if(sky.refined)FieldGlass.barrel(g,mask,z)
    const d=timer-lastShot
    if(d<.25&&!still){
     g.fillStyle='#06111b';g.globalAlpha=(1-d/.25)*.66;g.fillRect(0,0,W,H);g.globalAlpha=1
@@ -1009,6 +1027,11 @@
    const x0=W*.5+p.x,y0=H*.5+p.y
    const radius=target?round(clamp(43*birds[target.i].scale*target.size*unit*z,23,min(W,H)*.38))-floor(focus*6):16
    g.globalAlpha=target==null?.43:capture==null?.67:1
+   if(sky.refined){
+    FieldGlass.reticle(g,x0,y0,radius,focus,target)
+    g.globalAlpha=1
+    return
+   }
    for(const a of [-1,1])for(const b of [-1,1]){
     g.save();g.translate(round(x0)+a*radius,round(y0)+b*radius);g.scale(-a,-b)
     g.fillStyle='#120e1abb';g.fillRect(-1,-1,9,3);g.fillRect(-1,-1,3,9)

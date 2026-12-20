@@ -1,0 +1,453 @@
+/* Cedar kitchen. The porch doorway, opening fridge leaves and the
+   working coffee corner share the native coordinates of the painting. */
+window.KitchenCounter=(()=>{
+ 'use strict'
+ const {round,sin}=Math
+ function paint(g,key){
+  const night=key==='kitchen-night'
+  const c=(day,dusk)=>night?dusk:day
+  const ink=c('#311921','#1c1121'),shade=c('#66291c','#40181b'),wood=c('#a64a21','#81301c')
+  const light=c('#e77c30','#ce5520'),gold=c('#ffb559','#fc8b36'),cream=c('#fff2bf','#ffcf8a')
+  const copper=c('#be5826','#7e3124')
+  const metal=c('#ad8064','#855247'),steel=c('#e4c6a5','#e5a267')
+  function r(x,y,w,h,col){
+   g.fillStyle=col;g.fillRect(round(x),round(y),w,h)
+  }
+  function line(x,y,a,b,col,n=1){
+   const count=Math.max(Math.abs(x-a),Math.abs(y-b))
+   for(let j=0;j<=count;j++)r(x+(a-x)*j/count,y+(b-y)*j/count,n,n,col)
+  }
+  function oval(x,y,w,h,col){
+   for(let j=-h;j<=h;j++){
+    const a=round(w*Math.sqrt(1-j*j/(h+.25)**2))
+    r(x-a,y+j,2*a+1,1,col)
+   }
+  }
+  function edge(x,y,w,h,a,b){
+   r(x,y,w,1,a);r(x,y,1,h,a);r(x,y+h-1,w,1,b);r(x+w-1,y,1,h,b)
+  }
+  function bands(x,y,w,h,...colors){
+   const gradient=g.createLinearGradient(x,y,x+w,y+h)
+   colors.forEach((color,i)=>gradient.addColorStop(i/(colors.length-1),color))
+   return gradient
+  }
+  function pull(x,y,len,vertical=false){
+   g.save();g.translate(x,y)
+   if(vertical)g.rotate(Math.PI/2)
+   r(0,0,len,6,'#32101cab')
+   for(const u of [0,len-5]){
+    r(u,0,5,6,ink);r(u+1,1,3,4,metal);r(u+1,1,1,2,cream)
+   }
+   r(1,-1,len-2,5,ink);r(2,0,len-4,3,metal);r(3,0,len-6,2,steel)
+   r(4,0,len-12,1,cream);r(len-6,0,2,1,cream)
+   g.restore()
+  }
+  // Narrow cedar boards continue through from the bedroom. The round
+  // pools of light belong to the sconces, not to individual boards.
+  g.save()
+  g.clip(new Path2D(`M90 34H1194V172H903V54H402V171H400V112L388 99V58L371 40H311L272 64L252 106V144H269V128L275 128V179L280 189V328H222V78H101V328H90Z
+   M972 61H1014V96H972Z M1019 52H1069V96H1019Z
+   M1080 81H1179V94H1080Z
+   M224 144H272V165H260V256H236V165H224Z`),'evenodd')
+  const wall=bands(0,34,0,228,c('#592629','#341925'),c('#90462b','#612319'),c('#803720','#612118'))
+  r(90,34,1104,295,wall)
+  for(const x of [74,1207]){
+   const halo=g.createRadialGradient(x,108,2,x,108,137)
+   halo.addColorStop(0,c('#ff8508b8','#ff6b0fd6'));halo.addColorStop(1,'#ff800000')
+   r(x-136,34,272,225,halo)
+  }
+  for(let x=90;x<1194;x+=20){
+   r(x,34,20,295,['#36112217','#ee842218','#41152621','#ffb5500a'][(x-90)/20%4])
+   r(x,34,1,295,'#24101cab');r(x+1,34,1,295,'#ffce7140')
+   const y=38+x%67
+   r(x+5,y,1,23,'#5016294e');r(x+14,y+27,1,40,'#ffca6627')
+   if(x%80===30){
+    r(x+9,y,2,9,'#3110266e');r(x+8,y+2,4,5,'#31102653')
+    r(x+7,y+3,1,6,'#ffb55036')
+   }
+  }
+  r(90,34,1104,5,'#180d1c65')
+  for(const y of [106,151])r(913,y,165,6,'#230b214c')
+  g.restore()
+  // A single timber spans the room. Scarf joints over the partitions
+  // and paired pegs at the ends hold the beam above the windows.
+  r(92,9,1102,25,ink);r(93,10,1100,21,bands(0,10,0,21,shade,wood,wood,copper))
+  r(93,29,1100,1,light);r(93,31,1100,2,shade)
+  for(const x of [110,232,386,568,720,882,1003,1148]){
+   const w=25+x%29
+   r(x,16,w,1,'#51192373');r(x+w-1,17,22,1,'#51192373')
+   r(x-7,26,w+6,1,'#f6a33632')
+  }
+  for(const x of [105,1175]){
+   for(const u of [x,x+9]){
+    r(u,18,4,5,ink);r(u,18,3,3,metal);r(u,18,2,1,steel)
+   }
+  }
+  for(const x of [207,1041]){
+   line(x,11,x+12,28,shade);line(x+1,11,x+13,28,light)
+  }
+  for(const y of [97,141]){
+   r(911,y,166,10,ink);r(912,y,164,7,wood)
+   r(913,y,163,1,gold);r(915,y+5,19,1,shade)
+  }
+  for(const x of [915,1064]){
+   r(x,151,6,14,ink);r(x+1,151,3,12,wood)
+   line(x+1,161,x+7,152,shade,3);line(x+1,161,x+7,152,copper)
+  }
+  // Cream stoneware with a fine green rim and a foot ring underneath.
+  for(const [x,y] of [[940,96],[1040,140]]){
+   for(let i=0;i<4;i++){
+    const v=y-2-i*5
+    r(x-16,v-2,32,5,ink);r(x-21,v-4,42,5,ink)
+    r(x-22,v-4,44,3,ink);r(x-21,v-3,42,2,steel)
+    r(x-18,v-1,36,1,metal);r(x-15,v,30,1,steel)
+    r(x-20,v-3,28,1,cream);r(x+10,v-3,9,1,c('#77905e','#ad7142'))
+   }
+   oval(x,y-22,21,3,ink);oval(x,y-22,20,2,cream);oval(x,y-22,16,1,metal)
+  }
+  for(const [x,col] of [[922,c('#becd9b','#bd894d')],[948,steel],[974,c('#df8854','#bf5927')]]){
+   r(x+13,123,11,13,ink);r(x+15,125,7,9,col);r(x+16,126,5,6,shade)
+   r(x-1,119,19,20,ink);r(x+1,138,15,3,ink)
+   r(x,121,17,16,col);r(x+1,137,15,2,metal);r(x+2,122,2,13,cream)
+   oval(x+8,120,9,2,ink);r(x+1,120,15,1,metal);r(x,127,17,2,'#52312e59')
+  }
+  // Copper pans hang clear of the splashback. The inner circles
+  // pick up a warmer edge from the wall light after sunset.
+  for(const [x,y,d] of [[1108,152,23],[1154,137,17]]){
+   r(x-3,92,7,y-92,ink);r(x-1,93,3,y-94,copper);r(x,94,1,y-98,gold)
+   oval(x,y,d,d,ink);oval(x,y,d-2,d-2,copper);oval(x,y,d-4,d-4,shade)
+   oval(x,y,d-5,d-5,bands(x-d,y-d,2*d,2*d,light,wood,copper,wood))
+   r(x-d+2,y-5,1,9,gold);r(x-5,y-d+2,10,1,cream)
+   line(x-d+6,y+1,x-1,y-d+6,'#ffbd5566',2)
+   line(x+6,y+d-6,x+d-6,y+6,gold)
+   r(x-2,y-d+6,1,2,steel);r(x+2,y-d+6,1,2,steel)
+  }
+  // Porch door. The deck and chimes still show through the four
+  // small panes and take over the whole opening when the door swings.
+  const olive=c('#939451','#6c532c'),sage=c('#b9b069','#98743e')
+  r(101,77,121,254,ink);r(103,79,117,250,wood)
+  edge(104,79,116,249,light,shade)
+  r(108,86,107,243,shade);r(110,88,103,241,ink)
+  r(113,92,96,234,bands(113,0,97,0,sage,olive,olive,c('#797245','#543627')))
+  r(114,93,94,3,'#2b1b283b');r(114,96,1,227,sage)
+  for(const y of [108,301]){
+   r(111,y,6,12,ink);r(112,y+1,3,10,metal);r(112,y+1,1,7,cream)
+   r(114,y+5,3,1,ink)
+  }
+  edge(121,100,81,92,sage,shade);edge(122,101,79,90,cream,olive)
+  r(126,104,70,81,ink);r(128,106,66,77,sage)
+  for(const x of [130,165])for(const y of [109,145]){
+   const h=y===109?30:35
+   r(x-1,y-1,30,h+2,'#4b4027');r(x,y,28,h,c('#41656b','#172138'))
+   r(x,y+h,28,1,cream)
+  }
+  r(160,108,1,74,cream);r(129,140,64,1,cream)
+  r(121,202,81,112,sage);edge(121,202,81,112,olive,c('#dbbf74','#a67339'))
+  r(124,205,75,106,c('#686638','#4c3221'))
+  r(129,210,65,96,olive);edge(129,210,65,96,sage,shade)
+  r(132,213,59,90,c('#9d9956','#7f5b30'))
+  edge(132,213,59,90,c('#c9b169','#996637'),olive)
+  for(let i=0;i<38;i++){
+   const x=114+round(i*1.3)
+   r(x,326-i,30,1,c('#ffe28e24','#ff93212b'))
+  }
+  r(194,208,14,23,ink);r(195,209,12,21,'#814423')
+  edge(195,209,12,21,steel,shade)
+  oval(201,218,7,7,ink);oval(201,218,6,6,'#a84d1c');oval(201,216,5,4,gold)
+  r(198,214,4,2,cream);r(200,226,2,3,ink)
+  r(111,326,100,3,ink);r(114,327,92,1,metal)
+  // Keep the hanging red lead and the photo on the moving refrigerator.
+  // The lower enamel follows the profile of the animated snack door.
+  r(287,220,105,104,bands(287,0,105,0,c('#b9a666','#70502e'),c('#d7c889','#8a643d'),c('#ccbe80','#805b36')))
+  r(288,221,2,102,steel);r(390,221,1,102,c('#fce5a0','#80869f'))
+  r(287,320,105,4,'#40231931')
+  pull(298,227,32)
+  r(288,212,102,3,ink);r(288,211,102,1,cream)
+  r(314,118,69,1,cream);r(387,123,2,86,c('#ffe6a6','#c49d6a'))
+  pull(298,201,32)
+  r(290,330,98,5,ink);r(292,330,94,1,metal)
+  for(let x=299;x<384;x+=5)r(x,332,2,2,c('#82623d','#60412d'))
+  // The window frame sits behind the two herb pots. Each rail lands
+  // precisely on a cutout in Windows.paint.
+  g.save()
+  g.clip(new Path2D(`M401 52H905V172H877L873 155H821L812 172H659L644 159H616L596 171H401Z`))
+  r(402,54,501,112,ink);r(404,56,497,105,wood)
+  edge(404,56,497,105,light,shade);r(407,58,491,100,ink)
+  for(const [x,w] of [[409,139],[558,195],[761,134]]){
+   r(x,60,w,94,c('#497481','#0c1539'))
+   r(x,154,w,2,c('#a06934','#365a88'));r(x,154,w-18,1,c('#ffda8b','#6288b7'))
+  }
+  for(const x of [549,753]){
+   r(x,59,8,96,shade);r(x+1,59,5,96,c('#915133','#3a2830'))
+   r(x+2,63,1,87,c('#d99152','#61607e'))
+   r(x+1,146,5,5,ink);r(x+2,147,3,2,steel)
+  }
+  r(401,159,504,12,ink);r(402,160,502,9,copper)
+  r(403,160,500,3,bands(403,0,500,0,c(gold,'#aa6846'),c(cream,'#5777af'),c(gold,'#423a54')))
+  for(const [x,w] of [[415,48],[505,61],[680,31],[771,43]])r(x,161,w,1,c('#fff4b6','#8bbdff'))
+  r(404,166,498,3,shade)
+  g.restore()
+  // Glazed tile behind the sink, leaving room for the grinder, carafe,
+  // rosemary and basil silhouettes, soap dispenser and utensil crock.
+  g.save()
+  g.clip(new Path2D(`M401 172H596V207L584 190H540L531 205H502V178H435V192H421L409 204H401Z
+    M655 171H813L816 197L826 210H655Z M877 171H920V197L928 202V210H869L878 193Z
+    M962 171H977V210H962Z M1081 177H1192V210H1081Z`))
+  for(let j=0;j<3;j++){
+   for(let x=387+j%2*14;x<1194;x+=29){
+    const y=171+14*j
+    r(x,y,29,14,c('#b58b6b','#673a38'))
+    r(x+1,y+1,28,13,c('#e2c69f','#916658'))
+    edge(x+1,y+1,28,13,c('#ffe9c3','#c68e61'),c('#cba681','#70443f'))
+    if(j===1&&[517,575,662,778,894,1126,1184].includes(x)){
+     const leaf=c('#4d7459','#493433')
+     line(x+10,y+5,x+14,y+9,leaf,2);line(x+17,y+4,x+15,y+7,leaf,2)
+     r(x+14,y+2,2,3,wood)
+    }
+   }
+  }
+  r(398,171,796,6,'#43141e3f');r(398,207,796,4,'#6b2b285c')
+  if(night)r(402,170,490,40,bands(0,170,0,40,'#15336a75','#3163b026'))
+  g.restore()
+  // Continuous stone nosing and the exposed section of worktop.
+  for(const [x,w] of [[400,574],[1085,111]]){
+   r(x,236,w,10,ink);r(x,237,w,6,bands(0,237,0,6,c('#fbdbb4','#cc9883'),c('#efbd82','#b46740'),c('#bf8154','#91472f')))
+   r(x+1,237,w-2,1,c(cream,'#efa355'))
+  }
+  for(const [x,w] of [[1086,105],[877,50]]){
+   r(x,211,w,25,bands(x,0,w,0,c('#c28c6c','#83504c'),c('#e8b38d','#b0714e'),c('#f8c798','#895043')))
+   r(x,211,w,1,metal)
+   for(let i=0;i<22;i++){
+    r(x+6+i,214+i,10,1,c('#fff3b78f','#ffb3514a'))
+    if(w>60)r(x+32+i,214+i,3,1,c('#fff3b78f','#ffb3514a'))
+   }
+   r(x+5,233,18,1,'#783e353b');r(x+28,217,12,1,'#78403b44')
+  }
+  // Framed cedar doors and three graduated drawers. Light grazes
+  // the rails below the worktop and the recessed toe space stays dark.
+  function cabinet(x,y,w,h,side){
+   const k=(x+3*y)%7
+   const field=c(['#a9451e','#b95224','#b45320','#ae481f'][k%4],['#82301b','#96381c','#923921','#882c19'][k%4])
+   r(x,y,w,h,ink);r(x+1,y+1,w-2,h-2,field)
+   edge(x+1,y+1,w-2,h-2,light,shade);edge(x+3,y+3,w-6,h-6,wood,shade)
+   r(x+6,y+5,w-12,h-10,shade)
+   r(x+8,y+7,w-16,h-14,bands(x+8,0,w-16,0,wood,field,field,copper))
+   edge(x+7,y+6,w-14,h-12,shade,light)
+   r(x+3,y+h-4,w-6,1,light);r(x+w-6,y+6,1,h-14,'#49182272')
+   if(side){
+    for(let i=0;i<3;i++){
+     const u=x+13+i*11+k
+     r(u,y+10+i*8,1,12+k,'#671d1766')
+     r(u+3,y+h-23-i*3,1,7+k,'#ffae532e')
+    }
+    pull(side===1?x+w-7:x+10,y+12,21,true)
+   }else{
+    r(x+11,y+9,14+k,1,'#6a211a5e');r(x+w-29,y+h-8,15,1,'#ffbb6748')
+    pull(x+round(w/2)-12,y+round(h/2)-2,25)
+   }
+   r(x+2,y+1,w-4,3,'#4212263f')
+  }
+  for(const [x,w] of [[401,573],[1086,108]]){
+   r(x,245,w,92,ink);r(x+2,324,w-4,9,shade)
+   r(x+4,325,w-8,2,copper);r(x+3,330,w-6,5,'#3f181a')
+  }
+  for(const [x,w] of [[405,129],[630,142],[773,120],[1090,101]]){
+   const half=round(w/2)
+   cabinet(x,246,half,78,1);cabinet(x+half,246,w-half,78,-1)
+  }
+  for(const [y,h] of [[246,24],[270,26],[296,28]])cabinet(535,y,94,h,0)
+  cabinet(894,246,77,24,0);cabinet(894,270,77,54,1)
+  for(const x of [403,532,629,771,892,970,1088,1190]){
+   r(x,246,3,84,wood);r(x+1,248,1,79,light)
+  }
+  // Echo the window and the two wall lamps along the front faces.
+  for(const [x,w] of [[405,568],[1088,105]]){
+   r(x,246,w,8,'#38112632')
+   r(x,283,w,42,bands(0,283,0,42,'#2d103000','#48102736'))
+  }
+  if(night){
+   for(const x of [479,580,941,1140])r(x-45,247,90,76,bands(x-45,0,90,0,'#fa740000','#ff710055','#ff810000'))
+  }else{
+   for(const x of [435,579,666,804,1127]){
+    for(let y=0;y<76;y++){
+     r(x-18+round(y*.47),247+y,14,1,'#ffab4521')
+     r(x+round(y*.47),247+y,5,1,'#ffcc5b25')
+    }
+   }
+  }
+  // Porcelain sink with rolled lip. The stream and ripples are
+  // drawn by the game at x736, beneath the neck of the mixer.
+  r(661,215,121,26,ink);r(662,216,119,24,steel)
+  edge(663,216,117,23,cream,metal)
+  r(668,218,107,17,shade);r(670,219,103,15,bands(0,219,0,15,ink,metal,steel))
+  r(672,221,1,10,steel);r(674,233,98,1,cream)
+  r(679,230,86,2,c('#ab8068','#6e3e38'));oval(736,229,6,2,shade)
+  oval(736,228,4,1,metal)
+  function chrome(x,y,w,h){
+   r(x,y,w,h,ink)
+   r(x+1,y+1,w-2,h-2,bands(x+1,0,w-2,0,metal,cream,steel,shade,metal))
+  }
+  for(const x of [699,744]){
+   chrome(x-6,208,13,9);chrome(x-3,201,7,12)
+   r(x-8,200,17,5,ink);r(x-7,201,15,2,steel);r(x-7,201,12,1,cream)
+   r(x-2,201,4,2,x===699?'#b54324':'#5993b0')
+  }
+  chrome(715,204,13,13);chrome(717,181,9,29)
+  for(const [n,col] of [[8,ink],[6,metal],[3,cream]]){
+   const d=round((8-n)/2)
+   line(717+d,181+d,723+d,174+d,col,n)
+   line(723+d,174+d,728+d,174+d,col,n)
+   line(728+d,174+d,732+d,181+d,col,n)
+  }
+  chrome(732,183,8,9)
+  // Translucent olive soap bottle and black pump next to the mixer.
+  oval(796,226,11,2,'#3211207f')
+  r(786,198,20,27,ink);r(787,199,18,24,c('#6c7c35','#504121'))
+  r(789,201,2,19,c('#a8b657','#c28b37'));r(792,202,10,1,steel)
+  r(790,207,13,10,shade);r(790,207,12,9,steel);r(792,209,8,1,wood)
+  r(794,211,4,3,'#496141');r(792,192,8,8,ink)
+  r(793,193,6,3,metal);r(793,193,2,3,cream);r(795,185,3,8,ink)
+  r(788,184,15,4,ink);r(789,185,12,1,cream);r(788,188,3,3,ink)
+  // Rounded cream enamel stove. Keep the heat jets, kettle spout,
+  // steam, toaster slots and toast pop at their original anchors.
+  const enamel=c('#d0bd82','#b77b48'),glint=c('#fff3bd','#ffbf72')
+  r(978,161,99,54,ink);r(980,163,95,50,bands(980,0,95,0,metal,steel,metal))
+  edge(981,164,93,48,glint,shade)
+  for(let y=0;y<44;y++){
+   r(999+round(y*.42),165+y,9,1,'#ffe59a4e')
+   r(1011+round(y*.42),165+y,3,1,'#ffe59a4e')
+  }
+  r(985,170,10,2,c('#ffefc8','#e59948'))
+  for(let row=0;row<21;row++){
+   const a=round(row*.24)
+   r(979-a,210+row,98+2*a,1,ink);r(981-a,210+row,94+2*a,1,steel)
+  }
+  for(const x of [1003,1052])for(const y of [214,224]){
+   oval(x,y,21,5,ink);oval(x,y,17,4,metal);oval(x,y,12,3,shade)
+   oval(x,y,8,2,ink);r(x-17,y-1,34,2,ink);r(x-1,y-5,3,10,ink)
+   for(const dir of [-1,1]){
+    line(x+dir*14,y-4,x-dir*14,y+4,ink,2)
+    r(x+dir*15,y,3,1,metal);r(x+dir*9,y-3,2,1,steel)
+   }
+   r(x-7,y-1,4,1,metal);r(x+1,y+2,1,3,metal)
+  }
+  // Bent black handle, rolled lid and the enamel pot. The spout meets
+  // the working steam effect at (1013,191).
+  for(const [n,col] of [[5,ink],[1,metal]]){
+   line(1024,200,1024,177,col,n);line(1024,177,1031,170,col,n)
+   r(1031,170,19,n,col);line(1050,170,1056,176,col,n);r(1056,176,n,24,col)
+  }
+  r(1033,169,16,6,ink);r(1035,170,10,1,metal)
+  const red=c('#d63814','#bc2110')
+  line(1013,191,1029,206,ink,7);line(1014,192,1029,207,red,4)
+  line(1015,192,1028,205,gold)
+  line(1011,193,1016,188,ink,3);line(1011,193,1016,188,steel)
+  oval(1042,211,21,11,ink)
+  for(let i=0;i<26;i++){
+   const a=round(21*Math.sqrt(1-((i-16)/19)**2))
+   r(1042-a,195+i,2*a,1,ink)
+   r(1044-a,195+i,2*a-4,1,bands(1042-a,0,2*a,0,shade,red,'#f34a0d',red,'#8e1d0e',shade))
+  }
+  oval(1042,196,14,4,ink);oval(1042,195,13,3,red)
+  r(1032,195,12,1,gold);r(1036,188,10,6,ink);r(1038,189,4,1,steel)
+  r(1027,209,2,6,gold);line(1028,207,1031,203,cream,2)
+  r(1033,202,5,1,glint);r(1026,219,31,1,'#6c1518')
+  r(1032,196,16,1,gold);r(1036,202,2,2,cream)
+  for(const x of [1024,1058])r(x,197,3,2,metal)
+  r(1055,204,2,4,'#e66537');r(1042,218,9,1,'#ff7823')
+  r(974,230,112,107,ink);r(976,232,108,99,enamel)
+  edge(976,232,108,99,glint,shade)
+  r(976,231,108,24,bands(0,231,0,24,glint,enamel,enamel,metal))
+  r(979,256,102,1,ink);r(979,257,102,1,cream)
+  for(const x of [990,1010,1030,1050,1070]){
+   oval(x,247,7,7,shade);oval(x,246,6,6,ink);oval(x,245,5,5,metal)
+   oval(x,244,4,4,steel);r(x-3,241,2,2,glint);r(x,240,1,6,shade)
+  }
+  pull(989,264,82)
+  r(990,274,80,39,shade);r(991,275,78,36,ink)
+  r(993,277,74,32,c('#624030','#3c2430'));r(995,279,70,28,'#30232b')
+  r(996,294,68,1,metal);r(996,296,68,1,shade);r(998,304,63,1,'#96572d')
+  for(let i=0;i<26;i++){
+   r(1020-i,280+i,8,1,c('#ffc36255','#a5653d48'))
+   r(1031-i,280+i,3,1,c('#ffc36240','#ad583d31'))
+  }
+  r(976,317,108,3,shade);r(977,320,106,1,glint)
+  r(976,329,108,3,ink)
+  for(let x=1006;x<1057;x+=5)r(x,323,3,3,shade)
+  // Polished dog bowl. The water surface stays live above the steel.
+  oval(254,363,28,8,'#26122461');oval(255,361,25,8,ink)
+  const steelSide=bands(231,0,48,0,shade,steel,shade,cream,shade,metal,metal,shade,steel,shade,metal)
+  for(let y=0;y<21;y++){
+   const w=y<=14?20+round(y*.35):round(25*Math.sqrt(1-((y-14)/7)**2))
+   r(255-w,347+y,2*w,1,ink);r(257-w,347+y,2*w-4,1,steelSide)
+  }
+  r(241,366,26,1,steel)
+  oval(255,347,20,9,ink);oval(255,347,18,8,steel);oval(255,347,17,7,shade)
+  r(243,342,5,1,cream)
+ }
+ const towels=new Map()
+ function towel(night){
+  if(towels.has(night))return towels.get(night)
+  const tile=document.createElement('canvas')
+  tile.width=44;tile.height=58
+  const g=tile.getContext('2d')
+  const c=(day,dusk)=>night?dusk:day
+  const ink=c('#311921','#1c1121'),cream=c('#fff2bf','#ffcf8a'),steel=c('#e4c6a5','#e5a267')
+  const r=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x-730,y-230,w,h)}
+  // The check tea towel folds over the lip with a small return.
+  r(730,237,44,51,'#31102164')
+  r(730,230,37,5,ink);r(733,234,36,49,ink)
+  r(731,232,35,5,cream);r(734,235,34,46,c('#f4d8aa','#d69867'))
+  for(const x of [736,741,760,764]){
+   r(x,235,2,46,'#b23a23');r(x-2,232,2,3,'#bb4629')
+  }
+  for(const y of [266,271])r(734,y,34,2,'#a92c20')
+  r(746,235,3,46,'#7a3b2f44');r(749,235,3,46,'#fff5c15a')
+  r(735,236,31,4,'#681b1225');r(735,240,31,1,'#fff3ae38')
+  for(const x of [735,739,743,751,756,760,765])r(x,280,2,3,steel)
+  r(757,235,1,46,'#8b492f56');r(767,238,1,39,'#72211f85')
+  towels.set(night,tile)
+  return tile
+ }
+ function animate(g,s,v,t,night){
+  // Air from the open door reaches the loose hem first. The folded
+  // edge stays tucked over the sink while the lower checks ripple.
+  const cloth=towel(night),air=s.calm?0:v.eye.slide
+  if(!air)g.drawImage(cloth,730,230)
+  else{
+   let start=0,shift=0
+   for(let y=0;y<=58;y++){
+    const next=round(air*(y/58)**2*(2.1+2*sin(2.7*t-y*.05)+sin(4.1*t-y*.075)))
+    if(next===shift&&y<58)continue
+    g.drawImage(cloth,0,start,44,y-start,730+shift,230+start,44,y-start)
+    start=y;shift=next
+   }
+  }
+  // A final bead catches on the lip after the stream shuts off.
+  const age=v.t-v.fx.water
+  if(v.fx.waterObject==='sink'&&v.fx.waterRoom==='kitchen'&&!s.calm&&age>=0&&age<.83){
+   const drop=Math.max(0,(age-.39)/.22)
+   if(drop<1){
+    const y=192+round(drop*drop*32)
+    g.fillStyle='#88bfd4';g.fillRect(734,y,4,round(2+Math.min(1,age/.4)*3))
+    g.fillStyle='#fffee0';g.fillRect(735,y+1,1,2)
+   }else{
+    const w=round(4+(age-.61)*26)
+    g.fillStyle='#d2edffb5';g.fillRect(736-w,227,w-2,1);g.fillRect(738,227,w-2,1)
+    g.fillRect(735-w/2,228,w,1)
+   }
+  }
+
+  if(s.toasting){
+   g.fillStyle='#fe5722';g.fillRect(580,216,4,3)
+   g.fillStyle='#ffb34e';g.fillRect(581,216,2,1)
+  }
+  if(s.kettleUntil>s.elapsed){
+   const heat=s.calm?1:round(1+sin(11*t))
+   g.fillStyle='#74baff';g.fillRect(1049,242,2,5)
+   g.fillStyle='#85ceff8c';g.fillRect(1034,219,11+heat,1)
+   g.fillRect(1048,218,5,1)
+  }
+ }
+ return {paint,animate}
+})()

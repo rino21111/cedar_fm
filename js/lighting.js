@@ -127,8 +127,16 @@ function darkness(s,v,air){
  if(House.outdoors(r))return clamp(Math.max((m-1064)/46,(373-m)/48))
  return 1-air.daylight
 }
+function aperture(s){
+ if(s.room==='summit'&&s.summitArt==='refined')return RoomArt.get(s).aperture
+ if(s.room==='island'&&s.islandArt==='refined')return IslandSand.aperture
+ if(s.room==='sauna'&&s.saunaArt==='refined')return TeaFinish.aperture
+ if(s.room==='deck'&&s.deckArt==='refined')return DeckBoards.aperture
+ if(InteriorArt.active(s))return InteriorFloor.aperture[s.room]
+ return s.room==='bed'&&s.bedroomArt==='refined'?BedroomFloor.aperture:glass[s.room]
+}
 function getLight(s,x,y,elevation,v){
- const r=s.room,ap=glass[r],air=ValleyDay.at(s)
+ const r=s.room,ap=aperture(s),air=ValleyDay.at(s)
  const dark=darkness(s,v,air),day=1-dark
  const exterior=House.outdoors(r)||r==='deck'
  const snow=r==='crest'||r==='crag'
@@ -140,7 +148,8 @@ function getLight(s,x,y,elevation,v){
  const sky=day*roof*(1-rain*.88)*shutter*(1-.62*air.fog)
  // The floor receives the sharp image of the windows. Spread direct
  // light over the width of a shoulder to avoid flashing on every bar.
- const beam=sky*(.46*sunlightAt(ap[3],u)+.27*sunlightAt(ap[3],u-10)+.27*sunlightAt(ap[3],u+10))
+ const beam=sky*(r==='island'&&s.islandArt==='refined'?IslandSand.sunAt(x,y):
+  .46*sunlightAt(ap[3],u)+.27*sunlightAt(ap[3],u-10)+.27*sunlightAt(ap[3],u+10))
  const sun=beam*(exterior?.85:r==='basement'?.24:.69)
  const direction=clamp(ap[1]+(u-350)*ap[2],-1.08,1.08)
  const lamp=warm*(.51+dark*.49)
@@ -241,9 +250,13 @@ function actor(ctx,s,x,y,o,pet=false,seat=null,v={}){
  body.clearRect(0,0,W,H)
  if(o.duck&&window.Mementos?.toy(s))o={...o,mallard:true}
  if(!pet&&(o.mug||o.pose==='drink')&&s.discover?.pottery?.cups?.length)o={...o,cupState:s}
- if(pet)Sprites.dog(body,X,Y-(o.lift||0),o)
- else if(o.dance)CedarDance.person(body,X,Y,o)
- else if(o.pose!=='reach'||!Discover.rooms[s.room]?.reach?.(body,s,X,Y,o))Sprites.person(body,X,Y,o)
+ const feetY=pet?Y-(o.lift||0):Y
+ const styled=BedroomStyle.hybrid(s)&&BedroomActors.draw(body,X,feetY,o,pet)
+ if(!styled){
+  if(pet)Sprites.dog(body,X,feetY,o)
+  else if(o.dance)CedarDance.person(body,X,Y,o)
+  else if(o.pose!=='reach'||!Discover.rooms[s.room]?.reach?.(body,s,X,Y,o))Sprites.person(body,X,Y,o)
+ }
  const height=pet?(o.pose==='sleep'?28:46)+(o.lift||0):seat?94:Sprites.height
  const L=getLight(s,x,y,height*.74*z,v)
  mask.clearRect(0,0,W,H)
@@ -268,9 +281,10 @@ function actor(ctx,s,x,y,o,pet=false,seat=null,v={}){
 // A cool cel shadow on the floor is interrupted by sloping sunlight.
 // Bake the stationary matte once for each room and lighting condition.
 function floor(ctx,s,night,dawn){
- const r=s.room,ap=glass[r],h=ap[0],low=dawn||s.minute>=1020
+ const r=s.room,ap=aperture(s),h=ap[0],low=dawn||s.minute>=1020
  const lit=bulbs[r].filter(([x,,,name])=>lampOn(s,x,name))
- const key=[r,night,low,...lit.map(lamp=>lamp[0])].join(':')
+ const paintedBeams=InteriorArt.active(s)||r==='summit'&&s.summitArt==='refined'||r==='gameroom'&&s.gameroomArt==='refined'||r==='sauna'&&s.saunaArt==='refined'||r==='deck'&&s.deckArt==='refined'||r==='bed'&&(s.bedroomArt==='clean'||s.bedroomArt==='refined')
+ const key=[r,night,low,paintedBeams,...lit.map(lamp=>lamp[0])].join(':')
  if(toneKey!==key){
   toneKey=key
   const c=tone
@@ -283,7 +297,7 @@ function floor(ctx,s,night,dawn){
   g.addColorStop(.55,night?'#10184630':low?'#2712533b':'#19214c28')
   g.addColorStop(1,night?'#09072055':low?'#190c374d':'#1819393b')
   c.fillStyle=g;c.fillRect(0,0,width,540)
-  if(!night){
+  if(!night&&!paintedBeams){
    for(const [a,b] of ap[3]){
     c.beginPath()
     c.moveTo(a,h);c.lineTo(b,h);c.lineTo(scaleAt(b,550,ap),550);c.lineTo(scaleAt(a,550,ap),550);c.closePath()

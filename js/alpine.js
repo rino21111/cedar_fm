@@ -74,7 +74,7 @@ window.Alpine=(()=>{
  }
  for(const [r,title] of Object.entries(names)){
   const path=trail(r)
-  rooms[r]={title,art:r,width:W,outside:true,landscape,directArt:r==='saddle',trail:path,bounds:[left,240,right,526],
+  rooms[r]={title,art:r,width:W,outside:true,landscape,directArt:r==='saddle',refineForeground:true,trail:path,bounds:[left,240,right,526],
    arrival:[66,path.cross(66)[0],'right'],needs:({ravine:['inlet-sky'],timberline:['cirque'],crest:['bluepeaks','valley']})[r]||[],postcard:r==='crest'?0:310}
  }
  function leaveHut(api){api.go('crest',448,418,'down')}
@@ -135,8 +135,12 @@ window.Alpine=(()=>{
  }
  function enter(s,api,from){
   if(cache&&cache.r!==s.room){
-   SceneRaster.release(cache.foreground,cache.back,nightLayer)
+   SceneRaster.release(cache.foreground,cache.back,cache.refinedFront,cache.refinedBack,nightLayer)
    cache=nightLayer=null
+  }
+  if(s.room!=='saddle'&&(passSky||tread)){
+   SceneRaster.release(passSky,tread)
+   passSky=tread=null
   }
   if(!order.includes(s.room))return
   const next=order[order.indexOf(s.room)+1]
@@ -158,10 +162,15 @@ window.Alpine=(()=>{
  let cache=null
  // Reuse the source painting for both planes of the pass. Only the
  // eagle's small patch of sky needs replacing for live bird visits.
- function ridge(g,img,w,h){
+ let passSky,tread
+ function ridge(g,img,w,h,refined){
   const sx=img.naturalWidth/2160,sy=img.naturalHeight/720
   g.drawImage(img,0,0,w,h)
   g.drawImage(img,655*sx,63*sy,94*sx,58*sy,557*w/2160,63*h/720,94*w/2160,58*h/720)
+  if(refined){
+   passSky??=UpperValley.saddleSky()
+   if(passSky)g.drawImage(passSky,0,0,w,h*3*passSky.height/passSky.width)
+  }
  }
  function eagleCel(img){
   const bird=document.createElement('canvas')
@@ -240,20 +249,40 @@ window.Alpine=(()=>{
  skyline.moveTo(0,0)
  for(const [x,y] of profile.saddle)skyline.lineTo(x*W/900,y*540/300)
  skyline.closePath()
- function pass(g,img,s,v,t,blue){
-  const dx=saddleShift(v.viewLeft||0)
+ // Paint just the tread and snow banks, in the same 2160 x 720
+ // coordinates as the original art pass. The upper slope stays live.
+ function pathBand(img,s){
+  const band=document.createElement('canvas')
+  band.width=2000;band.height=400
+  const b=band.getContext('2d')
+  if(!b||b.isContextLost?.()){SceneRaster.release(band);return false}
+  b.translate(-160,-270)
+  b.drawImage(img,0,0,2160,720)
+  RoomArt.get(s).paint(b,s,'saddle')
+  return band
+ }
+ function pass(g,img,s,v,t,blue,night,dawn){
+  const dx=saddleShift(v.viewLeft||0),refined=RoomArt.refined(s)
   g.save()
   g.imageSmoothingEnabled=true
   g.imageSmoothingQuality='low'
   g.drawImage(img,0,0,W,540)
+  if(refined){
+   tread??=pathBand(img,s)
+   if(tread)g.drawImage(tread,120,202.5,1500,300)
+   else{
+    g.save();g.scale(.75,.75);RoomArt.get(s).paint(g,s,'saddle');g.restore()
+   }
+  }
   g.clip(skyline)
   g.save();g.translate(dx,0)
-  ridge(g,img,W,540)
-  if(dx){g.scale(-1,1);g.drawImage(img,0,0,W,540)}
+  ridge(g,img,W,540,refined)
+  if(dx){g.scale(-1,1);ridge(g,img,W,540,refined)}
   g.restore()
   g.imageSmoothingEnabled=false
   soar(g,dx,s)
   g.restore()
+  RoomArt.animate(g,s,v,t,night,dawn)
   waymarks(g,s,t)
   light(g,s,blue)
   if(blue>.05){
@@ -391,10 +420,16 @@ window.Alpine=(()=>{
   const r=s.room,eye=v.viewCenter??810
   g.imageSmoothingEnabled=false
   const blue=1-clamp((s.minute-296)/94)*clamp((1164-s.minute)/96)
-  if(r==='saddle')return pass(g,tile,s,v,t,blue)
+  if(r==='saddle')return pass(g,tile,s,v,t,blue,night,dawn)
   if(!cache||cache.r!==r)cache=prepare(tile,r)
-  const dx=horizon(g,r,cache.back,eye)
-  g.drawImage(cache.foreground,0,0,W,540)
+  const refined=RoomArt.refined(s)
+  const back=refined?(cache.refinedBack??=UpperValley.finish(cache.back,r)):cache.back
+  const dx=horizon(g,r,back,eye)
+  // Use the finished crowns and roof for both the foreground and its
+  // night mask. Keep references to retire the variants on room exit.
+  const foreground=refined?(cache.refinedFront??=RoomArt.plate(cache.foreground,s,r)):cache.foreground
+  g.drawImage(foreground,0,0,W,540)
+  RoomArt.animate(g,s,v,t,night,dawn)
   localBird(g,s)
   waymarks(g,s,t)
   light(g,s,blue)
@@ -408,7 +443,7 @@ window.Alpine=(()=>{
    b.clearRect(0,0,W,165)
    sky(b,r,dx,t,s,blue)
    b.globalCompositeOperation='destination-out'
-   b.drawImage(cache.foreground,0,0,W,540)
+   b.drawImage(foreground,0,0,W,540)
    b.globalCompositeOperation='source-over'
    g.globalCompositeOperation='screen'
    g.drawImage(c,0,0,W,165)
@@ -562,7 +597,7 @@ window.Alpine=(()=>{
   blaze(g,0,0,103)
   plate(g,-37,-79,74,'PEAK',true)
   if(night||s.rain>.2){
-   g.globalAlpha=night?.65:s.rain*.29
+   g.globalAlpha=night?(s.stationArt==='refined'?.28:.65):s.rain*.29
    g.fillStyle='#0c1d41'
    g.beginPath();g.rect(-7,-104,14,106);g.rect(-38,-80,76,23)
    g.moveTo(38,-80);g.lineTo(48,-68);g.lineTo(38,-57);g.fill()

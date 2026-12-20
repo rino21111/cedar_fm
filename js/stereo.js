@@ -12,6 +12,7 @@
   const powerSymbol='<svg viewBox="0 0 32 32" width="26" height="26" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none" aria-hidden="true"><path d="M16 3v12M9 7a12 12 0 1 0 14 0"/></svg>';
 
   // Custom VU scales. The pivot sits below the visible window.
+  const marks=[[-50,'−20'],[-31,'−10'],[-13,'−5'],[1,'−3'],[11,'−1'],[20,'0'],[29,'1'],[39,'2'],[50,'3']];
   function meter(side){
     function polar(angle,r){
       const t=angle*Math.PI/180;
@@ -20,7 +21,6 @@
     function arc(a,b,r,stroke,w){
       return '<path d="M'+polar(a,r)+' A'+r+' '+r+' 0 0 1 '+polar(b,r)+'" fill="none" stroke="'+stroke+'" stroke-width="'+w+'"/>';
     }
-    const marks=[[-50,'−20'],[-31,'−10'],[-13,'−5'],[1,'−3'],[11,'−1'],[20,'0'],[29,'1'],[39,'2'],[50,'3']];
     const ink='#382713',hot='#ad3d21';
     let face=arc(-50,20,123,ink,2.6)+arc(20,50,123,hot,5);
     marks.forEach(([a,text],i)=>{
@@ -50,6 +50,72 @@
       '<path d="M24 61H474" stroke="currentColor" stroke-width="1"/>'+
       '<g class="cr-beam"><path d="M174.75 4v69" stroke="#ff6f33" stroke-width="4"/>'+
       '<path d="M174.75 4v69" stroke="#ffedaf" stroke-width="1"/><path d="M167.75 5h14l-7 9Z" fill="#ffbd78"/></g></svg>';
+  }
+  // The scale and scenery are printed on the back of the tuner glass.
+  // Leave the red line and both moving needles on their original SVG
+  // pivots. No re-rasterization as the signal or the audio mix changes.
+  function dials(root){
+    function print(svg,w,h,draw){
+      const plate=document.createElement('canvas')
+      plate.width=w;plate.height=h
+      const g=plate.getContext('2d')
+      g.textAlign='center';g.textBaseline='middle'
+      draw(g,SceneRaster.pens(g),SceneRaster.shape(g)(0,0))
+      const image=document.createElementNS(svg.namespaceURI,'image')
+      image.setAttribute('width',w);image.setAttribute('height',h)
+      image.setAttribute('href',plate.toDataURL())
+      svg.replaceChildren(image,svg.lastElementChild)
+    }
+    print(root.querySelector('.cr-dial'),498,80,(g,{line,box,dot},p)=>{
+      // A low silhouette of the relay mast marks 94.7. The numbers
+      // remain clear of the peak and the actual tuning hairline.
+      p('#2c5360',0,64,19,54,22,56,48,43,108,57,152,33,163,41,178,37,198,46,207,41,233,54,265,38,277,42,290,35,337,55,357,49,370,54,410,36,442,53,469,39,498,48,498,80,0,80)
+      p('#18394a',0,56,18,52,42,60,79,54,110,64,146,48,167,54,174,50,203,61,251,53,262,59,296,47,339,61,375,48,399,62,449,50,467,53,498,38,498,80,0,80)
+      p('#112639',0,43,41,61,134,71,171,54,212,70,298,70,399,55,438,71,498,49,498,80,0,80)
+      for(const x of [0,9,13,292,396,412,479,484,496]){
+        const y=x%5+41
+        p('#132739',x,y,x-5,y+13,x-2,y+12,x-9,y+24,x-6,y+22,x-11,76,x+10,76,x+3,y+20,x+6,y+21,x+2,y+12,x+4,y+13)
+      }
+      for(const d of [-1,1]){
+        line(175,31,175+d*8,70,'#fa7039',2)
+        for(let j=0;j<4;j++)line(175-d*(j+1),34+8*j,175+d*(j+3),42+8*j,'#e48039')
+      }
+      for(let i=0;i<=100;i++){
+        const x=Math.round(24+4.5*i),h=i%10===0?21:i%5===0?15:9
+        box(x,62-h,i%5?1:2,h,i%5?'#9ecfc6':'#ffe6a7')
+        if(i%10===0){
+          g.fillStyle='#ffdd9d';PanelType.draw(g,88+i/5,x,26,20)
+        }
+      }
+      dot(24,62,'#e8d090',451)
+      for(const [x,y,w] of [[30,14,1],[91,2,2],[132,10,1],[308,7,2],[321,12,1],[379,5,1],[469,11,1]])dot(x,y,'#a4d1d0',w)
+    })
+    root.querySelectorAll('.cr-meter svg').forEach((svg,i)=>print(svg,280,119,(g,{line,box,dot},p)=>{
+      const paper=g.createRadialGradient(128,101,22,148,75,155)
+      paper.addColorStop(0,'#fff3bd');paper.addColorStop(.64,'#ffca76');paper.addColorStop(1,'#db7d3e')
+      box(0,0,280,119,paper)
+      const ink='#412021',red='#b72514'
+      const polar=(a,r)=>[140+r*Math.sin(a*Math.PI/180),170-r*Math.cos(a*Math.PI/180)]
+      for(let a=-50;a<50;a++){
+        line(...polar(a,123),...polar(a+1,123),a<20?ink:red,a<20?2:4)
+        line(...polar(a,115),...polar(a+1,115),a<20?'#a76841':'#b74020')
+      }
+      for(const [j,[a,text]] of marks.entries()){
+        const b=marks[j+1]?.[0],col=a<20?ink:red
+        line(...polar(a,124),...polar(a,137),col,2)
+        if(b!=null)for(let k=1;k<4;k++){
+          const t=a+(b-a)*k/4
+          line(...polar(t,124),...polar(t,131),col)
+        }
+        g.fillStyle=col;PanelType.draw(g,text,...polar(a,151),18)
+      }
+      g.fillStyle=ink;PanelType.draw(g,'VU',140,74,21)
+      g.fillStyle='#70412c';PanelType.draw(g,i?'RIGHT':'LEFT',140,97,16)
+      dot(81,97,'#9b5a30',22);dot(176,97,'#9b5a30',22)
+      for(const x of [77,201])p('#924327',x,93,x+4,97,x,101,x-4,97)
+      p('#fff6c925',0,0,101,0,39,119,0,119)
+      p('#fff6c931',111,0,119,0,57,119,49,119)
+    }))
   }
   // Listen in parallel. The analyser has no output connection, so opening this
   // panel cannot add gain to the speakers or to the cassette recorder.
@@ -89,6 +155,10 @@
       '<div class="cr-level"><button type="button" class="cr-minus" aria-label="Quieter">−</button><output></output><button type="button" class="cr-plus" aria-label="Louder">+</button></div></div>'+
       '</div></div>';
     host.appendChild(root);
+    if(state.musicArt==='refined'){
+      root.classList.add('cr-refined')
+      dials(root)
+    }
     const $=s=>root.querySelector(s),all=s=>Array.from(root.querySelectorAll(s));
     const knob=$('.cr-knob'),read=$('.cr-level output'),power=$('.cr-power'),jack=$('.cr-patch'),choices=all('[data-input]'),needles=all('.cr-pointer');
     const title=$('.cr-track strong'),label=$('.cr-track span');

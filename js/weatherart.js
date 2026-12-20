@@ -155,13 +155,13 @@ window.WeatherArt=(()=>{
   else if(layer===2)middle(g,w,t,night,gold,100,760,x,y+18,l)
  }
  // A second wisp crosses the road and disappears behind the tree line.
- function inlet(g,s,t,night,camera,speed){
+ function inlet(g,s,t,night,layer,offset){
   const w=air(s)
   if(!w)return
-  const gold=!night&&(s.minute<510||s.minute>1020),x=719+camera*(1-speed)
-  if(speed===.035)high(g,w,t,night,gold,-210,1880,x,144,0)
-  if(speed===.145)low(g,w,t,night,gold,-210,1880,x,164,196)
-  if(speed===.42)middle(g,w,t,night,gold,-210,1880,x,210,130)
+  const gold=!night&&(s.minute<510||s.minute>1020),x=719+offset
+  if(layer==='sky')high(g,w,t,night,gold,-210,1880,x,144,0)
+  if(layer==='coast')low(g,w,t,night,gold,-210,1880,x,164,196)
+  if(layer==='back')middle(g,w,t,night,gold,-210,1880,x,210,130)
  }
  function deck(g,s,t,night,peak,layer,weather=air(s)){
   const w=hillside(weather)
@@ -480,7 +480,14 @@ window.WeatherArt=(()=>{
   const w=air(s)
   if(!w)return
   const wet=max(w.dew,s.rain*.88)
-  if(wet>.05)for(const [x,y,rx,ry,h] of puddles[s.room]||[])pool(g,s,x,y,rx,ry,h,wet,t,night)
+  if(wet>.05){
+   for(const [x,y,rx,ry,h] of puddles[s.room]||[])pool(g,s,x,y,rx,ry,h,wet,t,night)
+   // Shallow depressions left by the wagon fill along the tire tracks.
+   if(s.room==='yard'&&s.yardArt==='refined'){
+    pool(g,s,572,327,59,6,302,wet,t,night)
+    pool(g,s,686,345,45,5,308,wet,t,night)
+   }
+  }
  }
  // These shafts end in the filtered canopy. Warm seeds float on the
  // air between the trees. Moving the camera never moves their anchors.

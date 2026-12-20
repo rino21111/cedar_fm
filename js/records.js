@@ -603,8 +603,61 @@ function print(id){
  return c
 }
 const wood={}
-function table(spot,tall){
- const key=spot+(tall?'Portrait':'')
+// Resting on the bench above the sleeves. Two sprung rails, sliding
+// earpieces and a single lead from the left cup to the quarter-inch jack.
+function headphones(c,w,h,tall){
+ const {g,rect,disk,grad,stroke}=brushes(c)
+ const x=tall?114:93,y=tall?76:62
+ const cable=(points)=>{
+  stroke(points.map((v,i)=>v+(i%2?3:1)),'#230e1c80',6)
+  stroke(points,'#160f1b',5)
+  stroke(points.map((v,i)=>v-(i%2?1:0)),'#664945')
+ }
+ g.save();g.lineJoin='round'
+ cable([w-101,-3,w-90,23,w-78,42,w-69,53,w-54,62,w-33,69,w+6,74])
+ const jack=tall?144:76,ty=h-(tall?54:49),edge=tall?45:14
+ cable([x-56,y+16,x-47,y+43,x-47,y+59,edge+3,y+88,edge,y+114,edge,ty-28,edge+3,ty-15,edge+11,ty-6,edge+23,ty+1,edge+38,ty+3,jack,ty])
+ g.save();g.translate(jack,ty);g.rotate(-.22)
+ rect(-9,-4,40,15,'#39162688');rect(31,0,29,8,'#39162688')
+ rect(-9,-4,14,8,'#1b131c');rect(2,-7,25,14,'#160f1a')
+ rect(3,-6,23,11,grad(-6,6,'#48404a','#726463','#2e2935','#1a1623'))
+ for(let i=-8;i<=24;i+=3)rect(i,-4,1,7,'#120d1d9f')
+ rect(27,-5,5,10,'#683739');rect(28,-5,3,9,'#cb7440')
+ rect(32,-3,26,7,'#804027');rect(32,-3,26,5,'#f4ac57')
+ rect(28,-3,3,2,'#fff4c4');rect(32,-2,26,2,'#fff4c4')
+ for(const a of [40,52])rect(a,-3,3,7,'#281e2a')
+ rect(58,-2,2,5,'#eaa947');g.restore()
+ g.translate(x,y);g.rotate(-.12)
+ function band(r,dy,color,width){
+  g.beginPath();g.arc(0,8+dy,r,Math.PI+.2,2*Math.PI-.2)
+  g.strokeStyle=color;g.lineWidth=width;g.stroke()
+ }
+ band(64,6,'#210f1f91',13)
+ band(64,0,'#1c1320',14);band(65,0,'#3a2a32',9)
+ band(69,0,'#96604b',2);band(59,0,'#6d4741',1)
+ for(const side of [-1,1]){
+  g.save();g.scale(side,1);g.translate(55,8);g.rotate(.38)
+  disk(2,5,21,'#250c2099',30)
+  rect(2,-34,9,25,'#150f1c');rect(3,-34,6,23,'#b99674')
+  rect(3,-34,2,21,'#ffe9bc')
+  for(let i=0;i<4;i++)rect(6,-32+4*i,2,2,'#634740')
+  rect(0,-23,14,18,'#1d1723');rect(2,-22,11,4,'#755c54')
+  disk(-7,2,14,'#522027',26)
+  disk(-8,0,14,'#cb4c1c',25);disk(-10,-3,13,'#f77e24',21)
+  disk(-11,-4,10,'#ffb243',19);disk(-8,0,8,'#8b351d',15)
+  disk(-8,1,5,'#3b2330',11)
+  disk(4,0,13,'#130f1e',23);disk(6,-2,13,'#bd8251',21)
+  disk(7,-2,12,'#31252e',20);disk(9,-5,10,'#51414a',16)
+  disk(10,-2,9,'#231e2d',15);disk(10,-2,6,'#a95a30',8)
+  disk(10,-3,6,'#f0b765',7);disk(10,-3,4,'#4b3236',5)
+  rect(7,-7,5,1,'#fff0a7')
+  if(side<0){rect(2,19,7,11,'#181421');rect(3,21,5,3,'#b3855b')}
+  g.restore()
+ }
+ g.restore()
+}
+function table(spot,tall,refined){
+ const key=spot+(tall?'Portrait':'')+(refined?'Refined':'')
  if(wood[key])return wood[key]
  const w=tall?416:672,h=tall?748:416
  const c=square(w,h),{rect,grad,g}=brushes(c)
@@ -612,12 +665,13 @@ function table(spot,tall){
  for(let y=0;y<h;y+=52){
   const base=['#955437','#ab6138','#9c4d31','#a95d39'][Math.floor(rng()*4)]
   rect(0,y,w,52,grad(y,y+52,base,'#86422d'))
-  for(let i=0;i<Math.round(w*.45);i++)rect(rng()*w,y+rng()*50,Math.ceil(rng()*95),1,i%2?'#46243424':'#ffc67718')
+  for(let i=0;i<Math.round(w*(refined ? .16 : .45));i++)rect(rng()*w,y+rng()*50,Math.ceil(rng()*95),1,i%2?'#46243424':'#ffc67718')
   rect(0,y,w,1,'#e59d59');rect(0,y+50,w,2,'#452123')
  }
- for(let i=0;i<21000;i++)rect(rng()*w,rng()*h,1,1,'#30172e18')
+ if(!refined)for(let i=0;i<21000;i++)rect(rng()*w,rng()*h,1,1,'#30172e18')
  // A little of each corner of the room stays in view around the sleeves.
  if(spot.startsWith('lp-'))window.Sleeves?.decorate(g,spot.slice(3),w,h,tall)
+ else if(refined)rect(0,0,w,h,'#29162c51')
  else if(spot==='shelf'){
   rect(0,0,w,h,'#25152b3f')
   g.save();g.translate(w-672,0)
@@ -639,11 +693,13 @@ function table(spot,tall){
  const shade=g.createRadialGradient(w*.47,h*.43,83,w*.54,h*.55,Math.max(w,h)*.61)
  shade.addColorStop(0,'#140e1b08');shade.addColorStop(.7,'#190d2665');shade.addColorStop(1,'#080622c9')
  rect(0,0,w,h,shade)
+ if(refined)headphones(c,w,h,tall)
  return wood[key]=c
 }
 function room(host,api,spot='shelf'){
+ const refined=spot==='shelf'&&api.state?.musicArt==='refined'
  const root=document.createElement('div')
- root.className='lp-room'
+ root.className=refined?'lp-room lp-refined':'lp-room'
  root.innerHTML='<div class="lp-stage"></div>'
  host.append(root)
  const stop=benchLight(root,api,spot)
@@ -651,7 +707,7 @@ function room(host,api,spot='shelf'){
  // without stretching the grooves or changing the grain direction.
  let bg
  function resize(){
-  const next=table(spot,root.clientHeight>root.clientWidth)
+  const next=table(spot,root.clientHeight>root.clientWidth,refined)
   if(next===bg)return
   bg?.remove();bg=next
   bg.className='lp-background';root.prepend(bg)
@@ -848,7 +904,7 @@ window.openRecords=function(host,s,api){
 }
 // The stationary felt mat, metal rim and controls live on a single grid.
 // Spinning the paper label leaves the window reflection on the vinyl still.
-function player(){
+function player(refined){
  const c=square(332,248),{g,rect,disk,grad,stroke}=brushes(c)
  const rng=random(405)
  rect(4,4,324,244,'#1a141a');rect(1,2,330,241,'#2e1a20')
@@ -860,7 +916,10 @@ function player(){
  rect(10,11,312,214,'#896344')
  rect(10,10,312,212,grad(10,223,'#fff4cd','#ebd6b4','#dcba8d'))
  rect(11,11,311,1,'#fffee8')
- for(let i=0;i<3600;i++)rect(13+rng()*305,14+rng()*204,1,1,'#55343215')
+ if(refined){
+  for(let y=13;y<222;y+=3)rect(12,y,309,1,'#9553230c')
+  rect(11,13,2,208,'#fffad6');rect(13,221,308,1,'#875135')
+ }else for(let i=0;i<3600;i++)rect(13+rng()*305,14+rng()*204,1,1,'#55343215')
  for(const x of [18,314])for(const y of [18,215]){
   disk(x,y+1,3,'#f8dfa4');disk(x,y,3,'#93795c');stroke([x-1,y+1,x+1,y-1],'#604d40')
  }
@@ -868,7 +927,7 @@ function player(){
  disk(126,118,115,'#2d202a')
  disk(126,116,115,grad(1,231,'#fff4de','#595154','#fddeb0','#7b675b'))
  disk(126,116,113,'#3b3030')
- for(let i=0;i<150;i++){
+ if(!refined)for(let i=0;i<150;i++){
   const a=i*Math.PI/75
   rect(125+Math.cos(a)*112,115+Math.sin(a)*112,2,2,'#ecd5ae')
  }
@@ -890,10 +949,46 @@ function player(){
  rect(270,128,16,9,'#886b50');rect(270,125,16,9,'#282537')
  rect(273,125,10,3,'#eee3c1')
  rect(246,163,65,1,'#b09573');rect(246,164,65,1,'#f6dfb7')
+ if(refined){
+  // Arm return bracket, cueing lever, and inset switch panel.
+  rect(267,116,22,21,'#87583984');rect(268,114,20,20,'#231e2a')
+  rect(269,115,18,15,'#564449');rect(270,116,16,7,'#1b1823')
+  rect(268,114,4,10,'#998168');rect(284,114,4,10,'#998168')
+  rect(268,114,4,3,'#fffad7');rect(284,114,4,3,'#fffad7')
+  rect(270,126,16,1,'#e1bf8d')
+  stroke([299,60,308,60,308,77],'#6f574d',5)
+  stroke([298,59,307,59,307,75],'#fff9d3',2)
+  rect(304,72,9,15,'#191724');rect(305,72,6,12,'#48373a')
+  rect(305,72,6,1,'#997a58');rect(305,82,6,2,'#f6802d')
+  disk(278,59,15,'#372735');disk(278,58,14,'#d9b986')
+  for(let i=0;i<11;i++){
+   const a=1.7+.14*i
+   rect(277+Math.cos(a)*17,58+Math.sin(a)*17,1,2,'#f7c675')
+  }
+  rect(243,162,69,64,'#3b2027');rect(244,163,67,61,'#705047')
+  rect(245,164,65,57,grad(164,221,'#261f29','#281c23','#1d1823'))
+  rect(246,168,1,23,'#ab764a');rect(310,168,1,23,'#ab764a')
+  for(let i=0;i<5;i++)rect(250+i*2,15,1,9,'#ab5731')
+  rect(260,15,32,2,'#643834');rect(260,19,14,1,'#835a40')
+  rect(260,21,8,1,'#835a40')
+ }
  c.className='lp-player'
  return c
 }
-function arm(){
+// The polished index marks move with the platter while the window
+// reflected on the vinyl stays put.
+function strobe(){
+ const c=square(230),{g,rect}=brushes(c)
+ g.translate(115,115)
+ for(let i=0;i<32;i++){
+  rect(-3,-113,5,2,i%8?'#e1c9a4':'#fffdd8')
+  if(!(i%8))rect(-7,-113,2,2,'#fa7e36')
+  g.rotate(Math.PI/16)
+ }
+ c.className='lp-strobe'
+ return c
+}
+function arm(refined){
  const c=square(54,153),{rect,disk,grad,stroke}=brushes(c)
  const rod=[26,36,26,102,12,123]
  stroke(rod,'#3b2a2d',8)
@@ -913,6 +1008,19 @@ function arm(){
  stroke([11,120,4,132],'#f0d5b0',2)
  stroke([11,130,19,133,24,130],'#241e25',3)
  rect(1,138,8,3,'#eb5c31')
+ if(refined){
+  rect(19,17,15,3,'#b69976')
+  for(let i=0;i<5;i++)rect(20+i*3,17,1,i===2?4:2,'#302429')
+  rect(25,23,3,4,'#ff8032')
+  rect(24,33,4,1,'#fffbd6');rect(24,35,5,1,'#584346')
+  stroke([24,48,24,100,12,119],'#fffde6',2)
+  stroke([27,48,27,100,14,122],'#c09476',1)
+  stroke([13,121,5,135],'#862d23',8)
+  stroke([11,122,5,133],'#f96224',6)
+  stroke([9,122,3,133],'#ffc269',2)
+  rect(8,128,3,3,'#491d24');rect(8,128,2,1,'#fee5ac')
+  rect(1,138,8,3,'#332330');rect(4,140,3,2,'#feeeb8')
+ }
  c.className='lp-arm';return c
 }
 function press(id){
@@ -939,15 +1047,25 @@ window.openTurntable=function(host,s,api){
  const shell=stage.querySelector('.lp-deck'),sleeve=stage.querySelector('.lp-sleeve')
  const platter=stage.querySelector('.lp-platter'),toggle=stage.querySelector('.lp-switch'),eject=stage.querySelector('.lp-eject')
  const notes=inserts(s,api,root,stage),casing=sleeve.parentElement
- const needle=arm()
- shell.prepend(player());shell.append(needle)
+ const refined=s.musicArt==='refined'
+ const needle=arm(refined),rim=refined&&strobe()
+ if(rim)shell.prepend(rim)
+ shell.prepend(player(refined));shell.append(needle)
+ // Triangle formed by spindle, pivot and diamond, in deck pixels.
+ const distance=Math.hypot(152,56),reach=Math.hypot(21,104)
+ const offset=Math.atan2(-56,152)-Math.atan2(104,-21)
+ function groove(side){
+  const radius=103-45*side
+  return (Math.acos((radius*radius-distance*distance-reach*reach)/(2*distance*reach))+offset)*180/Math.PI
+ }
  let drag,suppress=false,frame
  function motion(){
   const playing=s.recordLoaded&&s.source==='vinyl'
   const head=Sound.platterHead(s.recordLoaded)
   const label=platter.querySelector('.lp-label')
   if(label&&!api.reduced)label.style.transform='rotate('+head.angle+'rad)'
-  const angle=playing?(api.reduced?25:20+33*head.side):0
+  if(rim&&label&&!api.reduced)rim.style.transform=label.style.transform
+  const angle=playing?(api.reduced?25:refined?groove(head.side):20+33*head.side):0
   needle.style.transform='rotate('+angle+'deg)'
   if(playing&&!api.reduced)frame=requestAnimationFrame(motion)
  }

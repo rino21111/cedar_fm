@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102624">
+<title>Cedar FM · Art trials</title>
+<style>
+@font-face{font-family:Cedar;src:url(assets/cedar.ttf)}
+@font-face{font-family:Cedar;src:url(assets/cedar-bold.ttf);font-weight:bold}
+@font-face{font-family:Pixel;src:url(assets/pixel-bold.ttf)}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffbd6c;--cream:#fff0cf;--pine:#102624;--mist:#bfd5c1;--edge:#37534a}
+body{margin:0;background:#0c201f;color:var(--cream);font:16px/1.45 Cedar,sans-serif}
+header{position:sticky;top:0;background:var(--pine);border-bottom:1px solid var(--edge);z-index:2}
+main,.bar,footer{max-width:1320px;padding-inline:clamp(18px,4vw,56px);margin:auto}
+.bar, .buttons, .line, h1,.plate, .strip{display:flex;align-items:center}
+.bar,.line,.strip{justify-content:space-between;gap:12px}
+.bar{min-height:80px}
+h1{font:normal clamp(21px,2.7vw,31px) Pixel;margin:0;gap:.4em}
+h1 svg{width:1.07em;fill:var(--gold)}
+h1 span{font:16px Cedar;color:var(--mist);border-left:1px solid var(--edge);padding-left:18px;margin-left:7px}
+.buttons{gap:6px}
+a,button{color:inherit;font:inherit;text-decoration:none}
+button{background:transparent;border:1px solid var(--edge);padding:.52em .94em;cursor:pointer;font-weight:bold}
+button:hover,button:focus-visible{color:white;border-color:var(--gold)}
+button[aria-pressed=true],.play{background:var(--gold);color:#2b231b;border:1px solid var(--gold)}
+:focus-visible{outline:3px solid #fff0bd;outline-offset:3px}
+kbd{display:inline-block;padding:0 5px;border:1px solid #698579;box-shadow:0 2px #4f665b;font:14px Pixel;color:var(--cream)}
+.intro{display:flex;gap:12px 36px;justify-content:space-between;flex-wrap:wrap;margin:27px 0;font-size:16px;color:var(--mist)}
+nav{display:flex;gap:10px 24px;flex-wrap:wrap}
+nav a,footer a{color:var(--gold);border-bottom:1px dotted #d8ab636b}
+nav a:hover,footer a:hover{border-color:var(--gold)}
+section{margin-bottom:42px;scroll-margin-top:105px}
+h2{font:normal clamp(20px,2vw,26px) Pixel;display:flex;align-items:center;gap:14px;margin:0 0 17px}
+h2 small{font:14px Pixel;color:var(--gold)}
+h2::after{content:'';height:1px;background:var(--edge);flex:1}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:23px 22px}
+.shot,.plate{display:block;width:100%;padding:0;position:relative;border:none}
+.shot{background:#182e2b;aspect-ratio:16/9;box-shadow:0 3px 0 #031311;overflow:hidden}
+.shot::after{content:'';position:absolute;inset:0;border:1px solid #ffebbf2b}
+.shot:hover::after,.shot:focus-visible::after{border:2px solid var(--gold)}
+.shot svg{position:absolute;right:10px;bottom:10px;background:#0b1f21d9;color:white;padding:6px;width:29px;height:29px}
+.plate img{display:block;width:100%;height:auto;aspect-ratio:16/9}
+.line{margin-top:12px}
+.line a{font-size:18px;font-weight:bold;flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.line a:hover,.line a:focus-visible{color:var(--gold)}
+.line span::after{content:'';display:inline-block;border:5px solid transparent;border-left:7px solid currentColor;border-right:0;margin-left:7px}
+.line span{color:var(--gold);font:15px Pixel}
+p{margin:.2em 0 0;color:var(--mist);font-size:15px}
+footer{border-top:1px solid var(--edge);padding-block:22px 40px;color:var(--mist)}
+dialog{border:1px solid var(--edge);padding:0;width:min(1120px,96vw,calc((100dvh - 152px)*16/9));max-height:97dvh;max-width:96vw;background:var(--pine)}
+dialog::backdrop{background:#031312ed}
+body:has(dialog[open]){overflow:hidden}
+.strip{padding:12px 15px}
+.strip button,.play{padding:.4em .82em}
+.strip strong{flex:1;font:20px Pixel}
+.strip .close{font-size:20px;padding:.18em .6em}
+.play{font-weight:bold;white-space:nowrap}
+#focus{cursor:pointer}
+#focus:active::after{border:none}
+@media(max-width:920px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){
+ .bar{min-height:65px}
+ h1 span{display:none}
+ .intro{margin:20px 0 25px}
+ .buttons{font-size:14px;gap:4px}
+ .buttons button{padding:.48em .59em}
+ .grid{grid-template-columns:1fr;gap:24px}
+ nav{gap:8px 14px;font-size:15px}
+ .strip{padding:8px;gap:6px}
+ .strip strong{font:16px Pixel}
+ .strip.bottom{flex-wrap:wrap}
+ .strip p{order:3;width:100%;margin:0}
+ .play{font-size:14px;padding:.42em .48em}
+ .strip button{padding:.42em .65em}
+}
+@media(max-height:500px) and (orientation:landscape){.bar{min-height:60px}.strip{padding:5px 8px}.strip p{display:none}.strip strong{font-size:16px}dialog{width:min(96vw,calc((100dvh - 114px)*16/9))}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+<h1><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 0h1v2h1v2h1v1h1v1H7v1h1v1h1v1h1v1H8v1h2v1h1v1H6v3H4v-3H0v-1h1v-1h1v-1H1V9h1V8h1V7h1V6H2V5h1V4h1V2h1zM10 3h1v1h1v3h-1v1h-1V7h1V4h-1zM12 1h1v1h1v1h1v5h-1v1h-1v1h-1V9h1V8h1V3h-1V2h-1z"/></svg>Cedar FM<span>Art trials</span></h1>
+<div class="buttons" role="group" aria-label="Artwork"><button data-style="original">Original</button><button data-style="refined">Refined</button></div>
+</div></header>
+<main>
+<div class="intro"><div>Press <kbd>H</kbd> to compare. Tap a picture to enlarge it or a title to play.</div><nav aria-label="Destinations"></nav></div>
+<div id="rooms"></div>
+<noscript>Turn on JavaScript to compare the artwork and play Cedar FM.</noscript>
+</main>
+<footer>Activities share the trial save for their location. In the game, use <kbd>H</kbd> or <kbd>Shift</kbd> + <kbd>H</kbd> to cycle styles. On a phone, use Settings. <a href="index.html">Return to your regular game</a></footer>
+<dialog aria-labelledby="name">
+<div class="strip"><button aria-label="Previous picture" id="prev">←</button><button aria-label="Next picture" id="next">→</button><strong id="name"></strong><button class="close" aria-label="Close" id="exit">×</button></div>
+<button class="shot plate" id="focus" aria-label="Switch artwork"><img alt=""></button>
+<div class="strip bottom"><div class="buttons" role="group" aria-label="Artwork"><button data-style="original">Original</button><button data-style="refined">Refined</button></div><p id="note"></p><a class="play">Play here</a></div>
+</dialog>
+<script>
+const routes=[
+ ['Lake','Around Cedar Lake',[
+  ['beach','The beach','Cast from the pier, skip a stone or fire up the grill.'],
+  ['camp','Camp Sundown','Take the launch out for a view of the lookout.'],
+  ['teahouse','Tea house','Slide the window and follow the light across the boards.'],
+  ['boathouse','Boathouse','Tune the red radio or take the launch out fishing.'],
+  ['island','One Pine Island','Sail the model yacht around the buoys.'],
+  ['lodge','The rec hall','Play the upright piano and thread the projector.']]],
+ ['Cabin','The cabin',[
+  ['bedroom','Bedroom','Pull the curtains, then pick up the binoculars.'],
+  ['kitchen','Kitchen','Brew a cup of coffee by hand.'],
+  ['music','Music room','Spin a record or pick up the guitar.'],
+  ['deck','Covered deck','Watch for the train while the pizza cooks.'],
+  ['basement','Hobby room','Run the model railway and try both arcade games.'],
+  ['gameroom','Game room','Sit at the table or inspect the painted figures.']]],
+ ['Forest','From gravel to forest',[
+  ['yard','Driveway','Look for the reflection on the station wagon.'],
+  ['trail','Cedar Trail','Pan past the tall trunks and watch One Pine Island.'],
+  ['spring','Fern Falls','Follow the three streams into the pool.'],
+  ['passage','Intake No. 4','Spin the flywheel and try the valves.'],
+  ['meadow','Bluebell Meadow','Push the swing or look through the binoculars.'],
+  ['shed','Signal works','Brake the handcar at each of the signal posts.']]],
+ ['Rail','The Night Line',[
+  ['halt','Hollow Halt','Check the clock and board the waiting train.'],
+  ['carriage','The Night Line','Watch the window reflections in the tunnel.'],
+  ['glasshouse','The Glasshouse','Sit by the pool and wait for the Moon kite.']]],
+ ['Ascent','Above the falls',[
+  ['station','Lower tram station','Look up at the truss and start the tram.'],
+  ['summit','Summit observatory','Try the scope and the survey sights.'],
+  ['ravine','Cedar Falls','Cross the water with the dog.'],
+  ['fork','Lupine Switchbacks','Climb to the next bend and look back.'],
+  ['timberline','Blue Tarn','Sit beside the water and call the dog.'],
+  ['highwire','Rattleback Bridge','Watch the planks give under each step.']]],
+ ['Peak','The high country',[
+  ['saddle','High saddle','Follow the thermals and ring the bell.'],
+  ['icefall','Glasswater Grotto','Cross the floes and sound the echo crystals.'],
+  ['crag','The Prow','Follow the holds, then rappel down.'],
+  ['crest','Bellweather Peak','Sight the cabin through the scope.'],
+  ['refuge','Mountain refuge','Light the stove and wait for the kettle.']]],
+ ['Activities','Games and close-ups',[
+  ['basement-meteorLake','Meteor Lake','Launch the ball with Space and play the flippers.'],
+  ['kitchen-board','Crokinole','Play the dog on the original board in both styles.'],
+  ['basement-cabinetTV','Dusk Line','Steer the gondola and collect stars.'],
+  ['basement-modelRail','Valley railway','Set the points and run the train.'],
+  ['highwire-binoculars','Bridge binoculars','Pan along the cliffs and focus on a bird.'],
+  ['meadow-binoculars','Meadow binoculars','Search the oak canopy above the swing.'],
+  ['camp-boardAgain','The launch','Steer toward the island and the cabin.'],
+  ['island-pondYacht','Pond yacht','Tack around the buoys at One Pine Island.'],
+  ['beach-stone','Skipping stones','Turn a stone in your fingers before you throw.'],
+  ['beach-fishing','Lake fishing','Cast into a widening ring.'],
+  ['beach-grill','Shore grill','Bring a fish back from the pier to cook it.'],
+  ['deck-pizza','Pizza oven','Light the kindling and stretch the dough.'],
+  ['kitchen-brew','Pour-over coffee','Grind the beans and pour a slow spiral.'],
+  ['teahouse-teaKettle','Spring kettle','Choose the leaves and fill the kettle.'],
+  ['music-turntable','Turntable','Check the arm and put a record on.'],
+  ['music-patch','Modular synth','Patch a cable between two sockets.'],
+  ['music-guitar','Parlor guitar','Strum the strings and change chords.'],
+  ['music-stereo','Stereo receiver','Switch sources and watch the meters.']]]
+]
+const $=s=>document.querySelector(s)
+const rooms=routes.flatMap(r=>r[2]),modal=$('dialog')
+let style=location.hash==='#original'?'original':'refined',current=0
+function url(id){
+ const [room,activity]=id.split('-')
+ return 'index.html?'+room+'='+style+(activity?'&activity='+activity:'')
+}
+const img=id=>'docs/trials/'+id+(style==='original'?'-orig':'')+'.webp'+(id==='kitchen'||id==='kitchen-board'?'?v=93':'')
+const expand='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 6V1h5m4 0h5v5m0 4v5h-5m-4 0H1v-5"/></svg>'
+for(const [i,[anchor,title,items]] of routes.entries()){
+ $('nav').insertAdjacentHTML('beforeend','<a href="#'+anchor+'">'+anchor+'</a>')
+ const group=document.createElement('section')
+ group.id=anchor
+ group.innerHTML='<h2><small>0'+(i+1)+'</small>'+title+'</h2><div class="grid"></div>'
+ for(const room of items){
+  const [id,name,hint]=room
+  const item=document.createElement('article')
+  item.dataset.room=id
+  item.innerHTML='<button class="shot plate" aria-label="Compare '+name+'"><img alt="" loading="lazy">'+expand+'</button>'+
+   '<div class="line"><a>'+name+'<span>Play</span></a></div><p>'+hint+'</p>'
+  item.querySelector('button').onclick=()=>{show(rooms.indexOf(room));modal.showModal()}
+  group.lastChild.append(item)
+ }
+ $('#rooms').append(group)
+}
+function show(index){
+ current=(index+rooms.length)%rooms.length
+ const [id,name,hint]=rooms[current]
+ $('#name').textContent=name
+ $('#note').textContent=hint
+ $('#focus img').src=img(id)
+ $('#focus img').alt=style+' · '+name
+ $('.play').href=url(id)
+}
+function choose(value){
+ style=value
+ for(const b of document.querySelectorAll('[data-style]'))b.setAttribute('aria-pressed',b.dataset.style===value)
+ for(const item of document.querySelectorAll('article')){
+  item.querySelector('img').src=img(item.dataset.room)
+  item.querySelector('a').href=url(item.dataset.room)
+ }
+ if(modal.open)show(current)
+}
+function toggle(){choose(style==='original'?'refined':'original')}
+for(const b of document.querySelectorAll('[data-style]'))b.onclick=()=>choose(b.dataset.style)
+$('#focus').onclick=toggle
+$('#prev').onclick=()=>show(current-1)
+$('#next').onclick=()=>show(current+1)
+$('#exit').onclick=()=>modal.close()
+modal.onclick=e=>{if(e.target===modal)modal.close()}
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
+ if(e.key.toLowerCase()==='h')toggle()
+ if(modal.open&&['ArrowLeft','ArrowRight'].includes(e.key)){
+  e.preventDefault();show(current+(e.key==='ArrowRight'?1:-1))
+ }
+})
+choose(style)
+</script>
+</body>
+</html>

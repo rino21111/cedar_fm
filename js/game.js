@@ -3,7 +3,57 @@
 'use strict'
 const {$,clock,toast,modal,icon,close,indicator}=UI
 const {dist,coords,nearest,route,items,names,exits,bowl}=House
-const storeKey='cedarFM.house.1'
+// Each direct comparison link has its own save, separate from the house.
+const query=new URLSearchParams(location.search)
+const standardLabels={original:'Original',refined:'Refined'}
+const artRooms={
+ lake:{name:'beach',title:'Beach',labels:{original:'Original',balanced:'80/20',clean:'Clean',refined:'Refined'},
+  p:{x:154,y:467,dir:'right'},dog:{x:91,y:473,dir:'right'}},
+ bed:{name:'bedroom',labels:BedroomStyle.labels},
+ kitchen:{name:'kitchen',labels:standardLabels,
+  p:{x:420,y:381,dir:'right'},dog:{x:504,y:399,dir:'left'}},
+ music:{name:'music',labels:standardLabels,
+  p:{x:538,y:403,dir:'left'},dog:{x:451,y:420,dir:'right'}},
+ deck:{name:'deck',labels:standardLabels,
+  p:{x:425,y:415,dir:'right'},dog:{x:508,y:433,dir:'left'}},
+ yard:{name:'yard',labels:standardLabels,
+  p:{x:439,y:453,dir:'right'},dog:{x:522,y:471,dir:'left'}},
+ trail:{name:'trail',labels:standardLabels,
+  p:{x:596,y:418,dir:'right'},dog:{x:520,y:434,dir:'right'}},
+ boathouse:{name:'boathouse',labels:standardLabels,
+  p:{x:404,y:438,dir:'right'},dog:{x:327,y:450,dir:'right'}},
+ spring:{name:'spring',labels:standardLabels,
+  p:{x:233,y:465,dir:'right'},dog:{x:166,y:477,dir:'right'}},
+ // Keep the historic room key for the tea house, including older saves.
+ sauna:{name:'sauna',link:'teahouse',title:'Tea house',labels:standardLabels,
+  p:{x:810,y:419,dir:'right'},dog:{x:731,y:435,dir:'right'}},
+ passage:{name:'passage',labels:standardLabels,
+  p:{x:400,y:439,dir:'right'},dog:{x:323,y:454,dir:'right'}},
+ island:{name:'island',labels:standardLabels,
+  p:{x:594,y:460,dir:'left'},dog:{x:514,y:472,dir:'left'}}
+}
+// Other destinations share the two standard styles. Use each room's
+// own landing unless that would hide its main interaction or doorway.
+const viewpoints={
+ camp:[302,426],lodge:[328,394],basement:[378,332],gameroom:[257,402],
+ station:[446,421],summit:[466,327],ravine:[783,373],timberline:[649,418],
+ fork:[474,717],highwire:[357,287],saddle:[840,370],crag:[404,1342],
+ crest:[623,448,'left'],refuge:[365,412,'left']
+}
+for(const [name,place] of Object.entries(window.Discover?.rooms||{})){
+ if(artRooms[name])continue
+ const [x,y,dir='right']=viewpoints[name]||place.arrival
+ artRooms[name]={name,labels:standardLabels,binoculars:true,p:{x,y,dir},
+  dog:{x:x+(dir==='left'?66:-66),y:y+16,dir}}
+}
+const trialRoom=Object.keys(artRooms).find(room=>{
+ const {name,link}=artRooms[room]
+ return query.has(name)||link&&query.has(link)
+})
+const trial=artRooms[trialRoom]?.name
+const trialLink=artRooms[trialRoom]?.link||trial
+const artTitle=room=>artRooms[room]?.title||names[room]
+const storeKey='cedarFM.'+(trialLink||'house')+'.1'
 const keysPreset={left:'a',right:'d',up:'w',down:'s',use:'e',call:'c'}
 // Seated cels are anchored below the pelvis at foot level. Reapply the
 // matching anchor when an older save opens on a piece of furniture.
@@ -16,6 +66,9 @@ const seats={
 }
 const start=()=>({
  room:'bed',minute:372,day:1,alarm:true,hold:false,rain:0,weather:'drift',elapsed:0,
+ bedroomArt:'refined',beachArt:'refined',kitchenArt:'refined',musicArt:'refined',deckArt:'refined',yardArt:'refined',
+ trailArt:'refined',boathouseArt:'refined',springArt:'refined',saunaArt:'refined',
+ passageArt:'refined',islandArt:'refined',
  p:{...seats.bed,seat:'bed'},dog:{room:'bed',x:165,y:240,dir:'right',bed:true},
  duck:{room:'bed',x:492,y:354},open:{},fan:true,lamps:{bed:true,kitchen:true,music:true},
  coffee:'idle',cup:null,kettleUntil:0,birdLeft:0,jacket:false,toasting:0,toastReady:false,
@@ -41,6 +94,8 @@ function readSave(){
      if(entry.id==='mailBookmark')entry.note='I set a postcard by the window.'
      if(typeof entry.id==='string'&&entry.id.startsWith('bound-')&&entry.note)entry.note=entry.note.split(' A new woodcut for ')[0]
     }
+    // The first bedroom trial stored a boolean before named styles.
+    delete data.bedroomHybrid
     // Older control maps may predate the quick actions. Keep the
     // player's custom bindings and fill only missing or invalid keys.
     const defaults=start()
@@ -55,9 +110,69 @@ function readSave(){
  // A recovery link opened in a different browser must never install a
  // fresh game over a missing or temporarily inaccessible adventure.
  if(CedarStart.returning)CedarStart.fail('No saved game found here. Open this link in the browser you used to play.')
- return start()
+ const fresh=start()
+ // Keep the bedroom wake-up. Other comparisons begin in steady morning light.
+ if(trial&&trialRoom!=='bed'){
+  const {p,dog}=artRooms[trialRoom]
+  Object.assign(fresh,{room:trialRoom,minute:566,alarm:false,hold:true,weather:'clear',
+   p:{...p},dog:{room:trialRoom,...dog}})
+  // The trial starts inside. Leave the door usable for the return trip.
+  if(trialRoom==='boathouse')fresh.discover.boatOpen=true
+  if(trialRoom==='spring'||trialRoom==='sauna')fresh.discover.spring=true
+  if(trialRoom==='island')Object.assign(fresh.discover,{boatKey:true,boatOpen:true})
+  // The branch comparisons are independent starting points. Keep
+  // prerequisites for returning home out of the regular house save.
+  if(artRooms[trialRoom].binoculars)fresh.discover.binoculars=true
+  if(trialRoom==='camp'||trialRoom==='lodge'){
+   Object.assign(fresh.discover,{boatKey:true,boatOpen:true,sunKey:true})
+   if(trialRoom==='lodge')fresh.discover.hallOpen=true
+  }
+  if(trialRoom==='basement'||trialRoom==='gameroom')fresh.discover.basement=true
+  if(trialRoom==='meadow')fresh.discover.bellPath=true
+  if(['halt','carriage','glasshouse'].includes(trialRoom)){
+   fresh.discover.nightLine=true
+   if(trialRoom!=='halt')fresh.minute=1190
+  }
+  if(trialRoom==='passage'){
+   // Two dry nights expose the west steps. Leave the valves unsolved.
+   fresh.day=3
+   Object.assign(fresh.discover,{westPin:true,westOpen:true})
+  }
+ }
+ return fresh
 }
-const s=readSave(),p=s.p,d=s.dog
+const s=readSave()
+for(const {name,labels} of Object.values(artRooms)){
+ if(name!=='bedroom'&&!Object.keys(labels).includes(s[name+'Art']))s[name+'Art']='refined'
+}
+// Only the index's existing room interactions can be requested. A bare
+// room link (also used for refresh) resumes the trial exactly where it was.
+const closeups={
+ lake:['stone','fishing','grill'],camp:['boardAgain'],island:['pondYacht'],
+ basement:['modelRail','meteorLake','cabinetTV'],kitchen:['board','brew'],
+ music:['guitar','turntable','patch','stereo'],deck:['pizza'],sauna:['teaKettle'],
+ meadow:['binoculars'],highwire:['binoculars']
+}
+const initialArt=trial&&(query.get(trialLink)??query.get(trial))
+let activity
+if(!CedarStart.returning&&trial&&Object.hasOwn(artRooms[trialRoom].labels,initialArt)){
+ // An explicit destination may follow a walk into a different room.
+ // Move both walkers back, keeping the trial's inventory and discoveries.
+ if(s.room!==trialRoom){
+  const {p,dog}=trialRoom==='bed'?start():artRooms[trialRoom]
+  s.room=trialRoom
+  s.alarm=trialRoom==='bed'
+  s.p={...p};s.dog={room:trialRoom,...dog}
+  delete s.discover.anchored
+ }
+ activity=query.get('activity')
+ s[trial+'Art']=initialArt
+ query.delete(trial)
+ if(activity)query.delete('activity')
+ if(trialLink!==trial)query.delete(trialLink)
+ history.replaceState(history.state,'','?'+trialLink+(query.size?'&'+query:'')+location.hash)
+}
+const p=s.p,d=s.dog
 if(CedarStart.returning&&!CedarStart.failed){
  // Move before loading any scene assets or invoking its entry hooks.
  // This is the same visit, without sleeping or advancing the day.
@@ -277,6 +392,7 @@ Tape.init(s.tape,api()).catch(error=>console.warn('Cassette shelf',error))
 const shore=Shore.setup(s,v,{sound,toast,save,holdAction,interrupt,returnDog(){
  dogMood='happy';moodEnd=v.t+2;nextDog=v.t+9;dogRoute=[];fx.heart=v.t+1.4
 }})
+const onShore=()=>s.room==='lake'||s.room==='island'
 // Optical push-in from the object on the floor plan. The close view takes
 // over during the last part of the move, so the hardware is immediately live.
 let viewMotion,reveal
@@ -428,7 +544,7 @@ function sky(){
 function controls(){
  const keys=[s.keys.up,s.keys.left,s.keys.down,s.keys.right].join('').toUpperCase()
  const outdoor={
-  bed:'Drag the curtain across the window.',
+  bed:'Drag the curtain across the window. Compare bedroom art in Settings'+(Object.values(s.keys).includes('h')?'.':' or press H.'),
   music:'Choose a record from the shelf to the right of the turntable, then tap the platter. The paper tabs open liner notes. At the lathe beside the guitar, choose a recording and a photo you developed downstairs. The four-track is there if you want to mix several parts.',
   kitchen:'The freezer holds ice cream. Open the lower door for an apple. Use the red cone for pour-over coffee. At the newspaper, drag between squares or use the arrows. Backspace retraces a step. Page Up and Page Down turn the page.',
   deck:'Tap the chimes from left to right or use 1–5. At the table, tap a plate to eat or the flask to pour coffee.',
@@ -466,6 +582,7 @@ function controls(){
    '<kbd>Walk</kbd><span>Tap the floor, use the arrows or press '+keys+'. Hold Shift to jog. In portrait, swipe to pan.</span>')+
   '<kbd>Use</kbd><span>Tap an object or press '+s.keys.use.toUpperCase()+' near it. Hover or hold a tool to see its name.</span>'+
   (outdoor?'<kbd>Here</kbd><span>'+outdoor+'</span>':'')+
+  (artRooms[s.room]&&!Object.values(s.keys).includes('h')?'<kbd>H</kbd><span>Compare art styles. Shift + H goes back.</span>':'')+
   '<kbd>Esc</kbd><span>Go back or open settings</span>'+
   '<kbd>T</kbd><span>Time and weather</span>'+
   '<kbd>J</kbd><span>Journal</span>'+
@@ -481,12 +598,37 @@ function controls(){
 function settings(){
  const ranges=[['volume','Main volume'],['music','Music'],['ambience','Outdoors'],['fx','House sounds']]
  const toggles=[['muted','Mute'],['mono','Mono audio'],['calm','Less motion'],['captions','Sound captions'],['slow','Slow walk']]
+ const handlers={controls,bind:rebind,full:fullscreen}
+ let art=''
+ const comparison=artRooms[s.room]
+ if(comparison){
+  const {labels,name}=comparison,key=name+'Art'
+  const choices=[]
+  for(const [id,label] of Object.entries(labels)){
+   choices.push(button(id,label,id===s[key]))
+   handlers[id]=el=>{
+    if(name==='bedroom')BedroomStyle.select(s,id)
+    else s[key]=id
+    for(const b of el.parentNode.children)b.setAttribute('aria-pressed',b===el)
+    save()
+   }
+  }
+  art=block(artTitle(s.room)+' art','<div class="h-line art-choices">'+choices.join('')+'</div>')
+ }
  const sliders=ranges.map(([k,label])=>'<label class="h-row">'+label+'<input type="range" data-setting="'+k+'" min="0" max="100" value="'+Math.round(s[k]*100)+'"></label>').join('')
  const checks=toggles.map(([k,label])=>'<label><input type="checkbox" data-setting="'+k+'" '+(s[k]?'checked':'')+'>'+label+'</label>').join('')
- panel('Settings','gear',block('Mix',sliders)+block('Comfort','<div class="h-opts">'+checks+'</div>')+
+ panel('Settings','gear',art+block('Mix',sliders)+block('Comfort','<div class="h-opts">'+checks+'</div>')+
   block('Controls',row(button('controls','Controls'),button('bind','Rebind keys'),button('full','Fullscreen'))+
-  '<p class="hint">'+(storageFail?'This browser has disabled local saves.':'Autosaving on this device. Tapes stay in this browser.')+'</p>'),
-  {controls,bind:rebind,full:fullscreen},'small',container=>{
+  '<p class="hint">'+(storageFail?'This browser has disabled local saves.':trial?'This '+artTitle(trialRoom).toLowerCase()+' trial saves separately from your regular game.':'Autosaving on this device. Tapes stay in this browser.')+'</p>'),
+  handlers,'small',container=>{
+   const hybrid=container.querySelector('[data-do="hybrid"]')
+   if(hybrid&&!BedroomStyle.available()){
+    hybrid.disabled=true
+    BedroomStyle.load().then(()=>{
+     hybrid.disabled=!BedroomStyle.available()
+     if(hybrid.disabled)hybrid.textContent='Hybrid unavailable'
+    })
+   }
    container.addEventListener('input',e=>{
     const input=e.target;s[input.dataset.setting]=input.type==='checkbox'?input.checked:Number(input.value)/100
     if(!s.captions)$('#caption').textContent=''
@@ -562,7 +704,7 @@ function bindTap(button,action,peek=false){
 // Bring the small illustrations in with the rooms that use them. An
 // outdoor plate must have its objects before its first lighting pass.
 const roomArt={
- yard:['harvest'],trail:['harvest','fieldkits'],spring:['harvest'],meadow:['harvest'],
+ yard:['harvest'],trail:['harvest','fieldkits','lake'],boathouse:['lake'],spring:['harvest'],meadow:['harvest'],
  shed:['fieldkits'],summit:['fieldkits'],lodge:['fieldkits'],
  music:['cuckoo'],kitchen:['planters','spring-portrait'],deck:['planters','harvest']
 }
@@ -571,13 +713,22 @@ function loadRoom(r){
  const choices=Scene.lights[r]
  const base=Scene.load(choices[s.minute>=1110||s.minute<325?2:s.minute<510?0:1])
  const room=Promise.all([base,...(roomArt[r]||[]).map(Scene.load)]).then(images=>images.every(Boolean)&&images[0])
+ if(r==='bed'){
+  // Clean uses the original paintings. Fetch alternate art only when
+  // it is selected for comparison or the player opens Settings.
+  const hybrid=s.bedroomArt==='hybrid'||s.bedroomCompare==='hybrid'
+  return Promise.all([room,hybrid&&BedroomStyle.load()]).then(([original])=>{
+   BedroomStyle.select(s,s.bedroomArt)
+   return original
+  })
+ }
  // Fetch the next stretch of the walk while the player explores. This
  // keeps the lake and trail paintings out of the bedroom's first load.
  const place=window.Discover?.rooms[r]
  if(place){
   return Promise.all([room,...(place.needs||[]).map(Scene.load)]).then(art=>art.every(Boolean)&&art[0])
  }
- const next={kitchen:['yard'],music:['cuckoo','basement','yard','props','cove','inlet-sky'],yard:['trail','canopy',...CedarRoad.assets],trail:['lake','fishwater','yard'],lake:['trail','cove','canopy','inlet-sky']}
+ const next={kitchen:['yard'],music:['cuckoo','basement','yard','props','cove','inlet-sky'],yard:['trail','canopy',...CedarRoad.assets],trail:['fishwater','yard'],lake:['trail','cove','canopy','inlet-sky']}
  next[r]?.forEach(Scene.load)
  if(House.outdoors(r)){
   const needed=r==='lake'?['fishwater','boathouse']:r==='trail'?['fernway','canopy','cove','deck','inlet-sky']:['cove','deck','inlet-sky']
@@ -615,7 +766,7 @@ function change(r,from,landing){
  if(d.couch)leaveSofa()
  if(s.duck.room==='air')landDuck()
  if(wake&&s.cup==='hand')s.cup=['bed','music','deck','kitchen'].includes(was)?was:'kitchen'
- if(was==='lake')shore.leave()
+ if(onShore())shore.leave()
  fx.hop=null;fx.heart=0;fx.scatter=null;fx.flyby=null;fx.plane=null
  following=false;lastTrot=-2
  if(s.duck.room==='dog')s.duck=s.recordHand||s.cup==='hand'?dropToy():{room:'hand'}
@@ -940,6 +1091,7 @@ function updateDog(dt,walking,pace,velocity){
   if(moving)lastTrot=v.t
   if(moving&&v.t>dogMove){
    sound('paw',.35,(d.x-p.x)/900);dogMove=v.t+.21/cadence
+   if(onShore())shore.print(d,d.x-x,d.y-y)
   }
  }else{
   if(fx.watch?.room===s.room&&fx.watch.until>v.t&&!fetching&&!(motion==='pet'&&v.t<motionTo)){
@@ -1420,13 +1572,15 @@ function updatePlayer(dt){
   const previous=stride
   if(v.t-lastWalk>.22)stride=0
   stride=(stride+Math.min(16+6*jog,travelDistance)/(109+14*jog))%1
-  if(Math.floor(previous*2)!==Math.floor(stride*2)||v.t-lastWalk>.22)
+  if(Math.floor(previous*2)!==Math.floor(stride*2)||v.t-lastWalk>.22){
    sound('step',.43+.095*jog,(p.x/roomWidth()-.5)*.4)
+   if(onShore())shore.print(p,p.x-prev.x,p.y-prev.y)
+  }
   lastWalk=v.t
  }
  if(action?.id==='dance')beginDance()
  else if(action)use(action)
- if(s.room==='lake'&&!modal.open){
+ if(onShore()&&!modal.open){
   shore.tick(dt)
   if(walk&&shore.aiming())shore.cancel()
  }
@@ -1624,6 +1778,12 @@ function walkTo(pt){
  motionTo=0
  travel=route(s.room,p,pt)
 }
+// On the trail, scroll the stage on the frame that repaints the inlet.
+// Moving just the CSS transform between frames drags the whole lake.
+function panTo(x){
+ looking=true;cameraX=x
+ if(s.room!=='trail'||s.trailArt!=='refined')camera(0)
+}
 // On a wide screen the full deck is still twice the viewport. A
 // trackpad or wheel can scout ahead. Walking takes the camera back.
 canvas.addEventListener('wheel',e=>{
@@ -1631,7 +1791,12 @@ canvas.addEventListener('wheel',e=>{
  e.preventDefault()
  const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY
  const pixels=delta*(e.deltaMode===1?20:e.deltaMode===2?game.clientWidth:1)
- looking=true;cameraX+=pixels*roomWidth()/stage.clientWidth;camera(0)
+ panTo(cameraX+pixels*roomWidth()/stage.clientWidth)
+},{passive:false})
+// A touch can open an instrument directly under the player's finger.
+// The release belongs to the room. Do not click a new key or Record.
+canvas.addEventListener('touchend',e=>{
+ if(modal.open&&e.cancelable)e.preventDefault()
 },{passive:false})
 canvas.onpointerdown=e=>{
  if(!ready||busy||e.button!==0||shore.dogBusy()&&!shore.aiming())return
@@ -1667,7 +1832,7 @@ canvas.onpointermove=e=>{
    // Keep intentional horizontal pans separate from following the path.
    const upTrail=s.room==='yard'&&pt.x>=House.yardPath.left&&tap.point.y-pt.y>Math.abs(pt.x-tap.point.x)
    if(!upTrail&&Math.abs(e.clientX-tap.client)>6)tap.drag=true
-   if(tap.drag){looking=true;cameraX=tap.camera+(tap.client-e.clientX)*roomWidth()/stage.clientWidth;camera(0)}
+   if(tap.drag)panTo(tap.camera+(tap.client-e.clientX)*roomWidth()/stage.clientWidth)
    return
   }
   if(dist(tap.point,pt)>9)tap.drag=true
@@ -1740,7 +1905,9 @@ document.addEventListener('keydown',e=>{
  if(s.room==='meadow'&&p.seat&&key===' '){e.preventDefault();request(byId('meadowSwing'));return}
  if(e.target.closest?.('#quick')&&(key.startsWith('arrow')||[s.keys.left,s.keys.right,s.keys.up,s.keys.down].includes(key)))e.target.blur()
  if(shore.active()&&shore.key(key,e)){e.preventDefault();return}
- looking=false
+ // Keep a panned view in place when comparing the same part of a room.
+ const compare=key==='h'&&artRooms[s.room]&&!Object.values(s.keys).includes(key)
+ if(!compare&&!(artRooms[s.room]&&(key==='shift'||key==='escape')))looking=false
  if(Discover.rooms[s.room]?.key?.(key,e,s,v,field)){e.preventDefault();return}
  if(key==='escape'){
   e.preventDefault()
@@ -1758,6 +1925,18 @@ document.addEventListener('keydown',e=>{
   return
  }
  if(e.repeat)return
+ if(compare){
+  e.preventDefault()
+  const {name,labels}=artRooms[s.room],art=name+'Art'
+  if(name==='bedroom')BedroomStyle.toggle(s,e.shiftKey)
+  else{
+   const choices=Object.keys(labels)
+   s[art]=choices[(choices.indexOf(s[art])+(e.shiftKey?-1:1)+choices.length)%choices.length]
+  }
+  toast(labels[s[art]]+' '+artTitle(s.room).toLowerCase())
+  save()
+  return
+ }
  if(key==='z'&&s.room==='music'){e.preventDefault();dance();return}
  const action={j:actions.journal,...(s.discover.binoculars?{n:actions.binoculars}:{}),...(s.cup==='hand'?{v:sip}:{}),t:sky,...(s.discover.recorder?{r:actions.tape}:{}),...(s.discover.camera?{p:actions.camera}:{}),f:fullscreen,m:actions.sound,'?':controls,[s.keys.call]:callDog,[s.keys.use]:interact,' ':interact,enter:interact}
  if(action[key]){e.preventDefault();action[key]()}
@@ -1860,6 +2039,10 @@ async function boot(){
  if(CedarStart.returning)save()
  CedarStart.finish();lastFrame=performance.now();requestAnimationFrame(draw)
  if(homeRooms.includes(s.room))warmHouse()
+ if(s.room===trialRoom&&closeups[trialRoom]?.includes(activity)){
+  if(activity==='binoculars'&&s.discover.binoculars)actions.binoculars()
+  else request(byId(activity))
+ }
 }
 boot().catch(error=>{
  const asset=error?.message?.match(/^Could not load ([a-z0-9-]+\.png)$/i)

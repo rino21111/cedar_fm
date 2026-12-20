@@ -54,29 +54,34 @@
  }
 
  const cache=new Map()
- function sprite(k,upright,dim,step){
-  const id=[k,upright,dim,step].join('/')
-  if(!cache.has(id)){
+ function sprite(k,upright,dim,step,refined=false,beats){
+  const id=[k,upright,dim,step,refined].join('/')
+  // Changing bank or pad replaces the last drawing for this position of
+  // the clock, so editing the music can't grow the cache.
+  const panel=refined&&k==='beat'?4*(beats?.track||0)+(beats?.bank||0):0
+  const hit=cache.get(id)
+  if(hit?.panel!==panel){
    const [w,h]=cases[k].size,c=document.createElement('canvas'),scale=SceneRaster.scale
    c.width=Math.ceil((w+12)*scale)
    c.height=Math.ceil(((upright?41:h)+12)*scale)
    const g=c.getContext('2d')
    g.translate(8,8);g.scale(scale,scale)
-   SessionArt[k](g,step,upright)
+   SessionArt[k](g,step,upright,refined,beats)
    if(dim||k!=='beat'){
     g.globalCompositeOperation='source-atop'
     g.fillStyle=dim===2?'rgba(21,15,36,.43)':dim?'rgba(61,25,28,.17)':'rgba(74,38,30,.09)'
     g.fillRect(-6,-6,w+12,h+24)
    }
-   cache.set(id,c)
+   cache.set(id,{c,panel})
   }
-  return cache.get(id)
+  return cache.get(id).c
  }
  function under(g,s,v,t,night){
   for(const k of ids)if(present(s,k)){
    const home=s.room==='music', [x,y]=home?cases[k].home:cases[k].there
    const dim=(night&&s.room==='refuge'||s.room==='lodge'&&v.projecting||home&&night&&!s.lamps.music)?2:night||s.room==='basement'?1:0
-   SceneRaster.stamp(g,sprite(k,!home&&k==='beat',dim,k==='beat'?CedarBeat.step():-1),x,y,8,8)
+   const tile=sprite(k,!home&&k==='beat',dim,k==='beat'?CedarBeat.step():-1,RoomArt.refined(s),s.discover.beats)
+   SceneRaster.stamp(g,tile,x,y,8,8)
   }
  }
  // Clip to the actual silhouette, including gaps around the bell and
@@ -113,7 +118,7 @@
     g.save()
     g.translate((112-r*w)/2,(88-r*h)/2)
     g.scale(r,r)
-    SessionArt[k](g)
+    SessionArt[k](g,-1,false,RoomArt.refined(s,'music'),s.discover.beats)
     g.restore()
    }}
   })

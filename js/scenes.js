@@ -3,6 +3,41 @@
  const canvas=document.querySelector('#stage canvas')
  const ctx=canvas.getContext('2d',{alpha:false})
  const raster=SceneRaster.stageRaster(ctx)
+ // Keep the room's actual furnished plate intact for in-place comparisons.
+ const furnished=new WeakMap()
+ function refinedInterior(original,s,v,t,night,dawn){
+  let plate=furnished.get(original)
+  if(!plate){
+   plate=document.createElement('canvas')
+   plate.width=original.width;plate.height=original.height
+   const g=plate.getContext('2d',{alpha:false})
+   g.imageSmoothingEnabled=false
+   g.drawImage(original,0,0)
+   if(s.room==='sauna'){
+    TeaFinish.paint(g)
+    TeaCraft.paint(g)
+    TeaBench.paint(g,s)
+   }else if(s.room==='passage'){
+    IntakeRoom.paint(g)
+    IntakeStone.paint(g)
+    IntakeFinish.paint(g)
+    IntakeStone.ivy(g)
+   }else{
+    BoathouseFloor.paint(g)
+    BoathouseFrame.paint(g)
+   }
+   furnished.set(original,plate)
+  }
+  ctx.save();ctx.resetTransform();ctx.imageSmoothingEnabled=false
+  ctx.drawImage(plate,0,0)
+  if(s.room==='sauna')TeaFinish.animate(ctx,s,v,t,night,dawn)
+  else if(s.room==='passage'){
+   IntakeRoom.animate(ctx,s,t,night)
+   IntakeFinish.animate(ctx,s,v,t,night,dawn)
+  }
+  else BoathouseFloor.animate(ctx,s,t,night,dawn)
+  ctx.restore()
+ }
  const transition=document.createElement('canvas').getContext('2d')
  const art={},lights={
   yard:['yard','yard','yard'],trail:['trail','trail','trail'],lake:['lake','lake','lake'],bed:['bed','bed-day','bed-night'],kitchen:['kitchen','kitchen','kitchen-night'],music:['music-day','music-day','music'],deck:['deck','deck','deck-night']}
@@ -111,13 +146,13 @@
   }
  }
  const digits=['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001001001001','111101111101111','111101111001111']
- function display(m,t){
-  rect(276,174,30,9,'#25151b');glow(291,178,20,'#ff7e1b32')
+ function display(m,t,x=291,y=178.5){
+  rect(x-15,y-4.5,30,9,'#25151b');glow(x,y-.5,20,'#ff7e1b32')
   const time=UI.clock(m)
   const rows=Array.from({length:5},(_,r)=>[...time].map(ch=>ch===':'?
    (t%2<1.3&&r%2?'1':'0'):digits[ch].slice(r*3,r*3+3)).join('0'))
   const step=Math.max(1.4,960/canvas.width)
-  block(291-8.5*step,178.5-2.5*step,rows,{'1':'#ffaf35'},step)
+  block(x-8.5*step,y-2.5*step,rows,{'1':'#ffaf35'},step)
  }
  function steam(x,y,t){
   for(let i=0;i<4;i++)for(let j=0;j<8;j++){
@@ -233,7 +268,7 @@
  }
  // The painted rooms have bulbs on. Pull light first from the pool,
  // then the rim and filament. Multiply preserves the underlying hatching.
- function unlit(room,night){
+ function unlit(room,night,hybrid=false){
   const spot=(x,y,w,h,colors)=>{
    ctx.save();ctx.translate(x,y);ctx.scale(w,h)
    const g=ctx.createRadialGradient(0,0,0,0,0,1)
@@ -267,7 +302,7 @@
    ctx.restore()
   }
   if(room==='kitchen')bulb(160,356.7,12,4.3,0)
-  if(room==='bed')bulb(117.5,138.5,14.8,4.9,-.29)
+  if(room==='bed')bulb(hybrid?111.5:117.5,138.5,14.8,4.9,-.29)
   if(room==='music')bulb(826.5,298.6,26.8,5.7,.11)
   ctx.restore()
  }
@@ -575,6 +610,10 @@
    if(!seated&&y<449&&x>597)cut([663,451,685,435,701,433,701,426,719,426,719,430,773,427,833,433,853,450,846,471,761,485,681,473])
   }
  }
+ function musicPlate(img,s){
+  const original=raster.plate(img,s)
+  return InteriorArt.active(s,'music')?InteriorArt.plate(original,img.key,s):original
+ }
  let lastScene
  function render(s,v) {
   const {fx,p,dog,player,pet}=v
@@ -606,17 +645,32 @@
   if(place?.landscape){
    ctx.save()
    const source=place.directArt?a:raster.plate(a,null,width,null,place.height)
-   place.landscape(ctx,source,s,v,t,night,dawn)
+   // Alpine cuts its sky out before passing the foreground to RoomArt.
+   const terrain=place.refineForeground?source:RoomArt.plate(source,s,a.key)
+   place.landscape(ctx,terrain,s,v,t,night,dawn)
    ctx.restore()
   }else if(openAir){
    Woods.background(ctx,a,s,v,t,night,dawn)
    if(r!=='island')WeatherArt.overlook(ctx,a,s,t,night)
    WeatherArt.wetGround(ctx,s,t,night)
-   if(r==='lake')v.shore.ground(ctx,night)
+   if(r==='lake'||r==='island'&&s.islandArt==='refined')v.shore.ground(ctx,night)
   }else if(place&&!place.houseWindows){
-   ctx.drawImage(raster.plate(a,null,width,place.furnishFor?.(s)??place.furnish),0,0,width,540)
+   const original=raster.plate(a,null,width,place.furnishFor?.(s)??place.furnish)
+   if(r==='boathouse'&&s.boathouseArt==='refined'||r==='sauna'&&s.saunaArt==='refined'||r==='passage'&&s.passageArt==='refined')refinedInterior(original,s,v,t,night,dawn)
+   else{
+    ctx.drawImage(RoomArt.plate(original,s,a.key),0,0,width,540)
+    RoomArt.animate(ctx,s,v,t,night,dawn)
+   }
   }else{
   const eye=Windows.view(s,v)
+  const hybrid=BedroomStyle.hybrid(s)
+  const refined=s.bedroomArt==='refined'
+  const finished=refined||s.bedroomArt==='clean'
+  function bedroomPlate(img){
+   if(hybrid)return BedroomStyle.plate(img.key,s)
+   const original=raster.plate(img,null,960,SceneRaster.bedroom(s.discover,s.jacket))
+   return finished?BedroomFinish.plate(original,img.key,s.discover,refined,s.jacket):original
+  }
   if(r==='bed')motor(s,v)
   function roomArt(g,img,details=true){
    // Paint precipitation into each exterior before compositing the room.
@@ -628,8 +682,14 @@
     // front of the trees but behind the entire covered porch.
     Terrace.paint(g,img,s.cup==='deck'&&!s.discover?.pottery?.cups?.length,s,v,t,night,dawn,details,flight,rain)
    }else{
-    const plate=raster.plate(img,r==='music'?s:null,960,r==='bed'?SceneRaster.bedroom(s.discover,s.jacket):r==='kitchen'?BrewStation.select(s):place?.furnish)
+    let plate=r==='bed'?bedroomPlate(img):r==='music'?musicPlate(img,s):
+     raster.plate(img,null,960,r==='kitchen'?BrewStation.select(s):place?.furnish)
+    if(place?.houseWindows)plate=RoomArt.plate(plate,s,img.key)
+    if(r==='kitchen'&&InteriorArt.active(s))plate=InteriorArt.plate(plate,img.key,s)
     g.drawImage(plate,0,0,960,540)
+    if(r==='bed'&&refined&&img.key!=='bed-night'&&(Linen.shade()||s.rain)){
+     BedroomFinish.shade(g,img.key,Linen.shade(),s.discover,true,s.rain)
+    }
     if(r==='kitchen'&&player.breakfast==='juice'){
      // The glass is in his hand. Continue the wood grain and seat seam
      // from beside it on this light plate, including during a crossfade.
@@ -664,20 +724,27 @@
    ctx.drawImage(transition.canvas,0,0,width,540)
    ctx.globalAlpha=1;v.fade-=v.dt*1.45
   }
-  endWall(ctx,r,night,dawn)
+  if(place?.houseWindows)RoomArt.animate(ctx,s,v,t,night,dawn)
+  if(InteriorArt.active(s))InteriorArt.animate(ctx,s,v,eye,t,night,dawn)
+  if(!hybrid)endWall(ctx,r,night,dawn)
   if(r==='music')Woods.door(ctx,s,v,night)
   if(!night){
    if((dawn&&r!=='bed')||s.minute>=1020)rect(0,0,width,540,'#ee702020')
    if(s.rain)rect(0,0,width,540,'rgba(31,47,84,'+s.rain*.23+')')
   }
   if(r==='bed'){
-   if(!night&&window.Linen?.shade()&&art['bed-night']?.ok)Linen.floor(ctx,raster.plate(art['bed-night'],null,960,SceneRaster.bedroom(s.discover,s.jacket)),s,night)
-   Relay.print(ctx,night,s.lamps.bed)
-   display(s.minute,t)
+   if(!refined&&!night&&Linen.shade()){
+    if(hybrid)BedroomStyle.shade(ctx,s,Linen.shade(),dawn)
+    else if(finished)BedroomFinish.shade(ctx,a.key,Linen.shade(),s.discover)
+    else if(art['bed-night']?.ok)Linen.floor(ctx,bedroomPlate(art['bed-night']),s,night)
+   }
+   if(hybrid)display(s.minute,t,282.75,177)
+   else{Relay.print(ctx,night,s.lamps.bed);display(s.minute,t)}
+   if(refined)BedroomPlants.breeze(ctx,s,v,t,night,dawn)
    fan(fx.rotor,night)
-   if(s.lamps.bed===false)unlit('bed',night)
+   if(s.lamps.bed===false)unlit('bed',night,hybrid)
    else glow(117,145,90,'#ffc33622')
-   switchAt(249,179,s.lamps.bed)
+   switchAt(hybrid?239:249,179,s.lamps.bed)
 
   }
   if(r==='kitchen'){
@@ -755,7 +822,7 @@
   HousePlants.beads(ctx,s,v)
   window.Discover?.paint('under',ctx,s,v,t,night,dawn)
   // On the island the panning panorama is laid in just above the beach.
-  if(r==='island')WeatherArt.overlook(ctx,a,s,t,night)
+  if(r==='island'&&s.islandArt!=='refined')WeatherArt.overlook(ctx,a,s,t,night)
   if(!place?.landscape)WeatherArt.airlight(ctx,s,t,night)
   ctx.save()
   if(place?.viewY)ctx.translate(0,-place.viewY(s,v))
@@ -822,7 +889,7 @@
   if(place?.actors?.(ctx,s,v,t,night,dawn)){
    // Traversals can attach the walkers directly to the scenery.
   }else if(r==='lake'){
-   const grill=()=>Coals.world(ctx,825,437,t,night,!!s.fishing?.keeper)
+   const grill=()=>Coals.world(ctx,825,437,t,night,!!s.fishing?.keeper,s.beachArt==='refined')
    const layers=[[p.y,char],[pet.y??dog.y,pup],[432,grill]]
    layers.sort((a,b)=>a[0]-b[0]).forEach(([,draw])=>draw())
   }else if(p.y>(pet.y??dog.y)){pup();char()}else{char();pup()}
@@ -832,9 +899,9 @@
   }
   ctx.restore()
   window.Discover?.paint('over',ctx,s,v,t,night,dawn)
-  if(openAir&&!place?.landscape)Woods.foreground(ctx,s,v,t,night)
+  if(openAir&&!place?.landscape)Woods.foreground(ctx,s,v,t,night,dawn)
   if(!place?.landscape)WeatherArt.flash(ctx,s,v,night)
   window.Journal?.frame(s,v,canvas)
  }
- window.Scene={load,lights,render,swallows,musicPlate:(img,s)=>raster.plate(img,s),art:name=>art[name]?.ok?art[name]:null}
+ window.Scene={load,lights,render,swallows,musicPlate,art:name=>art[name]?.ok?art[name]:null}
 })()

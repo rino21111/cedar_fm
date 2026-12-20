@@ -28,3 +28,42 @@
  .bd-controls{bottom:max(5px,env(safe-area-inset-bottom))}
  .bd-cue{bottom:95%}
 }
+
+/* The three brass controls sit outside the field of focus. Leave the
+   center clear for the radio inscription and the shutter countdown. */
+.bd-refined .bd-optics,.bd-refined .bd-guide{
+ color:#ffebbd;
+ border:1px solid #9b7653;
+ border-radius:6px;
+ box-shadow:0 0 0 2px #070e17,inset 0 1px #fbc47f57,inset 0 -3px #06121b;
+ background:linear-gradient(#223639,#0c1a23 68%);
+ opacity:1
+}
+.bd-refined .bd-guide{padding:0 .68em}
+.bd-refined .bd-optics button{filter:none;text-shadow:0 2px #0d1018}
+.bd-refined .bd-optics .bd-center{
+ width:clamp(44px,7.5cqmin,66px);
+ background:linear-gradient(90deg,#060d18,#102429 16% 84%,#060d18);
+ color:#ffd98a;
+ box-shadow:1px 0 #a2774f99,-1px 0 #a2774f99
+}
+.bd-refined .bd-release{
+ opacity:1;
+ color:#ffedbb;
+ border:2px solid #cc9764;
+ background:linear-gradient(#b54b2e,#802c22 65%);
+ box-shadow:0 0 0 2px #081320,inset 0 0 0 3px #0a1a22,inset 0 0 0 4px #edbe82,inset 0 6px #e97044
+}
+.bd-refined .bd-cue:not(:empty){
+ bottom:calc(100% + 8px);
+ background:#07111cce;
+ color:#fff1ce;
+ padding:.24em .55em;
+ border-radius:3px;
+ text-shadow:0 2px #050d18
+}
+.bd-refined button:focus-visible{outline:2px solid #ffdb7a;outline-offset:3px}
+@media(max-height:430px){
+ .bd-refined .bd-optics,.bd-refined .bd-release,.bd-refined .bd-guide{opacity:.9}
+ .bd-refined .bd-cue{font-size:14px}
+}

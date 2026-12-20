@@ -220,12 +220,30 @@ window.RackArt=(()=>{
    rect(g,40,176,78,39,'#112327')
   }
  }
- function dialPrint(g,o){
+ function dialPrint(g,o,refined){
   const [base,col,accent]=o.m.color,{x,y,r,id}=o
   if(id!=='tempo')print(g,labels[id].toUpperCase(),x,y-r-15,11,col,r*2+14)
   for(let i=0;i<11;i++){
    const a=PI*(.75+1.5*i/10)
    rect(g,x+cos(a)*(r+5)-1,y+sin(a)*(r+5)-1,3,i%5?3:4,i===5?accent:col)
+  }
+  if(refined){
+   // Screen-printed ticks stay above the short shadow of the skirt.
+   disk(g,x+3,y+5,r,'#160e1c53')
+   disk(g,x,y+2,r,'#171219')
+   disk(g,x,y-1,r-1,'#493b39')
+   for(let j=0;j<20;j++){
+    const a=j*PI/10
+    const u=round(x+cos(a)*(r-2)),v=round(y+sin(a)*(r-2))
+    rect(g,u-1,v-1,3,4,'#1a141b')
+    rect(g,u-1,v-2,2,2,sin(a)+cos(a)<0?'#c18d56':'#715650')
+   }
+   disk(g,x,y-2,r-4,'#a77a50')
+   disk(g,x,y-1,r-5,'#2a222c')
+   disk(g,x-2,y-4,r-9,'#453438')
+   rect(g,x-r*.48,y-r+4,r*.66,2,'#ffcf80')
+   rect(g,x-r*.55,y-r+6,r*.31,2,'#da8a4d')
+   return
   }
   disk(g,x,y,r,ink)
   disk(g,x,y,r-3,'#48414a')
@@ -243,7 +261,7 @@ window.RackArt=(()=>{
   if(id==='level')return label(g,str,x+54,y,19,mint,48)
   label(g,str,x,y+r+(id==='tempo'?18:16),id==='tempo'?22:17,o.m.color[1],max)
  }
- function socket(g,o,hot){
+ function socket(g,o,hot,refined){
   const {x,y,output,id}=o
   const title=y>100?y-42:y+35
   const [base,col]=o.m.color
@@ -255,6 +273,14 @@ window.RackArt=(()=>{
   disk(g,x,y,12,'#fae0ab')
   disk(g,x,y,10,'#31252c')
   disk(g,x,y,7,'#17111b')
+  if(refined){
+   // Six-sided brass nut, with one dark facet opposite the lamp.
+   const p=SceneRaster.shape(g)(x,y)
+   p('#ffda84',-15,-1,-8,-14,8,-14,15,-1,10,-8,-7,-10,-12,0)
+   p('#74442a',-14,1,-6,10,6,10,12,3,14,2,8,14,-8,14)
+   rect(g,x-6,y-13,11,2,'#fff0c7')
+   rect(g,x-3,y+6,7,2,'#67463a')
+  }
  }
  function button(g,x,y,w,h,str,lit=false,raised=false){
   rect(g,x-w/2,y-h/2,w,h,ink)
@@ -316,8 +342,8 @@ window.RackArt=(()=>{
   for(const o of controls){
    if(!D.strips[o.strip]||o.kind!=='dial'&&o.kind!=='jack')continue
    g.save();local(g,D,o.strip)
-   if(o.kind==='dial')dialPrint(g,o)
-   else socket(g,o,false)
+   if(o.kind==='dial')dialPrint(g,o,D.refined)
+   else socket(g,o,false,D.refined)
    g.restore()
   }
  }
@@ -403,9 +429,19 @@ window.RackArt=(()=>{
   g.save()
   g.lineCap='round';g.lineJoin='round'
   const stroke=(w,c)=>{g.lineWidth=w*f;g.strokeStyle=c;g.stroke(path)}
+  if(D.refined){
+   g.save();g.translate(3*f,6*f)
+   stroke(11,'#1a101c68')
+   g.restore()
+  }
   stroke(hot?13:10,'#1c1419');stroke(hot?10:7,col[1]);stroke(2,col[2])
   for(const o of [p,q]){
    disk(g,round(o.x),round(o.y),round(f*12),col[0]);disk(g,round(o.x),round(o.y),round(f*9),col[1]);disk(g,round(o.x),round(o.y),round(f*5),col[2])
+   if(D.refined){
+    rect(g,o.x-6*f,o.y-7*f,8*f,2*f,'#ffffd8')
+    rect(g,o.x-7*f,o.y-5*f,3*f,3*f,col[2])
+    rect(g,o.x-4*f,o.y+6*f,9*f,2*f,col[0])
+   }
   }
   g.restore()
  }
@@ -417,7 +453,7 @@ window.RackArt=(()=>{
    for(const o of controls)if(o.strip===i){
     const {x,y,w,h,id,kind}=o
     if(kind==='dial')dialPaint(g,o,state,hover===id)
-    if(kind==='jack'&&(hover===id||id===start))socket(g,o,true)
+    if(kind==='jack'&&(hover===id||id===start))socket(g,o,true,D.refined)
     if(kind==='button'){
      const lit=id==='edit'&&edit||id==='play'&&state.step||id==='reverse'&&state.params.reverse==='Reverse'
      button(g,x,y,w-3,h-2,id==='play'&&state.step?'STOP':id==='reverse'?(lit?'REV':'FWD'):o.label,lit||hover===id,id==='play')

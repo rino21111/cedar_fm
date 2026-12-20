@@ -25,7 +25,7 @@
   draw({dot,box,oval,line,grad,rnd})
   g.restore()
  }
- function sax(g){
+ function sax(g,step,upright,refined){
   paint(g,({dot,box,oval,line,grad,rnd})=>{
    const brass=v=>grad(gold,v)
    // Rubber-footed stand. The bell cradle passes behind the lower bow.
@@ -130,9 +130,24 @@
    for(const x of [32,49]){
     line(x,92,x+3,95,steel[0],4);line(x,92,x+3,95,steel[3]);dot(x,92,steel[5])
    }
+   if(refined){
+    // Rolled lip and the little mountain cut into the lodge bell.
+    line(31,53,36,50,gold[8]);line(35,50,40,49,gold[10])
+    line(51,56,58,53,gold[9])
+    for(const [x,y,d] of [[42,62,4],[47,63,3]]){
+     line(x-d,y+d+1,x,y+1,gold[9]);line(x,y+1,x+d,y+d+1,gold[7])
+     line(x-d,y+d,x,y,gold[2]);line(x,y,x+d,y+d,gold[1])
+    }
+    box(40,68,6,1,gold[8]);box(44,69,3,1,gold[2])
+    for(const i of [37,43,49,62,69,76]){
+     const x=round(18+(i-24)*.07)
+     box(x-1,i-1,2,2,'#fffcdf');dot(x+1,i-1,'#fff2c5')
+     dot(x,i+1,'#bf7a50');dot(x-2,i+1,gold[4])
+    }
+   }
   })
  }
- function flute(g){
+ function flute(g,step,upright,refined){
   paint(g,({box,dot,oval,line,grad,rnd})=>{
    // Twisted leather cord over an iron peg.
    line(22,4,43,25,'#290d146b',3);line(3,24,23,4,'#290d146b',3)
@@ -172,9 +187,22 @@
        d>3?'#ffe1a0':d>2?'#be3a22':d>1?'#65191c':'#ffc564')
     }
    }
+   if(refined){
+    // Alternate the lozenges in the same colours as the woven wrap.
+    for(const x of [5,23,41]){
+     box(x-2,24,5,4,'#10666b')
+     box(x-1,25,3,2,'#ffdc86')
+     dot(x-2,25,'#70cbc1');dot(x+1,24,'#65c8bf')
+    }
+    line(44,26,47,30,cane[0],2)
+    line(45,27,47,31,cane[6]);box(47,31,2,4,cane[0])
+    box(46,34,4,6,'#1a2434');box(47,35,2,4,'#29817b')
+    box(46,33,4,1,'#ffa247');box(47,35,1,3,'#62c4b0')
+    line(2,53,4,50,cane[3]);line(4,50,5,53,cane[4])
+   }
   })
  }
- function beat(g,step=-1,upright=false){
+ function beat(g,step=-1,upright=false,refined=false,beats){
   paint(g,({box,dot,oval,rnd})=>{
    // One faceplate. The view on the table compresses the panel towards the
    // back edge. Under the railway it's tilted up, leaning on the trestle.
@@ -214,7 +242,11 @@
     box(sx(x+2,h),sy(30),1,bottom-sy(30)-2,'#874024')
     for(const j of [2,h-2])dot(sx(x+2,j),top+j,charcoal)
    }
-   for(let i=0;i<64;i++)dot(9+rnd()*80,top+1+rnd()*(h-3),rnd()<.5?'#fff4971a':'#16080933')
+   if(!refined)for(let i=0;i<64;i++)dot(9+rnd()*80,top+1+rnd()*(h-3),rnd()<.5?'#fff4971a':'#16080933')
+   else for(const x of [1,91])for(const y of [0,27]){
+    strip(x,y,3,3,'#9d5429');strip(x,y,3,1,'#ffdc86');strip(x+1,y+1,1,1,charcoal)
+   }
+   const bank=refined?beats?.bank||0:0,track=refined?beats?.track||0:0
    // Silkscreen, bank selectors, tempo readout, and five turned knobs.
    strip(5,1,84,1,'#866854')
    strip(6,3,4,2,'#e38642');strip(11,3,6,1,'#efe1bc');strip(11,5,6,1,'#fe9561')
@@ -222,8 +254,8 @@
    strip(7,7,9,1,step>=0?'#bff6bb':'#aec095')
    for(let i=0;i<4;i++){
     const x=20+5*i
-    strip(x,7,5,4,charcoal);strip(x,7,4,3,i?'#625559':'#be7942')
-    strip(x,7,4,1,i?'#aa8672':'#ffd792')
+    strip(x,7,5,4,charcoal);strip(x,7,4,3,i!==bank?'#625559':'#be7942')
+    strip(x,7,4,1,i!==bank?'#aa8672':'#ffd792')
    }
    strip(20,3,10,1,'#b9a995');strip(31,3,8,2,charcoal)
    strip(32,3,3,1,'#ee8e41');strip(36,3,2,1,'#efa149')
@@ -238,8 +270,9 @@
     const x=6+10.5*i
     strip(x,12,7,1,'#b39477')
     strip(x,14,10,6,charcoal)
-    strip(x+1,14,8,4,i?'#706368':'#ce9563')
-    strip(x+1,14,8,1,i?'#b8a596':'#f9ca88')
+    strip(x+1,14,8,4,i!==track?'#706368':'#ce9563')
+    strip(x+1,14,8,1,i!==track?'#b8a596':'#f9ca88')
+    if(refined&&i===track)strip(x+1,14,8,3,'#ffecaa')
     strip(x+3,16,4,1,'#34252a')
    }
    const keys=[['#f47450','#bd4027','#78211f'],['#ffa14b','#db5f23','#903618'],

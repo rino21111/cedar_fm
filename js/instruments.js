@@ -6,8 +6,9 @@
  const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n))
  const keys='awsedftgyhujkolp;'
  const pitch=n=>['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][n%12]+(Math.floor(n/12)-1)
- function make(tall,addons=[]){
+ function make(tall,addons=[],refined=false){
   const D=RackArt.layout(tall,addons)
+  D.refined=refined
   D.w=tall?911:1672;D.h=(tall?1932:941)+D.extra
   D.image=deskImages[+tall]
   D.front=tall?[39,84,128,171,212,252,293,331,370,409,448,484,522,559,597,636,673,709,744,780,815,849,875]:
@@ -84,6 +85,34 @@
    rect(g,-69+i*2,47-h,2,h,'#35504a')
   }
   rect(g,-13,35,3,12,'#f7d496')
+  if(D.refined){
+   // Cloth hinge over the stitched signatures. The print on this
+   // cover echoes the two sunsets visible from the stool.
+   const {box,oval,dot,line}=SceneRaster.pens(g)
+   const p=SceneRaster.shape(g)(0,0)
+   box(-90,-67,3,121,'#c07a42')
+   for(let i=0;i<6;i++){
+    const y=-61+i*20
+    oval(-102,y,5,5,'#521e1b');dot(-105,y+4,'#d68844',6)
+    box(-119,y-2,19,4,'#804825')
+    box(-117,y-2,15,2,'#ffdb74')
+   }
+   box(-68,6,164,44,'#613824');box(-66,8,160,39,'#ffc675')
+   oval(56,23,14,14,'#e56030')
+   p('#955038',-66,29,-54,25,-42,29,-18,20,7,29,29,27,56,34,94,19,94,45,-66,45)
+   p('#344c49',-66,24,-33,30,-15,26,-3,27,22,35,69,31,94,26,94,47,-66,47)
+   p('#102739',-66,30,-53,33,-43,32,-26,39,5,37,47,37,94,33,94,47,-66,47)
+   p('#78ab93',-14,38,60,36,71,39,52,40,67,47,38,47)
+   box(-44,15,39,2,'#fff5ba');box(11,20,42,1,'#fff4ad')
+   box(34,40,17,2,'#ffdb81')
+   for(const x of [-57,-48,-35,83]){
+    line(x,20,x,45,ink,2)
+    for(let j=1;j<=4;j++)p(ink,x,14+j*5,x+2*j,19+j*5,x-2*j,19+j*5)
+   }
+   box(-112,65,208,2,'#db9150')
+   p('#d5924c',90,57,116,34,116,57)
+   p('#fff5bb',88,56,114,33,91,34)
+  }
   g.restore()
  }
  function base(D){
@@ -191,6 +220,15 @@ function viewOutside(c,D,sky,t){
    g.fillStyle=manual?'#23ad94aa':'#ef772997'
    g.fill(k.path)
    const y=k.y+k.h/2
+   if(D.refined){
+    // A lowered front lip and the thin groove exposed on its left
+    // belong to the same key as the hit path, including portrait.
+    g.save();g.clip(k.path)
+    rect(g,k.x-k.w/2,y-8,k.w,8,manual?'#126352':'#a35124')
+    rect(g,k.x-k.w/2,y-10,k.w,3,manual?'#b5ffd7':'#fff4ac')
+    rect(g,k.x-k.w/2,y-36,4,34,'#20111c62')
+    g.restore()
+   }
    rect(g,k.x-9,y-14,17,6,manual?'#6fffdd':'#fff1a2')
   }
   if(whites)g.restore()
@@ -405,10 +443,43 @@ function viewOutside(c,D,sky,t){
   }
   ctx.restore()
  }
+ // The two switch positions share the same knurled retaining collar.
+ // Lowering the red cap reveals a warm pilot light around the rim.
+ const caps=[]
+ function transport(g,push,on){
+  const index=on?1:0
+  if(!caps[index]){
+   const tile=caps[index]=document.createElement('canvas')
+   tile.width=82;tile.height=78
+   const {oval,box,dot}=SceneRaster.pens(tile.getContext('2d'))
+   // Keep the lowered cap over the original switch cutout. Otherwise
+   // the old red top peeks out behind it when the sequence starts.
+   const top=16+index*8
+   oval(42,58,34,17,'#24101bcc')
+   oval(41,53,33,17,'#22111a');oval(41,49,32,16,'#774529')
+   for(let x=11;x<=71;x+=3)box(x,49+12*(1-((x-41)/30)**2),2,5,x<34?'#ed962e':'#35212a')
+   oval(41,47,31,14,'#ffc96b');oval(41,47,29,13,'#512320')
+   oval(41,47,27,12,on?'#ff9f29':'#20111b')
+   if(on)oval(41,49,24,9,'#ffe17b')
+   oval(41,44,23,11,'#631a1b')
+   for(let i=0;i<45;i++){
+    const d=i/22-1,lip=44+Math.round(Math.sqrt(1-d*d)*10)
+    const c=i<3?'#540f19':i<8?'#cb2f18':i<14?'#ff7730':i<34?'#b52612':'#801419'
+    box(19+i,top,1,lip-top,c)
+   }
+   oval(41,top,24,13,'#461222')
+   oval(41,top,21,10,'#ff9e46')
+   oval(41,top-2,20,9,on?'#ff6629':'#dc2911')
+   oval(34,top-6,11,3,on?'#ffb548':'#ff662b')
+   dot(29,top-8,'#fff6b4',10);dot(25,top-7,'#fff4bf',7)
+  }
+  g.drawImage(caps[index],push.x-41,push.y-57)
+ }
  window.openSynth=function(host,state,api){
   const addons=window.Expansion?.installed(api.state?.discover)||[]
-  if(wide.addons.join()!==addons.join()){
-   wide=make(false,addons);tall=make(true,addons)
+  const refined=api.state?.musicArt==='refined'
+  if(wide.addons.join()!==addons.join()||refined!==wide.refined){
+   wide=make(false,addons,refined);tall=make(true,addons,refined)
   }
   const box=document.createElement('div')
   box.className='synth-desk'
@@ -905,9 +976,10 @@ function viewOutside(c,D,sky,t){
    RackArt.paint(g,D,state,ui)
    lightKeys(g,D,state,ui)
    const push=D.byId.push
+   if(refined)transport(g,push,state.step)
    rect(g,push.x-45,push.y+41,90,31,'#21161b')
    label(g,state.step?'STOP':'PLAY',push.x,push.y+56,24,state.step?'#ff9362':'#ffe0a0')
-   if(state.step)rect(g,push.x-33,push.y-69,66,5,'#ffa046')
+   if(state.step&&!refined)rect(g,push.x-33,push.y-69,66,5,'#ffa046')
   }
   const observer=new ResizeObserver(resize)
   window.addEventListener('keyup',keyup)

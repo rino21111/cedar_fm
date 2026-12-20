@@ -7,8 +7,8 @@
  const clamp=x=>max(0,min(1,x))
  const kelp=['fishwater','offshore','voyage']
  const rooms={
-  island:{title:'One Pine Island',art:'island',outside:true,needs:kelp,arrival:[109,425,'right'],bounds:[29,388,932,510,[136,0,371,410],[460,0,535,395]]},
-  camp:{title:'Camp Sundown',art:'camp',outside:true,needs:kelp,arrival:[121,418,'right'],bounds:[28,389,933,510]},
+  island:{title:'One Pine Island',art:'island',outside:true,needs:[...kelp,'lake'],arrival:[109,425,'right'],bounds:[29,388,932,510,[136,0,371,410],[460,0,535,395]]},
+  camp:{title:'Camp Sundown',art:'camp',outside:true,needs:[...kelp,'lake'],arrival:[121,418,'right'],bounds:[28,389,933,510]},
   lodge:{title:'The rec hall',art:'lodge',outside:false,needs:['camp','island','voyage','fernpool','deck-night','station','fernbridge'],arrival:[93,384,'right'],bounds:[32,361,927,511,[715,0,933,371],[363,459,563,540],[221,434,336,466]]}
  }
  const prints=s=>window.CedarFilm?.prints?.(s)||[]
@@ -118,6 +118,7 @@
    for(const name of ['worktop','lodge']){
     $('.old-hall').style.setProperty('--piano-'+name,'url("'+asset(name+'.png')+'")')
    }
+   const refined=s.lodgeArt==='refined'
    const source=$('.score-source'),play=$('.score-play'),record=$('.score-rec'),status=$('output')
    const notes=new Map(),held=new Map(),echo=new Map(),timers=new Map()
    const time=()=>performance.now()/10
@@ -152,6 +153,14 @@
      if(y>42)g.fillRect(x+7,y-35,2,34)
      else g.fillRect(x-9,y,2,35)
      if(known||line||i===0)PanelType.draw(g,names[n%12],x,103,22)
+     if(refined&&!line){
+      // The five little lamps in the margin echo the porch lights.
+      const {box,dot}=SceneRaster.pens(g)
+      const color=solved?Voyage.bulbs[(i+1)%4]:'#cf925f'
+      box(x-4,1,9,12,'#815035');box(x-6,3,13,7,'#815035')
+      box(x-3,2,7,10,color);box(x-5,4,11,5,color)
+      dot(x-2,3,solved?'#fffee6':'#f3c481',4)
+     }
     })
     $('h2').textContent=line?'At the piano':'Last night at camp'
     paper.setAttribute('aria-label',line?notes.map(n=>names[n%12]).join(' '):known?legend:'The closing song. A clue on the paddles.')
@@ -564,7 +573,7 @@
    }
   }
  }
- function veranda(g,d,t,night){
+ function veranda(g,d,t,night,refined){
   if(d.hallOpen&&night){
    // Only cracks BETWEEN the planks admit lamplight.
    for(const [x,openings] of [
@@ -573,6 +582,7 @@
    ]){
     g.save();g.translate(x,208)
     pool(g,23,30,62,55,'#e47632',.34)
+    if(refined){g.restore();continue}
     g.clip(new Path2D(openings))
     const rays=g.createLinearGradient(0,0,0,53)
     rays.addColorStop(0,'#ff9b3e91');rays.addColorStop(.45,'#ffce77be');rays.addColorStop(1,'#d37a3f83')
@@ -663,12 +673,13 @@
  }
  function shore(g,s,v,t,night){
   const island=s.room==='island',d=s.discover
-  if(Aurora.active(s,night)&&island){
+  const refined=(island?s.islandArt:s.campArt)==='refined'
+  if(!refined&&Aurora.active(s,night)&&island){
    Aurora.sky(g,0,-11,554,75,t,.76)
    Aurora.water(g,29,150,519,178,t,.58)
   }
   const air=ValleyDay.at(s)
-  for(let i=0;i<(island?88:21);i++){
+  if(!refined)for(let i=0;i<(island?88:21);i++){
    const x=9+(i*73.715)%(island?533:153),y=(island?158:238)+i*51.38%(island?166:88)
    const phase=t*1.4+i*5
    if(island&&y>309&&x>469&&x<509)continue
@@ -688,10 +699,16 @@
    return
   }
   const img=Discover.art('camp')
-  if(!s.calm)oldPennant(g,t,air.wind)
-  hardware(g,img,t,night,d,s.calm)
-  pennant(g,t,night,d,s.calm)
-  veranda(g,d,t,night)
+  if(refined){
+   const up=s.calm?1:clamp((now-flagAt)/.88)
+   const open=clamp((now-locker)*4)*clamp((6-(now-locker))*4)
+   CampSundown.actions(g,s,t,night,air,now-bell,d.flag?up:1-up,open)
+  }else{
+   if(!s.calm)oldPennant(g,t,air.wind)
+   hardware(g,img,t,night,d,s.calm)
+   pennant(g,t,night,d,s.calm)
+  }
+  veranda(g,d,t,night,refined)
   if(!s.calm)gulls(g,now-bell,night)
  }
  // A strip of film through an 18-frame gate. A second reel appears on
@@ -914,7 +931,11 @@
  function hall(g,s,t,night){
   const on=started!=null,img=Discover.art('lodge')
   const m=s.minute,darkness=night?1:max(clamp((m-1010)/100),clamp((455-m)/130),s.rain*.48)
-  if(img){sundown(g,img,on?1:darkness);furniture(g,img)}
+  if(s.lodgeArt==='refined')LodgeCinema.run(g,s,on,now-started,darkness)
+  if(img){
+   sundown(g,img,on?1:darkness)
+   furniture(g,img)
+  }
   // The two walls stay warm when the projector is running. The hard
   // diagonal patches across the floor and door subside at dusk.
   if(darkness||on){
@@ -958,8 +979,8 @@
   if(started==null)return
   const img=Discover.art('lodge')
   if(!img)return
-  // Spin the actual spoked wheel faces. The supports never rotate.
-  for(const [x,y,r,speed] of [[419,411,44,1.54],[510,420,27,2.39]]){
+  // The refined wheels run before the room's light pass.
+  if(s.lodgeArt!=='refined')for(const [x,y,r,speed] of [[419,411,44,1.54],[510,420,27,2.39]]){
    g.save();g.translate(x,y);g.beginPath();g.arc(0,0,r,0,PI*2);g.clip()
    if(!s.calm)g.rotate((now-started)*speed)
    slice(g,img,x-r-1,y-r-1,r*2+2,r*2+2,-r-1,-r-1)
@@ -996,7 +1017,8 @@
    // Switching to a freshly played accompaniment starts on the first
    // downbeat but leaves the picture in its place.
    if(playing!==score){playing=score;scoreStart=t;scoreAt=-1}
-   perform(score,scoreAt,t-scoreStart,.76)
+   const show=s.lodgeArt==='refined'?(n,len)=>LodgeCinema.strike(n,len,now-started):null
+   perform(score,scoreAt,t-scoreStart,.76,show)
    scoreAt=t-scoreStart
   },
   under(g,s,v,t,night){

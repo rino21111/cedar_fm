@@ -5,7 +5,7 @@ window.Inlet=(()=>{
  'use strict'
  const {snap,scale}=SceneRaster
  const clamp=x=>Math.min(1,Math.max(0,x))
- let scenery
+ const scenery=new Map()
  function sheet(w,h){
   const el=document.createElement('canvas')
   el.width=Math.round(w*scale);el.height=Math.round(h*scale)
@@ -98,7 +98,7 @@ window.Inlet=(()=>{
    g.globalCompositeOperation='source-atop'
    g.fillStyle=level?'#032c4540':'#6098ab70';g.fillRect(0,0,1920,322)
   }
-  return [[far,.035],[coast,.145],[farPines,.42],[closePines,.69]]
+  return {sky:far,coast,back:farPines,near:closePines}
  }
  // At the top of the walk only a sliver of the cove is visible. Cut
  // around the pole, wires and individual needles of the driveway trees.
@@ -114,33 +114,55 @@ window.Inlet=(()=>{
   }
   g.putImageData(frame,0,0)
  }
- function planes(){
-  return scenery??=build()
+ function planes(refined){
+  if(!scenery.has(refined))scenery.set(refined,refined?TrailView.planes():build())
+  return scenery.get(refined)
  }
+ // Snap the viewport once, then move each stand of trees in screen
+ // pixels. Rounding the whole translation separately for each plane
+ // makes slow scenery rock back and forth at fractional display scales.
+ function trailOffsets(camera,left){
+  const origin=snap(left)-snap(left-camera)
+  const lake=origin-snap(camera*.025)
+  // Paint the island after the ripples, but give it exactly the same
+  // anchor. The trees down the slope pass in front of the open water.
+  return {sky:lake,coast:lake,back:origin-snap(camera*.19),near:origin-snap(camera*.44)}
+ }
+ const order=['sky','coast','back','near']
  function draw(g,s,v,t,night){
   const yard=s.room==='yard'
   const camera=yard?((v.viewCenter??771)-771)*.86:(v.viewCenter??720)-720
   const m=s.minute,dusk=night?1:clamp(Math.max((m-1064)/46,(373-m)/48))
   const lights=Aurora.active(s,night)
-  const glowX=snap(460+camera*.965)
+  const refined=!yard&&s.trailArt==='refined'
+  const offsets=refined?trailOffsets(camera,v.viewLeft??0):
+   {sky:camera*.965,coast:camera*.855,back:camera*.58,near:camera*.31}
+  const glowX=snap(460+offsets.sky)
   g.save();g.imageSmoothingEnabled=false
   if(yard){
    g.beginPath();g.rect(774,101,166,156);g.clip()
    g.translate(233,37);g.scale(.81,.81)
   }
-  for(const [layer,speed] of planes()){
-   const start=snap(-240+camera*(1-speed))
+  const layers=planes(refined)
+  for(const key of order){
+   const layer=layers[key]
+   const start=snap(-240+offsets[key])
    g.drawImage(layer.canvas,start,0,1920,322)
-   WeatherArt.inlet(g,s,t,night,camera,speed)
-   if(lights&&speed===.035)Aurora.water(g,glowX,149,560,89,s.calm?0:t,1-.45*s.rain)
-   if(speed===.145&&!s.calm&&s.rain<.65){
+   if(refined&&key==='sky'){
+    g.save();g.translate(start,0);g.scale(.75,.75)
+    BeachShore.shimmer(g,layer.canvas,640,204,s,t,night,true)
+    g.restore()
+   }
+   WeatherArt.inlet(g,s,t,night,key,offsets[key])
+   if(lights&&key==='sky')Aurora.water(g,glowX,149,560,89,s.calm?0:t,1-.45*s.rain)
+   if(!refined&&key==='coast'&&!s.calm&&s.rain<.65){
     const water=ValleyDay.at(s)
     // Points of sunlight follow the reflection, behind the near pines.
     g.fillStyle=night?'#7fbcff':'#fffddd'
     for(let i=0;i<30;i++){
      const a=clamp(4*Math.sin(i*93+t*(1.8+i%5*.31))-3.35)
      if(!a)continue
-     const x=snap(869+camera*.965+Math.sin(i*9.11)*86)
+     const x=snap(869+offsets.sky+Math.sin(i*9.11)*86)
      const y=snap(157+(i*17.7)%51)
      g.globalAlpha=a*(1-s.rain)*(1-.9*water.still)*(1-water.fog);g.fillRect(x-2.25,y,5.25,.75)
      if(i%4===0)g.fillRect(x,y-1.5,.75,3.75)
@@ -160,14 +182,14 @@ window.Inlet=(()=>{
    g.fillStyle='#f9efcd'
    for(let i=0;i<76;i++){
     g.globalAlpha=.55+.31*Math.sin(t+i)
-    g.fillRect(snap(720+camera*.965+Math.sin(i*17)*560),Math.round(35+Math.sin(i*97)*33),1.5,1.5)
+    g.fillRect(snap(720+offsets.sky+Math.sin(i*17)*560),Math.round(35+Math.sin(i*97)*33),1.5,1.5)
    }
   }
   g.restore()
  }
  function release(){
-  if(scenery)for(const [layer] of scenery)SceneRaster.release(layer.canvas)
-  scenery=null
+  for(const layers of scenery.values())for(const key of order)SceneRaster.release(layers[key].canvas)
+  scenery.clear()
  }
  return {draw,clearSky,gap,release}
 })()

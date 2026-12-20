@@ -415,7 +415,7 @@ function signs(g,q,s,t,w,X,lit=false){
    if(!lit)chime(g,q,x-(s.discover.bellPath?138:77),s.calm?0:t)
    if(!s.discover.bellPath)continue
   }
-  const a=id==='yard'?-min(133,w*.137):id==='halt'?min(133,w*.073):id==='meadow'?min(186,w*.184):-min(241,w*.211)
+  const a=id==='yard'?-min(133,w*.137):id==='halt'?(s.haltArt==='refined'?min(179,max(0,w*.315-96)):min(133,w*.073)):id==='meadow'?min(186,w*.184):-min(241,w*.211)
   const directions=[[id,0]]
   if(id==='shed')directions.push(['yard',-1],[s.discover.bellPath?'meadow':'halt',1])
   if(id==='meadow')directions.push(['shed',-1],['halt',1])
@@ -431,7 +431,22 @@ function wayside(g,q,w,s,t,X,hand){
   stamp(g,art.houses[j],x,y,width,height)
   q.hits.push([left,top+34,width,height-30,key,'door'])
   if(j===2){
-   text(g,'HOLLOW HALT',x+8,top+99,9.5,'#4b2723')
+   if(s.haltArt==='refined'){
+    // The suspended green board and working clock are visible before
+    // parking. Keep both on the house plane, behind the nearer signs.
+    rect(g,x-35,top+83,86,23,'#271521');rect(g,x-34,top+84,84,20,'#d59752')
+    rect(g,x-32,top+86,80,16,'#214338')
+    text(g,'HOLLOW HALT',x+8,top+98,10.5,'#ffebb9')
+    const u=x-57,v=top+97,m=s.discover.nightLine?s.minute:608
+    for(const [r,c] of [[14,'#381922'],[13,'#ac682f'],[12,'#ffe1a9']]){
+     g.beginPath();g.arc(u,v,r,0,PI*2);g.fillStyle=c;g.fill()
+    }
+    for(let k=0;k<12;k++)rect(g,u-.5+10*sin(k*PI/6),v-.5+10*cos(k*PI/6),1.5,1.5,'#361820')
+    for(const [period,r] of [[60,8],[720,6]]){
+     const a=m*2*PI/period
+     line(g,u,v,u+sin(a)*r,v-cos(a)*r,1.5,'#321720')
+    }
+   }else text(g,'HOLLOW HALT',x+8,top+99,9.5,'#4b2723')
    // A caged carriage lantern on the far upright.
    const u=left+182,b=top+133
    rect(g,u-4,b-11,9,20,'#2f1518');rect(g,u-3,b-5,7,12,'#994729')
@@ -440,6 +455,26 @@ function wayside(g,q,w,s,t,X,hand){
   }
   if(j===1){
    const u=x+161,b=top+57
+   if(s.shedArt==='refined'){
+    const a=x-67,y=top+110
+    if(s.discover.railSignal){
+     // The same open workshop as the stop. On a fresh trip the road
+     // may load first, so keep a shaded opening under the little lamp.
+     rect(g,a,y,83,106,'#311d22')
+     const view=Scene.art('workshop')
+     if(view)g.drawImage(view,645,322,281,300,a,y,83,106)
+     halo(g,a+47,y+22,19,'#ff9b24a3')
+     rect(g,a+45,y+20,4,5,'#ffe188')
+    }
+    rect(g,a-2,y-3,87,5,'#25141b')
+    rect(g,a-2,y-2,87,1,'#ba947b')
+    for(const d of [-1,1]){
+     const k=a+41+d*(s.discover.railSignal?36:11)
+     rect(g,k-2,y-3,5,11,'#291823')
+     rect(g,k-1,y-1,2,2,'#ebbe7f')
+    }
+    rect(g,u-9,b-10,18,3,'#19232e')
+   }
    const col=s.discover.worksOpen?'#6affb2':'#ff4834'
    halo(g,u,b,17,col+'a8');rect(g,u-2,b-2,5,5,col)
    if(s.discover.worksOpen)rect(g,u-1,b-1,3,2,'#e4ffc4')

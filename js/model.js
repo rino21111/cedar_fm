@@ -347,9 +347,85 @@ window.ModelRail=(()=>{
   for(const x of [202,239])px(g,x,248,4,6,'#d6a849')
  }
 
- function scenery(bg,d){
+ // The blue resin is below a low stone curb. Leave the pier on top of
+ // the water, with its bearings visible below the deck and a short run
+ // of sun reflected behind it. All of this stays on the cached layout.
+ function millPond(g){
+  const {box,dot:mark,line:edge,noise}=SceneRaster.pens(g)
+  const p=SceneRaster.shape(g)(0,0)
+  g.save()
+  g.clip(new Path2D('M547 161L581 141L604 138L622 134L657 136L689 142L706 154L739 144L752 149L747 158L722 166L706 170L710 189L728 195L707 209L663 223L654 234L613 237L560 216L559 196L566 191Z'))
+  box(543,128,220,120,grad(g,0,135,0,239,'#152d4dd4','#106087bf','#128786a2','#2f98867e','#edb46397'))
+  for(let i=0;i<157;i++){
+   const x=552+round(noise(47*i)*190),y=137+round(noise(i+74)*106)
+   const col=i%3?'#13304b46':'#5dd0bb80'
+   mark(x,y,col,round(noise(17+i)*14)+2);mark(x+9,y+1,col,6)
+  }
+  for(let j=0;j<17;j++){
+   const x=round(632+cos(j*19)*18),y=154+j*3
+   mark(x,y,'#fbd88aa6',3+j%8)
+   if(j%3)mark(x-3,y+1,'#9be4c3b0',5)
+  }
+  g.restore()
+  for(const [x,y] of [[605,137],[677,141],[703,153],[693,216],[657,227],[676,219],[716,164]]){
+   p('#2a4147',x-7,y,x-5,y-5,x+1,y-8,x+9,y-5,x+10,y+2,x-4,y+3)
+   p('#896652',x-6,y-1,x-3,y-6,x+1,y-8,x+8,y-5,x+4,y,x,y-2)
+   p('#edac61',x-5,y-2,x-1,y-7,x+3,y-7,x+6,y-5,x,y-5)
+   mark(x-8,y+3,'#91cda0',9);mark(x+1,y+4,'#45c6ba',3)
+  }
+  // Rubbed cedar planks and a ladder down the short side.
+  p('#1027349f',540,171,602,184,598,204,544,191)
+  for(const [x,y] of [[550,182],[575,189],[593,185]]){
+   box(x,y-12,5,21,'#2e1b25');box(x+1,y-11,2,14,'#9d582e')
+   mark(x-4,y+10,'#5cc2ab',13)
+  }
+  p('#492422',535,169,548,165,598,174,598,182,576,189,535,176)
+  for(let j=0;j<10;j++){
+   const x=535+j*5,y=168+round(j*1.15)
+   p(j%3?'#ad6d3b':'#c17d3e',x,y,x+14,y-5,x+18,y-4,x+4,y+1)
+   mark(x,y,'#f6c26d',4)
+  }
+  for(const x of [576,593]){
+   box(x,173,4,11,'#412025');box(x,173,2,9,'#a25833');mark(x,173,'#ffe193',4)
+  }
+  for(const x of [560,569]){
+   box(x,182,2,13,'#442721');edge(x,181,x,191,'#eeb16a')
+  }
+  for(let y=184;y<194;y+=4)mark(562,y,'#b8874f',7)
+ }
+ function platforms(g){
+  const {box,dot:mark,noise}=SceneRaster.pens(g)
+  for(const [k,y] of yStop.entries()){
+   glow(g,350,y-37,65,'#ffad3438')
+   for(const x of [307,398]){
+    box(x,y-39,3,21,'#341a21');box(x+1,y-36,1,17,'#c0703b')
+    box(x-2,y-42,7,9,'#251624')
+    box(x-1,y-41,5,6,'#fbab3f');box(x,y-41,2,5,'#ffface')
+    box(x-3,y-43,9,2,'#4a2124');mark(x,y-44,'#ffdf7c',3)
+    glow(g,x+1,y-38,14,'#ff993b49')
+   }
+   // Terracotta at Cedar, blue enamel at the signal tower and a green
+   // painted valance over the post office.
+   box(317,y-47,65,3,'#472628')
+   box(319,y-47,61,2,color[k]);mark(320,y-47,'#ffdfa1',57)
+   for(const x of [314,382]){
+    box(x,y-25,14,6,'#392227');box(x+1,y-25,12,5,ink[k])
+    mark(x+2,y-25,'#ffcd79',10)
+    for(let i=0;i<6;i++)box(x+2+i*2,y-28+round(noise(i+x)*3),2,2,i%2?'#e45a29':'#ffce50')
+   }
+   for(let x=302;x<=406;x+=6)mark(x,y-13,'#b7622e',3)
+   mark(300,y-19,'#ffdd89',109)
+  }
+  box(0,394,960,6,'#401b23')
+  box(0,395,960,3,grad(g,0,395,0,398,'#f2bc74','#a85a30','#7f3e29'))
+  for(let x=16;x<=959;x+=92){
+   box(x-1,395,4,4,'#481e1e');box(x,395,2,2,'#ffd685')
+  }
+ }
+ function scenery(bg,d,refined){
   const c=canvas(960,400),g=c.getContext('2d')
   g.save();g.translate(960,0);g.scale(-1,1);g.drawImage(bg,0,0,960,400);g.restore()
+  if(refined)millPond(g)
   for(const [x,y,n,r] of [[170,77,3,1.1],[51,184,5,1.4],[134,155,2,.86],[131,333,3,1.17],[791,332,4,.99],[432,192,2,.96],[538,336,4,.8],[366,66,3,1.04],[675,59,3,.75],[547,160,1,1]]){
    for(let i=0;i<n;i++)tree(g,x+16*i,y+(i%2)*7,r*(.86+sin(i)*.3))
   }
@@ -440,6 +516,7 @@ window.ModelRail=(()=>{
   }
   px(g,0,394,960,6,'#512125');px(g,0,394,960,2,'#e6904a')
   px(g,0,0,960,394,grad(g,0,0,0,394,'#35143436','#ff9c1119','#7a202135'))
+  if(refined)platforms(g)
   return c
  }
  const switchLegs=[[upper,lower],[north,upLines[2]],[upLines[1],upLines[0]]]
@@ -725,6 +802,18 @@ window.ModelRail=(()=>{
   return out
  })()
  let valleyTime=0
+ // The lamp runs along the actual outgoing rail, even at a thrown
+ // point. Its warm reflection is shorter on the far viaduct.
+ function runningLight(g,path,at,mini){
+  if(at<0||at>=path.length)return
+  for(const d of [32,23,16]){
+   const point=path[round(at)+d]
+   if(!point)continue
+   const [x,y,k=1]=point
+   glow(g,round(x),round(y-2*k),round((mini?13:19)*k),d>30?'#ffba4828':'#ffbe4842')
+   px(g,x-3*k,y-3*k,round(6*k),1,'#ffe18b86')
+  }
+ }
  function mini(g,s,t){
   valleyTime=t
   const paused=s.calm,night=s.discover.nightLine
@@ -753,6 +842,7 @@ window.ModelRail=(()=>{
     g.lineTo(913,344);g.lineTo(910,340);g.lineTo(912,340);g.lineTo(908,335)
     g.lineTo(911,336);g.lineTo(907,330);g.lineTo(909,330);g.lineTo(905,319);g.clip()
    }
+   if(k<0&&s.basementArt==='refined')runningLight(g,small,i,true)
    vehicle(g,small,i,k,true)
    g.restore()
   }
@@ -1074,7 +1164,8 @@ window.ModelRail=(()=>{
   }
   setBlades(1)
   const artwork=new Image()
-  artwork.onload=()=>{if(!dead){painting=scenery(artwork,d);draw()}}
+  const refined=s.basementArt==='refined'
+  artwork.onload=()=>{if(!dead){painting=scenery(artwork,d,refined);draw()}}
   artwork.onerror=()=>{if(!dead)notify('Please reopen the model',5)}
   const save=()=>api.save()
 
@@ -1166,7 +1257,7 @@ window.ModelRail=(()=>{
    d.railFitted|=1<<i
    tokenView.hidden=true;pending=null
    if(!dead){
-    painting=scenery(artwork,d)
+    painting=scenery(artwork,d,refined)
     api.fx('plug',.68);tone(415,.26,.029,.06);tone(622,.36,.027,.17)
     if(restored()){
      // One last trip to the apron. The first call waits until every
@@ -1318,6 +1409,15 @@ window.ModelRail=(()=>{
     game.globalAlpha=1
    }
    lights(game,pulse,night)
+   if(refined){
+    if(night)for(const y of yStop){
+     glow(game,308,y-38,16,'#ff943472')
+     px(game,307,y-41,3,5,'#ffe48a')
+    }
+    for(const [x,y] of [[550,192],[575,199],[593,195]]){
+     for(let i=0;i<4;i++)px(game,x+sin(pulse*2+i*3)*2-1,y+i*2,4,1,i%2?'#a66e4549':'#1c324c85')
+    }
+   }
    for(const [i,y] of yStop.entries()){
     sign(game,415,y-36,i,small)
     destinationLamp(game,y,target()===i&&clearLine,small)
@@ -1349,13 +1449,15 @@ window.ModelRail=(()=>{
     else game.rect(456,0,60,34)
     game.clip('evenodd')
    }
+   if(refined)runningLight(game,path,dist,false)
    train(game,path,dist,gold,night)
    const pos=path[floor(dist)]
    if(pos&&!s.calm&&((active&&speed)||t<blown)){
+    const stack=refined?path[min(path.length-1,floor(dist)+7)]:pos
     for(let i=0;i<5;i++){
      const a=(t*1.4+i/5)%1
      game.globalAlpha=.48*(1-a)
-     dot(game,pos[0]+a*10*cos(i*7.3),pos[1]-23-a*(t<blown?41:24),2+4*a,2+3*a,'#fff1c0')
+     dot(game,stack[0]+a*10*cos(i*7.3),stack[1]-23-a*(t<blown?41:24),2+4*a,2+3*a,'#fff1c0')
     }
    }
    game.restore()

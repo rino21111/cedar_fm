@@ -483,6 +483,23 @@
     const sun=mix(p[13],'#ffe182',.37);
     const pine=mix(p[12],p[13],.38);
     function sprig(x,y,w,d) {
+      if(env.refined){
+        // Build each drooping branch in fans so the birds stand out
+        // against the foliage, even at the longest focal length.
+        const shape=SceneRaster.shape(c);
+        const color=mix(pine,'#08736b',.41*(1-env.dark));
+        for(let j=0;j<5;j++){
+          const z=w*(.41+.29*rand()),rise=(j-1.37)*z*.41;
+          const a=shape(x+d*z*.17,y+rise*.53,d*z/34,z/29);
+          line(c,x,y,x+d*z*.68,y+rise*.74,bark,1.5);
+          a(p[11],-4,-3,2,-6,15,-3,24,2,30,4,34,12,29,10,25,16,19,9,15,14,11,8,8,11,2,8);
+          a(color,-3,-2,4,-6,15,-6,22,-2,28,-3,34,6,26,3,25,9,19,4,15,9,11,3,6,6);
+          a(pine,0,-3,5,-8,17,-8,21,-4,31,-4,34,2,24,0,21,4,14,-2,10,1);
+          a(p[13],10,-6,16,-10,22,-6,30,-6,35,-1,29,-3,23,0,18,-5);
+          if(j<3)a(sun,23,-6,27,-9,33,-4,29,-5,26,-3);
+        }
+        return;
+      }
       for(let j=0;j<5;j++){
         const len=round(w*(.54+rand()*.52)),rise=round((j-2)*len*.36);
         line(c,x,y,x+d*len,y+rise,bark);
@@ -836,6 +853,45 @@
     // forest. Portrait screens can look farther up and down on zoom.
     return {x:clamp(pt.x,-305,305),y:clamp(pt.y,Math.max(-106,half+(37-level)/unit),Math.min(102,(274-level)/unit-half))};
   }
+  // The deck's cedar pole is a few pixels wide from the cabin. At
+  // eight times that scale the copper stays and porcelain caps resolve.
+  function crossarm(c,night,rain){
+    const ink=night?'#091731':'#1b2d41',shade=night?'#172142':'#45313a'
+    const wood=night?'#28274a':'#895037',light=night?'#876349':'#de9b5d'
+    const rim=night?'#728cbe':'#d1e2cb',blue=night?'#26437c':'#648796'
+    c.save();c.globalAlpha=1-.2*rain;
+    // Use the wire's own plane and leave the two swallow slots clear.
+    const x=angle(581,166).x,y=perch(2).y;
+    c.translate(x,y);
+    box(c,-3,-9,6,76,ink);
+    box(c,-2,-8,4,71,shade);box(c,-1,-8,3,62,wood);
+    box(c,1,-8,1,64,light);box(c,-2,-9,4,1,light);
+    for(const d of [-1,1]){
+      line(c,d*15,1,d,16,ink,2);
+      line(c,d*13,2,d,16,blue);
+    }
+    box(c,-23,0,45,5,ink);box(c,-22,0,43,3,wood);
+    box(c,-22,0,43,1,light);box(c,-4,1,4,2,shade);
+    for(const u of [-18,-13,12,17]){
+      box(c,u-1,-5,2,5,ink);
+      for(const h of [-5,-3]){
+        box(c,u-2,h,4,2,ink);box(c,u-2,h,3,1,blue);
+        box(c,u,h,2,1,rim);
+      }
+    }
+    for(const h of [6,18,25,33]){
+      box(c,-4,h,8,2,ink);box(c,-3,h,7,1,blue);
+      box(c,2,h,1,1,rim);
+    }
+    for(let j=0;j<7;j++)box(c,-1,27+j*4,1,3,shade);
+    // Lower end disappears among the treetops.
+    for(let j=0;j<4;j++){
+      const y=47+j*6;
+      line(c,-7,y-4,6,y+2,ink,3);
+      line(c,1,y-4,-6,y+4,ink,2);
+    }
+    c.restore();
+  }
   function create(){
     let old,branch,shade,pass;
     function paint(c,W,H,cam,z,frames,sky,second,reduced,print=false){
@@ -858,7 +914,7 @@
       const density=2, left=480+axis-344, top=34;
       pass??=surface(688*density,243*density);
       pass.setTransform(density,0,0,density,-left*density,-top*density);
-      DeckValley.draw(pass,DeckValley.build(img),s,v,s.calm?1:clock,night,dawn,true);
+      DeckValley.draw(pass,DeckValley.build(img,sky.deckArt==='refined'),s,v,s.calm?1:clock,night,dawn,true);
       c.resetTransform();
       c.drawImage(pass.canvas,ox-344*z/unit,oy-(level-top)*z/unit,688*z/unit,243*z/unit);
       if(!night&&(dawn||minute>=1020)){
@@ -868,12 +924,13 @@
         c.fillStyle='rgba(31,47,84,'+rain*(night?.11:.52)+')';c.fillRect(0,0,W,H);
       }
       c.setTransform(z,0,0,z,ox,oy-HORIZON*z);
+      if(sky.refined)crossarm(c,night,rain);
       for(const f of frames)if(f.d===1)CedarBirds.paintBird(c,f.i,f,sky);
       // Only the boughs and feeder move faster than the distant view.
-      const key=(night?'n':dawn?'a':minute>=1020?'g':'d')+round(rain*4);
+      const key=(sky.refined?'r':'')+(night?'n':dawn?'a':minute>=1020?'g':'d')+round(rain*4);
       if(key!==shade){
         shade=key;
-        branch=plane(6,light(night?1230:dawn?400:minute>=1020?1080:720,round(rain*4)/4));
+        branch=plane(6,{...light(night?1230:dawn?400:minute>=1020?1080:720,round(rain*4)/4),refined:sky.refined});
       }
       c.setTransform(z,0,0,z,round(W/2-1.31*cam.x*z),round(H/2-(HORIZON+1.31*cam.y)*z));
       c.drawImage(branch,-ORIGIN,branch.offsetY,branch.width/branch.grid,branch.height/branch.grid);

@@ -4,6 +4,34 @@ An unhurried morning in a house above the trees. Explore in any order. Headphone
 
 [Play Cedar FM](https://rino21111.github.io/cedar_fm/)
 
+## Art trials
+
+Use the [Cedar FM art bible](docs/art-bible.md) for the Refined lake benchmark and the room-by-room plan. The [illustrated edition](docs/art-bible.pdf) includes in-game comparisons and a clickable room index on page 10. The [room audit](docs/room-audit.csv) can be sorted by pass or type of work.
+
+Refined is the default for new games. Open the [art trials](https://rino21111.github.io/cedar_fm/art-trials.html) for 32 locations and [18 activities and close-ups](https://rino21111.github.io/cedar_fm/art-trials.html#Activities). Press **H** or select **Original** and **Refined** to compare. Tap a picture to enlarge it, then use the arrow keys to browse. Select the title or **Play** to enter the game.
+
+Each location has a save separate from [the regular game](https://rino21111.github.io/cedar_fm/). Activity links use their location's save and direct the player to the object when present. Choose a location in the index to return to it with your trial inventory. Refresh the game to resume where you left off. A fresh [Camp Sundown](https://rino21111.github.io/cedar_fm/?camp=refined) trial has the boat and key. The [Night Line](https://rino21111.github.io/cedar_fm/?carriage=refined) and [Glasshouse](https://rino21111.github.io/cedar_fm/?glasshouse=refined) start after sunset. Try **N** on [Rattleback Bridge](https://rino21111.github.io/cedar_fm/?highwire=refined) for the binoculars. Press **P** after picking up the camera at the [hobby bench](https://rino21111.github.io/cedar_fm/?basement=refined).
+
+Press **H** to compare while walking. To compare a close-up, close it, switch styles and open it again. **Shift + H** goes back. On a phone, open **… → Settings** and choose the artwork for the room you're in. Rooms remember their choices independently.
+
+At **Intake No. 4**, spin the flywheel, try the four valves and watch their reflections on the wet stone. The direct trial starts with the west hatch open after two dry nights. The valves are yours to solve.
+
+On **One Pine Island**, look under the overturned canoe, try the five stones and watch the dog’s tracks fade. The direct trial gives you the boat key and opens the boathouse for the trip home.
+
+At **Fern Falls**, follow the three streams into the pool. Tap the rope and release with **Space**. Swim with the dog, then tap the bank. Enter the **tea house** on the right and slide the window open to see the same falls. Watch sunlight spread across the cedar boards as the center rails slide apart. Walk left to the kiln or right to the pump. The tea house keeps the historic `sauna` room key for saved games.
+
+On **Cedar Trail**, walk in either direction and compare **Original** with **Refined** at the same spot. Watch the gap between the near cedars and the far shore as the view moves. Sit on the bench, then follow the dog to the ferns.
+
+In the **boathouse**, compare the door hardware, the reflected light on the boards and the ropes as the boat rises and falls. Pull the lamp chain, tune the red radio or launch the boat. Only the direct boathouse trial starts with the door unlocked so you can step onto the beach and come back. The regular game keeps its key puzzle.
+
+The deck and yard each have **Original** and **Refined** views. Walk right across both bays of the deck to see the lake through the cedars. The distant train crosses the ravine a few seconds after you arrive. Pan with the wheel or trackpad and press **H** to compare from that spot. In the yard, unplug the wagon, turn on the bicycle light and watch the wind move the branches above the path. Press **T** to try rain or evening light.
+
+The kitchen and music room switch between **Original** and **Refined**. In the kitchen, put on the kettle, make toast and run the tap. Open the deck door and watch the herbs and tea towel. In the music room, slide the glass door and watch its reflection on the floor. Start a record or play the synth with sound enabled to see the speakers and meters respond.
+
+At the lake, **H** cycles through **Original → 80/20 → Clean → Refined**. Look along the wooded banks and at the boathouse steps. Hold **→** to follow the footprints in the sand. Swipe from the ball toward the lake to play fetch across the moving waterline. The trial starts with the clock held on a clear morning. Press **T** to try rain or resume the clock.
+
+In the bedroom, **H** cycles through **Original → Clean → Refined**. Drag the curtain and follow the light across the boards and rug. Switch off the fan and watch the curtain edge and nearby leaves settle. The earlier **Hybrid** bedroom is still in Settings and keeps its two-way comparison with Original.
+
 ## Start here
 
 Use the play link above or build and open **Cedar-FM.html** for offline play. Each hosting domain keeps its own local save. The optional Bannerfolk table needs a connection on first use. It keeps the last working version in browser storage when available. To run this source folder instead, use `python3 -m http.server 8000 --bind 127.0.0.1` in the folder and go to `http://127.0.0.1:8000/`. The source version loads its sound files over HTTP. It needs no package installation or accounts.
@@ -268,6 +296,8 @@ The little objects in the house have separate scripts. The curtain lives in `js/
 The rider and controls are in `js/bike.js`. The moving layers, road and signposts share a camera in `js/road.js`. The workbench, railway and pinball table use `js/basement.js`, `js/model.js` and `js/pinball.js`. The hideaway retains the original room key in `js/spring.js`. The window, bench and wildlife use `js/tealife.js`. The clay and firing tools are in `js/ceramics.js`, and the plants and recipes use `js/blends.js`. The railway discoveries, passenger car and nursery use `js/line.js` and `js/glasshouse.js`. The camera stores exposures separately from the house save in `js/film.js`.
 
 ### Keeping new art consistent
+
+Start with the [shared drawing tools](docs/art-bible.md#what-to-reuse), find the location in the [room index](docs/art-bible.md#room-index) and review the change in motion with the [play checks](docs/art-bible.md#review-sheet).
 
 Each room uses a 960 × 540 camera and a 1280 × 720 drawing surface. For a small object, start with its size on that surface. Draw the design at that size with `SceneRaster.pens`, or sample a larger illustration once with `SceneRaster.prepare`. Cache the result and position it with `SceneRaster.stamp`. Use a separate detailed drawing when the player picks it up. A thin highlight that works on a close-up can cover an entire screw or stem from across a room.
 

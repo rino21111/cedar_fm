@@ -51,3 +51,61 @@
  .cf-view nav button{min-height:37px;padding:.28em .45em}
  .cf-view nav button.cf-shoot{margin:0}
 }
+
+/* Cedar 35. Put the film counter and the lens scale on the casing so the
+   full 3:2 negative is visible, including the very edges of a landscape. */
+.cf-view.cf-refined{
+ background:
+  linear-gradient(#0b0b12a6,#0b0b1200 26%,#0b0b1200 70%,#08080ec2),
+  repeating-linear-gradient(90deg,#0001 0 1px,transparent 1px 5px),
+  repeating-linear-gradient(145deg,#272427 0 2px,#29282b 2px 4px,#211f22 4px 5px);
+ gap:23px;padding-block:38px 12px
+}
+.cf-refined .cf-glass{
+ width:min(90cqw,113cqh);
+ box-shadow:0 0 0 4px #0c0c12,0 0 0 6px #695949,0 0 0 9px #28212a,0 0 0 11px #53453e,0 0 0 13px #110f14,0 10px 0 12px #09080c8c
+}
+.cf-refined .cf-glass::after{box-shadow:inset 0 0 0 2px #060410b5}
+.cf-refined .cf-glass>i{display:none}
+.cf-dial,.cf-focus,.cf-focal,.cf-frames{display:flex;align-items:center;pointer-events:none}
+.cf-dial{position:absolute;inset:auto 0 calc(100% + 14px);justify-content:space-between;height:25px;font-size:15px;letter-spacing:1px;color:#e5c48f;text-shadow:1px 2px #141017}
+.cf-frames{padding:3px;gap:3px;background:#100f17;box-shadow:0 1px #635344}
+.cf-frames i{position:static;width:9px;height:7px;background:#443635;border:none}
+.cf-frames .filled{background:#ffac44;box-shadow:inset 0 2px #ffe38c}
+.cf-refined .cf-glass span{inset:auto auto calc(100% + 16px) 50%;transform:translateX(-50%);font-size:15px}
+.cf-focus{position:absolute;inset:38% 39%;color:#fff8e4c9;filter:drop-shadow(1px 1px #14101d99)}
+.cf-focus b{position:absolute;width:24%;height:26%;border:solid currentColor;border-width:2px 0 0 2px}
+.cf-focus b:nth-child(1){top:0;left:0}
+.cf-focus b:nth-child(2){top:0;right:0;transform:scaleX(-1)}
+.cf-focus b:nth-child(3){bottom:0;left:0;transform:scaleY(-1)}
+.cf-focus b:nth-child(4){bottom:0;right:0;transform:scale(-1)}
+.cf-focus::before{content:"";position:absolute;left:calc(50% - 8px);top:calc(50% - 8px);width:14px;height:14px;border:1px solid;border-radius:50%}
+.cf-focus::after{content:"";position:absolute;left:calc(50% - 7px);width:14px;height:1px;background:currentColor;transform:rotate(-27deg)}
+.cf-refined nav{gap:10px}
+.cf-focal{background:repeating-linear-gradient(90deg,#524944 0 2px,#121016 2px 4px) center bottom/100% 9px no-repeat,#18171c;box-shadow:0 1px #605549,inset 0 3px #0c0b0f;height:43px;padding:0 5px 9px;gap:2px}
+.cf-focal b{font-size:14px;color:#a59481;min-width:32px;text-align:center}
+.cf-focal b.active{color:#ffbd59;box-shadow:0 3px #e87239}
+.cf-refined nav button{border-radius:2px;border:2px solid #17131a;background:#3d3533;box-shadow:inset 0 2px #88735a,inset 0 -3px #2a2121,0 2px #08080e}
+.cf-refined nav button:hover{color:#ffca67;box-shadow:inset 0 2px #cea876,inset 0 -3px #30251d,0 2px #08080e}
+.cf-refined nav button:active{transform:translateY(2px)}
+.cf-refined nav .cf-shoot{border:2px solid #211b1c;background:radial-gradient(circle at 45% 43%,#e15937 0 33%,#ad3922 34% 45%,#711c19 46% 52%,#2c2022 53% 58%,#deb979 59% 66%,#795639 67%);box-shadow:0 2px 0 1px #0f0d12}
+.cf-refined.negative>article{transform:none;background:#271510;color:#ffad5c;box-shadow:0 0 0 2px #0c090b,4px 9px #10071094}
+.cf-refined.negative>article>div{padding-block:12px;background:repeating-linear-gradient(90deg,transparent 0 5px,#aa5738 5px 14px,transparent 14px 19px) left top/100% 7px no-repeat,repeating-linear-gradient(90deg,transparent 0 5px,#aa5738 5px 14px,transparent 14px 19px) left bottom/100% 7px no-repeat}
+.cf-refined.cf-darkroom:not(.negative)>article{background:#f6edcd;border:1px solid #ffefb9;box-shadow:2px 3px #bea985,4px 6px #21111eaa}
+@container (max-width:570px){
+ .cf-focal{display:none}
+ .cf-refined nav{gap:6px}
+ .cf-refined nav .cf-shoot{margin:0}
+ .cf-refined nav button{padding:.35em .42em}
+}
+@container (max-width:360px){
+ .cf-dial,.cf-refined .cf-glass span{font-size:12px}
+ .cf-frames i{width:6px}
+}
+@media(max-height:530px) and (min-aspect-ratio:1/1){
+ .cf-view.cf-refined{flex-direction:row;gap:24px}
+ .cf-refined .cf-glass{width:min(69cqw,137cqh)}
+ .cf-refined.cf-view nav{flex-direction:column;margin:0}
+ .cf-refined nav .cf-shoot{margin:0}
+ .cf-focal{display:none}
+}

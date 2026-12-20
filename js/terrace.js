@@ -2,7 +2,7 @@
    stay on the floor grid. The moving forest is visible through every gap. */
 window.Terrace=(()=>{
  'use strict'
- const cache=new WeakMap()
+ const cache=new WeakMap(),refinedCache=new WeakMap()
  const W=1671,H=941,grid=SceneRaster.width
  const gaps=[[360,382],[398,417],[433,451],[466,481]]
  function surface(w,h){
@@ -182,11 +182,23 @@ window.Terrace=(()=>{
   g.lineTo(W-151,727);g.lineTo(W-202,727);g.fill()
   return SceneRaster.prepare(g.canvas,grid*2,SceneRaster.height,null,true)
  }
- function layers(img,coffee){
-  let art=cache.get(img)
-  if(!art){art={view:DeckValley.build(img)};cache.set(img,art)}
-  if(!art.front||coffee!=null&&art.coffee!==coffee){
-   art.front=frame(img,coffee)
+ function refinedFrame(img){
+  const g=surface(grid*2,SceneRaster.height),night=img.key==='deck-night'
+  g.imageSmoothingEnabled=false
+  DeckRail.paint(g,night)
+  DeckFurnishings.paint(g,night,img)
+  return g.canvas
+ }
+ function layers(img,coffee,refined){
+  const store=refined?refinedCache:cache
+  let art=store.get(img)
+  if(!art){
+   art={view:DeckValley.build(img,refined)}
+   if(refined)art.floor=DeckBoards.layer(img.key==='deck-night')
+   store.set(img,art)
+  }
+  if(!art.front||!refined&&coffee!=null&&art.coffee!==coffee){
+   art.front=refined?refinedFrame(img):frame(img,coffee)
    art.coffee=!!coffee
   }
   return art
@@ -195,7 +207,7 @@ window.Terrace=(()=>{
  // and chimes. Keep the valley and porch separate so moving the camera
  // changes the sight line, including through the four small panes.
  function through(ctx,img,s,eye,night,rain){
-  const art=layers(img,null),open=s.open.kitchen
+  const art=layers(img,null,s.deckArt==='refined'),open=s.open.kitchen
   if(!art.glass){
    const sky=surface(376,480),rail=surface(376,480)
    for(const g of [sky,rail]){
@@ -203,6 +215,7 @@ window.Terrace=(()=>{
     g.translate(20,-43)
    }
    DeckValley.draw(sky,art.view,{minute:night?1230:635,rain:0,room:'deck'},{viewCenter:480},0,night,false,false)
+   if(art.floor)DeckBoards.draw(rail,art.floor,{rain:0,calm:true},0,night)
    rail.drawImage(art.front,0,0,1920,540)
    window.Perch?.tubes(rail,{calm:true},null,1,img)
    art.glass=[sky,rail].map(g=>SceneRaster.prepare(g.canvas,188,240,null,true))
@@ -231,18 +244,20 @@ window.Terrace=(()=>{
   ctx.restore()
  }
  function paint(ctx,img,coffee,s,v,t,night,dawn,details=true,flight,rain){
-  const art=layers(img,coffee)
+  const refined=s.deckArt==='refined',art=layers(img,coffee,refined)
   DeckValley.draw(ctx,art.view,s,v,t,night,dawn,details,flight)
   if(rain)rain()
   WeatherArt.eaves(ctx,s,t,night)
+  if(refined)DeckBoards.draw(ctx,art.floor,s,t,img.key==='deck-night')
   ctx.drawImage(art.front,0,0,1920,540)
+  if(refined)DeckFurnishings.animate(ctx,s,v,t,img.key==='deck-night')
   HousePlants.lift(ctx,art.front,v.player?.watering,night)
   ctx.save();ctx.imageSmoothingEnabled=false
   ctx.translate(1793.25,24);ctx.rotate(Perch.sway(s,t))
   ctx.drawImage(art.feeder??=feeder(img),-31.5,0,63,116.25)
   ctx.restore()
   window.Perch?.tubes(ctx,s,v,t,img)
-  Hearth.patio(ctx,t,night,s.rain,s.pizza?.fire||PizzaFire.cold())
+  Hearth.patio(ctx,t,night,s.rain,s.pizza?.fire||PizzaFire.cold(),s.deckArt==='refined')
  }
  return {paint,through}
 })()

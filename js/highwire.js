@@ -180,7 +180,7 @@ window.Highwire=(()=>{
  // the outermost 72 units, under the firs, need a reflected edge.
  const drift=v=>snap(clamp(((v.viewCenter??810)-810)*.32,-108,108))
  const valley={left:445,width:1269,pixels:2256,height:1020,margin:96}
- function prepare(tile){
+ function prepare(tile,refined){
   const lip=canvas(tile.width,tile.height),g=lip.getContext('2d')
   const f=tile.width/W
   g.save();g.scale(f,f)
@@ -215,16 +215,17 @@ window.Highwire=(()=>{
   b.scale(-1,1)
   b.drawImage(far,margin,0,margin,720,-margin,0,margin,720)
   b.drawImage(far,pixels,0,margin,720,-far.width,0,margin,720)
-  const boards=Array.from({length:N},(_,i)=>plank(Scene.art('roadbridge'),i))
+  const boards=Array.from({length:N},(_,i)=>refined?tread(i):plank(Scene.art('roadbridge'),i))
   const lines=[braid(false),braid(true)]
-  return {tile,far,lip,boards,lines}
+  return {tile,far,lip,boards,lines,refined}
  }
  // Threads of spindrift fall from specific lips on the distant rock.
  const falls=[[473,195,487,280,22],[561,320,576,479,13],[824,218,816,276,3],
   [848,233,832,310,6],[1142,186,1117,302,25],[1092,308,1064,512,35],
   [976,294,965,370,8],[929,406,915,479,3]]
  function gorge(g,tile,s,v,t){
-  if(!backdrop||backdrop.tile!==tile)backdrop=prepare(tile)
+  const refined=s.highwireArt==='refined'
+  if(!backdrop||backdrop.tile!==tile||backdrop.refined!==refined)backdrop=prepare(tile,refined)
   const dx=drift(v),left=dx-108
   g.imageSmoothingEnabled=false
   g.drawImage(backdrop.far,left,0,backdrop.far.width*.75,540)
@@ -244,6 +245,89 @@ window.Highwire=(()=>{
    g.globalAlpha=1
   }
   g.drawImage(backdrop.lip,0,0,W,540)
+ }
+ // One drawing per board. The walking surface ends at row 116. Keep
+ // the sawn end grain below that, including on the two swinging stubs.
+ function tread(i){
+  const c=canvas(22,126),g=c.getContext('2d')
+  const {box,dot,oval}=SceneRaster.pens(g)
+  const side=gaps.find(q=>i>=q.i&&i<q.j)?.side
+  const n=i*117,stains=['#a35a35','#924c34','#a96339','#985134','#a25938']
+  box(0,0,22,126,'#321e2b')
+  box(1,1,21,115,stains[floor(seed(83+n)*5)])
+  // Sun clears the trees in the middle. Marks of traffic wear a pale
+  // swath down each lane, fading out toward the raised edges.
+  const sun=min(1,min(i,N-1-i)/9)
+  g.globalAlpha=.28+.72*sun
+  box(2,3,20,110,'#ed84395d')
+  for(const y of [18,65]){
+   const len=29+seed(n+y)*15
+   box(2,y,20,len,'#ffd46738')
+   box(3,y+3,12,len-9,'#ffbd4e27')
+   box(16,y+6,5,len-7,'#ffe49636')
+  }
+  g.globalAlpha=1
+  box(2,2,1,113,'#ffd071')
+  box(3,2,1,110,'#ffbf5d8c')
+  box(21,2,1,111,'#74342896')
+  for(let j=0;j<14;j++){
+   const x=4+floor(16*seed(n+j)),y=5+floor(seed(n+j+19)*91)
+   const h=3+floor(seed(n+j+38)*16)
+   const ink=j%3?'#6d2e244a':'#ffe79a8a'
+   box(x,y,1,h,ink)
+   if(j%3===1)box(x-1,y+h,1,4,ink)
+  }
+  if(seed(n+61)>.62){
+   const x=6+floor(11*seed(n+83)),y=22+floor(69*seed(n+69))
+   oval(x,y,3,9,'#9e4c2e6b');oval(x,y+2,2,5,'#ffd3839c')
+   oval(x,y,1,4,'#7c372d');dot(x,y,'#482131',2)
+  }
+  box(1,1,21,2,'#ffce78')
+  box(1,115,21,2,'#ffce78');box(2,117,20,6,'#763327')
+  for(let j=0;j<4;j++)box(3+j*5,117,1+j%3,1+seed(n+72+j)*5,'#b06132')
+  const split=4+floor(seed(n+89)*15)
+  box(split,116,1,8,'#40202a');box(split+1,108,1,10,'#6e322d')
+  for(const y of [9,106]){
+   const x=10+round(seed(n+y)*4)
+   oval(x,y+1,3,3,'#8e4328');oval(x,y,3,3,'#472832')
+   box(x-2,y-2,4,4,'#9d7957');box(x-2,y-2,3,1,'#ffe6a7')
+   dot(x-2,y-1,'#fff4c9')
+  }
+  // A board may lose the near or far half. Cut the fibres in small
+  // bundles so a break can be read even against the white waterfalls.
+  if(side){
+   let x=0
+   while(x<22){
+    const w=2+floor(4*seed(n+x+44))
+    const y=58+round(seed(n+x+23)*12-6)-side*4
+    if(side<0){
+     g.clearRect(x,y, w,126)
+     box(x,y,w,8,'#341f2c');box(x,y,w,5,'#985332')
+     box(x,y-1,w,2,'#ffdf88');box(x,y+2,1,3,'#d98439')
+    }else{
+     g.clearRect(x,0,w,y)
+     box(x,y,w,4,'#482331');box(x,y+2,w,3,'#ffd980')
+    }
+    box(x,y+(side<0?-8:4),1,8,'#53202a9f')
+    x+=w
+   }
+  }
+  return c
+ }
+ // Project the far handrail onto the deck. Sample its neighbours' loaded
+ // heights, then undo this plank's pitch in the same frame as its grain.
+ function railShade(g,x,depth,i){
+  if(gaps.some(q=>q.side===1&&i>=q.i&&i<q.j))return
+  const shadow=u=>clamp(rail(max(L,u-18),-1)+86-rim(u,-1),6,depth*.32)
+  const a=shadow(x),b=shadow(x+B)
+  g.transform(1,(b-a)/B,0,1,0,a)
+  box(g,0,0,B+1,3.75,'#351d415e')
+  box(g,0,1.5,B+1,1.5,'#33183536')
+  if(i%4===0){
+   g.translate(a*.86,0)
+   g.transform(1,0,.86,1,0,0)
+   box(g,0,-a,3,a+1,'#2619356b')
+  }
  }
  // Sample the trestle's original boards one at a time and keep a
  // toothy, sunlit edge wherever one has split across the grain.
@@ -409,6 +493,7 @@ window.Highwire=(()=>{
    g.translate(snap(edgeX(x,-1)),snap(top))
    g.transform(1,dy/B,2*skew(x)/(bottom-top),1,0,0)
    g.drawImage(backdrop.boards[i],0,0,B+1.5,(bottom-top)*126/116)
+   if(backdrop.refined)railShade(g,x,bottom-top,i)
    g.restore()
   }
   rails(g,-1)
@@ -499,9 +584,10 @@ window.Highwire=(()=>{
  let foreground
  function over(g,s){
   if(!here(s)||!backdrop)return
+  const nearDog=backdrop.refined&&s.dog.room==='highwire'&&s.dog.x>L-48&&s.dog.x<R+48
   // Grade the near rail and its pillars identically to the spans under
   // foot without re-tinting the walkers or the deep valley behind them.
-  if(blueLevel(s)<.01&&s.rain<.02&&s.minute>500&&s.minute<956){
+  if(!nearDog&&blueLevel(s)<.01&&s.rain<.02&&s.minute>500&&s.minute<956){
    g.imageSmoothingEnabled=false;for(const x of [L,R])anchor(g,x,1)
    rails(g,1);return
   }
@@ -515,6 +601,15 @@ window.Highwire=(()=>{
   const blue=blueLevel(s)
   c.globalCompositeOperation='source-atop'
   Alpine.light(c,s,blue*.89)
+  if(nearDog){
+   // A lashing can line up exactly with the dog's eyes on the far
+   // tread. Ease only the foreground ink around that small silhouette.
+   const {x,y}=s.dog,u=x+fan(x,relative(x,y)),h=y+motion(x)-24
+   const fade=c.createRadialGradient(u,h,11,u,h,37)
+   fade.addColorStop(0,'#000a');fade.addColorStop(1,'#0000')
+   c.globalCompositeOperation='destination-out'
+   c.fillStyle=fade;c.fillRect(u-38,h-38,76,76)
+  }
   c.globalCompositeOperation='source-over'
   g.imageSmoothingEnabled=false;g.drawImage(foreground,0,0,W,540)
  }

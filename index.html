@@ -6,22 +6,22 @@
 <meta name="theme-color" content="#111723">
 <title>Cedar FM · Home in the woods</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2316202d'/%3E%3Cpath fill='%23ffb756' d='M16 2 7 14h4l-6 8h8v6h6v-6h8l-6-8h4z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?route=69">
+<link rel="stylesheet" href="style.css?route=94">
 <link rel="stylesheet" href="board.css?route=58">
 <link rel="stylesheet" href="instruments.css?route=26">
 <link rel="stylesheet" href="book.css?route=26">
-<link rel="stylesheet" href="tape.css?route=42">
+<link rel="stylesheet" href="tape.css?route=92">
 <link rel="stylesheet" href="look.css?route=26">
-<link rel="stylesheet" href="stereo.css?route=49">
+<link rel="stylesheet" href="stereo.css?route=92">
 <link rel="stylesheet" href="parlor.css?route=48">
-<link rel="stylesheet" href="records.css?route=64">
+<link rel="stylesheet" href="records.css?route=92">
 <link rel="stylesheet" href="immersive.css?route=64">
 <link rel="stylesheet" href="album.css?route=39">
 <link rel="stylesheet" href="pizza.css?route=42">
 <link rel="stylesheet" href="fishing.css?route=42">
 <link rel="stylesheet" href="skipping.css?route=66">
 <link rel="stylesheet" href="grill.css?route=26">
-<link rel="stylesheet" href="birding.css?route=26">
+<link rel="stylesheet" href="birding.css?route=92">
 <link rel="stylesheet" href="spring.css?route=26">
 <link rel="stylesheet" href="basement.css?route=52">
 <link rel="stylesheet" href="farshore.css?route=26">
@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="model.css?route=52">
 <link rel="stylesheet" href="boardgames.css?route=56">
 <link rel="stylesheet" href="line.css?route=52">
-<link rel="stylesheet" href="film.css?route=26">
+<link rel="stylesheet" href="film.css?route=92">
 <link rel="stylesheet" href="ceramics.css?route=26">
 <link rel="stylesheet" href="blends.css?route=26">
 <link rel="stylesheet" href="library.css?route=39">
@@ -156,6 +156,8 @@ window.CedarStart=(()=>{
    removeEventListener('error',problem,true)
    screen.hidden=true
    if(url.searchParams.has(retryKey)||returning){
+    // Keep the trial URL after the game has consumed an activity link.
+    url.search=new URL(location.href).search
     url.searchParams.delete(retryKey)
     url.searchParams.delete('rescue')
     try{history.replaceState(history.state,'',url.href)}catch{}
@@ -169,34 +171,40 @@ window.CedarStart=(()=>{
 <script src="js/pressing.js?route=68"></script>
 <script src="js/audio.js?route=64"></script>
 <script src="js/floors.js?route=26"></script>
-<script src="js/raster.js?route=70"></script>
+<script src="js/raster.js?route=94"></script>
+<script src="js/room-art.js?route=92"></script>
 <script src="js/poodle.js?route=68"></script>
 <script src="js/boots.js?route=43"></script>
 <script src="js/sprites.js?route=68"></script>
-<script src="js/tape.js?route=56"></script>
+<script src="js/tape.js?route=92"></script>
 <script src="js/aurora.js?route=26"></script>
-<script src="js/look.js?route=63"></script>
+<script src="js/look.js?route=92"></script>
 <script src="js/tablepup.js?route=58"></script>
 <script src="js/crokinole.js?route=61"></script>
-<script src="js/board.js?route=61"></script>
+<script src="js/board.js?route=93"></script>
 <script src="js/scores.js?route=26"></script>
 <script src="js/patches.js?route=26"></script>
 <script src="js/voice.js?route=49"></script>
 <script src="js/book.js?route=26"></script>
-<script src="js/rack.js?route=42"></script>
-<script src="js/instruments.js?route=64"></script>
-<script src="js/parlor.js?route=52"></script>
-<script src="js/stereo.js?route=49"></script>
-<script src="js/records.js?route=68"></script>
+<script src="js/rack.js?route=92"></script>
+<script src="js/instruments.js?route=92"></script>
+<script src="js/parlor.js?route=92"></script>
+<script src="js/stereo.js?route=92"></script>
+<script src="js/records.js?route=92"></script>
 <script src="js/ui.js?route=43"></script>
 <script src="js/bench.js?route=26"></script>
 <script src="js/valleyday.js?route=40"></script>
-<script src="js/weatherart.js?route=64"></script>
-<script src="js/valley.js?route=63"></script>
-<script src="js/terrace.js?route=65"></script>
+<script src="js/weatherart.js?route=87"></script>
+<script src="js/deck-view.js?route=84"></script>
+<script src="js/deck-trees.js?route=92"></script>
+<script src="js/valley.js?route=84"></script>
+<script src="js/deck-rail.js?route=84"></script>
+<script src="js/deck-boards.js?route=92"></script>
+<script src="js/deck-furnishings.js?route=84"></script>
+<script src="js/terrace.js?route=92"></script>
 <script src="js/rail.js?route=62"></script>
 <script src="js/relay.js?route=26"></script>
-<script src="js/hearth.js?route=31"></script>
+<script src="js/hearth.js?route=92"></script>
 <script src="js/woodfire.js?route=29"></script>
 <script src="js/dough.js?route=30"></script>
 <script src="js/pie.js?route=30"></script>
@@ -206,68 +214,113 @@ window.CedarStart=(()=>{
 <script src="js/peel.js?route=29"></script>
 <script src="js/assembly.js?route=30"></script>
 <script src="js/mise.js?route=30"></script>
-<script src="js/pizza.js?route=64"></script>
+<script src="js/pizza.js?route=92"></script>
 <script src="js/fishart.js?route=26"></script>
-<script src="js/fishing.js?route=64"></script>
-<script src="js/coals.js?route=26"></script>
+<script src="js/fishing.js?route=92"></script>
+<script src="js/coals.js?route=92"></script>
 <script src="js/cookfish.js?route=26"></script>
-<script src="js/grill.js?route=64"></script>
+<script src="js/grill.js?route=92"></script>
 <script src="js/eagle.js?route=45"></script>
 <script src="js/ptarmigan.js?route=45"></script>
 <script src="js/highbirds.js?route=46"></script>
 <script src="js/songsters.js?route=46"></script>
 <script src="js/waterbirds.js?route=46"></script>
-<script src="js/birding.js?route=63"></script>
+<script src="js/birding.js?route=92"></script>
 <script src="js/swimmer.js?route=48"></script>
-<script src="js/shore.js?route=64"></script>
+<script src="js/shore.js?route=89"></script>
 <script src="js/skimthrow.js?route=65"></script>
 <script src="js/shingle.js?route=66"></script>
 <script src="js/stonehand.js?route=66"></script>
 <script src="js/stoneview.js?route=66"></script>
-<script src="js/skipping.js?route=66"></script>
-<script src="js/inlet.js?route=70"></script>
-<script src="js/woods.js?route=70"></script>
-<script src="js/lighting.js?route=66"></script>
+<script src="js/skipping.js?route=92"></script>
+<script src="js/inlet.js?route=94"></script>
+<script src="js/beach-hills.js?route=84"></script>
+<script src="js/beach-shore.js?route=86"></script>
+<script src="js/beach-wood.js?route=74"></script>
+<script src="js/lake-pines.js?route=92"></script>
+<script src="js/lake-ferns.js?route=85"></script>
+<script src="js/yard-view.js?route=85"></script>
+<script src="js/yard-cabin.js?route=84"></script>
+<script src="js/yard-wheels.js?route=92"></script>
+<script src="js/yard-gravel.js?route=84"></script>
+<script src="js/trail-view.js?route=94"></script>
+<script src="js/trail-path.js?route=85"></script>
+<script src="js/trail-cedars.js?route=87"></script>
+<script src="js/island-water.js?route=89"></script>
+<script src="js/island-sand.js?route=89"></script>
+<script src="js/island-pine.js?route=89"></script>
+<script src="js/woods.js?route=94"></script>
+<script src="js/bedroom-props.js?route=69"></script>
+<script src="js/bedroom-actors.js?route=69"></script>
+<script src="js/bedroom-rug.js?route=72"></script>
+<script src="js/bed-linen.js?route=82"></script>
+<script src="js/bedroom-plants.js?route=80"></script>
+<script src="js/bedroom-floor.js?route=92"></script>
+<script src="js/bedroom-joinery.js?route=92"></script>
+<script src="js/interior-floor.js?route=82"></script>
+<script src="js/kitchen-counter.js?route=82"></script>
+<script src="js/kitchen-nook.js?route=82"></script>
+<script src="js/kitchen-herbs.js?route=82"></script>
+<script src="js/music-studio.js?route=82"></script>
+<script src="js/music-lounge.js?route=82"></script>
+<script src="js/interior-art.js?route=82"></script>
+<script src="js/bedroom-finish.js?route=82"></script>
+<script src="js/bedroom-style.js?route=80"></script>
+<script src="js/lighting.js?route=92"></script>
 <script src="js/walls.js?route=26"></script>
-<script src="js/windows.js?route=65"></script>
+<script src="js/windows.js?route=72"></script>
 <script src="js/discover.js?route=26"></script>
 <script src="js/portrait.js?route=63"></script>
-<script src="js/brewstation.js?route=63"></script>
-<script src="js/coffeeart.js?route=42"></script>
-<script src="js/pourover.js?route=42"></script>
+<script src="js/brewstation.js?route=92"></script>
+<script src="js/coffeeart.js?route=92"></script>
+<script src="js/pourover.js?route=92"></script>
 <script src="js/lowwater.js?route=42"></script>
-<script src="js/voyage.js?route=66"></script>
-<script src="js/boathouse.js?route=64"></script>
-<script src="js/ceramics.js?route=30"></script>
-<script src="js/blends.js?route=31"></script>
+<script src="js/voyage.js?route=92"></script>
+<script src="js/boathouse-exterior.js?route=80"></script>
+<script src="js/boathouse-frame.js?route=85"></script>
+<script src="js/boathouse-floor.js?route=85"></script>
+<script src="js/boathouse-bay.js?route=86"></script>
+<script src="js/boathouse.js?route=89"></script>
+<script src="js/ceramics.js?route=92"></script>
+<script src="js/blends.js?route=92"></script>
 <script src="js/deer.js?route=64"></script>
-<script src="js/tealife.js?route=66"></script>
-<script src="js/spring.js?route=64"></script>
-<script src="js/lift.js?route=67"></script>
-<script src="js/summit.js?route=67"></script>
-<script src="js/warroom.js?route=65"></script>
+<script src="js/fern-path.js?route=88"></script>
+<script src="js/fern-grove.js?route=88"></script>
+<script src="js/fern-house.js?route=88"></script>
+<script src="js/fern-pool.js?route=88"></script>
+<script src="js/fern-falls.js?route=88"></script>
+<script src="js/tea-finish.js?route=90"></script>
+<script src="js/tea-craft.js?route=89"></script>
+<script src="js/tea-bench.js?route=89"></script>
+<script src="js/tealife.js?route=90"></script>
+<script src="js/spring.js?route=92"></script>
+<script src="js/lift.js?route=92"></script>
+<script src="js/summit.js?route=92"></script>
+<script src="js/warroom.js?route=92"></script>
 <script src="js/tableloader.js?route=62"></script>
 <script src="js/tableview.js?route=55"></script>
 <script src="js/tableguest.js?route=56"></script>
 <script src="js/folkstate.js?route=54"></script>
-<script src="js/boardgames.js?route=56"></script>
-<script src="js/basement.js?route=65"></script>
+<script src="js/boardgames.js?route=92"></script>
+<script src="js/basement.js?route=92"></script>
 <script src="js/gameroom.js?route=59"></script>
-<script src="js/farshore.js?route=66"></script>
+<script src="js/farshore.js?route=92"></script>
 <script src="js/wildlife.js?route=64"></script>
-<script src="js/road.js?route=67"></script>
-<script src="js/bike.js?route=67"></script>
-<script src="js/glasshouse.js?route=42"></script>
-<script src="js/pinball.js?route=42"></script>
-<script src="js/model.js?route=52"></script>
-<script src="js/line.js?route=52"></script>
-<script src="js/film.js?route=57"></script>
-<script src="js/linen.js?route=65"></script>
+<script src="js/road.js?route=92"></script>
+<script src="js/bike.js?route=92"></script>
+<script src="js/glasshouse.js?route=92"></script>
+<script src="js/pinball.js?route=92"></script>
+<script src="js/model.js?route=92"></script>
+<script src="js/line.js?route=92"></script>
+<script src="js/film.js?route=92"></script>
+<script src="js/linen.js?route=80"></script>
 <script src="js/keepsakes.js?route=42"></script>
 <script src="js/highperches.js?route=46"></script>
 <script src="js/lowperches.js?route=46"></script>
 <script src="js/visits.js?route=46"></script>
-<script src="js/habitats.js?route=70"></script>
+<script src="js/optics-land.js?route=92"></script>
+<script src="js/optics-glass.js?route=92"></script>
+<script src="js/habitats.js?route=94"></script>
 <script src="js/library.js?route=60"></script>
 <script src="js/expansion.js?route=38"></script>
 <script src="js/pantry.js?route=56"></script>
@@ -282,37 +335,52 @@ window.CedarStart=(()=>{
 <script src="js/patio.js?route=65"></script>
 <script src="js/perch.js?route=65"></script>
 <script src="js/waterorgan.js?route=41"></script>
-<script src="js/passage.js?route=67"></script>
-<script src="js/alpine.js?route=70"></script>
+<script src="js/intake-stone.js?route=89"></script>
+<script src="js/intake-room.js?route=89"></script>
+<script src="js/intake-finish.js?route=89"></script>
+<script src="js/passage.js?route=89"></script>
+<script src="js/alpine.js?route=94"></script>
 <script src="js/alpineair.js?route=46"></script>
 <script src="js/peakview.js?route=67"></script>
-<script src="js/refuge.js?route=67"></script>
+<script src="js/refuge.js?route=92"></script>
 <script src="js/alpineseat.js?route=44"></script>
 <script src="js/scrambler.js?route=48"></script>
-<script src="js/fork.js?route=70"></script>
-<script src="js/highwire.js?route=70"></script>
-<script src="js/icefall.js?route=70"></script>
-<script src="js/crag.js?route=70"></script>
+<script src="js/fork.js?route=94"></script>
+<script src="js/highwire.js?route=94"></script>
+<script src="js/icefall.js?route=94"></script>
+<script src="js/crag.js?route=94"></script>
 <script src="js/breath.js?route=48"></script>
 <script src="js/beat.js?route=49"></script>
-<script src="js/drummachine.js?route=52"></script>
+<script src="js/drummachine.js?route=92"></script>
 <script src="js/pipesart.js?route=47"></script>
 <script src="js/saxart.js?route=47"></script>
-<script src="js/sessionart.js?route=47"></script>
-<script src="js/performance.js?route=52"></script>
+<script src="js/sessionart.js?route=92"></script>
+<script src="js/performance.js?route=92"></script>
 <script src="js/loops.js?route=52"></script>
 <script src="js/studio.js?route=52"></script>
-<script src="js/session.js?route=48"></script>
-<script src="js/houseplants.js?route=65"></script>
-<script src="js/scenes.js?route=70"></script>
+<script src="js/session.js?route=92"></script>
+<script src="js/houseplants.js?route=84"></script>
+<script src="js/lake-sports.js?route=92"></script>
+<script src="js/camp-sundown.js?route=92"></script>
+<script src="js/lodge-cinema.js?route=92"></script>
+<script src="js/hobby-finish.js?route=92"></script>
+<script src="js/gameroom-finish.js?route=92"></script>
+<script src="js/rail-art.js?route=92"></script>
+<script src="js/rail-meadow.js?route=92"></script>
+<script src="js/rail-glass.js?route=92"></script>
+<script src="js/upper-valley.js?route=94"></script>
+<script src="js/ascent-termini.js?route=92"></script>
+<script src="js/ascent-trail.js?route=92"></script>
+<script src="js/peak-art.js?route=92"></script>
+<script src="js/scenes.js?route=94"></script>
 <script src="js/home.js?route=66"></script>
 <script src="js/quick.js?route=63"></script>
 <script src="js/reelsources.js?route=52"></script>
 <script src="js/deck.js?route=52"></script>
-<script src="js/openreel.js?route=52"></script>
+<script src="js/openreel.js?route=92"></script>
 <script src="js/lathe.js?route=52"></script>
 <script src="js/receivers.js?route=52"></script>
 <script src="js/choreo.js?route=52"></script>
-<script src="js/game.js?route=70"></script>
+<script src="js/game.js?route=94"></script>
 </body>
 </html>

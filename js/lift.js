@@ -366,6 +366,7 @@
  }
  function platform(g,s,v,t,night){
   const power=!!s.discover.liftPower
+  const finish=window.RoomArt?.get(s)
   g.save()
   g.translate(64.5,244);g.rotate(-.092)
   label(g,'HOME',0,4,11,night?'#101126':'#ffcf7f')
@@ -392,7 +393,9 @@
     }
    }
   }
-  for(let i=0;i<4;i++){
+  if(finish?.relay){
+   g.save();g.scale(.75,.75);finish.relay(g,s,night);g.restore()
+  }else for(let i=0;i<4;i++){
    const on=(s.discover.liftTaps??2)&(1<<i)
    rect(g,291.5+8.52*i,278,4.25,10,'#291716')
    rect(g,292+8.52*i,on?278:284,3.35,3.5,on?'#aaff82':'#ec5833')
@@ -404,7 +407,7 @@
    if(pulse){halo(g,x,y,power?15:21,lamp+'99');rect(g,x-2,y-1,4,1.5,'#fff5c2')}
   }
   callBox(g,s,night)
-  livery(g,632,331,'04',14,night)
+  livery(g,632,331,'04',finish?17:14,night)
   if(s.discover.lineCall)livery(g,797,331,s.discover.lineCall,13,night)
   if(!power)return
   const amount=v.fx.shuttleOpening=clamp((v.fx.shuttleOpening||0)+((abs(s.p.x-718)<117&&s.p.y<466)?1:-1)*(s.calm?1:v.dt*1.67))
@@ -455,6 +458,12 @@
   for(const [x,k] of [[677,-1],[719,1]]){
    g.drawImage(plate,x*plate.width/960,212*plate.height/540,42*plate.width/960,161*plate.height/540,x+gap*k,212,42,161)
    if(night)rect(g,x+gap*k,212,42,161,'#051233bb')
+   if(finish){
+    const stop=719+gap*k
+    rect(g,stop+(k<0?-1.5:0),213,1.5,159,'#170e1d')
+    rect(g,stop+k*2.25,218,.75,148,night?'#ffbf76':'#fff4c3')
+    for(const y of [220,299,360])rect(g,stop+k*2.25,y,1.5,4,night?'#894829':'#ad622f')
+   }
   }
   g.restore()
   // Light from the open doorway hits the varnished planks. Each

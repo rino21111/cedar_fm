@@ -52,7 +52,7 @@ window.CedarDrum=(()=>{
   rect(g,38,49,33,3,orange);rect(g,38,55,33,3,orange)
   text(g,'808',106,54,18,orange,60)
  }
- function face(){
+ function face(refined){
   const c=document.createElement('canvas')
   c.width=720;c.height=330
   const g=c.getContext('2d')
@@ -66,7 +66,7 @@ window.CedarDrum=(()=>{
   strip(g,25,10,670,299,['#150d171f','#ffd39708','#ffa55300','#100e1b27'],true)
   // Brushed, printed metal. No noise on the moving displays.
   for(let i=0;i<700;i++)rect(g,26+rand()*590,11+rand()*295,6+rand()*71,1,rand()<.5?'#fce4a903':'#11091609')
-  for(let i=0;i<8900;i++)rect(g,26+rand()*668,12+rand()*295,1,1,rand()<.5?'#ffeac00f':'#0e131a1c')
+  if(!refined)for(let i=0;i<8900;i++)rect(g,26+rand()*668,12+rand()*295,1,1,rand()<.5?'#ffeac00f':'#0e131a1c')
   rect(g,25,10,670,1,'#edbc8470');rect(g,25,306,670,1,'#ac846734')
   for(const x of [5,693]){
    rect(g,x-1,8,23,313,'#221017')
@@ -77,6 +77,20 @@ window.CedarDrum=(()=>{
     for(let y=6+d;y<Math.min(316,6+d+f);y++)rect(g,x+a+sin(y/40+b)*1.6,y,1,1,col)
    }
    rect(g,x,6,20,2,'#eab875');rect(g,x,315,21,4,'#562d25')
+   if(refined){
+    // Brass corner straps with a notch for the driver.
+    for(const end of [6,283]){
+     rect(g,x,end,21,33,'#442029')
+     strip(g,x,end+1,21,30,['#99512a','#ffde8d','#c88041','#8c4628','#582d27'],true)
+     rect(g,x+1,end+1,16,1,'#fff3b1')
+     for(const y of [end+4,end+26]){
+      rect(g,x+2,y,17,1,'#6c3822')
+      rect(g,x+2,y+1,9,1,'#ffdd90')
+     }
+    }
+    rect(g,x+2,39,1,244,'#ffcf7060')
+    rect(g,x+17,39,2,244,'#41182373')
+   }
    bolt(g,x+10,22,1);bolt(g,x+10,300,-1)
   }
   brand(g)
@@ -147,7 +161,7 @@ window.CedarDrum=(()=>{
    rect(g,left,top,w,round(h*.38),'#ffdda10a')
   }
  }
- function dial(g,x,y,value){
+ function dial(g,x,y,value,refined){
   disk(g,x,y,18,'#201b24')
   disk(g,x,y-1,17,'#6b6460')
   disk(g,x,y-1,16,'#3a353b')
@@ -159,6 +173,20 @@ window.CedarDrum=(()=>{
   disk(g,x,y-3,13,'#86776c')
   disk(g,x,y-2,13,'#50494a')
   disk(g,x,y,11,'#413a3e')
+  if(refined){
+   // Turned rim, with the room light along the left side of each flute.
+   for(let i=0;i<24;i++){
+    const a=i*Math.PI/12,u=x+sin(a)*16,v=y-1-cos(a)*16
+    rect(g,u-1,v-1,2,2,cos(a+.8)>.28?'#d89c66':'#806053')
+    rect(g,u,v+1,2,2,'#251b23')
+   }
+   disk(g,x,y-2,13,'#1e1a25');disk(g,x,y-3,12,'#816559')
+   disk(g,x,y-2,12,'#44373d');disk(g,x,y-1,10,'#332c35')
+   rect(g,x-7,y-13,4,1,'#ecad72')
+   rect(g,x-10,y-11,3,1,'#e7a368')
+   disk(g,x,y-2,3,'#15141e');disk(g,x,y-3,2,'#bf7135')
+   rect(g,x-1,y-5,2,2,'#ffdf9a')
+  }
   const a=(value-.5)*4.712
   for(let i=4;i<=17;i++)rect(g,x-1+sin(a)*i,y-3-cos(a)*i,3,3,i>13?orange:paper)
  }
@@ -186,8 +214,30 @@ window.CedarDrum=(()=>{
   if(i===4)return 'DECAY '+round(100*2**((value-50)*.026))+'%'
   return 'LEVEL '+value+'%'
  }
+ // Silkscreen timbres printed on the cap. The step preview above each
+ // one is live, while the little trace identifies the voice even muted.
+ const traces=[
+  '0012333210--___--01221---_--0110',
+  '0313_321_3_1032110102_1001101000',
+  '13_210013_210013_210012_10011000',
+  '3_3_2_2_1_1_10101010101010000000',
+  '3_3_3_3_3_3_2_2_2_2_2_1_1_1_1_10',
+  '0330__02320__-01220---0110--0110',
+  '03_3_3_201-010101000000000000000',
+  '0330_0130-_0210_0230_0210-012010'
+ ]
+ function trace(g,x,y,i){
+  const col='#483238b5'
+  let last=0
+  for(const [j,c] of [...traces[i]].entries()){
+   const v=c==='_'?-2:c==='-'?-1:Number(c)
+   rect(g,x+j,y-max(v,last),1,Math.abs(v-last)+1,col)
+   last=v
+  }
+ }
  function open(s,api){
-  const B=CedarBeat,b=B.data(s),plate=face(),touches=new Map()
+  const refined=RoomArt.refined(s)
+  const B=CedarBeat,b=B.data(s),plate=face(refined),touches=new Map()
   const pattern=()=>b.patterns[b.bank]
   const held=(kind,id)=>{for(const t of touches.values())if(t.kind===kind&&(id===undefined||id===t.i))return t}
   function draw(g){
@@ -216,7 +266,16 @@ window.CedarDrum=(()=>{
    const mt=keytop(g,640,33,78,24,muted?0:6,muted)
    text(g,'MUTE',649,mt+10,11,muted?ink:paper)
    dot(g,615,mt+10,muted?2:0,5,9)
-   knobs.forEach(([,x,lo,hi],i)=>dial(g,x,i<2?85:76,(reading(p,i,track)-lo)/(hi-lo)))
+   knobs.forEach(([,x,lo,hi],i)=>dial(g,x,i<2?85:76,(reading(p,i,track)-lo)/(hi-lo),refined))
+   if(refined){
+    for(const [x,y] of [[240,22],[334,33],[399,33],[479,21]]){
+     for(let j=0;j<10;j++){
+      rect(g,x+15-j,y+j,8,1,'#ffcf9818')
+      rect(g,x+26-j,y+j,3,1,'#ffd3a323')
+     }
+     rect(g,x+1,y,23,1,'#ffca8266')
+    }
+   }
    // Each pad carries a tiny preview of its bar. The full row of coloured
    // buttons underneath edits the one channel whose pad is ivory.
    for(let i=0;i<8;i++){
@@ -236,6 +295,7 @@ window.CedarDrum=(()=>{
     }
     if(p.mute[i])rect(g,x-31,y+18,62,3,'#b33422')
     text(g,i+1,x-25,y+24,7,'#403037')
+    if(refined)trace(g,x-3,y+25,i)
    }
    for(let j=0;j<16;j++){
     const x=stepX(j),v=p.steps[track][j]

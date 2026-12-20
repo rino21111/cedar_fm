@@ -236,7 +236,66 @@ window.Blends=(()=>{
   })
   g.restore()
  }
+ // The same enamel and gilt marks are struck on the tins and printed
+ // on their little portraits in the book.
+ function sealMark(g,i,x,y,scale=1){
+  g.save();g.translate(x,y);g.scale(scale,scale)
+  const {box,dot,oval:disc,line:stroke}=SceneRaster.pens(g)
+  const gold='#ffd376',lit='#fff0b1'
+  disc(0,1,16,16,'#2e1010c9');disc(0,0,15,15,'#ae631f')
+  disc(0,-1,14,14,gold);disc(0,0,13,13,teas[i].ink)
+  disc(0,0,11,11,'#200d0b53')
+  dot(-6,-14,lit,8);dot(0,14,'#efaf47',6)
+  if(i===0){
+   box(0,-6,1,15,gold)
+   for(const k of [-1,1]){
+    for(const y of [-5,1]){
+     for(let j=0;j<5;j++)box((j-7)*k-1,y+j-1,3,3,j===2?lit:'#ebc458')
+     stroke(k*-4,y+2,0,y+6,gold)
+    }
+   }
+   disc(0,-7,2,3,lit)
+  }else if(i===1){
+   disc(0,2,8,7,gold);disc(1,2,7,6,'#ee7c19')
+   stroke(-3,-2,-5,2,lit,2);stroke(0,-3,-3,-9,'#ffe598')
+   stroke(1,-6,6,-9,'#d3b445',3)
+   dot(2,-7,lit,4)
+  }else{
+   disc(0,-4,2,3,gold)
+   for(const k of [-1,1]){
+    stroke(0,5,6*k,1,gold,2);stroke(6*k,1,6*k,-8,lit)
+    stroke(6*k,-1,10*k,-5,gold);stroke(7*k,0,10*k,-3,gold)
+   }
+   dot(-4,8,lit,9)
+  }
+  g.restore()
+ }
+ // Mottled paper, hand-stitched corners and a red cotton loop for
+ // cuttings currently tucked into the strainer.
+ function mounting(g,x,y,i,on,known){
+  const {box,dot,line,noise}=SceneRaster.pens(g)
+  g.save();g.translate(x,y);g.rotate([-.032,.044,.023,-.031][i])
+  box(-52,-39,110,71,'#62301031')
+  box(-55,-41,110,71,known?'#fff3cd':'#f3d7a9')
+  box(-54,-40,108,69,known?'#fce9bc':'#ffebc0')
+  for(let j=0;j<90;j++)dot(noise(j+3)*103-52,noise(j)*65-38,'#70250913',1+noise(j+11)*6)
+  for(let j=0;j<6;j++)dot(43-16*j,28,'#915b251f',6)
+  if(known){
+   for(const [a,b] of [[-1,-1],[1,1]]){
+    const u=a*49,v=b*29-6
+    line(u-6*a,v,u,v-7*b,'#885024',2);line(u-6*a,v-1,u,v-7*b-1,'#e7ae53',2)
+    dot(u-6*a,v,'#704523',2);dot(u,v-7*b,'#704523',2)
+   }
+  }
+  if(on){
+   box(36,-43,12,20,'#9f3823')
+   box(38,-43,1,19,'#ffc079')
+   for(let j=0;j<5;j++)dot(37+j,-23-j,'#ffe7ac',11-2*j)
+  }
+  g.restore()
+ }
  function book(s,api,back){
+  const refined=(s.room==='kitchen'?s.kitchenArt:s.saunaArt)==='refined'
   const d=s.discover,paused=d.kettleBrew
   const brewing=paused?.moveAt!=null
   const resume=()=>back?back():api.act('teaKettle')
@@ -362,6 +421,7 @@ window.Blends=(()=>{
      g.lineTo(w/2,-3-h*.15);g.bezierCurveTo(w/2,0,-w/2,0,-w/2,-3-h*.15);g.closePath();g.clip()
      g.drawImage(jars,(351+n*154)*jars.width/960,12*jars.height/540,132*jars.width/960,161*jars.height/540,-w/2,-3-h,w,h)
      g.restore()
+     if(refined)sealMark(g,n,x,132,j?.95:.78)
      text(g,teas[n].name,x,175,20,j?ink:'#634938',105)
      if(j)line(g,x-44,190,x+44,189,ink,2.2)
     }
@@ -412,7 +472,8 @@ window.Blends=(()=>{
      const x=591+165*(i%2),y=154+128*Math.floor(i/2)
      const known=d.foraged&(1<<i),on=bits&(1<<i)
      px(x,y+14,163,124,i+3,herb.name+(known?on?' selected':' available':', '+herb.where))
-     if(on){
+     if(refined)mounting(g,x,y,i,on,known)
+     else if(on){
       g.save();g.translate(x,y);g.rotate(i%2?.048:-.03)
       oval(g,0,-4,48,38,'#bd472616')
       g.beginPath();g.ellipse(0,-4,46,39,0,0,2*PI);g.lineWidth=1.7;g.strokeStyle='#a33c29';g.stroke()
@@ -541,5 +602,5 @@ window.Blends=(()=>{
    }}
   }))
  }
- return {assets,book,cover,infusion,taste,title,record,steepTime}
+ return {assets,book,sealMark,cover,infusion,taste,title,record,steepTime}
 })()

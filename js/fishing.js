@@ -319,7 +319,9 @@
    skyAt=id;oldLight=mood;oldRain=rain
    const sw=min(src.width,src.height*W/H),left=(src.width-sw)*(deep?.49:.627)
    shoreCrop=deep?-1:(.809*src.width-left)/sw
-   background=SceneRaster.prepare(src,W,H,[left,0,sw,src.height])
+   const plate=window.RoomArt?.refined(api.state)?LakeSports.fishing(src,deep):src
+   const scale=plate.width/src.width
+   background=SceneRaster.prepare(plate,W,H,[left*scale,0,sw*scale,plate.height])
    const c=background.getContext('2d')
    const mask=['dew','fog','cold','heat','storm'].includes(kind)?silhouette(c):null
    if(mood==='Night'){

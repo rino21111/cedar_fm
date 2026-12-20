@@ -344,6 +344,9 @@
   }
   if(s.room!=='glasshouse')return
   const u=now-mist
+  if(s.glasshouseArt==='refined'&&window.RailGlass){
+   g.save();g.resetTransform();RailGlass.pressure(g,d.glassFlow,u,s.calm);g.restore()
+  }
   dew(g,s,t,u)
   feeding(g,d,t,s.calm)
   for(let j=0;j<64;j++){
@@ -372,10 +375,12 @@
    floatKey(g,i,x,y,s.calm?0:2.5*t,d.blooms)
   }
   if(!d.glassFlow)return
-  rect(g,194,286,6,23,grad(g,194,286,200,286,['#14475b','#32bcca','#98fff2','#1892a1','#103543']))
-  ring(g,197,286,3,'#affefa',0,1)
-  rect(g,196,288,1,11,'#ffffffc3')
-  rect(g,198,305,1,2,'#f2ffffb0')
+  if(s.glasshouseArt!=='refined'||!window.RailGlass){
+   rect(g,194,286,6,23,grad(g,194,286,200,286,['#14475b','#32bcca','#98fff2','#1892a1','#103543']))
+   ring(g,197,286,3,'#affefa',0,1)
+   rect(g,196,288,1,11,'#ffffffc3')
+   rect(g,198,305,1,2,'#f2ffffb0')
+  }
   for(let j=0;j<3;j++)halo(g,356+j*128,325,83,'#27eced',.21)
   if(u<9&&!s.calm){
    g.save();g.globalAlpha=clamp(u*1.5)*clamp((9-u)/3)

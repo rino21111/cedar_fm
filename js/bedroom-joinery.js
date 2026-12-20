@@ -1,0 +1,345 @@
+/* Bedroom carpentry. Draw the return walls, shelves and drawer faces on
+   the room's 1280 x 720 grid, before placing the ivy and the live props. */
+window.BedroomJoinery=(()=>{
+ 'use strict'
+ // From shaded cedar to the reflected edge of a freshly planed board.
+ const stains={
+  'bed-day':['#211322','#45202a','#602e26','#7a3a26','#914729','#ac5528','#cb692b','#e08a3b','#ffb951','#ffe28a'],
+  'bed':['#201420','#421d24','#582623','#753020','#903d21','#aa4a23','#cd6226','#e5782c','#ffad3f','#ffda77'],
+  'bed-night':['#110f20','#291320','#401b1a','#562318','#702b17','#8e3615','#b64c17','#d56c22','#f89b32','#ffcb65']
+ }
+ function paint(g,key,d,jacket){
+  const p=stains[key],night=key==='bed-night'
+  const dark='#200e2145',honey=night?'#ff873129':'#ffce7140'
+  function box(x,y,w,h,tone){g.fillStyle=p[tone]||tone;g.fillRect(x,y,w,h)}
+  function mask(path){g.save();g.clip(new Path2D(path),'evenodd')}
+  function wash(x,y,w,h,a,b){
+   const color=g.createLinearGradient(x,y,x,y+h)
+   color.addColorStop(0,p[a]);color.addColorStop(1,p[b]);box(x,y,w,h,color)
+  }
+  function glow(x,y,r,ink){
+   const light=g.createRadialGradient(x,y,0,x,y,r)
+   light.addColorStop(0,ink);light.addColorStop(1,ink.slice(0,7)+'00')
+   box(x-r,y-r,2*r,2*r,light)
+  }
+  function peg(x,y){
+   box(x,y,4,4,1);box(x+1,y,2,3,3);box(x,y+4,4,1,honey)
+  }
+  // Small runs of grain follow the join, with a stop before either end.
+  function grain(x,y,w,h){
+   for(let i=0;i<w/29;i++){
+    const a=x+3+(i*83+y)%Math.max(1,w-20),b=y+2+(i*17+x)%Math.max(1,h-5)
+    box(a,b,Math.min(w+x-a-3,9+i*7%37),1,i%2?honey:dark)
+   }
+  }
+  // Cast light into the wall recess, preserving the switch, sconces,
+  // landscape, window trim, socket, fan guard, trailing wire and plant.
+  mask('M90 33H371V215H362V237H354V299H349V210H126L122 216L117 198L125 193L128 186L137 177V192H164L177 179L157 159L149 151H90Z '+
+   'M90 152H138L124 170L117 172L108 178V193L114 198V216L90 251Z '+
+   'M251 53H344V171H251Z M1011 33H1194V171L1179 158V144L1150 162L1147 141V63H1059V180H1096L1114 193L1093 202L1070 211V244L1082 253L1107 248L1104 296H1087V269H1066V296H1028V273L1043 261L1050 244L1048 223L1033 205L1011 202Z')
+  for(const x of [90,1011]){
+   const w=x===90?281:183
+   wash(x,33,w,101,2,4)
+   wash(x,134,w,166,4,3)
+   if(x===90){
+    glow(156,190,111,night?'#ff7700cf':'#ffa635ab')
+    glow(156,186,51,night?'#ffc21ada':'#ffc944b1')
+   }
+   glow(x===90?80:1208,107,139,night?'#ff6b0fd6':'#ff8508b8')
+   for(let i=0;i<w;i+=20){
+    const u=x+i
+    box(u,33,20,269,['#2f0f2214','#ee842217','#41152621','#ffb55009'][i/20%4])
+    box(u,33,1,269,'#24101cb5');box(u+1,33,1,269,honey)
+    for(let k=0;k<4;k++){
+     const a=u+4+k*4,b=37+(u*13+k*79)%208
+     box(a,b,1,20+(k*41+u)%38,k%2?'#61211640':'#ffca6627')
+    }
+    if(i%80===20){
+     const y=54+i%91
+     box(u+9,y,2,9,dark);box(u+8,y+2,4,5,dark);box(u+7,y+3,1,6,honey)
+    }
+   }
+   box(x,33,w,5,dark)
+  }
+  for(const [x,y,w,h] of [[253,54,90,116],[1061,65,85,113],[90,139,142,12],[127,210,221,16]]){
+   box(x+3,y+4,w,h,'#200f2270');box(x+6,y+7,w,h,dark)
+  }
+  g.restore()
+
+  // Continuous lintel with recessed pins over each post.
+  mask('M0 0H58V32H0Z M90 0H1194V32H90Z M1224 0H1280V32H1224Z')
+  wash(0,0,1280,8,1,0)
+  box(0,8,1280,3,0)
+  wash(0,11,1280,21,3,4)
+  box(0,11,1280,1,5);box(0,29,1280,2,3);box(0,31,1280,1,1)
+  glow(72,49,77,'#ff8c222e');glow(1208,49,77,'#ff8c222e')
+  grain(0,12,1280,17)
+  for(const x of [98,376,462,810,1000,1183,1234]){
+   peg(x,17);box(x-3,29,12,1,honey)
+  }
+  g.restore()
+
+  // Narrow return posts. Keep the lit glass and the opening intact.
+  mask('M63 0H88V304L81 323L76 349L63 374V119L68 125L77 131L87 124V84L80 77H71L65 83L63 96Z '+
+   'M1197 0H1219V374L1197 332V127L1206 132L1218 124V83L1211 76H1200L1197 82Z')
+  for(const x of [63,1197]){
+   wash(x,0,26,374,3,4)
+   glow(x+11,104,116,night?'#fea02199':'#ffbe4378')
+   glow(x+11,104,44,night?'#ff9201ee':'#ffae11ad')
+   box(x,0,1,374,honey);box(x+3,11,1,352,dark)
+   box(x+19,12,1,320,dark);box(x+17,130,1,107,honey)
+   box(x+8,165,1,37,honey);box(x+10,194,1,65,dark);box(x+14,29,1,26,dark)
+  }
+  g.restore()
+  const patch=SceneRaster.shape(g)(0,0)
+  // Book cloth, paper fore edges, short titles and stamped spine marks.
+  const cloth=['#535d36','#344660','#a44727','#bd7a39','#254353','#e0ad6d','#784036','#385155','#9e552a']
+  function shelf(left,base,width,heights){
+   const low=base===645,top=base-(low?56:45)
+   box(left,top,width,base-top,0)
+   box(left,top+2,width,base-top-2,night?'#24141a':'#38222a')
+   let x=left+2
+   // Leave room for two slipped volumes against the right stile.
+   if(low)width-=34
+   for(let i=0;i<heights.length;i++){
+    const w=Math.round((width-4-x+left)/(heights.length-i))+(i===heights.length-1?0:(i*7+left)%3-1)
+    const h=heights[i],y=base-h,k=(i*5+left+Math.floor(i/4)+(base===141?4:0))%cloth.length
+    const foil=k===5?'#733a2b':i%3?'#c99a55':'#e4b576'
+    // Four steps at the top turn the row into the depth of the case.
+    for(let j=1;j<=4;j++){
+     box(x+j,y-j,w-1,1,j===4?0:cloth[k])
+     box(x+1+j,y-j,w-3,1,j===2?'#ffcd8b80':'#28112360')
+    }
+    box(x,y,w-1,h,cloth[k]);box(x,y,1,h,honey);box(x+w-2,y,1,h,dark)
+    if(i%3!==2)box(x+1,y+1,w-3,1,foil)
+    if(i%4)box(x+1,base-4,w-3,1,foil)
+    if(i%5===2){
+     box(x+2,y+2,w-5,h-6,i%2?dark:honey)
+     box(x+3,y+5,1,Math.min(h-10,15),foil)
+    }else if(i%3===1){
+     box(x+2,y+6,w-5,8,foil)
+     box(x+3,y+8,w-7,1,cloth[k]);box(x+3,y+10,w-7,1,cloth[k])
+    }else{
+     const mid=x+Math.floor(w/2)-1
+     box(mid,y+5,1,5,foil);box(mid-1,y+6,3,2,foil)
+     if(i%2)box(mid,base-11,1,3,foil)
+     if(i%4===0)box(mid-1,y+13,3,1,foil)
+    }
+    box(x,base-9,w-1,7,'#2c112728')
+    x+=w
+   }
+   if(low){
+    width+=34
+    for(const [u,v,w,h,dx,ink] of [[302,644,8,36,12,'#5d6942'],[311,644,10,42,15,'#94452c']]){
+     patch(p[0],u-1,v,u+dx-1,v-h-1,u+w+dx+4,v-h-3,u+w+1,v+1)
+     patch('#c59464',u+dx,v-h,u+dx+4,v-h-2,u+w+dx+3,v-h-2,u+w+dx,v-h)
+     patch(ink,u,v,u+dx,v-h,u+w+dx,v-h,u+w,v)
+     for(let i=0;i<h;i++){
+      const t=u+Math.round(i*dx/h)
+      box(t,v-i,1,1,honey);box(t+w-1,v-i,1,1,dark)
+      if(i===h-3||i===4||i===6)box(t+1,v-i,w-2,1,'#cb9957')
+      if(i>=h-17&&i<h-7)box(t+4,v-i,1,1,'#ddad64')
+     }
+    }
+   }
+   if(night)box(left,top,width,base-top,'#2911265c')
+   box(left,base-2,width,2,dark)
+  }
+  shelf(92,79,139,[29,34,32,35,30,29,34,28,32,33,31,35,36])
+  shelf(92,141,139,[38,34,32,33,33,34,26,32,38,34,30,28,35])
+  for(const y of [79,141]){
+   box(90,y,142,10,0);wash(91,y+1,140,7,5,3)
+   box(92,y+1,138,1,7);box(96,y+4,2,2,2);box(224,y+4,2,2,2)
+  }
+  // The binocular strap hangs in front of the books until picked up.
+  mask('M160 588H338V654H160Z'+(d.binoculars?'':' M200 589H210V608H216V589H224V614L218 619H205L200 611Z'))
+  shelf(161,645,177,[45,41,43,45,39,37,41,46,44,39,35,45,42])
+  wash(161,645,177,8,4,2);box(161,645,177,1,7)
+  g.restore()
+  mask('M167 539H348L344 581H155Z'+(d.binoculars?'':' M169 537H227L233 552V570L225 582H198L204 575L170 571Z'))
+  wash(155,539,194,42,6,5)
+  box(158,539,190,1,7);box(156,579,190,1,7)
+  grain(163,542,178,36)
+  // The feet of the field glasses leave the varnish a little darker.
+  for(const [x,y] of [[184,567],[211,568]]){
+   patch(d.binoculars?'#641a2514':'#34111d8a',x-15,y,x-5,y-5,x+15,y-2,x+14,y+4,x+4,y+8,x-10,y+6)
+   box(x-8,y+6,13,1,honey)
+  }
+  for(const [x,y,w] of [[164,573,19],[225,542,23],[247,571,13],[289,567,32],[308,553,11]]){
+   box(x,y,w,1,dark);box(x-3,y+1,w-5,1,honey)
+  }
+  g.restore()
+
+  // Rails and narrow brass-set drawers, including the open linen drawer.
+  function rail(x,y,w,h){
+   wash(x,y,w,h,5,3);box(x,y,w,2,7);box(x,y+h-1,w,1,1)
+   grain(x,y+2,w,h-3);peg(x+4,y+5);peg(x+w-9,y+5)
+  }
+  rail(128,211,217,10)
+  rail(67,432,257,15)
+  function pull(x,y){
+   const widths=[2,4,5,6,6,6,6,5,4,2]
+   widths.forEach((w,i)=>box(x-w+3,y+i-2,w*2,1,'#240d2099'))
+   for(let i=0;i<10;i++){
+    const w=widths[i]
+    box(x-w,y+i-5,w*2,1,0)
+    box(x-w+1,y+i-5,w*2-2,1,i<2?8:i<5?7:i<7?6:3)
+   }
+   box(x-3,y-3,4,2,8);box(x-2,y-3,2,1,9);box(x+3,y+1,1,2,7)
+  }
+  function drawer(x,y,w,h){
+   wash(x,y,w,h,4,5);box(x,y,w,2,3);box(x,y+2,w,1,6);box(x,y+h-2,w,1,6)
+   grain(x+2,y+3,w-4,h-6)
+   if(w<90)pull(x+Math.floor(w/2),y+13)
+   else{pull(x+27,y+14);pull(x+w-25,y+14)}
+  }
+  drawer(363,266,71,24)
+  drawer(869,543,178,25)
+  drawer(869,570,178,24)
+  mask('M870 616H943L949 624H966L971 644L984 645L1015 635V615H1047V646H870Z')
+  drawer(870,617,177,29)
+  g.restore()
+  // The mirror, jewellery box, recorder and cable occupy separate
+  // parts of the dresser. Leave their contact shadows on the same plane.
+  mask('M855 479H885V489L892 496H920V502H875L873 505L875 525L879 527H922V532H864Z '+
+   (d.recorder?'M975 479H1046L1054 532H922V501H969L975 493Z':
+    'M1036 479H1046L1054 532H1009L1039 509Z'))
+  wash(855,479,199,54,6,7);grain(859,480,189,50)
+  g.restore()
+  box(863,533,189,1,7);box(867,536,181,1,5)
+  box(883,496,87,2,dark)
+  if(d.recorder){
+   box(981,489,43,1,dark);box(989,490,32,1,honey);box(933,511,28,1,dark)
+   box(962,523,57,1,dark);box(978,524,38,1,honey)
+  }
+
+  // Upholstery picks up the blue window light by day and the warmer
+  // lamp shadows at either end of the day. Leave the piping in place.
+  const tint=(day,dawn,evening)=>night?evening:key==='bed'?dawn:day
+  function shape(color,path){g.fillStyle=color;g.fill(new Path2D(path))}
+  function seam(color,path){g.strokeStyle=color;g.lineWidth=1;g.stroke(new Path2D(path))}
+  const blue=tint('#617ba7','#62668d','#383752')
+  const indigo=tint('#324973','#383e63','#1e1e35')
+  const ivory=tint('#ffe3b4','#ffd696','#efac58')
+  const cream=tint('#e7ae7e','#dc8c59','#bc6036')
+  mask('M100 542H155L162 546L152 577L150 635L140 668H22L20 664L21 649L52 575L58 580L64 580L82 568L104 559L104 551Z')
+  box(18,540,149,130,blue)
+  box(18,654,128,17,indigo)
+  box(21,654,124,1,'#b5d7fc55')
+  shape('#1d214067','M21 667L42 664L117 665L142 663L138 670H21Z M42 589L54 560L106 545L109 562L82 572L62 585Z')
+  if(!night){
+   shape('#f8e2f359','M39 608L52 601L70 599L59 611L52 612L48 637L38 631Z M72 616L89 601L111 612L124 617L135 628L118 631L102 627L72 645L59 647Z')
+   shape('#fce4ec2c','M53 608L63 604L51 628L46 628Z M79 623L100 611L125 621L119 627L104 623L85 634Z')
+  }
+  shape('#24234942','M44 600L57 561L102 541H162L162 547H113L110 555L101 562L86 566L69 581L58 585L51 588Z M144 571L164 537V655H131L141 650L145 618L142 610L149 574Z')
+  // Tuft seams recede slightly towards the back of the cushion.
+  for(let i=0;i<5;i++){
+   const x=42+22*i
+   seam('#21254962','M'+x+' 654l4 -20l3 -17l11 -22l6 -22l4 -12')
+   box(x,656,1,9,'#bfd4f43b')
+  }
+  for(const [x,y,w] of [[54,573,100],[45,593,108],[36,615,115],[26,635,123]]){
+   box(x,y,w,1,'#2028485c')
+   for(let u=x+9;u<x+w-6;u+=23){
+    shape('#20234451','M'+u+' '+y+'l-6 -3l5 1l4 -4l-1 4l6 2l-5 1l-2 4l-1 -3l-6 1Z')
+    box(u-1,y,3,2,indigo)
+    box(u+1,y+2,5,1,night?'#e4ecff23':'#e4ecff42')
+    box(u+4,y-3,9,1,'#ebeeff21')
+   }
+  }
+  g.restore()
+  // Woven border on the loose cushion, with two pinched corners.
+  mask('M41 524L63 514L80 501L85 506L102 551L103 557L83 565L63 578L59 579L52 554Z')
+  box(40,500,65,80,ivory)
+  shape(cream,'M41 526L52 540L61 571L75 563L89 554L104 553V568L60 584Z')
+  shape('#79383956','M72 551L78 559L99 550L106 541L106 560L75 578Z')
+  shape('#d18a4e4a','M56 532L65 552L65 566L94 545L89 531L102 549L64 575L53 558Z')
+  seam('#9f522ea0','M47 528L66 519L80 508L97 551L79 560L62 571Z')
+  shape('#fffac878','M41 523L59 513L82 500L78 507L61 518L50 524L58 528L47 529Z')
+  for(const [x,y] of [[57,535],[69,528],[81,521],[62,548],[74,541],[86,534],[67,561],[79,554],[91,547]]){
+   seam('#9d492e88','M'+x+' '+y+'l1 -6l5 3l-1 5Z')
+  }
+  g.restore()
+  rail(12,675,136,13)
+
+  // Dress the wooden rail from back to front. The far sleeve of the
+  // linen shirt is only visible when the raincoat has been picked up.
+  // Shadow cast by the rail and the back of the empty hanger. Carry
+  // the two grooves down behind it where taking the coat reveals them.
+  if(jacket){
+   mask('M1175 406H1232V551H1192V517L1203 516L1193 443L1180 428L1175 425Z')
+   wash(1170,406,64,155,2,1)
+   for(const x of [1199,1220]){
+    box(x,410,1,150,0);box(x+1,414,1,146,dark)
+    box(x+2,428,1,134,honey);box(x+9,462,1,38,dark)
+   }
+   patch('#180f2366',1171,406,1232,406,1232,412,1213,410,1194,414,1173,410)
+   patch('#180f238b',1172,423,1197,415,1203,426,1214,478,1208,518,1187,523)
+   const a=SceneRaster.shape(g)(1201,415)
+   a(p[0],-33,19,-6,3,-5,-2,5,-2,7,3,29,19,30,27,-33,27)
+   a(p[4],-32,20,-4,3,-4,-1,4,-1,6,3,28,20,28,25,-32,25)
+   a(p[1],-27,22,-2,6,1,5,25,22)
+   a('#210e20',-22,21,-1,7,24,21)
+   a(p[7],-29,18,-4,3,-3,0,3,0,6,4,26,19,21,17,1,3,-3,4,-24,17)
+   box(1189,437,39,1,6);box(1191,440,36,1,3)
+   box(1199,423,1,13,p[0]);box(1201,424,1,12,honey)
+   g.restore()
+  }
+  // Thin brass hooks turn over the top of the dowel and back under
+  // the collars. The right recess stays visible with the jacket gone.
+  for(const x of [1101,1132,1165,1201]){
+   const hook=SceneRaster.shape(g)(x,401)
+   hook(p[0],-6,-7,-4,-10,0,-10,3,-7,3,3,1,6,1,13,-3,15,-2,5,0,2,0,-6)
+   hook(p[7],-4,-8,0,-9,2,-6,2,3,-1,6,-1,12,-2,12,-1,5,0,2,0,-6)
+   box(x+1,396,1,5,9);box(x-1,407,1,4,6)
+   box(x-4,413,8,2,6);box(x-3,413,4,1,8)
+  }
+  const shirt=tint('#e9b393','#d59771','#a26746')
+  const chambray=tint('#405885','#3e486e','#292541')
+  const shade=tint('#233557','#272b48','#18172c')
+  const linen=tint('#f5d8bf','#efbb92','#b47654')
+  mask('M1069 483L1076 442L1087 430L1093 444L1097 440L1104 448L1095 486L1105 490V540L1086 545L1078 540V489Z')
+  box(1068,426,38,121,shirt)
+  shape('#6324385f','M1084 451L1088 465V490H1076L1084 485Z M1092 444H1107V547H1092L1097 501Z')
+  for(let y=448;y<548;y+=14){
+   box(1068,y,40,2,'#a04d2c75');box(1068,y+3,40,1,'#fff0b964')
+  }
+  for(let x=1072;x<1107;x+=11){
+   box(x,430,2,117,'#9d442964');box(x+3,430,1,117,'#ffefc966')
+  }
+  g.restore()
+  mask('M1097 485L1104 443L1121 423L1129 440L1134 438L1140 420L1149 427L1137 444L1130 516L1145 519V544L1133 547L1129 515L1125 548L1117 551L1106 548V488Z')
+  box(1096,420,54,132,chambray)
+  shape(shade,'M1106 438L1116 451L1124 443L1121 540L1116 552V494L1104 491V480L1113 485L1114 456Z M1134 439L1146 434L1144 548L1133 548Z')
+  shape('#749ac04e','M1108 452L1111 474L1101 478L1103 470Z M1110 490L1116 498L1110 542Z')
+  box(1130,441,2,67,'#101426b0')
+  for(let y=444;y<488;y+=14)box(1131,y,2,2,'#e5b884')
+  seam('#98b3e255','M1097 476L1114 478L1115 454M1109 490V536L1111 548')
+  g.restore()
+  mask(jacket?
+   'M1131 512L1139 445L1150 430L1157 444L1166 438L1175 444L1181 431L1192 443L1200 514L1185 516V542L1164 541L1152 544L1146 541V515Z':
+   'M1131 512L1139 445L1150 430L1157 444L1166 438L1157 523L1167 526V541L1153 544L1146 541V515Z')
+  box(1130,430,71,116,linen)
+  shape('#62304262','M1149 443L1153 465L1150 515L1146 540L1144 512Z M1166 438L1179 445L1186 518L1188 546L1176 540L1179 498L1171 458L1168 510L1166 542H1159Z')
+  shape('#fff5d635','M1157 458L1154 493L1150 525L1157 515L1159 489Z M1171 486L1175 536L1169 515Z')
+  seam('#64384a8c','M1131 505L1148 508L1150 468M1165 441L1162 542M1183 508L1200 505')
+  for(let y=451;y<540;y+=15)box(1165,y,2,2,'#864637')
+  g.restore()
+  if(!jacket){
+   const moss=tint('#77722b','#786025','#54401a')
+   const fern=tint('#4c512b','#52472b','#352720')
+   mask('M1159 513L1169 439L1180 444L1198 463L1215 444L1227 444L1235 515L1229 516V542L1211 547H1191L1170 543V517Z')
+   box(1159,439,78,109,moss)
+   shape(fern,'M1169 440L1182 449L1187 464L1179 508L1182 536L1168 543L1165 505L1174 476Z M1217 445H1231L1227 503L1239 511L1235 546L1219 545L1221 527L1213 500L1217 461L1208 469Z')
+   shape('#e0b82e57','M1185 455L1196 466L1192 503L1188 509L1189 468Z M1167 447L1173 460L1166 497L1159 511Z M1204 463L1212 454L1207 475Z')
+   shape('#fff89624','M1183 464L1189 482L1185 505L1184 521L1183 494Z M1203 477L1207 469L1206 487L1216 507L1207 493Z')
+   shape('#19182944','M1170 529L1184 533L1195 530L1196 537L1172 535Z M1203 531L1219 533L1229 529L1229 539Z')
+   box(1198,460,2,88,shade);box(1197,460,1,86,ivory)
+   box(1196,465,4,6,'#352631');box(1197,466,2,4,'#d8a341')
+   seam('#281a29ac','M1188 506L1181 525M1211 506L1219 525M1170 535L1195 538H1214L1228 535M1159 510H1171M1225 509L1235 508')
+   seam('#ffdd606c','M1186 505L1178 524M1214 506L1222 524')
+   g.restore()
+  }
+ }
+ return {paint}
+})()

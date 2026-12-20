@@ -377,7 +377,7 @@ window.Ceramics=(()=>{
   const tray=$('.clay-tools'),swatches=$('.clay-swatches'),link=$('.clay-link'),caption=$('p')
   const painter=surface(),undo=[],plates={}
   const art=id=>plates[id]??=SceneRaster.prepare(api.art(id),1280,720)
-  const calm=!!api.reduced
+  const calm=!!api.reduced,refined=s.saunaArt==='refined'
   const fx=(name,gain=.65)=>api.fx(name,gain)
   let raf=0,stopped=false,last=-1,t=0,u=0,twirl=page==='shape'&&!calm?1:0
   let cursor=false,ring=5,pen={x:480,y:231},drawing=false,drag=null,pigment=0,fine=false
@@ -768,6 +768,115 @@ window.Ceramics=(()=>{
    }
    return true
   }
+  // Rag strip under the selected cup. Every occupied place has a small
+  // enamel sample keyed to the pot, with one punch per firing setting.
+  function runner(x,y,ink){
+   const {line,box,dot}=SceneRaster.pens(g)
+   box(x-94,y-5,190,18,'#1d101590')
+   box(x-92,y-8,184,18,ink)
+   for(let i=0;i<18;i+=3)dot(x-92,y-8+i,'#f7f0e32c',184)
+   for(let i=-89;i<89;i+=6)dot(x+i,y+8,'#f0b773',3)
+   for(const k of [-1,1]){
+    for(let i=0;i<6;i++)line(x+92*k,y-7+3*i,x+(96+i%2*3)*k,y-6+3*i,'#e7b163')
+    for(let i=0;i<3;i++)box(x+(69+i*8)*k,y-7,1,16,'#e3b372')
+    const u=x+77*k
+    for(let j=-5;j<=5;j++)dot(u-4+abs(j),y+j,'#ffdb8b',9-abs(j)*2)
+    box(u-1,y-2,3,5,ink)
+   }
+   glow(g,x,y-45,126,'#ffd46935')
+  }
+  function switchPlate(){
+   const {line,dot,oval:disc}=SceneRaster.pens(g)
+   const running=twirl&&!calm,d=running?-1:1
+   const x=685,y=461
+   // Copper stops at both ends of the toggle's travel.
+   for(const k of [-1,1]){
+    const v=y+k*12
+    disc(x+16,v+1,13,13,'#290e0a');disc(x+16,v,12,12,'#8b4716')
+    disc(x+16,v-1,11,11,'#d9953b');disc(x+16,v-1,10,10,'#462018')
+    disc(x+20,v,4,4,'#ad4e18');dot(x+19,v-3,'#ffe79d',3)
+   }
+   disc(x,y+2,25,23,'#140e13');disc(x,y,25,22,'#a14b23')
+   disc(x-1,y-1,23,21,'#ffce72');disc(x,y,22,20,'#62301a')
+   disc(x,y,21,18,'#2a1919')
+   for(let i=-3;i<=3;i++){
+    const a=i*.29
+    line(x+12*cos(a),y+11*sin(a),x+17*cos(a),y+15*sin(a),'#e3b363')
+   }
+   disc(x-14,y,4,4,'#954b28');disc(x-14,y,3,3,running?'#ffc13a':'#761912')
+   if(running){glow(g,x-14,y,21,'#ff762677');dot(x-15,y-1,'#fffbb0',2)}
+   disc(x,y,10,10,'#0f0910');disc(x,y-1,9,9,'#af5023');disc(x-1,y-2,8,7,'#f2a53d')
+   disc(x,y,7,7,'#6e2916')
+   for(let i=0;i<=20;i++){
+    const u=x+i,v=y+round(i*.68)*d
+    disc(u,v,5,5,'#39090d');disc(u,v,4,4,'#a7170a');dot(u-1,v-3,'#f8501b',3)
+    if(i===20){
+     disc(u,v,7,7,'#43090b');disc(u,v-1,6,6,'#ba1409');disc(u-2,v-3,3,2,'#f86026')
+     dot(u-3,v-4,'#fff4ba',3)
+    }
+   }
+  }
+  function wheelClay(){
+   const {oval:disc,dot}=SceneRaster.pens(g)
+   for(let j=0;j<13;j++){
+    const a=cup.angle+j*2.39,r=199+(j*17)%76
+    const x=480+r*cos(a),y=343+r*.209*sin(a),w=3+(j*7)%9
+    disc(x+2,y+1,w+2,2,'#41190873')
+    disc(x,y,w,2,'#8a4423')
+    disc(x,y-1,w-1,2,'#cf8250')
+    dot(x-w*.7,y-2,'#ffe9a6',w)
+   }
+   switchPlate()
+  }
+  function brush({x,y}){
+   const p=SceneRaster.shape(g)(round(x),round(y))
+   p('#3b1413',14,-11,88,-73,93,-72,94,-67,21,-1)
+   p('#8d2815',19,-12,89,-72,93,-70,92,-67,23,-6)
+   p('#ef8e42',23,-14,89,-72,91,-71,23,-11)
+   p('#5c1e0d',12,-8,32,-26,40,-17,17,0)
+   p('#d48b35',12,-9,31,-24,38,-18,18,-1)
+   p('#fff6b7',14,-9,33,-24,34,-22,15,-6)
+   p('#512114',0,0,8,-10,14,-12,21,-3,15,0)
+   p('#e1a969',1,0,9,-10,14,-11,18,-4)
+   p(pigments[pigment],0,1,5,-7,10,-2,13,-5,14,-1)
+  }
+  // The two flues stay behind the pot. Smoke runs up the cool sides,
+  // high fire climbs the brick, low fire hugs the bed.
+  function flues(){
+   const {oval:disc,line,dot,noise}=SceneRaster.pens(g),fire=cup.fire
+   const heat=page==='firing'?sin(PI*phase)**2:0
+   for(const k of [-1,1]){
+    const x=480+k*248
+    glow(g,x,357,136,fire===2?'#93190a56':'#ff651245')
+    // Paired iron grates fit flush with the floor.
+    const grate=SceneRaster.shape(g)(x,363,k,1)
+    grate('#6b250e',-65,-10,53,-10,70,6,-57,6)
+    grate('#2d1212',-60,-9,52,-9,66,4,-54,4)
+    line(x-56*k,370,x+69*k,370,'#ffd075')
+    for(let i=0;i<15;i++){
+     const j=i+k*26
+     const a=j*5.2,b=sin(a+5*u)
+     const h=(fire===1?36:18)*(1+heat*1.65)*(1+.34*b)*(.38+noise(j)*1.26)
+     const v=x+k*(i*7.6-55)
+     disc(v,361,6,3,'#94200d')
+     disc(v,360,4,2,'#ff6812')
+     dot(v,360,'#ffe078',3)
+     line(v-3*k,354,v+4*k,366,'#49201b',2)
+     line(v-2*k,354,v+5*k,366,'#bf4712')
+     if(fire===2&&i%2){
+      for(let j=0;j<8;j++){
+       const r=(u*.41+j*.125+i*.31)%1
+       disc(v+16*sin(a+5*r),365-r*203,9+r*18,8+r*16,'#33181b19')
+      }
+     }
+     const tip=9*sin(a+u*4),p=SceneRaster.shape(g)(v,360,1,h/50)
+     p('#fc510b62',-12,0,-8,-14,-10,-20,tip-3,-40,tip,-50,tip+3,-30,5,-19,6,-11,9,-17,10,-5,8,0)
+     p('#ffa414ac',-9,0,-6,-9,tip,-34,tip+1,-17,6,-4,8,0)
+     p('#ffe365bd',-6,0,tip/2,-18,1,-8,5,0)
+     dot(v-3,360,'#fff5b9',4)
+    }
+   }
+  }
   function cabinet(){
    const shelf=art('clayshelf')
    if(range.tall){
@@ -779,7 +888,8 @@ window.Ceramics=(()=>{
     if(!c)return
     const chosen=i===(page==='replace'?overwrite:state.pick)
     const ink=page==='replace'?'#9a3523':'#16404b'
-    if(chosen){
+    if(chosen&&refined)runner(x,y,ink)
+    else if(chosen){
      rect(g,x-90,y-8,180,18,ink)
      rect(g,x-90,y+10,180,2,'#120e21a9')
      for(let i=0;i<3;i++){
@@ -791,7 +901,14 @@ window.Ceramics=(()=>{
     const h=155,w=190,b=still(c)
     shadow(g,x+18,y-5,w*.53,.12)
     place(g,b,x,y,w,h)
-    if(chosen){
+    if(refined){
+     rect(g,x-18,y+11,36,14,'#351513')
+     rect(g,x-17,y+12,34,12,chosen?'#f3b950':'#af6938')
+     rect(g,x-15,y+13,30,9,'#502b1c')
+     rect(g,x-14,y+14,11,7,colors[c.glaze])
+     rect(g,x-13,y+15,6,1,'#fffacf')
+     for(let j=0;j<=c.fire;j++)rect(g,x+1+5*j,y+15,2,5,'#ffe4a4')
+    }else if(chosen){
      rect(g,x-11,y+12,22,13,ink);rect(g,x-11,y+23,22,1,'#f6d18b')
      rect(g,x-2,y+15,5,5,'#ffbf68')
     }
@@ -815,10 +932,12 @@ window.Ceramics=(()=>{
     rect(g,round(812+4*(i%7)+4*sin(3*i+a)),round(282-v*(i*3+13)),1.5,2.4,'#ffe281')
    }
    g.globalAlpha=1
-   if(twirl&&!calm){glow(g,697,478,23,'#ff462576');rect(g,692,473,3,4,'#ffbb62')}
+   if(refined)wheelClay()
+   else if(twirl&&!calm){glow(g,697,478,23,'#ff462576');rect(g,692,473,3,4,'#ffbb62')}
   }
   function chamber(){
    g.drawImage(art('claykiln'),0,0,960,540)
+   if(refined)flues()
    glow(g,480,407,345,'#ffa52a27')
    for(let i=0;i<7;i++){
     const n=sin(i*10.5+u*7)
@@ -861,6 +980,7 @@ window.Ceramics=(()=>{
      oval(g,x,y,5,5,'#391620');oval(g,x,y,3.5,3.5,'#fff4aa')
     }
    }
+   if(refined&&page==='paint'&&(drag?.kind==='paint'||drawing))brush(drawing?pen:drag.brush)
    if(page==='paint'&&cursor){
     oval(g,pen.x,pen.y,7,7,'#171225',2.5)
     oval(g,pen.x,pen.y,7,7,'#ffea92',1.2)

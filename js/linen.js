@@ -25,8 +25,9 @@ window.Linen=(()=>{
  const fold=(q,y)=>round((1-q)*rows[round(y*(rows.length-1))][0]*.75+q*283)
  const textures=new Map()
  const width=620
- function linen(plate,key){
-  if(textures.has(key))return textures.get(key)
+ function linen(plate,key,style){
+  const id=key+'-'+style
+  if(textures.has(id))return textures.get(id)
   const tile=document.createElement('canvas')
   tile.width=width;tile.height=rows.length
   const c=tile.getContext('2d')
@@ -51,7 +52,7 @@ window.Linen=(()=>{
     const hem=round(286+3*sin(1.45*j)+2*cos(4.12*j))
     if(y>hem+6)continue
     const sway=sin(h*PI)*(sin(j*3.9)*8+sin(j*1.91+h*4)*4)
-    const sy=min(272,round(33+(y-33)*(239/(hem-2))+sway))
+    const sy=min(style==='hybrid'?262:272,round(33+(y-33)*(239/(hem-2))+sway))
     const [start,a,b,z]=rows[sy-33]
     const band=bands[j]
     const u=j<0?start+3:band===2?b:a
@@ -72,17 +73,38 @@ window.Linen=(()=>{
    c.fillStyle='#442421';c.fillRect(0,v,1,1)
    c.fillStyle=key==='bed-night'?'#f0b16d':'#fff2d2';c.fillRect(1,v,1,1)
   }
-  textures.set(key,tile)
+  textures.set(id,tile)
   return tile
  }
  // Wildlife visits are composited after the room. Keep their mask
  // aligned with the moving linen. The weather is already behind it.
  let view
  function clipView(g){if(view)g.clip(view)}
+ // With the curtain open the outer fold can still catch the fan.
+ // Pull only the loose edge, keeping the pleats pinned to the rail.
+ function flutter(g,plate,t,wind){
+  g.save()
+  g.resetTransform()
+  g.imageSmoothingEnabled=false
+  for(let v=0;v<244;v++){
+   const h=v/243,edge=rows[v][0]
+   const billow=4+3*sin(t*2.15-4*h)+sin(t*3.6-6*h)
+   const pull=round(wind*h*h*billow*min(1,(244-v)/10))
+   if(!pull)continue
+   const y=33+v
+   g.drawImage(plate,edge+3,y,11,1,edge-pull+1,y,13+pull,1)
+   g.fillStyle='#56322b';g.fillRect(edge-pull,y,1,1)
+   g.fillStyle='#fff3b998';g.fillRect(edge-pull+1,y,1,1)
+  }
+  g.restore()
+ }
  function draw(g,plate,key,s,t,wind){
   view=null
-  if(!slide)return
-  const tile=linen(plate,key),q=slide
+  if(!slide){
+   if(s.bedroomArt==='refined'&&!s.calm&&wind>.01)flutter(g,plate,t,wind)
+   return
+  }
+  const tile=linen(plate,key,s.bedroomArt),q=slide
   view=new Path2D()
   let previous
   view.moveTo(0,0)

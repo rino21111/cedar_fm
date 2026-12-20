@@ -361,6 +361,7 @@ window.CedarHabitat=(()=>{
  }
  function backdrop(g,id,img,cam,t,sky){
   const {width,height,crop,flip,visits}=sites[id]
+  if(sky.refined&&OpticsLand.horizon(g,id,img,cam,t,sky))return
   if(id==='summit'){
    g.save();g.scale(width/960,height/540)
    const dark=sky.minute<325||sky.minute>=1110
@@ -374,7 +375,7 @@ window.CedarHabitat=(()=>{
    else g.drawImage(img,0,0,width,height)
    g.restore()
   }else if(id==='saddle'){
-   Alpine.ridge(g,img,width,height)
+   Alpine.ridge(g,img,width,height,sky.refined)
   }else if(id==='island'){
    const distant=Scene.art('offshore'),pine=distant&&plates(id,img)
    if(!pine){g.drawImage(img,0,0);return}
@@ -388,7 +389,8 @@ window.CedarHabitat=(()=>{
    WeatherArt.low(g,sky.air,t,false,false,0,1672,829,224,237)
    g.drawImage(plates(id,img),round(cam.x*.14-113),round(cam.y*.044-21))
   }else{
-   g.drawImage(img,0,0)
+   if(id==='falls'&&sky.refinedFalls)FernFalls.lens(g,sky,t)
+   else g.drawImage(img,0,0)
    const overhang=Scene.art('roadcanopy')
    if(overhang){
     g.drawImage(overhang,round(492-(cam.x-556)*.24),round(-93-(cam.y-265)*.17+sin(t*.61)*1.7),835,246)
@@ -396,11 +398,13 @@ window.CedarHabitat=(()=>{
   }
  }
  function weather(g,id,sky,t){
+  if(sky.refined&&['island','lake','offshore'].includes(id))return
   if(id==='timberline'||id==='ravine'){
    g.save();g.scale(sites[id].width/1620,sites[id].height/540)
    AlpineAir.waterView(g,id,t,sky);g.restore();return
   }
   if(id==='saddle'||sites[id].visits&&id!=='offshore'&&id!=='camp')return
+  if(id==='falls'&&sky.refinedFalls)return
   if(id==='falls'){
    g.fillStyle='#d4fbff'
    for(let k=0;k<66;k++){
@@ -433,6 +437,8 @@ window.CedarHabitat=(()=>{
  const layers=(id,shot)=>{
   if(id==='home'&&shot?.x!=null&&!shot.sky?.pass)return ['roadlake','roadtrees']
   const {image,extra,near}=sites[id]||{}
+  if(shot?.sky?.refined&&['trail','lake','offshore','island'].includes(id))
+   return [image,extra,near,'lake'].filter(Boolean)
   return [image,extra,near,id==='summit'&&'valley'].filter(Boolean)
  }
  const preload=shot=>Promise.all(layers(shot?.site||'trail',shot).map(Scene.load))

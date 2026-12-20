@@ -230,8 +230,15 @@ window.DeckValley=(()=>{
   right.restore()
   return [bake(left,.62),bake(right,.565)]
  }
- const cache=new WeakMap()
- function build(img){
+ const cache=new WeakMap(),refinedCache=new WeakMap()
+ function build(img,refined){
+  if(refined){
+   if(!refinedCache.has(img)){
+    const night=img.key==='deck-night'
+    refinedCache.set(img,{...DeckView.build(night),canopy:DeckTrees.build(night),refined:true})
+   }
+   return refinedCache.get(img)
+  }
   if(cache.has(img))return cache.get(img)
   const night=img.key==='deck-night'
   const pine=firs(img,night)
@@ -264,6 +271,7 @@ window.DeckValley=(()=>{
     left?l:r-w,0,w,279)
    c.restore()
   }
+  if(art.refined)DeckView.shimmer(c,s,t,night,peak-480)
   WeatherArt.deck(c,s,t,night,peak,0,v.air)
   if(Aurora.active(s,night)){
    Aurora.sky(c,peak-710,-32,2410,174,s.calm?0:t,1-s.rain*.5)
@@ -285,7 +293,8 @@ window.DeckValley=(()=>{
   }
   WeatherArt.deck(c,s,t,night,bridge,1,v.air)
   for(const part of art.canopy){
-   show(part)
+   const offset=show(part)-480
+   if(art.refined)DeckTrees.sway(c,part,offset,s,t)
    if(part===art.canopy[0])WeatherArt.deck(c,s,t,night,bridge,2,v.air)
   }
   c.restore()

@@ -33,6 +33,7 @@
  let lead=null,again=0,fronds
  function terrain(g,s){
   if(s.room!=='trail')return
+  if(s.trailArt==='refined')return TrailCedars.fork(g,X,338)
   const sheet=Discover.art('fernway')
   if(!sheet)return
   const dx=sheet.width/290,dy=sheet.height/200
@@ -167,7 +168,7 @@
  }
  function pool(g,s,t,night,angle,hasBall=false){
   const u=s.calm?0:t
-  spray(g,u,night)
+  if(s.springArt!=='refined')spray(g,u,night)
   Woods.sign(g,57,385,true,'TRAIL',night)
   rope(g,angle,night)
   if(!hasBall){
@@ -672,6 +673,47 @@
   raf=requestAnimationFrame(frame)
   return {key,destroy(){closed=true;resize.disconnect();cancelAnimationFrame(raf);api.save()}}
  }
+ // A narrow jet accelerates away from the lip. Broken streaks of
+ // reflected copper follow the stream rather than moving with the pot.
+ function pourStream(g,x,y,bx,by,w,t,c,level,cy,h){
+  if(w<=0)return
+  // Follow the near meniscus down into an almost-empty kettle.
+  // The target must stay behind the front rim.
+  const back=cy+h*((1-level)*1.85+.09-.93)
+  by=min(cy+h-8,max(by,back+9))
+  const {line,oval:disc,dot}=SceneRaster.pens(g)
+  const jet=(f,d=0)=>[
+   bx-(bx-x)*(1-f)**2+d*w*(1-.4*f)+sin(t*12-f*9)*sin(f*PI),
+   y+(by-y)*f*f+24*f*(1-f)
+  ]
+  g.save()
+  for(const [a,k,dx,alpha] of [[12,'#373340',0,.47],[10,c,0,.79],[4,'#ffefb3',-2,.38],[2,'#f1fbce',-4,.82]]){
+   g.globalAlpha=alpha
+   g.strokeStyle=k
+   for(let j=0;j<4;j++){
+    g.beginPath();g.moveTo(...jet(j/4,dx))
+    g.quadraticCurveTo(...jet((j+.5)/4,dx),...jet((j+1)/4,dx))
+    g.lineWidth=a*w*(1-j*.125);g.stroke()
+   }
+  }
+  g.globalAlpha=1
+  for(let i=0;i<12;i++){
+   const f=(t*1.61+seed(i))%.97,k=seed(i+2)*6-3
+   line(...jet(f,k),...jet(f+.016,k),'#fffedea5')
+  }
+  disc(bx,by,9*w,3*w,'#5e33189f')
+  for(let i=0;i<12;i++){
+   const f=(t*1.92+seed(i+11))%1
+   const u=bx+sin(7*i)*f*31*w,v=by-(44+seed(i)*48)*f*(1-f)*w
+   disc(u,v,w,1.6*w,c)
+   dot(u,v-1,'#fffad0')
+  }
+  for(let i=0;i<2&&by>back+5;i++){
+   const f=(t*2+i*.5)%1
+   ring(g,bx,by,(9+f*20)*w,'#ffe9b291',1.3,(3+f*6)*w)
+  }
+  g.restore()
+ }
  function stream(g,x,y,bx,by,w,t,c){
   const k=sin(t*9)*1.6
   for(const [width,color,shift] of [[11,c,0],[5,'#ffedbd77',-2],[1.5,'#fff9e1de',-3]]){
@@ -741,7 +783,7 @@
  // Rigid props on a counter. Register their origin at each spout, so the
  // free stream follows a stable point even while the handle turns.
  let cutouts
- function lift(g,art,coals,kettle,q,f,level,col,t,n,tall=false){
+ function lift(g,art,coals,kettle,q,f,level,col,t,n,tall=false,jet=stream){
   if(!cutouts)cutouts=[
    new Path2D('M64 292C18 96 345 121 311 292L320 323Q338 324 342 300C345 275 397 294 374 309C321 327 333 358 311 383C263 469 87 463 53 379Q43 339 59 307Q43 298 61 286ZM73 291Q93 214 185 216Q265 218 297 290C323 139 38 140 73 291Z'),
    new Path2D('M489 276Q524 223 595 259L651 308Q670 302 680 293C688 280 716 292 711 307Q682 321 676 353Q672 375 656 384C610 508 476 467 453 400Q371 375 402 307Q421 259 489 292ZM452 377Q440 347 458 317Q461 302 426 305Q393 348 452 377Z')
@@ -764,10 +806,41 @@
   if(kettle)steep(g,187,281,91,59,level,col,t,n,false)
   else steep(g,557,300,68,46,level,col,t,n,false,true)
   g.restore()
-  if(f>0&&f<1)stream(g,x+dx*q,y+dy*q,kettle?(tall?166:553):826,kettle?(tall?619:316):340,clamp(sin(f*PI)*2.5),t,col)
+  if(f>0&&f<1)jet(g,x+dx*q,y+dy*q,kettle?(tall?166:553):826,kettle?(tall?619:316):340,clamp(sin(f*PI)*2.5),t,col,f,kettle?(tall?603:300):333,kettle?46:43)
  }
  function brewing(g,s,api,hand,art,show){
   const d=s.discover,desk=art('teawater'),coals=art('teacoals')
+  // Cut the lacquered handle off its pin. In portrait the very same
+  // patch of bare wall is used again to the right of the upright.
+  const refined=s.saunaArt==='refined'
+  const jet=refined?pourStream:stream
+  let handle
+  if(refined){
+   const wall=desk.getContext('2d'),cut=tile(140,44)
+   cut.beginPath()
+   path(cut,[3,14,27,14,35,2,46,3,57,8,111,2,124,2,134,10,138,23,132,36,123,43,105,43,57,36,45,42,33,40,27,31,3,31],'#0000')
+   cut.clip()
+   cut.drawImage(desk,233,21,140,44,0,0,140,44)
+   handle=cut.canvas
+   wall.drawImage(desk,378,14,82,56,253,14,122,56)
+   wall.drawImage(desk,385,19,74,7,253,19,14,10)
+  }
+  function valve(age){
+   const active=age>0&&age<1.14
+   const swing=active?(s.calm?1:smooth(age*6)*smooth((1.14-age)*6)):0
+   g.save();g.translate(174.75,32.25);g.rotate(swing*.53)
+   g.globalAlpha=.55
+   g.drawImage(handle,2,-12,105,33)
+   g.globalAlpha=1
+   g.drawImage(handle,0,-16.5,105,33)
+   g.restore()
+   // Small slotted screw down the centre of the spindle.
+   oval(g,174.75,32.25,7.5,7.5,'#612005');oval(g,174,32,6.5,6.5,'#ffd884')
+   oval(g,174.5,33,5.5,5,'#ba5b19')
+   g.save();g.translate(174.75,32.25);g.rotate(swing*.53)
+   path(g,[-3,3,3,-3],'#4b1409',2)
+   path(g,[-4,2,2,-4],'#fff2ba',1);g.restore()
+  }
   const points=[[175,60,132,65],[417,86,72,88],[571,86,72,88],[724,86,72,88],[186,317,148,146],[555,347,133,122],[826,364,84,91],[861,132,72,74]]
   // Keep the narrow workbench at hand scale. The jars sit above the
   // kettle. The pot and cup share the lower board, within thumb reach.
@@ -980,7 +1053,24 @@
    caption(g,kind.name,0,-14,17,'#36201c',null)
    caption(g,kind.heat,11,11,17,'#522f24',null)
    oval(g,-30,9,10,10,'#4b251a');oval(g,-30,9,8.7,8.7,liquor(i,1))
-   if(i===2){
+   if(refined){
+    const gild=active?'#ffe99a':'#cc8c41'
+    for(const k of [-1,1]){
+     path(g,[k*48,20,k*55,23,k*55,31,k*48,29],'#773218')
+     path(g,[k*48,22,k*55,24],gild,1)
+     path(g,[k*47,32,k*31,36,k*13,37],gild,1.4)
+     path(g,[k*46,35,k*30,39,k*13,40],'#511710',1.4)
+     path(g,[k*43,-31,k*16,-32,k*4,-30],gild,1.2)
+     oval(g,k*44,24,2,2,'#6f371c')
+     oval(g,k*44,23.6,1,1,'#ffd786')
+    }
+    Blends.sealMark(g,i,0,38,1)
+    if(active){
+     const sheen=hand.decoration
+     path(g,[-42,-55,-27,-49,0,-46,27,-49,42,-55],'#ffdb74',1.4)
+     glow(g,sin(sheen*1.5)*25,-46,14,'#ffdf83',.57)
+    }
+   }else if(i===2){
     // A setting sun between two antlers, embossed just above the paper.
     oval(g,0,-35,3.4,3.4,'#ffcb6b')
     for(const k of [-1,1]){
@@ -1014,13 +1104,14 @@
    for(let j=0;j<3;j++)label(j)
    g.restore()
    station(0,207)
+   if(refined)valve(age)
    glow(g,187,463,106,'#ff621c',.28+.04*sin(u*6.3))
    if(steepAt==null&&moveAt!=null&&t-moveAt>=duration)steepAt=t
    if(servedAt==null&&cupAt!=null&&t-cupAt>=duration){servedAt=t;api.fx('mug',.62)}
    if(age>0&&moveAt==null){
     steep(g,187,281,91,59,smooth(age/1.14),'#587781',u,0,age<1.5)
     if(age<1.14){
-     stream(g,202,151,202,292+28*(1-age/1.14),clamp((1.14-age)*8),u,aqua)
+     jet(g,202,151,202,292+28*(1-age/1.14),clamp((1.14-age)*8),u,aqua,smooth(age/1.14),281,59)
      g.drawImage(desk,239,206,58,33,179.25,154.5,43.5,24.75)
     }
     if(age>=1.65){
@@ -1059,14 +1150,14 @@
      else steep(g,826,333,65,43,b,shade,u,tea,b<1)
      vapor(g,822,335,u,b*.42,.85)
      if(b<1||k>0){
-      if(!s.calm)lift(g,desk,coals,false,k,b,1-b,shade,u,tea)
+      if(!s.calm)lift(g,desk,coals,false,k,b,1-b,shade,u,tea,false,jet)
       else steep(g,557,300,68,46,1-b,shade,u,tea,false,true)
      }
     }
     g.restore()
     station(0,207)
     if(moveAt!=null&&(a<1||h>0)){
-     if(!s.calm)lift(g,desk,coals,true,h,a,1-a,aqua,u,tea,hand.tall)
+     if(!s.calm)lift(g,desk,coals,true,h,a,1-a,aqua,u,tea,hand.tall,jet)
      else steep(g,187,281,91,59,1-a,aqua,u,0,false)
     }
     g.restore()
