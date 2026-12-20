@@ -138,3 +138,68 @@ test('a glancing pass can hang or deflect sideways with no random roll',()=>{
   assert.equal(a.x,-b.x)
   assert.equal(a.y,b.y)
 })
+
+const {newRound,match,discCount,turn}=window.CrokinoleRules
+test('both players must shoot eight, with the last shot alternating even on ties',()=>{
+  let t=newRound()
+  for(let i=0;i<3;i++){
+    assert.equal(t.round,i+1)
+    assert.equal(discCount(t),8)
+    for(let n=0;n<8;n++){
+      assert.equal(turn(t),i%2?'pup':'you')
+      t[i%2?'replies':'shots']++
+      assert.equal(turn(t),i%2?'you':'pup')
+      assert.equal(match(t).done,false)
+      t[i%2?'shots':'replies']++
+    }
+    assert.equal(turn(t),'done')
+    assert.equal(match(t).winner,null)
+    assert.equal(match(t).over,false)
+    t=newRound(t)
+    assert.deepEqual([...t.bank],[0,0])
+  }
+})
+test('bank only the difference including 20s, exactly once across save, undo and rack',()=>{
+  const t={...newRound(),shots:8,replies:7,centers:2,pupCenters:1,
+    pieces:[disc(1,26),disc(0,60)]}
+  assert.equal(match(t).margin,0)
+  assert.deepEqual([...match(t).totals],[0,0])
+  t.replies++
+  assert.deepEqual([...match(t).board],[30,55])
+  assert.deepEqual([...match(t).totals],[0,25])
+  const saved=JSON.parse(JSON.stringify(t))
+  assert.deepEqual([...match(saved).totals],[0,25])
+  assert.deepEqual([...t.bank],[0,0])
+  t.replies--
+  assert.deepEqual([...match(t).totals],[0,0])
+  const next=newRound(saved)
+  assert.deepEqual([...next.bank],[0,25])
+  assert.equal(next.pieces.length,0)
+  const retry=newRound({...next,replies:1,pupCenters:1})
+  assert.equal(retry.round,2)
+  assert.deepEqual([...retry.bank],[0,25])
+  assert.equal(retry.pupCenters,0)
+  assert.equal(turn(retry),'pup')
+})
+test('either player can reach or pass 100, then a new game clears both markers',()=>{
+  for(const winner of [0,1])for(const at of [80,95]){
+    const t={...newRound(),round:4,shots:8,replies:8,bank:[at,at]}
+    t[winner?'centers':'pupCenters']=1
+    const won=match(t)
+    assert.equal(won.winner,winner)
+    assert.equal(won.totals[winner],at+20)
+    assert.equal(won.over,true)
+    assert.deepEqual(newRound(t),newRound())
+  }
+})
+test('keep old six-disc games playable through their last blue shot',()=>{
+  const old={shots:6,replies:5,pieces:[],pupCenters:2,centers:1}
+  assert.equal(turn(old),'pup')
+  assert.equal(discCount(old),6)
+  old.replies++
+  assert.equal(match(old).done,true)
+  const next=newRound(old)
+  assert.equal(discCount(next),8)
+  assert.equal(turn(next),'pup')
+  assert.deepEqual([...next.bank],[20,0])
+})

@@ -3,7 +3,7 @@
   'use strict';
   const TAU = Math.PI * 2, DEG = Math.PI / 180;
   const SIZE = 340, HALF = SIZE / 2, FACE = 138, PIN = 2.7;
-  const {LINE,R,HOLE,HALF_INLAY,HOP_TIME,glide,points,score,strike,settle}=window.CrokinoleRules;
+  const {LINE,R,HOLE,HALF_INLAY,HOP_TIME,glide,points,strike,settle,TARGET,discCount,turn,match,newRound}=window.CrokinoleRules;
   const pegs = Array.from({length:8}, (_,i) => {
     const a = (i + .5) * TAU / 8;
     return {x:LINE / 3 * Math.cos(a), y:LINE / 3 * Math.sin(a)};
@@ -11,10 +11,6 @@
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   const arcSpot = p => ({x:Math.sin(p*DEG)*LINE, y:Math.cos(p*DEG)*LINE});
   const speed = p => 56 + 4.45*p;
-  const SIDE=6;
-  const initial = () => ({
-    pieces:[],line:0,angle:0,power:44,centers:0,shots:0,replies:0,pupCenters:0
-  });
   const freeAt=(p,pieces)=>pieces.every(d=>d.out||Math.hypot(d.x-p.x,d.y-p.y)>2*R+.5);
   // Look from the far arc for an open line to a red piece. Favor a
   // high-value target and give pegs and other discs a wide berth.
@@ -476,7 +472,7 @@
   }
 
   let paintedWood,kitchenLight,kitchenState,counterSprite;
-  const practice=initial();
+  const practice=newRound();
   const roomCanvas=document.createElement('canvas');
   roomCanvas.width=counter.w;roomCanvas.height=counter.h;
   const roomCtx=roomCanvas.getContext('2d');
@@ -490,7 +486,7 @@
     }
     // The dog plays from the far side, so blue waits at the far edge.
     for(let side=0;side<2;side++){
-      const left=SIDE-(side?table.shots:table.replies);
+      const left=discCount(table)-(side?table.shots:table.replies);
       for(let row=0;row<3;row++)for(let n=row;n<left;n+=3){
         const tier=Math.floor(n/3);
         disc(roomCtx,262+side*6+row*.75,46+side*79+row*18-tier*5,side,false,1.18,true)
@@ -521,19 +517,21 @@
     root.innerHTML=`
       <canvas class="ck-desk" aria-hidden="true"></canvas>
       <canvas class="ck-table" width="680" height="680" tabindex="0" role="application"
-        aria-label="Crokinole with your poodle. Six red shots against six blue shots. Hit blue directly or through another disc if blue is in play. Otherwise the shooter or a disc it strikes must finish touching or inside the 15 line or sink a 20. Pull back and release the bright disc, or tap a spot to shoot. Tap the near arc to place. A and D move, arrows aim and set power. Space shoots, B offers one biscuit per round to distract the pup, Z undoes, R resets."></canvas>
+        aria-label="Crokinole with your poodle. Play red to 100. Only the difference scores each round. Alternate who starts each round. Hit blue directly or through another disc if blue is in play. Otherwise the shooter or a disc it strikes must finish touching or inside the 15 line or sink a 20. Pull back and release the bright disc, or tap a spot to shoot. Tap the near arc to place. A and D move, arrows aim and set power. Space shoots, B offers one biscuit per round to distract the pup, Z undoes, R restarts this round. Enter continues after scoring."></canvas>
       <canvas class="ck-pup" width="340" height="198" aria-hidden="true"></canvas>
       <canvas class="ck-spares ck-blue" width="192" height="126" aria-hidden="true"></canvas>
       <canvas class="ck-spares ck-red" width="192" height="126" aria-hidden="true"></canvas>
       <div class="ck-paper" aria-hidden="true">
+        <div class="ck-goal">First to ${TARGET}</div>
         <div class="ck-side" data-side="1"><div>You</div><b>0</b><span></span></div>
         <div class="ck-side" data-side="0"><div>Pup</div><b>0</b><span></span></div>
+        <div class="ck-round"><strong class="ck-red-points"></strong><span></span><strong class="ck-blue-points"></strong></div>
         <div class="ck-note"></div>
       </div>
       <button class="ck-again" type="button" hidden>Play again</button>
       <div class="ck-tools">
         <button type="button" class="ck-undo" aria-label="Undo shot" title="Undo (Z)">${glyph('M8 3L2 9l6 6M2 9h11a4 4 0 0 1 0 8H9')}</button>
-        <button type="button" class="ck-rack" aria-label="Reset table" title="Reset table (R)">${glyph('M3 10a7 7 0 1 0 2-5l-2 3M3 2v6h6')}</button>
+        <button type="button" class="ck-rack" aria-label="Restart round" title="Restart round (R)">${glyph('M3 10a7 7 0 1 0 2-5l-2 3M3 2v6h6')}</button>
       </div>
       <button type="button" class="ck-treat" data-ck="treat" aria-label="Give the pup a biscuit to distract him for one shot" aria-keyshortcuts="B"><canvas width="48" height="48" aria-hidden="true"></canvas><span aria-hidden="true">Bribe?</span></button>
       <div class="ck-live"  role="status"></div>`;
@@ -567,9 +565,11 @@
       const w=root.clientWidth,h=root.clientHeight;
       if(!w||!h)return;
       const wide=w/h>=1.2&&w>470;
-      const card=wide?clamp(Math.min((w-.82*h)/2-18,h*.24),122,212):clamp(w*.38,128,216);
-      const size=wide?Math.min(h*.825,w-2*(card+16)):Math.min(w*.99,(h-card*.74-19)/1.19);
-      const u=size/SIZE,top=wide?(h-size)/2+size*.088:Math.round((h-size+size*.19-card*.74-12)/2);
+      const card=wide?clamp(Math.min((w-.82*h)/2-18,h*.245),124,212):clamp(w*.4,134,216);
+      // Leave room for the tape above the slip, clear of the near rim.
+      const foot=card*1.07+12;
+      const size=wide?Math.min(h*.825,w-2*(card+16)):Math.min(w*.99,(h-foot-8)/1.19);
+      const u=size/SIZE,top=wide?(h-size)/2+size*.088:Math.round((h-size+size*.19-foot)/2);
       const edge=(w-size)/2,mid=w/2;
       place(surface,edge,top,size);
       place(pup,edge,top-66*u,size);
@@ -581,11 +581,11 @@
       const by=beside?top+size*.51:top+size*.895;
       place(treat,bx,by,span);
       Object.assign(layout,{bx,by,mid});
-      const scoreX=wide?w-edge*.50:mid,scoreY=wide?h*.65:top+size+card*.37+6;
+      const scoreX=wide?w-edge*.50:mid,scoreY=wide?h*.59:top+size+card*.59+3;
       place(paper,scoreX,scoreY,card);
-      place(again,wide?scoreX:mid+card*.57,wide?scoreY+card*.43:scoreY,card*.88);
+      place(again,wide?scoreX:mid+card*.57,wide?scoreY+card*.52+5:scoreY,card*.88);
       const bag=wide?Math.min(64*u,edge*.64):Math.min(65*u,(w-card)*.42);
-      place(reserves[0],wide?w-edge*.52:mid+(w+card)/4,wide?h*.32:parseFloat(paper.style.top),bag);
+      place(reserves[0],wide?w-edge*.52:mid+(w+card)/4,wide?h*.252:parseFloat(paper.style.top),bag);
       place(reserves[1],wide?edge*.5:(w-card)/4,wide?h*.75:parseFloat(paper.style.top),bag);
       // Let the browser downsample the hairline scoring rings on short screens.
       root.classList.toggle('ck-upscale',!painted&&size>=SIZE);
@@ -607,8 +607,10 @@
     // positions cannot be used as the undo history of a scored round.
     if(!Number.isInteger(state.table?.replies)||!Array.isArray(state.table.pieces)){
       if(state.table?.shots)state.practice=state.table;
-      state.table=initial();state.history=[]
+      state.table=newRound();state.history=[]
     }
+    // Untouched old racks have no shots to preserve.
+    if(!state.table.round&&!state.table.shots&&!state.table.flight)state.table.round=1;
     if(!Array.isArray(state.history))state.history=[];
     const snapshot=()=>JSON.parse(JSON.stringify(state.table));
     const remember=()=>{state.history.push(snapshot());if(state.history.length>14)state.history.shift()};
@@ -617,8 +619,8 @@
     let dogFrame=0,thinkAt=0,foul=null,poseUntil=0,pose='watch',shotAt=0;
     const effect=(name,amplitude=.6,x=0)=>api.fx(name,amplitude,clamp(x/193,-.79,.79));
     const free=p=>freeAt(p,pieces);
-    const pupTurn=()=>data.shots>data.replies;
-    const finished=()=>data.replies>=SIDE;
+    const pupTurn=()=>turn(data)==='pup';
+    const finished=()=>turn(data)==='done';
     const locked=()=>rolling||pupTurn()||finished();
     const smile=(name,ms)=>{pose=name;poseUntil=performance.now()+ms};
     function spareStack(canvas,n,red){
@@ -632,26 +634,37 @@
         puck(c,[-16,2,14][pile]+.3*row,[2,9,-7][pile]-3.8*row,red,false)
       }
     }
-    // A single score slip, with unplayed discs marked below each score.
+    // Two running scores on the original slip. The smaller line below
+    // shows the points still on the board plus any sunk twenties.
+    const pointsLine=[find('.ck-blue-points'),find('.ck-red-points')];
+    const roundLabel=find('.ck-round span');
     function scorecard(){
-      const total=score(data),dog=pupTurn(),done=finished();
-      const left=[SIDE-data.replies,SIDE-data.shots];
+      const result=match(data),dog=pupTurn(),n=discCount(data);
+      const {board,totals,margin,winner,round,done,over}=result;
+      const left=[n-data.replies,n-data.shots];
+      roundLabel.textContent='Round '+round;
       for(let i=0;i<2;i++){
         const side=sides[i];
         side.classList.toggle('active',!done&&i===Number(!dog));
-        side.querySelector('b').textContent=total[i];
-        side.querySelector('span').style.setProperty('--left',left[i]/SIDE*100+'%');
+        side.querySelector('b').textContent=totals[i];
+        side.querySelector('span').style.setProperty('--step',100/n+'%');
+        side.querySelector('span').style.setProperty('--left',left[i]/n*100+'%');
         spareStack(reserves[i],Math.max(0,left[i]-Number(!done&&i===Number(!dog))),i);
+        pointsLine[i].textContent=board[i]
       }
-      const winner=total[0]===total[1]?'A tie!':total[0]>total[1]?'Pup wins!':'You win!';
-      const result=foul==='center'?'Missed 15 line':foul==='contact'?'Missed blue':'Pup’s turn';
-      const hint=done?winner:rolling?(dog?'Pup shoots':'Your shot'):dog?result:pieces.some(d=>!d.red)?'Hit a blue disc':'Reach 15 line';
+      const gain=margin?(winner?'You':'Pup')+' +'+margin:'Round tied';
+      const verdict=over?(winner?'You win!':'Pup wins!'):gain;
+      const reason=foul==='center'?'Missed 15 line':foul==='contact'?'Missed blue':'Pup’s turn';
+      const hint=done?verdict:rolling?(dog?'Pup shoots':'Your shot'):dog?reason:pieces.some(d=>!d.red)?'Hit a blue disc':'Reach 15 line';
       const distracted=data.treat==='queued'||(dog&&rolling&&data.reply?.distracted);
-      note.textContent=distracted?'Pup’s distracted':hint;
+      note.textContent=!done&&distracted?'Pup’s distracted':hint;
       root.dataset.turn=done?'over':dog?'pup':'you';
       paper.classList.toggle('final',done);
       again.hidden=!done;placeResult();
-      live.textContent=hint+'. You '+total[1]+', pup '+total[0]+'. '+(done?'Press R to play again.':left[1]+' red shots left.')
+      again.textContent=over?'New game':'Next round';
+      const standing='Game to '+TARGET+'. You '+totals[1]+', pup '+totals[0]+'.';
+      live.textContent='Round '+round+'. You '+board[1]+', pup '+board[0]+'. '+hint+'. '+standing+' '+
+        (done?'Press Enter for '+(over?'a new game.':'the next round.'):left[1]+' red shots left.')
     }
     // Draw on a stationary continuation of the board grid. Fire only
     // after the contact pose has been drawn, including on a slow frame.
@@ -744,11 +757,13 @@
       live.textContent='He took the treat. His next shot will miss.'
     }
     function updateUI() {
-      treat.disabled=!!data.treat||finished()||rolling&&pupTurn();
-      treat.hidden=finished()||!!data.treat&&(!motion||performance.now()-treatAt>=550);
+      // In even rounds the pup can run out of shots before the player.
+      const noReply=data.replies>=discCount(data);
+      treat.disabled=!!data.treat||noReply||rolling&&pupTurn();
+      treat.hidden=noReply||!!data.treat&&(!motion||performance.now()-treatAt>=550);
       if(!data.treat)biscuit.canvas.style.transform='';
       undo.disabled=!state.history.length;
-      rack.disabled=rolling||pupTurn();
+      rack.disabled=locked();
       surface.setAttribute('aria-busy',String(rolling||pupTurn()));
       surface.setAttribute('aria-disabled',String(locked()));
       scorecard()
@@ -964,8 +979,8 @@
     function rerack() {
       if(rolling||pupTurn())return;
       remember();
-      state.table=initial();
-      restore();effect('disc',.65,.1);live.textContent='Fresh rack.';
+      state.table=newRound(data);
+      restore();effect('disc',.65,.1);
       api.save()
     }
     function key(e){
@@ -978,7 +993,7 @@
       if(k==='b'&&!e.repeat){offerTreat();return true}
       if(k==='z'&&!e.repeat){rewind();return true}
       if(rolling||pupTurn()||pointer)return true;
-      if(k==='r'&&!e.repeat){rerack();return true}
+      if(k==='r'&&!finished()&&!e.repeat){rerack();return true}
       if(finished()){
         if(!e.repeat&&['e',' ','enter'].includes(k))rerack();
         return true

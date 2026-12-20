@@ -71,43 +71,68 @@
   g.clip();g.drawImage(armCel,807,246,108,72)
   g.restore()
  }
- function brass(g,s,t){
-  if(hinge&&hinge.q>0){hingeView(g,hinge.q);return}
-  const seen=s.discover.brass
-  if(seen){
-   // Two stacks separated to expose the brass finger pull.
-   px(g,844,138,24,31,'#211319')
-   for(let i=0;i<3;i++){
-    line(g,843+i*2,139,838+i*2,168,['#884b2c','#ebb375','#454969'][i],2)
-    line(g,865+i*2,139,871+i*2,168,['#5d4251','#dc763e','#b9946e'][i],2)
-   }
-   px(g,848,142,16,21,'#0e0d14')
-   px(g,849,143,14,18,grad(g,849,143,861,161,'#ffe49e','#95501e','#fdbe57'))
-   oval(g,856,152,5,6,'#421918')
-   oval(g,856,152,5,5,'#ffca68')
-   oval(g,856,151,3.5,3,'#7e4222')
-   px(g,851,145,10,1,'#fff9be')
-   px(g,848,162,17,2,'#10071580')
-   px(g,861,143,2,17,'#4f1a1f71')
-   px(g,850,146,1,12,'#ffdd8266')
-   px(g,852,144,1,1,'#61311e')
-   px(g,860,144,1,1,'#61311e')
-   px(g,852,159,1,1,'#50201c')
-   px(g,860,159,1,1,'#50201c')
-   line(g,852,154,855,156,'#efa648',1)
-   soft(g,855,152,17,'#ff93273a')
-  }else{
+ // Only the LP spine is visible until a sleeve has actually been lifted.
+ function nearPull(s){
+  return !s.discover.basement&&s.p.x>765&&s.p.x<904&&s.p.y<336&&!s.p.seat
+ }
+ function brass(g,s,v,t){
+  if(!s.discover.brass){
    px(g,856,137,4,29,'#442320')
    px(g,855,138,3,28,'#ef963a')
    px(g,855,141,3,3,'#ffe9aa')
    px(g,855,160,3,2,'#ffe9aa')
+   return
   }
-  // A short reflection rather than a standing prompt.
-  const k=s.calm?.5:max(0,cos(t*1.76))**16
-  if(k>.035){
-   g.save();g.globalAlpha=k
-   soft(g,856,145,13,'#fb9926ac')
-   px(g,855,140,1.5,11,'#fffbba');px(g,851,144,10,1.5,'#fffbba')
+  // The sleeves part, then the ring drops on its fixed bail. Keep the
+  // cue local to the shelf so walking away or pulling it dismisses it.
+  const first=!s.discover.basement
+  v.fx.pullAt??=v.t
+  const age=s.calm||!first?6:v.t-v.fx.pullAt
+  const gap=round(14*smooth(age/.36))
+  const swing=clamp((age-.18)/.64)
+  const fall=1-(1-swing)**2*cos(9*swing)
+  g.save()
+  g.beginPath();g.rect(855-gap,138,2+gap*2,31);g.clip()
+  px(g,840,138,32,31,grad(g,841,138,841,169,'#120d16','#48201c','#2a1119'))
+  for(let i=0;i<3;i++){
+   line(g,840+i*2,138,837+i*2,169,['#884b2c','#ebb375','#454969'][i],2)
+   line(g,867+i*2,138,872+i*2,169,['#5d4251','#dc763e','#b9946e'][i],2)
+  }
+  px(g,846,140,20,27,'#190f16')
+  px(g,847,141,18,24,grad(g,849,141,861,164,'#cd7a35','#623022','#ac5922'))
+  px(g,848,142,16,22,'#38191a')
+  for(const x of [849,862])for(const y of [143,162]){
+   px(g,x,y,1.5,2,'#6e331d')
+   px(g,x,y,1.5,1,'#f3b75e')
+  }
+  // The lower edge catches the light from the stairwell.
+  px(g,845,167,22,1,first?'#ffb94c':'#914121')
+  if(first)soft(g,856,166,20,'#fa811854')
+  const h=3+5*fall,cy=148+h
+  oval(g,857,cy+1,9,h+2,'#160e16')
+  oval(g,856,cy,9,h+1.5,grad(g,848,148,863,163,'#ffeaa0','#e3932b','#a24019','#ffc24a'))
+  oval(g,856,cy,6,h-1.5,'#592119')
+  oval(g,856,cy+1,5.5,h-2,'#200f18')
+  px(g,853,cy+h,6,1,'#fff395')
+  px(g,851,144,10,6,'#652516')
+  px(g,852,144,8,5,grad(g,852,144,852,149,'#fff192','#d88921','#894214'))
+  px(g,849,150,1.5,4,'#fff4ad')
+  const glint=first&&!s.calm?max(0,cos((age-.96)*2))**24:0
+  if(glint>.04){
+   g.globalAlpha*=glint
+   soft(g,849,152,10,'#ffbd33be')
+   px(g,848,147,1.5,10,'#fffdc9');px(g,845,151,8,1.5,'#fffdc9')
+  }
+  g.restore()
+  if(hinge?.q){hingeView(g,hinge.q);return}
+  if(nearPull(s)&&age>.5){
+   g.save()
+   g.globalAlpha*=smooth((age-.5)/.18)
+   g.fillStyle='#1b1115d9'
+   g.beginPath();g.roundRect(829,99,54,23,6);g.fill()
+   for(let i=0;i<4;i++)g.fillRect(852+i,122+i,8-i*2,1)
+   g.fillStyle='#fff1c7';g.textAlign='center';g.textBaseline='middle'
+   PanelType.draw(g,'PULL',856,110,14)
    g.restore()
   }
  }
@@ -822,7 +847,7 @@
  }
  function under(g,s,v,t,night,dawn){
   if(s.room==='music'){
-   brass(g,s,t)
+   brass(g,s,v,t)
    musicReel(g,s,night,dawn)
    return
   }
@@ -874,7 +899,10 @@
  function items(s,A){
   if(s.room==='music'){
    A('master','Open reel deck',126,356,66,62,159,375,'down')
-   if(s.discover.brass)A('brass','Pull the brass latch',820,121,78,54,811,296,'right')
+   if(s.discover.brass){
+    const top=nearPull(s)?97:121
+    A('brass','Pull the brass latch',820,top,78,175-top,819,291,'right')
+   }
   }
   if(s.room!=='basement')return
   A('upstairs','Upstairs',19,30,150,248,97,303)
