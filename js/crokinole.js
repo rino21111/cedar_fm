@@ -70,6 +70,36 @@ window.CrokinoleRules=(()=>{
     for(const d of table.pieces)total[d.red]+=points(d);
     return total
   }
+  // Save the score *entering* a round. Its result is always derived from
+  // the settled discs, even after reopening the table or undoing a shot.
+  const TARGET=100;
+  const discCount=table=>table.round?8:6; // Pre-match saves used six per side.
+  function turn(table){
+    const n=discCount(table);
+    if(table.shots>=n&&table.replies>=n)return 'done';
+    // Alternate the hammer (last shot). The pup leads even rounds.
+    const blue=table.shots>table.replies||
+      (table.shots===table.replies&&table.round%2===0);
+    return blue?'pup':'you'
+  }
+  function match(table){
+    const round=table.round||1,board=score(table);
+    const totals=table.bank?[...table.bank]:[0,0];
+    const done=turn(table)==='done';
+    const margin=done?Math.abs(board[1]-board[0]):0;
+    const winner=margin?Number(board[1]>board[0]):null;
+    if(margin)totals[winner]+=margin;
+    return {round,board,done,margin,winner,totals,over:margin>0&&totals[winner]>=TARGET}
+  }
+  function newRound(table){
+    const last=table&&match(table);
+    const carry=last&&!last.over;
+    return {
+      round:carry?last.round+Number(last.done):1,
+      bank:carry?last.totals:[0,0],
+      pieces:[],line:0,angle:0,power:44,centers:0,shots:0,replies:0,pupCenters:0
+    }
+  }
   function strike(a,b){
     // The shooter starts marked. Only an actual disc impact extends its chain.
     if(a.hit||b.hit)a.hit=b.hit=true
@@ -94,5 +124,5 @@ window.CrokinoleRules=(()=>{
     }
     return valid?null:mustHit?'contact':'center'
   }
-  return {LINE,R,HOLE,HALF_INLAY,HOP_TIME,glide,points,score,strike,settle}
+  return {LINE,R,HOLE,HALF_INLAY,HOP_TIME,glide,points,score,strike,settle,TARGET,discCount,turn,match,newRound}
 })();

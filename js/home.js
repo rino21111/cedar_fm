@@ -221,7 +221,8 @@ function items(s){
   else A('guitar','Play guitar',243,364,68,146,326,427,'left')
   A('stereo','Hi-fi',650,138,169,118,687,289,'up')
   A('turntable',s.recordHand?'Put on record':'Turntable',696,136,85,68,741,280,'up')
-  A('shelf',s.recordHand?'Return record':'Record library',820,124,84,135,852,284,'up')
+  // Stand beside the top row. Face its newly exposed pull on the first visit.
+  A('shelf',s.recordHand?'Return record':'Record library',820,124,84,135,813,284,s.discover.brass?'up':'right')
   A('side','Go to the driveway',910,88,50,257,894,296,'right')
   A('out',door,340,30,266,205,s.open.music?548:563,259,'up')
   A('lamp',s.lamps.music?'Lamp off':'Lamp on',789,247,85,68,789,312,'right')
