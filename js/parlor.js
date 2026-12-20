@@ -50,58 +50,8 @@
   const strips=pins.map((_,i)=>wind(i));
   const plate=new Image();
 
-  // A paper maker's label glued to the back inside the sound box.
-  // Leave the two clear bands between the strings for the lettering
-  // and the lake. They stay in shadow even when the strings catch light.
-  function label(g){
-    const {box,oval,line,dot,noise}=SceneRaster.pens(g)
-    const p=SceneRaster.shape(g)(0,0)
-    const ink='#401d1b'
-    box(510,280,212,141,'#160d12')
-    box(508,279,212,140,'#8b532e')
-    box(510,281,208,135,'#c48242')
-    box(514,285,200,128,ink)
-    box(516,287,196,124,'#d89654')
-    box(518,289,192,120,'#653625')
-    box(519,290,190,118,'#cf8e4c')
-    for(const x of [520,707])for(const y of [290,407]){
-      oval(x,y,7,7,'#67351f');oval(x,y,6,6,'#c48148');oval(x,y,3,3,'#6c3520')
-    }
-    g.save()
-    g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle'
-    PanelType.draw(g,'CEDAR',614,314,28,106)
-    g.restore()
-    for(const d of [-1,1]){
-      const b=SceneRaster.shape(g)(614,315,d,1)
-      b(ink,58,0,66,-3,72,0,66,3)
-      b(ink,70,0,78,-1,87,0,78,1)
-      b('#f2b272',64,0,66,-1,68,0,66,1)
-    }
-    // The little block print repeats the amber sun over the rack.
-    box(529,332,170,59,'#572a21')
-    box(531,334,166,55,'#e59e51')
-    oval(644,353,16,16,'#a43e22')
-    box(532,350,67,2,'#fcc467');box(608,345,32,1,'#ffca72')
-    p('#79412b',531,363,558,347,568,351,578,344,594,352,610,349,632,360,651,358,672,350,698,357,698,380,531,380)
-    p('#edb267',552,351,558,347,568,351,578,344,594,352,578,347,572,353,561,351,558,349)
-    p('#30272a',531,354,565,364,580,359,612,366,652,366,686,354,697,356,697,389,531,389)
-    p('#be733c',560,372,685,371,652,377,641,379,655,383,663,387,623,384,595,376)
-    dot(584,374,'#eba45e',59);dot(626,377,'#fcd071',19);dot(634,380,'#ffbd6c',5)
-    for(const [x,y,h] of [[537,343,29],[547,349,23],[556,356,17],[679,356,16],[687,345,27]]){
-      const pine=SceneRaster.shape(g)(x,y,h/24,h/24)
-      pine('#322127',0,0,4,8,2,8,6,13,4,13,8,20,2,19,2,24,-1,24,-1,19,-7,21,-4,14,-6,15,-2,8,-4,9)
-    }
-    line(577,399,603,399,'#8b4826')
-    line(625,399,651,399,'#8b4826')
-    p(ink,608,399,614,395,620,399,614,403)
-    for(let j=0;j<20;j++)dot(521+noise(j)*172,297+noise(j+12)*106,'#7136233e',3+noise(j+5)*8)
-    const shade=g.createRadialGradient(622,394,6,611,375,125)
-    shade.addColorStop(0,'#280f1622');shade.addColorStop(.6,'#32151d47');shade.addColorStop(1,'#1c0b16a9')
-    box(508,279,213,141,shade)
-  }
   function detail(g){
     const {box,dot,oval,line,noise}=SceneRaster.pens(g)
-    label(g)
     // Set shell into rosewood. The dark side is green where it
     // reflects the lining, warm where light comes through the window.
     function inlay(x,y,r){

@@ -129,10 +129,13 @@
   }
   return tile
  }
- function shoreline(w,h,sky){
+ function shoreline(w,h,sky,refined,served){
   const tile=document.createElement('canvas');tile.width=w;tile.height=h
   const c=tile.getContext('2d'),img=Scene.art('lake')
-  const sw=min(593,302*w/h),sh=sw*h/w
+  // At serving time look down toward the dry bank. The top of the
+  // picnic cloth is 134 px above the plate, just below the wet sand.
+  const depth=served?min(302,148*h/(.54*h+140)):302
+  const sw=min(593,depth*w/h),sh=sw*h/w
   const sx=(650-sw/2)*img.width/960,sy=(538-sh)*img.height/540
   c.drawImage(SceneRaster.prepare(img,w,h,[sx,sy,sw*img.width/960,sh*img.height/540]),0,0)
   const night=sky.minute<325||sky.minute>=1110
@@ -142,63 +145,8 @@
   vignette.addColorStop(0,'#0710208c');vignette.addColorStop(.3,'#0f132000')
   vignette.addColorStop(.7,'#180b1000');vignette.addColorStop(1,'#1c1015b8')
   c.fillStyle=vignette;c.fillRect(0,0,w,h)
-  return tile
- }
- // The close view looks out from just behind the kettle. Keep the lake
- // bed registered to the foam, even if the tide is low on arrival.
- function inlet(w,h,s,sky){
-  const tile=document.createElement('canvas'),lake=document.createElement('canvas')
-  // Pan down to the dry sand when the plate replaces the kettle.
-  const lift=max(0,round(157-h*.187))
-  h+=lift
-  tile.width=w;tile.height=h;lake.width=1280;lake.height=520
-  const g=tile.getContext('2d'),{box,line,oval,dot,noise}=SceneRaster.pens(g)
-  const noise2=SceneRaster.dapple(noise),edge=new Int16Array(w)
-  const night=sky.minute<325||sky.minute>=1110,span=min(w,780)
-  const left=880-span*.5,top=round((h-lift)*.273),depth=min(284,top+73)
-  const colors=['#624050','#884954','#ad6056','#c77356','#db8756','#e69857','#ffb864','#ffcb76']
-  BeachShore.offshore(lake.getContext('2d'),null)
-  g.imageSmoothingEnabled=false
-  g.drawImage(lake,left,464-depth,span,depth,0,0,w,top+73)
-  for(let x=0;x<w;x++){
-   const u=(left+x*span/w)*.75
-   edge[x]=round(top+clamp((BeachShore.shoreHeight(u,s,0)-370)*.9,-33,69))
-   const z=edge[x]
-   for(let y=z;y<h;y+=2){
-    const a=.012*x+.023*y,b=.043*y
-    const sun=.87-.68*y/h+.13*sin(a)+.52*noise2(a,b)+.25*noise2(a*6,b*5)
-    const tone=round(7*clamp(sun+.19*(y<z+54)))
-    box(x,y,1,2,colors[tone])
-   }
-   box(x,z,1,10+3*sin(x*.078),'#93424b78')
-   box(x,z,1,5,'#6c404663')
-   if(noise(x)>.36)box(x,z+6,1,1,'#ffcb7784')
-  }
-  for(let i=0;i<w*h*.008;i++){
-   const x=round(w*noise(i)),y=round(noise(i*5+347)*h)
-   if(y<edge[x]+3)continue
-   dot(x,y,i%4?'#51263038':'#ffe69673',1+i%4)
-   if(i%73===0){
-    const size=3+i%7
-    oval(x+3,y+2,size+2,size*.37,'#411f385e')
-    oval(x,y,size,size*.5,'#572b38')
-    oval(x-1,y-1,size-1,size*.44,i%2?'#b97557':'#967076')
-    line(x-size+2,y-2,x-1,y-round(size*.5),'#ffca83')
-   }
-  }
-  if(night||sky.rain>.4)box(0,0,w,h,night?'#0b163aba':'#1629446e')
-  return {tile,edge,night,lift}
- }
- function foam(g,bg,time,lift){
-  const {edge}=bg
-  g.fillStyle=bg.night?'#9dd8faab':'#fff7d2de'
-  for(let x=0;x<edge.length;x+=2){
-   const u=1.46*time+x*.038+.55*sin(x*.09-time)
-   const y=edge[x]-lift+round(3*sin(u)+.9*sin(u*3))-2
-   g.fillRect(x,y,2,sin(u*3)>.76?2:1)
-   if(sin(u+.8)>.55)g.fillRect(x,y-3,2,1)
-   if(x%9===2)g.fillRect(x,y-1-round(4*sin(u*16)**2),1,1)
-  }
+  const edge=refined&&LakeSports.strand(sky,w,h,650-sw/2,538-sh,sw,sh)
+  return {tile,edge,night,served}
  }
  // A tucked corner and a pair of woven selvages on the dish cloth.
  let picnic
@@ -420,7 +368,7 @@
    if(w===width&&h===height)return
    h=canvas.height=height;w=canvas.width=width
    cx=round(w/2);cy=round(h*.46)
-   bg=refined?inlet(w,h,api.state,sky):shoreline(w,h,sky);g.imageSmoothingEnabled=false
+   bg=null;g.imageSmoothingEnabled=false
   }
   function draw(dt){
    t+=dt
@@ -443,13 +391,14 @@
      api.fx('sizzle',.72+.47*heat);api.fx('oven',.39);nextSound=t+1.25
     }
    }
-   const lift=refined&&done?bg.lift:0
-   g.drawImage(refined?bg.tile:bg,0,-lift)
+   const served=refined&&done
+   if(bg?.served!==served)bg=shoreline(w,h,sky,refined,served)
+   g.drawImage(bg.tile,0,0)
    const now=api.reduced?0:t
-   if(refined)foam(g,bg,now,lift)
+   if(refined&&!api.reduced)LakeSports.swash(g,bg.edge,now,bg.night)
    for(let i=0;i<46;i++){
     const x=round(w*(i*.381966%1)+sin(now*.5+i)*6),y=round(h*((i*17)%46)/151)
-    if(refined&&y>=bg.edge[x]-lift-5)continue
+    if(refined&&(x<0||x>=w||y>=bg.edge.shore[x]-5))continue
     g.globalAlpha=(.19+.17*sin(i+now*1.7))*(sky.minute>=1110||sky.minute<325?.45:1)
     g.fillStyle='#ffffef';g.fillRect(x,y,3+i%9,1)
    }

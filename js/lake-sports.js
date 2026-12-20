@@ -109,71 +109,69 @@ window.LakeSports=(()=>{
   }
   g.save();g.translate(0,base-171);LakePines.paint(g);g.restore()
  }
- function shallows(g){
-  const {oval,line,dot,noise}=SceneRaster.pens(g)
-  const at=SceneRaster.shape(g)
-  // Lilies against the reeds and the bleached side of a broken branch.
-  for(const [x,y,w] of [[38,507,26],[87,501,31],[120,442,20],[146,442,14],[175,431,14],[128,403,15],[92,377,11],[62,489,20]]){
-   oval(x,y+3,w,w*.29,'#063f46')
-   oval(x,y,w,w*.29,'#657f29')
-   oval(x,y-2,w-2,w*.22,'#aec23d')
-   line(x,y,x+w,y-4,'#358473',2);dot(x-w*.43,y-4,'#ffdf63',w)
-  }
-  for(const [x,y,s] of [[60,483,1],[127,397,.64]]){
-   const a=at(x,y,s,s)
-   a('#ba6878',-17,-10,0,-3,16,-11,10,-2,2,2,-8,1)
-   a('#ffdfc2',-16,-12,-5,-9,-9,-17,0,-10,4,-18,7,-9,16,-13,8,-4,-4,-2)
-   a('#fff8e9',-13,-6,-4,-7,-3,-14,2,-8,11,-9,5,-3,0,-2)
-   oval(x,y-5*s,s*4,s*2,'#ffae34')
-  }
-  const wood=at(0,0)
-  wood('#412432',1097,380,1145,383,1127,349,1162,378,1214,393,1280,403,1280,445,1188,416,1152,402,1113,392)
-  wood('#a6592c',1101,380,1147,385,1130,354,1163,380,1209,394,1280,407,1280,437,1204,412,1157,398)
-  wood('#f2ad51',1126,387,1151,385,1134,358,1165,382,1243,401,1212,402)
-  for(let i=0;i<13;i++){
-   const x=1150+noise(i)*102,y=389+noise(i+31)*13+(x-1150)*.27
-   line(x,y,x+36,y+9,i%3?'#6c3529':'#f7c76c')
-  }
-  wood('#4a692a',1205,401,1218,390,1235,395,1257,393,1280,404,1280,426,1262,411,1259,415,1245,404,1226,408)
-  wood('#bdcc44',1210,395,1217,389,1234,394,1253,390,1279,398,1280,404,1254,397,1241,403,1225,397)
- }
  function fishing(src,deep){
   if(cache.has(src))return cache.get(src)
   const g=SceneRaster.prepare(src,1280,720)
   const c=g.getContext('2d'),base=deep?214:208
   c.imageSmoothingEnabled=false
   valley(c,base,deep)
-  const water=layer(1280,520)
-  BeachShore.offshore(water,null)
-  // Let the real shallows, lilies and deep-water troughs come back in.
-  // The top few rows conceal the old bank completely.
-  for(let j=0;j<194;j+=2){
-   c.globalAlpha=Math.min(1,(194-j)/155)
-   c.drawImage(water.canvas,0,172+j,1280,2,0,base+j,1280,2)
-  }
-  c.globalAlpha=1
+  // Keep the original mirrored pines, column of sunlight and submerged
+  // stones. Only the contact line needs the new bank reflected in it.
   headlands(c,base,deep)
   const {dot,noise}=SceneRaster.pens(c)
-  for(let j=0;j<116;j+=2){
-   const dx=round((noise(j)-.5)*(5+.33*j))
-   c.globalAlpha=(1-j/116)*(.84-.47*noise(j*17))
+  for(let j=0;j<64;j+=2){
+   const dx=round((noise(j)-.5)*(4+.32*j))
+   c.globalAlpha=j<6?.92:(1-j/64)**2*(.44+.32*noise(j*17))
    c.drawImage(g,0,base-2-j,1280,2,dx,base+j,1280,2)
   }
   c.globalAlpha=1
-  for(let j=0;j<236;j++){
-   dot(noise(j)*1280,base+2+noise(27+j)**2*140,j%3?'#86d7ff86':'#c8ffffac',6+noise(31+j)*23)
+  for(let j=0;j<82;j++){
+   dot(noise(j)*1280,base+2+noise(27+j)**2*46,j%3?'#86d7ff86':'#c8ffffac',4+noise(31+j)*16)
   }
-  if(!deep)shallows(c)
   cache.set(src,g)
   return g
  }
- let beach
- function strand(){
-  if(!beach){
-   beach=SceneRaster.prepare(Scene.art('lake'),1280,720)
-   BeachShore.paint(beach.getContext('2d'),true)
+ // Trace the foam east of the pier in the original 960 × 540 painting.
+ // The grill and the two stone cameras crop different portions of the
+ // same shallows. Project the edge once, with the same crop as the sand.
+ const lip=[385,385,383,380,377,376,376,378,380,381,380,379,377,
+  375,376,377,380,383,385,386,386,385,382,377,373,371,369,363,361,
+  358,358,359,359,356,355,353,351,353,354]
+ function strand(sky,width,height,x,y,w,h){
+  const shore=new Int16Array(width)
+  for(let i=0;i<width;i++){
+   const u=(x+w*i/width-352)/16,j=Math.floor(u)
+   const z=lip[j]+(lip[j+1]-lip[j])*(u-j)
+   shore[i]=round((z-y)*height/h)
   }
-  return beach
+  const strength=(1-.82*ValleyDay.at(sky).still)*(1-.28*sky.rain)
+  return {shore,scale:Math.min(3,height/h),strength}
+ }
+ // Let short tongues of water run out over the sand in succession.
+ // The foam breaks into thinning wisps as the water draws back.
+ function swash(g,{shore,scale,strength},t,night,dx=0,dy=0,seam=0){
+  // The stone strip repeats with a crossfade. Stop short of either
+  // side of that overlap so it keeps one waterline while panning.
+  const right=shore.length-seam
+  const start=max(seam,-dx),end=Math.min(right,g.canvas.width-dx)
+  const teal=night?'#19395c':'#4c9e92',foam=night?'#92b0d9':'#fffbd9'
+  g.save()
+  for(let x=start-start%3;x<end;x+=3){
+   const phase=1.78*t+x*.013+.48*sin(.041*x-t)
+   const swell=strength*(.55+.45*sin(phase))
+   const crest=sin(.084*x+2.7*t)+.6*sin(x*.31-t)
+   const alpha=swell*Math.min(1,(x-seam)/32,(right-x)/32)
+   if(alpha<.08)continue
+   const z=shore[x]+dy,u=x+dx
+   const reach=round((swell*3+.45*crest)*scale)
+   g.fillStyle=teal;g.globalAlpha=.21*alpha
+   g.fillRect(u,z-round(2*scale),3,reach+round(2*scale))
+   if(crest<-.71)continue
+   g.fillStyle=foam;g.globalAlpha=alpha*(.56+.17*crest)
+   g.fillRect(u,z+reach,3,crest>.85?2:1)
+   if(crest>.5)g.fillRect(u,z+reach-round(3*scale),2,1)
+  }
+  g.restore()
  }
  // Yacht coordinates are surveyed in the original 1672 × 941 plate.
  let cove
@@ -182,7 +180,29 @@ window.LakeSports=(()=>{
   const tile=SceneRaster.prepare(src,1280,720)
   const g=tile.getContext('2d')
   g.imageSmoothingEnabled=false
-  IslandWater.paint(g);IslandSand.paint(g);IslandPine.paint(g)
+  // The course looks straight down the sun path. Keep the light
+  // falling through the water near the hull, with a quieter middle
+  // reach behind the sail. Stop above the old canoe and cairn.
+  const sun=layer(808,224)
+  sun.drawImage(tile,0,-192)
+  sun.globalCompositeOperation='destination-in'
+  const depth=sun.createLinearGradient(0,0,0,224)
+  for(const [t,c] of [[0,'#0000'],[.12,'#000c'],[.45,'#0007'],[.66,'#0006'],[.88,'#000c'],[1,'#0000']])depth.addColorStop(t,c)
+  sun.fillStyle=depth;sun.fillRect(0,0,808,224)
+  const point=sun.createLinearGradient(743,0,808,0)
+  point.addColorStop(0,'#000');point.addColorStop(1,'#0000')
+  sun.fillStyle=point;sun.fillRect(0,0,808,224)
+  IslandWater.paint(g)
+  g.drawImage(sun.canvas,0,192)
+  // The western rocks recede from row 184 to 179. Place the shadow
+  // under each ledge before its first broken reflection at row 186.
+  const {box,dot,noise}=SceneRaster.pens(g)
+  for(let x=0;x<202;x+=3){
+   const y=184-round(x/39)
+   box(x,y,3,187-y,'#04274894')
+   if(noise(x)>.6)dot(x,y+1,'#d5b78098',3+5*noise(x+1))
+  }
+  IslandSand.paint(g);IslandPine.paint(g)
   return cove=tile
  }
  // The valley slides behind a single fixed shoreline on the launch.
@@ -297,8 +317,9 @@ window.LakeSports=(()=>{
   line(1015,438,1108,445,'#ffb35a',2)
   const lake=layer(1280,520)
   BeachShore.offshore(lake,null)
-  // The source has a longer reach than the beach. Align both sun paths.
-  g.save();g.imageSmoothingEnabled=false;g.globalAlpha=.38
+  // The source has a longer reach than the beach. Align the two sun
+  // paths but let the narrow painted highlights carry through.
+  g.save();g.imageSmoothingEnabled=false;g.globalAlpha=.13
   g.drawImage(lake.canvas,0,174,1280,245,118,456,2242,268)
   g.drawImage(lake.canvas,389,174,118,245,0,456,118,268)
   for(const [x,w] of [[0,550],[804,363],[1636,536]]){
@@ -309,5 +330,5 @@ window.LakeSports=(()=>{
   }
   g.restore()
  }
- return {fishing,strand,course,panorama,crossing}
+ return {fishing,strand,swash,course,panorama,crossing}
 })()

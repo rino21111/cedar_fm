@@ -65,6 +65,18 @@ window.bedLinen=(ctx,original,key,refined)=>{
   patch(face,146,394,151,373,173,356,167,375,161,377,159,398)
   patch(deep,163,403,165,389,178,379,172,397,182,399)
   patch(deep,320,332,330,306,326,291,313,283,331,290,333,304)
+  // The original cotton has a warmer turned edge. Bring that light
+  // back at the hem and tuck the old wrinkles inside the new silhouette.
+  ctx.save()
+  ctx.clip(new Path2D('M137 223L206 225H291L283 271L327 289L313 399L192 402L134 394L83 409V367L99 330L98 310L126 270Z'))
+  ctx.globalAlpha=.38
+  ctx.drawImage(original,81,220,250,192,81,220,250,192)
+  ctx.globalAlpha=1
+  const bounce=ctx.createLinearGradient(0,355,0,407)
+  bounce.addColorStop(0,'#ffb85200');bounce.addColorStop(1,night?'#f56e1c57':'#ffae545b')
+  ctx.fillStyle=bounce
+  ctx.fillRect(80,355,250,56)
+  ctx.restore()
   // Topstitching runs round the tucked seam, below the sleeping pup.
   for(let x=114;x<312;x+=6){
    ctx.fillStyle='#88412863'
@@ -140,7 +152,7 @@ window.bedLinen=(ctx,original,key,refined)=>{
   patch(4,x,y,x+1,y-14,x+2,y)
  }
  // Let the painted bounce light and a hint of the original weave through.
- ctx.globalAlpha=.2
+ ctx.globalAlpha=refined?.36:.2
  ctx.drawImage(original,178,325,143,106,178,325,143,106)
  ctx.restore()
 }

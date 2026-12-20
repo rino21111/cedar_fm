@@ -179,6 +179,7 @@ window.InteriorFloor=(()=>{
   const [base,slope,spread,panes]=aperture[room]
   const project=(u,y)=>round(u*4/3+(slope+(u-350)*spread)*(y-base*4/3))
   const color=wash(g,335,720,cook?['#fff6ad','#ffdc78','#ffb953']:['#fff1b4','#ffbf67','#ef8637'])
+  const canopy=cook&&SceneRaster.dapple(SceneRaster.pens(g).noise)
   for(const [a,b] of panes){
    const distance=cook?(a===376?515:a===583?499:752):(a===419?512:a===355?425:a===537?744:622)
    for(let y=round(base*4/3);y<distance;y++){
@@ -188,22 +189,35 @@ window.InteriorFloor=(()=>{
     g.globalAlpha=power
     rect(g,x-6,y,w+12,1,'#ffb64514')
     rect(g,x-2,y,w+4,1,'#ffd65e28')
-    g.globalAlpha=power*(cook?.54:.32*clamp(d/170))
+    g.globalAlpha=power*(cook?.32:.32*clamp(d/170))
     rect(g,x,y,w,1,color)
+    if(cook&&!(y%2)&&d<229){
+     // Project gaps in the cedar boughs through each actual pane. A
+     // broad patch behind the sink tapers to flecks near the chairs.
+     const reach=clamp((220-d)/145)
+     for(let u=x;u<x+w;u+=3){
+      const z=u-d*(.87+(a-350)*spread)
+      const leaf=canopy(z/33,y/22)+.62*canopy(z/13,y/7)+.25*canopy(z/5,y/3)
+      if(leaf<-.08)continue
+      const hot=leaf>.2
+      g.globalAlpha=power*reach*(hot?.91:leaf>.08?.63:.3)
+      rect(g,u,y,3,2,hot?'#fff7bc':leaf>.08?'#ffdf72':'#ffc147')
+     }
+    }
     g.globalAlpha=power
     rect(g,x+1,y,1,1,'#fff7b251')
     if((y+a)%23===0)rect(g,x+3,y,min(w-5,12+(y%13)),1,'#fff1aa5f')
    }
   }
-  // Irregular gaps between sunlit boughs at the top of the panes.
+  // The music room has only a few boughs at the top of the panes.
   g.globalCompositeOperation='destination-out'
   g.globalAlpha=1
-  for(let i=0;i<(cook?104:36);i++){
+  if(!cook)for(let i=0;i<36;i++){
    const x=round(180+((i*103)%760)),y=round(353+(i*23)%94)
    const w=5+(i*7)%29
    for(let v=-5;v<=5;v++){
     const span=round(w*(1-abs(v/6)))
-    rect(g,x+v*(cook?1.2:-1.6)-span,y+v,span*2,1,i%4?'#0006':'#000b')
+    rect(g,x-v*1.6-span,y+v,span*2,1,i%4?'#0006':'#000b')
    }
   }
   return g.canvas

@@ -438,19 +438,8 @@
     plate(26,25,378,168,5,wash(26,163,'#fff1ce','#f9d99d','#f2cc96','#ffe6b7'))
     dot(31,25,'#fffbe7',368)
     for(const y of [72,78])dot(27,y,'#c78856',376)
-    // The small Cedar sun and pine boughs meet the three stripes.
-    for(const [i,k] of ['#d1542f','#f79935','#277473'].entries())box(26,111+16*i,378,16,k)
-    oval(48,103,10,10,'#f27d30')
-    for(const side of [-1,1]){
-      const f=SceneRaster.shape(g)(side>0?26:404,111,side,1)
-      f('#a65340',0,2,8,-6,14,0,22,-4,32,3,50,7,49,11,0,8)
-      f('#213548',0,24,8,18,16,22,32,17,44,21,46,48,0,48)
-      for(const [x,h] of [[5,26],[12,21],[21,31],[27,15],[35,24]]){
-        const j=29-h
-        f('#213548',x,j,x-4,j+9,x-2,j+8,x-6,j+15,x-3,j+14,x-7,33,x+7,32,x+3,j+14,x+5,j+15,x+2,j+8,x+4,j+9)
-      }
-      for(let j=0;j<4;j++)f('#3c7078',j*3,35+j*3,20+j*7,34+j*3,19+j*7,36+j*3,j*3,36+j*3)
-    }
+    // The original three stripes run behind the moving reels.
+    for(const [i,k] of ['#e36335','#edab50','#387e70'].entries())box(26,110+16*i,378,15,k)
     for(const [r,col] of [[43,'#20192a'],[40,cool],[37,'#789296'],[36,'#162238']]){
       oval(104,132,r,r,col);oval(326,132,r,r,col)
       box(104,132-r,223,r*2+1,col)

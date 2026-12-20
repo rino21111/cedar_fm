@@ -113,21 +113,8 @@
 #modal:has(.cr-stereo) {width:min(94vw,820px)}
 #modal #host:has(.cr-stereo) {height:auto;max-height:79dvh}
 
-/* A walnut rebate around the receiver and an engraved, dark volume
-   control. Keep needle and tuner travel independent of the lighting. */
-.cr-refined.cr-stereo .cr-wood{
-  background:
-    linear-gradient(0deg,#361720 0 5px,#de914e 5px 6px,transparent 6px),
-    linear-gradient(90deg,#511c19 0 2px,#cf7439 2px 4px,transparent 4px 99%,#421318 99%),
-    repeating-linear-gradient(90deg,#ffc26b13 0 2px,#4218270e 2px 4px,transparent 4px 9px),
-    linear-gradient(105deg,#aa4e24,#763124 24%,#b3512a 62%,#71251c);
-}
-.cr-refined.cr-stereo .cr-face{
-  border-color:#25151b;background:
-    repeating-linear-gradient(0deg,#3e251509 0 1px,transparent 1px 4px),
-    linear-gradient(120deg,#c0a388,#ffeabe 21%,#ebc394 35%,#efce9f 76%,#c99f77);
-  box-shadow:inset 0 2px #fff1cd,inset 0 -4px #8d5736,0 3px #260f1a;
-}
+/* Both receivers share the brushed faceplate and silver knob.
+   Keep the illuminated source selector and the new tuner glass. */
 .cr-refined.cr-stereo .cr-glass{
   background:linear-gradient(115deg,#fff3b309 21%,transparent 21% 28%,#fff9bb08 28% 29%,transparent 29%),
     linear-gradient(100deg,#1e202f,#103444 67%,#172031);
@@ -140,16 +127,6 @@
 .cr-refined .cr-meter{border-radius:2px}
 .cr-refined .cr-meter:after{background:none;box-shadow:inset 0 3px 6px #63251b80,inset 0 -3px #83391e85}
 .cr-refined .cr-pointer{filter:drop-shadow(2px 2px 0 #812b1a55)}
-.cr-refined .cr-control:before{background:conic-gradient(transparent 139deg,#e9c799 139deg 222deg,transparent 222deg)}
-.cr-refined .cr-knob{
-  background:repeating-conic-gradient(#856052 0deg 3deg,#32232a 3deg 7deg);
-  box-shadow:0 3px #24131d,0 7px 4px #411b205c,0 0 0 .35cqw #472528;
-}
-.cr-refined .cr-knob>div{
-  width:88%;background:radial-gradient(circle at 37% 20%,#705049,#33262c 66%,#231928 68%,#393034 72%);
-  box-shadow:0 -1px #ffbd71,inset 0 0 0 1px #2c2026,inset 0 1px 0 2px #b5815b;
-}
-.cr-refined .cr-knob i:before{width:5.6%;left:47.2%;background:#ffd178;box-shadow:0 2px #ff692a}
 .cr-refined .cr-buttons button[aria-pressed=true]{background:linear-gradient(#492c26,#5b3631);color:#fff0bc}
 @container (width < 550px){
   .cr-refined .cr-track strong{font-size:max(17px,5cqw)}

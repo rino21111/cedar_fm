@@ -5,6 +5,7 @@ window.RailGlass=(()=>{
  const {round,sin,cos,max,min,abs,PI}=Math
  const ink='#230e1b',honey='#e2983c',lamp='#ffde8b'
  const clamp=x=>max(0,min(1,x))
+ const pendants=[251,455,646,846,1047]
  function floor(g){
   const {noise,box,dot,line}=SceneRaster.pens(g)
   const colors=['#72311d','#7d3821','#77331b','#873d20','#813820']
@@ -30,16 +31,33 @@ window.RailGlass=(()=>{
     for(const k of [-4,5]){dot(x+dx*.42+k,y+h*.5,'#4e191a',2);dot(x+dx*.42+k,y+h*.5-1,'#d57937')}
    }
   }
-  // Broken reflections of the two shaded door lamps and the pendants.
-  for(const [x,r] of [[83,79],[260,86],[392,68],[645,112],[858,71],[1042,89],[1200,54]]){
-   const light=g.createRadialGradient(x,532,1,x,532,229)
-   light.addColorStop(0,'#ff84263b');light.addColorStop(1,'#dc641100')
-   box(x-188,430,376,290,light)
-   for(let j=0;j<192;j++){
-    const k=x*17+j,y=431+round(noise(k)*281),w=r*(.2+noise(k+93))*(1.5-(y-430)/340)
-    const u=x+(x-640)*(y-430)*.00017+(noise(k+67)-.5)*r*.48
-    dot(u-w*.5,y,'#ffb64d36',w)
-    if(noise(j*199)<.51&&y<597)dot(u-w*.16,y,'#ffe0764d',w*.38)
+  // Sconces reach the narrow strip behind the runner. The five
+  // pendants reach the aisle, picking out grain along each board.
+  function pool(x,y,w,h,ink){
+   g.save()
+   g.translate(x,y);g.scale(w,h)
+   const light=g.createRadialGradient(0,0,0,0,0,1)
+   light.addColorStop(0,ink);light.addColorStop(1,ink.slice(0,7)+'00')
+   g.fillStyle=light;g.fillRect(-1,-1,2,2)
+   g.restore()
+  }
+  box(0,430,1280,290,'#20071c38')
+  for(const x of [161,366,555,745,930,1126]){
+   pool(x,470,70,88,'#f776166d')
+   pool(x,466,31,54,'#ffa22680')
+  }
+  for(const x of pendants){
+   const u=x+(x-640)*.05
+   pool(x,493,103,183,'#fb812558')
+   pool(u,572,93,148,'#ffa22b7a')
+   pool(u,568,x===646?46:35,123,'#ffb24762')
+   for(let j=0;j<157;j++){
+    const k=x*17+j,v=431+round(noise(k)*271)
+    const hot=1-abs(v-534)/168
+    const w=(10+49*noise(k+93))*hot
+    const center=x+(x-640)*(v-430)*.00038+(noise(k+67)-.5)*30
+    if(hot>.27)dot(center-w*.5,v,'#ffab434d',w)
+    if(hot>.5&&noise(j*199)<.5)dot(center-w*.2,v,'#ffe07655',w*.4)
    }
   }
   const edge=g.createLinearGradient(0,430,0,720)
@@ -66,7 +84,7 @@ window.RailGlass=(()=>{
   floor(g)
   const {box,dot,line,oval,noise}=SceneRaster.pens(g)
   // A brass collar bolted to the beam takes the stem of each shade.
-  for(const x of [251,455,646,846,1047]){
+  for(const x of pendants){
    oval(x,74,21,5,'#30121a');oval(x,73,19,4,'#703219')
    oval(x,73,16,3,honey);oval(x,74,14,2,'#34151a')
    for(const u of [x-13,x+12])box(u,72,2,2,lamp)

@@ -113,7 +113,7 @@ window.BedroomFloor=(()=>{
     g.globalAlpha=lit
     g.fillStyle='#ffb64126';g.fillRect(x-6,y,w+12,1)
     g.fillStyle='#ffcf6a37';g.fillRect(x-2,y,w+4,1)
-    g.globalAlpha=lit*(mat?.28:.86)
+    g.globalAlpha=lit*(mat?.42:.86)
     g.fillStyle=honey;g.fillRect(x,y,w,1)
     g.globalAlpha=lit
     g.fillStyle='#fff0ae4a';g.fillRect(x,y,2,1)
@@ -151,6 +151,35 @@ window.BedroomFloor=(()=>{
    pool(g,x,y,w,h,'#120e25a1')
   }
  }
+ // Loop a few courses of yarn through the binding. The ends have
+ // been flattened underfoot, with loose stitches at either edge.
+ function pile(g){
+  const {dot,noise}=SceneRaster.pens(g)
+  const edge=(u,y)=>round(focus+u*(1+(y-387)/1090))
+  for(let j=0;j<16;j++){
+   const y=388+8*j
+   for(let u=-164;u<160;){
+    const k=j*359+u,n=6+round(noise(k)*8),x=edge(u,y)
+    const v=y+round(1.4*noise(k+8))
+    dot(x,v+3,'#2d202c47',n-1)
+    dot(x+1,v+2,'#ffd2893f',n-3)
+    if(noise(k+27)>.26){
+     dot(x+2,v+1,'#ffdc994d',3)
+     dot(x,v,'#30122937',3)
+    }
+    if(n>10)dot(x+4,v+5,'#ffdd822a',n-7)
+    u+=n
+   }
+  }
+  for(let i=0;i<25;i++){
+   const y=388+i*5
+   for(const sign of [-1,1]){
+    const x=edge(sign*166,y),w=4+round(noise(14*i+sign)*6)
+    dot(sign<0?x-w:x,y+2,'#24112699',w)
+    dot(sign<0?x-w:x,y,'#edbd7e85',w-1)
+   }
+  }
+ }
  // Offcuts at the back wall and lengths between each pair of joints.
  const starts=[33,115,62,127,78,31,125,62,107,38,147,82,26,120,73,27,158,67,110,55,148,79,37,99,52,122,25,81]
  const stock=[181,131,217,161,142,198,181,159,208,143,176,166,196]
@@ -183,6 +212,7 @@ window.BedroomFloor=(()=>{
   shadows(g)
   g.restore()
   bedroomRug(g,key,true)
+  pile(g)
   if(!night&&!shade){
    g.save();g.clip(new Path2D('M430 385 H788 L815 521 H408 Z'))
    light(g,dawn,true)

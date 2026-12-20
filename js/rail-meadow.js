@@ -219,5 +219,6 @@
    }
   }
  }
- RoomArt.add('meadow',{paint,animate})
+ // Through the lens the bird stands on the old hand-painted arrow.
+ RoomArt.add('meadow',{paint,animate,lens:distance})
 })()

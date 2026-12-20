@@ -97,19 +97,6 @@ window.OpticsLand=(()=>{
   reflect(g,bank.canvas,302,214,437,128)
   return g.canvas
  }
- function inlet(){
-  const g=layer(1280,454),{box}=SceneRaster.pens(g)
-  const {wash}=RidgeArt(g,160)
-  box(0,0,1280,161,wash(0,84,'#1c7cd9','#8cd4ff'))
-  beachHills(g)
-  box(0,160,1280,15,'#267bbb')
-  box(302,160,652,1,'#8ad8fa')
-  LakePines.paint(g)
-  const sky=layer(1280,172)
-  sky.drawImage(g.canvas,0,0)
-  BeachShore.offshore(g,sky.canvas)
-  return g.canvas
- }
  // The water is sampled before drawing the foreground. The last few
  // strips of cloud light are broken by the same gust as the reflection.
  function move(g,src,x,y,w,h,cx,sky,t){
@@ -132,7 +119,7 @@ window.OpticsLand=(()=>{
   }
   g.restore()
  }
- let coveArt,water
+ let coveArt
  function cove(g,a,sky,t){
   const src=coveArt??=point()
   g.save()
@@ -147,19 +134,19 @@ window.OpticsLand=(()=>{
  function horizon(g,id,img,cam,t,sky){
   if(!Scene.art('lake'))return false
   if(id==='lake'){
-   const src=water??=inlet()
-   // More than a field's width of overrun, even at either pan limit.
+   // Share the painted ridge with the angler. Keep the kingfisher's
+   // log and the reeds on the original, full resolution photo grid.
+   const src=LakeSports.fishing(img,false)
    g.drawImage(img,0,0)
    g.save()
-   g.translate(round(-220+cam.x*.116),round(-31+cam.y*.038))
-   g.scale(1.5,1.75)
-   g.drawImage(src,0,0,1280,323,0,0,1280,323)
-   for(let i=323;i<451;i+=2){
-    g.globalAlpha=(451-i)/128
+   g.scale(1672/1280,941/720)
+   g.drawImage(src,0,0,1280,256,0,0,1280,256)
+   for(let i=256;i<296;i+=2){
+    g.globalAlpha=(296-i)/40
     g.drawImage(src,0,i,1280,2,0,i,1280,2)
    }
    g.globalAlpha=1
-   move(g,src,102,177,1084,190,773,sky,t)
+   move(g,src,180,214,834,318,773,sky,t)
    WeatherArt.high(g,sky.air,t,false,false,0,1280,707,115,-8)
    WeatherArt.low(g,sky.air,t,false,false,0,1280,720,155,129)
    g.restore()
@@ -229,31 +216,6 @@ window.OpticsLand=(()=>{
    }
   }
  }
- // A drowned cedar. The kingfisher's toes fall on the upper splinter,
- // well forward of the damp moss and the waterline below it.
- function snag(g){
-  const {line,box,noise,dot}=SceneRaster.pens(g)
-  const p=SceneRaster.shape(g)(0,0)
-  p('#08253a8f',1431,496,1602,521,1673,552,1673,604,1555,570,1511,560,1442,522)
-  for(let i=0;i<111;i++){
-   const x=1440+noise(i+42)*232,y=518+(x-1440)*.32+noise(i)*57
-   dot(x,y,i%3?'#257491ab':'#97634491',5+noise(i+2)*34)
-  }
-  limb(g,[[1431,487,9],[1457,496,19],[1502,497,31],[1547,503,39],[1596,510,48],[1643,512,57],[1674,517,68]])
-  p('#38202a',1483,456,1489,459,1492,465,1498,461,1506,470,1512,469,1534,489,1582,514,1609,529,1551,519,1507,500,1475,461,1484,468)
-  limb(g,[[1479,462,6],[1490,472,11],[1506,472,26],[1529,493,17],[1552,503,15],[1585,514,5]])
-  for(const [x,y,u,v] of [[1444,493,1483,508],[1508,485,1548,510],[1479,509,1534,522],[1511,519,1589,537],[1601,544,1662,558]]){
-   line(x-2,y+2,u,v+2,'#512729',3);line(x,y,u,v,'#ec964e',2)
-   line(x+1,y,round((x+u)/2),round((y+v)/2),'#ffd678')
-  }
-  for(const a of [[1575,510,42,12],[1611,513,49,21],[1650,514,34,20]])moss(g,...a)
-  for(let i=0;i<16;i++){
-   const x=1400+i*19,y=508+max(0,x-1436)*.31
-   dot(x,y+7*sin(i*9),'#8ddcebc3',6+19*noise(i))
-   if(i%2)dot(x+5,y+3,'#fff6d5d0',7)
-  }
-  for(let i=0;i<3;i++)box(1397+i*11,521+i*4,19,1,'#72bfdc9f')
- }
  function pad(g,x,y,r){
   const {oval}=SceneRaster.pens(g),p=SceneRaster.shape(g)(x,y,r/38,r/38)
   oval(x,y+5,round(r),round(r*.39),'#074753dc')
@@ -278,20 +240,6 @@ window.OpticsLand=(()=>{
   oval(x,y-4,round(6*z),round(4*z),'#ed8e25')
   for(let i=0;i<11;i++)dot(x+(noise(i)-.5)*13*z,y-4-noise(i+12)*5*z,'#ffec66',2)
  }
- function reeds(g){
-  const {dot,noise}=SceneRaster.pens(g)
-  for(let k=0;k<21;k++){
-   const x=6+k*5,y=576+noise(k)*42,h=89+noise(k+34)*123,d=sin(k*11)*43
-   const a=SceneRaster.shape(g)(x,y,d/24,h/129)
-   a('#203a36',-3,0,-2,-29,3,-81,12,-112,25,-129,16,-105,10,-73,4,-21,4,0)
-   a('#739133',-3,0,-2,-29,3,-81,12,-112,25,-129,14,-105,7,-70,3,-24)
-   a('#dfcf43',-2,-29,3,-81,12,-112,25,-129,14,-108,5,-76)
-   dot(x-9,y+4,'#bceaddcb',16)
-  }
-  for(const a of [[141,483,19],[157,520,26],[191,519,13],[227,560,23],[172,578,37],[45,623,29],[108,624,36],[33,657,39],[119,650,38]])pad(g,...a)
-  lotus(g,168,517,.75);lotus(g,77,632,1.05)
- }
-
  const stamps=new Map()
  // Store the little pieces of foreground, not an extra full copy of
  // twenty landscapes. Their supports stay on a fixed source pixel.
@@ -332,68 +280,11 @@ window.OpticsLand=(()=>{
    if(light&&dy<0)a('#ffe268',21,-2,26,-6,31,1,26,-2)
   }
  }
- function chisels(g,x,y){
-  // A pocket in old bark, rough edges above the entrance and fresh
-  // orange chips still caught in the vertical seams beneath it.
-  const p=SceneRaster.shape(g)(x,y)
-  p('#40212a',-52,-83,-29,-35,-24,-58,-17,-44,-6,-80,4,-72,1,-32,5,-13,-1,16,6,52,-7,88,-18,30,-33,52,-29,22,-40,8,-35,-18)
-  p('#66372d',-47,-68,-30,-32,-17,-42,-4,-64,-3,-45,-8,-34,2,-19,-6,19,-1,48,-11,26,-18,4,-27,16,-32,-11)
-  p('#a15631',-32,-33,-14,-31,-7,-44,-8,-22,-13,-21,-6,0,-15,15,-19,5,-24,9,-27,-9)
-  p('#ec9d4e',-24,-28,-18,-27,-11,-35,-15,-20,-11,-8,-19,1,-20,10,-25,-1)
-  p('#291822',-27,-23,-20,-26,-14,-23,-13,-7,-17,2,-27,-3,-29,-16)
-  p('#151325',-25,-21,-18,-24,-15,-19,-17,-5,-22,-9,-27,-6)
-  p('#e68b42',-11,11,-6,8,-8,32)
-  p('#ffca76',-26,-1,-20,1,-18,6,-27,2)
-  p('#9b502a',-13,-53,-8,-89,-4,-93,-4,-67)
-  p('#bf6e39',-23,16,-19,9,-22,42,-28,51)
- }
- function poppies(g,x,y,z=1){
-  const draw=SceneRaster.shape(g),{line,dot}=SceneRaster.pens(g)
-  for(const [u,v,h,k] of [[22,-29,77,.82],[68,-7,62,.57],[45,-44,117,1],[-65,12,55,.57]]){
-   const a=x+u*z,b=y+v*z
-   line(a,b,a-12,b+h*z,'#274629',4)
-   line(a+1,b,a-11,b+h*z,'#a4ba35',2)
-   const p=draw(a,b,k*z,k*z)
-   p('#466534',-7,53,-18,49,-18,42,-27,30,-14,34,-11,41,-4,42,5,35,12,31,10,41,3,48)
-   p('#adc534',-5,48,3,37,13,31,4,43)
-   p('#972028',-18,-7,-10,-10,-3,-7,4,-12,13,-12,20,-6,18,2,9,10,-6,10,-13,6)
-   p('#e5371d',-19,-8,-10,-13,-5,-9,1,-18,11,-19,21,-11,17,-1,14,5,10,8,4,6,0,10,-8,7,-13,4)
-   p('#ff7832',-20,-6,-17,-11,-10,-14,-3,-8,4,-18,13,-18,17,-11,8,-16,2,-9,11,-8,2,-3,-1,2,-11,-7)
-   p('#491830',-6,0,-6,-5,0,-7,3,-4,8,-6,6,-1,1,2)
-   p('#ffe17a',-8,-5,-1,-9,4,-7,0,-4)
-   dot(a+6,b-7,'#ffe06b',2)
-  }
- }
  function peg(g,x,y,r=5){
   const {oval,dot}=SceneRaster.pens(g)
   oval(x,y+1,r+1,r+1,'#251926');oval(x,y,r,r,'#714039')
   oval(x,y-1,r-1,r-1,'#b07548');dot(x-2,y-r+1,'#ffde8a',r)
   dot(x-r+1,y,'#40252a',2*r-2)
- }
- function timber(g,x,y,w,h,dy=0){
-  const p=SceneRaster.shape(g)(x,y)
-  const {line,dot,noise}=SceneRaster.pens(g)
-  p('#20192a',-2,0,w,dy,w,dy+h,-2,h)
-  p('#8c482a',1,1,w-2,dy+1,w-2,dy+h-4,1,h-4)
-  p('#c47a43',1,2,w-2,dy+2,w-2,dy+7,w*.4,8+dy*.4,2,6)
-  for(let i=0;i<w/4;i++){
-   const u=noise(i)*w,b=noise(i+37)*(h-4),r=min(4+noise(3*i)*22,w-u)
-   line(x+u,y+b+dy*u/w,x+u+r,y+b+dy*(u+r)/w,i%4?'#4a252646':'#eeb76878')
-  }
-  line(x+3,y+1,x+w-4,y+1+dy,'#ffdb8b')
-  for(const u of [9,w-10])peg(g,x+u,y+dy*u/w+h*.43,4)
- }
- function spool(g,x,y){
-  const {box,dot,oval}=SceneRaster.pens(g)
-  box(x-4,y,8,31,'#1a2232')
-  box(x+1,y+3,2,28,'#bca174')
-  for(const v of [0,10]){
-   oval(x,y+v+9,11,6,'#182138')
-   oval(x,y+v+7,9,5,'#5c7592')
-   box(x-7,y+v+1,15,6,'#8999a7')
-   box(x-5,y+v+1,6,6,'#bed9d9')
-   dot(x-5,y+v+1,'#fff5c8',7);dot(x-7,y+v+6,'#efe7cc',10)
-  }
  }
  function copper(g,x,y,w,dy=0,steel=false){
   const {line,dot,noise}=SceneRaster.pens(g)
@@ -449,60 +340,16 @@ window.OpticsLand=(()=>{
   lotus(g,147,661,1.26)
  }
  function foreground(id,patch){
-  if(id==='lake'){
-   patch(1388,415,284,231,snag)
-   patch(0,329,260,379,reeds)
-  }else if(id==='trail'){
-   // The old six limbs register to 24 distinct landing spots.
-   patch(325,81,1060,773,g=>{
-    limb(g,[[402,227,39],[472,211,34],[519,209,33],[560,213,32],[612,224,36],[656,225,28],[695,218,28],[762,202,29],[803,212,23],[852,223,17],[889,220,11],[944,207,5]])
-    limb(g,[[1016,155,4],[1107,168,11],[1145,170,11],[1203,159,9],[1284,170,18]])
-    limb(g,[[962,379,4],[990,384,9],[1046,387,8],[1082,394,13],[1157,375,15],[1194,371,16],[1231,366,22],[1281,377,21]])
-    limb(g,[[397,475,33],[457,459,28],[517,451,23],[579,467,19],[629,466,21],[714,457,13],[753,462,11],[793,457,7]])
-    limb(g,[[396,654,23],[468,648,15],[545,657,11],[620,665,3]])
-    limb(g,[[794,603,4],[827,608,9],[881,618,14],[930,626,21],[970,624,24],[1017,630,22],[1086,627,30],[1157,608,26],[1205,602,33],[1256,593,40],[1316,595,54]])
-    limb(g,[[410,797,32],[466,787,31],[532,789,28],[603,795,27],[652,798,23],[687,800,20],[723,799,11],[762,777,11],[814,771,5]])
-    for(const a of [[396,222,53,23],[593,228,38,22],[1200,373,26,11],[433,461,25,18],[1025,632,54,24],[1216,599,43,24],[506,789,29,13]])moss(g,...a)
-    for(const a of [[391,253,87,68],[413,259,137,84],[447,262,104,113],[1244,385,-81,75],[1260,393,-116,48],[425,490,102,79],[1242,622,-128,82],[1220,624,-64,112],[1170,635,-142,66],[1216,141,118,-53]])fan(g,...a)
-   })
-  }else if(id==='falls'){
-   patch(243,31,417,167,g=>{
-    for(const a of [[324,63,51,28],[419,80,37,20],[499,100,26,19],[566,84,21,15]])moss(g,...a)
-    fan(g,296,89,110,117,false);fan(g,289,97,63,79)
-   })
-   patch(322,345,120,80,g=>{crag(g,379,367,96,47);moss(g,348,375,24,12)})
-  }else if(id==='island'){
+  // Branches, signs and cut wood in the source are registered to
+  // each bird's feet. Leave their weathered edges visible through
+  // the lens. Add support only where a new layer changes the perch.
+  if(id==='island'){
    patch(1011,105,241,127,g=>{
     limb(g,[[1027,151,6],[1072,158,11],[1103,152,14],[1121,148,15],[1184,129,12],[1232,121,7]])
     fan(g,1086,161,-65,53)
    })
   }else if(id==='camp'){
    patch(0,319,736,505,shorePatch)
-   patch(1117,329,323,145,g=>{
-    timber(g,1180,356,35,81);timber(g,1389,356,36,81)
-    timber(g,1157,374,281,33)
-    for(const x of [1280,1295]){
-     copper(g,x,368,12,0,true);peg(g,x+6,392)
-    }
-   })
-  }else if(id==='yard'){
-   patch(529,107,246,145,g=>{
-    timber(g,631,124,46,84);timber(g,570,156,178,22)
-    for(const x of [583,612,716,734])spool(g,x,128)
-    peg(g,655,166,6);peg(g,652,188,4)
-   })
-   patch(470,277,141,273,g=>chisels(g,547,423))
-  }else if(id==='meadow'){
-   patch(92,567,100,55,g=>timber(g,119,578,41,34))
-   patch(617,331,147,236,g=>chisels(g,692,439))
-   patch(1662,605,288,258,g=>poppies(g,1758,724,1.49))
-  }else if(id==='shed'){
-   patch(315,152,885,192,g=>{
-    copper(g,533,250,669,1)
-    moss(g,545,250,52,22)
-    fan(g,703,189,112,76)
-   })
-   patch(331,612,123,109,g=>timber(g,366,617,46,89))
   }else if(id==='halt'||id==='haltline'){
    patch(1340,161,301,238,g=>{
     const {box,dot,noise}=SceneRaster.pens(g)
@@ -517,14 +364,6 @@ window.OpticsLand=(()=>{
      peg(g,x-1,222)
     }
    })
-   patch(120,129,262,142,g=>{
-    timber(g,148,208,179,21,1)
-    for(const x of [176,212,278,312])spool(g,x,179)
-   })
-   patch(0,299,439,250,g=>{
-    copper(g,-15,327,426,108)
-    moss(g,246,388,36,17)
-   })
   }else if(id==='station'){
    patch(0,310,370,103,g=>copper(g,0,342,364,-1,true))
    patch(919,107,621,152,g=>{
@@ -532,42 +371,6 @@ window.OpticsLand=(()=>{
     for(const x of [1083,1402])peg(g,x,174,9)
    })
    patch(1551,550,276,127,g=>{copper(g,1580,577,235,0,true);peg(g,1608,610,12)})
-  }else if(id==='summit'){
-   patch(0,835,324,206,g=>{
-    limb(g,[[0,881,53],[46,872,43],[100,876,27],[159,891,18],[221,875,9],[269,874,4]])
-    fan(g,19,901,121,87,false);fan(g,104,903,101,97);fan(g,196,905,86,51)
-   })
-  }else if(id==='ravine'){
-   patch(1015,276,130,219,g=>chisels(g,1100,376))
-   patch(1342,841,243,126,g=>{
-    crag(g,1457,879,151,72)
-    moss(g,1394,901,46,28);moss(g,1489,894,34,18)
-   })
-  }else if(id==='fork'){
-   patch(1596,405,250,211,g=>{
-    crag(g,1709,480,129,55)
-    crag(g,1692,450,82,35)
-    crag(g,1695,427,53,28)
-   })
-   patch(1032,767,215,263,g=>poppies(g,1112,890))
-   patch(1112,682,283,178,g=>{crag(g,1217,719,186,85);moss(g,1241,738,52,31)})
-   patch(626,611,201,173,g=>{crag(g,706,668,108,64);moss(g,671,677,31,28)})
-  }else if(id==='timberline'){
-   patch(86,178,407,221,g=>{
-    limb(g,[[107,305,19],[191,279,23],[243,271,21],[318,293,17],[372,287,11],[405,277,5]])
-    fan(g,222,279,84,-91);fan(g,275,292,-96,57);fan(g,351,295,97,58)
-   })
-   patch(2420,818,275,177,g=>crag(g,2545,843,183,96))
-  }else if(id==='highwire'){
-   patch(2701,451,400,247,g=>{
-    const p=SceneRaster.shape(g)(2924,548)
-    p('#232e4b',-86,132,-64,28,-18,11,46,17,88,41,73,70,62,55,48,69,52,125,34,154,19,115,-21,95,-26,121,-35,96)
-    p('#385680',-78,114,-56,28,17,23,43,56,31,106,19,86,-10,77,-14,54,-44,72,-53,86,-53,50)
-    p('#749bae',-74,102,-51,34,-21,23,-36,76,-34,39,-59,57)
-    crag(g,2924,548,139,57)
-    moss(g,2863,560,41,22);moss(g,2938,554,69,52)
-    poppies(g,2975,552,.61)
-   })
   }else if(id==='crest'){
    patch(2450,564,274,182,g=>{
     crag(g,2583,636,175,99,true)
@@ -606,7 +409,8 @@ window.OpticsLand=(()=>{
   const {width,height,crop}=CedarHabitat.sites[id]
   if(terrain?.id!==id){
    const ground=layer(id==='meadow'?1280:2160,id==='fork'?1440:720)
-   pass.paint(ground,state,id)
+   const paint=pass.lens||pass.paint
+   paint(ground,state,id)
    terrain={id,tile:ground.canvas}
   }
   const tile=terrain.tile

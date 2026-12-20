@@ -86,9 +86,8 @@
   }
   rect(g,-13,35,3,12,'#f7d496')
   if(D.refined){
-   // Cloth hinge over the stitched signatures. The print on this
-   // cover echoes the two sunsets visible from the stool.
-   const {box,oval,dot,line}=SceneRaster.pens(g)
+   // Bind the old two-color mountain cover with a cloth hinge.
+   const {box,oval,dot}=SceneRaster.pens(g)
    const p=SceneRaster.shape(g)(0,0)
    box(-90,-67,3,121,'#c07a42')
    for(let i=0;i<6;i++){
@@ -96,18 +95,6 @@
     oval(-102,y,5,5,'#521e1b');dot(-105,y+4,'#d68844',6)
     box(-119,y-2,19,4,'#804825')
     box(-117,y-2,15,2,'#ffdb74')
-   }
-   box(-68,6,164,44,'#613824');box(-66,8,160,39,'#ffc675')
-   oval(56,23,14,14,'#e56030')
-   p('#955038',-66,29,-54,25,-42,29,-18,20,7,29,29,27,56,34,94,19,94,45,-66,45)
-   p('#344c49',-66,24,-33,30,-15,26,-3,27,22,35,69,31,94,26,94,47,-66,47)
-   p('#102739',-66,30,-53,33,-43,32,-26,39,5,37,47,37,94,33,94,47,-66,47)
-   p('#78ab93',-14,38,60,36,71,39,52,40,67,47,38,47)
-   box(-44,15,39,2,'#fff5ba');box(11,20,42,1,'#fff4ad')
-   box(34,40,17,2,'#ffdb81')
-   for(const x of [-57,-48,-35,83]){
-    line(x,20,x,45,ink,2)
-    for(let j=1;j<=4;j++)p(ink,x,14+j*5,x+2*j,19+j*5,x-2*j,19+j*5)
    }
    box(-112,65,208,2,'#db9150')
    p('#d5924c',90,57,116,34,116,57)

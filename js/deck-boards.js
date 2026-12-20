@@ -85,13 +85,35 @@ window.DeckBoards=(()=>{
  function beams(g,night){
   const {box:r,noise}=SceneRaster.pens(g)
   const canopy=SceneRaster.dapple(noise)
-  if(!night)flecks.length=0
+  if(!night){
+   flecks.length=0
+   // Sun reaching over the rail spreads out on the near boards. At
+   // the two ends the overhanging crowns break it into smaller pools.
+   for(let y=407;y<719;y+=2){
+    const z=y-374
+    for(let x=0;x<2560;x+=4){
+     const u=x+.77*z
+     const gap=canopy(u/103,z/65)+.72*canopy(u/30,z/20)+.4*canopy(u/11,z/7)
+     const light=min(1,(y-407)/78,(719-y)/123)
+     if(gap<-.23){
+      g.globalAlpha=.21*light
+      r(x,y,4,2,'#271331')
+     }else if(gap>.04){
+      g.globalAlpha=(gap>.38?.35:gap>.24?.24:.12)*light
+      r(x,y,4,2,gap>.38?'#ffae4c':'#ff8d27')
+     }
+    }
+   }
+  }
   for(const [a,b,height,power] of gaps){
    const strength=night?.15:power
    // The rails cast three softer bars. Break the shafts into stepped
    // clusters of gold where the canopy interrupts the incoming light.
-   for(let y=377;y<377+height;y+=2){
-    const z=y-377,p=z/height
+   // Openings at the two ends face low branches. Their light reaches
+   // farther down the boards in small patches under the upper rail.
+   const reach=night?height:min(338,height+(a<556||a>=2013?148:71))
+   for(let y=377;y<377+reach;y+=2){
+    const z=y-377,p=z/reach
     // The head of the centre post interrupts the light. At the edge
     // of either cedar, longer fingers dip across the high rail.
     const trim=a===1306?max(0,49-z):a===1733?max(0,34-Math.abs(z-82)*.85):0
@@ -100,17 +122,18 @@ window.DeckBoards=(()=>{
     const d=(z>22&&z<30||z>52&&z<60||z>82&&z<92)?.46:1
     const brightness=strength*(1-p*p)*d
     const opening=canopy(a/130,z/52)
-    g.globalAlpha=brightness*(.29+opening*.47)
+    g.globalAlpha=brightness*(night?.29+opening*.47:.12)
     r(u,y,v-u,2,night?'#7190d9':'#ffa033')
-    for(let x=u-9;x<v+9;x+=3){
+    const rim=night?9:round(15+z*.13)
+    for(let x=u-rim;x<v+rim;x+=3){
      const edge=min(x-u,v-x)
      const i=x+.77*z
      const sun=.35+opening*.56+canopy(i/34,y/26)*.91+canopy(i/13,y/9)*.75+canopy(i/6,y/4)*.38
-       +min(.26,edge/16)
+       +min(.26,edge/(night?16:rim*1.65))
      if(sun<.27)continue
-     const hot=sun>.95
-     g.globalAlpha=brightness*(hot?.91:sun>.61?.66:.35)
-     r(x,y,3,2,night?'#7ca7f6':hot?'#ffdc79':sun>.61?'#ffb637':'#ff8c27')
+     const hot=sun>(night?.95:.89)
+     g.globalAlpha=brightness*(hot?(night?.91:1):sun>.61?.66:.35)
+     r(x,y,3,2,night?'#7ca7f6':hot?'#ffda70':sun>.61?'#ffa630':'#ff8023')
      if(!night&&hot&&noise(x+y*137)>.972)flecks.push([x,y,round(5+7*noise(a+z)),a])
     }
    }
@@ -138,7 +161,7 @@ window.DeckBoards=(()=>{
   if(night)beams(g,true)
   else{
    sunlight=document.createElement('canvas')
-   sunlight.width=2560;sunlight.height=260
+   sunlight.width=2560;sunlight.height=346
    const light=sunlight.getContext('2d')
    light.translate(0,-374);beams(light,false)
   }

@@ -551,6 +551,12 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 | Binoculars, camera and album | A viewpoint may use another crop or painting. Check the trail canopy, hideaway pool and boathouse offshore view. Compare a new photo with the room and preserve old exposures. | [`habitats.js`](../js/habitats.js), [`lowperches.js`](../js/lowperches.js), [`film.js`](../js/film.js) |
 | Hands, shelves and controls | Use separate close-up art for a held object. Check it on the shelf, in the hand and in the journal. Trace food, coffee and music controls to their actual state. Read the smallest marked dial on a phone. | [`coffeeart.js`](../js/coffeeart.js), [`hearth.js`](../js/hearth.js), [`lettering.js`](../js/lettering.js), [`journal.js`](../js/journal.js) |
 
+### Where the original art earns its keep
+
+Keep detail that tells the player how a material behaves. Wet sand changes color under a thin wash of foam. Reflected pines give the fishing water depth. A chipped sign holds a bird more convincingly than a perfect rectangle. Let a few patches of light break up the kitchen tiles and the shade on the deck. In the carriage the lamps cast amber pools on matte timber.
+
+Test the picture during play. Keep the original Meteor Lake print quiet behind the ball. Leave the soundhole dark so each vibrating string stays visible. On the silver receiver, light the selected source. Try these changes with the dog moving, with the room at night and with Less motion on.
+
 ### Close-ups that carry the room style
 
 Use the [activity pictures](../art-trials.html#Activities) for a quick comparison. Pick the title to try the object. The trial uses the same room save as the location above it. Close the activity before pressing **H** in the game. Change style and use the object again. Keep different print runs and the player's recorded audio intact.

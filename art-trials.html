@@ -161,7 +161,7 @@ function url(id){
  const [room,activity]=id.split('-')
  return 'index.html?'+room+'='+style+(activity?'&activity='+activity:'')
 }
-const img=id=>'docs/trials/'+id+(style==='original'?'-orig':'')+'.webp'+(id==='kitchen'||id==='kitchen-board'?'?v=93':'')
+const img=id=>'docs/trials/'+id+(style==='original'?'-orig':'')+'.webp?v=95'
 const expand='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 6V1h5m4 0h5v5m0 4v5h-5m-4 0H1v-5"/></svg>'
 for(const [i,[anchor,title,items]] of routes.entries()){
  $('nav').insertAdjacentHTML('beforeend','<a href="#'+anchor+'">'+anchor+'</a>')

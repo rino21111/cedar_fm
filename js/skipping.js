@@ -174,6 +174,7 @@ window.openSkipping=function(host,s,api,direct){
  const weather=ValleyDay.at(s)
  const water=waves(Math.random()*15,weather.still?.32:.83+.26*s.rain+.21*weather.storm)
  let W,H,S,span,base,sand,bank,sandKey,light,last,raf,time=0
+ let sandEdge,bankEdge,seamWidth
  let hover,selected,grip,flight,cursor,keys=false,velocity=0,aim=.105
  let near=[],sections=new Map(),pan=0,until=0,marks=[]
  let looking=false,held=null,tutorial=true
@@ -451,7 +452,7 @@ window.openSkipping=function(host,s,api,direct){
   g.fillStyle=c;g.fillRect(round(x),round(y),max(1,round(w)),max(1,round(h)))
  }
  function strip(width,height,x,y,w,h){
-  const a=window.RoomArt?.refined(s)?LakeSports.strand():Scene.art('lake')
+  const a=Scene.art('lake')
   const tile=SceneRaster.prepare(a,width,height,[a.width*x,a.height*y,a.width*w,a.height*h])
   const c=tile.getContext('2d')
   if(light!=='Day'){
@@ -462,7 +463,8 @@ window.openSkipping=function(host,s,api,direct){
   c.globalCompositeOperation='source-over'
   const rain=round(api.sky().rain*4)
   if(rain){c.globalAlpha=rain*(light==='Night'?.046:.089);c.fillStyle='#243851';c.fillRect(0,0,width,height)}
-  return tile
+  const edge=!slow&&window.RoomArt?.refined(s)&&LakeSports.strand(s,width,height,x*960,y*540,w*960,h*540)
+  return {tile,edge}
  }
  function makeShore(){
   const key=light+round(api.sky().rain*4)
@@ -471,7 +473,9 @@ window.openSkipping=function(host,s,api,direct){
   // Join two sunlit stretches of sand under the shallows. Wrapping
   // in one direction keeps tree shadows and sunlight on the same side.
   const high=round(H*.7),length=round(span*1.5),overlap=round(length*.105)
-  const strand=strip(length+overlap,high,.386,.643,.49,.281)
+  const {tile:strand,edge}=strip(length+overlap,high,.386,.643,.49,.281)
+  sandEdge=edge
+  seamWidth=overlap
   sand=document.createElement('canvas')
   sand.width=length;sand.height=high
   const c=sand.getContext('2d')
@@ -492,7 +496,9 @@ window.openSkipping=function(host,s,api,direct){
   // The foot of the bank is at the player's feet, independent of the
   // aspect ratio. Bend the foam out of frame rather than fading the land.
   const beachH=round(H*.49)
-  const src=strip(bw,beachH,.414,.637,.36,.319)
+  const low=strip(bw,beachH,.414,.637,.36,.319)
+  const src=low.tile
+  bankEdge=low.edge
   const shore=src.getContext('2d')
   const mask=shore.createLinearGradient(0,0,0,beachH*.176)
   mask.addColorStop(0,'#0000');mask.addColorStop(.48,'#0005');mask.addColorStop(1,'#000')
@@ -508,6 +514,7 @@ window.openSkipping=function(host,s,api,direct){
    const edge=.622+.038*v+.107*v*v+.012*sin(v*7)-.004*sin(v*17)
    const sy=round(bh-H*(1-edge)-beachH*.217)
    d.drawImage(src,x,0,1,beachH,x,sy,1,beachH)
+   if(bankEdge)bankEdge.shore[x]+=sy
   }
  }
  function stone(r,x,y,w,h,air=false,turn=0){
@@ -520,13 +527,13 @@ window.openSkipping=function(host,s,api,direct){
  }
  function sandbar(){
   const shift=round(beach.at*span)
-  const offset=shift-W/2,first=floor(offset/sand.width)
+  const offset=shift-W/2,first=floor(offset/sand.width),dark=light==='Night'
   g.save()
   for(let i=first;i<=first+1+W/sand.width;i++){
    const u=round(i*sand.width-offset)
    g.drawImage(sand,u,H-sand.height)
+   if(sandEdge)LakeSports.swash(g,sandEdge,time,dark,u,H-sand.height,seamWidth)
   }
-  const dark=light==='Night'
   // Flecks and shadows follow the same sand when it slides past.
   for(let n=floor(offset/span);n<=floor((offset+W)/span);n++){
    for(let i=0;i<88;i++){
@@ -637,6 +644,7 @@ window.openSkipping=function(host,s,api,direct){
   g.save();g.translate(-round(pan),0)
   if(pan<bank.width){
    g.drawImage(bank,0,H-bank.height)
+   if(bankEdge)LakeSports.swash(g,bankEdge,time,dark,0,H-bank.height)
    for(let i=0;i<28;i++){
     const x=hash(i+71)*W*.31
     const xFrac=x/W,near=y+height*.2+hash(i+15)*H*.182

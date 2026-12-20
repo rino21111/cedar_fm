@@ -214,6 +214,12 @@ window.RailStops=(()=>{
   const p=SceneRaster.pens(g),{noise,box,dot,line,oval}=p,sh=SceneRaster.shape(g)(0,0)
   const stains=['#944f33','#a65b39','#985435','#aa6140','#a45a34','#9d5332']
   const seams=[491,505,520,536,553,571,590,610,631,653,676,700,725]
+  // The stopped and arriving trains have the same tree overhead. Read
+  // its cast shadow once, before replacing the plank faces. Keep the
+  // grouped patches of shade, without the old seams or stippled grain.
+  let canopy
+  try{canopy=g.getImageData(0,491,1280,229).data}
+  catch(e){if(e.name!=='SecurityError')throw e}
   const shade=SceneRaster.dapple(noise)
   for(let j=0;j<seams.length-1;j++){
    const y=seams[j],h=seams[j+1]-y
@@ -228,7 +234,11 @@ window.RailStops=(()=>{
      dot(x-22,v,'#4f212851',9)
     }
    }
-   if(j===1)for(let k=0;k<110;k++)dot(noise(k)*1280,511+k%9,'#8c4734a3',1+6*noise(k+318))
+   if(j===1)for(let k=0;k<121;k++){
+    const x=noise(k)*1280,y=511+k%9
+    dot(x,y,'#8c4734a3',1+6*noise(k+318))
+    if(k%5===0)box(x+3,y-1,3,2,'#916244')
+   }
    dot(0,y,'#351929',1280);dot(0,y+1,'#f5b061b5',1280)
    for(const axis of [180,420,643,870,1110]){
     const a=axis+round((axis-640)*(y-491)*.0011)
@@ -240,12 +250,38 @@ window.RailStops=(()=>{
     }else peg(p,a,y+h*.5)
    }
   }
-  // Shadow of the fork above the left end, broken over the waiting bench.
   for(let y=491;y<720;y+=2)for(let x=0;x<1280;x+=3){
-   const u=x*.009+y*.018,v=y*.031
-   const w=.82-(x+.73*(y-520))/720+shade(u,v)+.32*shade(4*u,3*v)+.12*shade(12*u,8*v)
-   if(w>.12)box(x,y,3,2,w>.63?'#191437a8':w>.26?'#281e4290':'#4a233950')
-   else if(w<-.67&&sin(x*.024+y*.035)>.18)box(x,y,3,2,'#ffad4932')
+   // Trace across the painted safety line and keep its chipped edge.
+   const sy=y>=506&&y<523?y+17:min(y,716)
+   let light
+   if(canopy){
+    const i=((sy-491)*1280+min(x,1275))*4,stride=1280*4
+    // Sample a little way along the board and two rows below it so the
+    // shadow follows the leaves, not the seams of the painted platform.
+    const red=(canopy[i]+canopy[i+16]+canopy[i+2*stride+4]+canopy[i+3*stride+12])*.25
+    const green=(canopy[i+1]+canopy[i+17]+canopy[i+2*stride+5]+canopy[i+3*stride+13])*.25
+    light=green>red*.82&&y>590&&(x<210||x>1060)?96:red
+   }else{
+    const u=x*.009+y*.018,v=y*.031
+    light=151-129*(.77-(x+.73*(y-520))/720+shade(u,v)+.32*shade(4*u,3*v))
+   }
+   const wash=light<94?'#191d45b3':light<116?'#30203c84':light<135?'#421e303b':
+    light>237?'#ffb258d0':light>216?'#ff984669':light>194?'#ffb96026':null
+   if(wash)box(x,y,3,2,wash)
+  }
+  // Moss settles in the joints beside the ferns and along the sheltered
+  // edge. Shoes keep the route between the stairs and the bench clear.
+  for(const [x,row,w] of [[81,4,61],[160,9,99],[323,10,69],[236,11,158],[550,11,113],
+   [761,6,42],[671,8,104],[886,8,44],[981,5,30],[1133,10,86],[1210,3,40]]){
+   const y=seams[row],deep=x<540
+   const moss=deep?'#475225':'#8d7920',tip=deep?'#7b8326':'#d9b830'
+   dot(x,y+1,'#231633bf',w)
+   for(let j=0;j<w;j+=2){
+    const h=round(noise(x+j)*8*sin(PI*j/w))
+    box(x+j,y-h*.5,2+noise(65+j)*5,h+1,moss)
+    if(h>2)dot(x+j,y-round(h*.5),tip,3)
+    if(h>5)line(x+j,y-1,x+j-2,y-h,tip)
+   }
   }
   sh('#1f15264f',1233,491,1261,493,1031,720,994,720)
   sh('#281c354f',1270,492,1280,492,1214,537,1190,531)
