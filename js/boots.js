@@ -138,6 +138,60 @@ window.Boots=(()=>{
   [-6,'kkkdkkmkkdkkk'],
   [-4,'kkkkkkkkk']
  ])
+ // In the three-quarter views the laces cross the tongue towards the
+ // toe. Turn the heel tab into view on the return leg of the path.
+ const approach=art([...sock,
+  [-8,'kkddddkkkddddddkk'],
+  [-9,'kmmttmmmdrrdkmttmk'],
+  [-9,'kmmmmmbklrlvkmmdkk'],
+  [-9,'kdkkdkbyvdddyybbdk'],
+  [-9,'kbyyoykhrllllvvhodk'],
+  [-9,'kbppookordddrrhyobk'],
+  [-10,'kdbpoopbhvllylohhobk'],
+  [-10,'kdboppppyrvlrrdhhyodk'],
+  [-10,'kdboppopyhrdddvrlyhbk'],
+  [-10,'kdbbpoopphvllyllopohyk'],
+  [-10,'kmdbyybppobdlvrrohhyoykk'],
+  [-10,'kmdbooyybppoydrrlyooyhhyk'],
+  [-10,'kdbbpopyoooppopyhyyyyhhhoyk'],
+  [-10,'kdbbbbbppoobppopyyyoooyyyopk'],
+  [-10,'kpbbpppbbbpppppppooooooopbbdk'],
+  [-10,'koyyppppbbbbbbpppppppbbbdddkk'],
+  [-10,'kkdoyyyyyopppppppbbbddddppmmtk'],
+  [-10,'kmmkddpooyyyoyyyyyyyoyyymmmtmk'],
+  [-10,'kkmmtmkdddbbbpoyyyyyyhyyykmmkk'],
+  [-9,'kkmktmmktdddddddddddddkttmkk'],
+  [-7,'kk kmkmmttmmmmmmmmmttmmmkk'],
+  [-3,'kkk kmktmmmmtmmmmmmmkk'],
+  [2,'kkk kkk kmkkmmkk'],
+  [7,'kk kkk kk']
+ ])
+ const depart=art([...sock,
+  [-8,'kkkddkdddkkkdddkk'],
+  [-9,'kttmmkyhpkmtttmmmk'],
+  [-9,'kmmmdkoypkmmmmmdkk'],
+  [-9,'kkdddkppbkkdkdkkvdk'],
+  [-9,'kboyykpokoyyoylryhk'],
+  [-9,'kbpoobkbkooooyyvrodk'],
+  [-10,'kdbpoyykbkyyppoyrvllok'],
+  [-10,'kdbbpooyyooppoyhdrrryyk'],
+  [-10,'kdbopooppyyoopoohvlloyykk'],
+  [-10,'kdbbpoyyyyhooooobddyoyhyykk'],
+  [-10,'kdbpbyoooyyyppppooyhhyyyyppkk'],
+  [-10,'kmmbooooyyobpppooppoooooppbbpk'],
+  [-10,'kmdbyyyooobbbbbbbppppbdddyohhk'],
+  [-10,'kmdboopyyyyyyyybppppoooyyyddkk'],
+  [-10,'kddbbbbbbbboooooooooyyddkkmtmk'],
+  [-10,'kdpppbbppppppppooyyddkmmmtmmkk'],
+  [-10,'kyhyooyyyyoyyydddkmttmmkmkkk'],
+  [-10,'kpoyyyoyyyyyddkmmmtmmkmmkkk'],
+  [-10,'kkddbbbdddkmtmmmmkkmkmkkk'],
+  [-10,'kmtmttmtmmmmkmkmmmkmkk'],
+  [-10,'kkmmkmmmkmmmmmkmmkkk'],
+  [-9,'kkk kkkmkkmkmmkkk'],
+  [-8,'kkk kkk kkk kkk'],
+  [-6,'kkk kkk kk']
+ ])
  // Pose entries run from the far foot to the near foot. Positions are
  // in native scene pixels relative to the player's foot registration.
  // x, y, shoe, degrees, width, cuff height.
@@ -289,5 +343,38 @@ window.Boots=(()=>{
   if(rows)ctx.drawImage(T[+far],0,32-rows,48,rows,-18,12-rows,48,rows)
   ctx.restore()
  }
- return {draw,step,rocker}
+ // Projection of the tread in the two diagonal views. At each corner
+ // the load moves along the edge to the next lug. Measure its travel
+ // along the tread so the pivot is continuous when the edge lies flat.
+ const approaching=[[-7,9],[-3,10],[7,12],[16,12],[18,11],[19,10]]
+ const departing=[[-6,12],[4,12],[7,11],[17,6],[20,4]]
+ function obliqueRock(pitch,back){
+  const points=back?departing:approaching
+  const c=Math.cos(pitch),s=Math.sin(pitch)
+  const flat=back?0:2
+  let [x,y]=points[flat],track=x
+  const step=pitch<0?-1:1
+  for(let i=flat+step;points[i];i+=step){
+   const [u,v]=points[i]
+   if((u-x)*s+(v-y)*c<0)break
+   track+=step*Math.hypot(u-x,v-y)
+   x=u;y=v
+  }
+  return {x:track-(x*c-y*s),y:-(x*s+y*c)}
+ }
+ function oblique(ctx,back,far,shin,pitch,calf=24){
+  const tile=(back?depart:approach)[+far]
+  ctx.save()
+  ctx.rotate(shin)
+  // Shorten the visible cuff as the calf turns away from the viewer.
+  // Its lower edge still meets the instep at the ankle pivot.
+  ctx.scale(1,Math.min(1,Math.max(.55,(calf-4)/18)))
+  ctx.drawImage(tile,0,0,30,19,-18,-20,30,19)
+  ctx.restore()
+  ctx.save()
+  ctx.rotate(pitch)
+  ctx.drawImage(tile,0,15,48,21,-18,-5,48,21)
+  ctx.restore()
+ }
+ return {draw,step,rocker,obliqueRock,oblique}
 })()

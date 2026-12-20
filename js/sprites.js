@@ -7,7 +7,7 @@
  const scale=1.30
  const sheets=['cedar','jacket','actions','actions-coat']
  const atlases=sheets.map(()=>new Image())
- const ready=Promise.all(atlases.map((img,i)=>SceneRaster.loadImage(img,sheets[i]+'.png')))
+ const ready=Promise.all([WalkHead.ready,...atlases.map((img,i)=>SceneRaster.loadImage(img,sheets[i]+'.png'))])
  // The game attaches its own handler after the remaining scripts load.
  ready.catch(()=>{})
  // Points under the pelvis, in source pixels. A cell with a bent knee still
@@ -99,7 +99,10 @@
 
   ctx.save()
   ctx.translate(x+shift,y)
-  ctx.scale(dir==='left'?-scale:scale,scale)
+  const view=opt.gait===4&&!held?Footwork.view(opt.heading,dir):null
+  const keyed=view&&(walk&&opt.feet||pose==='stand'&&!listening&&!opt.snack&&!opt.pouring)
+  const left=keyed?view.x<0:dir==='left'
+  ctx.scale(left?-scale:scale,scale)
   function head(index){
    const sheet=Number(!!jacket)
    if(atlases[sheet].naturalWidth)frames[sheet][index](ctx)
@@ -153,10 +156,10 @@
    ctx.restore()
   }
   if(sleeve&&held&&back)carry(-19,-38+bob,14,24,.065)
-  if(walk&&opt.gait>1&&opt.feet){
-   const cel=(g,i)=>frames[Number(!!jacket)][i](g)
-   if(opt.gait===4&&side&&!held)BeachWalk.draw(ctx,opt,cel)
-   else Walker.draw(ctx,opt.gait===4?{...opt,gait:3}:opt,cel,held)
+  const cel=(g,i)=>frames[Number(!!jacket)][i](g)
+  if(keyed)BeachWalk.draw(ctx,opt,cel,view)
+  else if(walk&&opt.gait>1&&opt.feet){
+   Walker.draw(ctx,opt.gait===4?{...opt,gait:3}:opt,cel,held)
    if(held){
     ctx.save();ctx.beginPath();ctx.rect(-76,-140,152,140-60*px);ctx.clip()
     draw(n,false,-1);ctx.restore()

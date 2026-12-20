@@ -71,7 +71,8 @@ function surface(w,h){
 }
 // Work in unscaled actor coordinates. In particular, the two walkers
 // can occupy different depths of the same switchback in one frame.
-const W=144,H=165,X=72,Y=150
+// Leave room below the origin for the full toe-off when facing uphill.
+const W=144,H=180,X=72,Y=150
 const body=surface(W,H),mask=surface(W,H),tone=surface(960,540)
 const grid=SceneRaster.scale
 for(const layer of [body,mask]){
@@ -181,11 +182,28 @@ function shadows(ctx,x,y,L,o,pet,seat,z){
   ctx.restore()
   const contact=height?(.49-.07*L.dark)/(1+height*.11):air?.12:.49-.07*L.dark
   falloff(ctx,0,.55,curl?28:pet?22:24,curl?6.8:5.5,pigment,contact)
-  if(!pet&&o.pose==='walk'&&o.feet){
+  if(pet&&o.pose==='walk'&&o.feet&&o.gait===4&&!o.duck&&paintPoodle.lane){
+   // A strip cut from the body misses the far pair in a turned view.
+   // Cast a contact shadow at the same mark used to paint each paw.
+   const view=Footwork.view(o.heading,o.dir)
+   for(const hind of [false,true])for(const far of [false,true]){
+    const f=o.feet[Number(hind!==far)],lane=paintPoodle.lane(view,hind,far,f)
+    falloff(ctx,f.x+lane.x/grid,f.y+lane.y/grid,6,2.3+f.lift,pigment,.55/(1+f.lift*7))
+   }
+  }else if(!pet&&o.pose==='walk'&&o.feet){
    // A cropped outline of the sole draws a floating line under the
    // swinging foot. Follow each heel and toe as it takes the weight.
    const side=o.dir==='left'||o.dir==='right'
+   const heading=o.gait===4&&!o.duck&&!o.mug&&!o.record&&Footwork.view(o.heading,o.dir)
    for(const [i,f] of o.feet.entries()){
+    if(heading){
+     const lane=BeachWalk.lane(heading,i,f)
+     const tilt=clamp(f.pitch*4,-1,1)
+     const toe=heading.x*(heading.y?3+7*tilt:5+12*tilt)
+     const width=heading.x?(heading.y?13:16)-7*Math.abs(tilt):10
+     falloff(ctx,f.x+lane.x/grid+toe,f.y+lane.y/grid,width,2.6+f.lift,pigment,.62/(1+f.lift*6))
+     continue
+    }
     const tilt=side?clamp(f.pitch*4,-1,1):0
     const dx=side?l*(2+12*tilt):(i?-7:7)
     const dy=side?(i?-1:0):-3.75*(f.reach??1)

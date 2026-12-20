@@ -134,10 +134,7 @@
   // buffer. Keep the far limbs in the shadow of the chest.
   const rigs=new WeakMap();
   const grid=SceneRaster.scale;
-  function rig(cel,profile,back,mallard){
-    const toy=mallard&&toys.get(cel);
-    if(toy)cel=toy.draw??=toy.make();
-    if(rigs.has(cel))return rigs.get(cel);
+  function cuts(cel){
     function surface(w,h){
       const c=document.createElement('canvas');
       c.width=w;c.height=h;
@@ -146,7 +143,7 @@
     const atlas=surface(96,80);
     atlas.setTransform(grid,0,0,grid,44,66);
     cel(atlas);
-    function part(x,y,w,h,path,shade=false){
+    return function part(x,y,w,h,path,shade=false){
       const c=surface(w,h);
       if(path){
         c.beginPath();
@@ -159,7 +156,13 @@
         c.fillStyle='#461b1a77';c.fillRect(0,0,w,h);
       }
       return c.canvas;
-    }
+    };
+  }
+  function rig(cel,profile,back,mallard){
+    const toy=mallard&&toys.get(cel);
+    if(toy)cel=toy.draw??=toy.make();
+    if(rigs.has(cel))return rigs.get(cel);
+    const part=cuts(cel);
     const tail=profile?part(-30,-49,24,25,[-30,-49,-6,-49,-6,-36,-13,-33,-18,-28,-20,-24,-30,-24]):
       back?part(-10,-35,14,15,[-10,-32,-7,-35,1,-35,4,-32,4,-23,1,-20,-7,-20,-10,-25]):null;
     const trunk=profile?part(-22,-36,40,24,[-22,-26,-16,-32,-11,-35,-6,-36,18,-36,18,-17,7,-13,0,-12,-16,-14,-22,-20]):
@@ -279,13 +282,67 @@
     const cut=parts.cut;
     return {
       ...parts,
-      face:cut(-1,-55,43,34,[0,-55,42,-55,42,-21,18,-21,7,-26,4,-34,0,-40]),
-      ear:cut(-1,-45,19,24,[0,-39,7,-44,13,-43,12,-36,17,-27,15,-23,8,-22,2,-24,0,-29]),
       scarf:cut(8,-28,20,16,[8,-28,27,-27,25,-21,20,-14,18,-13,11,-20]),
       back:cut(-22,-36,43,25,[-21,-24,-14,-32,-10,-35,2,-36,19,-31,20,-16,1,-12,-5,-12,-17,-20]),
     };
   }
-  function beachTrot(ctx,dir,stride,feet,calm,settle=1){
+  // Cut the bandanna independently so the same edge follows the neck
+  // under all five head angles, including the turned-away collar.
+  let depthParts;
+  function depthArt(){
+    const front=cuts(frames.move[5]),rear=cuts(frames.move[9]);
+    const turn=cuts(frames.home[0]),away=cuts(frames.fetch[13]);
+    const flank=cuts(frames.home[9]),curl=cuts(frames.move[8]);
+    const back=cuts(frames.fetch[12]);
+    return {
+      bib:front(-13,-30,26,16,[-12,-30,12,-30,10,-22,1,-15,-3,-16,-11,-23]),
+      chest:front(-17,-31,34,21,[-16,-30,16,-30,16,-15,3,-10,-12,-13]),
+      collar:rear(-13,-38,24,10,[-12,-32,-7,-36,0,-37,7,-35,10,-30,9,-28,1,-32,-6,-31,-12,-28]),
+      rump:away(-16,-31,30,22,[-15,-13,-10,-27,1,-31,9,-30,13,-20,10,-10,-8,-10]),
+      tail:curl(-16,-36,16,17,[-16,-30,-12,-35,-5,-35,-1,-33,-1,-27,-5,-20,-12,-20,-16,-25]),
+      flank:flank(-24,-40,39,26,[-24,-19,-20,-33,-12,-39,-5,-40,12,-38,15,-32,4,-22,-2,-15,-17,-16]),
+      barrel:back(-16,-30,32,28,[-15,-7,-14,-17,-9,-28,0,-30,10,-27,14,-17,15,-7,11,-2,0,-2,-12,-3]),
+      haunch:back(-15,-25,29,23,[-15,-8,-11,-21,-5,-25,6,-25,12,-20,14,-7,11,-2,-11,-2]),
+      turnBib:turn(-2,-34,20,16,[-2,-34,17,-34,17,-22,12,-18,1,-25]),
+      forepaw:rig(frames.move[5],false,false,false).near.paw,
+      hindpaw:rig(frames.move[9],false,true,false).near.paw
+    };
+  }
+  // Place each foot in the same screen-space lane as its contact
+  // shadow. A turn keeps the old lane until the foot lifts off.
+  function pawLane(view,hind,far,foot){
+    const reach=(foot.reach??1)*(1-(foot.first||0));
+    function mark(facing){
+      const flip=(facing.x<0)!==(view.x<0),other=flip?!far:far;
+      let x,y;
+      if(!facing.y){
+        const rest=hind?(other?-9:-8):(other?14:6);
+        const stance=(hind?-16:15)+(other?1:0);
+        x=rest+(stance-rest)*reach;
+        y=-(other?3:0)-(hind?1:0);
+      }else{
+        const side=(other?1:-1)*facing.y,deep=facing.y<0?!hind:hind;
+        if(facing.x){
+          x=(hind?-12:12)+side*4;
+          y=(deep?-1:2)-(other?4:0);
+        }else{
+          x=side*6;
+          y=deep?-8:-2*reach;
+        }
+      }
+      return {x:flip?-x:x,y};
+    }
+    const place=mark(view);
+    if(foot.plant&&foot.release<1&&foot.plant!==view){
+      const from=mark(foot.plant);
+      place.x=from.x+(place.x-from.x)*foot.release;
+      place.y=from.y+(place.y-from.y)*foot.release;
+    }
+    return {x:(view.x<0?-1:1)*Math.round(place.x),y:Math.round(place.y)};
+  }
+  function beachTrot(ctx,view,stride,feet,calm,settle=1){
+    const portrait=view.y?(depthParts??=depthArt()):null;
+    const diagonal=!!(view.x&&view.y),back=view.y<0;
     const p=profileParts??=profileArt();
     const {round,hypot,atan2,PI}=Math;
     const key=stride*8,n=Math.floor(key),f=key-n;
@@ -305,6 +362,7 @@
     }
     const nearPose=pose(n%8),farPose=pose((n+4)%8);
     const motion=calm?0:settle;
+    const sway=round(.45*(nearPose.shoulderX-farPose.shoulderX)*motion*(diagonal?.4:.7)*(back?-1:1));
     function link(tile,x,y,u,v,pad,width){
       ctx.save();
       ctx.translate(x,y);
@@ -314,25 +372,35 @@
     }
     function leg(hind,far){
       const foot=feet[Number(hind!==far)],key=far?farPose:nearPose;
-      const {thigh,shin,paw}=far?p.far:p.near;
-      const offset=round(foot.x*grid)*(dir==='left'?-1:1);
+      const offset=round(foot.x*grid)*(view.x<0?-1:1);
       const depth=round(foot.y*grid);
-      // Keep each paw at its place in the original standing drawing
-      // until takeoff, and put it back there during its own settling step.
-      const restX=hind?(far?-9:-8):(far?14:6);
-      const stanceX=(hind?-16:15)+(far?1:0);
       const weight=foot.reach??1,reach=weight*(1-(foot.first||0));
-      const x=round(restX+(stanceX-restX)*reach)+offset;
       const clearance=hind?key.hindLift:key.foreLift;
       const lift=foot.lift>0?(clearance*weight+5*(1-weight))*Math.min(1,foot.lift*3):0;
-      const y=depth-round(lift)-(far?3:0)-(hind?1:0);
+      // Keep the footprint in fixed lanes. Only the shoulder and hip
+      // sway with the torso while the paw is supporting its weight.
+      const deep=back?!hind:hind,lane=(far?1:-1)*view.y;
+      const shade=portrait&&!diagonal?deep:far;
+      const {thigh,shin,paw}=shade?p.far:p.near;
       const x0=hind?-12:8;
-      const rootX=x0+((hind?key.hipX:key.shoulderX)-x0)*reach;
-      const rootY=-22+((hind?key.hipY:key.shoulderY)+22)*motion;
-      const kneeX=x0+((hind?key.kneeX:key.elbowX)-x0)*reach+(hind?-2:2);
-      const kneeY=-14+((hind?key.kneeY:key.elbowY)+14)*reach+depth*.34;
-      const ankleX=x-2,ankleY=y-5;
-      const hockX=-17+(key.hockX+16)*reach,hockY=-9+(key.hockY+9)*reach+depth*.64;
+      let rootX=x0+((hind?key.hipX:key.shoulderX)-x0)*reach;
+      let rootY=-22+((hind?key.hipY:key.shoulderY)+22)*motion;
+      let kneeX=x0+((hind?key.kneeX:key.elbowX)-x0)*reach+(hind?-2:2);
+      let kneeY=-14+((hind?key.kneeY:key.elbowY)+14)*reach+depth*.34;
+      let hockX=-17+(key.hockX+16)*reach,hockY=-9+(key.hockY+9)*reach+depth*.64;
+      const place=pawLane(view,hind,far,foot);
+      const x=offset+(view.x<0?-place.x:place.x);
+      const y=depth+place.y-round(lift*(diagonal?(deep?.55:.8):portrait?.67:1));
+      if(portrait){
+        const axis=diagonal?.76:0;
+        rootX=rootX*axis+lane*(diagonal?4:6)+sway;
+        rootY+=diagonal?(deep?-2:2):deep?-5:1;
+        kneeX=kneeX*axis+lane*(diagonal?4:7)+offset*.22+sway*.5;
+        kneeY=.48*rootY+.52*(y-5)-lift*.16;
+        hockX=hockX*axis+lane*(diagonal?4:7)+offset*.35;
+        hockY=.33*rootY+.67*(y-5);
+      }
+      const ankleX=x-(portrait?(diagonal?1:0):2),ankleY=y-5;
       // Close the fur at the bends, especially when the paws overlap.
       ctx.beginPath();
       ctx.moveTo(rootX,rootY);
@@ -340,62 +408,129 @@
       if(hind)ctx.lineTo(hockX,hockY);
       ctx.lineTo(ankleX,ankleY);
       ctx.lineTo(x+1,y-5);
-      ctx.strokeStyle=far?'#462018':'#551e0c';
+      ctx.strokeStyle=shade?'#462018':'#551e0c';
       ctx.lineWidth=10;
       ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
       if(hind){
         link(shin,hockX,hockY,ankleX,ankleY,4,10);
         link(shin,kneeX,kneeY,hockX,hockY,5,11);
       }else link(shin,kneeX,kneeY,ankleX,ankleY,4,11);
-      link(thigh,rootX,rootY,kneeX,kneeY,6,hind?16:13);
+      link(thigh,rootX,rootY,kneeX,kneeY,6,(hind?16:13)+(diagonal?1:0));
       ctx.save();
       ctx.translate(x,y);
+      if(diagonal&&!far)ctx.scale(1.1,1.04);
       if(lift)ctx.rotate((hind?key.hindTurn:key.foreTurn)*weight*degree);
       ctx.beginPath();
       ctx.ellipse(0,-5,6,5,0,0,Math.PI*2);
-      ctx.fillStyle=far?'#462018':'#551e0c';
+      ctx.fillStyle=shade?'#462018':'#551e0c';
       ctx.fill();
       ctx.clip();
-      ctx.drawImage(paw,-6,-9);
+      if(portrait&&!diagonal&&!shade){
+        if(lane>0)ctx.scale(-1,1);
+        ctx.drawImage(back?portrait.hindpaw:portrait.forepaw,-6,-10,12,10);
+      }else ctx.drawImage(paw,-6,-9);
       ctx.restore();
     }
     const rump=(nearPose.hipY+22)*motion,chest=(nearPose.shoulderY+22)*motion;
     const headX=round(nearPose.headX*motion),headY=round(nearPose.headY*motion);
-    leg(true,true);leg(false,true);
+    if(portrait){
+      const q=portrait;
+      // A low, forward shoulder at contact and a high, trailing hip.
+      // The chest occludes both rear legs from the front, but only
+      // the far pair when the spine is seen on the diagonal.
+      if(diagonal){leg(true,true);leg(false,true)}
+      else {leg(!back,true);leg(!back,false)}
+      if(diagonal&&!back){
+        ctx.save();
+        ctx.translate(-16+sway,-29+round(rump));
+        ctx.rotate(nearPose.tail*motion*degree);
+        ctx.drawImage(p.tail,-11,-20,22,24);
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.translate(sway,-24+round((rump+chest)/2));
+      if(diagonal){
+        // A thick wedge of curls bridges the shoulder and hip. Keep
+        // the dark underside of the ribcage behind the leading paw.
+        ctx.rotate((back?-.28:.22)+(chest-rump)*.04);
+        ctx.drawImage(q.barrel,-19,-13,38,25);
+        ctx.drawImage(q.flank,-19,-14,41,26);
+      }else if(back)ctx.drawImage(q.rump,-14,-8);
+      else ctx.drawImage(q.chest,-17,-7);
+      ctx.restore();
+      if(diagonal){
+        if(back){
+          ctx.drawImage(q.barrel,-2+sway,-36+round(chest),22,23);
+          leg(false,false);
+          ctx.drawImage(q.haunch,-22+sway,-34+round(rump),22,22);
+          leg(true,false);
+        }else{
+          leg(true,false);
+          leg(false,false);
+        }
+      }else {leg(back,true);leg(back,false)}
+      if(back){
+        ctx.save();
+        ctx.translate((diagonal?-13:-2)+sway,-23+round(rump));
+        ctx.rotate(nearPose.tail*motion*degree*1.4);
+        ctx.drawImage(q.tail,-9,-12,diagonal?19:16,diagonal?19:17);
+        ctx.restore();
+      }
+      const neckX=diagonal?(back?8:9)+headX:sway;
+      ctx.save();
+      ctx.translate(neckX,round(.5*(chest+headY)));
+      if(back){
+        if(diagonal)ctx.rotate(.23);
+        ctx.drawImage(q.collar,-12,diagonal?-30:-32,diagonal?22:24,10);
+      }else if(diagonal)ctx.drawImage(q.turnBib,-2,-30);
+      else ctx.drawImage(q.bib,-13,-30);
+      ctx.restore();
+    }else{
+      leg(true,true);leg(false,true);
+      ctx.save();
+      ctx.translate(-18,round(-27+rump));
+      ctx.rotate(nearPose.tail*motion*degree);
+      ctx.drawImage(p.tail,-12,-22);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(0,round(-22+(rump+chest)/2));
+      ctx.rotate(atan2(chest-rump,nearPose.shoulderX-nearPose.hipX));
+      ctx.drawImage(p.back,-22,-14);
+      ctx.restore();
+      leg(true,false);leg(false,false);
+      ctx.drawImage(p.scarf,7+headX,-29+round(chest*.55+headY*.45));
+    }
+    // The profile nods around its collar, the two depth drawings
+    // rock over the supporting shoulder.
+    const cx=view.x?(diagonal?13:18)+headX:sway;
+    const cy=(back?(diagonal?-40:-43):view.x?-39:-41)+headY;
     ctx.save();
-    ctx.translate(-18,round(-27+rump));
-    ctx.rotate(nearPose.tail*motion*degree);
-    ctx.drawImage(p.tail,-12,-22);
-    ctx.restore();
-    ctx.save();
-    ctx.translate(0,round(-22+(rump+chest)/2));
-    ctx.rotate(atan2(chest-rump,nearPose.shoulderX-nearPose.hipX));
-    ctx.drawImage(p.back,-22,-14);
-    ctx.restore();
-    leg(true,false);leg(false,false);
-    ctx.drawImage(p.scarf,8+headX,-28+round(chest*.55+headY*.45));
-    ctx.save();
-    ctx.translate(15+headX,-29+headY);
-    ctx.rotate(nearPose.nod*motion*degree);
-    ctx.drawImage(p.face,-16,-26);
-    ctx.translate(-6,-12);
-    ctx.rotate(nearPose.ear*motion*degree);
-    ctx.drawImage(p.ear,-10,-4);
+    ctx.translate(cx,cy);
+    ctx.rotate(degree*(view.x?nearPose.nod*motion:sway));
+    WalkHead.dog(ctx,view,degree*nearPose.ear*motion);
     ctx.restore();
   }
-  window.paintPoodle=function paintPoodle(ctx,x,y,{pose='stand',dir='right',t=0,duck=false,mallard=false,stride,poised,gait,feet,calm,settle}={}) {
+  const restingPaws=[0,1].map(()=>({x:0,y:0,reach:0,lift:0}));
+  window.paintPoodle=function paintPoodle(ctx,x,y,{pose='stand',dir='right',t=0,duck=false,mallard=false,stride,poised,gait,feet,calm,settle,heading}={}) {
     const cel=poised&&pose==='stand'&&!duck&&dir!=='up'&&dir!=='down'
       ?frames.move?.[1]:select(pose,dir,Math.max(0,t),duck,stride);
     if(!cel)return;
     ctx.save();
     ctx.translate(x,y);
-    if(dir==='left')ctx.scale(-1,1);
-    if(pose==='walk'&&gait===4&&feet&&!duck&&(dir==='left'||dir==='right'))beachTrot(ctx,dir,stride,feet,calm,settle);
+    const trial=gait===4&&!duck;
+    const view=trial&&Footwork.view(heading,dir);
+    const walking=trial&&pose==='walk'&&feet;
+    // Hold the last travel angle until he turns or sits.
+    const waiting=trial&&poised&&pose==='stand';
+    if((walking||waiting)?view.x<0:dir==='left')ctx.scale(-1,1);
+    if(walking)beachTrot(ctx,view,stride??.25,feet,calm,settle);
+    else if(waiting)beachTrot(ctx,view,.25,restingPaws,true,0);
     else if(pose==='walk'&&gait>1&&feet)planted(ctx,dir,duck,mallard,stride,Math.min(gait,3),feet,calm,settle);
     else if(pose==='walk')trot(ctx,cel,dir,t,duck,mallard,stride);
     else draw(ctx,cel,mallard&&duck);
     ctx.restore();
   };
+  window.paintPoodle.lane=pawLane;
   window.paintPoodle.bob=(stride,gait,calm)=>{
     const ticks=4*gait;
     return bounce(Math.round(stride*ticks)*2*Math.PI/ticks,calm);

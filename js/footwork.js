@@ -37,9 +37,30 @@ window.Footwork=(()=>{
   })
   return {stride,feet}
  }
+ // Navigation keeps its four interaction directions. The drawing faces
+ // actual travel, with a little overlap between neighbouring octants so
+ // a small correction on a tap route doesn't make the profile flicker.
+ function view(heading,dir){
+  if(heading?.facing)return heading.facing
+  if(!heading||!(heading.x||heading.y)){
+   return {x:dir==='left'?-1:dir==='right'?1:0,y:dir==='up'?-1:dir==='down'?1:0}
+  }
+  const {x,y}=heading,k=Math.SQRT2-1
+  return {x:Math.abs(x)<Math.abs(y)*k?0:Math.sign(x),y:Math.abs(y)<Math.abs(x)*k?0:Math.sign(y)}
+ }
+ function bearing(dx,dy,previous){
+  const length=Math.hypot(dx,dy),x=dx/length,y=dy/length
+  const facing=view({x,y}),old=previous?.facing
+  if(old){
+   // Within 26 degrees of the old centre, keep the earlier drawing.
+   const dot=(old.x*x+old.y*y)/Math.hypot(old.x,old.y)
+   if(dot>.899)return {x,y,facing:old}
+  }
+  return {x,y,facing}
+ }
  function tracker(pet=false){
-  let anchor,previous,stride,starting,dir,px,py,feet,elapsed,weight
-  function reset(){anchor=feet=null}
+  let anchor,previous,stride,starting,dir,px,py,feet,elapsed,weight,heading
+  function reset(){anchor=feet=null;heading=undefined}
   // Stop the body immediately. Finish the airborne step first, then
   // lift the supporting leg under the pelvis without dragging a sole.
   function settle(pos,dt){
@@ -52,21 +73,28 @@ window.Footwork=(()=>{
     const q=Math.max(0,Math.min(1,elapsed/half-(f.phase<.5?1:0)))
     const k=1-smooth(q)
     const rise=Math.min(.45,Math.hypot(f.x,f.y)/(pet?13:25))
-    return {x:f.x*k,y:f.y*k,lift:f.lift*k+rise*Math.sin(Math.PI*q),pitch:(f.pitch||0)*k,phase:f.phase,first:f.first,reach:k,flex:k*weight}
+    return {...f,x:f.x*k,y:f.y*k,lift:f.lift*k+rise*Math.sin(Math.PI*q),pitch:(f.pitch||0)*k,
+     release:1-(1-(f.release??1))*k,reach:k,flex:k*weight}
    })
-   return {stride,feet:resting,settle:weight*(1-smooth(elapsed/(half*2)))}
+   return {stride,heading,feet:resting,settle:weight*(1-smooth(elapsed/(half*2)))}
   }
-  function advance(pos,dx,dy,z=1){
+  function advance(pos,dx,dy,z=1,directional=false){
    const cycles=span(dx,dy,pet)/z
    if(!cycles){reset();return}
    const vx=dx/cycles,vy=dy/cycles
    const x0=pos.x-dx,y0=pos.y-dy
-   if(!anchor||dir!==pos.dir||Math.hypot(x0-px,y0-py)>1){
-    // First push is from a rest pose with the feet together. A turn
-    // plants a fresh support instead of dragging the old pose sideways.
-    anchor=previous={x:x0,y:y0}
-    stride=.25;starting=true;dir=pos.dir
+   const nextHeading=directional?bearing(dx,dy,anchor&&heading):undefined
+   const pivot=heading&&nextHeading?heading.x*nextHeading.x+heading.y*nextHeading.y<.1:dir!==pos.dir
+   if(!anchor||pivot||Math.hypot(x0-px,y0-py)>1){
+    // Start over a fresh support on a sharp turn or reversal.
+    anchor=previous={x:x0,y:y0,facing:nextHeading?.facing}
+    stride=.25;starting=true
+   }else if(heading&&nextHeading&&(heading.facing.x<0)!==(nextHeading.facing.x<0)){
+    // On crossing the camera axis the other leg becomes the near leg.
+    // Swap the drawing order without losing the planted world contact.
+    stride=(stride+.5)%1
    }
+   heading=nextHeading;dir=pos.dir
    px=pos.x;py=pos.y
    let landing
    const end=stride+cycles
@@ -74,7 +102,7 @@ window.Footwork=(()=>{
     // Include the fraction of travel before contact, even on a slow frame.
     const lead=next-end+.25
     previous=anchor
-    landing=anchor={x:px+vx*lead,y:py+vy*lead,side:Math.round(next*2)%2}
+    landing=anchor={x:px+vx*lead,y:py+vy*lead,side:Math.round(next*2)%2,facing:heading?.facing}
     starting=false
    }
    stride=end%1
@@ -84,18 +112,24 @@ window.Footwork=(()=>{
    const a=foot((anchor.x-px)/z,(anchor.y-py)/z,q*.5,0,pet)
    const b=foot(((previous.x-px)*(1-blend)+vx*reach*blend)/z,
     ((previous.y-py)*(1-blend)+vy*reach*blend)/z,.5+q*.5,air,pet,starting)
+   if(heading){
+    // A planted foot keeps its old lane until lift, even as the body
+    // turns. Only the airborne foot crosses to the new lane.
+    a.plant=anchor.facing;a.release=0
+    b.plant=previous.facing;b.release=blend
+   }
    // From rest the knees unlock gradually, starting over the support.
    weight=starting&&!pet?ramp(air,0,.5):1
    if(weight<1){a.flex=weight;b.flex=weight}
-   // Blend out the pup’s resting paw offsets on the first swing of
-   // each diagonal pair. The other pair stays on its original mark.
-   if(pet){
+   // Leave each support on its wider resting mark until the first
+   // time that foot (or the pup’s diagonal pair of paws) lifts.
+   if(pet||heading){
     if(anchor.side==null)a.first=1
     if(previous.side==null)b.first=1-blend
    }
    elapsed=0
    feet=step?[b,a]:[a,b]
-   return {stride,feet,landing}
+   return {stride,feet,landing,heading}
   }
   return {reset,advance,settle}
  }
@@ -107,5 +141,5 @@ window.Footwork=(()=>{
    y:(Math.round((y+z*f.y)*grid)-Math.round(y*grid))/(grid*z)
   }))
  }
- return {at,span,tracker,align,cadence,speed}
+ return {at,span,tracker,align,cadence,speed,view}
 })()

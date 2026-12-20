@@ -144,12 +144,9 @@ function readSave(){
 const s=readSave()
 const gaitLabels=['','Original','2×','3×','Hand-keyed']
 // The fourth comparison is local to the lake. Keep the regular gait
-// for other rooms, depth views and activities with their own poses.
+// for other rooms and activities with their own poses.
 const walkChoice=()=>s.room==='lake'&&s.beachWalk?4:s.gait
 const walkChoices=()=>s.room==='lake'?[1,2,3,4]:[1,2,3]
-function walkView(dir){
- return dir==='left'||dir==='right'?walkChoice():s.gait
-}
 if(![1,2,3].includes(s.gait))s.gait=3
 if(trialRoom==='lake'&&query.get('gait')==='4'){
  s.beachWalk=true
@@ -222,9 +219,25 @@ const held=new Set()
 let opened=false,ready=false,busy=false,target=null,travel=[],dogRoute=[],tap=null
 let pendingEntry=false,displayLost=false,displayTimer
 const walkCycle=Footwork.tracker(),trotCycle=Footwork.tracker(true)
+// Retain the last travel angle while the two walkers come to rest.
+// Only their drawing turns. Interaction and doorway checks use dir.
+function applyWalk(actor,cycle,pose,step,dt){
+ const gait=walkChoice(),rest=pose.pose==='stand'&&(actor===p||pose.poised)
+ if(!step&&rest&&!s.calm)step=cycle.settle(actor,dt)
+ if(step)Object.assign(pose,step,{gait})
+ else{
+  cycle.reset()
+  const last=actor===p?v.player:v.pet
+  if(gait===4&&rest){
+   pose.gait=gait
+   if(last?.gait===4&&last.dir===actor.dir)pose.heading=last.heading
+  }
+ }
+ return pose
+}
 function groundStep(actor,dx,dy){
  const scale=Discover.rooms[s.room]?.scale?.(actor.x,actor.y)??1
- return (actor===p?walkCycle:trotCycle).advance(actor,dx,dy,scale)
+ return (actor===p?walkCycle:trotCycle).advance(actor,dx,dy,scale,walkChoice()===4)
 }
 let lastWalk=0,stride=0,jog=0,motion='stand',motionTo=0,dogMove=0,dogTime=0,dogMood='sit',moodEnd=0,dogDelay=1.2
 let toyOffered=-1,following=false,lastTrot=-2
@@ -653,7 +666,7 @@ function settings(){
   return button(id,gaitLabels[n],walkChoice()===n)
  })
  const gait=block('Walk cycle','<div class="h-line gait-choices'+(s.room==='lake'?' beach-gaits':'')+'">'+gaits.join('')+'</div>'+
-  (s.room==='lake'?'<p class="hint">Walk left or right to see the new stride and the dog’s trot.</p>':''))
+  (s.room==='lake'?'<p class="hint">Walk in any direction. Hold two arrows together or tap the sand to try a diagonal.</p>':''))
  const sliders=ranges.map(([k,label])=>'<label class="h-row">'+label+'<input type="range" data-setting="'+k+'" min="0" max="100" value="'+Math.round(s[k]*100)+'"></label>').join('')
  const checks=toggles.map(([k,label])=>'<label><input type="checkbox" data-setting="'+k+'" '+(s[k]?'checked':'')+'>'+label+'</label>').join('')
  panel('Settings','gear',art+gait+block('Mix',sliders)+block('Comfort','<div class="h-opts">'+checks+'</div>')+
@@ -1138,7 +1151,7 @@ function updateDog(dt,walking,pace,velocity){
   dogTime+=distance/172
   moving=distance>.01
   if(moving)lastTrot=v.t
-  if(moving&&walkView(d.dir)>1)gait=groundStep(d,d.x-x,d.y-y)
+  if(moving&&walkChoice()>1)gait=groundStep(d,d.x-x,d.y-y)
   if(moving&&(gait?gait.landing:v.t>dogMove)){
    sound('paw',.35,(d.x-p.x)/900);dogMove=v.t+.21/cadence
    if(onShore())shore.print(d,d.x-x,d.y-y,gait?.landing)
@@ -1159,10 +1172,8 @@ function updateDog(dt,walking,pace,velocity){
  // Start his response with the actual stroke. The happy profile has
  // a steady head under the hand, then he looks up as the hand lifts.
  const responding=pose==='happy'&&v.t-fx.pat<2.6
- v.pet={t:moving?dogTime:responding?v.t-fx.pat:v.t,stride:moving?(dogTime/.42)%1:undefined,poised:following||v.t-lastTrot<.65,dir:d.dir,pose,duck:s.duck.room==='dog'}
- if(!moving&&pose==='stand'&&!s.calm)gait=trotCycle.settle(d,dt)
- if(gait)Object.assign(v.pet,gait,{gait:walkView(d.dir),calm:s.calm})
- else trotCycle.reset()
+ const dogPose={calm:s.calm,t:moving?dogTime:responding?v.t-fx.pat:v.t,stride:moving?(dogTime/.42)%1:undefined,poised:following||v.t-lastTrot<.65,dir:d.dir,pose,duck:s.duck.room==='dog'}
+ v.pet=applyWalk(d,trotCycle,dogPose,gait,dt)
  if(jump<1&&!s.calm){
   v.pet.x=fx.hop.x+(d.x-fx.hop.x)*jump
   v.pet.y=fx.hop.y+(d.y-fx.hop.y)*jump-Math.sin(jump*Math.PI)*34
@@ -1622,7 +1633,7 @@ function updatePlayer(dt){
  }
  const travelDistance=dist(prev,p)
  const walk=travelDistance>.01
- let gait=walk&&walkView(p.dir)>1?groundStep(p,p.x-prev.x,p.y-prev.y):null
+ let gait=walk&&walkChoice()>1?groundStep(p,p.x-prev.x,p.y-prev.y):null
  if(walk){
   if(v.crossing?.enter)v.crossing=null
   // Use the actual path length. A blocked step is silent, and both
@@ -1655,16 +1666,14 @@ function updatePlayer(dt){
  const hike=!!Discover.rooms[s.room]?.trail||s.room==='refuge'
  const alpine=hike&&s.room!=='ravine'
  const watering=HousePlants.update(s,v,motion==='tend'&&v.t<motionTo&&(!walk||action),sound)
- v.player={dir:p.dir,watering,alpine,patTime:motion==='pet'&&motionTo>v.t&&v.t-fx.pat<1.48?v.t-fx.pat:null,jacket:s.jacket||alpine,boots:outdoors&&s.boots||hike,calm:s.calm,bed:p.seat==='bed',
+ const playerPose={dir:p.dir,watering,alpine,patTime:motion==='pet'&&motionTo>v.t&&v.t-fx.pat<1.48?v.t-fx.pat:null,jacket:s.jacket||alpine,boots:outdoors&&s.boots||hike,calm:s.calm,bed:p.seat==='bed',
   pouring:s.room==='kitchen'&&fx.waterObject==='bowl'&&fx.water>v.t&&motion==='reach',
   listening:s.room==='music'&&s.source!=='off'&&(s.source!=='desk'||s.patch.step)&&v.t-lastWalk>11,
   pose:watering?'reach':p.seat?(sipLeft&&!atCupSeat()&&!outdoors&&s.room!=='sauna'&&s.room!=='deck'?'drink':'sit'):walk&&!action?'walk':motionTo>v.t?motion:'stand',
   breakfast:p.seat==='kitchen'&&motion==='breakfast'&&motionTo>v.t?fx.breakfast:null,
   supper:supper?fx.supper:null,
   sipLeft:supper||motion==='breakfast'&&p.seat==='kitchen'?Math.max(0,motionTo-v.t):sipLeft,t:v.t,stride,record:s.recordHand,mug:s.cup==='hand',duck:s.duck.room==='hand'}
- if(!walk&&v.player.pose==='stand'&&!s.calm)gait=walkCycle.settle(p,dt)
- if(gait)Object.assign(v.player,gait,{gait:walkView(p.dir)})
- else walkCycle.reset()
+ v.player=applyWalk(p,walkCycle,playerPose,gait,dt)
  updateDog(dt,walk&&!p.seat,walk&&!s.slow&&!fetching&&!p.seat?jog:0,travelDistance/dt)
  if(v.dance)danceStep(dt)
  if(shore.dogBusy())v.pet={...v.pet,x:d.x,y:d.y}

@@ -143,6 +143,14 @@ test('the actual boot tread meets the floor through each roll without dragging',
  }}
  const {Boots}=runInNewContext(readFileSync(join(__dirname,'../js/boots.js'),'utf8')+'\nwindow',
   {window:{},document,Path2D:class{}})
+ for(const back of [false,true])for(let n=0;n<180;n++){
+  const pitch=Footwork.at(n/180,1,1).feet[0].pitch*(back?.65:.43)
+  const c=Math.cos(pitch),s=Math.sin(pitch)
+  const ankle=Boots.obliqueRock(pitch,back)
+  const bottom=Math.max(...art[back?10:8].filter(([,y])=>y>=-5)
+   .map(([x,y])=>(x+(s>0?1:0))*s+(y+1)*c))
+  near(bottom+ankle.y,0)
+ }
  for(let n=0;n<180;n++){
   const f=Footwork.at(n/180,1,0).feet[0]
   const a=f.pitch,c=Math.cos(a),s=Math.sin(a)
@@ -200,4 +208,74 @@ test('the first pair of paws keeps its standing offset until it leaves the groun
  near(next[0].first,.5)
  assert.equal(next[1].first,undefined)
  assert.ok(move(12).every(f=>f.first===undefined))
+})
+
+test('the trial faces the travelled direction, with eight stable views and a separate interaction direction',()=>{
+ for(const pet of [false,true])for(const x of [-1,0,1])for(const y of [-1,0,1]){
+  if(!x&&!y)continue
+  const cycle=Footwork.tracker(pet)
+  const pos={x,y,dir:'down'}
+  const step=cycle.advance(pos,x,y,1,true)
+  const facing=Footwork.view(step.heading,pos.dir)
+  assert.equal(facing.x,x)
+  assert.equal(facing.y,y)
+  assert.equal(pos.dir,'down')
+  assert.deepEqual(cycle.settle(pos,.02).heading,step.heading)
+  assert.equal(cycle.advance(pos,x,y).heading,undefined)
+ }
+ const cycle=Footwork.tracker(),pos={x:0,y:0,dir:'right'}
+ function move(y){
+  pos.x++;pos.y+=y
+  return cycle.advance(pos,1,y,1,true).heading.facing.y
+ }
+ assert.equal(move(.32),0)
+ assert.equal(move(.44),0)
+ assert.equal(move(.53),1)
+ assert.equal(move(.39),1)
+ assert.equal(move(.30),0)
+})
+
+test('the same supporting boot stays put as a route turns through all four diagonals',()=>{
+ const {BeachWalk}=runInNewContext(readFileSync(join(__dirname,'../js/beach-walk.js'),'utf8')+'\nwindow',
+  {window:{},SceneRaster:{scale:4/3}})
+ const cycle=Footwork.tracker(),pos={x:212,y:392,dir:'right'},grid=4/3
+ let previous,turns=0,checks=0
+ for(let n=0;n<360;n++){
+  const angle=.043*n,dx=1.22*Math.cos(angle),dy=1.22*Math.sin(angle)
+  pos.x+=dx;pos.y+=dy
+  pos.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up'
+  const step=cycle.advance(pos,dx,dy,1,true)
+  const view=Footwork.view(step.heading,pos.dir)
+  const i=step.feet[0].phase<.5?0:1
+  const foot=Footwork.align(step.feet,pos.x,pos.y,1,grid)[i]
+  const offset=BeachWalk.lane(view,i,foot)
+  const x=Math.round(pos.x*grid)+foot.x*grid+offset.x
+  const y=Math.round(pos.y*grid)+foot.y*grid+offset.y
+  if(previous&&!step.landing){
+   near(x,previous.x);near(y,previous.y)
+   checks++
+   if(view.x!==previous.view.x||view.y!==previous.view.y)turns++
+  }
+  previous={x,y,view}
+ }
+ assert.ok(checks>330)
+ assert.ok(turns>=16)
+})
+
+test('both three-quarter cycles have independent elbow and knee poses and return to their own stance',()=>{
+ const {BeachWalk}=runInNewContext(readFileSync(join(__dirname,'../js/beach-walk.js'),'utf8')+'\nwindow',
+  {window:{},SceneRaster:{scale:4/3}})
+ for(const y of [-1,1]){
+  const pose=(t,w)=>BeachWalk.pose(t,w,false,y)
+  assert.deepEqual(pose(0),pose(1))
+  assert.notDeepEqual(pose(0),BeachWalk.pose(0))
+  assert.ok(pose(0)[7]<pose(.5)[7])
+  assert.ok(pose(0)[17]>pose(.5)[17])
+  for(let i=0;i<60;i++){
+   const a=pose(i/60),b=pose((i+1)/60)
+   assert.ok(a.every((v,j)=>Math.abs(v-b[j])<6))
+   assert.deepEqual(pose(i/60,0),pose(0,0))
+   assert.ok(a[18]>a[16]&&a[22]>a[20])
+  }
+ }
 })
