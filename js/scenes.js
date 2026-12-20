@@ -753,7 +753,7 @@
    }
    // Each side of the crossfade owns its furnishings. The room-wide
    // light tint then falls on props and surfaces together.
-   if(r==='deck'||r==='kitchen')Discover.paint('furnishings',g,s,v,t,img.key===keys[2],dawn)
+   if(r==='deck'||r==='kitchen'||r==='gameroom')Discover.paint('furnishings',g,s,v,t,img.key===keys[2],dawn)
   }
   roomArt(ctx,a)
   if(v.old&&v.old!==a){v.fade=s.calm?0:1;v.under=v.old}

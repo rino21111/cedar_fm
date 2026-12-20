@@ -213,6 +213,7 @@ The **Controls** panel has tips for wherever you are standing. You can always co
 ### The game room
 
 * At the foot of the basement stairs, follow the little rug to the left. The same rug takes you back to the right.
+* The eight cubbies beneath the plant start with just **BannerFolk**. Drag a box to move it or tap an empty space. **Turn box** lays it flat or stands it upright. Tap the spine to see the cover. On a keyboard use the arrows to move, **R** to turn and **Enter** to inspect. **P** takes you to the table. The shelf remembers each position.
 * Tap the board, or sit and press E or Space. Rearrange the two armies and choose Fight. For a campaign, pick The March at the table. On a small screen, look in Bannerfolk’s menu.
 * On a phone, tap **Roster** to show or hide the pieces. Pinch to zoom and drag with two fingers to pan. Use **+** and **−** to adjust the view or tap the four corners to switch between the armies and the full field.
 * Use × or Escape to step away. Return to resume the same battle. Reloading Cedar FM restores your sandbox setup and your March checkpoint. A fight in progress restarts from its deployment after a reload.

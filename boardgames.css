@@ -38,3 +38,12 @@
 }
 @keyframes bf-arrive{from{opacity:.04}}
 @keyframes bf-place{from{transform:translateY(-5px)}}
+
+/* The shelf and the table share the room's quiet controls. */
+.game-shelf{font-family:var(--pixel);position:absolute;inset:0;overflow:hidden;touch-action:none}
+.game-shelf canvas{display:block;width:100%;height:100%;outline:none;image-rendering:pixelated}
+.game-shelf>div{position:absolute;bottom:max(9px,env(safe-area-inset-bottom));width:100%;text-align:center;color:#ffe1b1;text-shadow:0 2px 2px #21131a;pointer-events:none}
+.game-shelf small{font:inherit;text-shadow:0 2px 1px #2b1516,0 0 5px #27111c;font-size:clamp(14px,2.2vw,19px)}
+.game-shelf nav{display:flex;justify-content:center;gap:10px;margin-top:5px}
+.game-shelf button{min-height:36px;padding:4px 13px;background:#21151ae8;border:1px solid #eaba8070;color:#ffe3b6;border-radius:6px;font:inherit;font-size:clamp(15px,2.5vw,20px);pointer-events:auto;cursor:pointer}
+.game-shelf button:hover,.game-shelf button:focus-visible{background:#643322;color:#ffefca}

@@ -6,6 +6,7 @@ window.BoardGames=(()=>{
  const guests={
   bannerfolk:{
    title:'Bannerfolk',url:'https://rino21111.github.io/bannerfolk/',
+   box:{w:3,h:11,art:()=>window.BannerLid,owned:()=>true},
    connect:()=>window.CedarFolkState,
    controls:()=>window.CedarTableView,
    style:[
@@ -302,5 +303,10 @@ window.BoardGames=(()=>{
    }}
   })
  }
- return {open,get opened(){return opened}}
+ // Only owned games have a physical presence in the room.
+ function boxes(s){
+  return Object.entries(guests).filter(([,g])=>g.box?.owned(s))
+   .map(([id,g])=>({id,title:g.title,...g.box}))
+ }
+ return {open,boxes,get opened(){return opened}}
 })()

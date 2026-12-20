@@ -202,18 +202,6 @@
  function supplies(g,night){
   const {box,line,dot,oval}=SceneRaster.pens(g),p=SceneRaster.shape(g)(0,0)
   const cream=night?'#da9454':'#ffd78a'
-  // Recessed pulls and the ends of the paper labels.
-  for(const [x,y,w] of [[144,249,21],[202,260,37],[276,258,34],[130,323,32],[200,315,34],[273,328,34],[265,219,38],[277,204,28]]){
-   box(x,y,w,6,'#3a1721b0');box(x+1,y+1,w-2,4,cream)
-   dot(x+3,y+2,'#964226',round(w*.52));dot(x+4,y+3,'#6b3629',round(w*.3))
-   dot(x+w-5,y+3,'#c2642d',2)
-  }
-  for(const x of [109,180,254,326]){
-   box(x,294,2,40,night?'#79412ccd':'#ffd3819a')
-   for(const y of [293,343]){
-    oval(x,y,2,2,'#532322');dot(x-1,y-1,cream,2)
-   }
-  }
   // A little knife laid flat on the cutting grid. Pigment on the
   // ceramic dish follows the same three pots at the back of the desk.
   const ink='#4b2321'

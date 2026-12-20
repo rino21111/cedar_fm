@@ -600,7 +600,7 @@ function controls(){
   crest:'The red door leads inside. Tap the brass disc in the stones to look out over the valley.',
   refuge:'Try the stove, the mug and the open register. Rest on the bunk or stop by the window.',
   summit:'At the telescope, tap a star or press Space. At the radio, use the arrows to choose a song and Enter to broadcast. A opens a star chart arrangement, Space previews and Enter saves.',
-  gameroom:'Sit at the table or tap the board. Choose Fight to play or The March for a campaign. Escape or × leaves your pieces set up. See your miniatures at the painting desk.',
+  gameroom:'Tap the shelf under the plant to move or turn a game box. Sit at the table or tap the board. Choose Fight to play or The March for a campaign. Escape or × leaves your pieces set up. See your miniatures at the painting desk.',
   basement:'Drag or steer with the arrows on the TV. Hold Space to launch a pinball and use the arrows for the flippers. On the railway, P opens the photos. Use 1–5 to inspect the parts, H for the timetable, A–C for switches and Enter to send the train.',
   boathouse:'Tap a landing on the chart to cruise there. Or take the boat and steer with a drag or arrows. E docks, F fishes, Home returns.',
   island:'Tap the boat to leave. At the model yacht, tap water or steer with arrows toward the red buoy. Zigzag upwind. Flags or 1–3 change courses. The watch or R restarts.',

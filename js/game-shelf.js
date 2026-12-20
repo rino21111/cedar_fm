@@ -1,0 +1,262 @@
+/* The low cabinet under the trailing plant. One drawing supplies the
+   room and its close-up. Four columns, two rows, 12 units per opening. */
+;(()=>{
+ 'use strict'
+ const {round,max,min,floor}=Math, W=592,H=308,count=8
+ const make=(w,h)=>{
+  const el=document.createElement('canvas')
+  el.width=w;el.height=h
+  return el
+ }
+ const fronts=new Map()
+ function joinery(night){
+  if(fronts.has(night))return fronts.get(night)
+  const el=make(W,H),g=el.getContext('2d')
+  const {box:b,noise}=SceneRaster.pens(g),polygon=SceneRaster.shape(g)(0,0)
+  function wash(x,y,u,v,...colors){
+   const grad=g.createLinearGradient(x,y,u,v)
+   colors.forEach((c,i)=>grad.addColorStop(i/(colors.length-1),c))
+   return grad
+  }
+  function maple(x,y,w,h){
+   b(x,y,w,h,'#381923')
+   b(x+2,y+1,w-4,h-3,wash(x,y,x+w,y+h,'#b97946','#efbc7b','#cb8751','#ebb574'))
+   for(let i=0;i<w*h/24;i++){
+    const length=1+noise(i+4)*22
+    b(x+2+noise(i+23)*(w-5),y+2+noise(i+77)*(h-4),w>h?length:1,w>h?1:length,i%3?'#77321836':'#ffebb560')
+   }
+   b(x+1,y+1,w-2,2,'#ffda97')
+   b(x+w-3,y+2,2,h-5,'#f5be7d')
+   b(x+1,y+h-4,w-2,2,'#9c542b')
+  }
+  g.save();g.beginPath();g.rect(0,0,W,H);g.clip()
+  b(0,0,W,H,'#532519')
+  maple(0,0,18,H);maple(W-18,0,18,H)
+  maple(0,0,W,18);maple(0,H-18,W,18)
+  for(let i=1;i<4;i++)maple(6+i*142,16,12,H-32)
+  maple(15,148,W-30,12)
+  for(let i=0;i<count;i++){
+   const x=17+i%4*142,y=17+floor(i/4)*142
+   g.save();g.translate(x,y)
+   b(0,0,132,132,wash(0,0,0,122,'#1d1119','#54291d','#874322'))
+   for(let u=0;u<132;u+=39){
+    b(u,0,2,131,'#280f1680');b(u+2,0,1,131,'#fca04833')
+    for(let j=0;j<27;j++)b(u+noise(j*12)*35,noise(j*22)*100,1,noise(j)*13,'#e8844321')
+   }
+   polygon(wash(0,4,0,132,'#29121a','#905029'),0,0,12,11,12,115,0,132)
+   polygon(wash(0,4,0,132,'#180f19','#56241a'),132,0,120,11,120,115,132,132)
+   polygon('#180d16c7',0,0,132,0,120,12,12,12)
+   polygon(wash(0,115,0,132,'#62321e','#b16c38','#e3a35e'),0,132,12,115,120,115,132,132)
+   b(0,0,132,132,wash(0,0,132,0,'#260e156a','#22081700','#1e091566'))
+   b(0,130,132,2,'#733517')
+   g.restore()
+  }
+  g.restore()
+  b(0,0,W,H,night?wash(0,0,W,H,'#ef772311','#280e1366','#1b0b2191'):
+    wash(0,0,W,H,'#200b195e','#7f2d1718','#ffb33712'))
+  fronts.set(night,el)
+  return el
+ }
+ function bounds(p,game){
+  return {x:17+p.cell%4*142+p.x*11,y:17+floor(p.cell/4)*142+p.y*11,
+    w:(p.turned?game.h:game.w)*11,h:(p.turned?game.w:game.h)*11}
+ }
+ function paint(g,night,games,rows,highlight){
+  g.drawImage(joinery(night),0,0)
+  for(const [i,p] of rows.entries()){
+   if(p.cell<0||!games[i].art())continue
+   const game=games[i],{x,y,w,h}=bounds(p,game)
+   g.save()
+   g.fillStyle='#180b16a3';g.fillRect(x+2,y-4,w,h+4)
+   g.translate(x,y)
+   if(p.turned){g.translate(0,h);g.rotate(-Math.PI/2)}
+   g.drawImage(game.art().spine(),0,0,game.w*11,game.h*11)
+   if(night){g.fillStyle='#47162238';g.fillRect(0,0,game.w*11,game.h*11)}
+   g.restore()
+   if(highlight===p.id){
+    g.strokeStyle='#ffe792';g.lineWidth=2;g.strokeRect(x-1,y-1,w+2,h+2)
+   }
+  }
+ }
+ // Continue the same cedar boards and top surface across the two
+ // painted storage bins. The plant and feet belong to the original art.
+ function clearTop(g,img){
+  g.drawImage(img,325,225,102,26,325,225,102,63)
+  g.drawImage(img,275,286,48,17,325,286,48,17)
+  g.drawImage(img,275,286,48,17,373,286,48,17)
+  g.drawImage(img,303,286,20,17,408,286,20,17)
+ }
+ function layout(s,games){
+  if(!s.discover.gameShelf&&games[0]?.id==='bannerfolk')
+   return BoxPacking.read({discover:{gameShelf:[{id:'bannerfolk',cell:1,x:1}]}},games,count)
+  return BoxPacking.read(s,games,count)
+ }
+ // Keep the original trailing leaves in front of the new wood.
+ const vines=new WeakMap()
+ function ivy(img){
+  if(!vines.has(img)){
+   const leaf=make(54,122),g=leaf.getContext('2d')
+   g.drawImage(img,134,303,54,122,0,0,54,122)
+   const patch=g.getImageData(0,0,54,122),a=patch.data
+   for(let i=0;i<a.length;i+=4){
+    if(a[i+1]<a[i]*.81||a[i+1]<a[i+2]*1.7)a[i+3]=0
+   }
+   g.putImageData(patch,0,0)
+   // The thin stems fall in the shadow of the front edge.
+   g.globalCompositeOperation='destination-over'
+   const {line}=SceneRaster.pens(g)
+   for(const [x,y,u,v] of [[32,0,36,31],[36,31,36,58],[36,58,28,68],[36,54,43,63],[36,53,40,82],[40,82,42,103],[42,103,41,111],[24,2,13,17],[13,17,9,57],[9,57,1,83],[9,52,14,43]]){
+    line(x,y,u,v,'#2b1b13',2);line(x,y,u,v,'#77731b')
+   }
+   vines.set(img,leaf)
+  }
+  return vines.get(img)
+ }
+ let cache
+ function furnishings(g,s,v,t,night){
+  if(s.room!=='gameroom'||!window.BoxPacking)return
+  const img=Scene.art(night?'game-room-night':'game-room')
+  if(!img)return
+  if(!cache||cache.img!==img||cache.rows!==s.discover.gameShelf){
+   const c=make(W,H),games=BoardGames.boxes(s)
+   paint(c.getContext('2d'),night,games,layout(s,games))
+   cache={img,rows:s.discover.gameShelf,c}
+  }
+  g.save();g.scale(960/img.naturalWidth,540/img.naturalHeight)
+  clearTop(g,img)
+  g.imageSmoothingEnabled=true
+  g.drawImage(cache.c,134,303,296,154)
+  g.drawImage(ivy(img),134,303)
+  g.restore()
+ }
+ function open(s,api){
+  api.show('Game shelf',host=>{
+   const games=BoardGames.boxes(s)
+   let rows=layout(s,games),index=0,hand=null,inspect=false,scale=1,left=0,top=0
+   const root=document.createElement('section')
+   root.className='game-shelf'
+   root.innerHTML='<canvas tabindex="0" aria-label="Game shelf. Arrow keys move the box, R turns it and Enter opens the lid."></canvas>'+
+    '<div><small aria-live="polite"></small><nav><button data-turn></button><button data-play></button></nav></div>'
+   host.append(root)
+   const cv=root.querySelector('canvas'),g=cv.getContext('2d')
+   const turn=root.querySelector('[data-turn]'),play=root.querySelector('[data-play]'),hint=root.querySelector('small')
+   const night=s.minute<325||s.minute>=1110,img=Scene.art(night?'game-room-night':'game-room')||cache.img
+   function draw(){
+    const w=cv.width,h=cv.height
+    g.save();g.translate(left,top)
+    g.imageSmoothingEnabled=false
+    g.fillStyle='#261417';g.fillRect(-left,-top,w,h)
+    g.save();g.scale(2,2);g.translate(-134,-303)
+    g.drawImage(img,0,0);clearTop(g,img)
+    g.restore()
+    const display=hand?.next||rows
+    paint(g,night,games,display,hand?.move?rows[index].id:null)
+    g.drawImage(ivy(img),0,0,108,244)
+    if(inspect){
+     g.fillStyle='#190e15c7';g.fillRect(-left,-top,w,h)
+     g.fillStyle='#130b15';g.fillRect(142,2,320,320)
+     g.drawImage(games[index].art().cover(),136,-6,320,320)
+    }
+    g.restore()
+    turn.textContent=inspect?'Put back':'Turn box'
+    play.textContent='Play '+games[index].title
+    hint.textContent=inspect?'':hand?.move?hand.next?'Release to place':'No room here':'Drag to move · Tap the spine to inspect'
+   }
+   function resize(){
+    const w=root.clientWidth,h=root.clientHeight
+    scale=min(w/640,(h-76)/370)
+    if(scale<=0)return
+    cv.width=round(w/scale);cv.height=round(h/scale)
+    cv.style.imageRendering=scale>=1?'pixelated':'auto'
+    root.lastElementChild.style.bottom=max(9,(h-68-H*scale)/2-84)+'px'
+    left=round((cv.width-W)/2);top=round((cv.height-H-68/scale)/2)
+    draw()
+   }
+   function commit(next){
+    if(next){
+     rows=next;BoxPacking.save(s,rows);api.fx('drop',.36);api.save()
+    }
+    draw()
+   }
+   const point=e=>{
+    const b=cv.getBoundingClientRect()
+    return [(e.clientX-b.left)*cv.width/b.width-left,(e.clientY-b.top)*cv.height/b.height-top]
+   }
+   function hit(x,y){
+    let best=-1,near=16/scale
+    rows.forEach((p,i)=>{
+     if(p.cell<0)return
+     const b=bounds(p,games[i])
+     const d=Math.hypot(max(0,b.x-x,x-b.x-b.w),max(0,b.y-y,y-b.y-b.h))
+     if(d<near){near=d;best=i}
+    })
+    return best
+   }
+   function move(cell,x,turn=rows[index].turned){
+    return BoxPacking.preview(rows,games,count,rows[index].id,cell,x,turn)
+   }
+   function target(x,y){
+    if(x<0||y<0||x>=W||y>=H)return null
+    const col=max(0,min(3,floor((x-12)/142))),cell=col+(y>=H/2?4:0)
+    const b=bounds(rows[index],games[index])
+    return move(cell,(x-17-col*142-b.w/2)/11)
+   }
+   function rotate(){
+    if(inspect){inspect=false;draw();return}
+    const p=rows[index],b=bounds(p,games[index])
+    commit(move(p.cell,p.x+(b.w-b.h)/22,!p.turned))
+   }
+   function launch(){
+    const id=games[index].id
+    api.close();api.act(id)
+   }
+   cv.onpointerdown=e=>{
+    if(hand||e.button!==0)return
+    const [x,y]=point(e),i=hit(x,y)
+    if(i>=0&&!inspect)index=i
+    cv.setPointerCapture(e.pointerId)
+    hand={id:e.pointerId,x,y,i};cv.focus({preventScroll:true})
+   }
+   cv.onpointermove=e=>{
+    const [x,y]=point(e)
+    if(!hand){cv.style.cursor=inspect?'pointer':hit(x,y)>=0?'grab':'default';return}
+    if(inspect||hand.id!==e.pointerId||hand.i<0)return
+    if(!hand.move&&Math.hypot(x-hand.x,y-hand.y)*scale<5)return
+    hand.move=true;hand.next=target(x,y);cv.style.cursor='grabbing';draw()
+   }
+   cv.onpointerup=e=>{
+    if(hand?.id!==e.pointerId)return
+    const old=hand;hand=null
+    const [x,y]=point(e)
+    if(old.move)commit(target(x,y))
+    else if(inspect||old.i>=0){inspect=!inspect;api.fx('page',.46);draw()}
+    else if(Math.hypot(x-old.x,y-old.y)*scale<7)commit(target(x,y))
+   }
+   cv.onpointercancel=cv.onlostpointercapture=e=>{if(hand?.id===e.pointerId){hand=null;draw()}}
+   api.bindTap(turn,rotate);api.bindTap(play,launch)
+   const ro=new ResizeObserver(resize);ro.observe(root);resize()
+   cv.focus({preventScroll:true})
+   return {key(e){
+    const k=e.key.toLowerCase()
+    if(k==='escape'&&inspect){inspect=false;draw();return true}
+    if(k==='tab'||k==='escape'||e.target instanceof HTMLButtonElement)return false
+    if(hand)return true
+    if(k==='r')rotate()
+    else if(k==='enter'||k===' '){if(inspect)launch();else{inspect=true;draw()}}
+    else if(k==='p')launch()
+    else if(k.startsWith('arrow')&&!inspect){
+     const dir={arrowleft:-1,arrowright:1,arrowup:-4,arrowdown:4}[k]
+     const p=rows[index],cell=p.cell+dir
+     if(cell>=0&&cell<count)commit(move(cell,p.x))
+    }else return false
+    return true
+   },destroy(){ro.disconnect()}}
+  })
+ }
+ Discover.add({furnishings,items(s,A){
+  if(s.room==='gameroom'&&window.BoxPacking&&window.BannerLid)A('gameShelf','Game shelf',76,162,172,108,159,311,'up')
+ },use(id,s,api){
+  if(id!=='gameShelf')return false
+  open(s,api);return true
+ }})
+})()
