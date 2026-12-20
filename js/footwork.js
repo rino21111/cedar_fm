@@ -5,28 +5,46 @@ window.Footwork=(()=>{
  'use strict'
  const smooth=q=>q*q*(3-2*q)
  const span=(dx,dy,pet)=>pet?Math.hypot(dx/48,dy/30):Math.hypot(dx/96,dy/56)
+ const ramp=(x,a,b)=>smooth(Math.max(0,Math.min(1,(x-a)/(b-a))))
+ // One stride per second at a comfortable walk. Convert actual floor
+ // distance (including foreshortening) to time for keys and tap routes.
+ function cadence(slow,jog=0){return (slow?.72:1)*(1+.55*jog)}
+ function speed(dx,dy,rate,z=1){
+  return rate*z*(dx||dy?Math.hypot(dx,dy)/span(dx,dy):96)
+ }
+ // The back foot continues to support weight for the first 7% of the
+ // next step cycle. It rolls onto its toe before leaving the ground.
+ const doubleSupport=.14
+ const swing=q=>Math.max(0,(q-doubleSupport)/(1-doubleSupport))
  const lift=q=>Math.sin(Math.PI*q)*(1+.18*Math.sin(2*Math.PI*q))
- function foot(x,y,phase,air=2*phase-1){
-  return {x,y,phase,lift:air>0?lift(air):0}
+ function foot(x,y,phase,air,pet,first=false){
+  if(pet)return {x,y,phase,lift:air>0?lift(air):0}
+  const heel=-.32*(1-ramp(phase,0,.105)+ramp(phase,.795,.947))
+  const toe=.95*(ramp(phase,.345,.628)-ramp(phase,.628,.81))
+  const pitch=heel+(first?0:toe)
+  // Clear the ground soon after push-off, then skim it on the way in.
+  const height=air>0?Math.sin(Math.PI*air)*(1+.27*Math.sin(2*Math.PI*air)):0
+  return {x,y,phase,pitch,lift:height*(first?.68:1)}
  }
  // Sample a straight crossing from either end, even between rendered frames.
  function at(stride,dx,dy,pet=false){
   const cycles=span(dx,dy,pet)||1
   const feet=[0,.5].map(delay=>{
    const phase=(stride+delay)%1
-   const k=(.25-phase+(phase>.5?smooth(2*phase-1):0))/cycles
-   return foot(dx*k,dy*k,phase)
+   const air=pet?Math.max(0,2*phase-1):swing(2*phase-1)
+   const k=(.25-phase+smooth(air))/cycles
+   return foot(dx*k,dy*k,phase,air,pet)
   })
   return {stride,feet}
  }
  function tracker(pet=false){
-  let anchor,previous,stride,starting,dir,px,py,feet,elapsed
+  let anchor,previous,stride,starting,dir,px,py,feet,elapsed,weight
   function reset(){anchor=feet=null}
   // Stop the body immediately. Finish the airborne step first, then
   // lift the supporting leg under the pelvis without dragging a sole.
   function settle(pos,dt){
    if(!feet)return
-   const half=pet?.068:.094
+   const half=pet?.068:.135
    elapsed+=dt
    if(elapsed>=2*half||pos.dir!==dir||Math.hypot(pos.x-px,pos.y-py)>.01){reset();return}
    anchor=null
@@ -34,9 +52,9 @@ window.Footwork=(()=>{
     const q=Math.max(0,Math.min(1,elapsed/half-(f.phase<.5?1:0)))
     const k=1-smooth(q)
     const rise=Math.min(.45,Math.hypot(f.x,f.y)/(pet?13:25))
-    return {x:f.x*k,y:f.y*k,lift:f.lift*k+rise*Math.sin(Math.PI*q),phase:.75,reach:k}
+    return {x:f.x*k,y:f.y*k,lift:f.lift*k+rise*Math.sin(Math.PI*q),pitch:(f.pitch||0)*k,phase:f.phase,reach:k,flex:k*weight}
    })
-   return {stride,feet:resting,settle:1-smooth(elapsed/(half*2))}
+   return {stride,feet:resting,settle:weight*(1-smooth(elapsed/(half*2)))}
   }
   function advance(pos,dx,dy,z=1){
    const cycles=span(dx,dy,pet)/z
@@ -61,11 +79,14 @@ window.Footwork=(()=>{
    }
    stride=end%1
    const step=Math.floor(stride*2),q=stride*2-step
-   const air=starting?2*q-1:q
+   const air=starting?2*q-1:pet?q:swing(q)
    const blend=smooth(air),reach=.75-q*.5
-   const a=foot((anchor.x-px)/z,(anchor.y-py)/z,q*.5)
+   const a=foot((anchor.x-px)/z,(anchor.y-py)/z,q*.5,0,pet)
    const b=foot(((previous.x-px)*(1-blend)+vx*reach*blend)/z,
-    ((previous.y-py)*(1-blend)+vy*reach*blend)/z,.5+q*.5,air)
+    ((previous.y-py)*(1-blend)+vy*reach*blend)/z,.5+q*.5,air,pet,starting)
+   // From rest the knees unlock gradually, starting over the support.
+   weight=starting&&!pet?ramp(air,0,.5):1
+   if(weight<1){a.flex=weight;b.flex=weight}
    elapsed=0
    feet=step?[b,a]:[a,b]
    return {stride,feet,landing}
@@ -80,5 +101,5 @@ window.Footwork=(()=>{
    y:(Math.round((y+z*f.y)*grid)-Math.round(y*grid))/(grid*z)
   }))
  }
- return {at,span,tracker,align}
+ return {at,span,tracker,align,cadence,speed}
 })()

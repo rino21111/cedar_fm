@@ -116,7 +116,7 @@ window.Walker=(()=>{
   g.rotate(a)
   g.translate(3,105)
   g.save()
-  g.translate(-3,elbow);g.rotate(-.12-.8*flex);g.translate(3,-elbow)
+  g.translate(-3,elbow);g.rotate(-.10-.5*flex);g.translate(3,-elbow)
   stamp(g,pieces.hand)
   g.restore()
   stamp(g,pieces.arm)
@@ -139,11 +139,13 @@ window.Walker=(()=>{
   const partsForView=parts(side?0:back?8:4,!!jacket,cel)
   const count=6*gait
   const t=round(stride*count)/count
-  const weight=opt.settle??1
-  const bend=weight*cos(4*PI*t),sway=weight*cos(2*PI*t)
+  const weight=opt.settle??feet[0].flex??1
+  const bend=weight*cos(4*PI*(t-.045)),sway=weight*cos(2*PI*(t-.025))
   const rise=calm?0:round(2.3*bend)
   const lean=side||calm?0:round(weight*1.7*sin(2*PI*t))
-  const waist=-62+rise
+  // Smooth the hip path between torso drawings. Knee extension is
+  // particularly sensitive to a one-pixel change at full reach.
+  const waist=-62+(calm?0:weight*2.3*cos(4*PI*(stride-.045)))
   const cold=alpine&&boots
   // Two-link profile IK. As the pelvis passes the planted ankle the
   // knee opens out. In the air the lower leg folds behind the thigh.
@@ -152,20 +154,26 @@ window.Walker=(()=>{
    const hx=side?-2:lean+off*8
    const hy=waist
    const lift=f.lift
-   const footX=round(f.x*grid*face)+(side?-2:off*9)
-   const footY=round(f.y*grid)-(side?(far?2:0):round(9*(f.reach??1)))
-   const roll=side?lift*(f.phase<.77?.95:-.24)*min(1,Math.abs(f.phase-.77)*11):0
-   const ax=footX,ay=footY-11-round(lift*(side?13:7))
+   const flex=f.flex??1
+   const footX=round(f.x*grid*face)+(side?-3:off*9)
+   const footY=round(f.y*grid)-(side?(far?2:round(2*(1-(f.reach??1)))):round(5*(f.reach??1)))
+   const roll=side?f.pitch:0
+   const rock=side?Boots.rocker(roll,!!boots,jacket):{x:0,y:-12}
+   const ax=footX+rock.x,ay=footY+rock.y-round(lift*(side?7:5))
    const dx=ax-hx,dy=ay-hy,d=hypot(dx,dy)||1
-   const advance=min(19,Math.sqrt(max(0,27*27-.25*d*d)))
+   // The ankle moves with the rolling shoe. Solve the knee last,
+   // retaining a slight bend as the weight comes onto the front heel.
+   const slack=27.5*27.5-.25*d*d
+   const advance=flex*min(19,Math.sqrt(6+.5*(slack+hypot(slack,18))))
    const kx=side?(hx+ax)*.5+dy/d*advance:(hx+ax)*.5+off*(1+lift*2)
    const ky=side?(hy+ay)*.5-dx/d*advance:(hy+ay)*.5+(back?4:-4)*lift
    shin(ctx,kx,ky,ax,ay,far,cold)
    ctx.save();ctx.translate(ax,ay);ctx.rotate(roll)
    if(!side&&off<0)ctx.scale(-1,1)
-   if(boots)Boots.step(ctx,side,back,far)
+   const shinAngle=Math.atan2(kx-ax,ay-ky)
+   if(boots)Boots.step(ctx,side,back,far,side?shinAngle-roll:shinAngle*off,f.pitch)
    else{
-    ctx.translate(side?1:-9,13)
+    ctx.translate(side?1:-9,side?10:12)
     stamp(ctx,partsForView.toes)
    }
    ctx.restore()
@@ -178,7 +186,7 @@ window.Walker=(()=>{
   const front=side?0:feet[0].y>feet[1].y?0:1
   if(!held&&side){
    ctx.save();ctx.translate(lean,rise)
-   swing(ctx,partsForView,jacket,-.62*sway)
+   swing(ctx,partsForView,jacket,-.4*sway)
    ctx.restore()
   }
   leg(1-front,true)
@@ -188,7 +196,7 @@ window.Walker=(()=>{
   if(!held){
    ctx.translate(lean,rise)
    stamp(ctx,partsForView.trunk)
-   if(side)swing(ctx,partsForView,jacket,.62*sway)
+   if(side)swing(ctx,partsForView,jacket,.4*sway)
    else for(let i=0;i<2;i++)facingArm(ctx,partsForView,i,sway,back)
   }
   ctx.restore()

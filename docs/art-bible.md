@@ -78,7 +78,7 @@ These are source colors in the lake renderer. They describe relationships betwee
 
 **Ground contact.** Walk the existing player and dog across the scene before adding detail. Use foot position for light and contact. A lifted paw leaves its print behind. Preserve boots, carried items, listening, dance and seated poses.
 
-**Steps.** Drive each stride from the distance the actor actually travels. Keep the supporting sole or diagonal pair of paws on the same patch of ground until lift. Let the body pass over the planted foot, even between poses. Place the sound and sand mark at touchdown. Bring the moving leg home first when stopping.
+**Steps.** Drive each stride from the distance the actor actually travels. On level ground use two steps per second. Land on the heel, let the sole settle and roll over the toe before lifting. Keep each contact point anchored as the boot turns and the body advances. Point the cuff up the shin and let the laces flex. On the dog, keep each supporting pair of paws fixed until lift. Place the sound and sand mark at touchdown. Bring the moving leg home first when stopping.
 
 **Walk check.** On the beach, press **G** to cycle through Original, 2× and 3× independently of the art. Side views use 6, 12 or 18 body poses for the player and 4, 8 or 12 for the dog. Watch one boot beside a pebble, then check both pairs of paws. Try a slow walk, a jog, a diagonal tap, a stop and a turn. Repeat on a moving camera and a path that changes depth.
 

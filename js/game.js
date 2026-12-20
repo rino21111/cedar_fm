@@ -779,7 +779,13 @@ function cross(was,next,enter){
  else outer=right?[977,299]:[-18,305]
  const inner=[p.x,p.y]
  const beach=enter&&s.room==='lake'
- v.crossing={at:performance.now(),duration:beach?590:enter?330:390,enter,dir:driveway?(enter?'down':'up'):p.dir,side,driveway,beach,
+ // The curtain hides the middle of a crossing. Fit the visible ends
+ // to the walk instead of sprinting the entire gap during the fade.
+ const duration=enter?(beach?590:480):390
+ const distance=Footwork.span(outer[0]-p.x,outer[1]-p.y)
+ const portion=Math.min(1,Footwork.cadence(s.slow,jog)*duration/1000/(distance||1))
+ outer=outer.map((x,i)=>inner[i]+(x-inner[i])*portion)
+ v.crossing={at:performance.now(),duration,enter,dir:driveway?(enter?'down':'up'):p.dir,side,driveway,beach,
   from:enter?outer:inner,to:enter?inner:outer,stride,door:vertical&&!porch}
 }
 function change(r,from,landing){
@@ -890,7 +896,7 @@ function stand(){
  motionTo=0;stopAlarm()
 }
 function moveObj(o,path,speed,dt){
- let remaining=dt*speed
+ let remaining=dt
  while(path.length&&remaining>0){
   const b=path[0],dx=b.x-o.x,dy=b.y-o.y,l=Math.hypot(dx,dy)
   if(l>1){
@@ -900,8 +906,11 @@ function moveObj(o,path,speed,dt){
    const horizontal=Math.abs(dx)>Math.abs(dy)*(across?.83:1.2)
    o.dir=horizontal?(dx>0?'right':'left'):(dy>0?'down':'up')
   }
-  if(l<=remaining){o.x=b.x;o.y=b.y;path.shift();remaining-=l}
-  else{o.x+=remaining*dx/l;o.y+=remaining*dy/l;remaining=0}
+  // A route can bend from profile to depth during a single frame.
+  // Spend the remaining time at the new segment's projected speed.
+  const duration=l/(typeof speed==='function'?speed(dx,dy):speed)
+  if(duration<=remaining){o.x=b.x;o.y=b.y;path.shift();remaining-=duration}
+  else{o.x+=remaining*dx/duration;o.y+=remaining*dy/duration;remaining=0}
  }
 }
 function hop(x,y){
@@ -1527,7 +1536,8 @@ function updatePlayer(dt){
  jog=(l||travel.length)&&!modal.open?limit(jog+(held.has('shift')?6:-9)*dt):0
  const trail=Discover.rooms[s.room]?.trail
  const heading=dx||Math.sign((travel[0]?.x??p.x)-p.x)
- const speed=(s.slow?73:166)*(1+.55*jog)*(trail?trail.pace(p.x,heading,v.t,s):1)
+ const rate=Footwork.cadence(s.slow,jog)*(trail?trail.pace(p.x,heading,v.t,s):1)
+ const speedAt=(x,y)=>Footwork.speed(x,y,rate,Discover.rooms[s.room]?.scale?.(p.x,p.y))
  const prev={x:p.x,y:p.y}
  let action=null
  // Finish the short turn around the sign while forward is held. Steering
@@ -1541,6 +1551,7 @@ function updatePlayer(dt){
   p.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up'
   // Short sweeps catch narrow thresholds even on a slow frame. Keep
   // the attempted endpoint so an outward step still opens the door.
+  const speed=speedAt(dx,dy)
   const steps=Math.ceil(dt*speed/2.5),step=dt*speed/steps
   let x,y
   for(let i=0;i<steps;i++){
@@ -1593,7 +1604,7 @@ function updatePlayer(dt){
  }else if(target?.id==='pet'&&!travel.length&&!dogRoute.length&&!modal.open&&!busy){
   action=target;interrupt()
  }else if(travel.length&&!modal.open&&!busy){
-  moveObj(p,travel,speed*1.18,dt)
+  moveObj(p,travel,speedAt,dt)
   if(!travel.length){action=target;interrupt()}
  }
  const travelDistance=dist(prev,p)

@@ -198,7 +198,8 @@ window.Fork=(()=>{
  }
  function pace(x,dx,t,s){
   const {line}=locate(s.p.x,s.p.y)
-  return (line.steps?.71:.94)*(.79+.21*s.p.y/H)
+  // The walker already projects speed through scale(x,y).
+  return line.steps?.71:.94
  }
  let scroll=0
  function viewY(){return scroll}

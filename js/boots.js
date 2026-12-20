@@ -249,10 +249,45 @@ window.Boots=(()=>{
   }
   ctx.restore()
  }
- // Registered at the animated ankle in native scene pixels.
- function step(ctx,sideView,back,far){
-  const art=sideView?S:back?B:F
-  ctx.drawImage(art[+far],-18,-20)
+ // The heel, tread, bevel and toe are successive contact points on
+ // the side drawing. Roll around each corner until the next touches.
+ function rocker(angle,boots=true,coat=false){
+  const c=Math.cos(angle),s=Math.sin(angle)
+  let x=angle<0?-10:19,y=10,travel=x
+  if(boots){
+   if(angle>Math.atan(.5)){x=23;y=8;travel+=Math.hypot(4,2)}
+   if(angle>Math.PI/4){x=24;y=7;travel+=Math.SQRT2}
+  }else{
+   // The two barefoot cels have shorter, rounder toes and a lower heel.
+   travel=x=angle<0?-8:coat?18:19
+   y=coat?9:8
+   if(angle>Math.PI/4){
+    const edge=coat?4:2
+    x+=edge;y-=edge;travel+=edge*Math.SQRT2
+   }
+  }
+  return {x:travel-(x*c-y*s),y:-(x*s+y*c)}
  }
- return {draw,step}
+ // Register the sole to the ground, but point the cuff up the shin.
+ // Overlap the two cuts through the flexible leather above the heel.
+ function step(ctx,sideView,back,far,flex,pitch){
+  const tile=(sideView?S:back?B:F)[+far]
+  ctx.save()
+  ctx.rotate(flex)
+  ctx.drawImage(tile,0,0,30,19,-18,-20,30,19)
+  ctx.restore()
+  if(sideView){
+   ctx.drawImage(tile,0,15,48,21,-18,-5,48,21)
+   return
+  }
+  // Only reveal the underside when the sole tilts towards the viewer.
+  const facing=back?pitch:-pitch
+  const rows=Math.round(Math.max(0,facing)*(back?17:15))
+  ctx.save()
+  if(facing<0)ctx.scale(1,1+facing*.18)
+  ctx.drawImage(tile,0,14,48,22,-18,-6,48,22)
+  if(rows)ctx.drawImage(T[+far],0,32-rows,48,rows,-18,12-rows,48,rows)
+  ctx.restore()
+ }
+ return {draw,step,rocker}
 })()

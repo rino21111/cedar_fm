@@ -248,7 +248,7 @@ window.Crag=(()=>{
   if(mode==='walk'){
    const axis=dir=>held.has('arrow'+dir)||held.has(s.keys[dir])
    const dir=walk?Math.sign(walk.x-p.x):+axis('right')-axis('left')
-   const speed=(s.slow?72:146)*(held.has('shift')?1.55:1)
+   const speed=Footwork.speed(1,0,Footwork.cadence(s.slow,+held.has('shift')))
    const dx=dir*min(dt*speed,walk?abs(walk.x-p.x):1e6)
    const x=clamp(p.x+dx,onTop?ropeStart:26,onTop?932:apron)
    if(dir){

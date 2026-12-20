@@ -181,7 +181,18 @@ function shadows(ctx,x,y,L,o,pet,seat,z){
   ctx.restore()
   const contact=height?(.49-.07*L.dark)/(1+height*.11):air?.12:.49-.07*L.dark
   falloff(ctx,0,.55,curl?28:pet?22:24,curl?6.8:5.5,pigment,contact)
-  if(!air){
+  if(!pet&&o.pose==='walk'&&o.feet){
+   // A cropped outline of the sole draws a floating line under the
+   // swinging foot. Follow each heel and toe as it takes the weight.
+   const side=o.dir==='left'||o.dir==='right'
+   for(const [i,f] of o.feet.entries()){
+    const tilt=side?clamp(f.pitch*4,-1,1):0
+    const dx=side?l*(2+12*tilt):(i?-7:7)
+    const dy=side?(i?-1:0):-3.75*(f.reach??1)
+    const radius=side?16-8*Math.abs(tilt):10
+    falloff(ctx,f.x+dx,f.y+dy,radius,2.6+f.lift,pigment,.62/(1+f.lift*6))
+   }
+  }else if(!air){
    ctx.globalAlpha=.54
    ctx.drawImage(mask.canvas,0,(Y-8)*grid,mask.canvas.width,10*grid,-X,-2,W,4.5)
   }

@@ -64,7 +64,7 @@ for(const pet of [false,true]){
   assert.equal(start.feet[leg].reach,1)
   near(start.feet[leg].y,step.feet[leg].y)
   assert.equal(start.feet[leg].lift,0)
-  assert.ok(cycle.settle(pos,.075).feet[leg].lift>0)
+  assert.ok(cycle.settle(pos,pet?.075:.15).feet[leg].lift>0)
   assert.equal(cycle.settle(pos,.1),undefined)
   assert.equal(cycle.advance(pos,0,0),undefined)
   pos.x+=2;pos.dir='right'
@@ -86,3 +86,75 @@ for(const pet of [false,true]){
   }
  })
 }
+
+test('level walking holds two steps per second in profile, in depth and on a diagonal',()=>{
+ assert.equal(Footwork.cadence(false),1)
+ assert.equal(Footwork.speed(1,0,1),96)
+ assert.equal(Footwork.speed(0,1,1),56)
+ assert.ok(Footwork.cadence(true)<1)
+ assert.ok(Footwork.cadence(false,1)>1)
+ for(const z of [1,.66])for(const [dx,dy] of [[1,0],[0,-1],[-.6,.8]]){
+  const speed=Footwork.speed(dx,dy,1,z)
+  near(Footwork.span(speed*dx,speed*dy)/z,1)
+  const walker=Footwork.tracker(),p={x:0,y:0,dir:'right'}
+  let count=0
+  for(let i=0;i<120;i++){
+   const x=speed*dx/60,y=speed*dy/60
+   p.x+=x;p.y+=y
+   if(walker.advance(p,x,y,z).landing)count++
+  }
+  assert.equal(count,4)
+ }
+})
+
+test('the back toe stays planted past heel strike, then clears the ground',()=>{
+ const phase=t=>Footwork.at(t,1,0).feet[0]
+ assert.ok(phase(0).pitch<-.25)
+ assert.equal(phase(.17).pitch,0)
+ assert.ok(phase(.45).pitch>.2)
+ for(const t of [.5,.53,.56]){
+  const f=phase(t)
+  near(f.x+t*96,24)
+  assert.equal(f.lift,0)
+  assert.ok(f.pitch>.45)
+ }
+ assert.ok(phase(.61).lift>0)
+ assert.ok(phase(.76).lift>.9)
+ assert.ok(phase(.94).pitch<-.25)
+ const cycle=Footwork.tracker()
+ const p={x:24,y:0,dir:'right'}
+ const step=cycle.advance(p,24,0)
+ const stop=cycle.settle(p,.001)
+ for(let i=0;i<2;i++)assert.ok(Math.abs(step.feet[i].pitch-stop.feet[i].pitch)<.001)
+ const done=cycle.settle(p,.265)
+ for(const f of done.feet){
+  assert.ok(Math.abs(f.pitch)<.01)
+  assert.ok(f.flex<.01)
+ }
+})
+
+test('the actual boot tread meets the floor through each roll without dragging',()=>{
+ // Read the painted outline so a change to the boot art is covered too.
+ const art=[]
+ const document={createElement(){
+  const pixels=[]
+  art.push(pixels)
+  return {getContext:()=>({drawImage(){},fillRect(x,y){pixels.push([x-18,y-20])}})}
+ }}
+ const {Boots}=runInNewContext(readFileSync(join(__dirname,'../js/boots.js'),'utf8')+'\nwindow',
+  {window:{},document,Path2D:class{}})
+ for(let n=0;n<180;n++){
+  const f=Footwork.at(n/180,1,0).feet[0]
+  const a=f.pitch,c=Math.cos(a),s=Math.sin(a)
+  const ankle=Boots.rocker(a)
+  const bottom=Math.max(...art[0].map(([x,y])=>(x+(s>0?1:0))*s+(y+1)*c))
+  near(bottom+ankle.y,0)
+  // The contact transfers to the next corner as the toe rolls over.
+  if(n/180<.57){
+   const x=a<0?-10:a<Math.atan(.5)?19:a<Math.PI/4?23:24
+   const y=x<=19?10:x===23?8:7
+   const expected=x<=19?x:19+Math.hypot(4,2)+(x===24?Math.SQRT2:0)
+   near(n/180*128+f.x*4/3+ankle.x+x*c-y*s,32+expected)
+  }
+ }
+})
