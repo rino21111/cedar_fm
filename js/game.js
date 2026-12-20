@@ -3,7 +3,9 @@
 'use strict'
 const {$,clock,toast,modal,icon,close,indicator}=UI
 const {dist,coords,nearest,route,items,names,exits,bowl}=House
-const storeKey='cedarFM.house.1'
+// The direct beach link runs the same game in its own save slot.
+const beachTrial=new URLSearchParams(location.search).has('beach')
+const storeKey=beachTrial?'cedarFM.beach.1':'cedarFM.house.1'
 const keysPreset={left:'a',right:'d',up:'w',down:'s',use:'e',call:'c'}
 // Seated cels are anchored below the pelvis at foot level. Reapply the
 // matching anchor when an older save opens on a piece of furniture.
@@ -15,7 +17,7 @@ const seats={
  lake:House.beachChair,pier:{x:312,y:340,dir:'right'}
 }
 const start=()=>({
- room:'bed',minute:372,day:1,alarm:true,hold:false,rain:0,weather:'drift',elapsed:0,bedroomArt:'clean',
+ room:'bed',minute:372,day:1,alarm:true,hold:false,rain:0,weather:'drift',elapsed:0,bedroomArt:'clean',beachArt:'clean',
  p:{...seats.bed,seat:'bed'},dog:{room:'bed',x:165,y:240,dir:'right',bed:true},
  duck:{room:'bed',x:492,y:354},open:{},fan:true,lamps:{bed:true,kitchen:true,music:true},
  coffee:'idle',cup:null,kettleUntil:0,birdLeft:0,jacket:false,toasting:0,toastReady:false,
@@ -55,7 +57,12 @@ function readSave(){
    }
   }catch{}
  }
- return start()
+ const fresh=start()
+ if(beachTrial)Object.assign(fresh,{
+  room:'lake',minute:566,alarm:false,hold:true,weather:'clear',
+  p:{x:154,y:467,dir:'right'},dog:{room:'lake',x:91,y:473,dir:'right'}
+ })
+ return fresh
 }
 const s=readSave(),p=s.p,d=s.dog
 // The bedroom is a picture window. Discard the old slider state on load.
@@ -457,6 +464,7 @@ function controls(){
    '<kbd>Walk</kbd><span>Tap the floor, use the arrows or press '+keys+'. Hold Shift to jog. In portrait, swipe to pan.</span>')+
   '<kbd>Use</kbd><span>Tap an object or press '+s.keys.use.toUpperCase()+' near it. Hover or hold a tool to see its name.</span>'+
   (outdoor?'<kbd>Here</kbd><span>'+outdoor+'</span>':'')+
+  ((s.room==='bed'||s.room==='lake')&&!Object.values(s.keys).includes('h')?'<kbd>H</kbd><span>Compare with the original art</span>':'')+
   '<kbd>Esc</kbd><span>Go back or open settings</span>'+
   '<kbd>T</kbd><span>Time and weather</span>'+
   '<kbd>J</kbd><span>Journal</span>'+
@@ -473,24 +481,27 @@ function settings(){
  const ranges=[['volume','Main volume'],['music','Music'],['ambience','Outdoors'],['fx','House sounds']]
  const toggles=[['muted','Mute'],['mono','Mono audio'],['calm','Less motion'],['captions','Sound captions'],['slow','Slow walk']]
  const handlers={controls,bind:rebind,full:fullscreen}
- let bedroom=''
- if(s.room==='bed'){
+ let art=''
+ if(s.room==='bed'||s.room==='lake'){
+  const beach=s.room==='lake'
+  const labels=beach?{original:'Original',clean:'Clean'}:BedroomStyle.labels
   const choices=[]
-  for(const [id,label] of Object.entries(BedroomStyle.labels)){
-   choices.push(button(id,label,id===s.bedroomArt))
+  for(const [id,label] of Object.entries(labels)){
+   choices.push(button(id,label,id===(beach?s.beachArt:s.bedroomArt)))
    handlers[id]=el=>{
-    BedroomStyle.select(s,id)
+    if(beach)s.beachArt=id
+    else BedroomStyle.select(s,id)
     for(const b of el.parentNode.children)b.setAttribute('aria-pressed',b===el)
     save()
    }
   }
-  bedroom=block('Bedroom art',row(...choices))
+  art=block(beach?'Beach art':'Bedroom art',row(...choices))
  }
  const sliders=ranges.map(([k,label])=>'<label class="h-row">'+label+'<input type="range" data-setting="'+k+'" min="0" max="100" value="'+Math.round(s[k]*100)+'"></label>').join('')
  const checks=toggles.map(([k,label])=>'<label><input type="checkbox" data-setting="'+k+'" '+(s[k]?'checked':'')+'>'+label+'</label>').join('')
- panel('Settings','gear',bedroom+block('Mix',sliders)+block('Comfort','<div class="h-opts">'+checks+'</div>')+
+ panel('Settings','gear',art+block('Mix',sliders)+block('Comfort','<div class="h-opts">'+checks+'</div>')+
   block('Controls',row(button('controls','Controls'),button('bind','Rebind keys'),button('full','Fullscreen'))+
-  '<p class="hint">'+(storageFail?'This browser has disabled local saves.':'Autosaving on this device. Tapes stay in this browser.')+'</p>'),
+  '<p class="hint">'+(storageFail?'This browser has disabled local saves.':beachTrial?'This beach trial saves separately from your regular game.':'Autosaving on this device. Tapes stay in this browser.')+'</p>'),
   handlers,'small',container=>{
    const hybrid=container.querySelector('[data-do="hybrid"]')
    if(hybrid&&!BedroomStyle.available()){
@@ -1771,10 +1782,15 @@ document.addEventListener('keydown',e=>{
   return
  }
  if(e.repeat)return
- if(key==='h'&&s.room==='bed'&&!Object.values(s.keys).includes(key)){
+ if(key==='h'&&(s.room==='bed'||s.room==='lake')&&!Object.values(s.keys).includes(key)){
   e.preventDefault()
-  BedroomStyle.toggle(s)
-  toast(BedroomStyle.labels[s.bedroomArt]+' bedroom')
+  if(s.room==='lake'){
+   s.beachArt=s.beachArt==='clean'?'original':'clean'
+   toast(s.beachArt==='clean'?'Clean beach':'Original beach')
+  }else{
+   BedroomStyle.toggle(s)
+   toast(BedroomStyle.labels[s.bedroomArt]+' bedroom')
+  }
   save()
   return
  }

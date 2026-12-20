@@ -4,13 +4,17 @@ An unhurried morning in a house above the trees. Explore in any order. Headphone
 
 [Play Cedar FM](https://rino21111.github.io/cedar_fm/)
 
-## Bedroom art trial
+## Beach and bedroom art trials
 
-Run `python3 -m http.server 8000` on this branch and open [the local game](http://localhost:8000/). The bedroom starts on **Clean**, which keeps the original room and sprites and redraws the floorboards, rug and bedding on the pixel grid.
+Run `python3 -m http.server 8000` on this branch. [Start at the beach](http://localhost:8000/?beach) for a clear morning with the dog, or open [your regular game](http://localhost:8000/). The beach link has its own save slot. Press **T** to change the time or resume the clock.
+
+Hold **→** to walk across the sand. Press **H** as you walk to switch between **Clean** and **Original**, or choose **Settings → Beach art**. Clean redraws the clouds, hills, lake reflections, pier, boathouse and sand. The character and dog use the same sprites and animations in both versions.
+
+The bedroom starts on **Clean**, which keeps the original room and sprites and redraws the floorboards, rug and bedding on the pixel grid. Each room remembers its own choice.
 
 Press **H** in the bedroom to compare with **Original**. Choose **Settings → Bedroom art** to switch between **Original**, **Clean** and the earlier **Hybrid** design. H compares the last selected design with Original. Your choice is saved. If H is bound to another control, use Settings.
 
-Try **T → Morning** for the daylight palette, drag the curtain, then call the dog with **C** and throw the duck. The trial keeps the existing movement, interactions and view through the window. Leaving the bedroom restores the normal artwork.
+Try **T → Morning** for the daylight palette, drag the curtain, then call the dog with **C** and throw the duck. The trial keeps the existing movement, interactions and view through the window. Other rooms use their normal artwork.
 
 ## Start here
 

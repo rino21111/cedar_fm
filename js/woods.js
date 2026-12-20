@@ -182,7 +182,8 @@ window.Woods=(()=>{
  }
  function plate(r,img,night,s){
   // The view through the music room door can finish loading before the woodpile.
-  const key=r+night+!!Scene.art('props')
+  const cleanBeach=r==='lake'&&s.beachArt==='clean'
+  const key=r+night+!!Scene.art('props')+(cleanBeach?'/clean':'')
   // Each variant replaces its predecessor so a harvest doesn't retain
   // a second full-size hillside. Day and night both use the same drawing.
   const damp=r==='trail'&&ValleyDay.at(s).kind==='dew'
@@ -192,6 +193,11 @@ window.Woods=(()=>{
   const w=House.width(r)
   const el=SceneRaster.prepare(img,Math.round(w*4/3),720,null,r!=='lake')
   const g=el.getContext('2d')
+  if(cleanBeach){
+   beachHills(g)
+   BeachShore.paint(g)
+   beachWood(g)
+  }
   g.scale(4/3,4/3)
   if(r==='yard'){
    g.save();g.resetTransform();Inlet.gap(g);g.restore()
@@ -435,6 +441,7 @@ window.Woods=(()=>{
   g.save();g.imageSmoothingEnabled=false
   window.WeatherArt?.lake(g,base,s,v,t,night)
   const wave=1-.93*(window.ValleyDay?.at(s).still||0)
+  if(s.beachArt==='clean')BeachShore.wavelets(g,s,t,night,wave)
   if(Aurora.active(s,night)){
    const now=s.calm?0:t,light=1-.5*s.rain
    Aurora.sky(g,165,-9,631,69,now,light)

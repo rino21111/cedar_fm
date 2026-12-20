@@ -134,6 +134,7 @@
   }
   if(door)g.drawImage(door,870,138,90,205.5)
   else rect(g,883,190,42,151,'#274338')
+  if(s.beachArt==='clean')beachWood.facade(g)
   if(night||dawn||s.rain>.1){
    const k=night?'#0c1d44a9':dawn?'#f5812948':'#18386445'
    poly(g,k,871,171,916,140,960,140,960,395,877,395,877,381,884,344,880,344,880,190,874,190)
