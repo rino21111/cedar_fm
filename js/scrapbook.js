@@ -86,7 +86,7 @@ window.Scrapbook=(()=>{
    g.fillStyle='#372c22';g.fillRect(36,36,37,30)
    g.fillStyle=color;g.fillRect(37,37,35,28)
    g.textAlign='center';g.fillStyle='#30281e';g.font='bold 20px Cedar,monospace'
-   g.fillText('0'+(t.id+1),54,58)
+   g.fillText(t.slot!=null?'★':'0'+(t.id+1),54,58)
    g.font='italic 23px Georgia,serif'
    g.fillText(t.name||'Cedar FM',227,58,290)
    g.font='bold 14px Cedar,monospace'
@@ -108,12 +108,12 @@ window.Scrapbook=(()=>{
   for(const item of Tape.shelf()){
    const {t,room}=item
    const [place,day,time,weather]=String(t.field?.stamp||'').split(' · ')
-   const details=['Tape '+(t.id+1),!room&&place,weather,t.temporary&&'This visit only']
-   result.push({id:'tape-'+t.id,title:t.name||details[0],kind:t.field?'Field recording':'Mix tape',
+   const details=[t.slot!=null?'Tape case':'Tape '+(t.id+1),!room&&place,weather,t.temporary&&'This visit only']
+   result.push({id:'tape-'+t.id,title:t.name||details[0],kind:t.whole===false?'Sample':t.field?'Field recording':'Mix tape',
     room,day:/^Day \d+$/.test(day)?Number(day.slice(4)):undefined,minute:minute(time),duration:t.duration,
     note:details.filter(Boolean).join(' · '),paint:g=>cassette(g,item),
     // decodeAudioData takes ownership of its input. Leave the tape intact.
-    play:end=>play(s,ctx=>ctx.decodeAudioData(t.wave.slice(0)),end)})
+    play:end=>play(s,async ctx=>ctx.decodeAudioData(t.wave?t.wave.slice(0):(await CedarSampler.read(t.id)).wave),end)})
   }
   for(const side of Pressing.list()){
    result.push({id:'sleeve-'+side.id,title:side.title,kind:'Handmade record',

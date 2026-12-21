@@ -338,7 +338,7 @@ window.Meteor=(()=>{
    skill:[11,14,19],over:[11,7,4,2,-5],drain:[2,-5],tilt:[-16,-17],feed:[-9]}
   function play(name,index=0){
    const c=window.Sound?.ctx
-   if(!c||!Sound.playbackBus||s.muted||!s.fx||!c.createBuffer)return
+   if(!c||!Sound.effectsBus||s.muted||!s.fx||!c.createBuffer)return
    function strike(key,delay=0,loud=1){
     const bell=typeof key==='number',rate=24000
     let buffer=cache.get(key)
@@ -355,10 +355,10 @@ window.Meteor=(()=>{
      cache.set(key,buffer)
     }
     const src=c.createBufferSource(),g=c.createGain(),pan=c.createStereoPanner?.()
-    src.buffer=buffer;g.gain.value=(bell?.086:.15)*loud*s.fx
+    src.buffer=buffer;g.gain.value=(bell?.086:.15)*loud
     src.connect(g)
-    if(pan){pan.pan.value=(clamp(index)-.5)*.68;g.connect(pan);pan.connect(Sound.playbackBus)}
-    else g.connect(Sound.playbackBus)
+    if(pan){pan.pan.value=(clamp(index)-.5)*.68;g.connect(pan);pan.connect(Sound.effectsBus)}
+    else g.connect(Sound.effectsBus)
     voices.add(src)
     src.onended=()=>{src.disconnect();g.disconnect();pan?.disconnect();voices.delete(src)}
     src.start(c.currentTime+delay)

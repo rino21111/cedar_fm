@@ -4,7 +4,7 @@
 
 These notes contain spoilers. Each example records a decision and a way to challenge it in play. The suggested checks are prompts for future work. Links to tests cover specific behaviors.
 
-[Wheel and kiln](#wheel-and-kiln) · [Film and paper](#film-and-paper) · [Records](#records) · [Flight](#flight) · [Food and games](#food-and-games) · [Discovery](#discovery) · [Home](#home) · [Continuity](#continuity) · [Reliability](#reliability)
+[Wheel and kiln](#wheel-and-kiln) · [Film and paper](#film-and-paper) · [Field recording](#field-recording) · [Records](#records) · [Flight](#flight) · [Food and games](#food-and-games) · [Discovery](#discovery) · [Home](#home) · [Continuity](#continuity) · [Reliability](#reliability)
 
 ## Wheel and kiln
 
@@ -27,6 +27,16 @@ These notes contain spoilers. Each example records a decision and a way to chall
 **Try it.** Hold the camera still while the dog moves. Does the shutter catch the pose you saw? Compare a strip against the same patch of the full sheet. Leave during development. After drying, inspect the same print in the album, frame and sleeve.
 
 [Shutter](../tests/film.cjs) · [Paper and baths](../tests/photopaper.cjs) · [One print per shot](../tests/oneprint.cjs)
+
+## Field recording
+
+**Make listening worth the walk.** The interesting decisions are where to stand, when to press Record and which few seconds to keep. A shuttered window, a wet meadow at dusk and a bird answering from across the lake give those choices meaning. Leave quiet stretches. Check a bird’s actual visit and pose before playing its call. More microphone controls would do little for two places that sound alike.
+
+**Keep one case.** A click on the recorder should stay off a field take. A clack on the crokinole board belongs on it. Lower the live room when winding so the player can find that clack by ear. Give the player an independent copy before they reuse a cassette. A saved mix or sleeve should survive even if the player later removes its source from the case.
+
+**Try it.** Compare rain either side of the bedroom window without looking. Record two deck chimes, keep the whole tape and isolate the first strike. Reuse the cassette, then reload and listen again. Does the sample start cleanly? Can you put the full recording on a record without opening the mixer?
+
+[Field routing](../tests/field-audio.cjs) · [Outdoor visits](../tests/places.cjs) · [Shelter](../tests/shelter-sounds.cjs) · [Sampling](../tests/sampler.cjs)
 
 ## Records
 
@@ -105,9 +115,7 @@ Check storage limits, backgrounding and an interrupted handoff. Keep older disco
 
 ## Trying the next idea
 
-**Example proposal for field recording.** Try catching a distant train over rain. Record once near shelter and again in the open. Before adding microphone controls, listen back with the screen off. Can someone hear where they stood and pick a favorite? Can they cut that exact take to a record without opening the mixer? If both takes sound alike, work on the sound first. If the moment already comes through, a new control may add little.
-
-Use the same reasoning for a coast into a bike stop, the timing of a tea pour or a scramble above the tarn. Name the cue and the player's decision. Preserve easy travel and quiet visits. These are ideas to test, with no commitment to build them.
+Try the same reasoning for a coast into a bike stop, the timing of a tea pour or a scramble above the tarn. Name the cue and the player's decision. Preserve easy travel and quiet visits. These are ideas to test, with no commitment to build them.
 
 ## Earlier review
 

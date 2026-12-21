@@ -719,8 +719,8 @@ function landscape(g,q,s,t,w,hand=false){
  }
 }
 function callBack(s){
- const c=Sound.ctx,bus=Sound.musicBus
- if(!c||!bus||s.muted||!s.music||document.hidden)return
+ const c=Sound.ctx,bus=Sound.effectsBus
+ if(!c||!bus||s.muted||!s.fx||document.hidden)return
  const at=c.currentTime+.025
  for(const [wait,duration,hz] of [[0,.25,585],[.36,.56,440],[.89,.38,437]]){
   for(const [ratio,gain] of [[1,1],[1.19,.41],[2,.09]]){
@@ -2395,7 +2395,7 @@ const scales={shed:[0,69,71,76],halt:[0,64,66,69]}
 const rolls={shed:[3,2,1,2,3,1,2,1],halt:[1,3,2,1,2,3,1,3]}
 function strike(api,hit,velocity,room){
  const n=scales[room]?.[hit]
- if(n)api.note(n,velocity,'bell')
+ if(n)api.note(n,velocity,'fieldBell')
 }
 function callBeat(s,api){
  const q=greeting

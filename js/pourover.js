@@ -188,11 +188,10 @@ window.PourOver=(()=>{
   return {name:b.origin+' coffee',roast:q.roast,score,ratings,notes,seconds,grams,yieldG,clicks:q.clicks,temp:q.set,
    thought:score>=88?b.sweet:notes[worst]}
  }
- // Each contact has its own texture. Use the house bus so shutting the
- // lid, switching tabs, muting or making a Mix tape behaves normally.
- function foley(s){
+ // The physical effects channel supplies room reflections, level and Field capture.
+ function foley(){
   let hiss,profile,level,noise,next=0
-  const ctx=window.Sound?.ctx,bus=window.Sound?.playbackBus
+  const ctx=window.Sound?.ctx,bus=window.Sound?.effectsBus
   if(!ctx||!bus)return {rub(){},flow(){},stop(){}}
   function source(){
    if(!noise){
@@ -214,7 +213,7 @@ window.PourOver=(()=>{
     filter.frequency.value=(grain?910:paper?2500:760)*(.72+1.5*Math.random())
     const at=start+.013*i,end=grain?.036:paper?.088:.073
     amp.gain.setValueAtTime(0,at)
-    amp.gain.linearRampToValueAtTime((grain?.106:.068)*s.fx*limit(force,.18,1),at+.003)
+    amp.gain.linearRampToValueAtTime((grain?.106:.068)*limit(force,.18,1),at+.003)
     amp.gain.exponentialRampToValueAtTime(.0001,at+end)
     node.start(at,Math.random()*.47);node.stop(at+end+.01)
    }
@@ -230,7 +229,7 @@ window.PourOver=(()=>{
    }
    const t=ctx.currentTime
    profile.frequency.setTargetAtTime(680+q.depth*1100+q.rate*101+sin(t*19)*120,t,.057)
-   level.gain.setTargetAtTime((.008*q.rate+.016*sqrt(q.depth))*(1+.094*sin(t*33))*s.fx,t,.044)
+   level.gain.setTargetAtTime((.008*q.rate+.016*sqrt(q.depth))*(1+.094*sin(t*33)),t,.044)
   }
   return {rub,flow,stop(){
    if(hiss){level.gain.setTargetAtTime(0,ctx.currentTime,.018);hiss.stop(ctx.currentTime+.12);hiss=null}
@@ -294,7 +293,7 @@ window.PourOver=(()=>{
   observer.observe(root);observer.observe(board);observer.observe(el('.v60-card'))
   fit()
   const body=el('.v60-content'),tip=el('.v60-tip'),nav=el('nav')
-  const fx=foley(s),held=new Set()
+  const fx=foley(),held=new Set()
   const setText=(node,text)=>{if(node&&node.textContent!==text)node.textContent=text}
   function relabel(button,text){
    if(button.textContent===text)return

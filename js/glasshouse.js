@@ -29,8 +29,8 @@
   A('glassPool',d.pondKoi?'Feed the koi':'Touch the water',294,254,91,110,319,391,'up')
   A('glassFalls','Listen to the glass chimes',574,240,83,128,612,391,'up')
  }
- function signal(notes,level=.07){
-  const c=Sound.ctx,bus=Sound.musicBus
+ function signal(notes,level=.07,bus=Sound.musicBus){
+  const c=Sound.ctx
   if(!c||!bus||document.hidden)return
   notes.forEach((n,i)=>{
    for(const [h,k,time] of [[1,1,1.95],[2.01,.29,1.18],[4.19,.13,.54]]){
@@ -1296,7 +1296,7 @@
     if(drop&&!drop.done){
      while(drop.next<drop.hits.length&&radius>=drop.hits[drop.next].r){
       const hit=drop.hits[drop.next++]
-      hit.time=ms;signal([glasses[hit.i].pitch],ready()?.069:.032)
+      hit.time=ms;signal([glasses[hit.i].pitch],ready()?.069:.032,Sound.effectsBus)
      }
      if(drop.next===drop.hits.length)resolve()
     }

@@ -111,7 +111,7 @@
  const initial=marks=>abc[codes.indexOf(marks)]||''
  function ring(api,mark,level=1){
   const pitch=mark==='-'?76:81
-  api.note(pitch,.86*level,'bell')
+  api.note(pitch,.86*level,'fieldBell')
  }
  function signature(call){
   const list=[]

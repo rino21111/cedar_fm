@@ -396,6 +396,7 @@ window.ReelSources=(()=>{
    if(t)tapes.push({id:'cassette'+i,group:'Field tapes',name:t.name,
     detail:'Tape '+(i+1)+' · '+(t.field?'Field':'Mix')+' · '+Math.ceil(t.duration)+' sec',bpm:84})
   }
+  for(const copy of Tape.caseSources('Field tapes'))if(copy.kind!=='sample')tapes.push(copy)
   const band=house.map(q=>({...q,group:'House band',detail:q.detail+' · '+q.bpm+' BPM'}))
   return [...played,...tapes,...band,...stock,...calls,...archive]
  }
@@ -505,8 +506,8 @@ window.ReelSources=(()=>{
    }))
    return {buffer:await sessionTapes.get(id),bpm}
   }
-  if(id.startsWith('cassette')){
-   const tape=Tape.reel(+id.at(-1))
+  if(id.startsWith('cassette')||id.startsWith('cut-')){
+   const tape=id.startsWith('cut-')?await CedarSampler.read(id):Tape.reel(+id.at(-1))
    const buffer=await ctx.decodeAudioData(tape.wave.slice(0))
    return {buffer:balance(buffer,tape.field?.052:.088),bpm}
   }

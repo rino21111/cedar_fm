@@ -14,6 +14,7 @@
   let platter = null, rack, relayAt = null;
   let c, main, bus, out, mono, side, ambience, effects, instrument, distance, position;
   let filter, patches, wind, breeze, drops, motor;
+  let fieldInput, roomMonitor, effectsRoom, controls, places, shelter;
   let ready, zero;
   const roomState = { room: 'bed', x: 480, y: 270, minute: 372, rain: 0, open: false,
     source: 'off', fan: false, volume: .75, ambience: 1, fx: 1,
@@ -79,6 +80,39 @@
     node.start(c.currentTime + .01, offset);
     return node;
   }
+  // Close sounds share the acoustics of the room we're standing in.
+  // Fixed reflection times keep a moving listener from bending pitch.
+  // Only the return passes through the filters, leaving the strike clear.
+  const spaces = {
+    cabin: [2900,.12,.065,0], tile: [5000,.15,.092,0],
+    timber: [2150,.17,.115,.018], stone: [3900,.19,.16,.105],
+    porch: [3700,.068,.028,.009], gorge: [2600,.022,.055,.135],
+    lake: [1800,.008,.018,.043], open: [1400,.01,.008,0]
+  };
+  const surfaces = {
+    bed:'cabin',music:'cabin',basement:'cabin',gameroom:'cabin',carriage:'cabin',refuge:'cabin',
+    kitchen:'tile',glasshouse:'tile',deck:'porch',sauna:'timber',boathouse:'timber',lodge:'timber',
+    passage:'stone',icefall:'stone',ravine:'gorge',highwire:'gorge',crag:'gorge',
+    lake:'lake',island:'lake',timberline:'lake',camp:'lake'
+  };
+  function reflections(source, dest) {
+    const wall=low(2900);
+    source.connect(wall);
+    function echo(seconds, side) {
+      const delay=c.createDelay(.24);
+      delay.delayTime.value=seconds;
+      wall.connect(delay);
+      const tap=gain(0,pan(side,dest));
+      delay.connect(tap);
+      return tap;
+    }
+    const left=echo(.021,-.49), right=echo(.043,.57), far=echo(.192,-.28);
+    return room=>{
+      const [hz,a,b,d]=spaces[surfaces[room]||'open'];
+      move(wall.frequency,hz);
+      level(left,a);level(right,b);level(far,d);
+    };
+  }
   function build() {
     out = gain(0, c.destination);
     // Parallel mono path downmixes both channels before returning to stereo.
@@ -100,8 +134,16 @@
     }
     rail.curve = curve;
     main = link(rail, bus);
-    ambience = gain(0, main);
-    effects = gain(0, main);
+    // Field hears the same space as the listener. This is a single path
+    // to the monitor. Music, previews and UI sounds enter downstream.
+    roomMonitor = gain(1, main);
+    fieldInput = gain(0, roomMonitor);
+    fieldInput.channelCount = 2;
+    fieldInput.channelCountMode = 'explicit';
+    ambience = gain(0, fieldInput);
+    effects = gain(0, fieldInput);
+    controls = gain(0, main);
+    effectsRoom = reflections(effects, fieldInput);
     instrument = gain(0, main);
     position = pan(0, instrument);
     distance = gain(0, position);
@@ -111,15 +153,12 @@
     patches = gain(0, filter);
     // The rack lives upstream of distance, wall filtering and the tape tap.
     if (window.createRackAudio) rack = createRackAudio(c, patches);
-    // A short, low-level stereo room return for nearby physical sounds.
-    [effects, instrument].forEach((dry, idx) => {
-      const reflections = low(3500, main);
-      const d = c.createDelay(.2);
-      d.delayTime.value = idx ? .109 : .047;
-      d.connect(pan(idx ? -.34 : .4, reflections));
-      d.connect(gain(.26, d));
-      dry.connect(gain(idx ? .078 : .122, d));
-    });
+    // Separate studio return so music tails never bleed onto field tape.
+    const d = c.createDelay(.2);
+    d.delayTime.value = .109;
+    d.connect(pan(-.34, low(3500,main)));
+    d.connect(gain(.26, d));
+    instrument.connect(gain(.078, d));
     drops = gain(0, ambience);
     tracks.rain = low(1500, drops);
     // Outside sources remain behind the same glass, even if the player moves
@@ -150,6 +189,8 @@
     });
     padLoop(fan, motor, 1);
     zero = c.currentTime;
+    places = window.CedarPlaces?.create({ctx:c,ambience});
+    shelter = window.CedarShelter?.create({ctx:c,ambience});
   }
   // Each MP3 carries a half-second wrap at both ends to absorb codec padding.
   // The actual loop boundaries are explicit, even across different sample rates.
@@ -530,11 +571,16 @@
     level(out, document.hidden || s.muted || s.paused ? 0 : one(s.volume), .025);
     level(mono, s.mono ? 1 : 0, .014);
     level(side, s.mono ? 0 : 1, .014);
-    // Let a journal clipping play over a little room tone. The turntable
-    // and the other instruments keep their position until the page turns.
-    const clipping = window.Scrapbook?.listening;
-    level(ambience, one(s.ambience) * (clipping ? .18 : 1));
+    // Pull down the live room while listening closely. Doing this after
+    // the Field tap keeps the first transient of a new recording intact.
+    const monitoring = window.Tape?.monitoring;
+    const clipping = monitoring || window.Scrapbook?.listening;
+    level(roomMonitor, monitoring ? .04 : clipping ? .18 : 1, .04);
+    level(ambience, one(s.ambience));
     level(effects, one(s.fx));
+    level(controls, one(s.fx));
+    effectsRoom(s.room);
+    level(fieldInput, document.hidden || s.muted || s.paused ? 0 : 1, .012);
     level(instrument, (clipping || window.Spools?.mixed() || window.CedarLathe?.opened) ? 0 : one(s.music));
     level(tracks.relay, s.source === 'fm' && !s.broadcast ? .89 : 0, .114);
     turntable(s);
@@ -565,6 +611,8 @@
     level(motor, s.fan ? (s.room==='bed' ? .174 : inKitchen ? .036 : 0) : 0, .46);
     if (falls || inside || fern) fernMix(s,falls,inside,sash,wetness);
     if (alpine || alpineBed) alpineMix(s,alpine);
+    places?.update(s);
+    shelter?.update(s);
     if (falls || inside || alpine) return;
     if (!s.paused && !s.muted && !document.hidden && c.state === 'running') scene(s, indoors?0:calling);
   }
@@ -1283,6 +1331,10 @@
       deadlines.drip=now+rnd(1.4,5.1)/s.air.dew
     }
   }
+  // Feedback for switches, menus, rewards and the tape transport stays
+  // audible while recording. Keep it off the Field path, including tails.
+  const uiFx = new Set(['cloth','page','tape','plug','chime','onMark','offMark',
+    'bakeLow','bakeGood','bakeGreat']);
   function fx(name, amount=1, balance=0) {
     if (!c || c.state==='closed' || roomState.muted || roomState.paused || document.hidden) return;
     const now=c.currentTime;
@@ -1290,7 +1342,8 @@
     if (last[name]!==undefined && now-last[name] < hold) return;
     last[name]=now;
     const v=clip(amount,0,1.36), p=clip(balance,-1,1);
-    const play=(b,g,q=1,t=0) => hit(b,g*v,q,p,t);
+    const dest=uiFx.has(name)?controls:effects;
+    const play=(b,g,q=1,t=0) => hit(b,g*v,q,p,t,dest);
     const sharp=() => knock('switch',674,.008);
     const wood=() => knock('maple',533,.0135);
     const thud=() => knock('pine',185,.031);
@@ -1723,8 +1776,8 @@
         break;
       case 'click':
       default:
-        play(sharp(),.086,rnd(.915,1.074));
-        play(wood(),.052,.66,.029);
+        hit(sharp(),.086*v,rnd(.915,1.074),p,0,controls);
+        hit(wood(),.052*v,.66,p,.029,controls);
     }
   }
   // The short parlor body has a resonant air cavity, top and back. Its
@@ -1858,13 +1911,13 @@
   function note(midi, velocity=1, kind='synth') {
     if (!c || roomState.muted || roomState.paused || document.hidden || !Number.isFinite(midi)) return;
     if (kind==='guitar') return pluck(midi,velocity);
-    if (kind==='bell') {
+    if (kind==='bell' || kind==='fieldBell') {
       // Tuned brass. The wide pair in the crown beats as the rim decays.
       const bell=sample('signalCup',2.14,(t,w)=>
         (.41*sin(440*t)+.23*sin(441.23*t))*env(t,.0014,.48)+
         (.23*sin(1168*t)+.122*sin(1743*t))*env(t,.00068,.127)+
         (.164*w+.32*sin(371*t))*env(t,.00028,.0052));
-      hit(bell,.32*clip(velocity,0,1.35),midiHz(midi)/440,0,0,instrument);
+      hit(bell,.32*clip(velocity,0,1.35),midiHz(midi)/440,0,0,kind==='fieldBell'?effects:instrument);
     }
   }
   // Each arranged LP wraps on a downbeat. Use the original score lengths
@@ -1915,5 +1968,6 @@
   window.Sound = { danceClock, guitarTone, reelBed:(rain=false)=>rain?buffers["cedar-rain"]||load("cedar-rain",22):load("magnetic",32),
     start, update, fx, note, strum, loopPluck, endPlucks, onLoopPluck, cycle, fieldCall, relayBuffer:(id='relay')=>buffers[id], relayOffset:()=>relayAt==null?0:Math.max(0,c.currentTime-relayAt)%24, phase:()=>rack?.phase()||0,
     get rack() { return rack; }, get fieldBus() { return ambience; }, get effectsBus() { return effects; }, platterHead,
+    get fieldInput() { return fieldInput; },
     get ctx() { return c; }, get bus() { return bus; }, get playbackBus() { return main; }, get musicBus() { return instrument; } };
 })();

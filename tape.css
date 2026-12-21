@@ -239,3 +239,71 @@
 @media(prefers-reduced-motion:reduce){
   .ct-recorder button,.ct-recorder [data-action=input] span::before{transition:none;}
 }
+/* Keep, sample and the case share the small mechanical keys. */
+.ct-recorder .ct-layout{--u:min(5.35px,.9cqw,.69cqh)}
+.ct-recorder .ct-deck{gap:calc(2.7 * var(--u))}
+.ct-recorder .ct-extra,.ct-recorder .ct-save{grid-template-columns:1.1fr 1fr 1fr}
+.ct-recorder .ct-extra button{background:linear-gradient(#52565a,#36373c);color:#efdcbc}
+.ct-recorder .ct-keys button:disabled{color:#a69e90;filter:brightness(.84)}
+.ct-recorder .ct-save [data-action=file]{background:linear-gradient(#e0aa67,#b57241);color:#211920;text-shadow:0 1px #ffdc9966}
+.ct-recorder:not(.ct-splicing) :is(.ct-hint,[data-action=whole],.ct-wheel,.ct-cues,.ct-save),
+.ct-splicing .ct-nameplate :is(b,[data-action=input]),
+.ct-splicing .ct-deck > :is(.ct-readout:not(.ct-wheel),.ct-keys:not(.ct-save),.ct-transport:not(.ct-cues)){display:none}
+.ct-splicing .ct-nameplate .ct-hint{font:inherit;letter-spacing:0;color:#ffcb88;font-size:max(.86em,12px)}
+.ct-splicing [data-action=whole]{font-size:.8em;text-decoration:underline;text-underline-offset:.25em;padding:.75em 0}
+.ct-splicing .ct-face{touch-action:none;cursor:grab}
+.ct-splicing .ct-face:active{cursor:grabbing}
+.ct-recorder .ct-cues button{flex-direction:column;gap:2px}
+.ct-recorder .ct-cues small{font-size:max(11px,.79em);font-weight:500;letter-spacing:0;color:#7a4725}
+.ct-recorder .ct-wheel{color:#fdc388;letter-spacing:0;padding:0 .56em;font-size:.95em}
+.ct-wind{position:relative;flex:1;height:44%;background:repeating-linear-gradient(to right,#835f3c 0 1px,transparent 1px 5%);box-shadow:inset 0 -2px #774623}
+.ct-wind i{position:absolute;inset:0 calc(100% - var(--b)) 0 var(--a);background:#efa45361;border-inline:2px solid #ffaf56}
+.ct-wind b{position:absolute;height:148%;width:3px;top:-24%;left:var(--pos);background:#fff0ba;box-shadow:0 0 4px #ffbd65}
+.ct-recorder .ct-wind input{position:absolute;inset:-12px 0;width:100%;height:calc(100% + 24px);opacity:0;cursor:ew-resize;touch-action:none}
+.ct-wind:focus-within{outline:1px dotted #f9bc6e;outline-offset:5px}
+.ct-case{margin:auto;width:100%;border:3px solid #241618;border-radius:9px;
+  background:linear-gradient(135deg,#6b4130,#422721 55%,#5f3929);box-shadow:inset 0 2px #e5b37288,inset 0 -3px #2716149c,0 7px #221720,0 15px 30px #1007108c;
+  padding:.88em}
+.ct-recorder .ct-case .ct-keys{grid-template-columns:auto 1fr;align-items:center;gap:1em;min-height:0;margin-bottom:.72em}
+.ct-recorder .ct-case b{font-size:1.26em;letter-spacing:.03em;font-weight:500}
+.ct-recorder .ct-case .ct-keys button{padding:0 1em;height:2.44em}
+.ct-stack{height:min(27em,55cqh);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:repeating-linear-gradient(0deg,#221a1a 0 2px,#291d1c 2px 4px);border:2px solid #1c1314;box-shadow:inset 0 6px 14px #000a,0 1px #cf9b6380;padding:.46em;scrollbar-width:thin;scrollbar-color:#a06c4d transparent}
+.ct-stack p{max-width:21em;line-height:1.5;margin:1em auto;padding:.5em;color:#e5c69e}
+.ct-spine{background:#f3ddaf;color:#38212a;position:relative;
+  border:3px solid #51403b;border-left:solid .78em var(--stripe);border-radius:3px;
+  box-shadow:inset 0 3px #fff4ce,inset 0 -3px #b59465,0 4px #100e14;
+  margin-bottom:.4em;display:flex;align-items:stretch;height:3.95em}
+.ct-recorder .ct-spine button{display:block;text-transform:none;padding:0 .48em;letter-spacing:0;color:#40302c;}
+.ct-recorder .ct-spine button:focus-visible{outline-color:#7a4230;outline-offset:-3px}
+.ct-recorder .ct-spine button:first-child{min-width:0;flex:1 1 0}
+.ct-recorder .ct-spine button+button{border-left:1px solid #b7996c;min-width:2.6em;color:#88391f}
+.ct-recorder .ct-spine b{font:italic 1.15em/1.24 Georgia,serif;letter-spacing:0}
+.ct-spine b,.ct-spine small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ct-spine small{font-size:max(.72em,10px);line-height:1.35;color:#70502f}
+.ct-spine span{float:right;font-size:.84em;margin:.35em 0 0 .15em}
+@container tape (max-height: 570px) and (max-aspect-ratio:6/5){
+  .ct-recorder .ct-layout{--u:min(.88cqw,.63cqh);top:10px}
+}
+@container tape (max-height: 520px) and (min-aspect-ratio:6/5){
+  .ct-recorder .ct-layout{--u:min(4.1px,.54cqw,.95cqh)}
+  .ct-recorder .ct-deck{
+    grid-template-rows:auto repeat(4,1fr);
+    grid-template-areas:"plate plate" "cassette read" "cassette transport" "cassette keys" "cassette more";
+  }
+  .ct-recorder .ct-extra{grid-area:more;grid-template-columns:1.17fr 1fr .9fr}
+  .ct-recorder .ct-extra button{font-size:max(11px,.92em);padding:0}
+  .ct-recorder .ct-save{grid-area:keys;grid-template-columns:1fr 1.25fr 1fr}
+  .ct-recorder.ct-splicing .ct-save{grid-row:4 / 6;align-items:center}
+  .ct-recorder.ct-splicing .ct-save button{height:75%}
+  .ct-recorder .ct-wheel{font-size:max(11px,.86em)}
+  .ct-recorder .ct-case{width:min(480px,90%);font-size:max(14px,1em)}
+}
+@container tape (max-height: 520px) and (min-aspect-ratio:6/5) and (max-width:700px){
+  .ct-recorder .ct-layout{--u:min(.56cqw,.94cqh);top:10px}
+}
+@container tape (max-width:415px){
+  .ct-recorder.ct-splicing .ct-nameplate>span:first-child{font-size:0}
+  .ct-recorder.ct-splicing .ct-nameplate>span:first-child svg{width:23px;height:20px}
+}
+.ct-recorder.ct-filed:not(.ct-splicing) .ct-label button{visibility:hidden}
+.ct-recorder.ct-filed:not(.ct-splicing) .ct-label input{cursor:default}

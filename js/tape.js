@@ -18,8 +18,8 @@
   const audio = () => window.Sound;
   const now = () => audio()?.ctx?.currentTime || 0;
   let state = {}, api, db, ready, deck, capture, player, busy = false;
-  let selected = 0, confirming = false, installed, initialized = false;
-  let alarmRequest = 0;
+  let loaded = null, selected = 0, confirming = false, installed, initialized = false;
+  let alarmRequest = 0, caseReady=false;
   const lock = () => !!capture || busy || !initialized;
   const refresh = () => deck?.refresh();
   const notify = text => api?.toast?.(text);
@@ -31,7 +31,7 @@
   const sky = () => api?.sky?.() || {};
   const outside = () => !!sky().room&&!['bed','kitchen','music','basement','gameroom'].includes(sky().room);
   const sourceKey = () => outside() ? 'walkField' : 'homeField';
-  const fieldInput = () => capture ? !!capture.field : state[sourceKey()] ?? outside();
+  const fieldInput = () => capture ? !!capture.field : state[sourceKey()] ?? true;
   const locations = {
     fork:['Lupines','on the switchbacks'],highwire:['Rattleback','above the gorge'],icefall:['Glasswater','under the ice'],crag:['The Prow','on the crag'],
     ravine:['Cedar Falls','on the footbridge'],timberline:['Blue Tarn','by the tarn'],saddle:['High saddle','in the pass'],
@@ -119,6 +119,11 @@
     });
   }
   async function load() {
+    CedarSampler.init().then(()=>{
+      caseReady=true
+      refresh()
+      if(CedarSampler.size)shelfChanged()
+    })
     try {
       db = await Promise.race([connect(), new Promise((_,no)=>setTimeout(no,2300))]);
       db.onversionchange = () => { db.close(); db = null; };
@@ -146,18 +151,20 @@
   function status() {
     const run = capture || player;
     let elapsed = run ? Math.max(0, now() - run.start) : 0;
-    if (run?.splice && elapsed >= run.duration) {
+    if (run?.src?.loop && elapsed >= run.duration) {
       elapsed = run.splice + (elapsed - run.duration) % (run.duration - run.splice);
     }
+    const keptAlarm=typeof state.wake==='string'&&state.wake.startsWith('cut-');
     const pendingWake = !initialized && Number.isInteger(state.wake) && state.wake >= 0 && state.wake < count;
     return {
-      recording: !!capture, playing: !!player, looping: !!player?.splice,
+      recording: !!capture, playing: !!player, looping: !!player?.src.loop,
       elapsed: run ? Math.min(run.duration, elapsed) : 0,
-      name: capture?.name || slots[run?.id ?? selected]?.name || '',
-      alarm: slots[state.wake]?.name || (pendingWake ? title(state.wake) : '')
+      name: capture?.name || player?.t.name || loaded?.name || slots[selected]?.name || '',
+      alarm: keptAlarm ? CedarSampler.label(state.wake)?.name || (caseReady?'':'Tape case') : slots[state.wake]?.name || (pendingWake ? title(state.wake) : '')
     };
   }
   function change(i) {
+    loaded = null;
     selected = state.slot = i;
     confirming = false;
     api.save();
@@ -216,7 +223,7 @@
     return node;
   }
   async function record() {
-    if (lock()) return;
+    if (lock() || loaded) return;
     if (slots[selected] && !confirming) {
       confirming = true; refresh();
       deck?.root.querySelector('[data-action="cancel"]')?.focus();
@@ -226,11 +233,11 @@
     confirming = false; busy = true; refresh();
     try {
       audio().start();
-      const {ctx,bus:mix,fieldBus} = audio();
+      const {ctx,bus:mix,fieldBus,fieldInput:world=fieldBus} = audio();
       const field = fieldInput() ? conditions() : null;
-      const bus = field ? fieldBus : mix;
-      if (field && (!bus || sky().ambience === 0)) {
-        notify('Turn up Outdoors in Settings to make a field recording.');
+      const bus = field ? world : mix;
+      if (field && (!bus || sky().ambience === 0 && !sky().fx)) {
+        notify('Turn up Outdoors or effects in Settings to record.');
         return;
       }
       if (ctx.state === 'suspended') await ctx.resume();
@@ -277,6 +284,7 @@
       const gain = Math.min(7, 17500/peak, 1350/Math.sqrt(power/pcm.length));
       for (let i=0; i<pcm.length; i++) pcm[i] = Math.round(pcm[i]*gain);
     }
+    if (!run.field && !pcm.some(Boolean)) return null;
     // Slight fades prevent clicks at arbitrary cuts, while retaining room tone.
     const fade = Math.min(Math.floor(pcm.length/4),Math.floor(run.rate*.008));
     for(let i=0;i<fade;i++) {
@@ -299,7 +307,7 @@
         return;
       }
       const t = take(run);
-      if (!t) { notify('Silent take. Turn up Outdoors in Settings.'); return; }
+      if (!t) { notify('Silent tape. Try a louder spot or check sound levels.'); return; }
       await store(t);
       api.save();
       notify(t.temporary ? 'Tape held in this tab only. Save a WAV to keep it.' : 'Tape ' + n2(t.id+1) + ' saved');
@@ -317,11 +325,11 @@
     try { src.stop(now()+.042); } catch {}
     refresh();
   }
-  function play(id, waking=false) {
-    const t = slots[id];
+  function play(t, waking=false) {
+    const id=t?.id;
     if (!t || lock()) return false;
     const toggling = !!t.field && !waking && player?.id === id && !player.waking;
-    const looping = toggling && !player.splice;
+    const looping = toggling && !player.src.loop;
     try {
       audio().start();
       const {ctx,bus} = audio();
@@ -331,7 +339,7 @@
       // Crossfade the first moment of the take into its tail. Restart
       // just past that moment, so the surf carries across the splice.
       // Only alter this playback copy. The alarm and WAV stay intact.
-      const overlap = looping ? Math.floor(Math.min(rate*.15,buf.length*.2)) : 0;
+      const overlap = looping && t.whole!==false ? Math.floor(Math.min(rate*.15,buf.length*.2)) : 0;
       for (let k=0;k<channels;k++) {
         const row = buf.getChannelData(k);
         for (let j=0;j<row.length;j++) row[j] = p[j*channels+k]/32768;
@@ -349,20 +357,19 @@
       silence();
       src.connect(gain); gain.connect(audio().playbackBus || bus);
       gain.gain.setValueAtTime(0,now());
-      gain.gain.linearRampToValueAtTime(waking ? .69 : .95,now()+Math.min(waking ? .7 : .022,buf.duration*.25));
+      gain.gain.linearRampToValueAtTime(waking ? .69 : .95,now()+Math.min(waking ? .7 : t.whole===false ? .002 : .022,buf.duration*.25));
       src.onended = () => {
         src.disconnect(); gain.disconnect();
         if (player?.src === src) { player = null; refresh(); }
       };
-      player = {src,gain,id,start:now()-offset,duration:buf.duration,splice:src.loopStart,waking};
+      player = {src,gain,id,t,start:now()-offset,duration:buf.duration,splice:src.loopStart,waking};
       src.start(0,offset);
       if (!waking) api.fx(toggling ? 'click' : 'tape');
       refresh();
       return true;
     } catch { silence(); notify('The deck could not play this tape.'); return false; }
   }
-  function download() {
-    const t = slots[selected];
+  function download(t) {
     if (!t) return;
     const a = document.createElement('a');
     const url = URL.createObjectURL(new Blob([t.wave],{type:'audio/wav'}));
@@ -511,7 +518,8 @@
           <span aria-hidden="true"><svg viewBox="0 0 30 23" fill="currentColor"><path d="M0 22 11 2l3.1 5.8L6 22Zm8 0L19 2l11 20h-6L19 12l-5.2 10z"/></svg>CEDAR</span>
           <i></i>
           <b aria-hidden="true">C–30</b>
-          <button type="button" data-action="input" role="switch" aria-label="Field recording" aria-keyshortcuts="F" title="Field records ambience only. Mix records all game sounds. (F)">
+          <span class="ct-hint"></span><button type="button" data-action="whole">Reset</button>
+          <button type="button" data-action="input" role="switch" aria-label="Field recording" aria-keyshortcuts="F" title="Field records surroundings and physical sounds. Mix records all game sounds. (F)">
             <em>Mix</em><span></span><em>Field</em>
           </button>
         </div>
@@ -543,7 +551,33 @@
           <button type="button" data-action="wake" aria-pressed="false" aria-label="Wake to tape" title="Wake to this tape">${icon('bell')}Wake<i></i></button>
           <button type="button" data-action="export" aria-label="Save WAV" title="Save WAV">${icon('download')}WAV</button>
         </div>
+        <div class="ct-keys ct-extra">
+          <button type="button" data-action="shelve">Keep tape</button>
+          <button type="button" data-action="sample">Sample</button>
+          <button type="button" data-action="case">Case</button>
+        </div>
+        <div class="ct-readout ct-wheel">
+          <span class="ct-elapsed"></span>
+          <div class="ct-wind"><i></i><b></b>
+            <input class="ct-scrub" type="range" min="0" step="0.001" value="0" aria-label="Wind tape">
+          </div>
+          <span class="ct-span"></span>
+        </div>
+        <div class="ct-transport ct-cues">
+          <button type="button" data-action="left" title="Mark in (I)">In <small></small></button>
+          <button type="button" data-action="listen">Play</button>
+          <button type="button" data-action="right" title="Mark out (O)">Out <small></small></button>
+        </div>
+        <div class="ct-keys ct-save">
+          <button type="button" data-action="return">Back</button>
+          <button type="button" data-action="hear" title="Listen between marks (P)">Preview</button>
+          <button type="button" data-action="file">Keep</button>
+        </div>
       </div>
+      <section class="ct-case" hidden>
+        <div class="ct-keys"><button type="button" data-case="back">‹ Back</button><b>Tape case</b></div>
+        <div class="ct-stack"></div>
+      </section>
       <div class="ct-cover" hidden>
         <section role="alertdialog" aria-labelledby="ct-confirm">
           <strong id="ct-confirm"></strong>
@@ -563,7 +597,11 @@
   }
   function open(host,prefs,hooks) {
     init(prefs,hooks);
-    if (capture || player) selected = (capture || player).id;
+    if(!player)loaded=null;
+    if (capture || player) {
+      loaded=typeof player?.id==='string'?player.t:null;
+      if(!loaded)selected=(capture||player).id;
+    }
     const root=document.createElement('div');
     root.className='ct-recorder'; root.innerHTML=template(); host.replaceChildren(root);
     const $ = s=>root.querySelector(s), all=s=>[...root.querySelectorAll(s)];
@@ -578,13 +616,20 @@
       root.classList.add('ct-refined')
       wind=cassette(canvas)
     }
-    const update = () => {
+    let sampler,filing=false,inCase=false,closed=false
+    const current=()=>loaded||slots[selected]
+    function update(){
+      if(sampler){sampler.draw();return}
       const {elapsed} = status();
-      const duration = capture ? seconds : slots[selected]?.duration || seconds;
+      const duration = capture ? seconds : current()?.duration || seconds;
       const p = Math.min(1,elapsed/duration);
       progress.style.transform='scaleX('+p+')';
-      readout.textContent=clock(elapsed);
-      length.textContent=clock(Math.ceil(duration));
+      const short=loaded?.whole===false
+      readout.textContent=short?elapsed.toFixed(2):clock(elapsed);
+      length.textContent=short?duration.toFixed(2)+'s':clock(Math.ceil(duration));
+      paint(elapsed,p)
+    }
+    function paint(elapsed,p){
       if(wind){
         wind(elapsed,p,hooks.state.calm||matchMedia('(prefers-reduced-motion: reduce)').matches)
         return
@@ -596,45 +641,60 @@
       }
     };
     function draw() {
-      const t=slots[selected], wake=state.wake===selected && !!t;
-      root.style.setProperty('--current',colors[selected]);
+      if(closed||sampler)return
+      const t=current(), wake=!!t&&state.wake===t.id;
+      root.classList.toggle('ct-filed',!!loaded)
+      $('.ct-deck').hidden=inCase
+      $('.ct-case').hidden=!inCase
+      label.readOnly=!!loaded
+      if(inCase)fillCase()
+      button('sample').disabled=!t||lock()||filing
+      const filed=!loaded&&t&&CedarSampler.list().some(a=>a.slot===t.id&&a.whole&&a.origin===t.stamp)
+      button('shelve').disabled=!t||lock()||filing||!!filed
+      button('case').disabled=lock()||filing||!caseReady
+      button('case').textContent='Case'+(CedarSampler.size?' · '+CedarSampler.size:'')
+      button('shelve').textContent=loaded?'Eject':filed?'Kept':'Keep tape'
+      button('shelve').title=loaded?'Return to numbered cassettes':'Keep a full copy in the tape case'
+
+      root.style.setProperty('--current',colors[loaded?.slot??selected]);
       root.classList.toggle('ct-recording',!!capture);
       root.classList.toggle('ct-playing',!!player);
-      $('.ct-num').textContent=n2(selected+1);
+      $('.ct-num').textContent=loaded?'★':n2(selected+1);
       $('.ct-cover').hidden=!confirming;
       $('.ct-deck').inert = confirming;
       if (confirming) $('#ct-confirm').textContent='Record over “'+title(selected)+'”?';
-      if (document.activeElement!==label) label.value=capture?.name || title(selected);
+      if (document.activeElement!==label) label.value=capture?.name || t?.name || title(selected);
       button('input').disabled = lock();
       button('input').setAttribute('aria-checked',String(fieldInput()));
       const field = capture ? capture.field : t ? t.field : fieldInput() && conditions();
       $('.ct-stamp').textContent = field?.stamp || '';
-      button('record').title = fieldInput() ? 'Record up to 30 seconds of ambience (R)' : 'Record up to 30 seconds of game audio (R)';
+      button('record').title = fieldInput() ? 'Record up to 30 seconds of field sound (R)' : 'Record up to 30 seconds of game audio (R)';
       label.disabled = lock();
-      button('record').disabled = lock();
+      button('record').disabled = !!loaded||lock()||filing;
       const canLoop = !!(player && !player.waking && t?.field);
       button('play').disabled = !t || lock() || (!!player && !canLoop);
       button('play').innerHTML = canLoop ? icon('loop')+'Loop' : icon('play')+'Play';
       button('play').title = canLoop ? 'Loop the field recording (L)' : 'Play tape';
-      if (canLoop) button('play').setAttribute('aria-pressed',String(!!player.splice));
+      if (canLoop) button('play').setAttribute('aria-pressed',String(!!player.src.loop));
       else button('play').removeAttribute('aria-pressed');
       button('stop').disabled = !player && !capture;
-      button('edit').disabled = lock();
-      button('wake').disabled = button('export').disabled = !t || lock();
+      button('edit').disabled = !!loaded||lock();
+      button('export').disabled = !t || lock();
+      button('wake').disabled = !t || lock() || !!t.temporary;
       button('wake').setAttribute('aria-pressed',String(wake));
-      indicator.textContent = capture?'REC':player?.splice?'LOOP':player?'PLAY':!initialized || busy?'WAIT':t?'STOP':'BLANK';
+      indicator.textContent = capture?'REC':player?.src.loop?'LOOP':player?'PLAY':!initialized || busy?'WAIT':t?'STOP':'BLANK';
       for (let i=0;i<count;i++) {
         const el=slotsEl[i], s=slots[i];
         el.title = 'Tape '+(i+1)+' · '+(s ? s.name+' · '+clock(Math.ceil(s.duration)) : 'Blank')+(s && i===state.wake?' · Alarm':'');
         el.setAttribute('aria-label',el.title);
-        el.setAttribute('aria-pressed',String(selected===i));
+        el.setAttribute('aria-pressed',String(!loaded&&selected===i));
         el.classList.toggle('ct-filled',!!s);
-        el.disabled=lock();
+        el.disabled=lock()||filing;
       }
       update();
     }
     function rename() {
-      if (label.disabled || selected!==Number($('.ct-num').textContent)-1) return;
+      if (loaded || sampler || label.disabled || selected!==Number($('.ct-num').textContent)-1) return;
       const next = label.value.trim().slice(0,24) || autoTitle(selected);
       if (next === title(selected)) { label.value=next; return; }
       state.drafts[selected]=next;
@@ -649,13 +709,14 @@
     label.addEventListener('keydown',e=>{
       if(e.key==='Enter' || e.key==='Escape') {
         e.preventDefault(); e.stopPropagation();
-        if(e.key==='Escape') label.value=title(selected);
+        if(e.key==='Escape') label.value=current()?.name||title(selected);
         label.blur();
       }
     });
     root.addEventListener('click',e=>{
       const b=e.target.closest('button');
-      if (!b || b.disabled) return;
+      if (!b || b.disabled || filing || inCase) return;
+      if(sampler){sampler.click(b.dataset.action);return}
       if (b.hasAttribute('data-slot')) {
         silence(); api.fx('click'); change(+b.dataset.slot); return;
       }
@@ -667,21 +728,132 @@
           break;
         case 'record':case 'replace': record(); break;
         case 'cancel':cancel();break;
-        case 'play':play(selected);break;
+        case 'play':play(current());break;
+        case 'shelve':
+          if(loaded){silence();loaded=null;draw()}
+          else file(current().name,0,current().duration)
+          break
+        case 'sample':begin();break
+        case 'case':showCase();break
         case 'stop':if(player)api.fx('tape');stop();break;
         case 'edit':label.focus();label.select();break;
         case 'wake':
           api.fx('click');
-          state.wake=state.wake===selected?null:selected;
+          state.wake=state.wake===current().id?null:current().id;
           api.save(); draw();
           break;
-        case 'export':download(); break;
+        case 'export':download(current()); break;
       }
     });
+    function begin(){
+      const t=current()
+      if(!t||lock())return
+      const cursor=status().elapsed
+      silence()
+      button('edit').disabled=false
+      try{
+        sampler=CedarSplice(root,t,cursor,{keep:file,exit:leave,paint})
+      }catch{
+        root.classList.remove('ct-splicing')
+        notify('Could not open this tape.');draw()
+      }
+    }
+    function leave(){
+      sampler?.destroy();sampler=null
+      draw()
+    }
+    async function file(name,start,end){
+      const tape=current()
+      if(!tape||filing||lock())return
+      silence()
+      filing=true
+      $('.ct-deck').inert=true
+      try{
+        const mark=await CedarSampler.keep(tape,name,start,end)
+        shelfChanged()
+        if(!closed){
+          leave()
+          showCase()
+        }
+        if(mark.temporary)notify('This visit only. Save a WAV to keep this sound.')
+      }catch(e){notify(e.message||'Could not keep this sound.')}
+      finally{filing=false;$('.ct-deck').inert=false;draw()}
+    }
+    const rack=$('.ct-stack')
+    function showCase(show=true){
+      inCase=show
+      if(show){
+        silence()
+        rack.scrollTop=0
+      }
+      draw()
+    }
+    function fillCase(){
+      rack.replaceChildren()
+      const items=CedarSampler.list()
+      if(!items.length){
+        const message=document.createElement('p')
+        message.textContent='Keep a tape or a sample here before recording over a cassette.'
+        rack.append(message)
+      }
+      for(const t of items){
+        const row=document.createElement('div')
+        row.className='ct-spine'
+        row.style.setProperty('--stripe',colors[t.slot]||colors[0])
+        const pick=document.createElement('button')
+        pick.innerHTML='<span></span><b></b><small></small>'
+        pick.querySelector('span').textContent=CedarSampler.seconds(t.duration)
+        pick.querySelector('b').textContent=t.name
+        const stamp=t.field?.stamp||'Mix'
+        pick.querySelector('small').textContent=(t.temporary?'This visit only · ':'')+(t.whole?'': 'Sample · ')+stamp
+        pick.title='Load '+t.name
+        pick.onclick=async()=>{
+          if(filing)return
+          filing=true
+          try{
+            const tape=await CedarSampler.read(t.id)
+            if(closed||!inCase)return
+            loaded=tape
+            showCase(false)
+          }catch{notify('Could not read this tape.')}
+          finally{filing=false;draw()}
+        }
+        const drop=document.createElement('button')
+        drop.setAttribute('aria-label','Remove '+t.name+' from case')
+        drop.textContent='×'
+        drop.onclick=()=>{
+          if(filing)return
+          const cancel=document.createElement('button'),remove=document.createElement('button')
+          cancel.textContent='Cancel';remove.textContent='Remove copy'
+          cancel.onclick=()=>row.replaceChildren(pick,drop)
+          remove.onclick=async()=>{
+            if(filing)return
+            filing=true
+            try{
+              await CedarSampler.remove(t.id)
+              if(loaded?.id===t.id)loaded=null
+              if(state.wake===t.id){state.wake=null;api.save()}
+              shelfChanged()
+            }catch{notify('Could not remove this copy.')}
+            finally{filing=false;draw()}
+          }
+          row.replaceChildren(cancel,remove)
+          cancel.focus()
+        }
+        row.append(pick,drop);rack.append(row)
+      }
+    }
+    $('.ct-case [data-case=back]').onclick=()=>{if(!filing)showCase(false)}
     deck={root,refresh:draw}; draw();
-    const timer=setInterval(()=>{if(player||capture)update();},75);
+    const timer=setInterval(()=>{if(player||capture||sampler)update();},40);
     return {
       key(e) {
+        if(filing)return true
+        if(inCase){
+          if(e.key==='Escape'){showCase(false);return true}
+          return false
+        }
+        if(sampler)return sampler.key(e)
         if(e.target===label || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return false;
         if(confirming) {
           if(e.key==='Escape') {cancel(); return true;}
@@ -692,13 +864,13 @@
         }
         if(e.key.toLowerCase()==='r') {button('record').click();return true;}
         if(e.key.toLowerCase()==='f') {button('input').click();return true;}
-        if(e.key.toLowerCase()==='l' && player && slots[selected]?.field) {button('play').click();return true;}
+        if(e.key.toLowerCase()==='l' && player && current()?.field) {button('play').click();return true;}
         if(/^[1-3]$/.test(e.key)) {slotsEl[+e.key-1].click();return true;}
         return false;
       },
       destroy(){
         if(document.activeElement===label) label.blur();
-        clearInterval(timer); confirming=false;
+        closed=true;sampler?.destroy();clearInterval(timer); confirming=false;
         if(deck?.root===root)deck=null;
         root.remove();
       }
@@ -714,25 +886,42 @@
       } catch {}
     }
   });
+  // A newly filed copy and its original share a single journal entry.
+  // As soon as the cassette is reused the independent copy stands alone.
+  function kept(){
+    return CedarSampler.list().filter(t=>{
+      const original=slots[t.slot]
+      return !t.whole||!original||t.origin!==original.stamp||t.name!==original.name
+    })
+  }
   window.Tape={
     init,open,stop,silence,status,wav,tap,detach,reel:i=>slots[i]||null,
+    caseSources(group){
+      const ids=new Set(kept().map(t=>t.id))
+      return CedarSampler.available().filter(t=>ids.has(t.id)).map(t=>({...t,group}))
+    },
+    get monitoring(){ return !!deck && (!!player || deck.root.classList.contains('ct-splicing')); },
     onChange(fn){ shelfListeners.add(fn); return () => shelfListeners.delete(fn); },
     // Read the original printed location on field tapes, including older
     // cassettes. A mix tape doesn't have an in-game time or location.
     shelf(){
-      return slots.flatMap((t,i)=>{
+      return [...slots,...kept()].flatMap(t=>{
         if (!t) return [];
         const stamp=String(t.field?.stamp||'');
         const room=Object.keys(locations).find(k=>stamp.startsWith(locations[k][0]+' · '));
-        return [{t,room,color:colors[i],face}];
+        return [{t,room,color:colors[t.slot??t.id],face}];
       });
     },
     async alarm(){
       const request = ++alarmRequest;
       if (!initialized) await ready;
-      if (request !== alarmRequest || !slots[state.wake] || lock()) return false;
-      const played=play(state.wake,true);
-      if(played)notify('Waking up to '+title(state.wake));
+      let t=slots[state.wake];
+      if(typeof state.wake==='string'){
+        try{t=await CedarSampler.read(state.wake)}catch{return false}
+      }
+      if (request !== alarmRequest || !t || lock()) return false;
+      const played=play(t,true);
+      if(played)notify('Waking up to '+t.name);
       return played;
     }
   };

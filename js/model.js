@@ -1171,14 +1171,14 @@ window.ModelRail=(()=>{
 
   function tone(hz,len=.3,gain=.03,delay=0,end=hz){
    const c=window.Sound?.ctx
-   if(!c||!Sound.playbackBus||!s.fx||s.muted)return
+   if(!c||!Sound.effectsBus||!s.fx||s.muted)return
    const o=c.createOscillator(),a=c.createGain(),at=c.currentTime+delay
    o.frequency.value=hz;o.type='triangle'
    o.frequency.setValueAtTime(hz,at)
    o.frequency.linearRampToValueAtTime(end,at+len)
-   a.gain.setValueAtTime(.0001,at);a.gain.linearRampToValueAtTime(gain*s.fx,at+min(.045,len*.08))
+   a.gain.setValueAtTime(.0001,at);a.gain.linearRampToValueAtTime(gain,at+min(.045,len*.08))
    a.gain.exponentialRampToValueAtTime(.0001,at+len)
-   o.connect(a);a.connect(Sound.playbackBus);o.start(at);o.stop(at+len+.03)
+   o.connect(a);a.connect(Sound.effectsBus);o.start(at);o.stop(at+len+.03)
    o.onended=()=>{o.disconnect();a.disconnect()}
   }
   function whistle(long=false){

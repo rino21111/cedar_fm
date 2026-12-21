@@ -26,7 +26,7 @@ window.Perch=(()=>{
   if(v.t-ages[n]<.11)return
   FieldActivities.start(s,'chimes')
   ages[n]=v.t;signal=v.t
-  api.note(scale[n],.55,'bell')
+  api.note(scale[n],.55,'fieldBell')
   if(!s.calm)v.fx.stroke={at:v.t}
   api.react('note')
  }

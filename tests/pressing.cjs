@@ -242,7 +242,7 @@ async function mixer(s,Pressing){
  runInNewContext(deck,{window,Pressing,document:{addEventListener:noop},
   setTimeout:noop,clearTimeout:noop,console:{warn:noop},Sound:{ctx:{}},
   OpenReel:{open(host,s,api,deck){controls=deck;return {}}},
-  Tape:{silence:noop,reel:()=>null},
+  Tape:{silence:noop,reel:()=>null,caseSources:()=>[]},
   ReelSources:{list:()=>[{id:'part-keys',name:'Keys',bpm:75,bars:2}],
    render:async(id,s,ctx,bpm)=>{
     assert.equal(id,'part-keys')

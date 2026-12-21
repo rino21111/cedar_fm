@@ -48,7 +48,7 @@ window.Spools=(()=>{
    const t=Tape.reel(i)
    if(t)tapes.push({name:t.name,id:'cassette'+i,group:'Cassettes',kind:t.field?'ambience':'take',seconds:t.duration,detail:(t.field?'Field':'Mix')+' · '+Math.ceil(t.duration)+' s'})
   }
-  return [...Pressing.keptTakes('My music'),...tapes,...ReelSources.list(s)]
+  return [...Pressing.keptTakes('My music'),...tapes,...Tape.caseSources('Cassettes'),...ReelSources.list(s)]
  }
  const mixed=()=>opened&&!rolling
  function status(){
@@ -178,10 +178,11 @@ window.Spools=(()=>{
   if(!item)throw Error('I could not find that tape.')
   let b
   if(id.startsWith('take-'))b=await Pressing.ensure(id)
+  else if(id.startsWith('cut-'))b=await ctx().decodeAudioData((await CedarSampler.read(id)).wave)
   else if(id.startsWith('cassette'))b=await ctx().decodeAudioData(Tape.reel(+id.at(-1)).wave.slice(0))
   else b=await ReelSources.render(id,s,ctx(),bpm,bpm<52?8:16)
   if(!b?.length)throw Error('That reel is blank.')
-  if(item.kind==='bird')b=wildlife(b,bpm)
+  if(item.kind==='bird'||item.kind==='sample')b=wildlife(b,bpm)
   return [{...empty(),source:id,name:item.name,seconds:b.duration,kind:item.kind,bars:item.bars},b]
  }
  async function replace(changes,bpm,starter=false){
