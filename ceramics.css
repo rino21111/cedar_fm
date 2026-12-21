@@ -54,9 +54,7 @@
  .clay-bench p {font-size:14px}
 }
 .clay-bench .clay-link {gap:8px}
-.clay-bench[data-page="forms"] canvas {cursor:pointer}
 .clay-bench[data-page="trim"] canvas {cursor:crosshair}
-.clay-bench[data-page="forms"] .clay-tools:empty {display:none}
 
 .clay-bench button:disabled {opacity:.54;cursor:default;transform:none}
 .clay-bench .clay-name {
@@ -98,7 +96,15 @@
 .clay-body.body-0 {--body:#bd694b}
 .clay-body.body-1 {--body:#c69369}
 .clay-body.body-2 {--body:#ecd1ae}
-.clay-bench[data-wheel="piece"] .clay-tools {flex-wrap:wrap;padding:0 6px;max-width:95%}
+.clay-bench[data-wheel="purpose"] .clay-tools {
+ flex-wrap:wrap;max-width:96%;gap:clamp(4px,.8cqw,10px)
+}
+@container (width < 900px){
+ .clay-bench[data-wheel="purpose"] .clay-tools button {padding:.34em .61em;font-size:clamp(13px,2.1cqw,17px)}
+}
+@container (width < 610px) and (height < 500px) {
+ .clay-bench[data-wheel="purpose"] .clay-tools button {padding-inline:.36em;min-width:0}
+}
 .clay-bench[data-page="shape"] .clay-link {gap:4px}
 @container (width < 660px) {
  .clay-bench[data-page="shape"] button {padding:.4em .6em}

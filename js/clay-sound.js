@@ -36,6 +36,8 @@ window.ClaySound=(()=>{
    return {hz:filter.frequency,level:gain(filter)}
   }
   const motor=gain(drive),bearing=band(1.5),slip=band(2.2),drag=band(4.5)
+  // Start at idle instead of sweeping down from the oscillator's default A4.
+  drive.frequency.value=57
   src.start()
   drive.start()
   function update(v,p,water,wobble,phase){
@@ -46,7 +48,9 @@ window.ClaySound=(()=>{
    // The same high shoulder brushes the palm a little harder on each turn.
    const wet=1-dry
    src.playbackRate.setTargetAtTime(.75+.46*v,now,.055)
-   drive.frequency.setTargetAtTime(57+69*v-p*(1.6+load),now,.055)
+   // Only the pedal moves the motor pitch. A high spot changes the
+   // pressure of the slip against the hand, even at a steady speed.
+   drive.frequency.setTargetAtTime(57+69*v,now,.055)
    motor.setTargetAtTime(.009*v*(1+.12*load),now,.047)
    bearing.hz.setTargetAtTime(113+143*v,now,.042)
    bearing.level.setTargetAtTime(.127*v*(1+.23*load),now,.044)

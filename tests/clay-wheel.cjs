@@ -28,18 +28,22 @@ function hand(c,kind,x,y,w,h,t,speed=.58,fps=50){
  return c
 }
 function open(c,center=true){
- if(center)hand(c,'center',542,300,-18,0,1.85)
+ if(center)hand(c,'center',480,320,0,-23,1.85)
  hand(c,'open',480,255,0,56,1)
  hand(c,'open',480,255,56,0,.91)
  return c
 }
 const spread=a=>Math.max(...a)-Math.min(...a)
-test('the choice of vessel sets the lump weight, not a finished outline',()=>{
+test('all uses share the same fresh lump and amount of clay',()=>{
+ const free=start({seed:7142,angle:0})
+ assert.equal(free.kind,undefined)
  for(const k of ['mug','dog','planter','fruit','dripper','vase']){
   const c=lump(1,k)
   assert.equal(c.open,0)
   assert.equal(c.depth,0)
   assert.notDeepEqual(c.form,blank(k).form)
+  assert.equal(c.mass,free.mass)
+  assert.deepEqual(c.form,free.form)
   assert.ok(offset(c)>10)
   assert.deepEqual(c.form,c.wall)
   assert.equal(c.relief.length,384)
@@ -135,7 +139,7 @@ test('a thumb dimple can still be centred, and water only pools in an open well'
  hand(c,'open',480,254,0,0,.23)
  const d=c.depth,o=c.open
  assert.ok(d>0&&d<10)
- hand(c,'center',544,306,-18,0,1.8)
+ hand(c,'center',480,315,0,-18,1.8)
  assert.ok(offset(c)<2)
  assert.equal(c.depth,d)
  assert.equal(c.open,o)
@@ -143,7 +147,7 @@ test('a thumb dimple can still be centred, and water only pools in an open well'
 })
 test('a shallow, hurried first well survives a downward pass on the wall',()=>{
  const c=lump()
- hand(c,'center',544,306,-28,0,.5)
+ hand(c,'center',480,315,0,-28,.5)
  hand(c,'open',480,252,1,57,.3)
  hand(c,'open',480,259,49,0,.29)
  hand(c,'wall',532,312,4,-105,.34)
@@ -192,7 +196,8 @@ function workshop(c){
   button(el,name,action,cls,enabled=true){
    const b=elem();b.click=action;b.disabled=!enabled;buttons.set(name,b);return b
   },
-  C:186,B:374,W:372,U:768,V:208,patterns:{mug:{title:'Mug'}},
+  C:186,B:374,W:372,U:768,V:208,patterns:{mug:{title:'Mug'},studio:{title:'Display'}},
+  kinds:['mug','studio'],next:noop,
   dimensions:window.Ceramics.model.dimensions,
   g:{save:noop,restore:noop,translate:noop,rotate:noop},spin:noop,wheel:noop,
   oval:noop,rect:noop,shadow:noop,assemble:noop,save:noop,fx:noop,say:noop,
@@ -231,7 +236,7 @@ test('small taps do not commit clay, and dragging a stopped piece only turns it'
 })
 test('a cancelled thumb stroke releases the wheel, then the left hand can lift and reopen the lip',()=>{
  const c=lump(),{stroke,wheel,buttons}=workshop(c)
- stroke(420,304,20,0,30)
+ stroke(480,315,0,-20,30)
  assert.ok(offset(c)<2.5)
  stroke(480,255,0,60,19,true)
  assert.equal(buttons.get('Wire').disabled,false)
@@ -249,4 +254,62 @@ test('a cancelled thumb stroke releases the wheel, then the left hand can lift a
  assert.equal(c.depth,d)
  assert.ok(Math.abs(c.mass-material(c))<.01)
  wheel.destroy()
+})
+test('bracing the front, dragging the spinning disc and tapping it all leave the motor alone',()=>{
+ const c=lump(),other=lump()
+ const a=workshop(c),b=workshop(other)
+ a.stroke(480,318,0,-23,31)
+ b.stroke(626,347,-40,-75,31)
+ assert.ok(offset(c)<1.5)
+ assert.equal(c.depth,0)
+ assert.equal(c.pedal,.61)
+ assert.equal(other.pedal,c.pedal)
+ assert.equal(other.angle,c.angle)
+ assert.ok(!other.started)
+ b.stroke(612,350,0,0,2)
+ assert.equal(other.pedal,.61)
+ b.stroke(691,461,0,0,2)
+ assert.equal(other.pedal,0,'the brass switch still stops the motor')
+ a.wheel.destroy();b.wheel.destroy()
+})
+test('steady pulls share the stretch, and collaring the lip leaves the lower profile untouched',()=>{
+ const c=open(lump())
+ const lumpProfile=c.form.slice()
+ hand(c,'open',480,255,0,0,1)
+ assert.deepEqual(c.form,lumpProfile)
+ hand(c,'wall',556,318,0,-92,1.1)
+ hand(c,'wall',406,318,0,-90,1.2)
+ assert.deepEqual(c.form,lumpProfile)
+ assert.ok(c.h>145&&Math.min(...c.wall)>5)
+ const top=355-c.form.at(-1)*.3-c.h,h=c.h
+ hand(c,'wall',552,top+12,-27,0,.75)
+ assert.ok(c.form[0]<lumpProfile[0]-15)
+ assert.equal(c.h,h)
+ assert.deepEqual(c.form.slice(5),lumpProfile.slice(5))
+ const neck=c.form.slice()
+ hand(c,'wall',524,top+14,0,0,.8)
+ assert.deepEqual(c.form,neck,'holding still must not round the silhouette')
+})
+test('a freehand piece has no assigned use until wire-off and can stay on the shelf',()=>{
+ const c=start({seed:7142,angle:0,marks:[]})
+ assert.ok(window.ClayWheel.untouched(c))
+ open(c)
+ assert.ok(!window.ClayWheel.untouched(c))
+ const {buttons,wheel}=workshop(c)
+ const form=c.form.slice(),wall=c.wall.slice()
+ buttons.get('Wire').click()
+ assert.equal(c.kind,undefined)
+ buttons.get('‹ Wheel').click()
+ assert.equal(c.kind,undefined)
+ buttons.get('Wire').click()
+ buttons.get('Display').click()
+ assert.equal(c.kind,'studio')
+ assert.deepEqual(c.form,form)
+ assert.deepEqual(c.wall,wall)
+ wheel.destroy()
+ const p={home:[],using:{},cups:[],pick:-1}
+ seat(p,0,c)
+ assert.equal(p.home[0],c)
+ assert.deepEqual(p.using,{})
+ assert.equal(p.pick,-1)
 })

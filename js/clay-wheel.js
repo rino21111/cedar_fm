@@ -9,6 +9,8 @@ window.ClayWheel=(()=>{
  const bodyNames=['Terracotta','Stoneware','Porcelain']
  const feel=['Gritty clay. It holds a wide curve.','A little give. Good for pulling tall.','Silky and soft. Easy to push too far.']
  const yielding=[.88,1,1.17]
+ const freshWater=.61
+ const untouched=c=>!!c&&!c.kind&&!c.started&&!c.depth&&c.water===freshWater
  const mean2=a=>a.reduce((sum,r)=>sum+r*r,0)/a.length
  const material=c=>mean2(c.form)*c.h-mean2(c.form.map((r,i)=>r-c.wall[i]))*c.depth
  const offset=c=>hypot(c.dx,c.dz)
@@ -29,19 +31,18 @@ window.ClayWheel=(()=>{
   for(let j=0;j<32;j++)c.bias[j]=clamp(c.bias[j],-edge,edge)
  }
  function common(c,body){
-  Object.assign(c,{body,thrown:1,stage:'wet',water:.61,pool:0,crack:0,dx:0,dz:0,open:0,
+  Object.assign(c,{body,thrown:1,stage:'wet',water:freshWater,pool:0,crack:0,dx:0,dz:0,open:0,
    depth:0,bias:Array(32).fill(0),relief:Array(384).fill(0),rim:Array(32).fill(0),lip:0,foot:0})
   return c
  }
  function start(c,body=1){
   common(c,body)
   c.floorUV=1
-  // Intention changes the weight of the lump, never its finished profile.
-  const size=({mug:1,dripper:1.015,vase:1.095,dog:1.073,planter:1.12,fruit:1.08})[c.kind]||1
+  // One weight of clay. The player can decide on a use at wire-off.
   const seed=c.seed*.711
-  c.h=74*size
+  c.h=74
   c.dx=14*cos(seed);c.dz=14*sin(seed)
-  c.form=ring(12,i=>size*(79-21*exp(-i*.73)-5*exp((i-11)*.76)+1.2*sin(seed+i*.65)))
+  c.form=ring(12,i=>(79-21*exp(-i*.73)-5*exp((i-11)*.76)+1.2*sin(seed+i*.65)))
   c.wall=c.form.slice()
   c.relief=ring(384,n=>4.7*sin(n*tau/16+seed+Math.floor(n/32)*.3)+1.6*cos(n*tau/8+seed))
   c.rim=ring(32,i=>3.7*sin(i*tau/32+seed)+1.4*cos(i*tau/16))
@@ -53,50 +54,46 @@ window.ClayWheel=(()=>{
   c.h=height;c.depth=height-16;c.open=c.form[0]-10;c.wall=Array(12).fill(10)
   c.mass=material(c);c.pulled=true;c.started=true
  }
- // Opening displaces a plug of clay outward. As the hole widens the shoulder
- // softens into a cylinder. Account for the clay left below the inside floor.
- function bore(c,depth,opening,amount){
+ // Opening pushes each ring's clay out by the volume displaced at that
+ // height. Resting a thumb in the well must not round off the shoulder.
+ function bore(c,depth,opening){
   const d=clamp(depth,0,c.h-3)
-  const inside=ring(12,i=>opening*(1-.08*sq(i/11)))
-  const goal=(c.mass+d*mean2(inside))/c.h
-  const sh=c.form.map(r=>r+(sqrt(goal)-r)*amount)
-  const k=sqrt(goal/mean2(sh))
-  const shape=sh.map(r=>r*k)
-  if(shape.some((r,i)=>r>153||r<inside[i]+3))return false
-  c.form=shape;c.depth=d;c.open=opening;c.wall=shape.map((r,i)=>r-inside[i]);eccentric(c)
+  if(d===c.depth&&opening===c.open)return true
+  const wall=[],form=[]
+  for(let i=0;i<12;i++){
+   const r=c.form[i],prev=r-c.wall[i]
+   const next=max(0,prev+(opening-c.open)*(1-.08*sq(i/11)))
+   const outer=sqrt(r*r+(d*next*next-c.depth*prev*prev)/c.h)
+   if(outer>153||outer-next<3)return false
+   form.push(outer);wall.push(outer-next)
+  }
+  c.form=form;c.wall=wall;c.depth=d;c.open=opening
+  eccentric(c)
   return true
  }
- // A pull redistributes a fixed cross section. Solve for the inside surface
- // with a single shared thickness correction. Stop at the available clay.
+ // Stretch the thicker parts more than the thin ones. Taking a fixed
+ // amount off every ring would exhaust a tapered lip on the first pull.
  function reshape(c,h,form,wall=c.wall){
   const depth=h-(c.h-c.depth)
   if(depth<8||h>225||h<30)return false
   const target=(mean2(form)*h-c.mass)/depth
-  const inside=form.map((r,i)=>max(1,r-wall[i]))
-  // Distribute the squeeze among the rings that still have clay to give.
-  // Previously, a single tight spot made *every* subsequent gesture fail.
-  // Keep a small bore, and let the wall stop a push at the material limit.
-  const minInside=3,maxInside=form.map(r=>r-2.1)
-  if(target<minInside**2||target>mean2(maxInside))return false
-  let free=inside.length,sum=0,sum2=0,remaining=target*free
-  for(const r of inside){sum+=r;sum2+=r*r}
-  const w=Array(free)
-  while(free){
-   const m=sum/free,delta=sqrt(max(0,m*m+(remaining-sum2)/free))-m
-   let constrained=false
-   for(let i=0;i<inside.length;i++){
-    if(w[i]!=null)continue
-    const v=inside[i]+delta
-    if(v>=minInside&&v<=maxInside[i])continue
-    const r=clamp(v,minInside,maxInside[i])
-    w[i]=form[i]-r
-    remaining-=r*r;sum-=inside[i];sum2-=inside[i]*inside[i];free--;constrained=true
-   }
-   if(!constrained){
-    for(let i=0;i<w.length;i++)if(w[i]==null)w[i]=form[i]-inside[i]-delta
-    break
-   }
+  // Solve for one thickness scale, respecting a minimum bore and wall
+  // at each ring. A single thin spot can't freeze the whole piece.
+  const limit=form.map(r=>r-3)
+  if(target<9||target>mean2(form.map(r=>r-2.1)))return false
+  const hollow=k=>{
+   let sum=0
+   for(let i=0;i<form.length;i++)sum+=sq(form[i]-clamp(wall[i]*k,2.1,limit[i]))
+   return sum/form.length
   }
+  let lo=0,hi=1
+  while(hi<128&&hollow(hi)>target)hi*=2
+  for(let i=0;i<38;i++){
+   const mid=(lo+hi)*.5
+   if(hollow(mid)>target)lo=mid
+   else hi=mid
+  }
+  const w=wall.map((v,i)=>clamp(v*(lo+hi)*.5,2.1,limit[i]))
   c.h=h;c.depth=depth;c.form=form;c.wall=w;c.open=form[0]-w[0];thin(c)
   return true
  }
@@ -174,7 +171,7 @@ window.ClayWheel=(()=>{
   if(a.kind==='wall'&&a.band0==null)a.band0=clamp((a.y0-top-10)/max(1,base-top-6))*11
   // Follow the ring under the fingertip. A horizontal pass around a
   // neck must stay there even while the height or tilt is changing.
-  const level=a.kind==='wall'?clamp(a.band0+(q.y-a.y0)*11/max(24,a.atStart),0,11):
+  const level=a.kind==='wall'?clamp(11+((a.band0-11)*a.atStart+(q.y-a.y0)*11)/c.h,0,11):
    clamp((q.y-top-10)/max(1,base-top-6))*11
   const f=Math.floor(level)
   const radiusHere=c.form[f]+(level-f)*(c.form[min(f+1,11)]-c.form[f])
@@ -194,29 +191,18 @@ window.ClayWheel=(()=>{
   c.started=true
   c.water=clamp(c.water-dt*pressure*(.038+.048*speed)-hypot(dx,dy)*.00017)
   if(a.kind==='center'){
-   const inward=clamp((abs(a.x0-480)-abs(q.x-480))/38,-.9,1)
-   const brace=(.63+inward*1.37)*slip*rate*(1-.42*dry)
-   // The bat runs true under a steady palm. Pushing outwards or snapping
-   // across the axis carries the high shoulder with the moving hand.
-   const k=exp(-dt*max(.01,brace)*(1.25+.68*speed))
+   // The palm is planted on the near face. Moving away from the player
+   // (up the screen) braces it toward the spindle. Once the lump runs true,
+   // holding that pressure merely smooths the high spots as they pass.
+   const front=clamp((.90-abs(q.x-480)/radiusHere)/.51)
+   const push=clamp((a.y0-q.y)/24,-.8,1)
+   const brace=front*(.84+.72*push)*slip*rate*(1-.42*dry)
+   a.pressure*=front
+   const k=exp(-dt*brace*(1.34+1.10*speed))
    c.dx*=k;c.dz*=k
-   // Heel of the hand against the bat, knuckle across the crown.
-   for(let j=0;j<2;j++)touch(c,angle+j*PI,4,11,0,dt*max(0,brace)*7.5,0)
+   touch(c,angle,5,11,0,dt*brace*10,0)
    c.rim=c.rim.map(r=>r*sqrt(k))
-   // A shallow thumb dimple still leaves enough solid clay to centre.
-   // Keep the hollow and its volume instead of turning the wall solid.
-   if(c.open>0||c.depth>0){
-    bore(c,c.depth,c.open,dt*rate*.8)
-    return
-   }
-   const h=clamp(c.h+dy*.37*rate,57,115)
-   const mean=sqrt(c.mass/h),form=c.form.map((r,i)=>r+(mean*(.985+.036*sin(i*.28))-r)*dt*max(0,brace)*.85)
-   const scale=mean/sqrt(mean2(form))
-   c.form=form.map(r=>r*scale);c.h=h;c.wall=c.form.slice()
-   const push=(dx-clamp(dx,-dt*174,dt*115))*.12+dt*max(0,-inward)*2
-   c.dx=clamp(c.dx+push*cos(c.angle)*a.side,-14,14)
-   c.dz=clamp(c.dz+push*sin(c.angle)*a.side,-14,14)
-
+   if(c.open)eccentric(c)
    return
   }
   if(a.kind==='floor'){
@@ -241,36 +227,31 @@ window.ClayWheel=(()=>{
    // first press down and then draw the displaced clay to the sides.
    if(travel>7&&travel>push*1.25&&a.stop==null)a.stop=c.depth
    const bottom=c.h-15
-   const request=min(bottom,a.startDepth+min(max(0,15-a.startDepth),a.time*29)+push*.86)+
-    max(0,push-(max(0,bottom-max(15,a.startDepth))/.86+24))*.35
+   const request=min(bottom,a.startDepth+min(max(0,5-a.startDepth),a.time*29)+push)+
+    max(0,push-(max(0,bottom-max(5,a.startDepth))+19))*.35
    const d=min(max(a.stop!=null&&a.startDepth>=15?a.stop:request,c.depth),c.depth+dt*(34+speed*123)*slip)
    const reach=travel
    const r=min(133,max(c.open,min(d*.91,16),a.startOpening+reach*.92))
    const width=min(c.open+dt*(rate*127+6)*slip,r)
-   if(!bore(c,d,width,dt*rate*(.34+width*.019)))bore(c,d,c.open,dt*rate*.7)
+   if(!bore(c,d,width))bore(c,d,c.open)
    touch(c,angle,0,2,.1*rapid,dt*rate*4,(dry+.3)*rapid*dt)
    if(c.h-c.depth<4&&!c.pierced){c.pierced=true;c.pool=0;c.breach=[0,0];return 'hole'}
    return
   }
-  // Up from the foot to draw a wall. A high start only works the lip.
+  // Lift from below. A horizontal pass flares or collars only the band
+  // under the fingers. Preserve the foot when working the neck, and vice
+  // versa. A vertical pass leaves the silhouette alone as it draws clay up.
   const l=a.band0/11
-  const move=clamp(speed*3.4,.045,1)
-  const drag=clamp(dx,-dt*330,dt*330)*slip*(.05+.66*rate)
-  const lift=clamp(dy,-dt*250,dt*250)*slip*move*(dy>0?.665*(.24+.76*l):.32)
+  const drag=clamp(dx,-dt*330,dt*330)*slip*.85*rate
+  const lift=clamp(dy,-dt*250,dt*250)*slip*rate*(dy>0?.74*l:.34)
   const dh=lift*(1-.53*rapid)
-  const radius=2.3+rate*1.4
+  const radius=clamp(440/c.h,2.5,4.2)
   const rush=clamp((speed-.58)*2.4)
   const strength=rapid+dry*.47+soft*.23+offset(c)*.024+.16*rush
   const arc=1+clamp((.37-speed)*2)*2
-  // Previous neighbouring radii resist an abrupt crease. Persist a narrow
-  // throwing line just below the travelling fingers.
-  const shape=c.form.map((r,i,f)=>{
-   const w=exp(-sq((i-level)/radius))
-   const resistance=.14*dt*rate*(f[max(0,i-1)]+f[min(11,i+1)]-2*r)
-   const track=abs(dy)*.021*(exp(-sq((i-level-1)*1.2))-exp(-sq((i-level)*1.3)))
-   const flare=dt*rush*rush*sq(r/76)*(.7+soft)*clamp(1-i/8)*3.6
-   const pull=drag*(.15+.85*w)-max(0,dh)*(.065+.06*w)+track+flare
-   return clamp(r+pull+resistance,21,151)
+  const shape=c.form.map((r,i)=>{
+   const weight=sq(max(0,1-sq((i-level)/radius)))
+   return clamp(r+drag*weight,min(21,r),max(151,r))
   })
   const pinch=c.wall.map((v,i)=>v-abs(dh)*.029*exp(-sq((i-level)/1.85)))
   // When the rim is pressed down the clay has to go somewhere. Let the
@@ -279,13 +260,10 @@ window.ClayWheel=(()=>{
    const spread=min(1.035,sqrt(c.h/max(30,c.h+dh)))
    for(let i=0;i<shape.length;i++)shape[i]=min(151,shape[i]*spread)
   }
-  let changed=reshape(c,c.h+dh,shape,pinch)
-  if(!changed&&dh>0){
-   // A high pull can continue by drawing in the shoulder a little.
-   const collar=sqrt(c.h/(c.h+dh))
-   changed=reshape(c,c.h+dh,shape.map(r=>max(21,r*collar)),pinch)
-  }
-  if(!changed)changed=reshape(c,c.h,shape)
+  // At the limit, the hand meets resistance. Do not silently taper the
+  // whole piece to buy extra height or smooth the profile while idle.
+  const changed=(!drag&&!dh)||reshape(c,c.h+dh,shape,pinch)||
+   (drag!==0&&dh!==0&&reshape(c,c.h,shape))
   a.resisted=!changed
   if(changed&&hypot(q.x-a.x0,q.y-a.y0)>3)c.pulled=true
   const thin=clamp((10-thinnest(c))/8)
@@ -313,13 +291,13 @@ window.ClayWheel=(()=>{
  }
  // Tiny increments bound both the swept angle and how much of a stroke a
  // single press samples. A 30 Hz phone and a desktop leave the same track.
- function advance(c,a,q,seconds,speed,geometry){
+ function advance(c,a,q,seconds,speed,geometry,release=false){
   const n=max(1,Math.ceil(seconds*100))
   const dt=seconds/n
   const x=a?.x,y=a?.y
   let event
   for(let i=1;i<=n;i++){
-   c.angle=(c.angle+dt*speed*tau*1.46)%tau
+   if(!release)c.angle=(c.angle+dt*speed*tau*1.46)%tau
    if(a&&dt>0)event=work(c,a,{x:x+(q.x-x)*i/n,y:y+(q.y-y)*i/n},dt,speed,geometry())||event
   }
   return event
@@ -346,7 +324,6 @@ window.ClayWheel=(()=>{
    const box=dimensions(c,view,c.angle)
    return {cx:480+box.cx-C,base:355+box.base-B,top:355+box.top-B,angle:box.angle}
   }
-  const name=()=>patterns[c.kind].title
   const pace=document.createElement('div')
   pace.className='clay-pedal'
   const motor=button(pace,'Stop',toggle,'clay-motor')
@@ -381,8 +358,13 @@ window.ClayWheel=(()=>{
    sponge=!sponge
    fx('cloth',.44);controls()
   }
-  function changeKind(){
-   menu(panel==='piece'?'':'piece')
+  // Choose the use only once you're happy with the form. This sets up
+  // trimming tools and the eventual shelf slot, never the geometry.
+  function purpose(kind){
+   if(panel!=='purpose'||!kinds.includes(kind))return
+   c.kind=kind
+   c.floor=c.h-c.depth
+   next()
   }
   function setBody(d){
    if(c.started)return
@@ -395,8 +377,15 @@ window.ClayWheel=(()=>{
   function controls(){
    link.replaceChildren();swatches.replaceChildren();tray.replaceChildren()
    root.dataset.wheel=panel||'work'
+   if(panel==='purpose'){
+    button(link,'‹ Wheel',()=>menu(''))
+    for(const k of kinds){
+     const option=button(tray,patterns[k].title,()=>purpose(k))
+     if(c.kind===k)option.setAttribute('aria-pressed','true')
+    }
+    return
+   }
    button(link,'Shelf',env.shelf)
-   button(link,name()+' ▾',changeKind).setAttribute('aria-expanded',String(panel==='piece'))
    if(c.started&&!panel)button(link,'Reclaim',()=>menu('reclaim'))
    if(!c.started)button(link,bodyNames[c.body]+' ▾',()=>menu(panel==='body'?'':'body'),'clay-body body-'+c.body)
    if(panel==='body'){
@@ -404,14 +393,6 @@ window.ClayWheel=(()=>{
      const btn=button(tray,bodyNames[i],()=>setBody(i),'clay-body body-'+i)
      btn.setAttribute('aria-pressed',String(i===c.body))
     }
-   }else if(panel==='piece'){
-    for(const k of kinds){
-     const btn=button(tray,patterns[k].title,()=>{
-      c.kind=k;c.glaze=patterns[k].glaze;menu('');save();say(advice(),3)
-     })
-     btn.setAttribute('aria-pressed',String(k===c.kind))
-    }
-    if(!c.started)button(tray,'Reclaim',()=>menu('reclaim'))
    }else if(panel==='reclaim'){
     button(tray,'Keep working',()=>menu(''))
     button(tray,'Reclaim clay',()=>{fx('drop');env.reclaim()})
@@ -423,33 +404,22 @@ window.ClayWheel=(()=>{
     wire.title='Cut the pot off the wheel with wire'
    }
   }
-  const ready=()=>c.open>=11&&c.depth>=10
+  const ready=()=>c.depth>=10&&(c.pulled||c.open>=11)
   function cut(){
    if(a||twist||!ready())return
-   c.floor=c.h-c.depth
-   next()
-  }
-  function advice(){
-   return ({
-    mug:'Lift from the foot. Leave a rounded lip to drink from.',
-    vase:'Pull up in stages, then collar the neck inwards.',
-    fruit:'Press the rim down and out for a shallow curve.',
-    dripper:'Draw the rim out and keep the foot narrow.',
-    dog:'Spread the foot and keep the lip low.',
-    planter:'Pull the sides up and leave room for the roots.'
-   })[c.kind]
+   menu('purpose')
   }
   function prompt(){
    if(panel==='body')return 'Gritty terracotta, forgiving stoneware or soft porcelain.'
-   if(panel==='piece')return 'Give this same piece a different purpose.'
+   if(panel==='purpose')return 'What will you use it for?'
    if(panel==='reclaim')return 'Wedge this clay back into the pile? This shape will be lost.'
    if(twist)return 'Drag sideways to turn, up or down to tilt.'
    if(!goal&&!sponge&&!a)return 'Drag to inspect the clay. Press Spin to shape it.'
    if(sponge)return 'Hold over the lip to soak up water, or ease a ridge as it turns.'
    if(c.water<.23)return 'The clay is dragging on my fingers.'
    if(c.pool>.35)return 'A puddle inside. The wall is soft.'
-   if(a?.kind==='center')return offset(c)<2.25?'The clay runs true.':'Ease the high side in toward the center.'
-   if(!c.open)return offset(c)<2.25?'Drag down from the top center to open a well.':'Hold the side and press gently inward to center it.'
+   if(a?.kind==='center')return offset(c)<2.25?'The clay runs true.':abs(a.x-480)>c.form[6]*.63?'Brace the front, just above the wheel.':'Hold steady as the wobble settles.'
+   if(!c.open)return offset(c)<2.25?'Drag down from the top center to open a well.':'Brace the lower front and press toward the center.'
    if(!c.pulled&&(a?.kind==='open'||c.depth<c.h*.47||c.open<39)){
     if(c.h-c.depth<9)return c.pierced?'My thumb went through. It could still drain a plant.':'The floor feels paper thin.'
     if(c.depth<c.h*.47)return 'Drag down from the center to deepen the well.'
@@ -457,13 +427,11 @@ window.ClayWheel=(()=>{
    }
    if(a?.kind==='floor')return c.h-c.depth<8?'The floor is almost gone.':'The pad of my thumb is on the floor.'
    if(a?.resisted)return 'The wall won’t stretch any further here.'
-   if(a?.kind==='wall'&&speed>.74&&c.h>131)return 'At this speed the lip is pulling outwards.'
    if(a?.kind==='wall'&&thinnest(c)<6)return 'The wall has very little clay left.'
-   if(c.pulled&&c.pierced&&!a&&!['planter','dripper'].includes(c.kind))return 'This one drains. Change its use from the top left.'
-   if(c.open<20)return 'Drag sideways from the opening to widen it again.'
+   if(c.pulled&&c.pierced&&!a)return 'The hole in the floor will drain.'
    if(!c.pulled)return 'Lift from the bottom edge. Drag sideways to shape.'
-   if(!a&&clock-shapeAt>4.5)return 'Drag the metal wheel to inspect. Wire cuts the piece free.'
-   return advice()
+   if(!a&&clock-shapeAt>4.5)return 'Stop to inspect. Use the wire when you’re ready.'
+   return ''
   }
   // Pick the visible clay, including the back edge of an uneven lip.
   // The colour pass already computed the material and row at each pixel.
@@ -480,6 +448,9 @@ window.ClayWheel=(()=>{
    }
    return pick
   }
+  // Keep the separate brass switch usable. Touching the spinning disc
+  // or dragging across the worktop must never operate it.
+  const onSwitch=p=>hypot(p.x-692,p.y-461)<31
   function down(p,e={}){
    if(panel){menu('');return}
    if(a||twist)return
@@ -488,20 +459,20 @@ window.ClayWheel=(()=>{
    const {cx,top,angle}=xy(),ux=abs(p.x-cx),v=p.y-top
    const pixel=gripAt(p,e.pointerType==='touch')
    if(pixel==null){
+    if(onSwitch(p)){toggle();return}
     if(p.x<138&&p.y>330&&p.y<407){tool();return}
-    if(p.x>649&&p.x<723&&p.y>423&&p.y<498){toggle();return}
+    if(goal)return
     if(sq((p.x-480)/311)+sq((p.y-348)/76)>1)return
     twist={x:p.x,y:p.y,moved:false,angle:c.angle,view}
     return
    }
    if(!goal&&!sponge){
-    twist={x:p.x,y:p.y,moved:false,angle:c.angle,view,clay:true}
+    twist={x:p.x,y:p.y,moved:false,angle:c.angle,view}
     return
    }
    const face=b.face[pixel]
    const crown=ux<max(24,c.form[0]*.45)&&abs(v+5)<max(19,c.form[0]*angle+5)
-   const inside=face>=3||crown&&(c.open<26||!c.pulled&&face===2)||
-     (!c.pulled&&ux<20&&v<min(35,c.h*.48)&&c.open<24)
+   const inside=face>=3||face===2&&crown&&(c.open<26||!c.pulled)
    let kind
    if(sponge)kind='sponge'
    else if(inside)kind=c.pulled?'floor':'open'
@@ -517,7 +488,7 @@ window.ClayWheel=(()=>{
    if(twist){
     if(hypot(p.x-twist.x,p.y-twist.y)>5)twist.moved=true
     if(twist.moved){
-     speed=0;if(goal)pedal(0)
+     speed=0
      c.angle=(twist.angle+(p.x-twist.x)*.014+tau)%tau
      c.view=targetView=clamp(twist.view+(twist.y-p.y)*.002,.19,.59)
      dirty=true
@@ -529,23 +500,22 @@ window.ClayWheel=(()=>{
   }
   function up(p){
    const prev=a?.kind
-   if(twist&&!twist.moved&&!twist.clay)toggle()
    if(a&&p&&hypot(a.x-p.x,a.y-p.y)>1){
-    q=p;step(.023)
+    q=p;step(.023,true)
    }
    if(a){
     shapeAt=clock
-    if(!a.time&&prev==='sponge')step(.042)
+    if(!a.time&&prev==='sponge')step(.042,true)
     const wire=tray.querySelector('button.fire')
     if(wire)wire.disabled=!ready()
    }
    a=twist=q=null;save()
   }
-  function step(dt){
+  function step(dt,release=false){
    const prev=speed
-   const load=a?.pressure||0
-   const target=goal*(1-load*(.07+.15*(1-c.water)+.09*offset(c)/14))
-   speed+=(target-speed)*(1-exp(-dt*(speed<target?4.1:2.9)))
+   // Only the speed control changes the motor. Clay resistance is felt
+   // in the stroke and heard in the slip, never as a brake on the bat.
+   if(!release)speed+=(goal-speed)*(1-exp(-dt*(speed<goal?4.1:2.9)))
    if(speed<.002&&goal===0)speed=0
    if(held.size&&keyPoint){
     const axis=(pos,neg)=>Number(held.has(pos))-Number(held.has(neg))
@@ -569,7 +539,7 @@ window.ClayWheel=(()=>{
    const mix=1-exp(-dt/.027)
    const pad=hand?{x:hand.x+(q.x-hand.x)*mix,y:hand.y+(q.y-hand.y)*mix}:null
    const geometry=hand&&xy()
-   const event=advance(c,hand,pad,dt,(prev+speed)*.5,()=>geometry)
+   const event=advance(c,hand,pad,dt,(prev+speed)*.5,()=>geometry,release)
    if(event&&event!==alarm&&clock-lastHint>.55){
     if(event!=='sag')fx('tearDough',.27)
     say(({sag:'The shoulder is starting to buckle.',tear:'The clay caught and tore.',hole:'My thumb went through the floor.'})[event])
@@ -580,13 +550,14 @@ window.ClayWheel=(()=>{
    dirty=dirty||speed>0||!!a||prev!==speed
   }
   function cancel(){
-   held.clear();keyPoint=a=twist=q=null;audio?.update(0,0,0,0,0)
+   held.clear();keyPoint=a=twist=q=null;audio?.update(document.hidden?0:speed,0,c.water,offset(c)/15,c.angle)
    const wire=tray.querySelector('button.fire')
    if(wire)wire.disabled=!ready()
   }
   function key(e){
    const k=e.key.toLowerCase()
    if(k==='escape'&&panel){menu('');return true}
+   if(panel==='purpose'&&/^[1-7]$/.test(k)){purpose(kinds[+k-1]);return true}
    if(panel||k==='escape')return false
    if((a||twist)&&!k.startsWith('arrow')&&k!==' ')return true
    if(k==='p')toggle()
@@ -595,8 +566,8 @@ window.ClayWheel=(()=>{
    else if(k==='['||k===']')pedal(goal+(k==='['?-.1:.1))
    else if(k==='enter')cut()
    else if(k===' '||k.startsWith('arrow')){
-    const {cx,base}=xy()
-    keyPoint??={x:cx+c.form.at(-1)*.8,y:base-11}
+    const {base}=xy()
+    keyPoint??={x:480,y:base-13}
     if(k===' '){if(!a)down(keyPoint)}
     else{held.add(k);keyPoint.x+=(k==='arrowright'?4:k==='arrowleft'?-4:0);keyPoint.y+=k==='arrowup'?-4:k==='arrowdown'?4:0}
    }else return false
@@ -646,8 +617,9 @@ window.ClayWheel=(()=>{
    }else{
     const v=min(.96,abs(x-cx)/r)
     g.save();g.translate(x,y);g.rotate(-b.box.angle*(x-cx)/r*1.24)
-    const w=14-7*v
-    oval(g,0,1,w,3,'#5121174a');oval(g,-1,-1,w,1.2,color)
+    const palm=a.kind==='center'?a.pressure||0:0
+    const w=(14-7*v)*(1+palm*1.55)
+    oval(g,0,1,w,3+palm*8,'#5121174a');oval(g,-1,-1,w,1.2+palm,color)
     if(c.water>.38)rect(g,-2,-3,4,2,'#fff2c8')
     g.restore()
    }
@@ -665,11 +637,11 @@ window.ClayWheel=(()=>{
    g.save();g.translate(480-C,355-B);assemble(g,c,b,c.angle,true);g.restore()
    contact()
   }
-  canvas.setAttribute('aria-label','Throw clay. Move with the arrows, hold Space to press. Brackets control speed, P stops the wheel, W wets your fingers, S toggles the sponge. Enter starts cutting.')
+  canvas.setAttribute('aria-label','Brace the front, then open the top. Move with the arrows, hold Space to press. Brackets control speed, P stops the wheel, W wets your fingers, S toggles the sponge. Enter chooses a use before cutting.')
   controls()
   return {paint,prompt,down,move,up,cancel,key,keyup,destroy(){
    audio?.destroy();delete root.dataset.wheel
   }}
  }
- return {mount,start,adopt,finish,model:{material,press,advance,addWater,reshape,offset}}
+ return {mount,start,adopt,finish,untouched,model:{material,press,advance,addWater,reshape,offset}}
 })()

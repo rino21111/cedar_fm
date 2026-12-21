@@ -2,7 +2,7 @@
    a piece is on a shelf its picture is the piece itself, at the same turn. */
 window.PotteryBook=(()=>{
  'use strict'
- const forms={mug:'Mug',dog:'Water bowl',vase:'Vase',planter:'Planter',fruit:'Fruit bowl',dripper:'Dripper',pencil:'Pencil cup'}
+ const forms={mug:'Mug',dog:'Water bowl',vase:'Vase',planter:'Planter',fruit:'Fruit bowl',dripper:'Dripper',pencil:'Pencil cup',studio:'Studio piece'}
  const bodies=['Terracotta','Buff stoneware','Porcelain']
  const enamels=['Celadon','Persimmon','Indigo','Snow','Ash','Plum']
  const firings=['Low fire','High fire','Smoke']
