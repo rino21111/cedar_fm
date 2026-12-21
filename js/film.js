@@ -4,20 +4,20 @@
    the main save even if the browser only allows 5 MB of local storage. */
 window.CedarFilm=(()=>{
  'use strict'
- const {max,min,round}=Math
+ const {max,min}=Math
  const clamp=(x,lo,hi)=>max(lo,min(hi,x))
  const prefix='cedarFM.print.',rollSize=6,albumSize=18
  const memory=new Map(),loaded=new Map()
  function read(id){
   try{return memory.get(id)||localStorage.getItem(prefix+id)}catch{return memory.get(id)}
  }
- function stash(id,url){
+ function stash(id,url,fallback=true){
   try{
    if(!localStorage.getItem(prefix+'reserve'))localStorage.setItem(prefix+'reserve',' '.repeat(95000))
    localStorage.setItem(prefix+id,url)
    memory.delete(id)
    return true
-  }catch{memory.set(id,url);return false}
+  }catch{if(fallback)memory.set(id,url);return false}
   finally{try{localStorage.removeItem(prefix+'reserve')}catch{}}
  }
  function erase(id){
@@ -48,322 +48,236 @@ window.CedarFilm=(()=>{
   if(frames(d).length>=albumSize){api.toast('The album is full. Make room at the workbench.');return false}
   return true
  }
- function expose(s,api,canvas,lens,self){
+ const focal=[35,50,85,135],speeds=[0,.25,1]
+ const evLabel=v=>(v>0?'+':'')+v
+ let finder,timer
+ function expose(s,api,c,shot,self){
   const d=s.discover,id=Date.now().toString(36)+'-'+frames(d).length
   let data
-  try{data=canvas.toDataURL('image/jpeg',.83)}catch{api.toast('This browser can’t expose film here.');return}
+  try{data=c.toDataURL('image/jpeg',.83)}catch{}
+  if(!data||data==='data:,'){api.toast('This browser couldn’t expose the film.');return}
   const stored=stash(id,data)
-  frames(d).push({id,room:s.room,time:UI.clock(s.minute),day:s.day,lens,self,rain:s.rain>.45})
-  api.fx('shutter',.9);api.save()
-  if(!stored)api.toast('This exposure will keep for this visit only.',3800)
-  else if(negatives(d)===1||negatives(d)===rollSize)api.toast('I can develop this at the workbench downstairs.')
+  const {lens,ev,shutter}=shot
+  frames(d).push({id,room:s.room,time:UI.clock(s.minute),day:s.day,lens,ev,shutter,self,rain:s.rain>.45})
+  api.fx('shutter',.9)
+  if(api.save()===false||!stored)api.toast('This exposure will keep for this visit only.',3800)
+  else if(negatives(d)===rollSize)api.toast('Last shot. Time to develop the roll downstairs.')
+  else if(negatives(d)===1)api.toast('I can develop this at the workbench downstairs.')
   else if(self)api.toast('The shutter clicks.')
  }
- // Save the framing, not the player's coordinates. The timer continues
- // independently of walking, sitting and calling the dog into the picture.
- let timer
+ // Exposure compensation on opaque scene pixels. Use the same operation
+ // in the finder and on film, even on browsers without canvas filters.
+ function sample(original,g,shot){
+  const {x,y,w,h,ev}=shot,c=g.canvas
+  g.imageSmoothingEnabled=w>c.width
+  g.drawImage(original,x,y,w,h,0,0,c.width,c.height)
+  if(!ev)return
+  g.save()
+  if(ev<0){
+   g.fillStyle='#000';g.globalAlpha=1-2**ev;g.fillRect(0,0,c.width,c.height)
+  }else{
+   g.globalCompositeOperation='lighter'
+   for(let stops=ev;stops>0;stops--){
+    g.globalAlpha=2**min(1,stops)-1
+    g.drawImage(c,0,0)
+   }
+  }
+  g.restore()
+ }
+ function plate(){
+  const c=document.createElement('canvas')
+  c.width=768;c.height=512
+  return c.getContext('2d')
+ }
+ // Keep the camera on the tripod for a slow exposure. Accumulate real
+ // world frames so only things in motion leave a trail.
+ function capture(original,shot,out,done){
+  sample(original,out,shot)
+  if(!shot.shutter){done();return null}
+  const next=plate()
+  let elapsed=0,weight=0
+  return dt=>{
+   if(dt<=0)return false
+   sample(original,next,shot)
+   // Weight by time on screen, including the initial sample. A skipped
+   // paint must not erase the rest of a long exposure.
+   dt=min(dt,shot.shutter-elapsed)
+   if(!elapsed)weight=dt
+   elapsed+=dt;weight+=dt
+   out.globalAlpha=dt/weight
+   out.drawImage(next.canvas,0,0)
+   out.globalAlpha=1
+   if(elapsed<shot.shutter)return false
+   done();return true
+  }
+ }
+ function cancelTimer(){timer?.mark.remove();timer=null}
+ function afterPaint(dt){
+  finder?.(dt)
+  if(!timer||UI.modal.open)return
+  const t=timer
+  if(t.bulb){if(t.bulb(t.dt))cancelTimer();return}
+  if(t.time>0)return
+  t.mark.textContent='●'
+  const out=plate()
+  t.bulb=capture(t.original,t.shot,out,()=>expose(t.s,t.api,out.canvas,t.shot,true))
+  if(!t.bulb)cancelTimer()
+ }
+ function countdown(s,api,original,shot){
+  const mark=document.createElement('div')
+  mark.className='cf-countdown'
+  mark.textContent='7'
+  Object.assign(mark.style,{left:100*shot.x/original.width+'%',top:100*shot.y/original.height+'%',
+   width:100*shot.w/original.width+'%',height:100*shot.h/original.height+'%'})
+  original.parentElement.append(mark)
+  timer={s,api,original,mark,shot,room:s.room,time:7}
+  api.fx('click');api.close()
+  api.toast('Seven seconds to step into the shot.',1800)
+ }
  function open(s,api){
   const d=s.discover
   if(!d.camera)return
-  timer=null
+  cancelTimer()
   const original=document.querySelector('#stage canvas')
   api.show('Cedar 35',host=>{
-   host.innerHTML='<section class="cf-view"><div class="cf-glass"><canvas width="768" height="512" tabindex="0" aria-label="Drag or use arrow keys to frame a shot. Pinch or plus and minus to zoom. Space takes a photo. T sets the timer."></canvas><i></i><span></span></div><nav><button data-lens="-1" aria-label="Wider lens">−</button><output></output><button data-lens="1" aria-label="Longer lens">+</button><button class="cf-shoot" aria-label="Take photo" title="Take photo (Space)"></button><button class="cf-timer" title="Take a photo in seven seconds (T)">Timer 7s</button></nav></section>'
-   const $=q=>host.querySelector(q),canvas=$('canvas'),g=canvas.getContext('2d')
-   const focal=[35,50,85,135],touch=new Map()
-   // Etch the frame on the finder, never on the negative. The six
-   // perforations track undeveloped film. The collar indexes the lens.
-   const refined=window.RoomArt?.refined(s)
-   if(refined){
-    $('.cf-view').classList.add('cf-refined')
-    $('.cf-glass').insertAdjacentHTML('beforeend',
-     '<div class="cf-dial" aria-hidden="true"><b>Cedar 35</b><div class="cf-frames">'+
-     '<i></i>'.repeat(rollSize)+'</div></div>'+
-     '<div class="cf-focus" aria-hidden="true"><b></b><b></b><b></b><b></b></div>')
-    $('output').insertAdjacentHTML('afterend','<div class="cf-focal" aria-hidden="true">'+
-     focal.map(v=>'<b>'+v+'</b>').join('')+'</div>')
-   }
-   let zoom=0,x=(s.p.x/House.width(s.room))*original.width,y=(s.p.y-(Discover.rooms[s.room]?.viewY?.(s)||0)-55)/540*original.height,drag,w,h
-   function frame(){
-    h=original.height*35/focal[zoom];w=h*1.5
-    x=clamp(x,w/2,original.width-w/2);y=clamp(y,h/2,original.height-h/2)
-    g.imageSmoothingEnabled=w>canvas.width
-    g.drawImage(original,x-w/2,y-h/2,w,h,0,0,768,512)
-    $('output').textContent=focal[zoom]+' mm'
+   host.innerHTML=`<section class="cf-view">
+    <div class="cf-body">
+     <div class="cf-glass"><canvas width="768" height="512" tabindex="0" aria-label="Drag or use arrow keys to frame. Pinch or plus and minus to zoom. Space takes a photo. T sets the timer."></canvas>
+      <i></i><aside aria-hidden="true"><b>Cedar 35</b><span></span></aside>
+      <output aria-label="Exposed film"></output><div class="cf-grid" hidden></div>
+     </div>
+     <nav aria-label="Camera">
+      <div class="cf-knob"><button data-lens="-1" aria-label="Wider lens">−</button><output></output><button data-lens="1" aria-label="Longer lens">+</button></div>
+      <div class="cf-knob"><button data-ev="-1" aria-label="Darker">−</button><output></output><button data-ev="1" aria-label="Brighter">+</button></div>
+      <button class="cf-speed" title="Shutter speed. Longer exposures leave trails in moving subjects."></button>
+      <button class="cf-lines" title="Composition grid" aria-pressed="false">Grid</button>
+      <button class="cf-timer" title="Take a photo in seven seconds (T)">Timer 7s</button>
+      <button class="cf-shoot" aria-label="Take photo" title="Take photo (Space)"></button>
+     </nav>
+    </div>
+   </section>`
+   const $=q=>host.querySelector(q),canvas=$('canvas'),g=canvas.getContext('2d'),touch=new Map()
+   $('.cf-glass aside span').innerHTML='<em></em>'.repeat(rollSize)
+   const settings=d.cameraSettings||{}
+   let zoom=focal.indexOf(settings.lens),speed=speeds.indexOf(settings.shutter)
+   if(zoom<0)zoom=0
+   if(speed<0)speed=0
+   let ev=clamp(Number(settings.ev)||0,-2,2)
+   let x=s.p.x/House.width(s.room)*original.width,y=(s.p.y-(Discover.rooms[s.room]?.viewY?.(s)||0)-55)/540*original.height
+   let drag,w,h,bulb,shot
+   const shutter=$('.cf-shoot'),grid=$('.cf-grid')
+   function update(){
     const used=negatives(d)
-    $('.cf-glass span').textContent=String(used).padStart(2,'0')+' / 06'
-    if(refined){
-     host.querySelectorAll('.cf-frames i').forEach((slot,i)=>slot.classList.toggle('filled',i<used))
-     host.querySelectorAll('.cf-focal b').forEach((tick,i)=>tick.classList.toggle('active',i===zoom))
-    }
+    $('.cf-glass output').textContent=String(used).padStart(2,'0')+' / 06'
+    host.querySelectorAll('aside em').forEach((slot,i)=>slot.classList.toggle('filled',i<used))
     $('[data-lens="-1"]').disabled=zoom===0;$('[data-lens="1"]').disabled=zoom===3
+    $('[data-ev="-1"]').disabled=ev<=-2;$('[data-ev="1"]').disabled=ev>=2
+    $('.cf-knob output').textContent=focal[zoom]+' mm'
+    $('.cf-knob:nth-child(2) output').textContent=evLabel(ev)+' EV'
+    $('.cf-speed').textContent=['Instant','1/4 s trail','1 s trail'][speed]
    }
-   function focus(dz){zoom=clamp(zoom+dz,0,3);api.fx('peg',.52);frame()}
-   for(const b of host.querySelectorAll('[data-lens]'))b.onclick=()=>focus(+b.dataset.lens)
+   function frame(){
+    if(bulb)return
+    h=min(original.height,original.width/1.5)*35/focal[zoom];w=h*1.5
+    x=clamp(x,w/2,original.width-w/2);y=clamp(y,h/2,original.height-h/2)
+    shot={x:x-w/2,y:y-h/2,w,h,lens:focal[zoom],ev,shutter:speeds[speed]}
+    sample(original,g,shot)
+   }
+   function adjust(dz=0,de=0,ds=0){
+    if(bulb)return
+    zoom=clamp(zoom+dz,0,3);ev=clamp(ev+de*.5,-2,2);speed=(speed+ds)%speeds.length
+    d.cameraSettings={lens:focal[zoom],ev,shutter:speeds[speed]}
+    api.fx('peg',.52);update();frame()
+   }
+   for(const b of host.querySelectorAll('[data-lens]'))b.onclick=()=>adjust(+b.dataset.lens)
+   for(const b of host.querySelectorAll('[data-ev]'))b.onclick=()=>adjust(0,+b.dataset.ev)
+   $('.cf-speed').onclick=()=>adjust(0,0,1)
+   $('.cf-lines').onclick=e=>{grid.hidden=!grid.hidden;e.currentTarget.setAttribute('aria-pressed',!grid.hidden)}
    function points(){
     const [a,b=a]=touch.values()
     if(!a)return
     return {u:(a.clientX+b.clientX)/2,v:(a.clientY+b.clientY)/2,len:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
    }
-   canvas.onpointerdown=e=>{touch.set(e.pointerId,e);drag=points();canvas.setPointerCapture(e.pointerId)}
+   function scaleAt(step,u,v){
+    if(!step||zoom+step<0||zoom+step>=focal.length)return false
+    const r=canvas.getBoundingClientRect(),shift=w/r.width*(1-focal[zoom]/focal[zoom+step])
+    x+=(u-r.left-r.width/2)*shift;y+=(v-r.top-r.height/2)*shift
+    adjust(step);return true
+   }
+   canvas.onpointerdown=e=>{if(!bulb){touch.set(e.pointerId,e);drag=points();canvas.setPointerCapture(e.pointerId)}}
    canvas.onpointermove=e=>{
-    if(!touch.has(e.pointerId))return
+    if(!touch.has(e.pointerId)||bulb)return
     touch.set(e.pointerId,e)
-    const p=points(),r=canvas.getBoundingClientRect(),scale=w/r.width
+    const p=points(),scale=w/canvas.getBoundingClientRect().width
     x+=(drag.u-p.u)*scale;y+=(drag.v-p.v)*scale
-    const step=p.len>drag.len*1.32?1:p.len<drag.len*.76?-1:0
-    if(step&&zoom+step>=0&&zoom+step<=3){
-     const shift=scale*(1-focal[zoom]/focal[zoom+step])
-     x+=(p.u-r.left-r.width/2)*shift;y+=(p.v-r.top-r.height/2)*shift
-     focus(step)
-    }else{p.len=drag.len;frame()}
+    if(!scaleAt(p.len>drag.len*1.32?1:p.len<drag.len*.76?-1:0,p.u,p.v)){p.len=drag.len;frame()}
     drag=p
    }
    canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{touch.delete(e.pointerId);drag=points()}
-   canvas.onwheel=e=>{e.preventDefault();focus(e.deltaY>0?-1:1)}
+   canvas.onwheel=e=>{e.preventDefault();if(!bulb)scaleAt(e.deltaY>0?-1:1,e.clientX,e.clientY)}
    function shoot(){
-    if(!canTake(d,api))return
-    expose(s,api,canvas,focal[zoom],false)
-    frame()
-    if(!api.reduced)canvas.animate?.([{opacity:0},{opacity:1}],{duration:350})
+    if(bulb||!canTake(d,api))return
+    touch.clear()
+    const frozen=shot
+    if(frozen.shutter){api.fx('click');$('.cf-body').setAttribute('aria-busy','true')}
+    bulb=capture(original,frozen,g,()=>{
+     expose(s,api,canvas,frozen,false)
+     $('.cf-body').removeAttribute('aria-busy');update()
+     if(!api.reduced)canvas.animate?.([{opacity:.1},{opacity:1}],{duration:260})
+    })
    }
-   function timed(){
-    if(!canTake(d,api))return
-    timer={room:s.room,time:7,x:x-w/2,y:y-h/2,w,h,lens:focal[zoom]}
-    api.fx('click');api.close()
-    api.toast('Seven seconds to step into the shot.',2000)
+   function timed(){if(!bulb&&canTake(d,api))countdown(s,api,original,shot)}
+   $('.cf-timer').onclick=timed;shutter.onclick=shoot
+   update();frame();canvas.focus({preventScroll:true})
+   finder=dt=>{
+    if(!bulb)sample(original,g,shot)
+    else if(bulb(dt))bulb=null
    }
-   $('.cf-timer').onclick=timed;$('.cf-shoot').onclick=shoot;frame();canvas.focus({preventScroll:true})
    return {key(e){
     if(['Enter',' '].includes(e.key)&&e.target?.tagName==='BUTTON'&&e.target.id!=='back')return false
-    if(e.key.startsWith('Arrow')){
-     const dz=w*.052
-     x+=dz*((e.key==='ArrowRight')-(e.key==='ArrowLeft'))
-     y+=dz*((e.key==='ArrowDown')-(e.key==='ArrowUp'));frame()
-    }else if(['+','='].includes(e.key))focus(1)
-    else if(e.key==='-')focus(-1)
+    if(e.key.startsWith('Arrow')&&!bulb){
+     const step=w*(e.shiftKey ? .008 : .052)
+     x+=step*((e.key==='ArrowRight')-(e.key==='ArrowLeft'))
+     y+=step*((e.key==='ArrowDown')-(e.key==='ArrowUp'));frame()
+    }else if(['+','='].includes(e.key))adjust(1)
+    else if(e.key==='-')adjust(-1)
     else if(e.key==='t'){if(!e.repeat)timed()}
     else if([' ','Enter','p'].includes(e.key)){if(!e.repeat)shoot()}
     else return false
     return true
-   }}
+   },destroy(){finder=null}}
   })
- }
- // Local exposure on a print-sized soft mask. One pass of a brush is
- // independent of event rate — lingering in one spot won't blow it out.
- function enlarger(root,s,f,api,done){
-  const W=768,H=512,R=87
-  const panel=document.createElement('section')
-  panel.className='cf-tray'
-  panel.innerHTML='<article><canvas width="768" height="512" tabindex="0" aria-label="Paint the print. Arrow keys move the brush, space applies it."></canvas><p>Brush to change the light on the paper.</p></article><nav><button data-name="stock">Color</button><button data-name="light">Dodge +</button><button data-name="dark">Burn −</button><button data-name="undo" disabled>Undo</button><button data-name="commit">Make print</button><button data-name="back">Back</button></nav>'
-  root.append(panel)
-  const c=panel.querySelector('canvas'),g=c.getContext('2d',{willReadFrequently:true})
-  const b=k=>panel.querySelector('[data-name='+k+']')
-  const stock=['Color','Warm tone','Silver']
-  let film,copy,emulsion=0,mode=1,pass,keyPoint,last
-  const density=new Float32Array(W*H),history=[]
-  function tool(n){
-   mode=n
-   b('light').setAttribute('aria-pressed',mode>0)
-   b('dark').setAttribute('aria-pressed',mode<0)
-   c.style.cursor=mode>0?'zoom-in':'zoom-out'
-  }
-  tool(1)
-  const src=new Image()
-  src.onload=()=>{
-   g.drawImage(src,0,0,W,H)
-   film=g.getImageData(0,0,W,H).data;copy=g.createImageData(W,H)
-   render()
-  }
-  src.src=read(f.id)
-  function render(x0=0,y0=0,x1=W,y1=H){
-   if(!film)return
-   const a=copy.data
-   // Map light through the paper's toe & shoulder instead of adding white
-   // or black. This preserves texture in clouds, shadows and lamp glows.
-   for(let y=y0;y<y1;y++)for(let i=y*W+x0;i<y*W+x1;i++){
-    const j=i*4,k=1+density[i],r=film[j],v=film[j+1],b=film[j+2]
-    const l=.29*r+.59*v+.12*b
-    let u,vv,q
-    if(emulsion===1){u=.4*r+.65*l+10;vv=.36*v+.61*l+3;q=.36*b+.44*l+6}
-    else if(emulsion===2){u=l*1.075-6;vv=l*1.065-5;q=l*1.005+3}
-    else {u=r;vv=v;q=b}
-    a[j]=u*k/(1+(k-1)*u/255);a[j+1]=vv*k/(1+(k-1)*vv/255);a[j+2]=q*k/(1+(k-1)*q/255);a[j+3]=255
-   }
-   g.putImageData(copy,0,0,x0,y0,x1-x0,y1-y0)
-  }
-  function start(){
-   history.push(density.slice());if(history.length>10)history.shift()
-   pass={base:history[history.length-1],mode}
-   b('undo').disabled=false
-  }
-  function brush(x,y){
-   const a=last?.x??x,b=last?.y??y,dx=x-a,dy=y-b,span=dx*dx+dy*dy
-   const x0=max(0,Math.floor(min(x,a))-R),x1=min(W,Math.ceil(max(x,a))+R)
-   const y0=max(0,Math.floor(min(y,b))-R),y1=min(H,Math.ceil(max(y,b))+R)
-   if(x0>=x1||y0>=y1)return
-   for(let py=y0;py<y1;py++)for(let px=x0;px<x1;px++){
-    const t=span?clamp(((px-a)*dx+(py-b)*dy)/span,0,1):0
-    const d=1-((px-a-t*dx)**2+(py-b-t*dy)**2)/(R*R)
-    if(d<=0)continue
-    const i=py*W+px,scale=pass.mode>0?1+.88*d*d:1/(1+.88*d*d)
-    const change=clamp((1+pass.base[i])*scale-1,-.85,5)
-    density[i]=pass.mode>0?max(change,density[i]):min(change,density[i])
-   }
-   last={x,y}
-   render(x0,y0,x1,y1)
-  }
-  function stroke(e){
-   if(!pass||pass.id!==e.pointerId)return
-   const r=c.getBoundingClientRect()
-   brush((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H)
-  }
-  c.onpointerdown=e=>{
-   if(!film||pass)return
-   if(keyPoint){render();keyPoint=null}
-   c.setPointerCapture(e.pointerId);start();pass.id=e.pointerId;stroke(e)
-  }
-  c.onpointermove=stroke
-  c.onlostpointercapture=c.onpointerup=c.onpointercancel=e=>{if(e.pointerId===pass?.id)pass=last=null}
-  b('light').onclick=()=>tool(1)
-  b('dark').onclick=()=>tool(-1)
-  b('undo').onclick=()=>{
-   if(!history.length)return
-   pass=last=null;density.set(history.pop())
-   b('undo').disabled=!history.length
-   render()
-  }
-  b('stock').onclick=()=>{
-   emulsion=(emulsion+1)%stock.length
-   b('stock').textContent=stock[emulsion];api.fx('peg',.41);render()
-  }
-  function leave(){
-   src.onload=null
-   panel.remove()
-   done()
-  }
-  b('back').onclick=leave
-  b('commit').onclick=()=>{
-   if(!film)return
-   render()
-   const k=f.id+'.paper'
-   if(emulsion||history.length){
-    const stored=stash(k,c.toDataURL('image/jpeg',.86))
-    if(!stored)api.toast('This print will last for this visit. The negative is safe.')
-    f.edition=stock[emulsion]
-   }else{erase(k);delete f.edition}
-   loaded.delete(f.id)
-   f.fixed=true;window.Mementos?.printed(s,api,f);api.fx('water',.6);api.save();leave()
-  }
-  function key(e){
-   const k=e.key
-   if(k==='Escape'){leave();return true}
-   if(k==='z'){b('undo').click();return true}
-   if(!k.startsWith('Arrow')&&!(e.target===c&&k===' '))return false
-   if(!film)return true
-   keyPoint??={x:W/2,y:H/2}
-   keyPoint.x=clamp(keyPoint.x+24*((k==='ArrowRight')-(k==='ArrowLeft')),0,W)
-   keyPoint.y=clamp(keyPoint.y+24*((k==='ArrowDown')-(k==='ArrowUp')),0,H)
-   render()
-   if(k===' '&&!e.repeat){start();brush(keyPoint.x,keyPoint.y);pass=last=null}
-   g.beginPath();g.arc(keyPoint.x,keyPoint.y,R*.5,0,2*Math.PI);g.strokeStyle='#fff';g.lineWidth=3;g.stroke()
-   c.focus({preventScroll:true})
-   return true
-  }
-  c.focus({preventScroll:true})
-  return {key,destroy(){src.onload=null;panel.remove()}}
  }
  function gallery(s,api){
-  const d=s.discover,list=frames(d)
-  if(!list.length)return open(s,api)
-  api.show('Darkroom',host=>{
-   const root=document.createElement('section')
-   root.className='cf-darkroom'
-   if(window.RoomArt?.refined(s))root.classList.add('cf-refined')
-   root.style.setProperty('--cf-bg','url("'+asset('worktop.png')+'")')
-   host.append(root)
-   let ix=list.length-1,confirm=false,tray
-   root.innerHTML='<article><div><img draggable="false" alt="A contact print"></div><p></p></article><nav><button data-cf="prev" aria-label="Previous">‹</button><output></output><button data-cf="next" aria-label="Next">›</button><button data-cf="do">Develop</button><button data-cf="wall" title="Bedroom frame (F)"></button><button data-cf="print" title="Make a new print from your negative">Enlarger</button><button data-cf="more">Camera</button><button data-cf="remove">Discard</button></nav>'
-   const b=k=>root.querySelector('[data-cf="'+k+'"]')
-   const img=root.querySelector('img')
-   function paint(){
-    const f=list[ix]
-    img.src=paper(f)||''
-    img.alt=roomName(f)
-    root.classList.toggle('negative',!f.fixed)
-    root.querySelector('p').textContent=img.alt+'   /   '+f.time+'   /   '+f.lens+' mm'
-    root.querySelector('output').textContent=(ix+1)+' / '+list.length
-    b('remove').textContent=confirm?'Discard this print?':'Discard'
-    b('do').hidden=!!f.fixed
-    b('wall').hidden=!f.fixed||!window.Mementos
-    b('wall').textContent=window.Mementos?.framed(s,f)?'Unframe':'Frame at home'
-    b('prev').disabled=b('next').disabled=list.length===1
+  const d=s.discover
+  if(!frames(d).length)return open(s,api)
+  function reserveCover(f){
+   const previous=d.cutDraft,draft={...previous}
+   if(draft.print!==f?.id){
+    draft.jacket={stock:draft.jacket?.stock||0,x:.5,y:.5,zoom:1}
+    draft.print=f?.id||null
    }
-   function page(i){
-    if(!list.length){api.close();return}
-    ix=(ix+i+list.length)%list.length;api.fx('page',.77);confirm=false;paint()
-   }
-   let press
-   img.onpointerdown=e=>{press=e.clientX;img.setPointerCapture(e.pointerId)}
-   img.onpointerup=e=>{if(Math.abs(e.clientX-press)>44)page(e.clientX<press?1:-1)}
-   b('next').onclick=()=>page(1);b('prev').onclick=()=>page(-1)
-   b('more').onclick=()=>open(s,api)
-   b('print').onclick=()=>{
-    api.fx('click')
-    root.classList.add('printing')
-    tray=enlarger(root,s,list[ix],api,()=>{
-     tray=null;confirm=false;root.classList.remove('printing');paint();b('print').focus({preventScroll:true})
-    })
-   }
-   b('wall').onclick=()=>{
-    confirm=false;api.toast(Mementos.frame(s,api,list[ix])?'Framed above the bedroom fan.':'The landscape is back on the wall.')
-    paint()
-   }
-   b('remove').onclick=()=>{
-    if(!confirm){confirm=true;paint();return}
-    const f=list[ix];erase(f.id);erase(f.id+'.paper');list.splice(ix,1)
-    if(d.denPrint===f.id)delete d.denPrint
-    window.Mementos?.discarded(s,f)
-    api.save();page(0)
-   }
-   b('do').onclick=()=>{
-    const f=list[ix];confirm=false
-    if(f.fixed)return
-    f.fixed=true;window.Mementos?.printed(s,api,f);api.fx('water',.53)
-    if(!api.reduced)img.animate?.([{filter:'invert(1) sepia(.83) brightness(.53)'},{filter:'grayscale(1) sepia(.45)'},{filter:'none'}],{duration:1400})
-    api.save();paint()
-   }
-   paint()
-   return {key(e){
-    if(tray)return tray.key(e)
-    if(['Enter',' '].includes(e.key)&&e.target?.tagName==='BUTTON'&&e.target.id!=='back')return false
-    const k=({ArrowRight:'next',ArrowLeft:'prev',' ':'do',d:'do',p:'more',e:'print',f:'wall'})[e.key]
-    if(!k||b(k).hidden)return false
-    if(!e.repeat)b(k).click()
-    return true
-   },destroy(){tray?.destroy();root.remove()}}
-  })
+   d.cutDraft=draft
+   if(api.save()===false){d.cutDraft=previous;return false}
+   return true
+  }
+  api.show('Darkroom',root=>Darkroom.open(root,s,api,{frames,read,paper,stash,erase,loaded,roomName,negatives,open,image,temporary:f=>memory.has(f.id),reserveCover,coverId:()=>d.cutDraft?.print||null}))
  }
  Discover.add({
   tick(s,v,api,dt){
    if(!timer||UI.modal.open)return
-   const f=timer
-   if(f.room!==s.room){timer=null;return}
-   const count=Math.ceil(f.time)
-   f.time-=dt
-   if(count!==Math.ceil(f.time)&&f.time<3&&f.time>0)api.fx('peg',.68)
-   if(f.time>0)return
-   timer=null
-   if(!canTake(s.discover,api))return
-   const c=document.createElement('canvas')
-   c.width=768;c.height=512
-   const g=c.getContext('2d')
-   g.imageSmoothingEnabled=f.w>768
-   g.drawImage(document.querySelector('#stage canvas'),f.x,f.y,f.w,f.h,0,0,768,512)
-   expose(s,api,c,f.lens,true)
+   if(timer.room!==s.room){cancelTimer();return}
+   timer.dt=dt
+   if(timer.time<=0)return
+   const count=Math.ceil(timer.time)
+   timer.time-=dt
+   if(count!==Math.ceil(timer.time)&&timer.time>0){
+    timer.mark.textContent=Math.ceil(timer.time)
+    if(timer.time<3)api.fx('peg',.68)
+   }
   },
   enter(s,api,from){
-   timer=null
+   cancelTimer()
    const d=s.discover
    if(from!==null)return
    // Retire only the old display choices. Negatives, paper editions,
@@ -389,5 +303,5 @@ window.CedarFilm=(()=>{
    return true
   }
  })
- return {open,gallery,prints,image,roomName}
+ return {open,gallery,prints,image,roomName,afterPaint,get watching(){return !!finder}}
 })()

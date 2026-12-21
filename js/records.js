@@ -502,12 +502,34 @@ function stock(c){
  rect(0,0,160,1,'#fff4da61');rect(0,159,160,1,'#140c2057')
  return c
 }
-// Keep the full 3:2 print, including the corners the photographer
-// framed. A folded cream jacket has its own imprint and title block.
+// Four folding stocks, with the same two inks on the bench, shelf and label.
+const stocks=[
+ {name:'Wheat',paper:'#f4deb1',ink:'#233d40',accent:'#b4472a'},
+ {name:'Lake',paper:'#b8d1d7',ink:'#1e344c',accent:'#a4322a'},
+ {name:'Fir',paper:'#b9c39b',ink:'#193733',accent:'#984021'},
+ {name:'Clay',paper:'#e69b75',ink:'#402133',accent:'#813119'}
+]
+function credits(record){
+ const where=record.place&&window.CedarFilm?.roomName({room:record.place})
+ const location=where&&[where,record.photoDay&&'Day '+record.photoDay,record.photoTime].filter(Boolean).join(' · ')
+ return [record.takeName&&'Tape   '+record.takeName,location&&'Photo   '+location].filter(Boolean).join('\n')
+}
+// Position is a fraction of the available travel. At 1×, old jackets
+// still fit the entire original print, even if the subject is off center.
+function crop(photo,jacket){
+ const w=photo.naturalWidth||photo.width,h=photo.naturalHeight||photo.height
+ const zoom=Math.min(2,Math.max(1,jacket?.zoom||1))
+ const dx=w-w/zoom,dy=h-h/zoom
+ const bounded=n=>Math.max(0,Math.min(1,n??.5))
+ return [dx*bounded(jacket?.x),dy*bounded(jacket?.y),w/zoom,h/zoom]
+}
 const developing=new WeakMap()
-function sleeve(record,source){
- const c=square(160),{g,rect,disk}=brushes(c)
- const ink='#233d40',red='#b4472a',paper='#f4deb1'
+// Keep 160 logical units for the lettering and folded edges, with enough
+// actual image samples for the large proof and the downloadable copy.
+function sleeve(record,source,c=square(480)){
+ const {g,rect,disk}=brushes(c)
+ g.setTransform(3,0,0,3,0,0)
+ const {ink,accent:red,paper}=stocks[record.jacket?.stock]||stocks[0]
  function draw(photo){
   rect(0,0,160,160,paper)
   disk(10,9,4,ink);disk(10,9,2,red);rect(10,9,1,1,paper)
@@ -520,7 +542,7 @@ function sleeve(record,source){
   rect(5,16,150,101,ink)
   if(photo){
    g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high'
-   g.drawImage(photo,6,17,148,99)
+   g.drawImage(photo,...crop(photo,record.jacket),6,17,148,99)
    rect(6,17,148,99,'#ea8a3d0a')
   }
   // Choose a balanced break for two lines. A single long word can
@@ -594,12 +616,12 @@ async function jacketPNG(id){
  await developing.get(c)
  return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('No sleeve')),'image/png'))
 }
-window.Records={cover,jacketPNG,albums,title,benchLight,owned,collection,reshelve,room,jacket,disc,full,refresh,sleeve,onPrint}
+window.Records={cover,jacketPNG,albums,title,benchLight,owned,collection,reshelve,room,jacket,disc,full,refresh,sleeve,onPrint,stocks,credits}
 window.Pressing?.onChange?.(refresh)
 window.Pressing?.ready?.then(refresh)
 function print(id){
- const c=square(160)
- onPrint(id,image=>c.getContext('2d').drawImage(image,0,0))
+ const c=square(albums[id]?.custom?480:160)
+ onPrint(id,image=>c.getContext('2d').drawImage(image,0,0,c.width,c.height))
  return c
 }
 const wood={}
@@ -745,7 +767,8 @@ function disc(id){
  const color=albums[id].color
  onPrint(id,image=>{
   g.save();g.beginPath();g.arc(110,110,30,0,Math.PI*2);g.clip()
-  g.drawImage(image,x,y,w,w,80,80,60,60)
+  const k=image.width/160
+  g.drawImage(image,k*x,k*y,k*w,k*w,80,80,60,60)
   g.restore()
   disk(110,110,5,color)
   disk(110,110,2,'#0a0a13')

@@ -1,111 +1,52 @@
-.cf-view,.cf-darkroom{width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:15px;font:clamp(15px,2.4vmin,23px) var(--pixel);background:radial-gradient(#352c2b,#100f12);color:#ffe4b8;container-type:size}
-.cf-glass{position:relative;max-width:95%;width:min(94cqw,112cqh);box-shadow:0 0 0 4px #0f0e13,0 0 0 6px #765741,0 16px 30px #0f0b10}
+/* Cedar 35. Etched marks and the counter sit on the glass, outside the negative. */
+.cf-view{width:100%;height:100%;display:grid;place-items:center;container-type:size;font:clamp(15px,2.4vmin,21px) var(--pixel);color:#fce2b8;background:radial-gradient(ellipse at 45% 35%,#443733,#171419 76%)}
+.cf-body{display:flex;flex-direction:column;align-items:center;gap:clamp(15px,3cqh,26px);padding:clamp(12px,2.65cqh,25px);background:repeating-linear-gradient(120deg,#0001 0 1px,transparent 1px 4px),linear-gradient(#373031,#211e21);border-radius:12px;border:3px solid #100e10;box-shadow:inset 0 3px #786657,inset 0 -4px #130f13,0 8px 26px #08060a99}
+.cf-glass{position:relative;width:min(88cqw,calc(135cqh - 111px),1130px);box-shadow:0 0 0 4px #0f0e13,0 0 0 6px #765741,0 7px #ad8660}
 .cf-glass canvas{display:block;width:100%;aspect-ratio:3/2;touch-action:none;cursor:grab;image-rendering:pixelated;outline:none}
-.cf-glass span{position:absolute;left:4%;bottom:4%;color:#ffb659;text-shadow:1px 1px 2px black;pointer-events:none}
-.cf-glass i{position:absolute;width:25%;height:24%;left:37.5%;top:38%;border-inline:2px solid #f9f4daab;pointer-events:none}
+.cf-glass canvas:active{cursor:grabbing}
+.cf-glass :is(output,aside){position:absolute;color:#ffca79;letter-spacing:.04em;text-shadow:1px 1px 2px #090910,0 0 5px #0d0601;pointer-events:none}
+.cf-glass output{right:4%;bottom:4%}
+.cf-glass aside{left:4%;top:4%;display:flex;align-items:center;gap:.6em}
+.cf-glass span{display:flex;gap:3px}
+.cf-glass em{width:.4em;height:.66em;box-shadow:1px 1px 2px #211716ac;border:1px solid}
+.cf-glass .filled{background:currentColor}
+.cf-glass i{position:absolute;inset:42% 42%;border-inline:2px solid #f9f4daab;pointer-events:none}
 .cf-glass:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 40px #05071c78}
-.cf-view nav,.cf-darkroom nav{display:flex;align-items:center;justify-content:center;gap:.54em;flex-wrap:wrap;max-width:94%}
-.cf-view button,.cf-darkroom button{min-width:43px;min-height:43px;background:#211a1a;border:1px solid #a98257;color:#ffe4b6;border-radius:5px;padding:.42em .74em;box-shadow:0 3px 0 #0a0808}
-.cf-view button:hover,.cf-darkroom button:hover{color:#fff;border-color:#f8d79c}
-.cf-view button[disabled],.cf-darkroom button[disabled]{opacity:.53}
-.cf-view button.cf-shoot{margin-left:1em;border-radius:50%;background:radial-gradient(#b12d20 0%,#d74727 50%,#413434 53%,#160e12 61%,#e2b882 64%,#6f3d27 73%);box-shadow:0 2px 0 #6c5341}
-.cf-darkroom{background:linear-gradient(#300c0652,#140b0aba),var(--cf-bg) center/cover #411c0e}
-.cf-darkroom.negative{background:linear-gradient(#610600b3,#2b0202d4),var(--cf-bg) center/cover #410800}
-.cf-darkroom article{width:min(89cqw,94cqh,830px);transform:rotate(-1deg);padding:.64em;background:#f6e4bf;color:#45281d;box-shadow:0 .4em 1em #150c0dbd}
-.cf-darkroom img{display:block;width:100%;aspect-ratio:3/2;image-rendering:pixelated}
-.cf-darkroom.negative img{filter:invert(1) sepia(.83) brightness(.53)}
-.cf-darkroom p{margin:.63em 0 .2em;text-align:center}
-.cf-darkroom button[data-cf=do]{background:#743121}
-@media(max-height:460px) and (min-aspect-ratio:1/1){
- .cf-view,.cf-darkroom{flex-direction:row}
- .cf-view nav,.cf-darkroom nav{flex-direction:column;margin-top:28px}
- .cf-view button.cf-shoot{margin:0}
- .cf-darkroom button{min-height:34px}
- .cf-glass{width:min(72cqw,133cqh)}
- .cf-darkroom article{width:min(65cqw,111cqh)}
+.cf-grid{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#fff7 1px,transparent 1px) 0 0/33.3333% 100%,linear-gradient(#fff7 1px,transparent 1px) 0 0/100% 33.3333%}
+.cf-body nav,.cf-knob{display:flex;align-items:center;justify-content:center;gap:clamp(6px,.8cqw,14px)}
+.cf-knob{gap:3px;border-radius:4px;background:repeating-linear-gradient(90deg,#524944 0 2px,#121016 2px 5px) center bottom/100% 6px no-repeat,#17141a;box-shadow:0 1px #68554b,inset 0 3px #0a080d}
+.cf-knob output{width:4.35em;padding-bottom:4px;text-align:center;color:#ffbd61}
+.cf-body button{min-height:44px;min-width:39px;padding:0 .52em;box-shadow:inset 0 2px #88735a,inset 0 -3px #271f21,0 2px #09070d;background:#3d3533;border-radius:4px;border:2px solid #17131a}
+.cf-body button.cf-speed{min-width:5.1em}
+.cf-body button:hover:not(:disabled),.cf-body [aria-pressed=true]{color:#ffca67;border-color:#977551}
+.cf-body button:active{transform:translateY(2px)}
+.cf-body button:disabled{color:#907960}
+.cf-body .cf-shoot{height:54px;width:54px;border-radius:50%;background:radial-gradient(circle at 45% 43%,#e15937 0 33%,#ad3922 34% 45%,#711c19 46% 52%,#2c2022 53% 58%,#deb979 59% 66%,#795639 67%);box-shadow:0 2px 0 1px #0f0d12}
+.cf-body[aria-busy] .cf-shoot{box-shadow:0 0 12px #fc7241;transform:translateY(2px)}
+.cf-body[aria-busy] .cf-glass output{color:#ff935c}
+.cf-body[aria-busy] .cf-glass output:before{content:'● '}
+.cf-countdown{position:absolute;pointer-events:none;color:#fff2cb;border:2px solid #ffe9cf99;box-shadow:0 0 0 200vw #160d1944;font:700 20px var(--pixel);text-shadow:1px 2px 3px #27161d;text-align:center;padding-top:4%}
+@container (max-width:820px){
+ .cf-body nav{display:grid;grid-template-columns:auto auto auto auto;gap:8px}
+ .cf-knob{grid-column:span 2}
+ .cf-body{font-size:clamp(13px,4cqw,17px);padding:clamp(11px,3.4cqw,18px)}
+ .cf-glass{width:min(87cqw,calc(133cqh - 191px))}
+ .cf-body button{min-width:32px;padding:0 .36em}
+ .cf-knob button{flex:1}
+ .cf-body .cf-shoot{width:45px;height:45px}
 }
-.cf-tray{display:flex;align-items:center;justify-content:center;flex-direction:column;width:100%;height:100%;gap:1em}
-.cf-tray canvas{display:block;width:100%;aspect-ratio:3/2;touch-action:none;image-rendering:pixelated;outline:none}
-.cf-tray article{transform:none;background:#fff1d9;box-shadow:0 0 0 5px #463630,0 0 0 7px #cc9470,0 .5em 1em #15090d}
-.cf-darkroom.printing{background:linear-gradient(#4c130d8c,#280403ca),var(--cf-bg) center/cover #591a0e}
-.cf-darkroom.printing>article,.cf-darkroom.printing>nav{display:none}
-.cf-darkroom img{touch-action:pan-y;user-select:none}
-.cf-darkroom button[data-name=commit],.cf-darkroom button[aria-pressed=true]{background:#8b3c21;border-color:#ecb572}
-.cf-darkroom button[data-name=stock]{min-width:7em}
-.cf-view button.cf-shoot{margin-left:.4em}
-.cf-view output{min-width:3.7em;text-align:center}
-@container(max-width:600px){
- .cf-darkroom article{width:min(88cqw,calc(120cqh - 180px))}
- .cf-darkroom nav,.cf-view nav{gap:.35em}
- .cf-darkroom nav{max-width:340px}
- .cf-view nav button,.cf-darkroom nav button{padding:.35em .47em}
+@container (max-width:365px){
+ .cf-body{padding:10px;font-size:12px}
+ .cf-body nav{gap:5px}
+ .cf-knob output{width:4em}
 }
-@container(max-height:460px) and (min-aspect-ratio:1/1){
- .cf-tray{flex-direction:row}
- .cf-darkroom article{width:min(63cqw,108cqh)}
- .cf-darkroom nav{display:grid;grid-template-columns:auto auto;gap:5px;width:min(29cqw,180px);font-size:14px}
- .cf-darkroom nav button{min-width:0;min-height:40px;padding:.32em}
- .cf-darkroom nav button[data-name=stock]{min-width:0}
- .cf-darkroom nav output{grid-column:1 / -1;grid-row:1;text-align:center}
- .cf-view nav{gap:.35em}
- .cf-view nav button{min-height:37px;padding:.28em .45em}
- .cf-view nav button.cf-shoot{margin:0}
-}
-
-/* Cedar 35. Put the film counter and the lens scale on the casing so the
-   full 3:2 negative is visible, including the very edges of a landscape. */
-.cf-view.cf-refined{
- background:
-  linear-gradient(#0b0b12a6,#0b0b1200 26%,#0b0b1200 70%,#08080ec2),
-  repeating-linear-gradient(90deg,#0001 0 1px,transparent 1px 5px),
-  repeating-linear-gradient(145deg,#272427 0 2px,#29282b 2px 4px,#211f22 4px 5px);
- gap:23px;padding-block:38px 12px
-}
-.cf-refined .cf-glass{
- width:min(90cqw,113cqh);
- box-shadow:0 0 0 4px #0c0c12,0 0 0 6px #695949,0 0 0 9px #28212a,0 0 0 11px #53453e,0 0 0 13px #110f14,0 10px 0 12px #09080c8c
-}
-.cf-refined .cf-glass::after{box-shadow:inset 0 0 0 2px #060410b5}
-.cf-refined .cf-glass>i{display:none}
-.cf-dial,.cf-focus,.cf-focal,.cf-frames{display:flex;align-items:center;pointer-events:none}
-.cf-dial{position:absolute;inset:auto 0 calc(100% + 14px);justify-content:space-between;height:25px;font-size:15px;letter-spacing:1px;color:#e5c48f;text-shadow:1px 2px #141017}
-.cf-frames{padding:3px;gap:3px;background:#100f17;box-shadow:0 1px #635344}
-.cf-frames i{position:static;width:9px;height:7px;background:#443635;border:none}
-.cf-frames .filled{background:#ffac44;box-shadow:inset 0 2px #ffe38c}
-.cf-refined .cf-glass span{inset:auto auto calc(100% + 16px) 50%;transform:translateX(-50%);font-size:15px}
-.cf-focus{position:absolute;inset:38% 39%;color:#fff8e4c9;filter:drop-shadow(1px 1px #14101d99)}
-.cf-focus b{position:absolute;width:24%;height:26%;border:solid currentColor;border-width:2px 0 0 2px}
-.cf-focus b:nth-child(1){top:0;left:0}
-.cf-focus b:nth-child(2){top:0;right:0;transform:scaleX(-1)}
-.cf-focus b:nth-child(3){bottom:0;left:0;transform:scaleY(-1)}
-.cf-focus b:nth-child(4){bottom:0;right:0;transform:scale(-1)}
-.cf-focus::before{content:"";position:absolute;left:calc(50% - 8px);top:calc(50% - 8px);width:14px;height:14px;border:1px solid;border-radius:50%}
-.cf-focus::after{content:"";position:absolute;left:calc(50% - 7px);width:14px;height:1px;background:currentColor;transform:rotate(-27deg)}
-.cf-refined nav{gap:10px}
-.cf-focal{background:repeating-linear-gradient(90deg,#524944 0 2px,#121016 2px 4px) center bottom/100% 9px no-repeat,#18171c;box-shadow:0 1px #605549,inset 0 3px #0c0b0f;height:43px;padding:0 5px 9px;gap:2px}
-.cf-focal b{font-size:14px;color:#a59481;min-width:32px;text-align:center}
-.cf-focal b.active{color:#ffbd59;box-shadow:0 3px #e87239}
-.cf-refined nav button{border-radius:2px;border:2px solid #17131a;background:#3d3533;box-shadow:inset 0 2px #88735a,inset 0 -3px #2a2121,0 2px #08080e}
-.cf-refined nav button:hover{color:#ffca67;box-shadow:inset 0 2px #cea876,inset 0 -3px #30251d,0 2px #08080e}
-.cf-refined nav button:active{transform:translateY(2px)}
-.cf-refined nav .cf-shoot{border:2px solid #211b1c;background:radial-gradient(circle at 45% 43%,#e15937 0 33%,#ad3922 34% 45%,#711c19 46% 52%,#2c2022 53% 58%,#deb979 59% 66%,#795639 67%);box-shadow:0 2px 0 1px #0f0d12}
-.cf-refined.negative>article{transform:none;background:#271510;color:#ffad5c;box-shadow:0 0 0 2px #0c090b,4px 9px #10071094}
-.cf-refined.negative>article>div{padding-block:12px;background:repeating-linear-gradient(90deg,transparent 0 5px,#aa5738 5px 14px,transparent 14px 19px) left top/100% 7px no-repeat,repeating-linear-gradient(90deg,transparent 0 5px,#aa5738 5px 14px,transparent 14px 19px) left bottom/100% 7px no-repeat}
-.cf-refined.cf-darkroom:not(.negative)>article{background:#f6edcd;border:1px solid #ffefb9;box-shadow:2px 3px #bea985,4px 6px #21111eaa}
-@container (max-width:570px){
- .cf-focal{display:none}
- .cf-refined nav{gap:6px}
- .cf-refined nav .cf-shoot{margin:0}
- .cf-refined nav button{padding:.35em .42em}
-}
-@container (max-width:360px){
- .cf-dial,.cf-refined .cf-glass span{font-size:12px}
- .cf-frames i{width:6px}
-}
-@media(max-height:530px) and (min-aspect-ratio:1/1){
- .cf-view.cf-refined{flex-direction:row;gap:24px}
- .cf-refined .cf-glass{width:min(69cqw,137cqh)}
- .cf-refined.cf-view nav{flex-direction:column;margin:0}
- .cf-refined nav .cf-shoot{margin:0}
- .cf-focal{display:none}
+@container (min-aspect-ratio: 6/5) and (max-height:580px){
+ .cf-body{flex-direction:row;gap:16px;font-size:clamp(12px,3.65cqh,17px);padding:13px}
+ .cf-body nav{display:grid;grid-template-columns:1fr 1fr;gap:clamp(4px,2cqh,11px);margin-right:2.2cqw}
+ .cf-knob{grid-column:span 2}
+ .cf-body button{min-height:clamp(31px,11cqh,44px);padding:0 .25em;min-width:32px}
+ .cf-knob button{flex:1}
+ .cf-body .cf-shoot{justify-self:center;width:clamp(38px,13cqh,52px);height:clamp(38px,13cqh,52px)}
+ .cf-glass{width:min(calc(96cqw - 11em - 55px),calc(144cqh - 60px))}
+ .cf-glass aside{left:3%;font-size:13px}
 }

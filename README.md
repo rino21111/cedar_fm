@@ -218,7 +218,16 @@ The **Controls** panel has tips for wherever you are standing. You can always co
 * Downstairs, steer in Dusk Line by dragging or using the arrows. Launch a pinball by dragging down and releasing, or hold and release Space. Press each side of the table or use the left and right arrows to flip. Swipe or press Up to nudge. P pauses the table and opens the rules.
 * Open the basement railway and look at the bundle of photographs (P). The tray shows the five spaces for the missing parts. Tap a slot or press 1–5 to inspect it or fit a find. Each repair changes the layout. Try the whistle with W and turn the speed dial with Up and Down.
 * When the Night Line ticket is in place, compare its times with the timetable (H). Use A, B and C to line up the switches and follow the lit rails. Enter or Space sends the train. The conductor punches each stop as you go.
-* After taking the camera, tap its icon in the bottom row or press P. Drag or use the arrows to frame the shot. Change lenses with + and −, then press Space. Tap the film strip above the workbench to develop your pictures or make another print. Choose a paper and exposure, then brush in lighter or darker areas. Developed prints appear in the scrapbook. Choose **Frame at home** to hang one in the bedroom. Each roll holds six exposures and the album holds eighteen photographs.
+
+### Photography and the darkroom
+
+* Pick up the **Cedar 35** on the basement workbench. Open it with **P** or the camera icon. Drag to frame a shot, or use the arrows with Shift for small adjustments. Pinch, scroll or use **+** and **−** to change lenses. The grid stays off the film.
+* Watch the scene in the finder. Tap the red shutter or press **Space** to catch a precise moment. **Timer 7s** or **T** gives you time to walk into the frame. The roll holds six undeveloped shots. The album holds eighteen photographs.
+* The **EV** buttons change brightness in half stops. Tap **Instant** for a quarter-second or one-second exposure. Try photographing your dog crossing the room or rain over the lake. The camera stays still and movement leaves a trail.
+* Tap the film strip on the workbench. Choose a negative in the contact strip and press **Develop** for a quick print. It goes into the scrapbook. **Frame at home** hangs it in the bedroom. **For sleeve** sets it beside the lathe in the music room.
+* The **Enlarger** always starts with the original negative and recalls your last adjustments. Try **Test strip** and choose a band. More time under the enlarger darkens paper. Dodge holds back light, and Burn deepens shadows. Lift the brush and make a second pass to build up the effect. **Compare** lets you slide between versions.
+* **Back** leaves an unfinished sheet for later. **Make print** replaces the current print wherever it is displayed, including an unfinished sleeve. A finished record keeps its own copy. **Fresh sheet** returns to the original exposure and color.
+
 ### The game room
 
 * At the foot of the basement stairs, follow the little rug to the left. The same rug takes you back to the right.
@@ -230,9 +239,9 @@ The **Controls** panel has tips for wherever you are standing. You can always co
 
 ### Make a record
 
-1. In the music room, open the lathe on the low shelf beside the guitar. **Choose tape** opens the tape box. Start with one of the three House band recordings or try your own music. Use **Listen** to audition the side.
-2. Give it a title and pick a developed photograph for the sleeve. The liner note is optional. If you need a photograph, take the camera from the basement workbench, shoot a frame and develop it at the film strip. Come back to the lathe to continue your draft.
-3. Press **Cut disc**. The needle travels across the blank as the record plays. **Finish** sleeves the full recording early. Find it by the turntable with the other albums. Open the paper tab for the liner and **WAV** download. The stereo file includes the cover where supported.
+1. In the music room, open the lathe on the low shelf beside the guitar. **Choose tape** opens the tape box. Start with one of the three House band recordings or try your own music. Use **Listen** to hear the side. The sleeve keeps the version you heard, even if you record a new take or change your mix later.
+2. Give it a title and pick a developed photograph for the sleeve. The liner note is optional. **Style sleeve** opens a proof. Pick a paper, zoom in and drag the photo under the border. Tap the percentage to reset the framing. If you need to go downstairs to develop film, your draft waits here.
+3. Press **Cut disc**. The needle travels across the blank as the record plays. **Finish** sleeves the full recording early. Choose **Take to turntable** and tap the platter, or find your album on the shelf later. Open the paper tab for the liner and **WAV** download. The stereo file includes the cover where supported.
 4. Take the tram to the summit. Choose your sleeve at the transmitter and press **Broadcast**. Your song stays on 94.7 FM as you go about your day. Tune in at home, in the boathouse, in the mountain refuge or in the railway carriage. Look on the liner for the first broadcast stamp.
 5. With music playing, walk into the middle of the music room with empty hands. Tap the note or press Z to dance with your dog. Walk away to stop.
 
@@ -240,7 +249,7 @@ The **Controls** panel has tips for wherever you are standing. You can always co
 
 * Choose a field cassette, save an instrument performance with **Keep take** or use a current jam. For free playing, **Keep take** saves the latest phrase, up to 30 seconds, along with any playing layers. A new note after five seconds of silence starts a fresh phrase. You can also make a four-track mix on the open reels. The lathe takes any of these directly.
 * On the open reels, press **Starter** (B) for rain on the lake, electric piano and bass, fingerpicked guitar and brushed drums. Press twice to replace an existing mix. Space plays or pauses. Drag the reels to wind or press Home to rewind.
-* Tap a name above a fader or press 1–4 to change that track. Try a modular sequence, loops, the 808, rec hall piano takes or calls from birds in your journal. The original reel is in Archive. **Record live** opens an instrument. The first note starts the tape and the other tracks play along. Press Stop when you finish. The recorder only hears the game.
+* Tap a name above a fader or press 1–4 to change that track. Under **My music**, pick a kept take to layer with other sounds. Try a modular sequence, loops, the 808, rec hall piano takes or calls from birds in your journal. The original reel is in Archive. **Record live** opens an instrument. The first note starts the tape and the other tracks play along. Press Stop when you finish. The recorder only hears the game.
 * Adjust the levels and pan, mute parts and watch the needles. SAT warms up the tape. Speed (S) changes both pitch and playback time. To keep a stereo copy while you change the mix, use **Master** (M). A new master replaces the previous master and leaves finished records intact.
 
 </details>

@@ -258,9 +258,10 @@ function liner(id){
  if(!a.custom)return notes[id]
  const r=a.record,t=Math.round(r.duration)
  const length=Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
- return {ink:'#233d40',paper:'#ebc87b',serial:'A'+String(a.serial).padStart(2,'0'),
+ const colors=Records.stocks[r.jacket?.stock]||Records.stocks[0]
+ return {ink:colors.ink,paper:colors.paper,serial:'A'+String(a.serial).padStart(2,'0'),
   edge:'Day '+r.day+'  ·  '+length+(r.bpm?'  ·  '+Math.round(r.bpm)+' BPM':''),
-  words:r.note||'Home recording.\nOne copy, cut at 33⅓ RPM.'}
+  words:[r.note,Records.credits(r)].filter(Boolean).join('\n\n')||'Home recording.\nOne copy, cut at 33⅓ RPM.'}
 }
 function insert(id,n){
  const ink=n.ink,c=canvas(300,276),g=c.getContext('2d')

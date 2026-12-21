@@ -137,14 +137,23 @@ window.CedarLathe=(()=>{
   g.lineTo(238.5,374.25)
   g.closePath()
  }
- function tuck(g,night,dawn){
+ const tucked=s=>invite(s)||s.discover.cutDraft?.print
+ function tuck(g,night,dawn,s){
   g.save()
   g.translate(200.25,357)
   g.transform(1,-1.5/36,.125,1,0,0)
   r(g,.3,-.7,36.5,19,'#371319ca')
   r(g,2,0,36,19,'#653523')
   g.imageSmoothingEnabled=false
-  g.drawImage(postcard??=stationCard(),0,0,36,18)
+  const photoId=s.discover.cutDraft?.print
+  const print=photoId&&CedarFilm.image(s.discover.frames?.find(f=>f.id===photoId&&f.fixed))
+  if(print){
+   r(g,0,0,36,18,(Records.stocks[s.discover.cutDraft.jacket?.stock]||Records.stocks[0]).paper)
+   g.imageSmoothingEnabled=true
+   g.drawImage(print,1,1,24,16)
+   r(g,26,3,8,2,'#a53f23')
+   for(const i of [7,9,11])r(g,26,i,8,1,'#785535')
+  }else g.drawImage(postcard??=stationCard(),0,0,36,18)
   strip(g,0,0,36,18,[night?'#ff923a1d':dawn?'#ffbf6e2b':'#ffeeac23',night?'#16142a72':'#a85a2125','#210e16ae'])
   g.restore()
  }
@@ -195,7 +204,7 @@ window.CedarLathe=(()=>{
   if(s.room!=='music')return
   cabinet??=tabletop()
   g.save()
-  if(invite(s))tuck(g,night,dawn)
+  if(tucked(s))tuck(g,night,dawn,s)
   glow(g,218,409,31,5,'#210d17dd')
   g.beginPath();profile(g);g.clip()
   g.imageSmoothingEnabled=false;g.drawImage(cabinet,x,y,w,h)
@@ -206,7 +215,7 @@ window.CedarLathe=(()=>{
  }
  function clip(g,s,px,py){
   if(s.room!=='music'||px<133||px>302||py>=418)return
-  g.beginPath();g.rect(0,0,960,540);profile(g);if(invite(s))notice(g);g.clip('evenodd')
+  g.beginPath();g.rect(0,0,960,540);profile(g);if(tucked(s))notice(g);g.clip('evenodd')
  }
 
  const brass=['#6a4127','#c7873b','#ffe68a','#d1924e','#8c5830','#4a271f']
@@ -312,7 +321,7 @@ window.CedarLathe=(()=>{
   r(g,x+5,y+1,88,2,red?'#ffb47b':'#fff6ce')
   r(g,x+5,y+29,88,1,'#5f261d')
   for(let j=0;j<3;j++)r(g,x+11,y+31+j*2,76,1,'#35171866')
-  txt(g,title,x+49,y+16,14,red?'#fff1bc':'#2d1714',83)
+  txt(g,title,x+49,y+16,17,red?'#fff1bc':'#2d1714',83)
   if(!enabled)r(g,x+3,y,92,39,'#120f1684')
  }
  function blank(){
@@ -473,7 +482,86 @@ window.CedarLathe=(()=>{
   txt(g,buffer?time(move||audition?elapsed:duration):'-:--',372,238,23,'#ffb45f',82)
   lamp(g,220,348,move)
   button(g,230,cutting?(skip?'FINISH':'LIFT'):audition||queued?'STOP':'LISTEN',false,audition||queued,(!!buffer||loading)&&!pressed&&!deck.lifting)
-  button(g,332,move?'CUTTING':'CUT DISC',true,move,canCut||move)
+  button(g,332,move?'CUTTING':g.canvas.clientWidth<335?'CUT':'CUT DISC',true,move,canCut||move)
+ }
+ // A larger proof of the actual pressing. Drag the print under a fixed mat.
+ // Only commit on Done. Escape returns to the sleeve as it was.
+ function proof(root,api,record,photo,commit){
+  const board=document.createElement('section')
+  const jacket={...record.jacket}
+  board.className='nl-proof'
+  board.innerHTML=`<div class="nl-mat" tabindex="0" role="group" aria-label="Sleeve proof. Plus and minus to zoom, arrow keys to move the print."></div>
+   <div class="nl-stock">
+    <strong>Sleeve paper</strong>
+    <div class="nl-swatches"></div>
+    <output></output>
+    <div class="nl-scale"><button aria-label="Zoom out">−</button><button title="Reset framing" aria-label="Reset framing"></button><button aria-label="Zoom in">+</button></div>
+    <small>Enlarge to crop the photo.</small>
+    <div class="nl-confirm"><button>Cancel</button><button>Done</button></div>
+   </div>`
+  const bench=root.querySelector('.nl-bench')
+  bench.inert=true
+  root.append(board)
+  const mat=board.firstElementChild
+  const [minus,reset,plus,cancel,done]=board.querySelectorAll('button')
+  const hint=board.querySelector('small')
+  const swatches=Records.stocks.map(({name,paper,ink,accent},stock)=>{
+   const chip=document.createElement('button')
+   chip.setAttribute('aria-label',name);chip.title=name
+   chip.style.background='linear-gradient(118deg,'+paper+' 61%,'+accent+' 62% 76%,'+ink+' 77%)'
+   chip.onclick=()=>{jacket.stock=stock;api.fx('cloth',.62);paint()}
+   board.querySelector('.nl-swatches').append(chip)
+   return chip
+  })
+  function paint(){
+   const proof=Records.sleeve({...record,jacket},photo,mat.firstChild||undefined)
+   if(!mat.firstChild)mat.append(proof)
+   swatches.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===jacket.stock)))
+   board.querySelector('output').textContent=Records.stocks[jacket.stock].name
+   minus.disabled=jacket.zoom<=1;plus.disabled=jacket.zoom>=2
+   reset.textContent=round(jacket.zoom*100)+'%'
+   hint.textContent=minus.disabled?'Enlarge to crop the photo.':'Drag the print to frame it.'
+   mat.classList.toggle('zoomed',!minus.disabled)
+  }
+  let drag
+  function zoom(step){
+   const old=jacket.zoom,z=jacket.zoom=min(2,max(1,round((old+step)*10)/10))
+   // Preserve the subject at the center when changing magnification.
+   for(const k of ['x','y'])jacket[k]=z===1?.5:clamp(.5+(jacket[k]-.5)*(1-1/old)/(1-1/z))
+   api.fx('peg',.43);paint()
+  }
+  mat.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?.1:-.1)}
+  mat.onpointerdown=e=>{
+   if(drag||jacket.zoom<=1)return
+   mat.setPointerCapture(e.pointerId)
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,u:jacket.x,v:jacket.y}
+  }
+  mat.onlostpointercapture=mat.onpointerup=mat.onpointercancel=e=>{if(e.pointerId===drag?.id)drag=null}
+  mat.onpointermove=e=>{
+   if(e.pointerId!==drag?.id||jacket.zoom<=1)return
+   const shift=mat.clientWidth*(jacket.zoom-1)/160
+   jacket.x=clamp(drag.u+(drag.x-e.clientX)/(148*shift))
+   jacket.y=clamp(drag.v+(drag.y-e.clientY)/(99*shift))
+   paint()
+  }
+  minus.onclick=()=>zoom(-.1);plus.onclick=()=>zoom(.1);reset.onclick=()=>zoom(-1)
+  function leave(save){
+   board.remove();bench.inert=false;api.fx('page',.61)
+   commit(save?jacket:null)
+  }
+  cancel.onclick=()=>leave(false);done.onclick=()=>leave(true)
+  paint();mat.focus({preventScroll:true})
+  return e=>{
+   if(e.key==='Escape')leave(false)
+   else if(e.key==='-'||e.key==='+'||e.key==='=')zoom(e.key==='-'?-.1:.1)
+   else if(e.key.startsWith('Arrow')){
+    jacket.x=clamp(jacket.x+.05*((e.key==='ArrowLeft')-(e.key==='ArrowRight')))
+    jacket.y=clamp(jacket.y+.05*((e.key==='ArrowUp')-(e.key==='ArrowDown')))
+    paint()
+   }else if(e.key==='Enter'&&e.target===mat)leave(true)
+   else return false
+   return true
+  }
  }
  function open(host,s,api){
   opened=true
@@ -509,12 +597,12 @@ window.CedarLathe=(()=>{
     <div class="nl-jacket">
      <div class="nl-order"><span>CEDAR FM</span><b></b><i></i></div>
      <div class="nl-print">
-      <img alt="Selected sleeve photograph" hidden>
+      <img alt="Selected sleeve photograph" draggable="false" hidden>
       <p hidden>${UI.icon('camera')}<span></span></p>
       <button type="button" data-job="prev" aria-label="Previous print" aria-keyshortcuts="ArrowLeft">‹</button>
       <button type="button" data-job="next" aria-label="Next print" aria-keyshortcuts="ArrowRight">›</button>
      </div>
-     <div class="nl-index"></div>
+     <div class="nl-index"><button type="button" data-job="design">Style sleeve</button><span></span><small></small></div>
      <div class="nl-title"><input type="text" placeholder="Album title" aria-label="Album title" maxlength="34" autocomplete="off" autocapitalize="words"></div>
      <textarea placeholder="Liner note (optional)" aria-label="Liner note" maxlength="240" rows="3" spellcheck="false"></textarea>
     </div>
@@ -538,7 +626,7 @@ window.CedarLathe=(()=>{
    stamp.drawImage(stampArt??=stationArt(),0,0)
    el('.nl-invite div').append(stamp.canvas)
   }
-  let index=max(0,prints.findIndex(f=>f.id===draft.print)),source,bus,zero=0,raf,stamp=0,closed=false,metadata
+  let index=draft.print===undefined?0:prints.findIndex(f=>f.id===draft.print),source,bus,zero=0,raf,stamp=0,closed=false,metadata
   let loading=true,items=[],tape=-1,loadSerial=0,side,error='',saveTimer
   const state={phase:'idle',t:0,buffer:null,grooves:null,skip:false,lifting:false,canCut:false,calm:s.calm}
   const now=()=>Sound.ctx?.currentTime??performance.now()/1000
@@ -546,36 +634,79 @@ window.CedarLathe=(()=>{
   function message(text){
    if(caption.textContent!==text)caption.textContent=text
   }
-  // Keep only references on the sleeve draft. A player can leave to
-  // develop the cover, close the game and find the same tape waiting.
+  // The shelf retains an immutable take, or a PCM copy of a mutable
+  // source. A choice is committed only when the new tape is ready.
+  let sourceId=draft.source,proofKey
+  const plain=()=>({x:.5,y:.5,zoom:1,stock:0})
+  let jacket={...plain(),...draft.jacket}
+  const framings=new Map()
+  let wantsDraft=!!(draft.source||draft.title||draft.note)
   function remember(){
    if(closed||busy()||state.phase==='done')return
-   d.cutDraft={source:items[tape]?.id??draft.source,print:prints[index]?.id,title:title.value,note:note.value}
+   wantsDraft=true
+   const old=sourceId
+   sourceId=side?.id||old
+   d.cutDraft={source:sourceId,print:prints[index]?.id??(index===-1?null:undefined),title:title.value,note:note.value,jacket:{...jacket}}
    clearTimeout(saveTimer)
-   saveTimer=setTimeout(()=>{saveTimer=null;api.save()},340)
+   if(old!==sourceId){
+    saveTimer=null
+    if(api.save()!==false)Pressing.releaseSide(old)
+   }else saveTimer=setTimeout(()=>{saveTimer=null;api.save()},340)
+  }
+  function stock(){
+   const {ink,paper,accent}=Records.stocks[jacket.stock]||Records.stocks[0]
+   const sheet=el('.nl-jacket')
+   sheet.style.setProperty('--paper',paper)
+   sheet.style.setProperty('--ink',ink)
+   sheet.style.setProperty('--accent',accent)
+   Object.assign(photo.style,{width:jacket.zoom*100+'%',height:jacket.zoom*100+'%',
+    left:(1-jacket.zoom)*jacket.x*100+'%',top:(1-jacket.zoom)*jacket.y*100+'%'})
   }
   function select(dir=0){
    if(busy()||closed)return
-   const many=prints.length>1
-   job('prev').hidden=job('next').hidden=!many
+   if(dir&&prints.length){
+    const next=index<0?0:(index+prints.length+dir)%prints.length
+    if(next===index)return
+    if(index>=0)framings.set(index,jacket)
+    index=next
+    jacket={...(framings.get(index)||plain()),stock:jacket.stock}
+    api.fx('page',.71);remember()
+   }
+   stock()
+   const f=prints[index],many=prints.length>1
+   el('.nl-index small').textContent=f&&many?(index+1)+' / '+prints.length:''
+   job('prev').hidden=job('next').hidden=!many||!f
    const p=el('.nl-print p')
-   p.hidden=!!prints.length
-   photo.hidden=!prints.length
-   if(!prints.length){
+   p.hidden=!!f
+   photo.hidden=!f
+   job('design').hidden=!prints.length
+   job('design').textContent=f?'Style sleeve':'Choose print'
+   if(!f){
     const negatives=d.frames?.some(f=>!f.fixed)
-    el('.nl-print span').textContent=negatives?'Tap the film strip on the basement workbench and develop a photo.':d.camera?'Take a photo and develop it on the basement workbench.':'The camera’s on the workbench downstairs. Develop a photo there for the sleeve.'
-    el('.nl-index').textContent='Cover photograph'
+    el('.nl-print span').textContent=prints.length?'This print was removed. Choose another for the sleeve.':negatives?'Develop a photo on the basement workbench.':d.camera?'Take a photo and develop it on the basement workbench.':'The camera’s on the workbench downstairs. Develop a photo there for the sleeve.'
+    el('.nl-index span').textContent='Cover photograph'
+    ready()
     return
    }
-   index=(index+prints.length+dir)%prints.length
-   const f=prints[index]
    photo.src=f.url
    const where=CedarFilm.roomName(f)
    photo.alt='Print from '+where
-   el('.nl-index').textContent=where+'   ·   '+(index+1)+' / '+prints.length
-   if(dir){api.fx('page',.71);remember()}
+   el('.nl-index span').textContent=where
+   ready()
   }
-
+  function design(){
+   if(closed||busy()||proofKey)return
+   if(!prints[index])return select(1)
+   if(!photo.complete||!photo.naturalWidth){message('Waiting for the print…');return}
+   if(!tray.hidden)showTray(false)
+   api.fx('page',.62)
+   proofKey=proof(root,api,{day:s.day,title:title.value,jacket},photo,result=>{
+    proofKey=null
+    if(result){jacket=result;stock();remember()}
+    job('design').focus({preventScroll:true})
+   })
+  }
+  photo.onclick=job('design').onclick=design
   // Consecutive boxes share a colour printed on the tape label. The
   // strip at the front opens the whole case or steps through it by ear.
   const ink=group=>({'House band':'#a23d22','My music':'#264e56','Field tapes':'#335438',
@@ -636,13 +767,14 @@ window.CedarLathe=(()=>{
    const ticket=++loadSerial
    i=(i+items.length)%items.length
    if(state.phase==='listen')pause()
+   if(side&&tape!==i&&side.id!==sourceId)Pressing.releaseSide(side.id)
    if(audition)api.fx('tape',.54)
    if(side&&tape===i){
-    if(audition){remember();listen()}
+    if(audition)listen()
     return
    }
    tape=i
-   if(audition)remember()
+   if(audition)wantsDraft=true
    state.queued=audition||state.queued
    loading=true;error=''
    side=null;state.buffer=null;state.grooves=null
@@ -651,8 +783,20 @@ window.CedarLathe=(()=>{
     const take=await Pressing.prepare(items[i].id,s)
     if(closed||ticket!==loadSerial)return
     if(!take?.buffer)throw Error('Tape unreadable. Try another recording.')
-    state.grooves=spiral(take.buffer)
-    side=take;state.buffer=side.buffer
+    const item=items[i]
+    const grooves=spiral(take.buffer)
+    const pinned=await Pressing.pinSide(take,item,s)
+    if(closed||ticket!==loadSerial){
+     if(pinned.id!==item.id)Pressing.releaseSide(pinned.id)
+     return
+    }
+    state.grooves=grooves
+    side={...take,id:pinned.id,originalId:pinned.originalId};state.buffer=side.buffer
+    if(wantsDraft)remember()
+    // Retire an old snapshot in this open tray as well as on disk.
+    if(items[0].group==='On the sleeve'&&items[0].id!==sourceId){
+     items.shift();tape--;trayButtons();identify()
+    }
    }catch(e){
     if(closed||ticket!==loadSerial)return
     error=e.message||'I couldn’t play that tape. Try another.'
@@ -668,7 +812,7 @@ window.CedarLathe=(()=>{
    const cut=state.phase==='cut',save=state.phase==='save',monitor=state.phase==='listen'
    listening=cut||monitor
    state.loading=loading
-   const can=!!(side&&prints.length&&title.value.trim()&&!busy()&&tray.hidden)
+   const can=!!(side&&prints[index]&&title.value.trim()&&!busy()&&tray.hidden)
    state.canCut=can
    job('cut').disabled=!can
    job('listen').disabled=(!loading&&!state.buffer)||save||state.lifting||!tray.hidden
@@ -678,17 +822,18 @@ window.CedarLathe=(()=>{
    picker.disabled=!items.length||busy()
    job('earlier').disabled=job('later').disabled=items.length<2||busy()
    title.readOnly=note.readOnly=busy()
-   job('prev').disabled=job('next').disabled=busy()
+   job('prev').disabled=job('next').disabled=job('design').disabled=busy()
    if(save)message('Stamping the label…')
    else if(state.lifting)message('Lifting the cutter…')
    else if(cut)message(state.skip?'Finish keeps the full recording.':'Cutting side A. Lift to cancel.')
-   else if(!tray.hidden)message('Keep a take or record a tape to add it here.')
+   else if(!tray.hidden)message('Pick a tape to hear it and keep it with this sleeve.')
    else if(loading)message(state.queued?'Cueing for playback…':'Cueing the tape…')
    else if(error)message(error)
    else if(!prints.length)message(!d.camera&&!d.basement?d.brass?'Pull the brass latch on the record shelf.':'Pull out a record to find the stairs.':'Your prints will appear here automatically.')
+   else if(!prints[index])message('Choose a new photograph for the sleeve.')
    else if(!title.value.trim())message('Write a title on the sleeve.')
    else if(Pressing.persistent===false)message('Storage is off. This cut lasts until you reload.')
-   else message('Press Cut Disc to lower the needle.')
+   else message('Press Cut to lower the needle.')
    syncArt(g,state)
   }
   function stop(){
@@ -732,12 +877,16 @@ window.CedarLathe=(()=>{
    }
    if(state.phase==='listen'||state.phase==='cut'){api.fx('click');pause();return}
    if(state.phase!=='idle')return
+   if(!wantsDraft)remember()
    api.fx('click')
    state.phase='listen';play(.034);ready()
   }
   function cut(){
    if(closed||!state.canCut||busy())return
-   metadata={title:title.value.trim(),note:note.value.trim(),photo:prints[index].url}
+   remember()
+   const f=prints[index]
+   metadata={title:title.value.trim(),note:note.value.trim(),photo:f.url,jacket:{...jacket},
+    takeName:items[tape].name,place:f.room,photoTime:f.time,photoDay:f.day}
    state.phase='cut';state.skip=false;state.t=-1.28
    document.activeElement?.blur()
    api.fx('tape',.82)
@@ -755,6 +904,7 @@ window.CedarLathe=(()=>{
      </div><div class="nl-runout"><b></b>
       <button type="button" data-job="liner">Read liner note</button>
       <span></span>
+      <button type="button" data-job="play">Take to turntable</button>
       <button type="button" data-job="take">Back to studio</button></div>`
    root.append(display)
    const face=job('flip'),product=Records.sleeve(record,photo.naturalWidth?photo:null)
@@ -762,13 +912,12 @@ window.CedarLathe=(()=>{
    paper.className='nl-liner'
    const title=document.createElement('b'),copy=document.createElement('span')
    title.textContent=record.title
-   copy.textContent=record.note||'Cut at home · Day '+record.day
+   copy.textContent=[record.note,Records.credits(record),'Cut at home · Day '+record.day].filter(Boolean).join('\n\n')
    paper.append(title,copy);paper.hidden=true
    face.append(product,paper)
    face.title='Read the liner note'
    face.setAttribute('aria-label',record.title+' · Read the liner note')
    const flip=job('liner')
-   flip.hidden=!record.note
    face.onclick=flip.onclick=()=>{
     api.fx('page',.7)
     paper.hidden=!paper.hidden;product.hidden=!paper.hidden
@@ -777,8 +926,14 @@ window.CedarLathe=(()=>{
    }
    el('.nl-runout b').textContent='No. '+String(record.number).padStart(2,'0')+'   ·   '+time(record.duration)
    el('.nl-runout span').textContent=Pressing.persistent===false?'Storage is off. Play this copy before you reload.':'Filed beside the turntable. Choose this sleeve at the summit to play it on 94.7 FM.'
+   job('play').onclick=()=>{
+    if(Records.full(s,api))return
+    s.recordHand=record.id
+    api.fx('cloth');api.save();api.close()
+    api.turntable()
+   }
    job('take').onclick=()=>{api.fx('cloth');api.close()}
-   job('take').focus({preventScroll:true})
+   job('play').focus({preventScroll:true})
   }
   async function finish(){
    state.phase='save';stop();ready();api.fx('disc',.64)
@@ -793,7 +948,7 @@ window.CedarLathe=(()=>{
    }
    if(d.cutDraft===submitted)delete d.cutDraft
    Journal.remember(s,'sleeve-'+record.id,'I cut “'+record.title+'” at home.')
-   api.save()
+   if(api.save()!==false&&submitted?.source&&submitted.source!==d.cutDraft?.source)Pressing.releaseSide(submitted.source)
    state.phase='done'
    reveal(record)
   }
@@ -836,7 +991,7 @@ window.CedarLathe=(()=>{
   })
   el('.nl-order b').textContent='DAY '+s.day
   title.value=draft.title||'';note.value=draft.note||''
-  fitTitle();select();ready()
+  fitTitle();select()
   Pressing.sources(s).then(list=>{
    if(closed)return
    if(!list?.length)throw Error('No recordings in the tape box.')
@@ -860,6 +1015,7 @@ window.CedarLathe=(()=>{
    ready()
   })
   function key(e){
+   if(proofKey)return proofKey(e)
    const k=e.key.toLowerCase()
    if(e.target===title||e.target===note){
     if(k==='escape'){e.target.blur();return true}
@@ -888,12 +1044,13 @@ window.CedarLathe=(()=>{
   }
   return {key,destroy(){
    opened=false;closed=true;fit();cancelAnimationFrame(raf);stop()
+   if(side&&side.id!==sourceId)Pressing.releaseSide(side.id)
    if(saveTimer){clearTimeout(saveTimer);api.save()}
   }}
  }
  Discover.add({
   under,clip,items(s,A){
-   if(s.room==='music')A('lathe','Cut a record',192,invite(s)?355:366,51,invite(s)?63:52,218,375,'down')
+   if(s.room==='music')A('lathe','Cut a record',192,tucked(s)?355:366,51,tucked(s)?63:52,218,375,'down')
   },
   use(id,s,api){
    if(id!=='lathe'||s.room!=='music')return false

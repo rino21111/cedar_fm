@@ -4,6 +4,7 @@ window.Pressing=(()=>{
  'use strict'
  let db,master,session,records=[],takes=[],printing=false,catalogReady=false
  const changes=new Set(),audio=new Map(),pending=new Map(),memory=new Map()
+ const drafts=new Map()
  const list=()=>records.slice()
  const find=id=>id&&records.find(r=>r.id===id)
  const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9)
@@ -23,6 +24,7 @@ window.Pressing=(()=>{
    const labels=await request(shelf.getAll())
    records=labels.filter(r=>r.id.startsWith('cut-')).sort((a,b)=>b.stamp-a.stamp)
    takes=labels.filter(r=>r.id.startsWith('take-')).sort((a,b)=>b.stamp-a.stamp)
+   for(const label of labels)if(label.id.startsWith('draft-'))drafts.set(label.id,label)
    master=labels.find(r=>r.id==='master')
    session=labels.find(r=>r.id==='desk')
    catalogReady=true
@@ -33,6 +35,8 @@ window.Pressing=(()=>{
    db=null
   }
  })()
+ // The sleeve label and its sound share one transaction. Passing a null
+ // label retires both, while clearing a channel still updates the desk.
  function write(label,tracks){
   if(!db){
    for(const [id,raw] of tracks)raw?memory.set(id,raw):memory.delete(id)
@@ -43,8 +47,9 @@ window.Pressing=(()=>{
    t.oncomplete=resolve
    t.onabort=()=>reject(t.error||Error('The reel could not be saved.'))
    try{
-    t.objectStore('labels').put(label,label.id)
+    if(label)t.objectStore('labels').put(label,label.id)
     for(const [id,raw] of tracks){
+     if(!label)t.objectStore('labels').delete(id)
      if(raw)t.objectStore('sound').put(raw,id)
      else t.objectStore('sound').delete(id)
     }
@@ -120,10 +125,20 @@ window.Pressing=(()=>{
   keep('master',unpack(raw));master=label
   return label
  }
+ // Keep starts at the button press, before the offline render finishes.
+ // Opening the lathe straight away should include every successful take.
+ // A failed render is reported at the instrument and never blocks the crate.
+ const keeping=new Set()
+ const whenKept=()=>Promise.allSettled(keeping)
+ function keepTake(s,name,music){
+  const job=storeTake(s.day,name,music)
+  keeping.add(job)
+  return job.finally(()=>keeping.delete(job))
+ }
  // A retained take is its own immutable piece of audio. Neither changing
  // the source instrument nor reusing the four-track can erase it.
- async function keepTake(s,name,{buffer,bpm}){
-  const day=s.day,stamp=Date.now()
+ async function storeTake(day,name,music){
+  const {buffer,bpm}=await music,stamp=Date.now()
   const label={id:'take-'+uid(),name,day,stamp,bpm,duration:buffer.duration}
   await ready
   const raw=pack(buffer)
@@ -131,16 +146,44 @@ window.Pressing=(()=>{
   catch{throw Error('No space for a new take.')}
   takes.unshift(label)
   keep(label.id,unpack(raw))
-  if(s.discover.cutDraft)s.discover.cutDraft.source=label.id
   return label
  }
- async function sources(s){
+ // Auditioning is free. Only committing a choice to the sleeve should
+ // hold a copy of its sound. A kept take already has permanent samples.
+ // Give each reservation a separate key so a slow write, a second tab
+ // or a full disk cannot overwrite the version on the current sleeve.
+ async function pinSide(prepared,item,s){
+  if(!prepared?.buffer?.length||!item?.id||prepared.id!==item.id)throw Error('Choose a take to keep.')
+  if(item.id.startsWith('take-')||item.id.startsWith('draft-'))return item
+  const {buffer,bpm}=prepared,day=s.day
+  const label={id:'draft-'+uid(),originalId:item.id,group:'On the sleeve',name:item.name,
+   day,bpm:bpm??item.bpm,duration:buffer.duration,detail:item.detail||item.group}
+  const raw=pack(buffer)
   await ready
-  const mix=await Spools.current()
-  const result=takes.map(({id,name,day,bpm,duration},j)=>({
-   id,group:'My takes',name:'Take '+String(takes.length-j).padStart(2,'0')+' · '+name,bpm,
+  try{await write(label,[[label.id,raw]])}
+  catch{throw Error('No space to keep this sound. The previous take is safe.')}
+  drafts.set(label.id,label)
+  return {...label}
+ }
+ // Dispose only the exact copy the caller has superseded or abandoned.
+ // The old tape, kept takes and any completed records are independent.
+ async function releaseSide(id){
+  await ready
+  if(!drafts.has(id))return
+  try{await write(null,[[id,null]]);drafts.delete(id)}catch{}
+ }
+ function keptTakes(group='My takes'){
+  return takes.map(({id,name,day,bpm,duration},j)=>({
+   id,group,name:'Take '+String(takes.length-j).padStart(2,'0')+' · '+name,bpm,kind:'take',seconds:duration,
    detail:'Day '+day+' · '+Math.round(duration)+' sec · '+bpm+' BPM'
   }))
+ }
+ async function sources(s){
+  await Promise.all([ready,whenKept()])
+  const mix=await Spools.current()
+  const result=keptTakes()
+  const draft=drafts.get(s.discover.cutDraft?.source)
+  if(draft)result.unshift({...draft})
   const layers=CedarLoops.sources()
   if(layers.length)result.push({id:'jam',group:'My takes',name:'Current jam',
    detail:ReelSources.ensemble(layers)+' · '+CedarBeat.bpm()+' BPM',bpm:CedarBeat.bpm()})
@@ -157,15 +200,18 @@ window.Pressing=(()=>{
  async function prepare(id,s){
   await ready
   let side
-  if(id==='master'||id.startsWith('take-')){
+  if(id.startsWith('draft-')){
+   const label=drafts.get(id)
+   if(label)side={buffer:unpack(await read(id)),bpm:label.bpm,originalId:label.originalId,name:label.name}
+  }else if(id==='master'||id.startsWith('take-')){
    const label=id==='master'?master:takes.find(t=>t.id===id)
    side={buffer:await ensure(id),bpm:label?.bpm}
   }else if(id==='four-track')side=await Spools.prepareMix()
   else side=await ReelSources.side(id,s)
-  if(!side.buffer)throw Error('That take is unavailable. Try another tape.')
+  if(!side?.buffer)throw Error('That take is unavailable. Try another tape.')
   return {id,...side}
  }
- async function cut({title,note='',photo},s,prepared){
+ async function cut({title,note='',photo,jacket,place,photoDay,photoTime,takeName},s,prepared){
   if(printing)throw Error('A disc is already on the lathe.')
   if(!title?.trim())throw Error('Give this side a name.')
   if(!photo||!CedarFilm.prints(s).some(f=>f.url===photo))throw Error('Choose a developed photograph.')
@@ -175,9 +221,20 @@ window.Pressing=(()=>{
    // since been edited. A cut never re-renders the player’s performance.
    const side=prepared||await prepare('master',s)
    if(!side.buffer?.length)throw Error('Choose a take to cut.')
+   const draft=drafts.get(side.id)
    const record={id:'cut-'+uid(),edition:uid(),room:s.room,day:s.day,minute:Math.floor(s.minute),stamp:Date.now(),
-    bpm:side.bpm,duration:side.buffer.duration,source:side.id,
+    bpm:side.bpm,duration:side.buffer.duration,source:draft?.originalId??side.originalId??side.id,
     title:Array.from(title.trim()).slice(0,34).join(''),note:Array.from(note.trim()).slice(0,240).join(''),photo,number:records.length+1}
+   if(jacket){
+    const {x,y,zoom,stock}=jacket
+    const limit=(n,lo,hi,fallback)=>Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):fallback
+    record.jacket={x:limit(x,0,1,.5),y:limit(y,0,1,.5),zoom:limit(zoom,1,2,1),stock:Math.round(limit(stock,0,3,0))}
+   }
+   if(typeof place==='string')record.place=place
+   if(Number.isFinite(photoDay))record.photoDay=photoDay
+   if(typeof photoTime==='string')record.photoTime=photoTime
+   takeName??=draft?.name??side.name
+   if(typeof takeName==='string')record.takeName=takeName
    const raw=pack(side.buffer)
    try{await write(record,[[record.id,raw]])}
    catch{throw Error('Not enough storage. Your take is safe.')}
@@ -213,7 +270,8 @@ window.Pressing=(()=>{
   link.click();link.remove()
   setTimeout(()=>URL.revokeObjectURL(url),60000)
  }
- return {ready,list,find,cut,keepTake,sources,prepare,desk:()=>session,exportSide,restore,ensure,saveDesk,readDesk,print,
+ return {ready,list,find,cut,keepTake,whenKept,keptTakes,pinSide,releaseSide,sources,prepare,desk:()=>session,exportSide,restore,ensure,saveDesk,readDesk,print,
+  get keeping(){return keeping.size>0},
   get catalogReady(){return catalogReady},get persistent(){return !!db},pin(id){pinned=id},
   master:()=>master||null,buffer:id=>audio.get(id)||null,
   onChange(fn){changes.add(fn);return ()=>changes.delete(fn)}}

@@ -48,14 +48,14 @@ window.Spools=(()=>{
    const t=Tape.reel(i)
    if(t)tapes.push({name:t.name,id:'cassette'+i,group:'Cassettes',kind:t.field?'ambience':'take',seconds:t.duration,detail:(t.field?'Field':'Mix')+' · '+Math.ceil(t.duration)+' s'})
   }
-  return [...tapes,...ReelSources.list(s)]
+  return [...Pressing.keptTakes('My music'),...tapes,...ReelSources.list(s)]
  }
  const mixed=()=>opened&&!rolling
  function status(){
   if(transport)transport.read()
   else{levels.fill(0);meters.fill(0)}
-  return {playing:playing(),duration:span()/state.speed,time:time()/state.speed,levels,meters,busy,
-    message:alert,master:Pressing.master(),dirty:!!state.dirty,error:fault,recording:!!rolling}
+  return {playing:playing(),duration:span()/state.speed,time:time()/state.speed,levels,meters,busy:busy||Pressing.keeping,
+    message:Pressing.keeping?'Saving the take…':alert,master:Pressing.master(),dirty:!!state.dirty,error:fault,recording:!!rolling}
  }
  function curve(drive){
   const shape=new Float32Array(4097),a=drive*3.3
@@ -176,8 +176,10 @@ window.Spools=(()=>{
   if(!id)return [empty(),null]
   const item=sources().find(a=>a.id===id)
   if(!item)throw Error('I could not find that tape.')
-  let b=id.startsWith('cassette')?await ctx().decodeAudioData(Tape.reel(+id.at(-1)).wave.slice(0)):
-    await ReelSources.render(id,s,ctx(),bpm,bpm<52?8:16)
+  let b
+  if(id.startsWith('take-'))b=await Pressing.ensure(id)
+  else if(id.startsWith('cassette'))b=await ctx().decodeAudioData(Tape.reel(+id.at(-1)).wave.slice(0))
+  else b=await ReelSources.render(id,s,ctx(),bpm,bpm<52?8:16)
   if(!b?.length)throw Error('That reel is blank.')
   if(item.kind==='bird')b=wildlife(b,bpm)
   return [{...empty(),source:id,name:item.name,seconds:b.duration,kind:item.kind,bars:item.bars},b]
@@ -202,7 +204,9 @@ window.Spools=(()=>{
   for(const i of indices)state.tracks[i].loading=true
   let ok=false
   try{
-   const used=state.tracks.some((t,i)=>!indices.includes(i)&&t.source&&t.bars)
+   // A kept performance runs at its recorded speed. Match new loop parts
+   // to its tempo, without rounding a free phrase to whole bars.
+   const used=state.tracks.some((t,i)=>!indices.includes(i)&&t.source&&(t.bars||t.source.startsWith('take-')))
    const source=sources().find(q=>q.id===ids[0])
    const bpm=starter?84:used?state.bpm:clamp(source?.bpm||(source?.bars?CedarBeat.bpm():state.bpm),42,160)
    const changes=[]

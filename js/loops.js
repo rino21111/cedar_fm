@@ -236,7 +236,9 @@ window.CedarLoops=(()=>{
  }
  function leave(){
   if(take)clearTimeout(take.timer)
-  take=null;paused=null;phrase=null
+  // Stop all and backgrounding silence the band. The last free phrase
+  // still belongs to this instrument until Keep, a new take or close.
+  take=null;paused=null
   for(const k of active.keys())stopPart(k)
   B.release();B.stop()
  }
@@ -336,8 +338,7 @@ window.CedarLoops=(()=>{
    writing=true;until=0
    const last=lead?.notes.at(-1)
    try{
-    const music=await ReelSources.performance(ids,s,lead)
-    const label=await Pressing.keepTake(s,name,music)
+    const label=await Pressing.keepTake(s,name,ReelSources.performance(ids,s,lead))
     if(last&&phrase?.notes.at(-1)===last)phrase=null
     api.save()
     if(!Pressing.persistent)api.toast('Take kept until you reload. Storage is off.')

@@ -237,16 +237,18 @@ let arrival=null
 const limit=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),point=(x,y)=>({x,y})
 const runTimer=(fn,ms)=>setTimeout(fn,ms)
 function save(){
- if(!ready||pendingEntry||displayLost)return
+ if(!ready||pendingEntry||displayLost)return false
  saveDelta=0
  try{
   const old=localStorage.getItem(storeKey)
   if(old&&old[0]==='{')localStorage.setItem(storeKey+'.prev',old)
   localStorage.setItem(storeKey,JSON.stringify(Spools.saveState(s)))
+  return true
  }catch{
   // A thumbnail may be recomputed. Keep the adventure even at quota.
-  try{Journal.freeCache();localStorage.setItem(storeKey,JSON.stringify(Spools.saveState(s)));return}catch{}
+  try{Journal.freeCache();localStorage.setItem(storeKey,JSON.stringify(Spools.saveState(s)));return true}catch{}
   if(!storageFail){storageFail=true;toast('This browser can only keep this visit open for now.')}
+  return false
  }
 }
 function updateMix(){
@@ -324,7 +326,7 @@ function northernLights(){
  return Aurora.active(s,s.minute>=1110||s.minute<325)
 }
 function api(overrides={}){
- return {state:s,journal:(section,id)=>Journal.open(s,field,section,id),fx:sound,react,save:()=>{save();updateMix()},toast,bindTap,note:(n,vel,k)=>{Sound.note(n,vel,k);if(n===62||n===50)react('note')},phase:Sound.phase,close,sky:()=>({room:s.room,sceneTime:v.t,day:s.day,weather:s.weather,artTrial:s.artTrial,discover:{sluiceOpen:s.discover.sluiceOpen},calm:s.calm,elapsed:s.elapsed,ambience:s.ambience,minute:s.minute,rain:s.rain,muted:s.muted||!s.music||!s.volume}),turntable:()=>device('turntable'),synth:()=>device('patch'),reduced:s.calm,...overrides}
+ return {state:s,journal:(section,id)=>Journal.open(s,field,section,id),fx:sound,react,save:()=>{const ok=save();updateMix();return ok},toast,bindTap,note:(n,vel,k)=>{Sound.note(n,vel,k);if(n===62||n===50)react('note')},phase:Sound.phase,close,sky:()=>({room:s.room,sceneTime:v.t,day:s.day,weather:s.weather,artTrial:s.artTrial,discover:{sluiceOpen:s.discover.sluiceOpen},calm:s.calm,elapsed:s.elapsed,ambience:s.ambience,minute:s.minute,rain:s.rain,muted:s.muted||!s.music||!s.volume}),turntable:()=>device('turntable'),synth:()=>device('patch'),reduced:s.calm,...overrides}
 }
 // Room interactions use the same travel graph, input reset, audio and save
 // path as the house. Close-ups never need a second player or a local save.
@@ -1042,7 +1044,7 @@ function updateDog(dt,walking,pace,velocity){
  if(dogDelay>0&&!p.seat)dogDelay-=dt
  if(fx.flying&&v.t-fx.flying.begin>=.7)landDuck()
  if(d.bed&&target?.id!=='pet'&&!p.seat&&dogDelay<=0&&(v.t-lastWalk<4||s.duck.room==='hand')&&v.t>moodEnd)dogDestination(p.x-50,p.y+15)
- if(!v.dance&&!d.bed&&!d.couch&&v.t>followAt&&(!modal.open||fetching)){
+ if(!v.dance&&!d.bed&&!d.couch&&v.t>followAt&&(!modal.open||window.CedarFilm?.watching||fetching)){
   const distance=dist(d,p)
   followAt=v.t+(walking&&!fetching?.12:.37-.25*pace)
   if(fetching){
@@ -1698,7 +1700,7 @@ function houseTick(dt){
  // A lit stone can warm while you walk the deck. A pizza left in the oven pauses.
  if(s.pizza.fire&&s.pizza.phase!=='bake')PizzaFire.tick(s.pizza.fire,dt)
  if(s.plugged)s.battery=Math.min(100,s.battery+dt*.19)
- if(s.room==='lake'&&!s.calm&&s.minute>394&&s.minute<1084&&s.rain<.4&&!modal.open){
+ if(s.room==='lake'&&!s.calm&&s.minute>394&&s.minute<1084&&s.rain<.4&&(!modal.open||window.CedarFilm?.watching)){
   if(!fx.flyby)fx.flyby=v.t+14
   if(v.t>=fx.flyby){
    fx.plane=v.t;fx.flyby=v.t+105+Math.random()*48
@@ -2080,8 +2082,13 @@ function paint(){
   canvas.width=canvas.width
   Scene.render(s,v)
  }
+ if(window.CedarFilm?.afterPaint){
+  CedarFilm.afterPaint(Math.min(.1,v.t-lastFilmPaint))
+  lastFilmPaint=v.t
+ }
  if(pendingEntry){pendingEntry=false;save()}
 }
+let lastFilmPaint=0
 function draw(ts){
  if(!ready)return
  requestAnimationFrame(draw)
@@ -2104,7 +2111,11 @@ function advance(ts){
  if(saveDelta>3.3)save()
  if(soundDelta>.085){updateMix();updateUI()}
  FieldNotices.tick(s,v,busy||v.t<motionTo||shore.active())
- if(pendingEntry||!modal.open||['panel','tape','stereo'].includes(modal.dataset.type)&&Math.floor(v.t*8)!==Math.floor((v.t-dt)*8))paint()
+ // The finder composes the painted room, including moving actors. Other
+ // close-ups that need a view through the window can run more slowly.
+ const liveFinder=window.CedarFilm?.watching&&v.t-lastFilmPaint>=1/32
+ const background=modal.open&&['panel','tape','stereo'].includes(modal.dataset.type)&&Math.floor(v.t*8)!==Math.floor((v.t-dt)*8)
+ if(pendingEntry||!modal.open||liveFinder||background)paint()
 }
 function syncRecords(){
  Records.refresh()
