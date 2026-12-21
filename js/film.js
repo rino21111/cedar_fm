@@ -50,39 +50,94 @@ window.CedarFilm=(()=>{
  }
  const focal=[35,50,85,135],speeds=[0,.25,1]
  const evLabel=v=>(v>0?'+':'')+v
+ // A program shutter stops down the lens on a long exposure. The aperture
+ // can't quite cancel a change of film speed, especially at the ends of the
+ // range. Relative to the Color 400 setting at 1/60 and f/3.2.
+ const stocks=[
+  {name:'Daylight 100',note:'Bright sun · fine grain',iso:100,aperture:[1.8,6.3,10],
+   contrast:1.085,black:6,shoulder:211,white:286,tint:[.99,1,1.026],saturation:1.07,grain:2.7,size:2},
+  {name:'Color 400',note:'Open shade · soft highlights',iso:400,aperture:[3.2,10,16],
+   contrast:.98,black:7,shoulder:189,white:345,tint:[1.025,1,.965],saturation:1,grain:5.1,size:2},
+  {name:'Silver 1600',note:'Low light · grainy B&W',iso:1600,aperture:[4.5,16,22],
+   contrast:1.04,black:2,shoulder:205,white:288,tint:[1,1,1],saturation:0,grain:10.5,size:3}
+ ]
+ function stops({ev,shutter,stock}){
+  const emulsion=stocks[stock],f=emulsion.aperture[speeds.indexOf(shutter)]
+  return ev+Math.log2((shutter||1/60)*60*(emulsion.iso/400)*(3.2/f)**2)
+ }
+ // A continuous response through most of the range. The toe runs out of
+ // shadow detail and the shoulder compresses bright areas into paper white.
+ // The JPEG stores this response once. A second print gets the same grain.
+ function scan(pixels,w,h,shot,id){
+  const film=stocks[shot.stock],{black,contrast,shoulder,white,saturation,size}=film
+  const ev=stops(shot),light=2**(ev/2.2)
+  const lut=film.tint.map(tint=>Float32Array.from({length:256},(_,i)=>{
+   const x=(i*light*tint-120)*contrast+120
+   if(x<=black)return 2
+   if(x<46){
+    const a=(x-black)/(46-black)
+    return 2+44*a*a*(2-a)
+   }
+   if(x<=shoulder)return x
+   const a=min(1,(x-shoulder)/(white-shoulder)),slope=(white-shoulder)/(253-shoulder)
+   return shoulder+(253-shoulder)*a*(slope+a*((3-2*slope)+(slope-2)*a))
+  }))
+  // A latent pattern of grain clumps and finer individual grains. Density
+  // controls their visibility. Sparse shadow detail is most vulnerable.
+  let seed=5381
+  for(let i=0;i<id.length;i++)seed=(Math.imul(seed,33)^id.charCodeAt(i))|0
+  if(!seed)seed=17
+  function noise(){
+   seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5
+   return seed/2147483648
+  }
+  const stride=Math.ceil(w/size)+1
+  const clumps=Float32Array.from({length:stride*(Math.ceil(h/size)+1)},noise)
+  const strength=film.grain*(1+max(0,-ev)*.13)
+  for(let y=0,i=0;y<h;y++){
+   const row=Math.floor(y/size)*stride,dy=(y%size)/size
+   for(let x=0;x<w;x++,i+=4){
+    const r=pixels[i],g=pixels[i+1],b=pixels[i+2],l=.3*r+.61*g+.09*b
+    const red=lut[0][clamp(Math.round(l+(r-l)*saturation),0,255)]
+    const green=lut[1][clamp(Math.round(l+(g-l)*saturation),0,255)]
+    const blue=lut[2][clamp(Math.round(l+(b-l)*saturation),0,255)]
+    const j=row+Math.floor(x/size),dx=(x%size)/size
+    const a=clumps[j]*(1-dx)+clumps[j+1]*dx
+    const c=clumps[j+stride]*(1-dx)+clumps[j+stride+1]*dx
+    const level=.3*red+.61*green+.09*blue
+    const grain=strength*(1.45-.004*level)*min(1,(level-2)/18,(253-level)/31)
+      *(1.92*(a+(c-a)*dy)+noise())
+    pixels[i]=red+grain;pixels[i+1]=green+grain;pixels[i+2]=blue+grain
+   }
+  }
+ }
  let finder,timer
  function expose(s,api,c,shot,self){
   const d=s.discover,id=Date.now().toString(36)+'-'+frames(d).length
   let data
-  try{data=c.toDataURL('image/jpeg',.83)}catch{}
+  try{
+   const negative=plate(),image=c.getContext('2d').getImageData(0,0,c.width,c.height)
+   scan(image.data,image.width,image.height,shot,id)
+   negative.putImageData(image,0,0)
+   data=negative.canvas.toDataURL('image/jpeg',.84)
+   if(data.length>190000)data=negative.canvas.toDataURL('image/jpeg',.76)
+  }catch{}
   if(!data||data==='data:,'){api.toast('This browser couldn’t expose the film.');return}
   const stored=stash(id,data)
   const {lens,ev,shutter}=shot
-  frames(d).push({id,room:s.room,time:UI.clock(s.minute),day:s.day,lens,ev,shutter,self,rain:s.rain>.45})
+  frames(d).push({id,room:s.room,time:UI.clock(s.minute),day:s.day,lens,ev,shutter,stock:stocks[shot.stock].name,self,rain:s.rain>.45})
   api.fx('shutter',.9)
   if(api.save()===false||!stored)api.toast('This exposure will keep for this visit only.',3800)
   else if(negatives(d)===rollSize)api.toast('Last shot. Time to develop the roll downstairs.')
   else if(negatives(d)===1)api.toast('I can develop this at the workbench downstairs.')
   else if(self)api.toast('The shutter clicks.')
  }
- // Exposure compensation on opaque scene pixels. Use the same operation
- // in the finder and on film, even on browsers without canvas filters.
+ // The optical viewfinder sees available light. Only the exposed film
+ // records the response of the emulsion, after all motion has accumulated.
  function sample(original,g,shot){
-  const {x,y,w,h,ev}=shot,c=g.canvas
+  const {x,y,w,h}=shot,c=g.canvas
   g.imageSmoothingEnabled=w>c.width
   g.drawImage(original,x,y,w,h,0,0,c.width,c.height)
-  if(!ev)return
-  g.save()
-  if(ev<0){
-   g.fillStyle='#000';g.globalAlpha=1-2**ev;g.fillRect(0,0,c.width,c.height)
-  }else{
-   g.globalCompositeOperation='lighter'
-   for(let stops=ev;stops>0;stops--){
-    g.globalAlpha=2**min(1,stops)-1
-    g.drawImage(c,0,0)
-   }
-  }
-  g.restore()
  }
  function plate(){
   const c=document.createElement('canvas')
@@ -142,14 +197,21 @@ window.CedarFilm=(()=>{
   api.show('Cedar 35',host=>{
    host.innerHTML=`<section class="cf-view">
     <div class="cf-body">
-     <div class="cf-glass"><canvas width="768" height="512" tabindex="0" aria-label="Drag or use arrow keys to frame. Pinch or plus and minus to zoom. Space takes a photo. T sets the timer."></canvas>
-      <i></i><aside aria-hidden="true"><b>Cedar 35</b><span></span></aside>
+     <div class="cf-glass"><canvas width="768" height="512" tabindex="0" aria-label="Drag or use arrow keys to frame. Pinch or plus and minus to zoom. F changes film. Space takes a photo. T sets the timer."></canvas>
+      <i></i><aside>
+       <button class="cf-stock" aria-expanded="false" aria-controls="cf-films" aria-keyshortcuts="F" title="Change film (F)"></button>
+       <span aria-hidden="true"></span>
+      </aside>
+      <div id="cf-films" role="group" aria-label="Film stock" hidden>
+       ${stocks.map((v,i)=>`<button data-stock="${i}"><b>${v.name}</b><small>${v.note}</small></button>`).join('')}
+      </div>
+      <div class="cf-spot" role="meter" aria-label="Light at the center of the frame in stops" aria-valuemin="-3" aria-valuemax="3" aria-valuenow="0" title="Light inside the center marks">−<span><u></u></span>+</div>
       <output aria-label="Exposed film"></output><div class="cf-grid" hidden></div>
      </div>
      <nav aria-label="Camera">
       <div class="cf-knob"><button data-lens="-1" aria-label="Wider lens">−</button><output></output><button data-lens="1" aria-label="Longer lens">+</button></div>
       <div class="cf-knob"><button data-ev="-1" aria-label="Darker">−</button><output></output><button data-ev="1" aria-label="Brighter">+</button></div>
-      <button class="cf-speed" title="Shutter speed. Longer exposures leave trails in moving subjects."></button>
+      <button class="cf-speed" title="A slower shutter gathers more light and leaves motion trails."></button>
       <button class="cf-lines" title="Composition grid" aria-pressed="false">Grid</button>
       <button class="cf-timer" title="Take a photo in seven seconds (T)">Timer 7s</button>
       <button class="cf-shoot" aria-label="Take photo" title="Take photo (Space)"></button>
@@ -160,12 +222,54 @@ window.CedarFilm=(()=>{
    $('.cf-glass aside span').innerHTML='<em></em>'.repeat(rollSize)
    const settings=d.cameraSettings||{}
    let zoom=focal.indexOf(settings.lens),speed=speeds.indexOf(settings.shutter)
+   let stock=stocks.findIndex(f=>f.name===settings.stock)
+   if(stock<0)stock=1
    if(zoom<0)zoom=0
    if(speed<0)speed=0
    let ev=clamp(Number(settings.ev)||0,-2,2)
    let x=s.p.x/House.width(s.room)*original.width,y=(s.p.y-(Discover.rooms[s.room]?.viewY?.(s)||0)-55)/540*original.height
    let drag,w,h,bulb,shot
    const shutter=$('.cf-shoot'),grid=$('.cf-grid')
+   const filmButton=$('.cf-stock'),films=$('#cf-films'),meter=$('.cf-spot')
+   const photocell=document.createElement('canvas')
+   photocell.width=9;photocell.height=6
+   const cell=photocell.getContext('2d',{willReadFrequently:true})
+   let elapsed=0,reading,meterOff=false
+   function measure(){
+    // Spot meter covers only the center brackets. A bright window outside
+    // them can still go white, just as a backlit face can fall into shadow.
+    elapsed=0
+    if(meterOff)return
+    const {x,y,w,h}=shot
+    let p
+    try{
+     cell.drawImage(original,x+.42*w,y+.42*h,.16*w,.16*h,0,0,9,6)
+     p=cell.getImageData(0,0,9,6).data
+    }catch{
+     // A blocked canvas read must never trap the player in an open camera.
+     meterOff=true;meter.hidden=true;return
+    }
+    let l=0
+    for(let i=0;i<p.length;i+=4)l+=.3*p[i]+.61*p[i+1]+.09*p[i+2]
+    const v=stops(shot)+2.2*Math.log2(max(1,l*4/p.length)/118)
+    const value=clamp(Math.round(v*4)/4,-3,3)
+    if(value===reading)return
+    reading=value
+    meter.setAttribute('aria-valuenow',value)
+    $('.cf-spot u').style.left=(50+value*100/6)+'%'
+   }
+   function choose(open){
+    films.hidden=!open
+    filmButton.setAttribute('aria-expanded',open)
+    const next=open?filmKeys[stock]:canvas
+    next.focus({preventScroll:true})
+   }
+   filmButton.onclick=()=>{if(!bulb)choose(films.hidden)}
+   const filmKeys=stocks.map((_,i)=>$('[data-stock="'+i+'"]'))
+   filmKeys.forEach((button,i)=>button.onclick=()=>{
+    if(bulb)return
+    stock=i;choose(false);adjust()
+   })
    function update(){
     const used=negatives(d)
     $('.cf-glass output').textContent=String(used).padStart(2,'0')+' / 06'
@@ -175,24 +279,29 @@ window.CedarFilm=(()=>{
     $('.cf-knob output').textContent=focal[zoom]+' mm'
     $('.cf-knob:nth-child(2) output').textContent=evLabel(ev)+' EV'
     $('.cf-speed').textContent=['Instant','1/4 s trail','1 s trail'][speed]
+    filmButton.textContent=stocks[stock].name
+    filmButton.setAttribute('aria-label','Change film · '+stocks[stock].name)
+    filmButton.setAttribute('data-selected',stock)
+    filmKeys.forEach((button,i)=>button.setAttribute('aria-pressed',i===stock))
    }
    function frame(){
     if(bulb)return
     h=min(original.height,original.width/1.5)*35/focal[zoom];w=h*1.5
     x=clamp(x,w/2,original.width-w/2);y=clamp(y,h/2,original.height-h/2)
-    shot={x:x-w/2,y:y-h/2,w,h,lens:focal[zoom],ev,shutter:speeds[speed]}
+    shot={x:x-w/2,y:y-h/2,w,h,lens:focal[zoom],ev,shutter:speeds[speed],stock}
     sample(original,g,shot)
    }
    function adjust(dz=0,de=0,ds=0){
     if(bulb)return
     zoom=clamp(zoom+dz,0,3);ev=clamp(ev+de*.5,-2,2);speed=(speed+ds)%speeds.length
-    d.cameraSettings={lens:focal[zoom],ev,shutter:speeds[speed]}
-    api.fx('peg',.52);update();frame()
+    d.cameraSettings={lens:focal[zoom],ev,shutter:speeds[speed],stock:stocks[stock].name}
+    if(!films.hidden)choose(false)
+    api.fx('peg',.52);update();frame();measure()
    }
    for(const b of host.querySelectorAll('[data-lens]'))b.onclick=()=>adjust(+b.dataset.lens)
    for(const b of host.querySelectorAll('[data-ev]'))b.onclick=()=>adjust(0,+b.dataset.ev)
    $('.cf-speed').onclick=()=>adjust(0,0,1)
-   $('.cf-lines').onclick=e=>{grid.hidden=!grid.hidden;e.currentTarget.setAttribute('aria-pressed',!grid.hidden)}
+   $('.cf-lines').onclick=e=>{if(!films.hidden)choose(false);grid.hidden=!grid.hidden;e.currentTarget.setAttribute('aria-pressed',!grid.hidden)}
    function points(){
     const [a,b=a]=touch.values()
     if(!a)return
@@ -204,7 +313,10 @@ window.CedarFilm=(()=>{
     x+=(u-r.left-r.width/2)*shift;y+=(v-r.top-r.height/2)*shift
     adjust(step);return true
    }
-   canvas.onpointerdown=e=>{if(!bulb){touch.set(e.pointerId,e);drag=points();canvas.setPointerCapture(e.pointerId)}}
+   canvas.onpointerdown=e=>{
+    if(!films.hidden)choose(false)
+    if(!bulb){touch.set(e.pointerId,e);drag=points();canvas.setPointerCapture(e.pointerId)}
+   }
    canvas.onpointermove=e=>{
     if(!touch.has(e.pointerId)||bulb)return
     touch.set(e.pointerId,e)
@@ -217,6 +329,7 @@ window.CedarFilm=(()=>{
    canvas.onwheel=e=>{e.preventDefault();if(!bulb)scaleAt(e.deltaY>0?-1:1,e.clientX,e.clientY)}
    function shoot(){
     if(bulb||!canTake(d,api))return
+    if(!films.hidden)choose(false)
     touch.clear()
     const frozen=shot
     if(frozen.shutter){api.fx('click');$('.cf-body').setAttribute('aria-busy','true')}
@@ -228,13 +341,23 @@ window.CedarFilm=(()=>{
    }
    function timed(){if(!bulb&&canTake(d,api))countdown(s,api,original,shot)}
    $('.cf-timer').onclick=timed;shutter.onclick=shoot
-   update();frame();canvas.focus({preventScroll:true})
+   update();frame();measure();canvas.focus({preventScroll:true})
    finder=dt=>{
-    if(!bulb)sample(original,g,shot)
+    if(!bulb){sample(original,g,shot);elapsed+=dt;if(elapsed>=.14)measure()}
     else if(bulb(dt))bulb=null
    }
    return {key(e){
     if(['Enter',' '].includes(e.key)&&e.target?.tagName==='BUTTON'&&e.target.id!=='back')return false
+    if(e.key==='f'&&!bulb){if(!e.repeat)choose(films.hidden);return true}
+    if(!films.hidden){
+     if(e.key==='Escape'){choose(false);return true}
+     if(/^[123]$/.test(e.key)){filmKeys[+e.key-1].onclick();return true}
+     if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+      const i=filmKeys.indexOf(e.target)
+      filmKeys[((i<0?stock:i)+(e.key==='ArrowUp'?2:1))%3].focus()
+      return true
+     }
+    }
     if(e.key.startsWith('Arrow')&&!bulb){
      const step=w*(e.shiftKey ? .008 : .052)
      x+=step*((e.key==='ArrowRight')-(e.key==='ArrowLeft'))
@@ -303,5 +426,5 @@ window.CedarFilm=(()=>{
    return true
   }
  })
- return {open,gallery,prints,image,roomName,afterPaint,get watching(){return !!finder}}
+ return {open,gallery,prints,image,roomName,afterPaint,model:{scan},get watching(){return !!finder}}
 })()

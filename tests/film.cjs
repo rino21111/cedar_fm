@@ -10,14 +10,18 @@ const load=(name,context)=>runInNewContext(readFileSync(join(__dirname,'../js/'+
 // actor moves relative to paint, input, JPEG encoding and the self timer.
 function studio(){
  const storage=new Map(),elements=new Map()
- const tag=(name={})=>({...name,style:{},classList:{toggle(){}},focus(){},setAttribute(){},removeAttribute(){},remove(){}})
+ const tag=(name={})=>({...name,style:{},classList:{toggle(){}},focus(){},hidden:true,setAttribute(){},removeAttribute(){},remove(){}})
  const stage={width:1280,height:720,pose:10,parentElement:{append(){}}}
  function plate(){
   const c=tag({width:768,height:512,pose:0,toDataURL(){return String(c.pose)}})
-  const g={canvas:c,globalAlpha:1,drawImage(source,...crop){
-   c.crop=crop
-   c.pose=c.pose*(1-g.globalAlpha)+source.pose*g.globalAlpha
-  }}
+  const g={canvas:c,globalAlpha:1,
+   drawImage(source,...crop){
+    c.crop=crop
+    c.pose=c.pose*(1-g.globalAlpha)+source.pose*g.globalAlpha
+   },
+   getImageData(){return {width:1,height:1,data:new Uint8ClampedArray([c.pose,c.pose,c.pose,255]),pose:c.pose}},
+   putImageData(img){c.pose=img.pose}
+  }
   c.getContext=()=>g
   return c
  }
@@ -26,7 +30,7 @@ function studio(){
   if(!elements.has(q))elements.set(q,q==='canvas'?plate():tag())
   return elements.get(q)
  }
- const host={querySelector:el,querySelectorAll:()=>[]}
+ const host={querySelector:el,querySelectorAll:q=>q==='[data-ev]'?[-1,1].map(ev=>Object.assign(el('[data-ev="'+ev+'"]'),{dataset:{ev}})):[]}
  const s={room:'deck',p:{x:500,y:321},discover:{camera:true},minute:730,day:3}
  let hooks,tool,lab
  const localStorage={getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)}
@@ -76,6 +80,57 @@ test('timer exposes after paint, keeps lens and room, and never overfills a six-
  show()
  for(let i=0;i<7;i++)shoot()
  assert.equal(s.discover.frames.length,6)
+})
+test('the spot meter responds to the light, film and EV while the finder stays optical',()=>{
+ const {show,stage,paint,el,key,shoot,last,api}=studio()
+ show()
+ const meter=()=>parseFloat(el('.cf-spot u').style.left)
+ stage.pose=118;paint(.2)
+ assert.equal(meter(),50)
+ assert.equal(el('.cf-stock').textContent,'Color 400')
+ key('f');key('1')
+ const sun=meter()
+ assert(sun<50)
+ el('[data-ev="1"]').onclick();assert(meter()>sun)
+ assert.equal(el('canvas').pose,118)
+ shoot();assert.equal(last().stock,'Daylight 100');assert.equal(last().ev,.5)
+ api.close();show()
+ assert.equal(el('.cf-stock').textContent,'Daylight 100')
+ el('.cf-stock').onclick();key('Escape')
+ assert(el('#cf-films').hidden)
+ key('f');key('3');assert(meter()>50);key('t');paint(7)
+ assert.equal(last().stock,'Silver 1600')
+})
+
+function flat(scan,stock,value,ev=0,id='test',shutter=0){
+ const d=new Uint8ClampedArray(64*32*4)
+ for(let i=0;i<d.length;i+=4)d.set([value,value,value,255],i)
+ scan(d,64,32,{stock,ev,shutter},id)
+ const sample=d.filter((_,i)=>!(i%4))
+ const mean=sample.reduce((s,x)=>s+x,0)/sample.length
+ return {sample,mean,sd:Math.sqrt(sample.reduce((s,x)=>s+(x-mean)**2,0)/sample.length)}
+}
+test('the three emulsions have distinct sensitivity and stable grain tied to the negative',()=>{
+ const {scan}=studio().film.model
+ const [slow,normal,fast]=[0,1,2].map(i=>flat(scan,i,80))
+ assert(slow.mean<normal.mean-10&&normal.mean<fast.mean-10)
+ assert(slow.sd<normal.sd&&normal.sd<fast.sd)
+ assert.deepEqual(fast.sample,flat(scan,2,80).sample)
+ assert.notDeepEqual(fast.sample,flat(scan,2,80,0,'next').sample)
+ const colors=new Uint8ClampedArray([150,32,9,255])
+ scan(colors,1,1,{stock:2,ev:0,shutter:0},'mono')
+ assert.equal(colors[0],colors[1]);assert.equal(colors[1],colors[2]);assert.equal(colors[3],255)
+})
+test('shadow detail and highlight latitude depend on stock, shutter and available light',()=>{
+ const {scan}=studio().film.model
+ assert.equal(flat(scan,0,18,-2).sd,0)
+ assert(flat(scan,2,18).mean>flat(scan,1,18).mean)
+ assert(flat(scan,1,18).mean>flat(scan,0,18).mean)
+ assert.equal(flat(scan,2,200,2).sd,0)
+ assert.equal(flat(scan,2,255,2).mean,flat(scan,2,200,2).mean)
+ assert(flat(scan,1,255,1).mean>flat(scan,1,200,1).mean)
+ assert(flat(scan,1,80,-1).sd>flat(scan,1,80,1).sd)
+ assert(flat(scan,0,80,0,'bulb',1).mean>flat(scan,0,80,0,'bulb',.25).mean)
 })
 test('reserving, replacing and removing cover art preserve the tape, note and paper choice',()=>{
  const {lab,api,s}=studio()
