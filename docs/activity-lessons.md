@@ -46,7 +46,7 @@ These notes contain spoilers. Each example records a decision and a way to chall
 
 **Check where the hands land.** From behind a keyboard, the upper arm can hide much of the forearm. Watch the elbows when alternating high and low notes. At the sofa, bring the 808 onto the knees, turn the controls toward the player and keep the coffee table in front of the shins. Walk through a door while holding a note. The stride should move the hands and instrument together, and the dog should follow.
 
-**Keep the first note yours.** Owning a drum machine is no reason to start it when someone strums alone. Leave premade performances at the lathe under Demos. Keep the length selector beside Loop, with a separate length for each instrument. Change the next length while a part plays, cancel near the boundary and check that the old part still sounds as played.
+**Keep the first note yours.** Owning a drum machine is no reason to start it when someone strums alone. Give the player a way to save a first take. Leave premade recordings out of the mixer and the lathe. Keep the length selector beside Loop, with a separate length for each instrument. Change the next length while a part plays, cancel near the boundary and check that the old part still sounds as played.
 
 **Make the first notes fit.** The tenor starts in a scale that sits comfortably over the guitar. Brass marks pick those notes out on the synth. Give a practiced player control through pick position, breath, timing and when to release a key. Save those gestures in the take. When retiring an instrument, keep earlier performances audible and leave the player's own journal notes accessible.
 

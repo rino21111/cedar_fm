@@ -262,7 +262,7 @@ Press **?** for bench notes and a pause. Leaving the darkroom puts your unfinish
 
 ### Make a record
 
-1. In the music room, open the lathe on the low shelf beside the guitar. **Choose tape** opens the tape box. Your own takes, loops and mixes come first. The finished songs and the original tape are under **Demos**. Use **Listen** to hear the side. The sleeve keeps the version you heard, even if you record a new take or change your mix later.
+1. In the music room, open the lathe on the low shelf beside the guitar. **Choose tape** opens the tape box. Choose a take, loop, mix, pattern, field tape or bird call. To save your first performance, play an instrument and choose **Keep take**. Use **Listen** to hear the side. The sleeve keeps the version you heard, even if you record a new take or change your mix later.
 2. Give it a title and pick a developed photograph for the sleeve. The liner note is optional. **Style sleeve** opens a proof. Pick a paper, zoom in and drag the photo under the border. Tap the percentage to reset the framing. If you need to go downstairs to develop film, your draft waits here.
 3. Press **Cut disc**. The needle travels across the blank as the record plays. **Finish** sleeves the full recording early. Choose **Take to turntable** and tap the platter, or find your album on the shelf later. Open the paper tab for the liner and **WAV** download. The stereo file includes the cover where supported.
 4. Take the tram to the summit. Choose your sleeve at the transmitter and press **Broadcast**. Your song stays on 94.7 FM as you go about your day. Tune in at home, in the boathouse, in the mountain refuge or in the railway carriage. Look on the liner for the first broadcast stamp.

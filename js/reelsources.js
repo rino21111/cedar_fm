@@ -8,7 +8,20 @@ window.ReelSources=(()=>{
  const tempo=s=>s.patch?.tempo||84
  // Before the length selector every saved part occupied two bars.
  const loopBars=part=>[4,8].includes(part?.bars)?part.bars:2
+ // The desk starts with a score even in a brand new game. Keep it at
+ // the keyboard until it is played or edited. Tempo follows every
+ // instrument, so changing the shared clock alone doesn't make a take.
+ function idleStarter(patch){
+  if(patch?.song!==0||patch.step)return false
+  const initial=RackPatches.factory(0)
+  return patch.bars===initial.bars&&['notes','links','params'].every(key=>
+   JSON.stringify(patch[key])===JSON.stringify(initial[key]))
+ }
  function list(s){
+  const rows=sources(s)
+  return idleStarter(s.patch)?rows.filter(t=>t.id!=='desk'):rows
+ }
+ function sources(s){
   const d=s.discover,bpm=tempo(s),clips=[]
   const add=(group,id,name,detail,kind='music',extra={})=>clips.push({id,name,group,detail,kind,...extra})
   const take=(id,name,detail,bars=2)=>add(id.startsWith('part-')?'My loops':'Patterns',id,name,detail,'music',{bpm,bars})
@@ -26,8 +39,6 @@ window.ReelSources=(()=>{
   if(s.patch?.notes?.length)take('desk','Keys · '+(s.patch.title||'Sequence'),s.patch.bars+(s.patch.bars===1?' bar':' bars')+' · '+bpm+' BPM',s.patch.bars)
   if(d.hallTake?.score.length)add('My takes','camp','Rec hall piano','Latest take','music',{seconds:d.hallTake.length/100})
   if(d.previousTake?.score.length)add('My takes','camp-previous','Rec hall piano','Previous take','music',{seconds:d.previousTake.length/100})
-  // A found tape belongs beside the other complete songs at the lathe.
-  add('Demos','magnetic','Original reel','The tape that came with the machine','music',{seconds:32})
   for(const b of window.CedarBirds?.birds||[]){
    const seen=s.birding?.sightings?.[b.id]
    if(!seen)continue
@@ -129,77 +140,6 @@ window.ReelSources=(()=>{
    play(c,right,buffer,duration*.609375+t,g*.59,q*.973)
   })
  }
- // "Over the pass", eight bars in D. Thumb, offbeat high strings and
- // the high register of the piano take turns answering the same phrase.
- // Voicings run from the lowest string to the highest. Drop D tuning.
- const bars=[
-  // bass, guitar, tines, melody [sixteenth, MIDI note, length, touch]
-  [38,[38,45,50,54,61,64],[57,61,64,66],[[2,78,4,.72],[7,76,2,.53],[10,74,5,.68]]],
-  [37,[0,49,52,57,59,64],[57,59,64,69],[[0,69,6,.62],[8,71,4,.6],[14,73,2,.48]]],
-  [35,[0,47,54,57,62,66],[54,57,62,73],[[0,74,8,.79],[11,69,2,.52],[14,66,2,.44]]],
-  [33,[0,45,52,54,61,64],[52,59,61,66],[[0,64,6,.54],[9,69,5,.64]]],
-  [31,[43,0,50,54,59,69],[54,59,62,69],[[2,78,4,.68],[7,76,2,.49],[10,74,5,.67]]],
-  [42,[42,45,50,57,62,64],[57,62,64,69],[[0,81,5,.73],[6,78,3,.58],[10,76,5,.55]]],
-  [40,[40,47,50,55,59,66],[55,59,62,66],[[0,74,6,.69],[8,71,4,.54],[14,69,2,.48]]],
-  [33,[0,45,52,55,62,64],[55,59,62,64],[[0,69,6,.56],[8,73,5,.59],[14,76,2,.48]]]
- ]
- function picked(c,out,time){
-  const events=[]
-  for(let i=0;i<bars.length;i++){
-   const notes=bars[i][1]
-   const style=i%2?[[0,0,.71],[2,3,.43],[4,4,.55],[6,2,.34],[9,5,.58],[9.16,4,.43],[12,3,.48],[14,2,.32]]:
-    [[0,0,.68],[3,2,.42],[5.89,3,.52],[6.01,4,.56],[8,2,.45],[10,5,.58],[13,4,.45],[14,3,.33]]
-   for(const [t,j,touch] of style){
-    const string=j||(!notes[0]?1:0)
-    const key=i===7&&string===4&&t>7?61:notes[string]
-    events.push([i*16+t,key,touch,string])
-   }
-  }
-  guitar(c,filter(c,pan(c,out,.095),5220),events,time)
- }
- // A soft electric piano. The short metal strike recedes into beating
- // pairs of nearly tuned tines. The lower pickup has a rounder response.
- function tines(c,out,time){
-  const stage=filter(c,pan(c,out,-.09),3900),low=filter(c,out,635)
-  function key(q,midi,len,v,bass=false){
-   const at=time(q),hold=time(q+len)-at
-   const pitch=440*2**((midi-69)/12)
-   const body=level(c,bass?low:stage,1)
-   body.gain.setTargetAtTime(0,at+hold,bass?.033:.095)
-   const harmonics=bass?[[1,.94,1.72],[2,.45,.63],[3.012,.16,.31],[5,.11,.067]]:
-    [[1,.74,2.4],[1.003,.29,1.3],[2.004,.16,.51],[3.013,.078,.31],[5.04,.16*v,.062]]
-   for(const [ratio,power,tau] of harmonics){
-    const osc=c.createOscillator(),filter=level(c,body,0)
-    osc.frequency.value=pitch*ratio
-    filter.gain.setValueAtTime(0,at)
-    filter.gain.linearRampToValueAtTime(.17*v*power,at+(bass?.009:.006))
-    filter.gain.setTargetAtTime(0,at+.012,tau)
-    osc.connect(filter);osc.start(at);osc.stop(at+hold+(bass?.25:.72))
-   }
-  }
-  bars.forEach(([bass,,chord,melody],i)=>{
-   const q=i*16
-   key(q,bass,6.55,.54,true)
-   key(q+8,bass+12,2.75,.32,true)
-   if(i%2)key(q+12,bass+7,2.92,.25,true)
-   chord.forEach((n,j)=>key(q+j*.063,n,6.4,.22+j*.025))
-   if(i%2)chord.slice(1).forEach((n,j)=>key(q+10+j*.05,i===7&&n===62?61:n,3.6,.18))
-   for(const [pos,n,len,v] of melody)key(q+pos,n,len,v)
-  })
- }
- function rhythm(c,out,time){
-  const kit={level:[.63,.31,.13,.18,.085,.38,.28,.1],tune:[.35,.32,.32,.22,.25,.5,.35,.5],
-   decay:[.41,.33,.38,.44,.27,.45,.56,.5]}
-  const hit=CedarBeat.printKit(c,filter(c,out,9200),kit)
-  for(let i=0;i<8;i++){
-   const q=i*16
-   const row=[[0,0,.93],[2,3,.39],[4,6,.82],[4.04,1,.34],[6,3,.59],[8,0,.72],
-    [10,3,.37],[12,6,.73],[12.06,1,.54],[14,3,.53]]
-   if(i%2)row.push([7,0,.35],[10.05,0,.4],[14.025,4,.66])
-   if(i===3||i===7)row.push([11,1,.31],[14.1,5,.48],[15,1,.29])
-   for(const [t,j,v] of row.sort((a,b)=>a[0]-b[0]))hit(j,v,time(q+t))
-  }
- }
  // Match by energy with a little extra space for transient peaks. Fold
  // the release tails onto the next pass, including the guitar's last chord.
  function splice(ctx,raw,length,offset,target){
@@ -239,7 +179,8 @@ window.ReelSources=(()=>{
   return withSounds(ids,()=>transfer(id,s,ctx,bpm,maxBars))
  }
  async function transfer(id,s,ctx,bpm,maxBars){
-  const source=list(s).find(a=>a.id===id)
+  // A jam can include the desk even if it has stopped since capture.
+  const source=sources(s).find(a=>a.id===id)
   if(!source)throw Error('Take unavailable')
   const bars=Math.min(source.bars||0,maxBars)
   const duration=source.seconds||bars*240/bpm
@@ -247,15 +188,12 @@ window.ReelSources=(()=>{
   const skew=s.discover.instruments?.beat?pattern(s)?.swing/100||.5:.5
   const time=clock(bpm,skew),origin=time(part?.offset||0)
   const local=q=>time((part?.offset||0)+q)-origin
-  const tail=id==='magnetic'?0:Math.min(3.5,duration)
+  const tail=Math.min(3.5,duration)
   const Context=window.OfflineAudioContext||window.webkitOfflineAudioContext
   const c=new Context(2,length+Math.round(tail*hz),hz)
-  const out=room(c,tail ? .42 : 0,60/bpm)
+  const out=room(c,.42,60/bpm)
   let target=.065
-  if(id==='magnetic'){
-   play(c,out,await Sound.reelBed(),0,1)
-   target=.082
-  }else if(id.startsWith('bird-')){
+  if(id.startsWith('bird-')){
    bird(c,out,id.slice(5),duration)
    target=.01*Math.sqrt(22.857/duration)
   }else if(id==='camp'||id==='camp-previous'){
@@ -275,112 +213,15 @@ window.ReelSources=(()=>{
   }
   return splice(ctx,await c.startRendering(),length,origin,target)
  }
- // These finished demo songs are only offered at the cutting lathe.
- // Their melodies and arrangements are independent of the player's rack.
- const house=[
-  {id:'pass',name:'Over the Pass',detail:'Lake rain, tines & guitar',bpm:84},
-  {id:'needles',name:'Pine Needles',detail:'Parlor guitar & pipes',bpm:68},
-  {id:'crossing',name:'Last Crossing',detail:'Upright trio & tenor',bpm:106}
- ]
- function solo(c,out,kind,time,line){
-  const events=[]
-  for(const [q,n,len,f] of line){
-   events.push([q,n,f,0,1],[q+len*.63,n,f*.81,-.06,0],[q+len,0])
-  }
-  wind(c,out,events,time,kind)
- }
- // DADGAD thumb pattern. The pipes pick up the open D on the second
- // pass through the four chords. Let the last A sit across the join.
- function needles(c,out,time){
-  const chords=[
-   [38,45,50,54,57,64],[35,42,50,54,57,62],[43,50,52,55,59,62],[33,45,52,55,59,64],
-   [42,45,50,54,57,62],[43,50,54,55,59,62],[40,47,50,55,59,64],[33,45,52,55,62,64]
-  ]
-  const hand=[]
-  chords.forEach((chord,j)=>{
-   const fingers=j%2?[0,3,2,4,1,5,3,4]:[0,2,4,3,1,4,5,2]
-   fingers.forEach((i,k)=>{
-    const q=j*16+k*2+(k%2?.066:0)
-    if(j===3&&k===7||j===7&&k>4)return
-    hand.push([q,chord[i],i<2?.84:i===5?.62:.49,i])
-    if(k===0&&j!==0)hand.push([q+.07,chord[5],.52,5])
-   })
-  })
-  guitar(c,filter(c,pan(c,out,-.16),4470),hand,time)
-  solo(c,level(c,pan(c,out,.17),.42),'flute',time,[
-   [26,69,3.5,.47],[30,71,1.65,.52],[32,74,7,.63],[40,71,3.6,.48],[44,69,6,.43],
-   [56,64,5.7,.37],[64,66,4.7,.58],[69,69,2.62,.49],[72,74,9.3,.64],[82,76,3.7,.62],
-   [86,74,5,.51],[92,71,3.6,.38],[96,67,6,.4],[104,71,3.4,.53],[108,69,12,.45]
-  ])
- }
- // Cm9 → F13 → Bbmaj7. A small rec-hall trio leaves gaps in the
- // accompaniment for the tenor. The rim plays just behind the beat.
- function crossing(c,out,time){
-  const changes=[
-   [36,43,[51,58,62]],[41,36,[51,57,62]],[34,41,[50,57,60]],[31,38,[47,53,56]],
-   [36,43,[51,58,62]],[41,36,[51,57,62]],[38,41,[53,57,60]],[31,38,[53,59,63]]
-  ]
-  const bass=filter(c,out,365),keys=filter(c,pan(c,out,-.22),3120)
-  const kit={level:[.57,.19,.13,.17,.081,.3,.24,.12],tune:[.39,.22,.47,.13,.14,.5,.4,.46],
-   decay:[.41,.4,.24,.31,.42,.48,.38,.47]}
-  const hit=CedarBeat.printKit(c,filter(c,out,7640),kit)
-  function piano(to,q,n,v,len){
-   CampPiano.strike(n,v,time(q),c,to)(time(q+len)-time(q),.074)
-  }
-  changes.forEach(([root,fifth,chord],j)=>{
-   const q=j*16
-   piano(bass,q,root,.93,6.6)
-   piano(bass,q+8,fifth,.82,3.2)
-   piano(bass,q+12,changes[(j+1)%8][0]+(j===1||j===5?-1:1),.57,2.3)
-   for(const k of j%2?[.12,6,11]:[2,7.8,14]){
-    chord.forEach((n,i)=>piano(keys,q+k+i*.068,n,.39+i*.024,k<5?3.7:1.67))
-   }
-   for(const k of [0,2,4,6,8,10,12,14]){
-    if(k===0||k===8)hit(0,k?.69:.88,time(q+k))
-    if(k===4||k===12)hit(6,.72,time(q+k+.13))
-    hit(3,k%4?.35:.53,time(q+k))
-   }
-  })
-  solo(c,level(c,pan(c,out,.16),.51),'sax',time,[
-   [5,67,2.8,.56],[8,70,3.44,.74],[12,72,1.7,.55],[14,74,7.33,.72],
-   [22,72,1.6,.62],[24,69,5.3,.57],[30,65,1.76,.5],[32,62,8.6,.56],[42,60,4.77,.49],
-   [53,59,3.56,.47],[57,62,4.76,.59],[62,63,1.55,.7],
-   [64,67,5.8,.65],[70,70,1.56,.57],[72,72,3.71,.59],[76,75,2.51,.63],
-   [80,74,4.2,.7],[85,72,3.35,.59],[90,69,5.35,.54],[96,65,6.2,.57],
-   [103,62,2.5,.44],[106,60,4.3,.52],[114,59,8.24,.5]
-  ])
- }
- async function houseMix(id,bpm){
-  const n=Math.round(8*240/bpm*hz)
-  const c=new OfflineAudioContext(2,n+3*hz,hz),out=room(c,.37,60/bpm)
-  const time=clock(bpm,id==='needles'?.529:id==='crossing'?.593:.538)
-  if(id==='needles')needles(c,out,time)
-  else if(id==='crossing')crossing(c,out,time)
-  else{
-   const rain=await Sound.reelBed(true)
-   const src=c.createBufferSource()
-   src.buffer=rain;src.loop=true
-   const bed=level(c,filter(c,out,3540),.22)
-   bed.gain.setValueAtTime(.22,0)
-   bed.gain.setTargetAtTime(0,n/hz-.6,.116)
-   src.connect(bed);src.start()
-   picked(c,level(c,out,.94),time)
-   tines(c,level(c,out,.87),time)
-   rhythm(c,level(c,out,.78),time)
-  }
-  return splice(c,await c.startRendering(),n,0,.096)
- }
- // Group the player's work before the optional finished demo songs.
  function sides(s){
-  const played=[],patterns=[],calls=[],tapes=[],demos=[]
+  const played=[],patterns=[],calls=[],tapes=[]
   for(const t of list(s)){
    const {id}=t
    if((id==='desk'||id==='part-keys')&&!CedarLoops.connected(s.patch))continue
    const item={...t,bpm:t.bpm||84}
    if(id.startsWith('bird-')){
     item.group='Bird calls';calls.push(item)
-   }else if(id==='magnetic')demos.push(item)
-   else if(t.group==='Patterns')patterns.push(item)
+   }else if(t.group==='Patterns')patterns.push(item)
    else played.push(item)
   }
   for(let i=0;i<3;i++){
@@ -389,8 +230,7 @@ window.ReelSources=(()=>{
     detail:'Tape '+(i+1)+' · '+(t.field?'Field':'Mix')+' · '+Math.ceil(t.duration)+' sec',bpm:84})
   }
   for(const copy of Tape.caseSources('Field tapes'))if(copy.kind!=='sample')tapes.push(copy)
-  const songs=house.map(q=>({...q,group:'Demos',detail:q.detail+' · '+q.bpm+' BPM'}))
-  return [...played,...tapes,...patterns,...calls,...songs,...demos]
+  return [...played,...tapes,...patterns,...calls]
  }
  const short={desk:'Desk','808':'808','part-guitar':'Guitar','part-keys':'Keys','part-sax':'Tenor','part-flute':'Pipes'}
  function ensemble(parts){
@@ -503,7 +343,6 @@ window.ReelSources=(()=>{
   }
   return b
  }
- const sessionTapes=new Map()
  async function side(id,s){
   const ctx=Sound.ctx
   if(!ctx)throw Error('Tap the game to start sound.')
@@ -511,12 +350,6 @@ window.ReelSources=(()=>{
   const item=sides(s).find(x=>x.id===id)
   if(!item)throw Error('That tape is missing. Select another.')
   const {bpm}=item
-  if(house.some(song=>song.id===id)){
-   if(!sessionTapes.has(id))sessionTapes.set(id,houseMix(id,bpm).catch(error=>{
-    sessionTapes.delete(id);throw error
-   }))
-   return {buffer:await sessionTapes.get(id),bpm}
-  }
   if(id.startsWith('cassette')||id.startsWith('cut-')){
    const tape=id.startsWith('cut-')?await CedarSampler.read(id):Tape.reel(+id.at(-1))
    const buffer=await ctx.decodeAudioData(tape.wave.slice(0))

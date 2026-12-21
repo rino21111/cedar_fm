@@ -558,7 +558,7 @@ window.OpenReel=(()=>{
    }
    refresh()
    back.focus({preventScroll:true})
-   drawer={step(n){group=(group+groups.length+n)%groups.length;page=0;refresh()}}
+   drawer={step(n){if(groups.length<2)return;group=(group+groups.length+n)%groups.length;page=0;refresh()}}
   }
 
   function action(id){

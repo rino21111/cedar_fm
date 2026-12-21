@@ -46,8 +46,11 @@ function studio(){
   createRackAudio:c=>({sync:noop,loopNote:(m,v,t)=>c.pulse(t)})
  }
  w.window=w
+ runInNewContext(read('scores'),w)
+ runInNewContext(read('patches'),w)
+ session.patch={...w.RackPatches.factory(0),...session.patch,song:-1}
  runInNewContext(read('reelsources'),w)
- return {s:session,bpm,tape:w.ReelSources}
+ return {s:session,bpm,tape:w.ReelSources,patches:w.RackPatches}
 }
 
 test('the mixer and lathe identify the actual length of each loop after reload',()=>{
@@ -134,7 +137,7 @@ test('mixer keeps a full 24-bar score with loops, shortens only when it exceeds 
  assert.equal(d.status().duration,16*240/112)
 })
 
-test('players can find their own loops, piano takes and patterns separately from the lathe demos',()=>{
+test('the mixer and lathe offer the player’s loops, piano takes and patterns without premade recordings',()=>{
  const {s,tape}=studio()
  s.discover.hallTake={score:[[0,60,30,75]],length:100}
  s.discover.previousTake={score:[[0,61,31,70]],length:110}
@@ -143,8 +146,33 @@ test('players can find their own loops, piano takes and patterns separately from
  for(const id of ['camp','camp-previous'])assert.equal(group(id),'My takes')
  for(const id of ['part-keys','part-sax','part-guitar'])assert.equal(group(id),'My loops')
  for(const id of ['desk','808'])assert.equal(group(id),'Patterns')
- assert.ok(!list.some(t=>['Archive','House band'].includes(t.group)||t.id.startsWith('cedar-')))
- const sides=tape.sides(s)
- assert.deepEqual(Array.from(sides.slice(-4),t=>t.id),['pass','needles','crossing','magnetic'])
- assert.ok(sides.slice(-4).every(t=>t.group==='Demos'))
+ const ids=['part-keys','part-guitar','part-sax','808','desk','camp','camp-previous'].sort()
+ for(const rows of [list,tape.sides(s)]){
+  assert.deepEqual(Array.from(rows,t=>t.id).sort(),ids)
+ }
+})
+
+test('an idle starter score stays at the desk while edits and playing parts are available',async()=>{
+ const {tape,patches}=studio()
+ const s={discover:{},patch:patches.restore(patches.factory(0))}
+ s.patch.tempo=105
+ assert.equal(tape.list(s).length,0)
+ assert.equal(tape.sides(s).length,0)
+ // Printing a live performance can finish after the sequencer has stopped.
+ assert.ok((await tape.render('desk',s,{createBuffer})).duration>0)
+ s.patch.step=true
+ assert.equal(tape.sides(s)[0].id,'desk')
+ s.patch.step=false
+ s.patch.notes[0][1]++
+ assert.equal(tape.list(s)[0].id,'desk')
+ s.patch=patches.factory(0)
+ s.patch.params.cutoff++
+ assert.equal(tape.sides(s)[0].id,'desk')
+})
+
+test('a blank session has an empty tape box and no fallback recording',()=>{
+ const {tape}=studio()
+ const blank={discover:{}}
+ assert.equal(tape.list(blank).length,0)
+ assert.equal(tape.sides(blank).length,0)
 })

@@ -1977,7 +1977,7 @@
     if (c.state !== 'running' && !document.hidden) c.resume().catch(()=>{});
     return ready;
   }
-  window.Sound = { danceClock, guitarTone, reelBed:(rain=false)=>rain?buffers["cedar-rain"]||load("cedar-rain",22):load("magnetic",32),
+  window.Sound = { danceClock, guitarTone,
     start, update, fx, note, strum, palm, loopPluck, endPlucks, onLoopPluck, cycle, fieldCall, relayBuffer:(id='relay')=>buffers[id], relayOffset:()=>relayAt==null?0:Math.max(0,c.currentTime-relayAt)%24, phase:()=>rack?.phase()||0,
     get rack() { return rack; }, get fieldBus() { return ambience; }, get effectsBus() { return effects; }, platterHead,
     get fieldInput() { return fieldInput; },

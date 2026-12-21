@@ -709,7 +709,7 @@ window.CedarLathe=(()=>{
   photo.onclick=job('design').onclick=design
   // Consecutive boxes share a colour printed on the tape label. The
   // strip at the front opens the whole case or steps through it by ear.
-  const ink=group=>({'Demos':'#a23d22','My loops':'#264e56','Patterns':'#67542d','Field tapes':'#335438',
+  const ink=group=>({'My loops':'#264e56','Patterns':'#67542d','Field tapes':'#335438',
    'Bird calls':'#82512d','My takes':'#7a3541','Open reels':'#3c3a46'}[group]||'#3a4448')
   function trayButtons(){
    let last
@@ -829,6 +829,7 @@ window.CedarLathe=(()=>{
    else if(!tray.hidden)message('Pick a tape to hear it and keep it with this sleeve.')
    else if(loading)message(state.queued?'Cueing for playback…':'Cueing the tape…')
    else if(error)message(error)
+   else if(!items.length)message('Play an instrument and choose Keep take.')
    else if(!prints.length)message(!d.camera&&!d.basement?d.brass?'Pull the brass latch on the record shelf.':'Pull out a record to find the stairs.':'Your prints will appear here automatically.')
    else if(!prints[index])message('Choose a new photograph for the sleeve.')
    else if(!title.value.trim())message('Write a title on the sleeve.')
@@ -994,7 +995,13 @@ window.CedarLathe=(()=>{
   fitTitle();select()
   Pressing.sources(s).then(list=>{
    if(closed)return
-   if(!list?.length)throw Error('No recordings in the tape box.')
+   if(!list.length){
+    loading=false;state.queued=false
+    family.firstElementChild.textContent='Tape box'
+    names.firstElementChild.textContent='No recordings yet'
+    ready()
+    return
+   }
    // Keep matching tapes together, starting with the player's work.
    const groups=[...new Set(list.map(item=>item.group))]
    items=groups.flatMap(group=>list.filter(item=>item.group===group))

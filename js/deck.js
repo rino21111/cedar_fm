@@ -57,7 +57,7 @@ window.Spools=(()=>{
    ...t,id:'sampler:'+t.id,group:'Sampler',bars:t.whole?0:2,
    kind:t.whole?(t.field?'ambience':'take'):'sample'
   }))
-  return [...Pressing.keptTakes(),...samples,...ReelSources.list(s).filter(t=>t.group!=='Birds'&&t.group!=='Demos')]
+  return [...Pressing.keptTakes(),...samples,...ReelSources.list(s).filter(t=>t.group!=='Birds')]
  }
  const mixed=()=>opened&&!rolling
  function status(){
