@@ -4,18 +4,20 @@
  'use strict'
  const {sin,cos,PI,abs,floor,round,max,min,exp,hypot}=Math,TAU=PI*2
  const night=m=>m>=1110||m<325
+ // The first three songs still open Northlight. Previously saved takes
+ // and the home patch book refer to all the songs by their permanent IDs.
  const charts=[
-  {id:'cass',name:'Cassiopeia',title:'The Queen',fact:'Five stars in a crooked W, opposite the Dipper across Polaris.',
-   stars:[[-124,-50],[-71,43],[-9,-1],[48,54],[117,-53]],notes:[73,66,69,64,73]},
-  {id:'dipper',name:'Big Dipper',title:'Pointer Stars',fact:'Follow the two end stars past the lip of the bowl to find Polaris.',
-   stars:[[-133,-44],[-90,-61],[-59,-41],[-29,-1],[-22,47],[80,71],[120,4]],notes:[62,66,69,73,76,71,69],extra:[3,6]},
-  {id:'lyra',name:'Lyra',title:'Blue Harp',fact:'Vega is the brilliant blue star just above the strings of the lyre.',
-   stars:[[-72,-110],[-70,-35],[19,-7],[89,93],[-3,72]],notes:[81,76,74,66,69],extra:[4,1]},
-  {id:'northlight',name:'Northlight',title:'Northlight',fact:'An unlisted signal from Mirror Lake. Put it on air to light the valley after dark.',
-   stars:[[-95,-75],[-7,49],[56,-51],[118,67]],notes:[74,71,67,69]}
+  {id:'cass',name:'Cassiopeia',title:'The Queen',bpm:84,notes:[73,66,69,64,73]},
+  {id:'dipper',name:'Big Dipper',title:'Pointer Stars',bpm:96,notes:[62,66,69,73,76,71,69]},
+  {id:'lyra',name:'Lyra',title:'Blue Harp',bpm:76,notes:[81,76,74,66,69]},
+  {id:'northlight',name:'Northlight',title:'Northlight',bpm:72,notes:[74,71,67,69]},
+  {id:'orion',name:'Orion',title:'Winter Belt',bpm:88,notes:[62,69,73,74,76,69,66]},
+  {id:'cygnus',name:'Cygnus',title:'Swan Flight',bpm:78,notes:[78,76,74,69,71,73]},
+  {id:'crown',name:'Corona Borealis',title:'Northern Crown',bpm:94,notes:[76,74,71,66,69,73,78]},
+  {id:'dolphin',name:'Delphinus',title:'Little Dolphin',bpm:108,notes:[66,71,78,76,74]}
  ]
  const get=id=>charts.find(q=>q.id===id)
- const special=s=>s.look?.lights||s.discover.northlight||charts.slice(0,3).every(c=>charted(s,c))
+ const special=s=>s.look?.lights||s.discover.northlight||s.discover.skyNotes?.northlight||charts.slice(0,3).every(c=>charted(s,c))
  const charted=(s,c)=>!!s.discover.skyNotes?.[c.id]
  const visible=(s,c)=>c.id!=='northlight'||special(s)
  const title=id=>get(id)?.title||Pressing.find(id)?.title||'Relay'
@@ -45,11 +47,13 @@
  // Pre-render a seamless stereo loop once, at the desk. This keeps
  // the music in phase during room changes and running on mobile.
  const voices=new Map()
- const tempo=chart=>[84,96,76,72][charts.indexOf(chart)]
- const swing=chart=>chart===charts[1]?.14:.06
+ const tempo=chart=>chart.bpm
+ const swing=chart=>chart.id==='dipper'?.14:.06
+ const beats=[0,2,3,5,8,10,12]
+ const cueBeat=(chart,i)=>beats[i]+(beats[i]%2?swing(chart):0)
  function melody(chart){
   const steps=Array(16).fill(0)
-  chart.notes.forEach((note,i)=>steps[[0,2,3,5,8,10,12][i]]=note)
+  chart.notes.forEach((note,i)=>steps[beats[i]]=note)
   return steps
  }
  function score(c,chart,take){
@@ -116,7 +120,7 @@
    }else if(!(bar%2)){
     const variation=floor(bar/2)%4
     notes.forEach((key,i)=>{
-     const step=base+[0,2,3+late,5+late,8,10,12][i]+(variation===2&&i>2?1:0)
+     const step=base+cueBeat(chart,i)+(variation===2&&i>2?1:0)
      const note=variation===1?notes[notes.length-1-i]:variation===3?key-12:key
      hit(step,note,0,.123,-.12);hit(step+1.5,note,0,.031,.48)
      if(ix===3)hit(step+.09,note+12,1,.018,.25)
@@ -637,82 +641,27 @@
   roundBox(g,x-w/2,y-16,w,33,3,grad(g,x,y-17,x,y+17,...(amber?['#ffcb71','#f78b38','#e05c25']:['#fff4cb','#e5d2ab','#b8a17d'])))
   label(g,x,y+1,text,'#221c1e',text.length===1?23:17)
  }
- // An unfixed field, filled in once per plate. The brighter clusters
- // follow a broken band of galactic dust rather than a uniform scatter.
- function nebula(chart){
-  const g=make(370,370),rand=random(1007+charts.indexOf(chart))
-  const special=chart.id==='northlight'
-  rect(g,0,0,370,370,grad(g,0,0,0,370,'#040717','#0d1632',special?'#133b43':'#333267'))
-  for(let j=0;j<2;j++){
-   for(let i=0;i<68;i++){
-    const x=rand()*370,y=(j?294:333)-x*.76+rand()*46
-    halo(g,x,y,18+rand()*67,j?'#0d112428':special?'#3dbaa522':'#a57ac427')
-   }
-  }
-  for(let i=0;i<3700;i++){
-   const x=rand()*370,y=i%2?rand()*370:320-x*.76+(rand()-rand())*78
-   const bright=rand()**6
-   g.globalAlpha=.17+.8*bright
-   dot(g,x,y,bright>.96?2:1,['#ffe0b1','#95cee7','#e6d2f2'][i%3])
-  }
-  g.globalAlpha=1
-  for(let i=0;i<38;i++){
-   const x=floor(rand()*370),y=floor(rand()*370)
-   halo(g,x,y,7,'#6697cf77')
-   star(g,x,y,2,i%2?'#a0d2ec':'#ffdaac')
-  }
-  const vignette=g.createRadialGradient(185,185,120,185,185,184)
-  vignette.addColorStop(0,'#00010800');vignette.addColorStop(1,'#030311bc')
-  rect(g,0,0,370,370,vignette)
-  return g.canvas
- }
- function scope(g,c,plate,num,t,calm){
-  const done=num===c.stars.length
-  disc(g,0,0,207,'#0c0b0e')
-  disc(g,0,0,205,grad(g,-99,-178,99,178,'#f6e5b9','#3c3c45','#796d66','#201a20'))
-  disc(g,0,0,201,'#26252f')
-  for(let k=0;k<180;k++){
-   g.rotate(TAU/180);rect(g,-.5,188,1,12,'#746e60')
-  }
-  disc(g,0,0,195,'#07090c')
-  disc(g,0,0,191,'#725e4b')
-  disc(g,0,0,190,'#101620')
-  g.save();g.beginPath();g.arc(0,0,182,0,TAU);g.clip()
-  g.drawImage(plate,-185,-185)
-  if(c.id==='northlight')Aurora.sky(g,-199,-141,398,227,t,.88)
-  for(let k=0;k<60;k++){
-   g.rotate(TAU/60)
-   rect(g,-.6,168+(k%5?5:0),1.2,10,'#e7d7b37c')
-  }
-  for(const [j,v] of ['N','W','S','E'].entries()){
-   g.rotate(-PI*j/2)
-   label(g,0,-157,v,'#f6e4c4',16)
-   g.rotate(PI*j/2)
-  }
-  const points=c.stars.slice(0,num)
-  if(done&&c.extra)path(g,c.extra.map(i=>points[i]),'#f9d497',1.5)
-  if(points.length>1)path(g,points,'#ffdda5',1.5)
-  c.stars.forEach(([x,y],i)=>{
-   const next=num===i,picked=i<num,r=next?9:5
-   halo(g,x,y,next?30:17,picked?'#ffb451cf':'#66d1ffc4')
-   star(g,x,y,r,picked?'#fff2cc':'#f7fbff')
-   if(next){
-    g.beginPath();g.arc(x,y,calm?16:16+3*sin(t*3),0,TAU)
-    g.strokeStyle='#b2eeef';g.lineWidth=1.2;g.stroke()
+ function telescope(host,s,api){
+  const d=s.discover
+  d.skyNotes??={}
+  return StarFinder.open(host,s,api,{
+   charts:()=>charts.filter(c=>visible(s,c)),
+   phrase:chart=>chart.notes.map((_,i)=>cueBeat(chart,i)*30000/tempo(chart)),
+   radio(chart){
+    d.chartCue=chart.id
+    api.close();api.act('summitRadio')
    }
   })
-  g.restore()
  }
- function instrument(host,s,api,radio){
+ function radioDesk(host,s,api){
   const canvas=document.createElement('canvas'),g=canvas.getContext('2d')
   const d=s.discover
   d.skyNotes=d.skyNotes||{}
-  let portrait,w,h,ox,oy,zoom,raf,t=0,last=0,down=null
-  const cuts=radio?Pressing.list():[]
-  const deck=()=>radio?[...cuts,null,...charts.filter(c=>charted(s,c))]:charts.filter(c=>visible(s,c))
-  const first=radio?null:s.look?.lights&&!charted(s,charts[3])?charts[3]:deck().find(c=>!charted(s,c))
-  let chart=radio?(get(d.chartCue)||cuts[0]||get(d.lastChart)||get(d.broadcast)||null):(first||charts[0])
-  if(radio)delete d.chartCue
+  let portrait,w,h,ox,oy,raf,t=0,last=0,down=null
+  const cuts=Pressing.list()
+  const deck=()=>[...cuts,null,...charts.filter(c=>charted(s,c))]
+  let chart=get(d.chartCue)||cuts[0]||get(d.lastChart)||get(d.broadcast)||null
+  delete d.chartCue
   let loading=false,closed=false
   function cueSide(){
    const side=chart
@@ -725,8 +674,6 @@
   }
   cueSide()
   if(!deck().includes(chart))chart=deck()[0]
-  let signal=false
-  let plate=radio?null:nebula(chart),num=!radio&&charted(s,chart)?chart.stars.length:0
   canvas.style.cssText='display:block;width:100%;height:100%;touch-action:none;image-rendering:pixelated;cursor:pointer'
   canvas.tabIndex=0
   canvas.setAttribute('role','application')
@@ -739,60 +686,38 @@
    const k=min(r.width/size[0],r.height/size[1])
    w=canvas.width=round(r.width/k);h=canvas.height=round(r.height/k)
    PanelType.fit(canvas,r.width)
-   zoom=portrait?.93:1;ox=portrait?w/2:w/2-151;oy=portrait?h/2-141:h/2
+   ox=portrait?w/2:w/2-151;oy=portrait?h/2-141:h/2
    g.imageSmoothingEnabled=false
   }
   function announce(){
-   const description=radio?(chart?chart.title:'Relay')+'. Left and right to select a song. Enter to broadcast on 94.7 FM.'+(chart?.photo?' Play your record across the valley.':chart?' Press A to arrange.':''):
-    chart.name+'. '+(num===chart.stars.length?chart.fact+' Enter for radio.':'Tap each circled star or press Space, then use left or right for another field.')
+   const description=(chart?chart.title:'Relay')+'. Left and right to select a song. Enter to broadcast on 94.7 FM.'+(chart?.photo?' Play your record across the valley.':chart?' Press A to arrange.':'')
    canvas.setAttribute('aria-label',description)
   }
   function select(step){
    const list=deck()
    if(list.length===1){api.close();api.act('summitLens');return}
-   signal=false
    chart=list[(list.indexOf(chart)+step+list.length)%list.length]
    cueSide()
-   if(!radio){
-    plate=nebula(chart)
-    num=charted(s,chart)?chart.stars.length:0
-   }
    api.fx('click',.59);announce()
   }
-  function trace(){
-   if(num>=chart.stars.length)return
-   api.note(chart.notes[num++],.47,'guitar')
-   if(num===chart.stars.length){
-    const ordinary=!special(s)
-    d.skyNotes[chart.id]=true;d.lastChart=chart.id
-    signal=ordinary&&special(s)
-    if(special(s))d.northlight=true
-    api.save();announce()
-   }
-  }
   function action(){
-   if(radio){
-    if(chart?.photo){
-     if(!loading){transmit(chart,s,api);announce()}
-     return
-    }
-    Pressing.pin(null)
-    // Return the built-in station to air, or replace it with a chart.
-    if(!chart&&deck().length===1){api.close();api.act('summitLens');return}
-    if(d.broadcast!==chart?.id)d.airTime=s.elapsed||0
-    d.lastChart=chart?.id||null
-    d.broadcast=chart?.id||null
-    s.source='fm'
-    api.fx('click');api.save()
-    broadcast(s)
-    if(chart?.id==='northlight'&&night(s.minute)){
-     api.close();api.act('summitView');return
-    }
-    announce()
-   }else if(num===chart.stars.length){
-    d.lastChart=d.chartCue=chart.id
-    api.close();api.act('summitRadio')
-   }else trace()
+   if(chart?.photo){
+    if(!loading){transmit(chart,s,api);announce()}
+    return
+   }
+   Pressing.pin(null)
+   // Return the built-in station to air, or replace it with a chart.
+   if(!chart&&deck().length===1){api.close();api.act('summitLens');return}
+   if(d.broadcast!==chart?.id)d.airTime=s.elapsed||0
+   d.lastChart=chart?.id||null
+   d.broadcast=chart?.id||null
+   s.source='fm'
+   api.fx('click');api.save()
+   broadcast(s)
+   if(chart?.id==='northlight'&&night(s.minute)){
+    api.close();api.act('summitView');return
+   }
+   announce()
   }
   const onAir=()=>(chart?.id||null)===(d.broadcast||null)&&(!!chart||s.source==='fm')
   function meter(x,y,signal){
@@ -931,7 +856,7 @@
     (edit.steps[cell]===edit.scale[edit.row]?', playing.':'.')+' Arrows move, X toggles a note, B changes bars, Space previews, R restores the chart. Enter saves. Escape cancels.')
   }
   function arrange(){
-   if(!radio||!chart||chart.photo)return
+   if(!chart||chart.photo)return
    const scale=[...new Set(chart.notes)]
    for(const note of [62,66,69,71,74,76,81,73]){
     if(scale.length===7)break
@@ -1048,18 +973,13 @@
     t=s.calm?0:now/1000;last=now
     const x=portrait?w/2:w/2+221,y=portrait?h/2+182:h/2
     const k=portrait?.95:1
-    const single=radio&&deck().length===1,done=radio||num===chart.stars.length
+    const single=deck().length===1
     buttons.length=0
     rect(g,0,0,w,h,grad(g,0,0,w,h,'#222731','#0b1018','#161b23'))
     if(edit){
      tickCue(now)
      arrangePad(ox,oy)
-    }else if(radio)transmitter(ox,oy)
-    else{
-     g.save();g.translate(ox,oy);g.scale(zoom,zoom)
-     scope(g,chart,plate,num,t,s.calm)
-     g.restore()
-    }
+    }else transmitter(ox,oy)
     g.save();g.translate(x,y);g.scale(k,k)
     if(chart?.photo){
      label(g,0,-150,'HOME CUT   /   '+String(chart.number).padStart(2,'0'),'#e8b879',15)
@@ -1082,12 +1002,11 @@
      }else label(g,0,16,chart.title,'#fff2d3',20)
      label(g,0,name.length>18?60:47,loading?'Cueing the needle…':onAir()?'Live across the valley · 94.7 FM':'Send this side across the valley.','#c3d9dc',14)
     }else{
-    const offset=radio&&chart?36:0
-    label(g,0,-84-offset,edit?'ARRANGE   /   94.7 FM':radio?'RADIO   /   SUMMIT':'FIELD   0'+(deck().indexOf(chart)+1)+'    /    80x','#e2ac6e',14)
-    label(g,0,-46-offset,radio?(chart?.name||'Cedar FM'):chart.name,'#fff1d6',26)
-    const lines=radio?(single?'Trace a constellation at the telescope to make a song for the valley.':
-     !chart?relayLog(s):onAir()?'Playing on 94.7 FM at home.':chart?.id==='northlight'?'Broadcast the northern lights across the valley.':'Send this song to the receiver at home.'):
-     signal?'A fourth signal appeared. Turn to field 04.':done?chart.fact:'Follow the ring from star to star. Each note goes to the transmitter.'
+    const offset=chart?36:0
+    label(g,0,-84-offset,edit?'ARRANGE   /   94.7 FM':'RADIO   /   SUMMIT','#e2ac6e',14)
+    label(g,0,-46-offset,chart?.name||'Cedar FM','#fff1d6',26)
+    const lines=single?'Find a constellation at the telescope to make a song for the valley.':
+     !chart?relayLog(s):onAir()?'Playing on 94.7 FM at home.':chart?.id==='northlight'?'Broadcast the northern lights across the valley.':'Send this song to the receiver at home.'
     if(edit){
      paragraph(g,0,-47,'Tap or draw a melody. Tap a star again to lift it.',29,'#bed0d7')
      button(-71,11,126,'Bar '+(edit.bar+1)+' of 2',changeBar)
@@ -1097,7 +1016,7 @@
      button(0,121,126,'Cancel',()=>stopEdit(false))
     }else{
      paragraph(g,0,-4-offset,lines,31,'#bed0d7')
-     if(radio&&chart)button(0,43,214,d.skyTakes?.[chart.id]?'Edit your take':'Arrange',arrange)
+     if(chart)button(0,43,214,d.skyTakes?.[chart.id]?'Edit your take':'Arrange',arrange)
     }
     }
     function button(px,py,width,text,fn,orange){
@@ -1108,8 +1027,7 @@
      button(-110,102,50,'‹',()=>select(-1))
      button(110,102,50,'›',()=>select(1))
     }
-    if(!edit&&done)button(0,102,148,radio?(single?'Telescope':chart?.photo?(onAir()?'Replay':'Broadcast'):onAir()?'On air':'Broadcast'):'To radio',action,true)
-    else if(!edit)label(g,0,102,num+'  /  '+chart.stars.length,'#a1c9d3',17)
+    if(!edit)button(0,102,148,single?'Telescope':chart?.photo?(onAir()?'Replay':'Broadcast'):onAir()?'On air':'Broadcast',action,true)
     g.restore()
    }
    raf=requestAnimationFrame(draw)
@@ -1120,7 +1038,7 @@
    if(tap){
     const hit=buttons.find(b=>abs(x-b.x)<=b.width/2+4&&abs(y-b.y)<=29)
     if(hit){hit.fn();return}
-    if(!edit&&radio&&abs(x-ox)<140&&abs(y-oy-50)<82){action();return}
+    if(!edit&&abs(x-ox)<140&&abs(y-oy-50)<82){action();return}
    }
    if(edit){
     const col=floor((x-ox+119)/34),row=floor((y-oy+117)/32)
@@ -1128,14 +1046,6 @@
      edit.cursor=false;mark(col,row,tap)
     }
     return
-   }
-   if(!radio){
-    const next=chart.stars[num]
-    if(next&&hypot((x-ox)/zoom-next[0],(y-oy)/zoom-next[1])<29){trace();return}
-    if(tap){
-     const i=chart.stars.findIndex(([a,b])=>hypot((x-ox)/zoom-a,(y-oy)/zoom-b)<23)
-     if(i>=0)api.note(chart.notes[i],.46,'guitar')
-    }
    }
   }
   canvas.onpointerdown=e=>{
@@ -1148,7 +1058,7 @@
   function key(e){
    if(edit)return keyEdit(e)
    const k=e.key
-   if(k.toLowerCase()==='a'&&radio&&chart){if(!e.repeat)arrange()}
+   if(k.toLowerCase()==='a'&&chart){if(!e.repeat)arrange()}
    else if(k==='ArrowLeft'||k==='ArrowRight'){if(!e.repeat)select(k==='ArrowRight'?1:-1)}
    else if(k==='Enter'||k===' '){if(!e.repeat)action()}
    else return false
@@ -1192,7 +1102,7 @@
   }
   function open(){
    api.close()
-   if(fromLens)api.show('Star finder',host=>instrument(host,s,api,false))
+   if(fromLens)api.show('Star finder',host=>telescope(host,s,api))
    else api.act('summitLens')
   }
   function frame(now){
@@ -1417,7 +1327,7 @@
    case 'summitRide':window.CedarLift.ride(s,api);break
    case 'summitRadio':
     api.fx('click')
-    api.show('Transmitter',host=>instrument(host,s,api,true));break
+    api.show('Transmitter',host=>radioDesk(host,s,api));break
    case 'summitLog':
     api.fx('cloth',.52)
     api.toast(relayLog(s),5000)
@@ -1434,7 +1344,7 @@
     }
     break
    case 'summitLens':
-    if(night(s.minute))api.show('Star finder',host=>instrument(host,s,api,false))
+    if(night(s.minute))api.show('Star finder',host=>telescope(host,s,api))
     else api.show('Waiting for the stars',host=>loft(host,s,api,true))
     break
    case 'summitLadder':case 'summitLoft':

@@ -46,6 +46,14 @@ window.Expansion=(()=>{
   cass:{line:'The Queen’s high bell answers a soft triangle an octave above.',voice:{tuneB:12,fine:4,attack:.007,decay:.48}},
   dipper:{line:'A quiet lower octave follows the bowl and the long reach to Polaris.',voice:{waveA:'triangle',waveB:'sine',tuneB:-12,fine:-3,mixB:.43,attack:.031,decay:.31,wet:.19}},
   lyra:{line:'A short pluck leaves space for the echo to answer the high strings.',voice:{waveA:'triangle',waveB:'sine',tuneB:19,fine:2,attack:.004,decay:.21,release:.52,feedback:.34,cutoff:2410}},
+  orion:{line:'A low sawtooth under the melody gives the three belt stars a firm pulse.',
+   voice:{waveA:'triangle',waveB:'sawtooth',tuneB:-12,fine:0,mixB:.21,cutoff:945,attack:.012,decay:.26,sustain:.29,release:.28,wet:.14}},
+  cygnus:{line:'A soft fifth swells behind each note as the wings open.',
+   voice:{tuneB:7,fine:2,mixB:.32,attack:.12,decay:.53,sustain:.62,release:1.48,feedback:.18,wet:.25}},
+  crown:{line:'A bell rings two octaves above the arch of the crown.',
+   voice:{waveB:'sine',tuneB:24,fine:-6,mixB:.24,cutoff:3680,attack:.005,decay:.52,sustain:.09,release:1.06,wet:.21}},
+  dolphin:{line:'A short whistle leaps out of the water. Listen for the echo.',
+   voice:{waveB:'square',tuneB:12,fine:3,mixB:.09,cutoff:1820,attack:.021,decay:.17,sustain:.18,release:.14,feedback:.32,wet:.41}},
   northlight:{line:'Two voices tuned a few cents apart drift in and out of focus.',voice:{waveB:'sine',tuneB:0,fine:-9,mixB:.48,attack:.14,sustain:.58,release:1.94,wet:.42}}
  }
  function title(id){

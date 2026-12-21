@@ -95,6 +95,10 @@ If almost every first try earns top marks, compare actual outcomes before tighte
 
 ## Discovery
 
+**Let a familiar shape be enough.** At the summit, circling the next star made a whole constellation solvable by repeating one key. The paper chart now gives a bearing and a pattern. Any pair can establish the shape. Confirmation belongs on the chart and in the sound of the two stars. A hint can point out a single star when requested.
+
+**Try it.** Start at opposite ends of the W. Turn to another page, move the telescope and come back. Check that the sky stayed put while the pages turned. Return the following evening, find the middle star and finish the song. Listen to it on the radio and play it from the patch book at home.
+
 **Hide the secret. Make the revealed mechanism legible.** A key can be tucked away. A dog revisiting a bush can reward curiosity. Once the basement lever is exposed, the player should see what moved and where to reach, even at night. The railway earns its challenge through fitting parts and reading the timetable. Overlapping modes made the rules harder to discover.
 
 Keep undiscovered places blank. Let the player sense how much remains without revealing locations, secret items or locked plane art. A first attempt, a find and a completion are different events. For locked plane patterns, keep the goal available and the reward concealed. A quiet notice can acknowledge a discovery after the view settles. Skip obvious confirmations, repeated visits and bursts of backfilled notices.

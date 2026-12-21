@@ -653,7 +653,7 @@ function controls(){
   saddle:'Follow the blazes uphill to the right. Hold Shift to jog in either direction.'+(s.discover.binoculars?' Press N to watch the ridge.':''),
   crest:'The red door leads inside. Tap the brass disc in the stones to look out over the valley.',
   refuge:'Try the stove, the mug and the open register. Rest on the bunk or stop by the window.',
-  summit:'At the telescope, tap a star or press Space. At the radio, use the arrows to choose a song and Enter to broadcast. A opens a star chart arrangement, Space previews and Enter saves.',
+  summit:'Drag the sky and tap two stars from the chart. Arrows aim, Space marks a star. Page Up and Page Down turn the chart. H gives a hint. At the radio, arrows pick a tune and Enter broadcasts. A opens the arrangement, Space previews and Enter saves.',
   gameroom:'Tap the shelf under the plant to move or turn a game box. Sit at the table or tap the board. Choose Fight to play or The March for a campaign. Escape or × leaves your pieces set up. See your miniatures at the painting desk.',
   basement:'Drag or steer with the arrows on the TV. Hold Space to launch a pinball and use the arrows for the flippers. On the railway, P opens the photos. Use 1–5 to inspect the parts, H for the timetable, A–C for switches and Enter to send the train.',
   boathouse:'Tap a landing on the chart to cruise there. Or take the boat and steer with a drag or arrows. E docks, F fishes, Home returns.',
