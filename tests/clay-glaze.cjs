@@ -11,11 +11,10 @@ const pot=()=>({
  body:1,stage:'glaze',angle:0,h:142,depth:127,footH:7,form:Array(12).fill(90),open:78,
  seed:318,rim:Array(32).fill(0),wall:Array(12).fill(12),relief:Array(384).fill(0)
 })
-function closeKiln(c,work=1){
- assert.ok(m.light(c))
- c.kiln.work=work
- assert.ok(m.shut(c,0))
- assert.ok(m.fire(c,15000))
+function closeKiln(c,hours=8){
+ assert.ok(m.fire(c,hours))
+ assert.equal(c.stage,'fired')
+ assert.equal(c.firing,hours+' hours')
 }
 function wipe(c){for(let j=0;j<64;j+=4)m.wipeFoot(c,j/64)}
 function pour(c,id,duration){
@@ -80,47 +79,50 @@ test('a bare foot, excess ash, and untouched foot glaze leave different firing e
  assert.ok(heavy.notes.some(note=>note.includes('crawled')))
  assert.ok(heavy.stuck)
 })
-test('the damper changes the rate of heatwork and the brick carries more heat at high flame',()=>{
- const low=pot(),high=pot()
- for(const [power,c] of [[0,low],[2,high]]){
-  m.light(c);c.kiln.power=power
-  for(let j=0;j<110;j++)m.stoke(c,.1,100*j)
- }
- assert.ok(high.kiln.work>low.kiln.work*2)
- for(const c of [low,high]){c.kiln.work=.89;m.shut(c,5000)}
- assert.ok(high.kiln.result>low.kiln.result+.08)
- assert.ok(m.bend(.84,0)>m.bend(.84,1))
- assert.equal(m.bend(.84,2),0)
-})
-test('leaving the kiln preserves one final heat, cooling deadline and irreversible outcome',()=>{
+test('the three lengths set different finishes instantly, from the same saved glaze',()=>{
  const c=pot()
- m.dip(c,.55,.06,0,12)
- wipe(c)
- m.commit(c)
- m.light(c)
- for(let i=0;i<200;i++)m.stoke(c,.1,i*100)
- const saved=copy(c)
- m.shut(saved,21000)
- const result=saved.kiln.result
- const resumed=copy(saved)
- assert.equal(m.light(resumed),false)
- assert.equal(m.shut(resumed,21010),false)
- m.stoke(resumed,.1,22000)
- assert.equal(resumed.kiln.result,result)
- assert.equal(m.fire(resumed,21900),false)
- assert.ok(m.fire(resumed,35000))
- assert.ok(m.fire(saved,35000))
- assert.deepEqual(copy(resumed),copy(saved))
- assert.equal(resumed.fire,1)
- const once=copy(resumed)
- assert.equal(m.fire(resumed,60000),false)
- assert.equal(m.light(resumed),false)
- assert.deepEqual(copy(resumed),once)
+ m.dip(c,.82,.02,4,17);wipe(c);m.commit(c)
+ c.loaded=true
+ const pots=[6,8,10].map(h=>{
+  const piece=copy(c)
+  closeKiln(piece,h)
+  assert.equal(piece.loaded,undefined)
+  assert.equal(piece.kiln,undefined)
+  const once=copy(piece)
+  assert.equal(m.fire(piece,6),false)
+  assert.deepEqual(copy(piece),once)
+  return piece
+ })
+ const [short,normal,long]=pots
+ assert.ok(short.heatwork<normal.heatwork&&normal.heatwork<long.heatwork)
+ assert.notEqual(short.h,normal.h)
+ assert.notEqual(normal.glazeMap,long.glazeMap)
+ assert.ok(long.notes.some(x=>x.includes('ran')))
+ assert.equal(m.fire(c,7),false)
+ assert.equal(c.stage,'glaze')
+})
+test('an older cooling or lit load keeps its glaze and finishes exactly once',()=>{
+ for(const [kiln,result] of [[{work:.21,temp:.72},1],[{result:.86,coolAt:2000,duration:9900},.86],[{work:1.16,temp:1},1.227]]){
+  const c=pot()
+  m.dip(c,.55,.06,2,12);wipe(c);m.commit(c)
+  c.loaded=true;c.kiln=kiln
+  const resumed=copy(c)
+  assert.equal(m.fire(resumed,10),false)
+  assert.ok(window.ClayFinish.resume(resumed))
+  assert.equal(resumed.heatwork,result)
+  assert.equal(resumed.coatNames,'Indigo')
+  assert.equal(resumed.stage,'fired')
+  assert.equal(resumed.kiln,undefined)
+  const once=copy(resumed)
+  assert.equal(window.ClayFinish.resume(resumed),false)
+  assert.equal(m.fire(resumed,8),false)
+  assert.deepEqual(copy(resumed),once)
+ }
 })
 test('heat shrinks maker marks, perforations and relief with the piece, preserving prior cracks',()=>{
  const c=pot()
  Object.assign(c,{holes:[[10,-20]],breach:[10,20],bias:Array(32).fill(10),stamp:{x:10,z:-20,size:10,mark:'L'},crack:.59})
- closeKiln(c,1.29)
+ c.kiln={result:1.29,stress:0};assert.ok(window.ClayFinish.resume(c))
  assert.ok(c.crack>=.59)
  assert.equal(c.fire,2)
  assert.ok(c.stamp.x<10)
@@ -130,13 +132,14 @@ test('heat shrinks maker marks, perforations and relief with the piece, preservi
  assert.equal(c.stamp.mark,'L')
  assert.ok(Math.min(...c.rim)<-2)
 })
-test('a kiln left on cuts out with consequences and cannot be restarted',()=>{
+test('only glazed work can be fired and a loaded piece can resume at the choice',()=>{
  const c=pot()
- m.light(c);c.kiln.power=2
- for(let i=0;i<600;i++)m.stoke(c,.1,i*100)
- assert.ok(m.fire(c,65000))
- assert.equal(c.fire,2)
- assert.equal(m.light(c),false)
+ c.stage='leather'
+ assert.equal(m.fire(c,8),false)
+ c.stage='glaze';c.loaded=true
+ const loaded=copy(c)
+ assert.equal(window.ClayFinish.resume(loaded),false)
+ closeKiln(loaded)
 })
 test('a pierced floor vents the pool, leaving glaze on the support instead of over the rim',()=>{
  const c=pot()
@@ -148,14 +151,10 @@ test('a pierced floor vents the pool, leaving glaze on the support instead of ov
  wipe(c)
  assert.ok(!m.dirtyFoot(c))
 })
-test('a hot fast climb stresses a thin sector even when ring averages agree',()=>{
+test('a long firing stresses a thin sector even when ring averages agree',()=>{
  const centered=pot(),uneven=pot()
  uneven.bias=[8,-8,...Array(30).fill(0)]
- for(const c of [centered,uneven]){
-  m.light(c);c.kiln.power=2
-  while(c.kiln.work<.88)m.stoke(c,.05,0)
-  m.shut(c,0);m.fire(c,20000)
- }
+ for(const c of [centered,uneven])closeKiln(c,10)
  assert.equal(uneven.heatwork,centered.heatwork)
  assert.ok(uneven.crack>centered.crack)
 })

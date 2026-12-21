@@ -37,7 +37,7 @@ window.ClayTrim=(()=>{
    window.ClayWheel?.finish?.(c)
    m.phase='dry'
    m.start=Date.now()
-   m.drying=2200+round(1250*c.water+1000*c.pool)
+   m.drying=650
   }
  }
  function dry(c){
@@ -162,7 +162,7 @@ window.ClayTrim=(()=>{
    note(c,'A loose join let go in the first firing.')
   }else if(c.grip?.bond<.35)note(c,'A seam opened at the handle.')
   c.footprint=pack(m)
-  m.phase='bisque';m.start=Date.now()
+  m.phase='bisque'
   c.angle=0
  }
  // Thirty-two rows of one-bit lettering. One shared seal takes 171
@@ -467,7 +467,7 @@ window.ClayTrim=(()=>{
   line(x+24,y-24,x+33,y-14,'#622112')
  }
  function mount(env){
-  const {s,c,state,g,button,tray,link,say,save,fx,canvas,calm,refined,painter,assemble,C,B,wheel,art,shadow,oval,glow,gradient}=env
+  const {s,c,state,g,button,tray,link,say,save,fx,canvas,calm,painter,assemble,C,B,wheel,shadow,oval,gradient}=env
   const m=init(c),sound=window.ClaySound?.start(s)
   const {line,dot,noise,oval:disc}=SceneRaster.pens(g)
   let drag=null,hover=null,keyboard=false,confirm=false,speed=0,head,view,flecks=[],last=0
@@ -488,8 +488,8 @@ window.ClayTrim=(()=>{
   function fire(){
    if(drag||m.phase!=='foot')return
    if(!confirm){confirm=true;batch=null;controls();return}
-   bisque(c);batch=null;confirm=false;phase=0;controls();save()
-   fx('oven',.63)
+   bisque(c);c.stage='bisque';delete c.trim
+   fx('oven',.39);env.next()
   }
   function controls(){
    tray.replaceChildren();link.replaceChildren()
@@ -503,7 +503,7 @@ window.ClayTrim=(()=>{
     canvas.setAttribute('aria-label','Drag the wire down under the pot or press the down arrow repeatedly.')
     return
    }
-   if(m.phase!=='foot'){canvas.setAttribute('aria-label',m.phase==='dry'?'Clay drying':'First firing');return}
+   if(m.phase!=='foot'){canvas.setAttribute('aria-label','Clay drying');return}
    if(confirm){
     item('Back',()=>toolMode(m.tool));item('Fire',fire,'fire')
    }else if(m.tool==='carve'){
@@ -523,7 +523,6 @@ window.ClayTrim=(()=>{
   function prompt(){
    if(m.phase==='wire')return m.travel?'Keep pulling down until the wire clears the base.':'Pull either wooden handle straight down to cut the pot free.'
    if(m.phase==='dry')return phase<.4?'The wire slips free.':'A few hours later, the clay firms up.'
-   if(m.phase==='bisque')return phase<.65?'First firing · The clay is hardening.':'Cooling the bisque…'
    if(confirm){
     if(c.pierced)return 'The floor is pierced. Fire it as it is?'
     if(withDrain(c)&&!c.holes?.length)return 'There’s no drainage hole. Fire it as it is?'
@@ -531,7 +530,7 @@ window.ClayTrim=(()=>{
     if(m.loose)return 'The loose handle will come off. Fire it as it is?'
     if(m.stock-(m.mean||0)-c.wall[9]>14)return 'The heavy floor might split as it dries. Fire it as it is?'
     if(weakest(c)<2.1)return 'A thin spot in the wall might split. Ready for the kiln?'
-    return 'The first firing sets the shape. Ready for the kiln?'
+    return 'Fire the clay and move on to glazing?'
    }
    if(m.tool==='handle'){
     if(c.grip)return !m.joins||c.grip.bond>=.7?'The joins feel smooth.':m.joins[0]<.75?'Rub the upper join to press it into the wall.':m.joins[1]<.75?'Rub the lower join into the wall.':'The stretched clay strains at the joins.'
@@ -578,7 +577,7 @@ window.ClayTrim=(()=>{
    if(m.sketch)stampButton.disabled=false
   }
   function down(p,e){
-   if(confirm||drag||m.phase==='dry'||m.phase==='bisque')return
+   if(confirm||drag||m.phase==='dry')return
    hover=p
    if(m.phase==='wire'){
     if(p.y<214||p.y>438||abs(p.x-X)>237)return
@@ -756,26 +755,17 @@ window.ClayTrim=(()=>{
    }
   }
   function side(){
-   const kiln=m.phase==='bisque',cut=m.phase==='wire',drying=m.phase==='dry'
+   const cut=m.phase==='wire',drying=m.phase==='dry'
    const wireY=round(355-(1-m.travel)*(ring(c)*.452+12)+4)
-   const heat=kiln?sin(phase*PI)**2:0
    g.save();g.translate(-camera(),0)
-   if(kiln){
-    g.drawImage(art('claykiln'),0,0,960,540)
-    if(refined)window.ClayFinish?.flues?.(g,heat,phase*5,calm)
-    glow(g,X,333,330,'#ff781d4e')
-   }else wheel()
-   const rad=ring(c)
-   const y=kiln?369:355
+   wheel()
+   const rad=ring(c),y=355
    shadow(g,500,y-rad*.226+4,rad*1.84,.23)
    shadow(g,X,y-rad*.226+1,rad*1.14,.19)
    if(cut)strand(wireY)
-   if(!batch||drying||kiln&&phase>.61&&c.stage!=='bisque'){
-    if(kiln&&phase>.61)c.stage='bisque'
-    batch=painter(c,.226,c.stage!=='bisque',c.angle)
-   }
+   if(!batch||drying)batch=painter(c,.226,true,c.angle)
    g.save();g.translate(X-C,y-B)
-   assemble(g,c,batch,c.angle,c.stage!=='bisque')
+   assemble(g,c,batch,c.angle,true)
    g.restore()
    g.restore()
    if(cut)handles(wireY)
@@ -792,11 +782,7 @@ window.ClayTrim=(()=>{
     strand(h);handles(h)
     g.restore()
    }
-   if(kiln){
-    g.save();g.globalCompositeOperation='screen';g.globalAlpha=heat
-    glow(g,X,295,315,'#ff6e26ef');glow(g,X,376,220,'#ffc466e5')
-    g.restore()
-   }else if(!confirm&&m.phase==='foot'&&m.tool==='handle')grip()
+   if(!confirm&&m.phase==='foot'&&m.tool==='handle')grip()
   }
   function carve(){
    const pen=drag?.p||hover
@@ -876,12 +862,6 @@ window.ClayTrim=(()=>{
     c.water=clamp(c.water-dt*.26);c.pool=clamp(c.pool-dt*.58)
     if(phase===1){
      dry(c);controls();batch=null;save();fx('pat',.44)
-    }
-   }else if(m.phase==='bisque'){
-    phase=clamp((Date.now()-m.start)/(calm?1500:4200))
-    if(phase===1){
-     c.stage='bisque';delete c.trim;fx('mug',.48)
-     env.next();return
     }
    }
    if(drag?.mode==='weld')press(drag.p,dt*1.12)

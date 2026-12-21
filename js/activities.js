@@ -8,7 +8,6 @@ window.FieldActivities=(()=>{
   entries.set(id,{id,title,note})
   for(const label of labels)panels.set(label,id)
  }
- add('plants','Tending plants','Damp soil, a new pair of leaves and a few roots against the glass.')
  add('pancakes','Making pancakes','Bubbles on the griddle and butter melting into the top of the stack.')
  add('paperfold','Paper airplanes','The crease down the spine makes a surprising difference on the glide across the deck.')
  add('coffee','Pour-over coffee','A paper cone, a slow spiral of water and the smell of fresh coffee.','Pour-over coffee')
@@ -89,12 +88,7 @@ window.FieldActivities=(()=>{
  // A high score proves a session. Its date need not be the date of the
  // first attempt. Leave that space blank on recovered pages.
  function recover(s){
-  // Watering predates the garden close-up and the activity page.
-  const previous=s.discover.journal.activities
-  if(previous){
-   if(!previous.plants&&Object.keys(s.watered||{}).length)previous.plants={}
-   return
-  }
+  if(s.discover.journal.activities)return
   const d=s.discover,b=store(s),j=d.journal
   const visited=new Set(j.places.map(p=>p.room))
   const has=o=>o&&Object.keys(o).length
@@ -102,7 +96,6 @@ window.FieldActivities=(()=>{
   const credit=(id,proof,room)=>{
    if(proof&&!b[id])b[id]=room&&visited.has(room)?{room}:{}
   }
-  credit('plants',has(s.watered))
   credit('pancakes',d.lastPancakes||s.pancakes?.phase,'kitchen')
   credit('coffee',d.lastBrew||d.bestBrew||logged('brew-'),'kitchen')
   credit('dispatch',d.crossings,'kitchen')

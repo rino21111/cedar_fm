@@ -37,3 +37,10 @@
  .clay-bench[data-heat=work] .clay-swatches {top:6px;left:calc(50% - 20px);gap:1cqw}
  .clay-bench[data-heat=work] .clay-swatches button {width:min(11.6cqw,44px);height:min(11.6cqw,44px)}
 }
+.clay-bench[data-heat=ready] canvas {cursor:default}
+.clay-bench[data-heat=ready] .clay-tools button {
+ width:clamp(78px,24cqw,118px);padding:.41em .32em
+}
+.clay-bench[data-heat=ready] small {
+ display:block;font-size:.86em;line-height:1.25;color:#f7c783;margin-top:.2em
+}

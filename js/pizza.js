@@ -179,8 +179,7 @@
   fire.day=api.state.day
   if(!p.pivot&&p.phase!=='result')p.pivot={x:0,y:0}
   if(p.phase==='dough')D.init(p)
-  const owned=k=>['basil','chili','rosemary','mushroom'].includes(k)
-   ?Garden.harvested(api.state,k):Pantry.has(api.state,k)
+  const owned=k=>Pantry.has(api.state,k)
   const hasTomato=owned('tomato'),hasHoney=owned('honey')
   const foods=standard.concat(extras.filter(([k])=>owned(k)))
   const dishes=[['red','Red tomato sauce','S'],['cheese','Mozzarella','C'],

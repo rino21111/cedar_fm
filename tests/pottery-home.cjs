@@ -7,11 +7,11 @@ const vm=require('node:vm')
 const game={}
 game.window=game
 vm.createContext(game)
-for(const script of ['pottery-home','ceramics','brewstation','garden']){
+for(const script of ['pottery-home','ceramics','brewstation']){
  const path=join(__dirname,'../js',script+'.js')
  vm.runInContext(readFileSync(path,'utf8'),game,{filename:path})
 }
-const {Ceramics,PotteryHome:home,BrewStation,Garden}=game
+const {Ceramics,PotteryHome:home,BrewStation}=game
 const {seat,blank}=Ceramics.model
 const start=()=>({elapsed:10,day:1,minute:680,discover:{pottery:{pick:-1,cups:[],using:{},home:[]}}})
 const reload=s=>JSON.parse(JSON.stringify(s))
@@ -65,17 +65,13 @@ test('the position of the pierced outlet and the size of the cone change drawdow
  assert.ok(home.profile(centered).bed>home.profile(narrow).bed)
  assert.ok(home.profile(narrow).flow>0)
 })
-test('water drains through real holes while the unpierced planter holds moisture',()=>{
- const moisture=holes=>{
-  const s=start()
-  seat(s.discover.pottery,0,pot('planter',{holes}))
-  const p=Garden.sync(s).beds.basil
-  assert.equal(p.custom,true)
-  Garden.water(p,2,home.at(s,'planter'))
-  s.minute+=200
-  return Garden.sync(reload(s)).beds.basil.water
- }
- assert.ok(moisture([[12,6],[0,-15]])<moisture([]))
+test('a handmade planter remains fitted to the kitchen basil across saves',()=>{
+ const s=start()
+ seat(s.discover.pottery,0,pot('planter',{holes:[[12,6],[0,-15]]}))
+ const back=reload(s)
+ assert.equal(Ceramics.fitted(back,'planter'),back.discover.pottery.home[0])
+ assert.match(home.at(back,'planter').note,/basil/)
+ assert.equal(back.discover.garden,undefined)
 })
 test('a narrow vase holds fewer stems and a stable dog bowl retains more water',()=>{
  assert.equal(home.profile(pot('vase',{open:18})).stems,1)

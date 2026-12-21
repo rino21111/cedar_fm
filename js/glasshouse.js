@@ -16,8 +16,11 @@
  let now=0,mist=-20,watch=0,arrive=-20,water=-20,drip=0
  function item(s,A){
   const d=s.discover
-  if(s.room==='kitchen'&&cuts(d).length)
-   A('glassPot','Tend the cutting',825,99,67,100,858,278,'up')
+  if(s.room==='kitchen'){
+   const count=cuts(d).length
+   if(count)A('glassPot',count>1?'Change the flower':'Look at the flower',825,99,67,100,858,278,'up')
+   return
+  }
   if(s.room!=='glasshouse')return
   A('glassReturn','Return to the train',0,163,124,208,59,392,'up')
   A('glassWorks',d.glassFlow?'Mist the beds':'Inspect the pipes',151,198,139,176,230,392,'up')
@@ -80,9 +83,9 @@
     const list=cuts(d)
     if(!list.length)return false
     const i=d.glassPot=list[(list.indexOf(d.glassPot)+1)%list.length]
-    api.hold('reach',.45);api.fx(list.length>1?'mug':'water',.64)
+    api.hold('reach',.45);api.fx('mug',.5)
     signal([field[i].tone],.04);arrive=now
-    api.toast(field[i].name+'  ·  A cutting from the Glasshouse.');break
+    api.toast(field[i].name+'  ·  A flower from the Glasshouse.');break
    }
    default:return false
   }
@@ -935,7 +938,7 @@
      label(g,'Pollinator',x,y,18,rust)
      butterfly(g,page,x,y+42,3.2,s.calm?2:t,true)
      label(g,f.visitor,x,y+87,22,green,700)
-     lines(['A kitchen cutting.','Chimes at the falls.'],119)
+     lines(['A kitchen bloom.','Chimes at the falls.'],119)
     }else{
      lines(['Meet both brass marks.','The lamp dries the air.','Mist cools the glass.','Venting lowers both.'])
      lines(['Each tube stops','at zero and five.'],118,green)

@@ -860,7 +860,6 @@
   }
   Daylight.floor(ctx,s,night,dawn)
   }
-  HousePlants.beads(ctx,s,v)
   window.Discover?.paint('under',ctx,s,v,t,night,dawn)
   // On the island the panning panorama is laid in just above the beach.
   if(r==='island'&&s.islandArt!=='refined')WeatherArt.overlook(ctx,a,s,t,night)
@@ -906,7 +905,6 @@
    Daylight.actor(ctx,s,x,y,pose,false,p.seat,v)
    if(!place?.landscape&&(openAir||r==='deck')&&!path)WeatherArt.breath(ctx,s,pose,x,y,t)
    if(r==='lake')v.shore.hand(ctx,night)
-   if(pose.watering)HousePlants.stream(ctx,s,pose.watering,night)
    if(pose.breakfast&&pose.pose==='sit')seatedCoffee(x,y,pose,t,night,s)
    else if(p.seat&&!pose.supper&&(openAir||r==='deck'||r==='sauna'||p.seat==='window'||p.seat==='music'||p.seat==='kitchen')&&(s.cup==='hand'||pose.sipLeft>.43)&&pose.pose==='sit')seatedCoffee(x,y,pose,t,night,s)
    ctx.restore()

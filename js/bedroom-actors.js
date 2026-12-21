@@ -172,7 +172,7 @@ window.BedroomActors=(()=>{
 
   // Keep the actual sleeve, glazed cup or toy and its grip. The live draw
   // preserves right-reading record art even when the actor faces left.
-  if(!pet&&(o.record||o.mug||o.duck||o.watering||pose==='drink')){
+  if(!pet&&(o.record||o.mug||o.duck||pose==='drink')){
    if(!side)return false
    Sprites.person(ctx,x,y,o)
    ctx.save();place(ctx,x,y,dir==='left')

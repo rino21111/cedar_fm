@@ -212,38 +212,28 @@ window.ClayFinish=(()=>{
   n=Math.imul(n^n>>>16,0x45d9f3b)
   return ((n^n>>>16)>>>0)/4294967296
  }
- // Heatwork integrates the heat reaching the ware. A high flame shortens
- // the climb, but keeps more heat in the brick after the gas is shut off.
- const cone=c=>['04','6','10'][c.body]||'6'
- function light(c){
-  if(c.kiln||c.stage!=='glaze')return false
-  c.kiln={power:1,temp:0,work:0,stress:0}
-  return true
+ // Time is a choice, not a clock. A shorter soak sets a softer surface.
+ // A longer one deepens pools of glaze and tests thin walls and seams.
+ const firings=[
+  {hours:6,heat:.915,finish:'Satin'},
+  {hours:8,heat:1,finish:'Gloss'},
+  {hours:10,heat:1.16,finish:'Flow'}
+ ]
+ function fire(c,hours){
+  const choice=firings.find(f=>f.hours===hours)
+  if(!choice||c.kiln||c.stage!=='glaze')return false
+  c.firing=hours+' hours'
+  return finish(c,choice.heat,hours===10?1.35:0)
  }
- function shut(c,now){
+ // A saved shutdown has a fixed result. Finish a still-burning load
+ // at maturity unless the player already took it past that point.
+ function resume(c){
   const k=c.kiln
-  if(!k||k.coolAt!=null)return false
-  k.coolAt=now
-  k.result=min(1.35,k.work+.067*k.temp**3)
-  k.duration=round(2600+9300*min(1,k.temp))
-  return true
+  if(c.stage!=='glaze'||!k)return false
+  const heat=k.result??clamp((k.work||0)+.067*(k.temp||0)**3,1,1.35)
+  c.firing=heat<.91?'Short firing':heat>1.1?'Long firing':'Standard firing'
+  return finish(c,heat,k.stress||0)
  }
- function stoke(c,dt,now){
-  const k=c.kiln
-  if(!k||k.coolAt!=null)return false
-  // Rate limiting only suspension time protects a piece on a slow phone.
-  for(let left=min(dt,.25);left>0;left-=1/60){
-   const step=min(left,1/60)
-   const goal=[.72,1,1.25][k.power]
-   k.temp+=(goal-k.temp)*(1-exp(-step*.47))
-   const pace=[1.1,1,.93][c.body]||1
-   k.work+=pace*step*.060*k.temp**2
-   k.stress+=step*max(0,k.temp-1.06)
-   if(k.work>=1.23)return shut(c,now)
-  }
-  return false
- }
- function cool(c,now){const k=c.kiln;return k?.coolAt==null?0:clamp((now-k.coolAt)/k.duration)}
  function flowDown(c,m,heat){
   let run=false,crawl=false
   const seed=c.seed|0
@@ -289,9 +279,8 @@ window.ClayFinish=(()=>{
   }
   return {run,crawl}
  }
- function fire(c,now){
-  if(c.stage!=='glaze'||cool(c,now)<1)return false
-  const m=bed(c),k=c.kiln,heat=c.heatwork=round(k.result*1000)/1000
+ function finish(c,result,exposure){
+  const m=bed(c),heat=c.heatwork=round(result*1000)/1000
   const {run,crawl}=flowDown(c,m,heat)
   const notes=c.notes??=[]
   const weights=Array(6).fill(0)
@@ -310,9 +299,8 @@ window.ClayFinish=(()=>{
   c.coatNames=order.slice(0,3).map(i=>names[i]).join(' · ')||'Bare clay'
   c.stuck=dirtyFoot(c)&&heat>=.78
   c.fire=heat<.91?0:heat>1.1?2:1
-  c.firing='Cone '+cone(c)+[' · underfired','',' · overfired'][c.fire]
   if(!c.fire&&order.length)notes.push('The glaze stayed dry and chalky.')
-  else if(c.fire===2)notes.push('Too much heat softened the rim.')
+  else if(c.fire===2)notes.push('The long firing softened the rim.')
   if(c.stuck)notes.push('The foot stuck to the shelf.')
   if(crawl)notes.push('Thick glaze crawled apart.')
   if(run)notes.push('Glaze ran down the wall.')
@@ -322,7 +310,7 @@ window.ClayFinish=(()=>{
   const bias=c.bias||[0]
   const thin=max(1,min(...c.wall)+min(...bias))
   const thick=max(max(...c.wall)+max(...bias),c.floor||0)
-  const stress=clamp((thick-thin-8)/23)*clamp((k.stress-.35)/2)
+  const stress=clamp((thick-thin-8)/23)*clamp((exposure-.35)/2)
   const over=clamp((heat-1.08)/.26)
   const before=c.crack||0
   c.crack=clamp(before+stress*.57+over*(.11+.33*clamp((8-thin)/6)))
@@ -334,7 +322,7 @@ window.ClayFinish=(()=>{
   }
   shrink(c,heat)
   c.stage='fired';c.finishRev=(c.finishRev||0)+1
-  commit(c);delete c.kiln
+  commit(c);delete c.kiln;delete c.loaded;delete c.pickGlaze;delete c.glazeTool
   return true
  }
  function shrink(c,heat){
@@ -495,84 +483,6 @@ window.ClayFinish=(()=>{
   line(39,42,43,35,'#ffeed43c')
   dot(17,48,'#edac64',10)
  }
- function flues(g,heat,t,reduced){
-  const {oval,line,dot}=SceneRaster.pens(g)
-  const h=clamp(heat/1.18)
-  for(const k of [-1,1]){
-   const x=480+248*k,y=354
-   const grate=SceneRaster.shape(g)(x,y,k,1)
-   grate('#6f311a',-57,-11,55,-11,69,6,-52,6)
-   grate('#2e1316',-54,-9,51,-9,63,4,-49,4)
-   line(x-53*k,y+7,x+68*k,y+7,'#ffd07b')
-   for(let i=0;i<14;i++){
-    const v=round(x+k*(i*7.5-48))
-    if(h>.02){
-     oval(v,y,6,3,'#a7380d')
-     oval(v,y-1,5,2,'#fc7f19')
-    }
-    line(v-2*k,y-7,v+6*k,y+5,'#3d1e16',2)
-    line(v-1*k,y-7,v+7*k,y+5,'#c7722a')
-    if(h<=.02)continue
-    const u=reduced?0:t,a=i*5.18+1.75*k,q=sin(u*(5.2+1.27*noise(i))+a)
-    const length=h**.75*(.49+q*.21+.56*noise(53*i+k+1))*(24+58*h)
-    const d=7*sin(a+u*4.57)-k*10*h
-    const tip=SceneRaster.shape(g)(v,y,1,length/32)
-    tip('#ed420b94',-9,0,-8,-9,-3,-14,d,-33,d+4,-18,5,-10,8,-8,9,0)
-    tip('#ff9821cc',-6,0,-5,-8,d,-23,d+2,-12,7,-6,7,0)
-    tip('#fff495d9',-4,0,-3,-5,d*.5,-12,5,-3,5,0)
-    dot(v-2,y-2,'#fff6bf',4)
-    if(h>.42&&i%2){
-     const rise=(noise(i+42)+u*(.38+.16*noise(i)))%1
-     const z=v-k*18*rise+5*rise*sin(18*rise+i)
-     line(z,352-rise*111*h,z-k,350-rise*111*h,rise<.4?'#fff59acc':'#ffc453a0')
-    }
-   }
-  }
- }
- const coneNames=[['05','04','03'],['5','6','7'],['9','10','11']]
- const bend=(work,i)=>clamp((work-(.61+.178*i))/.203)
- function cones(g,c,heat,work){
-  const {box,oval,line,dot}=SceneRaster.pens(g)
-  const slab=SceneRaster.shape(g)(480,346)
-  oval(490,363,123,10,'#5e1c0c88')
-  slab('#4f2017',-120,0,-110,-10,110,-10,120,0,120,24,-120,24)
-  slab('#db8b51',-119,0,-109,-9,109,-9,119,0)
-  box(361,346,238,23,'#894121')
-  box(362,347,236,20,'#b06937');box(362,352,236,16,'#99512d')
-  dot(361,346,'#ffd18c',238);dot(363,367,'#b97041',232)
-  for(let i=0;i<60;i++)dot(364+noise(i*3)*228,349+noise(i+71)*16,i%2?'#ffd68636':'#441a1898',1+i%3)
-  // These are witness cones, not needles. As heatwork accumulates the
-  // tip curls over first. At maturity it hangs one clay thickness clear.
-  for(let i=0;i<3;i++){
-   const x=394+i*76,y=342
-   oval(x+3,y,15,3,'#5f2114')
-   oval(x+4,y-1,11,2,'#862d14')
-   const f=bend(work,i)
-   const hot=clamp(heat)
-   const color=[[207,151,103],[251,222,171],[204,156,113]][i]
-   color[0]+=hot*49;color[1]+=hot*12;color[2]-=hot*32
-   function stroke(side,pad,ink){
-    let a=x,b=y
-    for(let j=0;j<62;j++){
-     const t=j/61,theta=.12+f**1.15*3.87*clamp((t-.12)/.88)**1.37
-     const w=.19+(1-t)*10.1+pad
-     const xx=a+side*cos(theta)*w,yy=b+side*sin(theta)*w
-     line(a-cos(theta)*w,b-sin(theta)*w,xx,yy,ink,2)
-     a+=sin(theta);b-=cos(theta)
-    }
-   }
-   stroke(1,1.6,'#6c2e13')
-   stroke(1,0,rgb(color,.76,18*hot))
-   stroke(.16,0,rgb(color,1,20*hot))
-   stroke(-.68,0,rgb(color,1.18,30*hot))
-   // Dark inset holds the small cone number against the firelight.
-   box(x-16,348,34,19,i===1?'#ffcc74':'#7c361c')
-   box(x-15,349,32,17,'#401d16')
-   g.font='bold 16px Cedar,monospace';g.textAlign='center'
-   g.fillStyle=i===1?'#fff4ba':'#f1ba81'
-   g.fillText(coneNames[c.body][i],x+1,363)
-  }
- }
  function toolArt(g,kind,p,id){
   const {x,y}=p,fill=rgb(raw[id])
   const {dot,box,oval,line}=SceneRaster.pens(g)
@@ -676,81 +586,6 @@ window.ClayFinish=(()=>{
    g.lineWidth=1;g.strokeStyle='#fff9d7b8';g.stroke()
   }
  }
- function door(g){
-  const {box,oval,dot,line}=SceneRaster.pens(g)
-  // The plug goes in as soon as the gas is shut off. Only the spy hole
-  // gives away the heat. The fired glaze is revealed at unloading.
-  for(let y=18;y<=380;y++){
-   const radius=y<234?round(348*Math.sqrt(1-((234-y)/216)**2)):348
-   const edge=480-radius
-   const t=y/380
-   dot(edge-6,y,'#231011',radius*2+12)
-   dot(edge,y,'#8a512b',radius*2);dot(edge+2,y,'#ec9c4c',radius*2-5)
-   dot(edge+6,y,'#663417',radius*2-12)
-   const rim=max(0,radius-20)
-   if(y>35&&y<364)dot(480-rim,y,rgb([66,62,58],1.33-.88*t+noise(y)*.031),2*rim)
-  }
-  // Cast iron carries warm reflected light on the upper and lower
-  // bevels. Rough patches hug the edge of the opening.
-  const arch=new Path2D()
-  arch.moveTo(159,359);arch.lineTo(159,232)
-  arch.ellipse(480,232,321,190,0,PI,tau);arch.lineTo(801,359);arch.closePath()
-  g.save();g.clip(arch)
-  const k=g.createRadialGradient(441,204,6,475,204,342)
-  k.addColorStop(0,'#84624a5c');k.addColorStop(.44,'#23111681');k.addColorStop(1,'#100a11bc')
-  g.fillStyle=k;g.fillRect(152,36,654,334)
-  for(let i=0;i<1200;i++){
-   const x=162+637*noise(i+313),y=43+314*noise(i+149)
-   const edge=((x-480)/321)**2+((y-232)/190)**2
-   if(edge<.77&&i%3)continue
-   box(x,y,1+i%5,i%3?1:2,i%4?'#f5be8520':'#170c16aa')
-  }
-  g.restore()
-  g.strokeStyle='#180f13';g.lineWidth=3;g.stroke(arch)
-  g.translate(0,-3);g.lineWidth=1;g.strokeStyle='#e4a3538c';g.stroke(arch);g.translate(0,3)
-  {
-   const x=161
-   for(const y of [247,314]){
-    const p=SceneRaster.shape(g)(x,y)
-    p('#1b0c10',-45,-9,59,-7,68,1,55,12,-45,10)
-    p('#6c321d',-45,-8,55,-6,65,0,55,8,-45,8)
-    p('#c67137',-45,-8,55,-6,65,0,55,-4,-45,-6)
-    box(x-29, y-16,19,33,'#2c1314')
-    box(x-28, y-15,16,30,'#a2572f')
-    box(x-26, y-13,5,26,'#e8a459')
-    for(const i of [14,46]){
-     oval(x+i,y,5,5,'#451d16');oval(x+i,y-1,4,4,'#a06a3a')
-     dot(x+i-3,y-3,'#ffdca1',4)
-    }
-   }
-  }
-  // A single hinge side and a sliding bolt opposite it.
-  box(742,267,101,28,'#231112');box(744,269,98,21,'#6c3219')
-  for(const x of [764,817]){
-   box(x,260,16,42,'#231113');box(x+2,261,13,37,'#965125')
-   box(x+3,264,11,21,'#c57438');dot(x+3,263,'#ffe09b',10)
-  }
-  box(748,274,86,12,'#402018');box(749,274,84,9,'#c88644');dot(748,275,'#ffe498',85)
-  oval(750,280,12,12,'#241213');oval(750,278,11,10,'#8d381f')
-  oval(748,276,6,6,'#dc873d');dot(743,274,'#ffe5a0',7)
-  for(const x of [158,802])for(const y of [230,290,350]){
-   oval(x,y,7,7,'#1d1014');oval(x,y-1,5,5,'#ad6c36');dot(x-4,y-4,'#ffdd90',5);line(x-3,y+2,x+3,y-2,'#4c2217')
-  }
-  for(const [w,col] of [[68,'#241316'],[66,'#cf8644'],[62,'#5a3724'],[54,'#ffb263'],[52,'#211117'],[45,'#4a2418']])oval(480,175,w,w,col)
-  for(let i=0;i<8;i++){
-   const x=480+58*sin(tau*i/8),y=175+58*cos(tau*i/8)
-   oval(x,y,4,4,'#221416');oval(x,y-1,3,3,'#b17742');dot(x-2,y-3,'#ffd48d',3)
-  }
-  for(const x of [400,560]){
-   oval(x,303,23,19,'#241015');oval(x,301,21,19,'#9a562b');oval(x,300,19,16,'#642c1a')
-   oval(x,291,13,17,'#381716');oval(x,290,11,15,'#804926');dot(x-6,282,'#daa962',7)
-  }
-  box(390,276,180,25,'#391618');box(390,277,180,18,'#7a3822')
-  box(390,278,180,8,'#be6a3b');dot(397,280,'#f4ac5b',163);dot(394,290,'#381916',166)
-  for(const x of [393,551]){
-   box(x,276,14,23,'#4c2a1c');box(x+2,276,10,22,'#b87239');box(x+2,278,10,4,'#f9bf69')
-  }
- }
  function tongs(g,box,c){
   const {line,oval,dot}=SceneRaster.pens(g)
   const x=box.cx,y=box.top
@@ -778,16 +613,15 @@ window.ClayFinish=(()=>{
   importStrokes(c)
   let id=c.pickGlaze??c.glaze??0,tool=c.glazeTool||'Brush'
   let spinning=false,drag=null,cursor=null,keys=false,b,view,dirty=false
-  let lastAngle=-1,lastRev=-1,lastMode,spinKey,toolKeys=[],jars=[],saveIn=0
-  let level=-1,tilt=0,hot=false,flame=0,draining=0
+  let lastAngle=-1,lastRev=-1,spinKey,toolKeys=[],jars=[],saveIn=0
+  let level=-1,tilt=0,loadedPiece,draining=0
   const footH=c.footH??c.cutDepth??3
   const rate=fillRate(c)
   const layer=env.tile(960,540),pool=env.tile(W,H)
   const water=pool.createImageData(W,H)
-  let plug=false
   const sound=window.ClaySound?.start(s)
-  const help='1 to 6 select glazes. B brush, T trail, P pour, D dip, W wipe. Arrows move, hold Space to apply. Shift and arrows turn. S spins. Enter loads the kiln.'
-  const mode=()=>!c.kiln?c.loaded?'ready':'work':c.kiln.coolAt==null?'lit':cool(c,Date.now())>=1?'open':'cool'
+  const help='1 to 6 select glazes. B brush, T trail, P pour, D dip, W wipe. Arrows move, hold Space to apply. Shift and arrows turn. S spins. Enter opens firing lengths.'
+  const mode=()=>c.loaded?'ready':'work'
   function store(){
    if(dirty){commit(c);dirty=false}
    env.save()
@@ -826,41 +660,25 @@ window.ClayFinish=(()=>{
    if(view&&view.dunk!==(tool==='Dip'))work(0,0)
    cursor=null;keys=false;fx('cloth',.36);store()
   }
-  function power(v){
-   if(mode()!=='lit')return
-   c.kiln.power=clamp(v,0,2);fx('peg',.55)
-   toolKeys.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===c.kiln.power)))
-   store()
-  }
-  function proceed(){
-   if(drag)return
-   switch(mode()){
-    case 'work':c.loaded=true;fx('slide',.6);break
-    case 'ready':
-     if(!light(c))return
-     s.discover.fireEnd=s.elapsed+240
-     fx('oven',.65);flame=1.23;break
-    case 'lit':
-     // Releasing a double tap on Light should not ruin a whole piece.
-     if(c.kiln.temp<.18)return
-     if(!shut(c,Date.now()))return
-     fx('slide');break
-    case 'cool':return
-    case 'open':
-     if(!fire(c,Date.now()))return
-     delete c.loaded;delete c.pickGlaze;delete c.glazeTool
-     fx('slide',.5)
-     env.next();return
-   }
+  function loadKiln(){
+   if(drag||c.loaded)return
+   c.loaded=true;fx('slide',.6)
    controls();store()
   }
+  function chooseLength(i){
+   if(!c.loaded||!fire(c,firings[i].hours))return
+   s.discover.fireEnd=s.elapsed+240
+   fx('oven',.46)
+   env.next()
+  }
   function beforeFire(){
-   if(mode()!=='ready')return
-   delete c.loaded;fx('cloth',.42);controls();hot=false;work(0,0);store()
+   if(!c.loaded)return
+   delete c.loaded;loadedPiece=null;lastAngle=-1
+   fx('cloth',.42);controls();work(0,0);store()
   }
   function controls(){
-   const page=lastMode=mode()
-   root.dataset.heat=page;canvas.style.cursor=page==='open'?'pointer':''
+   const page=mode()
+   root.dataset.heat=page;canvas.style.cursor=''
    spin(false);spinKey=null;toolKeys=[];jars=[]
    cursor=null;keys=false
    delete root.dataset.pouring
@@ -882,45 +700,30 @@ window.ClayFinish=(()=>{
     })
     spinKey=item('Spin',()=>{if(drag)up();spin(!spinning);fx('click',.4)})
     spinKey.disabled=tool==='Dip';spin(false)
-    item('Kiln',proceed,'fire')
-   }else if(page==='ready'){
-    canvas.setAttribute('aria-label','Loaded kiln. Backspace returns to glazing. Enter lights the kiln.')
-    item('‹ Glaze',beforeFire)
-    item('Light kiln',proceed,'fire')
-   }else if(page==='lit'){
-    canvas.setAttribute('aria-label','Firing. 1 low, 2 steady, 3 high. Enter to shut off the flame as the middle cone bends.')
-    toolKeys=['Low','Steady','High'].map((name,i)=>{
-     const el=item(name,()=>power(i));el.setAttribute('aria-pressed',String(c.kiln.power===i))
-     return el
-    })
-    item('Shut off',proceed,'fire')
-   }else if(page==='cool'){
-    canvas.setAttribute('aria-label','The kiln is cooling. You can come back later.')
-    item('Leave to cool',()=>env.api.close())
+    item('Kiln',loadKiln,'fire')
    }else{
-    canvas.setAttribute('aria-label','The kiln is cool. Press Enter to open.')
-    item('Open kiln',proceed,'fire')
+    canvas.setAttribute('aria-label','Choose a firing length. Press 1, 2 or 3 to fire immediately, or Backspace to return to glazing.')
+    button(link,'‹ Glaze',beforeFire)
+    const glazed=bed(c).some(Boolean)
+    firings.forEach(({hours,finish},i)=>{
+     const label=hours+' h'
+     const el=item(label,()=>chooseLength(i))
+     el.setAttribute('aria-label','Fire for '+hours+' hours')
+     el.setAttribute('aria-keyshortcuts',String(i+1))
+     if(glazed)el.setAttribute('aria-description',finish)
+     if(glazed){
+      const small=document.createElement('small')
+      small.textContent=finish
+      el.append(small)
+     }
+    })
    }
   }
   function prompt(){
-   const page=mode()
-   if(page==='ready'){
-    if(dirtyFoot(c))return 'Glaze under the foot can fuse to the shelf.'
-    if(!bed(c).some(Boolean))return 'Bare clay · Lighting the kiln seals this choice.'
-    return 'Cone '+cone(c)+' · Watch the middle cone. Heat keeps building after shutoff.'
+   if(c.loaded){
+    if(dirtyFoot(c))return 'Glaze on the foot may stick. Tap a time to fire.'
+    return 'Choose a time to fire the piece.'
    }
-   if(page==='lit'){
-    const k=c.kiln,f=bend(k.work,1)
-    if(k.work>1.075)return 'The guard cone is bending.'
-    if(f>.99)return 'The middle cone is down. The guard cone is next.'
-    if(f>.14&&k.temp>1.14)return 'The middle cone is curling. High heat carries further.'
-    if(f>.44)return 'The middle cone is bending. The bricks still hold heat.'
-    if(k.work>.64)return 'Watch the middle cone curl. Shut off as the tip nears the shelf.'
-    if(k.work>.31)return 'Heat is building. The left cone bends first.'
-    return 'Cone '+cone(c)+' · Shut off as the middle tip nears the shelf.'
-   }
-   if(page==='cool')return 'Cooling · You can come back later.'
-   if(page==='open')return 'The kiln is cool.'
    if(drag?.kind==='turn')return 'Turn the piece by hand.'
    if(tool==='Wipe'&&drag?.last?.face===5&&dirtyFoot(c))return 'The glaze lifts as the foot turns.'
    if(tool==='Wipe')return dirtyFoot(c)?'Hold the sponge at the foot as it turns.':'Wipe the wet coat. The foot is clean.'
@@ -986,10 +789,7 @@ window.ClayFinish=(()=>{
   function turn(x){c.angle=wrap(c.angle+x,tau)}
   function down(p){
    if(drag)return
-   if(mode()!=='work'){
-    if(mode()==='open'&&abs(p.x-480)<125&&abs(p.y-300)<56)proceed()
-    return
-   }
+   if(c.loaded)return
    if(!b||!view)return
    keys=false;cursor=p
    const m=sample(p)
@@ -1054,15 +854,13 @@ window.ClayFinish=(()=>{
   }
   function key(e){
    const k=e.key.toLowerCase(),page=mode()
-   if(k==='enter'){proceed();return true}
-   if(page==='ready'&&k==='backspace'){beforeFire();return true}
-   if(page==='lit'){
-    if('123'.includes(k))power(+k-1)
-    else if(k==='arrowleft'||k==='arrowright')power(c.kiln.power+(k==='arrowleft'?-1:1))
-    else return false
+   if(page==='ready'){
+    if(k==='backspace')beforeFire()
+    else if(/^[123]$/.test(k))chooseLength(+k-1)
+    else return k==='enter'
     return true
    }
-   if(page!=='work')return false
+   if(k==='enter'){loadKiln();return true}
    if(!view||!b)return false
    if(k===' '&&!drag){
     cursor=pen()
@@ -1191,52 +989,22 @@ window.ClayFinish=(()=>{
    pool.putImageData(water,0,0)
    g.drawImage(pool.canvas,0,0)
   }
-  function kiln(dt,t){
-   const now=Date.now(),k=c.kiln
-   if(k&&k.coolAt==null){
-    flame-=dt
-    if(flame<=0){fx('oven',.31+.2*k.power);flame=1.24}
-    const trip=stoke(c,dt,now)
-    if(trip){fx('slide',.61);controls();store()}
-    else if((saveIn+=dt)>.97){store();saveIn=0}
-   }
-   const h=(k?.temp||0)*(1-cool(c,now)),u=env.calm?0:t
-   if(mode()!==lastMode){controls();fx('peg',.42)}
-   g.drawImage(env.art('claykiln'),0,0,960,540)
-   env.rect(g,0,0,960,540,'rgba(22,17,29,'+clamp(.46-h*.48,0,.46)+')')
-   if(k?.coolAt!=null){
-    if(!plug){layer.clearRect(0,0,960,540);door(layer);plug=true}
-    g.drawImage(layer.canvas,0,0)
-    const light=g.createRadialGradient(473,187,0,480,174,45)
-    light.addColorStop(0,rgb([255,174,53],h,19))
-    light.addColorStop(.64,rgb([232,71,10],h,12))
-    light.addColorStop(1,'#220f16')
-    g.fillStyle=light;g.beginPath();g.arc(480,175,44,0,tau);g.fill()
-    if(h>.03)env.glow(g,480,175,h*84+16,'#ff6c1639')
-    return
-   }
-   flues(g,h,u,env.calm)
-   if(!hot){b=painter(c,.22,false,c.angle,true);hot=true;lastAngle=-1}
+  function kiln(){
+   env.chamber()
+   loadedPiece??=painter(c,.22,false,c.angle,true)
+   const b=loadedPiece
    const scale=min(.83,(env.range.width-35)/(b.box.width*2+(c.grip?144:0)))
    const footR=scale*(c.footR||b.box.r)
    env.shadow(g,486,310,footR*1.56,.21)
    env.oval(g,480,313-footR*.19,footR*1.1,footR*.21,'#270e17cc')
    g.save();g.translate(480,313);g.scale(scale,scale);g.translate(-C,-B)
    env.assemble(g,c,b,c.angle,false);g.restore()
-   if(h>.02){
-    g.save();g.globalCompositeOperation='screen'
-    g.globalAlpha=clamp(h**1.54*(.86+.014*sin(5*u)))
-    env.glow(g,480,263,366,'#ff6814dd');env.glow(g,483,318,245,'#ff9c17b6')
-    for(let i=0;i<6;i++)env.glow(g,275+i*82,466+sin(i*11+u*5)*3,56,'#ff982f81')
-    g.restore()
-   }
-   cones(g,c,h,k?.work||0)
   }
   controls()
   return {prompt,key,keyup,down,move,up,cancel,
-   paint(dt,t){if(mode()==='work'){hot=false;work(dt,t)}else kiln(dt,t)},
+   paint(dt,t){if(c.loaded)kiln();else work(dt,t)},
    destroy(){cancel();sound?.destroy();SceneRaster.release(layer.canvas,pool.canvas);canvas.style.cursor='';delete root.dataset.heat}
   }
  }
- return {mount,atlas,flues,model:{pack,unpack,bed,commit,daub,pour,dip,wipeFoot,dirtyFoot,light,stoke,shut,cool,fire,bend,outer,inner,rim,foot,grip}}
+ return {mount,atlas,resume,model:{pack,unpack,bed,commit,daub,pour,dip,wipeFoot,dirtyFoot,fire,outer,inner,rim,foot,grip}}
 })()

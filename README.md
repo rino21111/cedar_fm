@@ -70,7 +70,6 @@ The log keeps 120 recent moments and 60 recent catches. The collections and your
 * Sit down for breakfast. Try the folded newspaper. The three puzzles in each issue grow from five squares across to seven. Visit each square once and take the numbered stops in order. Use the arrows or draw the route. Back up over a line to erase it. Page Up and Page Down move between puzzles. You can leave your pencil marks and come back later.
 * The chimes at the kitchen end of the deck play with a tap or keys 1–5. Put seed out at the far end. Come back to see which birds visit.
 * The long deck table has a coffee flask. Tap a dish to sit down and eat, or sit on the stool and press E or Space for each bite. The table holds both pizza and fish. Leftovers stay there when you leave.
-* Check the soil in the bedroom, kitchen, music room and out on the deck. Each pot keeps growing on the game clock. Time away from the game won’t dry the plants out.
 * The basement photo album remembers your page. You can read it from either end of the sofa.
 
 ### Paper airplanes
@@ -103,13 +102,9 @@ Tap the skillet on the kitchen stove. Closing it pauses your batch, even with pa
 
 On a keyboard, hold F for flour, M for milk and Space to whisk. E cracks the egg. At the stove use the arrows for heat, B for butter and Space to pour. Hold a number from 1 to 3 to peek or tap it to flip or plate that pancake. Enter moves to the next step.
 
-### The window garden
+### Stocking the pizza oven
 
-Hold the can to water a plant and turn its pot toward the light. The color of the soil, the angle of the leaves and the new shoots tell you how it’s doing. Too much water can yellow the leaves. Even a wilted plant can recover. W waters, R turns and H selects the shears. Choose a tip by touch or with the arrows and Enter.
-
-* For a first pizza, the oven has tomato sauce, mozzarella and pepperoni. Give the basil by the kitchen sink a drink and pinch a leafy tip. Look for its bowl on the deck the next time you make pizza. The first harvest of each crop keeps the oven stocked. Earlier saves keep their ingredients.
-* The potting bench on the deck lets you check your plants. Take a cutting with C or **Take cutting**, pick a stem and watch for roots to appear in the glass. Pot the new plant in soil once it’s ready. A pierced planter from the wheel drains more quickly.
-* Look for rosemary at the spring, pepper seeds in the glasshouse and oyster mushrooms on a broken birch log along Cedar Trail. Keep the block damp and pick the caps as they fan out.
+The oven starts with tomato sauce, mozzarella and pepperoni. Pick basil by the kitchen sink, rosemary at the spring and oyster mushrooms on a fallen birch along Cedar Trail. Look for a packet of dried chilies in the glasshouse. Each find stocks the oven permanently.
 
 ### Pour-over coffee
 
@@ -208,9 +203,9 @@ The **Controls** panel has tips for wherever you are standing. You can always co
 * Pull up from the bottom edge in steady passes. Drag sideways at the height you want to shape. Pinch in for a neck or pull out to flare a lip. Wet your fingers if the clay drags. Hold the sponge over the lip to take up excess water.
 * Press **Stop** to inspect the piece. Drag left or right to turn it, up or down to tilt. Press **Spin** to keep shaping. On a keyboard use P to stop or start, arrows to move, Space to press, W to wet your fingers and S for the sponge.
 * Press **Wire** to choose a use for the finished shape. Pick a mug, planter, vase, water bowl, fruit bowl or coffee dripper. Choose **Display** to keep it on the shelf without putting it to work. You can go back to shaping or reclaim the wet clay until you start cutting.
-* Pull the wire down to free the piece. Turn it over to trim the foot, add your mark and pierce a drain if needed. A mug handle needs a firm join at both ends. The first firing hardens the clay.
-* Dip, pour or brush glaze onto the bisque. Overlaps can run as the glaze melts. Wipe the foot clean before loading. Watch the middle cone bend and shut off as its tip nears the shelf. The kiln holds heat. Firing pauses while you're away and cooling continues.
-* Open the cool kiln, choose a front and name your piece. Each firing is final. The journal keeps a picture and notes. Use the **Home** shelf to try a vase with meadow flowers, take an apple from a bowl or brew through your own cone. A leaky mug can still hold pencils.
+* Pull the wire down to free the piece. Turn it over to trim the foot, add your mark and pierce a drain if needed. A mug handle needs a firm join at both ends. Select **Bisque** and **Fire** to harden the clay and move straight to glazing.
+* Dip, pour or brush glaze onto the bisque. Overlaps can run as the glaze melts. Wipe the foot clean before loading. Tap **Kiln** and choose a firing length. Six hours gives a satin finish, eight a gloss and ten lets the glaze flow farther. The result appears immediately. On a keyboard, use **1**, **2** or **3** to fire, or **Backspace** to go back to glazing.
+* Choose a front and name your piece. Each firing is final. The journal keeps a picture and notes. Use the **Home** shelf to put a planter under the kitchen basil, try a vase with meadow flowers, take an apple from a bowl or brew through your own cone. A leaky mug can still hold pencils.
 * Fill the kettle at the spout and choose a jar. Watch the water and pour at the stage marked on the tin. When the liquid matches the dot, pour from the pot and take the cup. The plant book on the rug holds your notes. You can mark a favorite with a ribbon, tap the copper kettle beside the coffee dripper at home and tap it again after the whistle to pour. Tap the cup or press V to sip.
 * Tap a bowl to turn it, or drag to exchange two bowls. With keys, use the arrows to select, Enter to turn, and Shift with an arrow to swap.
 * At the tram, use 1–4 for the switches and Enter for the starter. Tap out your initials on the line key with dots and dashes. Enter ends a letter. S stamps your call.
@@ -378,7 +373,7 @@ The pocket journal in `js/journal.js` reads permanent collections through `js/co
 
 The little objects in the house have separate scripts. The curtain lives in `js/linen.js`, the newspaper in `js/dispatch.js`, and the deck table and bird feeder in `js/patio.js` and `js/perch.js`.
 
-The rider and controls are in `js/bike.js`. The moving layers, road and signposts share a camera in `js/road.js`. The workbench, railway and pinball table use `js/basement.js`, `js/model.js` and `js/pinball.js`. The hideaway retains the original room key in `js/spring.js`. The window, bench and wildlife use `js/tealife.js`. The pottery studio uses `js/ceramics.js` and `js/clay-*.js`. Household use and the firing journal live in `js/pottery-home.js` and `js/potterybook.js`. The plants and recipes use `js/blends.js`. The railway discoveries, passenger car and nursery use `js/line.js` and `js/glasshouse.js`. The camera stores exposures separately from the house save in `js/film.js`.
+The rider and controls are in `js/bike.js`. The moving layers, road and signposts share a camera in `js/road.js`. The workbench, railway and pinball table use `js/basement.js`, `js/model.js` and `js/pinball.js`. The hideaway retains the original room key in `js/spring.js`. The window, bench and wildlife use `js/tealife.js`. The pottery studio uses `js/ceramics.js` and `js/clay-*.js`. Household use and the firing journal live in `js/pottery-home.js` and `js/potterybook.js`. Tea blends and recipes use `js/blends.js`. The railway discoveries, passenger car and nursery use `js/line.js` and `js/glasshouse.js`. The camera stores exposures separately from the house save in `js/film.js`.
 
 ### Keeping new art consistent
 

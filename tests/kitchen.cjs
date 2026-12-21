@@ -6,9 +6,9 @@ const {join}=require('node:path')
 
 function game(){
  const systems=[]
- const world={Discover:{rooms:{},add:entry=>systems.push(entry),each:(k,...args)=>systems.forEach(e=>e[k]?.(...args))}}
+ const world={CedarLibrary:{hasBooks:()=>false},Discover:{rooms:{},add:entry=>systems.push(entry),each:(k,...args)=>systems.forEach(e=>e[k]?.(...args))}}
  world.window=world
- for(const name of ['home','garden','pantry','mise'])
+ for(const name of ['home','pantry','mise'])
   runInNewContext(readFileSync(join(__dirname,'../js/'+name+'.js'),'utf8'),world,{filename:name+'.js'})
  return world
 }
@@ -27,26 +27,50 @@ test('one kettle at the coffee station, one skillet, and one plate at the nook',
  assert.equal(at(753,165).id,'pancakes')
  assert.equal(at(782,161).id,'pancakes')
  assert.equal(at(195,399).id,'stack')
- assert.equal(at(468,146).id,'basil')
- assert.equal(at(639,137).id,'plant')
+ assert.equal(at(468,146).id,'pantry-basil')
+ assert.notEqual(at(639,137)?.id,'plant')
  assert.equal(House.items(s).filter(o=>o.id==='kettle').length,1)
 })
 
-test('the mushroom block leaves the trail and the first picking supplies the oven',()=>{
- const {House,Garden,Pantry}=game(),s=state()
- s.room='trail'
- Garden.sync(s)
- const block=()=>House.items(s).find(o=>o.id==='pantry-mushroom')
- assert.ok(block())
- assert.equal(Pantry.keep(s,'mushroom',{save(){}}),true)
- assert.ok(!block())
- assert.equal(Garden.harvested(s,'mushroom'),false)
- const crop=Garden.get(s,'mushroom')
- Garden.water(crop,.35)
- s.minute+=180
- Garden.sync(s)
- assert.ok(Garden.snip(s,crop,0,false).harvest)
- assert.equal(Garden.harvested(JSON.parse(JSON.stringify(s)),'mushroom'),true)
+test('each find stocks the oven with no second harvest or repeated pickup',()=>{
+ const {House,Pantry,Discover}=game(),s=state()
+ for(const [k,room] of Object.entries({basil:'kitchen',chili:'glasshouse',mushroom:'trail',rosemary:'spring'})){
+  s.room=room
+  const item=()=>House.items(s).find(o=>o.id==='pantry-'+k)
+  const id=item().id
+  Discover.each('use',id,s,{hold(){},fx(){},save(){},toast(){}})
+  assert.ok(!item())
+  assert.equal(Pantry.has(JSON.parse(JSON.stringify(s)),k),true)
+  assert.equal(Pantry.keep(s,k,{}),false)
+ }
+ assert.equal(s.discover.garden,undefined)
+})
+test('a new pantry stays empty on reload, older ingredients and their dates survive',()=>{
+ const {Pantry}=game()
+ const fresh={pantryVersion:1},legacy={},current={garden:{beds:{},harvests:{basil:6,rosemary:8}},
+  pantry:{chili:{room:'glasshouse',day:7},rosemary:{room:'spring',day:3}}}
+ for(const d of [fresh,legacy,current]){
+  Pantry.restore(d)
+  const first=JSON.stringify(d)
+  Pantry.restore(d)
+  assert.equal(JSON.stringify(d),first)
+  assert.equal(d.garden,undefined)
+ }
+ assert.equal(fresh.pantry,undefined)
+ assert.ok(legacy.pantry.basil&&legacy.pantry.mushroom)
+ assert.equal(current.pantry.mushroom,undefined)
+ assert.equal(current.pantry.chili.day,7)
+ assert.equal(current.pantry.rosemary.day,3)
+ assert.equal(current.pantry.basil.day,6)
+})
+test('there are no tending or bench actions in the house, even with old plants',()=>{
+ const {House}=game(),s=state()
+ s.discover={garden:{jar:{}},pantry:{mushroom:{},chili:{},basil:{}},binoculars:true}
+ for(s.room of ['kitchen','deck','music','bed']){
+  const items=House.items(s)
+  assert.ok(items.every(o=>!['plant','cutting','bench','pothos','garden','chili','mushroom','pantry-basil'].includes(o.id)))
+  if(s.room==='deck')assert.ok(items.some(o=>o.id==='look'))
+ }
 })
 
 test('every combination of optional ingredients has a usable bowl and stable shortcut order',()=>{

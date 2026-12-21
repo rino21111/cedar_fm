@@ -51,13 +51,7 @@ window.PotteryHome=(()=>{
    return {sips,warm,note:words[sips][0].toUpperCase()+words[sips].slice(1)+' sips. '+feel}
   }
   if(kind==='planter'){
-   const porous=(c.body===0?.30:.08)*(1-(c.lined||0))+(c.fire===0?.07:0)
-   const drain=clamp((holes?2.9+1.24*holes:.38)+porous*3+(c.crack||0),.3,8)
-   const soil=clamp(.43+.64*volume,.65,1.55)
-   const note=!holes?'No drain. Let the soil dry between drinks.':
-    drain>=5.5?'Water runs freely into the saucer.':
-    soil>1.15?'A deep bed. The roots stay damp longer.':'Water trickles out into the saucer.'
-   return {drain,soil,drying:(1+porous)/soil,note}
+   return {note:'A pot for the basil on the kitchen sill.'}
   }
   if(kind==='dripper'){
    const cone=(lip-widths.at(-1))/max(12,depth)

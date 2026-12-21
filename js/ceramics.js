@@ -20,7 +20,7 @@ window.Ceramics=(()=>{
  // second copy of its strokes. Replacing that slot removes the old fitting.
  const patterns={
   mug:{title:'Mug',use:'Tea and coffee',form:[91,92,93,94,95,95,94,93,91,87,81,72],height:165,glaze:0},
-  planter:{title:'Planter',use:'Plant a cutting',form:[131,132,127,121,116,112,108,104,100,95,91,86],height:144,glaze:1},
+  planter:{title:'Planter',use:'Basil on the kitchen sill',form:[131,132,127,121,116,112,108,104,100,95,91,86],height:144,glaze:1},
   vase:{title:'Vase',use:'Meadow flowers',form:[58,52,53,61,76,94,109,117,117,110,95,78],height:211,glaze:2},
   dog:{title:'Water bowl',use:'Water for the pup',form:[128,131,133,135,137,139,141,143,145,145,144,140],height:70,glaze:4},
   fruit:{title:'Fruit bowl',use:'Fruit at home',form:[151,150,147,143,138,133,126,118,109,98,85,72],height:92,glaze:5},
@@ -1071,6 +1071,12 @@ window.Ceramics=(()=>{
    if(decorated){c.stage='bisque';c.water=0;c.legacyCoat=true}
    state.phase=decorated?'glaze':state.phase==='trim'?'trim':'shape'
   }
+  // Old saves can be between the first firing and the glaze bench, or
+  // have a real glaze load already burning or cooling. Never fire twice.
+  if(state.phase==='trim'&&state.work?.trim?.phase==='bisque'){
+   state.work.stage='bisque';delete state.work.trim;state.phase='glaze'
+  }
+  if(state.work?.kiln&&ClayFinish.resume(state.work))state.phase='done'
   let cup=state.work,page='',homeShelf=state.lastShelf==='home'
   const rack=()=>homeShelf?state.home:state.cups
   const initialSlot=()=>limit(homeShelf?state.lastHome||0:state.pick||0,0,max(0,rack().length-1))

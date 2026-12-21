@@ -80,9 +80,9 @@ window.Perch=(()=>{
   if(!s.birding)return
   const b=s.birding,q=s.birdLeft
   if(s.elapsed<b.seedUntil&&b.seedDay===s.day)rail(g,s,v)
-  // A watered flower box draws a visitor down to the rail. Use the very
+  // The flower box draws a visitor down to the rail. Use the very
   // same circuit of red flowers, bill position and wing beat as the lens.
-  if(s.watered?.deck===s.day&&window.CedarHabitat){
+  if(window.CedarHabitat){
    const sky=CedarBirds.skyAt(s.minute,s.rain)
    const hum=CedarHabitat.frames('home',s,sky,s.calm).find(f=>f.i===12)
    if(hum){

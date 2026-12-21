@@ -213,10 +213,9 @@
     ctx.restore()
    }
   }
-  const raise=opt.watering?.a??opt.liftSnack
+  const raise=opt.liftSnack
   if(raise&&n===13){
-   // Hinge the reaching arm at the sleeve. Its hand follows the two
-   // handles at their different heights, within the normal light pass.
+   // Hinge the reaching arm at the sleeve as the snack is lifted.
    const k=.335,arm=atlases[+!!jacket]
    ctx.save()
    ctx.clearRect(9,-67,33,17)

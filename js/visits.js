@@ -54,7 +54,6 @@ window.BirdVisits=(()=>{
   // A sheltered feeder remains useful during a storm. Small birds stay
   // under cover, soaring birds wait out the worst gusts.
   if((visit.i===12&&s.rain>.54)||(s.rain>.78&&(visit.kind==='soar'||visit.i===13)))return null
-  if(site==='home'&&visit.i===12&&s.watered?.deck!==s.day&&noise(key+4)<.45)return null
   if(site==='lake'&&visit.i===7&&s.birding?.flushUntil>s.elapsed)return null
   return {visit,age,left:duration-age,duration,serial:key,number}
  }

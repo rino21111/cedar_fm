@@ -138,12 +138,9 @@ window.DeckFurnishings=(()=>{
    }
   }
  }
- function garden(g,night,img){
+ function garden(g,night){
   const {box:r,oval:o}=SceneRaster.pens(g)
   // Keepsakes draws the rain barrel, frog and ripples as a single unit.
-  // Throw the whole clay pot, right down to the foot ring behind the
-  // watering can. Only the can moves when the player lifts it.
-  HousePlants.enamel(g.canvas,img)
   const clay=night?['#301421','#612221','#96391f','#cb4f20','#f17a2d','#ffad47']:
    ['#371a24','#6f2722','#9d3c26','#c95729','#eb7330','#ffa84e']
   o(2429,404,45,7,shade)
@@ -226,9 +223,9 @@ window.DeckFurnishings=(()=>{
  }
  const plants=[[81,350],[2365,351]]
  const leaves=new Map()
- function paint(g,night,img){
+ function paint(g,night){
   settle(g,night);mat(g,161,false,night);mat(g,2008,true,night)
-  garden(g,night,img)
+  garden(g,night)
   for(const [x,y] of plants)foliage(g,x,y,night,false)
  }
  function animate(g,s,v,t,night){

@@ -37,6 +37,10 @@ window.FieldCollections=(()=>{
  // shelf's inventory. Only direct receipts can restore the missing item.
  function receipt(d,e){
   const id=e.id
+  if(typeof id==='string'&&id.startsWith('harvest-')&&Pantry.ids.includes(id.slice(8))){
+   ;(d.pantry??={})[id.slice(8)]??={room:e.room,day:e.day}
+   return
+  }
   if(!find(id))return
   const key=id.slice(7)
   if(id.startsWith('sleeve-')){
@@ -115,9 +119,8 @@ window.FieldCollections=(()=>{
     arrivals.set(entry.room,entry)
    }else receipt(d,entry)
   }
-  // Repair old pantry receipts before deciding which plants have
-  // already supplied the kitchen. This migration makes no new notices.
-  window.Garden?.sync(s)
+  // Restore dated receipts before filling gaps from earlier harvests.
+  Pantry.restore?.(d)
   for(const place of b.places){
    visits.delete(place.room)
    if(!place.day&&arrivals.has(place.room))Object.assign(place,date(arrivals.get(place.room)))

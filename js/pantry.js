@@ -1,26 +1,42 @@
-/* A cutting, a jar, or a handful of seeds. Once brought home each
-   addition is a standing kitchen supply, independent of the current pie. */
+/* Each ingredient goes straight into the kitchen pantry for future pies. */
 window.Pantry=(()=>{
  'use strict'
  const {sin,cos,PI,round,max,min}=Math
  const ink='#341b20',sun='#ffe29a',cream='#fff0bf',brass='#d88832'
  const names={
-  basil:['Sweet basil','I pinched the basil above a pair of leaves. There’s a bowl of it by the oven.','Fresh basil from the kitchen window. A little cheese over a leaf keeps it from scorching.'],
-  mushroom:['Oyster mushrooms','A piece of the fallen birch is sprouting oyster mushrooms. I tucked it on the shaded deck bench.','Tear the caps into small pieces. Give them room to lose their moisture as the crust rises.'],
+  basil:['Sweet basil','I picked fresh basil from the kitchen window.','Fresh basil from the kitchen window. A little cheese over a leaf keeps it from scorching.'],
+  mushroom:['Oyster mushrooms','I picked a cluster of oyster mushrooms from a fallen birch.','Tear the caps into small pieces. Give them room to lose their moisture as the crust rises.'],
   garlic:['Wild garlic','Under the cedars, a patch of wild garlic in bloom.','Thin slices turn nutty in the oven. Tuck them toward the middle for a gentler roast.'],
-  chili:['Chili seeds','I planted pepper seeds on the kitchen sill. I’ll pick them when they turn red.','The little red peppers make hot rings for pizza. A little honey softens the bite.'],
-  rosemary:['Rosemary','I brought the cutting to the rosemary pot by the sink. A little water should settle it in.','The tips crisp quickly. Leave a little room between the rosemary and the flame.'],
+  chili:['Red chilies','I brought home a packet of dried chilies from the glasshouse.','The little red peppers make hot rings for pizza. A little honey softens the bite.'],
+  rosemary:['Rosemary','I picked a few sprigs of rosemary by the spring.','The tips crisp quickly. Leave a little room between the rosemary and the flame.'],
   honey:['Meadow honey','A jar of wildflower honey from the meadow stand.','Tap the pot after baking and draw the honey over the pie before cutting it.'],
   trout:['Smoked trout','I saved a few flakes of alder-smoked trout for the oven at home.','Moist flakes slow the browning beneath them. Give that side a little longer by the fire.'],
   tomato:['Heirloom tomatoes','I put up a batch of golden tomato sauce.','Choose the gold bowl before spreading the sauce. The extra juice needs more time in the oven.']
  }
  const spots={
-  mushroom:['trail','Collect the mushroom block',964,285,76,57,1003,368,'up'],
+  basil:['kitchen','Pick basil',447,102,48,78,465,265,'up'],
+  mushroom:['trail','Pick oyster mushrooms',964,285,76,57,1003,368,'up'],
   garlic:['trail','Pick wild garlic',192,247,89,91,239,354,'up'],
-  chili:['glasshouse','Save the pepper seeds',770,230,54,57,817,394,'up'],
-  rosemary:['spring','Take a rosemary cutting',661,298,70,94,685,427,'up'],
+  chili:['glasshouse','Take dried chilies',770,230,54,57,817,394,'up'],
+  rosemary:['spring','Pick rosemary',661,298,70,94,685,427,'up'],
   honey:['meadow','Take a jar of honey',614,285,94,99,653,398,'up'],
   tomato:['yard','Pick the golden tomatoes',827,409,110,118,807,454,'right']
+ }
+ // Preserve supplies and their original discovery dates. Only saves from
+ // before the garden existed came with basil and mushrooms by default.
+ function restore(d){
+  if(d.pantryVersion&&!d.garden&&!d.legacyGarden)return
+  const harvests=d.garden?.harvests
+  const supply=(k,room,day)=>{(d.pantry??={})[k]??={room,day}}
+  if(d.legacyGarden||(!d.garden&&!d.pantryVersion)){
+   supply('basil','kitchen')
+   supply('mushroom','deck')
+  }
+  for(const k of ['basil','mushroom','chili','rosemary']){
+   if(harvests?.[k])supply(k,spots[k][0],harvests[k])
+  }
+  d.pantryVersion=1
+  delete d.garden;delete d.legacyGarden
  }
  const has=(s,k)=>!!s?.discover?.pantry?.[k]
  const id=k=>'pantry-'+k
@@ -28,7 +44,6 @@ window.Pantry=(()=>{
   if(!s?.discover||!names[k]||has(s,k))return false
   const shelf=s.discover.pantry??={}
   shelf[k]={room:s.room,day:s.day}
-  window.Garden?.sync(s)
   window.Journal?.remember(s,id(k),names[k][1])
   api.save()
   return true
@@ -475,13 +490,12 @@ window.Pantry=(()=>{
   const layout={basil:[2.1,84],mushroom:[1.19,75],garlic:[1.76,79],chili:[1.21,81],rosemary:[1.14,81],honey:[2.34,75],tomato:[2.34,75],trout:[2.92,64]}
   return Object.keys(names).filter(key=>has(s,key)).map(k=>{
    const {room,day}=s.discover.pantry[k]
-   const growing={mushroom:'Mist the block on the deck bench. Pick a cluster when the caps spread out.',chili:'Let the peppers ripen on the kitchen sill. Pick a red pepper to fill the bowl at the oven.',rosemary:'Tend the kitchen pot and snip the green tips to bring some to the oven.'}
-   const note=growing[k]&&!window.Garden?.harvested(s,k)?growing[k]:names[k][2]
+   const note=names[k][2]
    return {id:id(k),title:names[k][0],kind:'Pantry',room,day,note,paint(g){
     const [scale,y]=layout[k];object(g,k,56,y,scale,false,false,false,true)
    }}
   })
  }
  Discover.add({items,use,under,over,furnishings,keepsakes})
- return {has,keep,variant,landscape,get ids(){return Object.keys(names)}}
+ return {has,keep,restore,variant,landscape,get ids(){return Object.keys(names)}}
 })()

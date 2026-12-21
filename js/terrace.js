@@ -188,7 +188,7 @@ window.Terrace=(()=>{
   const g=surface(grid*2,SceneRaster.height),night=img.key==='deck-night'
   g.imageSmoothingEnabled=false
   DeckRail.paint(g,night)
-  DeckFurnishings.paint(g,night,img)
+  DeckFurnishings.paint(g,night)
   return g.canvas
  }
  function layers(img,coffee,refined){
@@ -258,7 +258,6 @@ window.Terrace=(()=>{
   if(refined)DeckBoards.draw(ctx,art.floor,s,t,img.key==='deck-night')
   ctx.drawImage(art.front,0,0,1920,540)
   if(refined)DeckFurnishings.animate(ctx,s,v,t,img.key==='deck-night')
-  HousePlants.lift(ctx,art.front,v.player?.watering,night)
   ctx.save();ctx.imageSmoothingEnabled=false
   ctx.translate(1793.25,24);ctx.rotate(Perch.sway(s,t))
   ctx.drawImage(art.feeder??=feeder(img),-31.5,0,63,116.25)
