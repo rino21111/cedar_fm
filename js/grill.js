@@ -224,6 +224,43 @@
   }
   g.restore()
  }
+ // Carry the actual plate. Until the walk ends it still belongs to the
+ // grill, so turning back or reloading en route can't cost a fish.
+ window.ShoreMeal={
+  seat(book,fish){
+   if(!fish?.plated||fish!==book.keeper||book.shore)return false
+   book.shore=fish
+   book.keeper=null
+   return true
+  },
+  bite(book,fish){
+   if(!fish||book.shore!==fish)return
+   fish.bites=(fish.bites||0)+1
+   if(fish.bites===3)delete book.shore
+  },
+  draw(g,fish,x,y,night=false){
+   g.save();g.translate(x,y)
+   g.imageSmoothingEnabled=false
+   oval(g,0,3,19,5,'#30161b73')
+   // Compress the same enamel dish and garnish seen from above at the grill.
+   g.save();g.scale(.119,.065);plate(g,fish.cook.toast);g.restore()
+   const bites=fish.bites||0
+   if(bites<3){
+    g.save()
+    if(bites){
+     const edge=bites===1?-6:5
+     g.beginPath();g.moveTo(17,-10)
+     for(let j=-10;j<=9;j++)g.lineTo(edge+(j+10)%3,j)
+     g.lineTo(17,9);g.clip()
+    }
+    g.scale(1,.64)
+    CookFish.draw(g,fish,0,-3,31)
+    g.restore()
+   }
+   if(night)oval(g,0,0,21,7,'#111b46a3')
+   g.restore()
+  }
+ }
  window.openGrill=function(host,book,api){
   const refined=api.state.beachArt==='refined'
   const fish=book.keeper
@@ -275,7 +312,11 @@
   function act(){
    if(closed)return
    if(phase==='empty'){api.toRod();return}
-   if(phase==='served'){book.keeper=null;api.fx('crunch',.62);api.react('food');api.close();return}
+   if(phase==='served'){
+    if(book.shore){hint('There’s still a plate on the beach chair.');return}
+    api.toChair(fish)
+    return
+   }
    if(phase==='cooking'){flip();return}
    phase='cooking';cook.started=true
    controls();api.fx('peel',.57);save()

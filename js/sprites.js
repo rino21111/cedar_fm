@@ -98,8 +98,9 @@
   const legs=frame%2?32+(side?0:back?10:6)+step:side?gait[step]:base+(passing?0:back?1:half?1:2)
   const shift=walk&&!side&&!calm?Math.round(Math.sin(phase*Math.PI*2))/SceneRaster.scale:0
   const bob=walk&&!calm?Math.round(Math.cos(stride*Math.PI*4))*px:0
-  const sleeve=record&&window.Records?.cover(record)
-  const held=!opt.snack&&!opt.pouring&&(duck||mug||sleeve)&&['stand','walk','reach'].includes(pose)
+  const sleeve=!opt.plate&&record&&window.Records?.cover(record)
+  const plate=side&&!sit&&opt.plate
+  const held=!opt.snack&&!opt.pouring&&(plate||duck||mug||sleeve)&&['stand','walk','reach'].includes(pose)
   let n=walk?legs:base
   if(pose==='pet')n=!calm&&(opt.patTime==null?t%1>.4:opt.patTime%.74<.35)?29:12
   else if(pose==='kneel')n=29
@@ -108,7 +109,8 @@
   else if(pose==='eat')n=30
   else if(pose==='throw')n=27
   else if(held){
-   if(sleeve)n=side?24:back?8:7
+   if(plate)n=13
+   else if(sleeve)n=side?24:back?8:7
    else if(duck)n=side?24:back?8:26
    else n=side?20:back?23:22
   }
@@ -224,6 +226,11 @@
     head(15)
     ctx.restore()
    }
+  }
+  if(plate&&held){
+   ctx.save();ctx.translate(31,-66);ctx.scale(1/scale,1/scale)
+   ShoreMeal.draw(ctx,plate,0,0)
+   ctx.restore()
   }
   const raise=opt.liftSnack
   if(raise&&n===13){

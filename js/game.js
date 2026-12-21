@@ -391,7 +391,8 @@ const field=api({
   if(motion==='supper'&&motionTo>v.t)return false
   fx.supper=kind
   holdAction('supper',1.45)
-  runTimer(()=>{
+  if(atBeachChair())fx.shoreBite=s.fishing.shore
+  else runTimer(()=>{
    if(p.seat!=='resting'||s.room!=='deck'||motion!=='supper'||motionTo<=v.t)return
    const fish=kind==='fish'
    Sound.fx(fish?'iceBite':'crunch',fish?.43:.62)
@@ -542,7 +543,13 @@ function device(which,spot){
   deepFishing=spot==='deep'
   actions.toGrill=()=>walkOver('grill')
  }
- if(which==='grill')actions.toRod=()=>walkOver('fishing')
+ if(which==='grill'){
+  actions.toRod=()=>walkOver('fishing')
+  actions.toChair=fish=>{
+   close()
+   if(s.room==='lake')request({...byId('seat'),x:House.beachChair.x-7,plate:fish})
+  }
+ }
  if(which==='bikestand')actions.ride=()=>walkOver('rideBike')
  if(which==='paperfold'){
   // The first throw can come straight from bed on day one. Load the
@@ -955,6 +962,7 @@ function arrive(from){
 }
 function stand(){
  if(!p.seat)return
+ if(atBeachChair())fx.shoreDish=fx.shoreBite=null
  if(p.seat==='bed'&&d.bed){
   const quiet=s.slow&&!held.has('shift')
   dogDelay=quiet?14:2.2
@@ -1238,6 +1246,10 @@ function request(o){
   return
  }
  if(s.room==='kitchen'&&p.seat&&['dispatch','breakfast','stack','juice'].includes(o.id)){use(o);return}
+ if(atBeachChair()&&o.id==='seat'&&(s.fishing.shore||eating())){
+  if(!eating())use(o)
+  return
+ }
  if(s.room==='deck'&&p.seat==='resting'&&['supper','pizzaSlice','summerTable'].includes(o.id)){
   if(motion!=='supper'||motionTo<=v.t)use(o)
   return
@@ -1266,6 +1278,7 @@ function holdAction(pose='reach',dur=.6){motion=pose;motionTo=v.t+dur}
 function atCupSeat(){
  return p.seat==='window'||p.seat==='kitchen'||p.seat==='music'||p.seat==='deck'||p.seat==='deckLeft'
 }
+function atBeachChair(){return s.room==='lake'&&p.seat==='lake'}
 function eating(){return motionTo>v.t&&['breakfast','drink','supper'].includes(motion)}
 function sip(){
  if(s.cup!=='hand'||eating())return
@@ -1367,7 +1380,13 @@ function use(o){
  case 'look':case 'board':case 'pizza':case 'stereo':case 'turntable':device(o.id);break
  case 'patchbook':device('patch');UI.current.openBook();break
  case 'shelf':device('records');break
- case 'seatLeft':case 'seat':sit(o.id);break
+ case 'seatLeft':case 'seat':
+  if(!atBeachChair())sit(o.id)
+  if(atBeachChair()){
+   if(o.plate)ShoreMeal.seat(s.fishing,o.plate)
+   if(s.fishing.shore)field.tableBite('fish')
+  }
+  break
  case 'table':
   if(s.cup==='hand')setCup()
   else if(s.room==='deck')sit('seat')
@@ -1503,6 +1522,7 @@ function current(){
  if(place?.traverse)return {label:place.describe?.(s)||place.title}
  if(shore.active())return shore.aiming()?{id:'cast',label:shore.label()}:null
  if(p.seat==='bed'&&s.alarm)return byId('clock')
+ if(atBeachChair()&&(s.fishing.shore||eating()))return byId('seat')
  if(s.room==='deck'){
   if(p.seat==='resting'){
    const dish=byId('pizzaSlice')||byId('supper')
@@ -1695,7 +1715,7 @@ function updatePlayer(dt){
  }else if(target?.id==='pet'&&!travel.length&&!dogRoute.length&&!modal.open&&!busy){
   action=target;interrupt()
  }else if(travel.length&&free&&!busy){
-  moveObj(p,travel,speed*1.18,dt)
+  moveObj(p,travel,target?.plate?Math.min(107,speed):speed*1.18,dt)
   if(!travel.length){action=target;interrupt()}
  }
  const travelDistance=dist(prev,p)
@@ -1726,7 +1746,17 @@ function updatePlayer(dt){
  const outdoors=House.outdoors(s.room)
  const playing=window.RoomMusic?.pose()
  const sipLeft=p.seat&&motion==='drink'&&motionTo>v.t?motionTo-v.t:0
- const supper=p.seat==='resting'&&s.room==='deck'&&motion==='supper'&&motionTo>v.t
+ const supper=(atBeachChair()||p.seat==='resting'&&s.room==='deck')&&motion==='supper'&&motionTo>v.t
+ // Commit the forkful at the mouth, never on the click or a wall-clock timer.
+ if(fx.shoreBite){
+  if(!atBeachChair()||!supper)fx.shoreBite=null
+  else if(motionTo-v.t<=.84){
+   fx.shoreDish=fx.shoreBite
+   ShoreMeal.bite(s.fishing,fx.shoreBite)
+   fx.shoreBite=null
+   Sound.fx('iceBite',.43);caption('A forkful of fish');save()
+  }
+ }
  const hike=!!Discover.rooms[s.room]?.trail||s.room==='refuge'
  const alpine=hike&&s.room!=='ravine'
  v.player={dir:p.dir,playing,alpine,patTime:motion==='pet'&&motionTo>v.t&&v.t-fx.pat<1.48?v.t-fx.pat:null,jacket:s.jacket||alpine,boots:outdoors&&s.boots||hike,calm:s.calm,bed:p.seat==='bed',
@@ -1735,6 +1765,7 @@ function updatePlayer(dt){
   pose:p.seat?(sipLeft&&!atCupSeat()&&!outdoors&&s.room!=='sauna'&&s.room!=='deck'?'drink':'sit'):walk&&!action?'walk':motionTo>v.t?motion:'stand',
   breakfast:p.seat==='kitchen'&&motion==='breakfast'&&motionTo>v.t?fx.breakfast:null,
   supper:supper?fx.supper:null,
+  plate:atBeachChair()?s.fishing.shore||fx.shoreDish:target?.plate,
   sipLeft:supper||motion==='breakfast'&&p.seat==='kitchen'?Math.max(0,motionTo-v.t):sipLeft,t:v.t,stride,record:!playing&&s.recordHand,mug:!playing&&s.cup==='hand',duck:!playing&&s.duck.room==='hand'}
  updateDog(dt,walk&&!p.seat,walk&&!s.slow&&!fetching&&!p.seat?jog:0,travelDistance/dt)
  if(v.dance)danceStep(dt)

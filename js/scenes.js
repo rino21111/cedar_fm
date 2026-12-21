@@ -458,6 +458,7 @@
   const ink=night?'#16152a':'#371c1c',shadow=night?'#403346':'#915039'
   const skin=night?'#61484c':'#cf8050',lit=night?'#775d59':'#e69e68'
   ctx.save();ctx.translate(x,y)
+  if(pose.dir==='left')ctx.scale(-1,1)
   for(const [width,col,dx,dy] of [[10,ink,0,0],[8,shadow,0,0],[6,skin,0,-1],[3,lit,-1,-2]]){
    ctx.beginPath()
    ctx.moveTo(8,-55+dy)
@@ -913,7 +914,10 @@
    Daylight.actor(ctx,s,x,y,pose,false,p.seat,v)
    if(!place?.landscape&&(openAir||r==='deck')&&!path)WeatherArt.breath(ctx,s,pose,x,y,t)
    if(r==='lake')v.shore.hand(ctx,night)
-   if(pose.breakfast&&pose.pose==='sit')seatedCoffee(x,y,pose,t,night,s)
+   if(pose.plate&&pose.pose==='sit'){
+    ShoreMeal.draw(ctx,pose.plate,x-20,y-44,night)
+    if(!pose.supper&&pose.sipLeft>0)seatedCoffee(x,y,pose,t,night,s)
+   }else if(pose.breakfast&&pose.pose==='sit')seatedCoffee(x,y,pose,t,night,s)
    else if(p.seat&&!pose.playing&&!pose.supper&&(openAir||r==='deck'||r==='sauna'||p.seat==='window'||p.seat==='music'||p.seat==='kitchen')&&(s.cup==='hand'||pose.sipLeft>.43)&&pose.pose==='sit')seatedCoffee(x,y,pose,t,night,s)
    ctx.restore()
   }
@@ -936,6 +940,10 @@
   if(place?.actors?.(ctx,s,v,t,night,dawn)){
    // Traversals can attach the walkers directly to the scenery.
   }else if(r==='lake'){
+   if(s.fishing?.shore&&p.seat!=='lake'){
+    const seat=House.beachChair
+    ShoreMeal.draw(ctx,s.fishing.shore,seat.x-10,seat.y-33,night)
+   }
    const grill=()=>Coals.world(ctx,825,437,t,night,!!s.fishing?.keeper,s.beachArt==='refined')
    const layers=[[p.y,char],[pet.y??dog.y,pup],[432,grill]]
    layers.sort((a,b)=>a[0]-b[0]).forEach(([,draw])=>draw())

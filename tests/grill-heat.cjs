@@ -111,7 +111,7 @@ test('Small sunfish cook quickly. Brook trout take smoke and kokanee can hold a 
 
 // Drive the actual input handlers against a portrait canvas. No artwork
 // is needed to distinguish a tap, a drag and an interrupted gesture.
-function grill(){
+function grill(plated=false){
  const noop=()=>{},gradient=()=>({addColorStop:noop})
  const pen=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient},{get:(o,k)=>o[k]||noop})
  const view=()=>({width:390,height:844,left:0,top:0})
@@ -125,13 +125,54 @@ function grill(){
  runInNewContext(readFileSync(join(__dirname,'../js/grill.js'),'utf8'),ctx)
  const fish=rainbow(),book={keeper:fish,best:{rainbow:{}}},state={discover:{}}
  prepare(fish).started=true
- const api={state,reduced:true,sky:()=>({minute:600}),save:noop,fx:noop,toast:noop,close:noop,
+ if(plated){finish(fish.cook);fish.plated=true}
+ const walks=[]
+ const api={toChair:f=>walks.push(f),state,reduced:true,sky:()=>({minute:600}),save:noop,fx:noop,toast:noop,close:noop,
   react:noop,bindTap:(btn,act)=>{btn.tap=act}}
  const tool=ctx.window.openGrill({querySelector:el},book,api)
  const pointer=(event,x=195,y=388)=>el('canvas')['onpointer'+event]({
   clientX:x,clientY:y,pointerType:'touch',pointerId:1,button:0,isPrimary:true})
- return {fish,book,state,pointer,el,tool}
+ return {fish,book,state,pointer,el,tool,meal:ctx.window.ShoreMeal,walks}
 }
+
+test('Eat by the water sends the actual plate to the chair without spending it on the walk',()=>{
+ const {fish,book,el,tool,meal,walks}=grill(true)
+ assert.equal(el('.gr-main').textContent,'Eat by the water')
+ el('.gr-main').tap()
+ assert.equal(walks.length,1)
+ assert.equal(walks[0],fish)
+ tool.destroy()
+ // Stopping before the chair leaves the meal at the grill.
+ assert.equal(book.keeper,fish)
+ assert.equal(book.shore,undefined)
+ assert.equal(meal.seat(book,fish),true)
+ assert.equal(book.keeper,null)
+ assert.equal(book.shore,fish)
+ assert.equal(fish.bites,undefined)
+ meal.bite(book,fish)
+ const saved=JSON.parse(JSON.stringify(book))
+ meal.bite(saved,fish)
+ assert.equal(saved.shore.bites,1,'a stale animation cannot take another bite')
+ meal.bite(saved,saved.shore)
+ assert.equal(saved.shore.bites,2)
+ assert.deepEqual(saved.shore.cook,JSON.parse(JSON.stringify(fish.cook)))
+ meal.bite(saved,saved.shore)
+ assert.equal(saved.shore,undefined)
+})
+
+test('a second fish cannot overwrite leftovers by the water and can still go home',()=>{
+ const {fish,book,state,pointer,el,tool,meal,walks}=grill(true)
+ const first=book.shore={...fish,bites:1}
+ pointer('down');pointer('up')
+ assert.equal(walks.length,0)
+ assert.match(el('p').textContent,/beach chair/)
+ assert.equal(meal.seat(book,fish),false)
+ tool.key({key:'p'})
+ assert.equal(book.shore,first)
+ assert.equal(book.keeper,null)
+ assert.equal(state.discover.takeHome.cook,fish.cook)
+ tool.destroy()
+})
 
 test('a swipe cannot resume the grill, eat a plate or choose a second action',()=>{
  const {book,state,pointer,el,tool}=grill()

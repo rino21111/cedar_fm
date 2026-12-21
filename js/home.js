@@ -246,7 +246,7 @@ function items(s){
   if(s.discover.binoculars)A('birding','Watch birds',465,31,541,198,779,349,'up')
  }else if(r==='lake'){
   A('path','Back up the trail',0,329,65,161,43,424,'left')
-  A('seat',relax,beachChair.x-52,beachChair.y-96,100,104,...chairFront,'right')
+  A('seat',s.fishing?.shore?'Eat '+s.fishing.shore.name:relax,beachChair.x-52,beachChair.y-96,100,104,...chairFront,'right')
   A('rest','Sit on the pier',225,278,114,111,282,325,'up')
   A('fishing','Pick up fishing rod',212,158,129,124,291,249,'left')
   A('grill',s.fishing?.keeper?'Grill your catch':'Shore grill',773,349,105,93,767,445,'right')
