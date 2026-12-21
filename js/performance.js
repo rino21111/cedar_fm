@@ -90,7 +90,7 @@ window.CedarPerformance=(()=>{
   const selected=prefs.sax?.mode
   let mode=Number.isInteger(selected)&&scales[selected]?selected:5
   let high=!!prefs.sax?.high
-  const jam=s.room==='music'&&!Spools.recording
+  const jam=(s.room==='music'||window.RoomMusic?.portable?.(s,kind))&&!Spools.recording
   const pressed=new Map()
   let synth=instrument(kind),lead=null,demo=null,ambientKey=-1
   let live=false,lastPressure=-1
@@ -154,7 +154,7 @@ window.CedarPerformance=(()=>{
      beat+=n
     }
    })
-   if(s.room==='music'&&B.running()){
+   if(jam&&B.running()){
     // Join on the next beat, preserving any accompaniment and its swing.
     function playStep(n,t,index,span){
      if(demo.origin==null&&n%4===0)demo.origin=index
@@ -171,7 +171,7 @@ window.CedarPerformance=(()=>{
   }
   function studyTick(){
    if(!demo)return
-   if(!demo.unsubscribe&&s.room==='music'&&B.running()){stopStudy();return}
+   if(!demo.unsubscribe&&jam&&B.running()){stopStudy();return}
    const t=demo.unsubscribe?B.position()-(demo.origin??Infinity):(now()-demo.start)*study.tempo/15
    if(t>=64){stopStudy();return}
    const a=demo.notes.find(n=>n.beat<=t&&n.end>t)

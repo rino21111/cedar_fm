@@ -462,7 +462,10 @@ window.CedarLoops=(()=>{
   document.addEventListener('pointerdown',outside,true)
   refresh();anim=requestAnimationFrame(draw)
   return {key,root,destroy(){
-   if(window.RoomMusic?.switching!==kind){cancel(kind);phrase=null}
+   if(window.RoomMusic?.switching!==kind){
+    cancel(kind);phrase=null
+    if(s.room!=='music'&&(kind==='sax'||kind==='guitar'))leave()
+   }
    cancelAnimationFrame(anim)
    document.removeEventListener('pointerdown',outside,true)
    root.remove()

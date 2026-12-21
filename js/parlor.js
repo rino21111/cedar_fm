@@ -284,7 +284,7 @@
     const buttons=[...root.querySelectorAll('button')];
     const s=api.state;
     const refined=s?.musicArt==='refined'
-    const jam=s?.room==='music'&&!Spools.recording;
+    const jam=(s?.room==='music'||window.RoomMusic?.portable?.(s,'guitar'))&&!Spools.recording;
     const loops=jam?CedarLoops.mount(host,'guitar',s,api):null;
     root.classList.toggle('pg-looping',!!loops);
     if(api.playHere&&!Spools.recording){

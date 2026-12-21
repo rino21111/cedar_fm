@@ -176,8 +176,14 @@
    draw(index)
    ctx.restore()
   }
-  const playing=pose==='stand'&&window.RoomMusic?.pose()
+  const playing=opt.playing
   if(playing&&window.PlayerMusic){
+   if(walk&&playing.portable){
+    // The hands stay on the instrument. Use the normal stride and let
+    // both the instrument and the grip rise with the shoulders.
+    draw(legs,back&&!half,1)
+    ctx.translate(0,bob)
+   }
    PlayerMusic.draw(ctx,playing,opt,draw)
    ctx.restore()
    return

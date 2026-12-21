@@ -904,11 +904,17 @@
    if(!place)behind(r,x,y,p.seat,s.discover)
    window.Discover?.each('clip',ctx,s,x,y,false)
    if(pose.supper&&pose.pose==='sit')seatedBite(x,y,pose,night)
+   if(pose.playing?.machine){
+    // The shins disappear behind the curved back rim of the table.
+    ctx.beginPath();ctx.moveTo(644,165);ctx.lineTo(769,165);ctx.lineTo(769,426)
+    ctx.quadraticCurveTo(682,426,644,450);ctx.closePath();ctx.clip()
+    y+=12
+   }
    Daylight.actor(ctx,s,x,y,pose,false,p.seat,v)
    if(!place?.landscape&&(openAir||r==='deck')&&!path)WeatherArt.breath(ctx,s,pose,x,y,t)
    if(r==='lake')v.shore.hand(ctx,night)
    if(pose.breakfast&&pose.pose==='sit')seatedCoffee(x,y,pose,t,night,s)
-   else if(p.seat&&!pose.supper&&(openAir||r==='deck'||r==='sauna'||p.seat==='window'||p.seat==='music'||p.seat==='kitchen')&&(s.cup==='hand'||pose.sipLeft>.43)&&pose.pose==='sit')seatedCoffee(x,y,pose,t,night,s)
+   else if(p.seat&&!pose.playing&&!pose.supper&&(openAir||r==='deck'||r==='sauna'||p.seat==='window'||p.seat==='music'||p.seat==='kitchen')&&(s.cup==='hand'||pose.sipLeft>.43)&&pose.pose==='sit')seatedCoffee(x,y,pose,t,night,s)
    ctx.restore()
   }
   const pup=()=>{

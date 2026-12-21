@@ -363,6 +363,19 @@ const field=api({
  },
  // The room is still the instrument selector while a part plays.
  // Use the usual walking path and only expose items actually present.
+ walkPlaying(e,drag){
+  if(!window.RoomMusic?.carrying()||busy||!ready)return
+  const pt=at(e)
+  looking=false
+  if(!drag){
+   const door=hit(pt.x,pt.y)
+   if(door&&playingDoors.has(door.id)){request(door);return}
+   // On a phone the strings can cover the lower half of a doormat.
+   const passage=exitAt(pt,true)
+   if(passage){request(passage);return}
+  }
+  walkTo(pt)
+ },
  instrumentAt(e){
   const {x,y}=at(e)
   const kinds={guitar:'guitar',patch:'keys','found-beat':'beat','found-sax':'sax',upright:'piano',flowWheel:'organ'}
@@ -390,7 +403,7 @@ const field=api({
  through(room,x,y,dir){if(!busy)change(room,'edge',[x,y,dir])},
  go(room,x,y,dir){
   if(busy)return
-  close()
+  if(!window.RoomMusic?.carrying())close()
   change(room,'discovery',Number.isFinite(x)?[x,y,dir||'up']:undefined)
  },
  show(title,fn){
@@ -469,8 +482,10 @@ function playHere(kind,move){
  if(!title||Spools.recording)return
  RoomMusic.swap(kind,()=>{
   if(kind==='keys')s.source='desk'
-  if(kind==='guitar'||kind==='sax')p.dir='down'
-  if(kind==='beat'||kind==='keys')p.dir='up'
+  if((kind==='guitar'||kind==='sax')&&!RoomMusic.switching)p.dir='down'
+  if(kind==='beat'&&s.room==='music'){
+   if(p.seat!=='music')sit('seat')
+  }else if(kind==='beat'||kind==='keys')p.dir='up'
   motionTo=0
   looking=false
   updateMix()
@@ -617,7 +632,7 @@ function controls(){
  const keys=[s.keys.up,s.keys.left,s.keys.down,s.keys.right].join('').toUpperCase()
  const outdoor={
   bed:'Fold a paper airplane on the low shelf by the cushion. Drag the curtain across the window. Compare bedroom art in Settings'+(Object.values(s.keys).includes('h')?'.':' or press H.'),
-  music:'Choose a record from the shelf to the right of the turntable, then tap the platter. The paper tabs open liner notes. At the lathe beside the guitar, choose a recording and a photo you developed downstairs. The four-track is there if you want to mix several parts.',
+  music:'Tap the floor or use the arrows to walk while playing the guitar'+(s.discover.instruments?.sax?' or sax. Shift with the arrows changes breath or bends a sax note.':'.')+' Choose a record from the shelf to the right of the turntable, then tap the platter. The paper tabs open liner notes. At the lathe beside the guitar, choose a recording and a photo you developed downstairs. The four-track is there if you want to mix several parts.',
   kitchen:'Tap the stove to make pancakes. Once you mark a favorite tea, use the copper kettle beside the coffee dripper to make it. Pick basil at the window for the pizza oven. The freezer holds ice cream. Open the lower door for an apple. Use the cone by the toaster for pour-over coffee. At the newspaper, drag between squares or use the arrows. Backspace retraces a step. Page Up and Page Down turn the page.',
   deck:(window.PaperFold?.latest(s)?'Tap the plane on the rail above the chair to fly it again. ':'')+'Tap the chimes from left to right or use 1–5. At the table, tap a plate to eat or the flask to pour coffee.',
   passage:'Turn the red wheels or press 1–4. Z undoes a turn. Space tests the pipes.',
@@ -871,7 +886,9 @@ function change(r,from,landing){
   }
   // Keep the last playable position until the new view has drawn.
   pendingEntry=true
+  if(window.RoomMusic?.carrying()&&!RoomMusic.house(r))close()
   s.room=r;v.old=null;v.fade=0
+  if(window.RoomMusic?.carrying())RoomMusic.pose().room=r
   let dest=[460,463,'up']
   fx.openSide=null
   if(r==='yard')dest=was==='music'?[131,331,'down']:[House.yardPath.x,House.yardPath.returnY,'down']
@@ -1077,7 +1094,7 @@ function updateDog(dt,walking,pace,velocity){
  if(dogDelay>0&&!p.seat)dogDelay-=dt
  if(fx.flying&&v.t-fx.flying.begin>=.7)landDuck()
  if(d.bed&&target?.id!=='pet'&&!p.seat&&dogDelay<=0&&(v.t-lastWalk<4||s.duck.room==='hand')&&v.t>moodEnd)dogDestination(p.x-50,p.y+15)
- if(!v.dance&&!d.bed&&!d.couch&&v.t>followAt&&(!modal.open||window.CedarFilm?.watching||fetching)){
+ if(!v.dance&&!d.bed&&!d.couch&&v.t>followAt&&(!modal.open||window.RoomMusic?.carrying()||window.CedarFilm?.watching||fetching)){
   const distance=dist(d,p)
   followAt=v.t+(walking&&!fetching?.12:.37-.25*pace)
   if(fetching){
@@ -1202,8 +1219,9 @@ function updateDog(dt,walking,pace,velocity){
   v.pet.y=fx.hop.y+(d.y-fx.hop.y)*jump-Math.sin(jump*Math.PI)*34
  }
 }
+const playingDoors=new Set(['go','side','out','shut','brass','upstairs','westHall','westRug','eastHall','eastRug'])
 function request(o){
- if(!o||busy||modal.open)return
+ if(!o||busy||modal.open&&!(window.RoomMusic?.carrying()&&playingDoors.has(o.id)))return
  looking=false
  interrupt()
  if(v.crossing?.enter)v.crossing=null
@@ -1213,6 +1231,7 @@ function request(o){
  }
  if(o.id==='pet'&&fetching){callDog();return}
  if(o.id==='pet'&&s.duck.room==='hand'){toss();return}
+ if(p.seat==='music'&&o.id==='found-beat'){use(o);return}
  if(atCupSeat()&&['table','mug'].includes(o.id)){
   if(!eating())use(o)
   return
@@ -1603,11 +1622,12 @@ function danceStep(dt){
 }
 function updatePlayer(dt){
  if(Discover.rooms[s.room]?.traverse?.(s,v,field,modal.open?0:dt,held))return
- const axis=a=>held.has(s.keys[a])||held.has('arrow'+a)
+ const portable=window.RoomMusic?.carrying(),free=!modal.open||portable
+ const axis=a=>!portable&&held.has(s.keys[a])||held.has('arrow'+a)
  let dx=Number(axis('right'))-Number(axis('left')),dy=Number(axis('down'))-Number(axis('up'))
  const l=Math.hypot(dx,dy)
  // Blend cadence while moving, but stop on key release without coasting.
- jog=(l||travel.length)&&!modal.open?limit(jog+(held.has('shift')?6:-9)*dt):0
+ jog=(l||travel.length)&&free?limit(jog+(held.has('shift')?6:-9)*dt):0
  const trail=Discover.rooms[s.room]?.trail
  const heading=dx||Math.sign((travel[0]?.x??p.x)-p.x)
  const speed=(s.slow?73:166)*(1+.55*jog)*(trail?trail.pace(p.x,heading,v.t,s):1)
@@ -1616,7 +1636,7 @@ function updatePlayer(dt){
  // Finish the short turn around the sign while forward is held. Steering
  // back into the driveway cancels the turn like any other walk.
  const turning=s.room==='yard'&&target?.id==='path'&&dx>=0&&dy<=0
- if(l>.1&&!turning&&!modal.open&&!busy){
+ if(l>.1&&!turning&&free&&!busy){
   interrupt();stand();stopAlarm();motionTo=0
   dx/=l;dy/=l
   p.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up'
@@ -1673,7 +1693,7 @@ function updatePlayer(dt){
   }
  }else if(target?.id==='pet'&&!travel.length&&!dogRoute.length&&!modal.open&&!busy){
   action=target;interrupt()
- }else if(travel.length&&!modal.open&&!busy){
+ }else if(travel.length&&free&&!busy){
   moveObj(p,travel,speed*1.18,dt)
   if(!travel.length){action=target;interrupt()}
  }
@@ -1708,7 +1728,7 @@ function updatePlayer(dt){
  const supper=p.seat==='resting'&&s.room==='deck'&&motion==='supper'&&motionTo>v.t
  const hike=!!Discover.rooms[s.room]?.trail||s.room==='refuge'
  const alpine=hike&&s.room!=='ravine'
- v.player={dir:p.dir,alpine,patTime:motion==='pet'&&motionTo>v.t&&v.t-fx.pat<1.48?v.t-fx.pat:null,jacket:s.jacket||alpine,boots:outdoors&&s.boots||hike,calm:s.calm,bed:p.seat==='bed',
+ v.player={dir:p.dir,playing,alpine,patTime:motion==='pet'&&motionTo>v.t&&v.t-fx.pat<1.48?v.t-fx.pat:null,jacket:s.jacket||alpine,boots:outdoors&&s.boots||hike,calm:s.calm,bed:p.seat==='bed',
   pouring:s.room==='kitchen'&&fx.waterObject==='bowl'&&fx.water>v.t&&motion==='reach',
   listening:!playing&&s.room==='music'&&s.source!=='off'&&(s.source!=='desk'||s.patch.step)&&v.t-lastWalk>11,
   pose:p.seat?(sipLeft&&!atCupSeat()&&!outdoors&&s.room!=='sauna'&&s.room!=='deck'?'drink':'sit'):walk&&!action?'walk':motionTo>v.t?motion:'stand',
@@ -1900,6 +1920,10 @@ function at(e){
  const b=canvas.getBoundingClientRect()
  return point(limit((e.clientX-b.left)*roomWidth()/b.width,0,roomWidth()),limit((e.clientY-b.top)*540/b.height,0,540)+(Discover.rooms[s.room]?.viewY?.(s,v)||0))
 }
+function exitAt(pt,playing=false){
+ const ex=exits[s.room]?.find(([,x,,d])=>d==='down'?pt.y>(playing?400:469)&&Math.abs(pt.x-x)<99:Math.abs(pt.x-x)<40&&pt.y>92&&pt.y<353)
+ if(ex)return House.passage(ex[0],ex[3],ex[1])
+}
 function walkTo(pt){
  interrupt()
  stand();stopAlarm()
@@ -2003,8 +2027,8 @@ canvas.onpointerup=e=>{
  else if(o)request(o)
  else{
   // The entire visible jamb or doormat accepts a tap, even on a small phone.
-  const ex=exits[s.room].find(([,x,,d])=>d==='down'?pt.y>469&&Math.abs(pt.x-x)<99:Math.abs(pt.x-x)<40&&pt.y>92&&pt.y<353)
-  if(ex)request(House.passage(ex[0],ex[3],ex[1]))
+  const ex=exitAt(pt)
+  if(ex)request(ex)
   else walkTo(pt)
  }
  tap=null
@@ -2022,6 +2046,9 @@ document.addEventListener('keydown',e=>{
  }
  if(modal.open){
   if(key!=='escape'&&e.target.matches?.('input,textarea,[contenteditable=true]'))return
+  if(window.RoomMusic?.carrying()&&key.startsWith('arrow')&&(!e.shiftKey||held.has(key))){
+   e.preventDefault();looking=false;held.add(key);return
+  }
   if(key==='escape'){e.preventDefault();if(!UI.current?.key?.(e))close()}
   else if(UI.current?.key?.(e))e.preventDefault()
   return

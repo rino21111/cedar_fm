@@ -977,7 +977,7 @@
    hinge.q=s.calm?1:smooth((hinge.at-.15)/.75)
    if(hinge.at>(s.calm?.28:1.42)){
     hinge=null
-    if(s.p.x>740&&s.p.y<337&&!UI.modal.open)api.go('basement')
+    if(s.p.x>740&&s.p.y<337&&(!UI.modal.open||window.RoomMusic?.carrying()))api.go('basement')
    }
   }
  }

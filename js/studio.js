@@ -42,7 +42,7 @@ window.CedarStudio=(()=>{
    controls[id]=b
    return b
   }
-  const loops=!moveHome&&s.room==='music'&&!Spools.recording?CedarLoops.mount(root,kind,s,api,inst):null
+  const loops=!moveHome&&!Spools.recording?CedarLoops.mount(root,kind,s,api,inst):null
   if(loops)foot.hidden=true
   let turned=false,small=false,narrow=false
   function resize(){

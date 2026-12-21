@@ -186,7 +186,7 @@
    }
   })
  }
- function beat(g,step=-1,upright=false,refined=false,beats){
+ function beat(g,step=-1,upright=false,refined=false,beats,part){
   paint(g,({box,dot,oval,rnd})=>{
    // One faceplate. The view on the table compresses the panel towards the
    // back edge. Under the railway it's tilted up, leaning on the trestle.
@@ -230,6 +230,7 @@
    else for(const x of [1,91])for(const y of [0,27]){
     strip(x,y,3,3,'#9d5429');strip(x,y,3,1,'#ffdc86');strip(x+1,y+1,1,1,charcoal)
    }
+   if(part==='lap'){g.translate(103,32);g.scale(-1,-1)}
    const bank=refined?beats?.bank||0:0,track=refined?beats?.track||0:0
    // Silkscreen, bank selectors, tempo readout, and five turned knobs.
    strip(5,1,84,1,'#866854')

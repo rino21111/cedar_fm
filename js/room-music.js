@@ -4,6 +4,10 @@ window.RoomMusic=(()=>{
  'use strict'
  const titles={guitar:'Parlor guitar',keys:'Modular synth',sax:'Tenor saxophone',
   beat:'Cedar 808',piano:'Camp piano',organ:'Water organ'}
+ const rooms=new Set(['music','kitchen','bed','deck','basement','gameroom'])
+ const house=room=>rooms.has(room)
+ const portable=(s,kind)=>house(s.room)&&(kind==='guitar'||kind==='sax'&&!!s.discover?.instruments?.sax)
+ const carrying=()=>!!person?.portable
  let changing,person
  function swap(kind,fn){
   // UI.show unmounts the previous view synchronously. Only carry the
@@ -203,6 +207,7 @@ window.RoomMusic=(()=>{
    if(keys&&[2,4,6,9,11].includes(i%12))b.classList.add('rm-inlay')
    return b
   })
+  if(keys||piano)pose.manual=[-1,-1]
   if(keys||piano)face.style.setProperty('--whites',whites)
   const reset=fingers(face,(id,i,d)=>{
    if(sax)inst.press(id,i)
@@ -235,9 +240,17 @@ window.RoomMusic=(()=>{
    const held=keys?inst.active():null
    const base=keys?60+12*s.patch.octave:0
    let current=-1
+   pose.manual?.fill(-1)
    caps.forEach((n,i)=>{
     const on=sax?q.active===i:keys?held.has(base+i):inst.active(i)
-    if(on)current=i
+    if(on){
+     current=i
+     // Hold down the low end of a chord while the other hand plays.
+     if(pose.manual){
+      if(i>=caps.length/2)pose.manual[1]=i
+      else if(pose.manual[0]<0)pose.manual[0]=i
+     }
+    }
     lit(n,on)
     if(sax&&q.notes[i]!==n.firstChild.textContent){
      label(n.firstChild,q.notes[i]);n.title=q.notes[i]+' · '+letters[i]
@@ -273,7 +286,7 @@ window.RoomMusic=(()=>{
   },null,id=>inst.up(0,0,{pointerId:id}))
   return {inst,cancel:reset,key(e){
    const handled=inst.key(e)
-   if(handled&&!e.repeat&&/^[1-8]$/.test(e.key))hit(b.track,e.shiftKey?.5:1)
+   if(handled&&!e.repeat&&(/^[1-8]$/.test(e.key)||/^Digit[1-8]$/.test(e.code)))hit(b.track,e.shiftKey?.5:1)
    return handled
   },refresh(){
    const live=CedarBeat.playing()
@@ -295,36 +308,99 @@ window.RoomMusic=(()=>{
   button(actions,'Close-up','Look closer · Enter',()=>api.inspect(kind),'rm-inspect')
   const extra=el(root,'div','rm-extra')
   const body=el(root,'div','rm-hands')
-  const pose=person={kind,room:s.room,note:-1,chord:0,attack:0,up:false,breath:0}
-  let last=0,force=0
-  function hit(i,v){pose.note=i;last=performance.now();force=i<0?0:.55+.45*v}
+  const pose=person={kind,room:s.room,portable:portable(s,kind),note:-1,chord:0,attack:0,up:false,breath:0}
+  if(kind==='beat'&&s.room==='music'){
+   pose.machine=()=>CedarSession.onLap(s)
+   pose.hands=[0,1].map(()=>({x:24,target:24,at:-1000,press:0}))
+  }
+  let last=0,force=0,stamp=performance.now()
+  function hit(i,v){
+   pose.note=i;last=performance.now();force=i<0?0:.55+.45*v
+   if(pose.hands&&i>=0){
+    const h=pose.hands[i<4?0:1]
+    h.at=last
+    h.target=4+Math.abs(3.5-i)*10.5
+   }
+  }
   const view=kind==='guitar'?guitar(body,s,api,pose,hit):
    kind==='beat'?drums(body,extra,s,api,pose,hit):keyboard(kind,body,extra,s,api,pose,hit)
   if(!extra.children.length)extra.remove()
   const inst=view.inst
-  const loops=s.room==='music'?CedarLoops.mount(root,kind,s,api,inst):null
+  const loops=s.room==='music'||pose.portable?CedarLoops.mount(root,kind,s,api,inst):null
   const events=new AbortController()
   const bind=(node,k,fn)=>node.addEventListener(k,fn,{signal:events.signal})
-  let frame
+  // Follow the player vertically only where the bottom controls
+  // would hide the walker. Measure the tray when it changes shape.
+  const game=pose.portable&&document.getElementById('game')
+  let frame,observer,roomHeight=0,bottom=0,rise=0,destination,walk
+  if(game){
+   observer=new ResizeObserver(()=>{
+    roomHeight=game.clientHeight
+    bottom=body.getBoundingClientRect().top-(innerHeight-roomHeight)*.5-6
+   })
+   observer.observe(game);observer.observe(body)
+  }
   function draw(){
    frame=requestAnimationFrame(draw)
    view.refresh()
-   pose.attack=force*clamp(1-(performance.now()-last)/245)
+   const now=performance.now()
+   // On a narrow screen the room continues moving under a held
+   // fingertip. Keep walking toward it until the player lifts it.
+   if(walk?.edge&&now-walk.last>105){
+    walk.last=now
+    api.walkPlaying(walk.edge,true)
+   }
+   if(roomHeight){
+    const needed=Math.max(0,Math.round(s.p.y*roomHeight/540-bottom))
+    if(needed!==rise){
+     rise=needed
+     game.style.translate='0 '+(-rise)+'px'
+    }
+   }
+   pose.attack=force*clamp(1-(now-last)/245)
+   if(pose.hands)for(const h of pose.hands){
+    const t=now-h.at
+    h.x+=((t>720?24:h.target)-h.x)*(1-Math.exp((stamp-now)/(t>720?110:24)))
+    h.press=clamp(1-(t-45)/123)
+   }
+   stamp=now
   }
   draw()
   root.oncontextmenu=e=>e.preventDefault()
-  // Do not steal a glissando or throw out a take in progress. Only a
-  // fresh, deliberate tap on another instrument starts a walk.
-  let destination
+  // Only touches that begin on the room can walk. A finger sliding
+  // off the strings or pearls still belongs to the instrument.
   root.onpointerdown=e=>{
-   destination=e.target===root&&e.button===0&&e.isPrimary?api.instrumentAt(e):null
+   if(e.target!==root||e.button!==0)return
+   destination=e.isPrimary?api.instrumentAt(e):null
+   if(!destination&&pose.portable&&!walk){
+    walk={id:e.pointerId,x:e.clientX,y:e.clientY,last:0,drag:false}
+    root.setPointerCapture(e.pointerId)
+   }
+  }
+  root.onpointermove=e=>{
+   if(!walk||walk.id!==e.pointerId)return
+   if(Math.hypot(e.clientX-walk.x,e.clientY-walk.y)>9)walk.drag=true
+   walk.edge=walk.drag&&Math.min(e.clientX,innerWidth-e.clientX)<44?{clientX:e.clientX,clientY:e.clientY}:null
+   if(walk.drag&&performance.now()-walk.last>54){
+    walk.last=performance.now()
+    api.walkPlaying(e,true)
+   }
+  }
+  root.onpointerup=e=>{
+   if(walk&&walk.id===e.pointerId){
+    api.walkPlaying(e,walk.drag)
+    walk=null
+   }
+  }
+  root.onpointercancel=root.onlostpointercapture=e=>{
+   if(walk&&walk.id===e.pointerId)walk=null
   }
   root.onclick=e=>{
    const next=destination
    destination=null
    if(!next||e.target!==root||next.id!==api.instrumentAt(e)?.id)return
    if(kind===next.kind){
-    if(kind!=='sax'&&kind!=='guitar')api.inspect(kind)
+    if(!pose.portable&&kind!=='sax')api.inspect(kind)
     return
    }
    if((loops&&CedarLoops.status(kind).recording)||inst.recording?.())return
@@ -332,6 +408,7 @@ window.RoomMusic=(()=>{
    api.act(next.id)
   }
   function cancel(){
+   walk=destination=null
    view.cancel?.()
    inst.cancel?.()
   }
@@ -354,6 +431,8 @@ window.RoomMusic=(()=>{
    },
    destroy(){
     cancelAnimationFrame(frame)
+    observer?.disconnect()
+    if(game)game.style.removeProperty('translate')
     events.abort()
     view.detach?.()
     inst.destroy()
@@ -364,5 +443,5 @@ window.RoomMusic=(()=>{
    }
   }
  }
- return {titles,open,pose:()=>person,swap,get switching(){return changing}}
+ return {titles,open,portable,carrying,house,pose:()=>person,swap,get switching(){return changing}}
 })()

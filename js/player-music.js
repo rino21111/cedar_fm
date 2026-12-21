@@ -195,34 +195,201 @@ window.PlayerMusic=(()=>{
   hand(g,a,b,-1.32,1,note<0?3:[7,7,7,7,6,4,4,0][note])
   hand(g,c,d,-1.32,-1,note<0?1:[7,6,4,0,0,0,0,0][note])
  }
- // Seen from behind, the wrists sit at a different depth for each
- // keyboard. The 808 is upright beneath the layout, flat on the coffee
- // table. The hands reach higher on the keys than on the pipe valves.
- function stationed(g,m,jacket){
-  const {note,attack,kind}=m
-  const pad=kind==='beat',piano=kind==='piano'
-  const contact=pad?(m.room==='basement'?-50:-81):piano?-123:kind==='keys'?-98:-87
-  const {line,dot}=paint(g)
-  for(const dir of [-1,1]){
-   const active=note>=0&&dir===(note>=(piano||kind==='keys'?8:4)?1:-1)
-   const strike=active?round(attack*3):0
-   const key=active?round(4*note/(pad?7:piano||kind==='keys'?16:8)):2
-   const low=contact>-70
-   const x=dir*(low?30:34)+key*2-4,y=contact-3+strike
-   const elbow=dir*(low?31:38+strike)
-   const bend=low?-76:piano?-101:-80
-   arm(g,dir*24,piano?-118:-99,elbow,bend)
-   arm(g,elbow,bend,x,y+3)
-   dot(ink,x,y,5.3,5)
-   dot(skin,x,y,4,4.6)
-   const curl=low?1:-1
-   for(let i=-1;i<=1;i++){
-    const top=y+curl*(6-Math.abs(i)-strike)
-    line('#5c291e',3.7,x+3*i,y+curl,x+3*i,top)
-    line(i===dir?skin:light,2.4,x+3*i,y+curl,x+3*i,top)
+ // Playing on the move. The near arm crosses the guitar body in profile.
+ // At the back only the fret hand, tuning pegs and lower bout show.
+ function walkingArms(g,m,opt,side){
+  const {line,dot,path,ramp}=paint(g)
+  const {jacket}=opt,{note=-1,chord=0,attack=0,breath=0}=m
+  const pick=round(((note>=0?note-2.5:0)*2.5+(m.up?-3:3))*attack-4*(1-attack))
+  const grip=[6,3,5,4,7,6][chord]
+  const strings=m.kind==='guitar'
+  if(!side){
+   if(strings){
+    const x=-39-([3,1,0,-1,2,0][chord]||0)
+    // The player's back hides the bridge. Show the heel, tuning
+    // machines and the bookmatched strip down the mahogany back.
+    g.save()
+    g.clip(new Path2D('M-94 -125H-15V-27H-94Z M15 -125H94V-27H15Z'))
+    g.translate(4,-73);g.rotate(-slant)
+    path(ramp(15,-24,15,26,'#aa5426','#de7e38','#b15324','#85351b','#642323'),
+     'M4 -19C14 -16 19 -33 36 -25Q53 -19 52 0Q52 24 34 26Q22 27 13 21L2 19Z',ink,2)
+    path(null,'M10 -18Q30 -34 43 -16Q56 4 43 19Q33 30 11 20','#fcb562',1.6)
+    path(null,'M13 -17Q33 -29 43 -12Q49 1 44 12','#6a301e',1)
+    for(const h of [-14,-11,-5,5,10,19])line('#f796424a',1,15,h,43-Math.abs(h)*.4,h+1)
+    line('#6d2c20',2,0,0,47,0);line('#fad084',.9,0,0,47,0)
+    path('#51231c','M-9 -6L-59 -4L-81 -7Q-86 0 -81 7L-59 4L-9 7Z',ink,1.8)
+    line('#cd7946',2,-12,-4,-61,-2)
+    line('#aa5227',1.2,-12,3,-60,3)
+    for(const i of [-1,1])for(const k of [66,72,78]){
+     line(ink,3,-k,3*i,-k,8*i)
+     dot('#f5b860',-k,8*i,1.9,1.45)
+     dot('#d69758',-k,3*i,1.9)
+     dot('#fff3b6',-k,3*i-1,.8)
+    }
+    g.restore()
+    arm(g,-27,-72,x,-81)
+    hand(g,x,-81,-slant,1,grip)
+    arm(g,-27,-72,-20,-97)
+    const elbow=-88+round(pick*.21)
+    arm(g,36,elbow,30,elbow-6)
+    arm(g,36,elbow,19,-97)
+    dot(skin,36,elbow,4.5,4)
+    path('#714020','M-18 -109L-13 -113L17 -71L12 -65Z',ink)
+    line('#c08b54',1,-13,-109,13,-73)
+    sleeve(g,-17,-106,-28,-73,jacket)
+    sleeve(g,17,-106,36,-90+round(pick*.24),jacket)
+   }else{
+    // The horn hangs forward. The strap passes just below the collar.
+    path(null,jacket?'M-13 -112Q0 -100 13 -112':'M-12 -115Q0 -110 12 -115',ink,2.7)
+    g.save()
+    g.beginPath();g.rect(16,-98,22,66);g.clip()
+    g.translate(18,-111);g.rotate(-.12-round(breath*2)*.035);g.scale(-.76,.73)
+    g.drawImage(tenor??=horn(),-21,-15)
+    g.restore()
+    for(const i of [-1,1]){
+     const x=i*(27+round(breath*2)),y=i===1?-78:-83
+     arm(g,x,y,i*16,y-3)
+     arm(g,x,y,i*17,-99)
+     dot(skin,x,y,4,4)
+     sleeve(g,i*17,-106,x,y,jacket)
+    }
    }
-   sleeve(g,dir*17,piano?-124:-106,elbow,bend,jacket)
+   return
   }
+  // Cover the relaxed forearm in the original side cel with the fold
+  // of the shirt beneath it. Keep the painted hood and trouser hems.
+  const cloth=jacket?['#272119','#50512a','#393b1e']:['#212034','#494962','#373749']
+  path(ramp(-15,0,14,0,...cloth),'M-14 -101Q-12 -107 -3 -107L11 -100L13 -68Q0 -65 -14 -68Z',ink,1.5)
+  path('#17112142','M-11 -88L3 -73L12 -76L12 -69L-11 -69Z')
+  path(ramp(-9,0,9,0,'#4f3420','#79552d','#634429'),'M-10 -67Q0 -65 10 -67L11 -49H-11Z')
+  line('#46321e',1,-9,-66,-10,-52)
+  if(strings){
+   path('#673822','M4 -114L9 -112L19 -80L14 -75Z',ink)
+   line('#ce9962',1,7,-111,16,-83)
+   const fret=60+round(([3,1,0,-1,2,0][chord]||0)*.6)
+   arm(g,13,-96,35,-77)
+   arm(g,35,-77,fret,-85)
+   sleeve(g,11,-104,35,-77,jacket)
+   // An oblique view exposes the rosewood side and compresses the
+   // spruce face. The back projects just past the bridge end.
+   path(ramp(4,-87,7,-42,'#71352b','#b25c29','#60251d','#421d22'),
+    'M29 -94Q-2 -105 -3 -67Q-3 -35 27 -46L33 -51Z',ink,2)
+   path(null,'M12 -93Q4 -84 4 -70Q4 -50 14 -45','#f99551',1.25)
+   g.save()
+   g.translate(36,-77);g.scale(.59,1)
+   g.drawImage(parlor??=guitar(),-58,-56)
+   g.restore()
+   hand(g,fret,-85,-.49,1,grip)
+   const x=29-round(pick*.26),y=-78+pick
+   line('#3c151b63',11,0,-86,x,y+3)
+   arm(g,-7,-101,1,-83)
+   arm(g,1,-83,x,y)
+   sleeve(g,-6,-106,1,-83,jacket)
+   hand(g,x+3,y,1.27,1,3)
+   dot('#fcd18c',x+10,y,1.3)
+  }else{
+   const angle=-.11-round(breath*3)*.038
+   const point=(x,y)=>[round(30+x*cos(angle)-y*.78*sin(angle)),round(-109+y*.78*cos(angle)+x*sin(angle))]
+   const [a,b]=point(4,20),[c,d]=point(-3,51)
+   line(ink,3,5,-115,34,-84)
+   line('#985427',1,6,-114,34,-84)
+   arm(g,12,-92,26,-79)
+   arm(g,26,-79,a,b)
+   sleeve(g,11,-105,26,-79,jacket)
+   path(null,'M19 -130Q30 -128 30 -109',ink,6.4)
+   path(null,'M19 -130Q30 -128 30 -109','#bd601c',4.4)
+   path(null,'M19 -131Q30 -129 30 -110','#ffc85e',1.5)
+   line(ink,5,20,-130,26,-127)
+   line('#f9dbae',1,24,-130,28,-126)
+   g.save()
+   g.translate(30,-109);g.rotate(angle);g.scale(.91,.78)
+   g.drawImage(tenor??=horn(),-21,-15)
+   g.restore()
+   hand(g,a,b,1.58,1,note<0?3:[7,7,7,7,6,4,4,0][note])
+   arm(g,-3,-98,6,-76)
+   arm(g,6,-76,c,d)
+   sleeve(g,-5,-105,6,-76,jacket)
+   hand(g,c,d,1.35,1,note<0?1:[7,6,4,0,0,0,0,0][note])
+  }
+ }
+ // Seen from behind, the upper arms hide the near end of each forearm.
+ // The hands reach over the keys from under the shirt sleeves. At the
+ // lower stations they angle down onto the drum pads or valve controls.
+ const wrists=new WeakMap()
+ function stationed(g,m,jacket,cel){
+  const {kind}=m
+  const pad=kind==='beat',organ=kind==='organ',piano=kind==='piano'
+  const {path,line,ramp}=paint(g)
+  const now=performance.now()
+  if(!wrists.has(m))wrists.set(m,[-1,1].map(()=>({x:.5,target:.5,last:0,time:now-80})))
+  g.save()
+  if(piano)g.translate(0,-18)
+  for(const side of [-1,1]){
+   const count=pad||organ?8:17
+   const index=side<0?0:1,h=wrists.get(m)[index]
+   const note=m.manual?.[index]??m.note
+   if(h.note!==note){h.note=note;h.pressed=now}
+   const attack=m.manual?Math.max(0,1-(now-h.pressed)/210):m.attack
+   const active=note>=0&&(!pad||attack>0)&&side===(note<count/2?-1:1)
+   // Keep a hand over its last key while the other answers. The fingers
+   // respond immediately but the wrist travels and returns more gently.
+   if(active){
+    h.target=side*((note+.5)*2/count-1)
+    h.last=now
+   }
+   const resting=now-h.last>380
+   h.x+=((resting?.5:h.target)-h.x)*(1-Math.exp((h.time-now)/(resting?105:26)))
+   h.time=now
+   const dip=active?round(2*attack):0
+   const reach=round((h.x-.5)*12)
+   // The upright is centered on the bench. The desk keys lie a little
+   // left of center. The right hand rests closer to the upper keys.
+   const x=(organ?32:pad?27:piano?31:30)+reach+(kind==='keys'?-2:1)*side
+   const y=(pad?-47:organ?-82:piano?-106:-98)+(side>0?1:0)+dip
+   g.save();g.scale(side,1)
+   const outer=ramp(16,-86,29,-91,'#804027','#c77342',skin,'#db8858')
+   if(pad){
+    path(outer,'M16 -97Q16 -85 19 -77Q19 -67 '+(x-4)+' '+y+'h8Q31 -70 28 -78L25 -97Z',ink)
+    path('#8439237a','M23 -77L27 -76L24 -73Z')
+    path('#fdb067','M27 -76L28 -70L28 -66L26 -71Z')
+   }else{
+    // Curve the outline continuously around the point of the elbow.
+    const d=organ?6:0,elbow=25+round(reach*.24)
+    path(ramp(elbow,-78,x,y,'#973e23','#d3814c',skin,'#ffa768'),
+     'M16 -97Q17 -86 20 '+(-81+d)+'Q'+elbow+' '+(-75+d)+' '+(elbow+5)+' '+(-81+d)+
+     'Q'+(x+5)+' '+(-88+d)+' '+(x+4)+' '+y+'h-8L'+elbow+' '+(-89+d)+'L23 -98Z',ink)
+    path(outer,'M16 -97Q17 -86 20 '+(-81+d)+'Q'+(elbow-1)+' '+(-77+d)+' '+(elbow+4)+' '+(-82+d)+
+     'Q'+(elbow+1)+' '+(-85+d)+' 23 -98Z')
+    path(null,'M24 -92Q'+(elbow+1)+' '+(-85+d)+' '+(elbow+4)+' '+(-82+d),'#8f482f',1.1)
+    line('#f9a568',1.25,21,-85,23,-82+d)
+   }
+   // Thumb toward the middle, three fingers curved over the naturals.
+   // Only the striking finger straightens through the key travel.
+   g.translate(x,y)
+   if(pad)g.scale(1,-1)
+   const curl=organ?3:round(reach*.3)-(pad?0:1)
+   const tone=ramp(-6,0,6,0,'#a65132','#e6945f',light,'#cd764d')
+   path(tone,'M-3.5 2Q-5 0 '+(curl-6)+' -3q-1 -3 2 -3q6 -5 9 0L4 1',ink,1.4)
+   line('#ef9b60',2.25,-3,0,3,0)
+   for(let i=-1;i<=1;i++){
+    const finger=curl+i*2.8
+    const depth=active&&i===round(h.target*2)-1?2:0
+    const top=-7+Math.abs(i)-depth
+    line('#6f331f',3.2,finger,-5,finger,top)
+    line(i?skin:light,2,finger,-4,finger,top)
+   }
+   line('#ffc688',1,-1,-1,curl-1,-4)
+   g.restore()
+  }
+  // Borrow the player's own shirt hems or turned-up cuffs. Their upper
+  // seam and folds meet exactly the original shoulder and hood.
+  g.beginPath()
+  g.rect(-33,-111,66,jacket?30:18)
+  g.clip()
+  const scale=1.3*SceneRaster.scale
+  g.scale(scale,scale)
+  cel(8)
+  g.restore()
  }
  function bench(g){
   const {path,ramp,line,dot}=paint(g)
@@ -244,13 +411,78 @@ window.PlayerMusic=(()=>{
    g.restore()
   }
  }
+ // Feet tucked under the low table. The drum machine rests on both
+ // thighs with the strip of step buttons nearest the player.
+ function lap(g,m,jacket,cel){
+  const {dot,path,line,ramp}=paint(g)
+  g.lineCap=g.lineJoin='round'
+  dot('#230d1e8c',0,-31,37,8)
+  dot('#240e219c',0,-29,27,4)
+  for(const sign of [-1,1]){
+   g.save()
+   g.scale(sign,1)
+   path(ramp(10,0,26,0,burn,skin,'#eb9961','#a44a32'),
+     'M7 -21L26 -24Q29 -8 25 0L21 19L12 21Q13 8 10 2L9 -10Z',ink,1.8)
+   path('#61294855','M9 -17H25L24 -6L14 -9L11 -2Z')
+   path(ramp(7,0,28,0,'#30221e','#735135','#523520','#321e1d'),
+     'M0 -47L19 -45L27 -27L27 -17Q17 -12 7 -17L0 -27Z',ink,1.6)
+   path('#886544','M6 -21L27 -22L27 -16Q19 -12 7 -16Z',ink,1.5)
+   line('#be925e',1,9,-20,24,-21)
+   g.restore()
+  }
+  g.save()
+  // A little forward lean over the pads, with the full shoulders and neck.
+  g.translate(0,16)
+  g.clip(torso)
+  g.beginPath();g.rect(-60,-202,120,143);g.clip()
+  g.scale(1.3*SceneRaster.scale,1.3*SceneRaster.scale)
+  cel(4)
+  g.restore()
+  g.drawImage(m.machine(),-59,-68)
+  for(const sign of [-1,1]){
+   g.save()
+   g.scale(sign,1)
+   const h=m.hands[sign===1?0:1]
+   const x=round(h.x),down=h.press,y=-53+round(3*down)
+   const ex=26+round((x-21)*.28),ey=-68+round(down)
+   // One contour around the bent elbow. The sleeve overlaps the
+   // upper arm and the open wrist disappears under the palm.
+   line('#28131d66',10,ex,ey+6,x,y+6)
+   path(ramp(ex-6,ey,ex+5,ey-2,burn,'#da8353',skin,light),
+    'M15 -84Q'+(ex-5)+' '+(ey-6)+' '+(ex-5)+' '+ey+
+    'Q'+(ex-5)+' '+(ey+5)+' '+(x-3.5)+' '+y+
+    'h7Q'+(ex+5)+' '+(ey+4)+' '+(ex+5)+' '+ey+
+    'Q'+(ex+5)+' '+(ey-4)+' 24 -87Z',ink,1.45)
+   path('#ffd18a6b','M'+ex+' '+ey+'l2 -4l2 4l-1 4Z')
+   sleeve(g,16,-92,ex,ey,jacket)
+   // The palm rests behind the index, the other fingers stay curled.
+   g.translate(x,y)
+   path(ramp(-5,0,5,0,burn,skin,light,skin),'M-4 -5Q1 -8 5 -4L6 1L3 5L-3 4L-7 1Z',ink,1.4)
+   for(let i=1;i>=-1;i--){
+    const y=i<0?3+round(3*down):4-i*1.5
+    line('#693123',4,i*3,0,i*3-1,y)
+    line(i<1?light:skin,2.5,i*3,-1,i*3-1,y)
+   }
+   g.restore()
+  }
+ }
  const torso=new Path2D('M-80 -195H80V-110H18L15 -98V-76L17 -69V-55L20 -50H80V8H-80V-50H-20L-17 -55V-69L-15 -76V-98L-18 -110H-80Z')
  function draw(g,m,opt,cel){
+  const walk=m.portable&&opt.pose==='walk',side=m.portable&&(opt.dir==='left'||opt.dir==='right'),back=m.portable&&opt.dir==='up'
   const front=m.kind==='guitar'||m.kind==='sax',piano=m.kind==='piano'
   const {e,f}=g.getTransform()
   g.save()
-  g.setTransform(1,0,0,1,round(e),round(f))
+  g.setTransform(side&&opt.dir==='left'?-1:1,0,0,1,round(e),round(f))
+  if(m.machine){
+   lap(g,m,opt.jacket,cel)
+   g.restore()
+   return
+  }
   if(piano)bench(g)
+  if(!front){
+   g.lineCap=g.lineJoin='round'
+   stationed(g,m,opt.jacket,cel)
+  }
   g.save()
   if(piano){
    g.translate(0,-18)
@@ -259,21 +491,24 @@ window.PlayerMusic=(()=>{
   // Clip out the relaxed hands and sleeves. Keep the shorts, including
   // the rolled hems, where the standing hands normally overlap them.
   g.clip(torso)
+  if(walk){
+   g.beginPath();g.rect(-80,-202,160,side?139:153);g.clip()
+  }
   g.scale(1.3*SceneRaster.scale,1.3*SceneRaster.scale)
-  cel(front?4:8)
+  cel(side?0:front&&!back?4:8)
   g.restore()
   g.lineCap='round';g.lineJoin='round'
   const {line}=paint(g)
   for(const i of [-1,1]){
-   line(ink,1.5,i*15,piano?-114:-96,i*15,piano?-91:-74)
-   if(!piano){
+   if(!side)line(ink,1.5,i*15,piano?-114:-96,i*15,piano?-91:-74)
+   if(!piano&&!side){
     line(ink,2.1,i*16,-73,i*16,-52)
     line('#4a3422',1.5,i*14,-69,i*14,-52)
    }
   }
-  if(m.kind==='guitar')strings(g,m,opt.jacket)
+  if(side||back)walkingArms(g,m,opt,side)
+  else if(m.kind==='guitar')strings(g,m,opt.jacket)
   else if(m.kind==='sax')wind(g,m,opt.jacket)
-  else stationed(g,m,opt.jacket)
   g.restore()
  }
  return {draw}

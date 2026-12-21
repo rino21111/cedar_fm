@@ -5,7 +5,7 @@
  const cases={
   beat:{
    title:'Cedar 808',label:'Play the 808',room:'basement',size:[77,31],
-   there:[345,253,380,314,'up'],home:[731,433,767,509,'up'],
+   there:[345,253,380,314,'up'],home:[731,433,603,375,'right'],
    note:'I found the 808 under the model railway. The coffee table upstairs is just the right height to tap out a beat.',
    receipt:'On the coffee table in the music room.'
   },
@@ -26,6 +26,10 @@
    const spec=cases[k],inRoom=s.room==='music'
    const [left,top,x,y,dir]=inRoom?spec.home:spec.there
    const [w,h]=spec.size
+   if(k==='beat'&&inRoom&&window.RoomMusic?.pose()?.machine){
+    A(key(k),spec.label,s.p.x-41,s.p.y-36,82,36,x,y,dir)
+    continue
+   }
    A(key(k),spec.label,left-5,top-4,w+10,h+(k==='beat'&&!inRoom?19:8),x,y,dir)
   }
  }
@@ -34,7 +38,8 @@
   return play(k,s,api,false)
  }
  function play(k,s,api,inspect){
-  if(!ids.includes(k)||!present(s,k))return false
+  const carried=inspect&&k==='sax'&&window.RoomMusic?.carrying()&&RoomMusic.pose().kind==='sax'
+  if(!ids.includes(k)||!present(s,k)&&!carried)return false
   const spec=cases[k]
   const move=()=>{
    if(s.room!==spec.room||!present(s,k))return
@@ -47,17 +52,20 @@
    api.save()
    api.toast(spec.receipt,3200)
   }
-  const takeHome=s.room==='music'?null:move
+  const takeHome=s.room===spec.room?move:null
   if(inspect||Spools.recording||!api.playHere)api.show(spec.title,host=>CedarStudio.open(host,k,s,api,spec.title,takeHome))
   else api.playHere(k,takeHome)
   return true
  }
 
- window.CedarSession={inspect:(k,s,api)=>play(k,s,api,true)}
+ window.CedarSession={
+  inspect:(k,s,api)=>play(k,s,api,true),
+  onLap:s=>sprite('beat',false,0,CedarBeat.step(),RoomArt.refined(s),s.discover.beats,'lap')
+ }
  const cache=new Map()
  const saxHeld=()=>window.RoomMusic?.pose()?.kind==='sax'
- function sprite(k,upright,dim,step,refined=false,beats){
-  const part=k==='sax'&&saxHeld()?'stand':''
+ function sprite(k,upright,dim,step,refined=false,beats,part=''){
+  if(k==='sax'&&saxHeld())part='stand'
   const id=[k,upright,dim,step,refined,part].join('/')
   // Changing bank or pad replaces the last drawing for this position of
   // the clock, so editing the music can't grow the cache.
@@ -82,6 +90,7 @@
  function under(g,s,v,t,night){
   for(const k of ids)if(present(s,k)){
    const home=s.room==='music', [x,y]=home?cases[k].home:cases[k].there
+   if(k==='beat'&&home&&v.player?.playing?.machine)continue
    const dim=(s.room==='lodge'&&v.projecting||home&&night&&!s.lamps.music)?2:night||s.room==='basement'?1:0
    const tile=sprite(k,!home&&k==='beat',dim,k==='beat'?CedarBeat.step():-1,RoomArt.refined(s),s.discover.beats)
    SceneRaster.stamp(g,tile,x,y,8,8)
@@ -130,7 +139,7 @@
   })
  }
  function enter(s){
-  CedarLoops.leave()
+  if(!window.RoomMusic?.carrying())CedarLoops.leave()
   House.saxStand(!!s.discover.instruments?.sax)
   if(ids.some(k=>present(s,k)))Scene.load('worktop')
  }
