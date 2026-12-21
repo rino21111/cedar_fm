@@ -8,9 +8,9 @@ window.Expansion=(()=>{
    room:'trail',x:657,y:279,stand:[648,357],title:'Field sampler',tune:'Under the cedars',
    case:'#2c5752',face:'#336158',edge:'#ecc581',lamp:'#96ecc5',
    note:'A sampler from the trail bench. I can play the call of each bird I photograph and cut pieces from my tapes.',
-   sheet:'Try the whistle at the keys. Each bird you photograph adds its call. Use ‹ › to select a call or a recorded tape. Start sets the cut, Length keeps a fraction of the rest. Tap Fwd to reverse it.',
+   sheet:'Tap the display for a kept sample, tape or bird call. Use ‹ › to step through them. To Keys patches a silent sampler to the keyboard. Start and Length trim the sound. Tap Fwd to reverse it.',
    wire:'Gate → Gate   ·   Pitch → V/Oct   ·   Out → Mix 2',
-   hints:'Patch the gate to make a call. Add pitch to play it in tune.'
+   hints:'Load this page to play the whistle. Tap the display for other sounds.'
   },
   spring:{
    room:'lodge',x:371,y:526,stand:[360,458],title:'Spring reverb',tune:'Empty hall',
@@ -60,15 +60,7 @@ window.Expansion=(()=>{
  }
  function heard(id){return !!house?.birding?.sightings?.[id]}
  function clips(){
-  const bank=[{id:'whistle',short:'Whistle',name:'Factory whistle'}]
-  for(const bird of window.CedarBirds?.birds||[]){
-   if(heard(bird.id))bank.push({id:bird.id,short:bird.id,name:bird.name})
-  }
-  for(let i=0;i<3;i++){
-   const tape=window.Tape?.reel?.(i)
-   if(tape)bank.push({id:'tape'+(i+1),short:'Tape '+(i+1),name:tape.name||'Tape '+(i+1)})
-  }
-  return bank
+  return CedarSounds.list()
  }
  // Each insert is a copy. Taking it out of the book never changes a
  // summit arrangement, a cassette, or one of the three handwritten slots.

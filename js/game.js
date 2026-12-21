@@ -438,7 +438,8 @@ Object.defineProperty(field,'reduced',{get:()=>s.calm})
 // of the physical pickups. Keep those collections intact on older saves.
 // Restoring recordings must never hold the first frame hostage to
 // a blocked IndexedDB request. The recorder locks itself until ready.
-Tape.init(s.tape,api()).catch(error=>console.warn('Cassette shelf',error))
+const tapeShelf=Tape.init(s.tape,api()).catch(error=>console.warn('Cassette shelf',error))
+window.CedarSounds?.bind(s,tapeShelf)
 const shore=Shore.setup(s,v,{sound,toast,save,holdAction,interrupt,returnDog(){
  dogMood='happy';moodEnd=v.t+2;nextDog=v.t+9;dogRoute=[];fx.heart=v.t+1.4
 }})

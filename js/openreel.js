@@ -488,16 +488,17 @@ window.OpenReel=(()=>{
    shown=-1;sheet.hidden=true;controls.inert=false
    parts.find(p=>p.id==='source'+n).b.focus({preventScroll:true})
   }
+  let dismissSampler
   function chooseTrack(index){
    if(deck.status().busy)return
    current=shown=index;starterUntil=0
-   const sources=deck.sources(),groups=[...new Set(sources.map(a=>a.group))]
-   if(s.discover?.recorder&&!groups.includes('Cassettes'))groups.push('Cassettes')
+   const sources=deck.sources().filter(a=>a.group!=='Sampler')
+   const groups=[...new Set(sources.map(a=>a.group))]
    const chosen=state().tracks[shown]
    const item=sources.find(a=>a.id===chosen.source)
    // A fresh desk opens to the four matching parts. Personal tapes and
    // loops get first billing as soon as there's one to bring in.
-   const first=sources.find(a=>a.group==='Cassettes'||a.group==='My music'&&a.id!=='desk')
+   const first=sources.find(a=>a.group==='My music'&&a.id!=='desk')
    let group=max(0,groups.indexOf((item||first)?.group||'House band'))
    let page=item?floor(sources.filter(a=>a.group===item.group).indexOf(item)/4):0
    sheet.hidden=false;controls.inert=true
@@ -520,6 +521,13 @@ window.OpenReel=(()=>{
    const prev=keyButton(foot,'prev','‹','Previous page',()=>{page--;refresh()})
    const pages=el(foot,'span')
    const next=keyButton(foot,'next','›','Next page',()=>{page++;refresh()})
+   if(window.CedarSounds)keyButton(tabs,'sampler','Sampler','Sampler',()=>{
+    dismissSampler=CedarSounds.pick(host,{
+     title:'Track 0'+(index+1),
+     selected:chosen.source?.startsWith('sampler:')?chosen.source.slice(8):null,
+     onpick:id=>load('sampler:'+id)
+    })
+   })
    const tabList=groups.map((name,j)=>keyButton(tabs,'tab'+j,name,name,()=>{
     group=j;page=0;refresh()
    }))
@@ -544,10 +552,8 @@ window.OpenReel=(()=>{
      }
     }
     const note={
-     Cassettes:available.length?'FIELD  /  MIX':'Keep a field or mix tape on your pocket recorder.',
-     'My music':'Two-bar loops from your instruments appear here.',
-     Archive:'Keep a piano take to add it to the archive.',
-     Birds:'Calls from your field journal.'
+     'My music':'Loops and takes from your instruments appear here.',
+     Archive:'Keep a piano take to add it to the archive.'
     }[groups[group]]
     if(note&&available.length<4){
      const cue=el(list,'div','note',note)
@@ -825,6 +831,7 @@ window.OpenReel=(()=>{
   inputs.observe(host,{childList:true})
   watch.observe(host);resize();draw(performance.now())
   return {key,destroy(){
+   dismissSampler?.()
    closed=true;cancelAnimationFrame(raf);watch.disconnect();inputs.disconnect();root.remove()
   }}
  }

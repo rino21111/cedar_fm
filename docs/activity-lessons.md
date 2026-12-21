@@ -36,7 +36,9 @@ These notes contain spoilers. Each example records a decision and a way to chall
 
 **Try it.** Compare rain either side of the bedroom window without looking. Record two deck chimes, keep the whole tape and isolate the first strike. Reuse the cassette, then reload and listen again. Does the sample start cleanly? Can you put the full recording on a record without opening the mixer?
 
-[Field routing](../tests/field-audio.cjs) · [Outdoor visits](../tests/places.cjs) · [Shelter](../tests/shelter-sounds.cjs) · [Sampling](../tests/sampler.cjs)
+**Use one recording in several ways.** A player can hear the same chime as percussion, a melody and a loop. Give each device the same labels and listen button. Let a live loop follow edits, but keep the sound of a hand-played phrase when the player changes pads before saving. Try pressing both hat pads with different cuts assigned. Print them, then change the patch, reuse a cassette and reload. Check the actual sounds and their timing at the bar line.
+
+[Shared case](../tests/sounds.cjs) · [808](../tests/beat-samples.cjs) · [Modular](../tests/modular-samples.cjs) · [Field routing](../tests/field-audio.cjs) · [Outdoor visits](../tests/places.cjs) · [Shelter](../tests/shelter-sounds.cjs) · [Sampling](../tests/sampler.cjs)
 
 ## Playing music
 

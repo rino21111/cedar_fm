@@ -94,6 +94,17 @@ window.CedarLoops=(()=>{
    phrase={kind:k,notes:[]}
   }
   const notes=phrase.notes
+  // Keep the sound played by hand even if the sampler is reloaded
+  // before Keep. A repeating keys loop still follows the current patch.
+  if(k==='keys'&&pressed&&state?.patch?.params){
+   const {params,links,tempo}=state.patch
+   const key=JSON.stringify([params.clip,params.start,params.length,params.reverse,links])
+   if(phrase.key!==key){
+    phrase.key=key
+    phrase.patch={params:{...params},links:{...links},tempo}
+   }
+   data=[...data,phrase.patch]
+  }
   notes.push({t,step,data,pressed:!!pressed})
   // Keep at most half a minute and never begin mid-bend or on a key-up.
   while(notes.length&&(t-notes[0].t>30||!notes[0].pressed))notes.shift()

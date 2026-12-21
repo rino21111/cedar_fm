@@ -115,9 +115,9 @@ window.ReelSources=(()=>{
   }
  }
  function drums(c,out,kit,time){
-  const hit=CedarBeat.printKit(c,out,kit)
+  const hit=CedarBeat.printKit(c,out,kit,time(16))
   for(let j=0;j<16;j++)for(let i=0;i<8;i++){
-   if(kit.mute[i]||!kit.steps[i][j]||i===4&&kit.steps[3][j]&&!kit.mute[3])continue
+   if(kit.mute[i]||!kit.steps[i][j]||i===4&&!kit.samples?.[3]&&!kit.samples?.[4]&&kit.steps[3][j]&&!kit.mute[3])continue
    hit(i,kit.steps[i][j]===2?1:.69,time(j))
   }
  }
@@ -231,7 +231,17 @@ window.ReelSources=(()=>{
   }
   return out
  }
+ const sampleId=patch=>window.RackPatches?.playsSample?.(patch)&&patch.params.clip
+ function withSounds(ids,play){
+  return ids.some(Boolean)&&window.CedarSounds?CedarSounds.schedule(ids,play):play()
+ }
  async function render(id,s,ctx,bpm=tempo(s),maxBars=16){
+  const kit=pattern(s)
+  const ids=id==='808'&&kit?kit.steps.map((row,i)=>!kit.mute[i]&&kit.level[i]&&row.some(Boolean)&&kit.samples?.[i]):
+   id==='desk'||id==='part-keys'?[sampleId(s.patch)]:[]
+  return withSounds(ids,()=>transfer(id,s,ctx,bpm,maxBars))
+ }
+ async function transfer(id,s,ctx,bpm,maxBars){
   const source=list(s).find(a=>a.id===id)
   if(!source)throw Error('Take unavailable')
   const bars=Math.min(source.bars||0,maxBars)
@@ -414,29 +424,43 @@ window.ReelSources=(()=>{
  // A free phrase is reconstructed from the gestures on this instrument.
  // Do not sample the room bus. A spinning record, FM and the microphone
  // cannot leak into the take. Keys can overlap and bends follow the hand.
- async function phrase(score,{kind,notes,held}){
+ function phrase(score,lead){
+  const kit=pattern(score)
+  const ids=lead.notes.map(({data})=>lead.kind==='beat'?(data[2]?data[2].sample:kit?.samples?.[data[0]]):
+   lead.kind==='keys'&&data[1]&&sampleId(data[3]||score.patch))
+  return withSounds(ids,()=>printPhrase(score,lead))
+ }
+ async function printPhrase(score,{kind,notes,held}){
   const start=notes[0].t
   const time=q=>q
   const end=notes.at(-1).t-start
-  const seconds=Math.max(end+.14,held)+(kind==='guitar'?2.35:kind==='beat'?.95:.74)
+  let seconds=Math.max(end+.14,held)+(kind==='guitar'?2.35:kind==='beat'?.95:.74)
+  if(kind==='beat')for(const {t,data:[row,,pad]} of notes){
+   const voice=pad||CedarBeat.voice?.(row,pattern(score))
+   if(!voice?.sample)continue
+   const pcm=CedarSounds.buffer(Sound.ctx,voice.sample)
+   if(pcm)seconds=Math.max(seconds,t-start+CedarBeat.sampleDuration(pcm,voice.tune,voice.decay)+.085)
+  }
   const n=Math.round(seconds*hz)
   const c=new OfflineAudioContext(2,n,hz),out=room(c,.34,60/score.patch.tempo)
   const events=notes.map(({t,data})=>[t-start,...data])
   if(kind==='keys'){
-   const keys=new Map(),presses=[]
-   for(const [q,midi,v,id] of events){
+   const keys=new Map(),groups=new Map()
+   for(const [q,midi,v,id,voice] of events){
     if(v){
      const e=[q,midi,Math.max(.08,held-q),v]
-     presses.push(e);keys.set(id,e)
+     const patch=voice||score.patch
+     if(!groups.has(patch))groups.set(patch,[])
+     groups.get(patch).push(e);keys.set(id,e)
     }else if(keys.has(id)){
      const e=keys.get(id)
      e[2]=Math.max(.05,q-e[0]);keys.delete(id)
     }
    }
-   modular(c,out,score.patch,presses,time)
+   for(const [patch,presses] of groups)modular(c,out,patch,presses,time)
   }else if(kind==='beat'){
    const hit=CedarBeat.printKit(c,out,pattern(score))
-   for(const [q,row,v] of events)hit(row,v,q)
+   for(const [q,row,v,pad] of events)hit(row,v,q,pad)
   }else if(kind==='guitar')guitar(c,out,events,time)
   else wind(c,out,[...events,[held,0]],time,kind)
   const b=await c.startRendering()

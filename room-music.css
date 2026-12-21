@@ -92,6 +92,14 @@ body:has(.playing-here[open]) #hud{visibility:hidden}
 .rm-pad:nth-child(n+3){background:#f09b4b;box-shadow:inset 0 -4px #a45528}
 .rm-pad:nth-child(n+5){background:#edc66c;box-shadow:inset 0 -4px #aa7837}
 .rm-pad:nth-child(n+7){background:#ecdbb7;box-shadow:inset 0 -4px #ad8562}
+.rm[data-kind=beat] .rm-extra button:first-child{display:flex}
+.rm-pads{container-type:inline-size}
+.rm-hands .rm-pad b{max-width:96%;overflow:hidden;text-overflow:ellipsis;font-size:min(1em,3.14cqw)}
+.rm-pad.selected:before{content:'';position:absolute;inset:2px 2px 6px;border:1px solid #472222bc;border-radius:3px}
+.rm-hands .rm-pad.sampled b{font-size:min(1em,clamp(10px,1.6vw,13px),3.14cqw)}
+.rm-pad.sampled small:after{content:'';display:inline-block;width:8px;height:5px;margin-left:3px;
+ background:radial-gradient(circle at 2px 2px,#f7c475 1px,transparent 1px),radial-gradient(circle at 6px 2px,#f7c475 1px,transparent 1px),#341b1e}
+.rm-pad.missing,.rm-extra .rm-sample.missing{color:#ffba94;background:#602721}
 .rm-pad.quiet{opacity:.63}
 .rm-pad.hit{background:#fff5ba;box-shadow:inset 0 2px #ff9d59;opacity:1}
 .rm[data-kind=beat]:has(.duet) .rm-hands{left:var(--left);transform:none;width:min(535px,58vw)}
@@ -108,6 +116,7 @@ body:has(.playing-here[open]) #hud{visibility:hidden}
 @media (max-width:640px){
  .rm .duet{top:calc(var(--top) + 44px);right:var(--right)}
  .rm:has(.duet) .rm-extra{top:var(--top)}
+ .rm[data-kind=beat]:not(:has(.duet)) .rm-extra{top:calc(var(--top) + 44px)}
  .rm-actions,.rm-extra{gap:3px}
  .rm-actions button,.rm-extra button,.rm-octave{padding-inline:.5em;min-width:33px}
  .rm-hands .rm-pad{font-size:13px}
@@ -134,8 +143,7 @@ body:has(.playing-here[open]) #hud{visibility:hidden}
 @media (max-width:420px){
  .rm-extra:has(~.rm-hands .rm-pearls):not(.rm:has(.duet) .rm-extra){top:calc(var(--top) + 44px)}
  .rm:not(:has(.duet)) .rm-actions{left:var(--left);right:auto}
- .rm-extra:has(~.rm-hands .rm-pads){top:calc(var(--top) + 44px)}
- .rm:has(.duet) .rm-extra:has(~.rm-hands .rm-pads){top:var(--top)}
+ .rm:has(.duet) .rm-bank-name{display:none}
  .rm:has(.duet) .rm-extra{font-size:13px}
  .rm:is([data-kind=piano],[data-kind=organ]) .rm-actions{left:auto;right:calc(var(--right) + 48px)}
  .rm[data-kind=keys] .rm-extra button:last-child{width:36px;overflow:hidden;font-size:0}

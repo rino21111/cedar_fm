@@ -98,6 +98,7 @@ window.CedarStudio=(()=>{
    if(hint.textContent!==text)hint.textContent=text
   }
   if(beat){
+   button(top,'sample',inst.sample,'Sample')
    el(top,'span','space')
   }else{
    const guide=el(face,'div','notes')
@@ -141,7 +142,8 @@ window.CedarStudio=(()=>{
    last=t
    if(beat)g.clearRect(0,0,720,height)
    inst.draw(g)
-   if(!beat)refresh()
+   if(beat)inst.samplerButton(controls.sample)
+   else refresh()
   }
   const observer=new ResizeObserver(resize)
   function cancel(){inst.cancel?.()}

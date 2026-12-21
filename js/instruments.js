@@ -500,6 +500,7 @@ function viewOutside(c,D,sky,t){
   const g=canvas.getContext('2d',{alpha:false})
   const ui=monitor(),history=[],held=new Map(),touch=new Map()
   let D,book,raf,stamp=0,expires=0,lastTurn=null,near=false,backdrop
+  let dismissSounds,preview,selection=0,pendingClip
   function panTo(x,y){
    const w=box.clientWidth-frame.offsetWidth,h=box.clientHeight-frame.offsetHeight
    frame.style.left=Math.round(w>0?w/2:clamp(x,w,0))+'px'
@@ -530,7 +531,7 @@ function viewOutside(c,D,sky,t){
    ui.edit=false;ui.selected=-1;ui.bar=0;cancelWire()
   }
   function replace(next,play=false){
-   releaseAll();resetUI()
+   cancelSample();releaseAll();resetUI()
    Object.assign(state,next,{revision:state.revision+1,step:play})
    finish();closeBook()
   }
@@ -549,6 +550,7 @@ function viewOutside(c,D,sky,t){
    ui.edit=true;ui.selected=0
   }
   function undo(){
+   cancelSample()
    const prev=history.pop()
    if(!prev){notify('No changes');return}
    const run=state.step
@@ -584,10 +586,73 @@ function viewOutside(c,D,sky,t){
     blank,reset:()=>state.insert?insert(state.insert):load(state.song>=0?state.song:0)
    })
   }
+  function silenceTest(){
+   if(!preview)return
+   clearTimeout(preview);preview=null
+   Sound.rack?.off('sample-test')
+  }
+  function cancelSample(){
+   selection++;pendingClip=null;lastTurn=null;silenceTest()
+  }
+  function chooseSample(id){
+   cancelSample()
+   const sound=CedarSounds.find(id)
+   if(!sound)return
+   if(id!==state.params.clip){
+    remember()
+    // Each new sound starts with the whole cut. The direction switch,
+    // pitch and any hand-wired modulation stay where the player left them.
+    Object.assign(state.params,{clip:id,start:0,length:1})
+    finish()
+   }
+   notify(sound.name,2200)
+  }
+  async function nextSample(step){
+   const list=CedarSounds.list()
+   if(!list.length)return
+   const n=list.findIndex(c=>c.id===(pendingClip||state.params.clip))
+   const next=list[n<0?0:(n+step+list.length)%list.length].id
+   cancelSample()
+   if(next===state.params.clip){
+    if(list.length===1)notify('Try recording a sound',2200)
+    return
+   }
+   // Keep the current sequence sounding while the case fetches a cut.
+   // Rapid arrow taps can pass several older transfers on the way.
+   const request=selection
+   pendingClip=next
+   const ready=await CedarSounds.warm(next)
+   if(selection!==request)return
+   pendingClip=null
+   if(ready)chooseSample(next)
+   else notify('Sound unavailable')
+  }
+  function openSounds(){
+   cancelSample();releaseAll();dismissSounds?.()
+   dismissSounds=CedarSounds.pick(host,{title:'Modular desk',selected:state.params.clip,onpick:chooseSample})
+  }
+  function sampleKeys(){
+   cancelSample()
+   if(!ui.shape){openSounds();return}
+   const wire=!RackPatches.playsSample(state)
+   if(wire){
+    // A shortcut to the three actual patch leads. The rest of the rack,
+    // score and slots stay intact. One undo restores all three sockets.
+    remember()
+    Object.assign(state.links,{sampleGate:'gate',samplePitch:'pitch',out:'sample'})
+    finish()
+    notify('Keys patched · Z undo',2300)
+   }
+   Sound.rack?.on('sample-test',60,.84)
+   preview=setTimeout(silenceTest,1100)
+  }
   function refresh(){
    if(addons.includes('field')){
-    ui.clip=Expansion.clips().find(c=>c.id===state.params.clip)
+    ui.waiting=!CedarSounds.initialized
+    ui.clip=CedarSounds.find(state.params.clip)
+    if(ui.clip?.missing)ui.clip=null
     ui.shape=ui.clip?Sound.rack?.sampleShape?.(ui.clip.id):null
+    ui.patched=RackPatches.playsSample(state)
    }
    frame.querySelectorAll('button').forEach(b=>{
     const id=b.dataset.id,o=D.byId[id]
@@ -602,7 +667,14 @@ function viewOutside(c,D,sky,t){
     }else if(o.kind==='key')b.setAttribute('aria-label','Play '+pitch(o.midi+12*state.octave))
     else if(id==='play'||id==='push')b.setAttribute('aria-pressed',String(!!state.step))
     else if(id==='reverse')b.setAttribute('aria-pressed',String(state.params.reverse==='Reverse'))
-    else if(id==='clipPrev'||id==='clipNext')b.setAttribute('aria-label',o.name+'. Selected '+(ui.clip?.name||'empty cassette'))
+    else if(id==='clipKeys'){
+     b.title=!ui.shape?'Choose a sound':ui.patched?'Test the sample on middle C':'Patch Gate, Pitch and Output to the sampler. Z to undo.'
+     b.setAttribute('aria-label',b.title)
+    }else if(id==='clipPick'||id==='clipPrev'||id==='clipNext'){
+     b.title=o.name+' · '+(ui.clip?.name||'No sound')
+     b.setAttribute('aria-label',b.title)
+     if(id==='clipPick')b.setAttribute('aria-haspopup','dialog')
+    }
     else if(id==='edit')b.setAttribute('aria-pressed',String(ui.edit))
    })
   }
@@ -672,12 +744,22 @@ function viewOutside(c,D,sky,t){
    if(lens.hidden)near=false
    lens.setAttribute('aria-label',near?'Show whole instrument':'Magnify instrument')
    lens.setAttribute('aria-pressed',String(near))
+   // Leave the top strip clear of the Room button on a portrait phone.
+   // Count the existing wooden lip as part of the clearance.
+   let headroom=0
+   if(D.tall&&D.extra&&!near){
+    const top=box.getBoundingClientRect().top
+    const controls=box.querySelector('.rack-room')||lens
+    headroom=clamp(controls.getBoundingClientRect().bottom-top+4-90*scale,0,h*.15)
+    scale=Math.min(scale,(h-headroom)/D.h)
+   }
    if(near)scale*=clamp((D.tall?.78:1.12)/scale,1.55,2.4)
    frame.style.width=D.w*scale+'px';frame.style.height=D.h*scale+'px'
    // Trim the lamp first, keeping the book and keys within reach.
    const dx=(w-D.w*scale)/2
    const x=D.tall||near?dx:Math.max(w-1645*scale,dx-84*scale)
    panTo(near?w/2-(D.tall?455:888)*scale:x,near?h/2-(D.tall?813+D.extra*.46:435+D.extra*.47)*scale:(h-D.h*scale)/2)
+   if(headroom)frame.style.top=Math.round((h+headroom-D.h*scale)/2)+'px'
    surround(w,h)
    const dp=Math.min(devicePixelRatio,2/scale)
    canvas.width=Math.round(D.w*scale*dp);canvas.height=Math.round(D.h*scale*dp)
@@ -724,6 +806,7 @@ function viewOutside(c,D,sky,t){
    Sound.rack?.off(id)
   }
   function releaseAll(){
+   silenceTest()
    for(const id of held.keys())up(id)
    if([...touch.values()].some(v=>v.kind==='dial'))finish()
    touch.clear();ui.drag=null
@@ -772,17 +855,9 @@ function viewOutside(c,D,sky,t){
     ui.edit=true;ui.selected=o.index;refresh();return
    }
    switch(id){
-    case 'clipPrev':case 'clipNext':{
-     const options=Expansion.clips(),n=options.findIndex(c=>c.id===state.params.clip)
-     if(!options.length)return
-     const take=options[n<0?0:(n+options.length+(id==='clipNext'?1:-1))%options.length]
-     if(take.id===state.params.clip){
-      notify('Photograph a bird or record a tape',3000);return
-     }
-     remember();state.params.clip=take.id
-     notify(take.name,2400)
-     break
-    }
+    case 'clipPick':openSounds();return
+    case 'clipPrev':case 'clipNext':nextSample(id==='clipNext'?1:-1);return
+    case 'clipKeys':sampleKeys();return
     case 'reverse':
      remember();state.params.reverse=state.params.reverse==='Forward'?'Reverse':'Forward'
      notify(state.params.reverse);break
@@ -963,13 +1038,6 @@ function viewOutside(c,D,sky,t){
    }
    g.drawImage(backdrop,0,0,D.w,D.h)
    viewOutside(g,D,sky,api.reduced?0:ms/1000)
-   // IndexedDB can finish restoring the selected cassette after the
-   // desk opens. Rebind its label and waveform once it becomes available.
-   if(addons.includes('field')){
-    const id=state.params.clip
-    if(!ui.clip&&id.startsWith('tape')&&window.Tape?.reel?.(Number(id.slice(4))-1))refresh()
-    else if(!ui.shape&&ui.clip&&Sound.rack?.sampleShape)ui.shape=Sound.rack.sampleShape(ui.clip.id)
-   }
    ui.down=new Set(held.values())
    sample(ui,state,state.step)
    if(loops)for(const note of CedarLoops.notes("keys"))ui.sounding.add(note)
@@ -985,6 +1053,8 @@ function viewOutside(c,D,sky,t){
    label(g,state.step?'STOP':'PLAY',push.x,push.y+56,24,state.step?'#ff9362':'#ffe0a0')
    if(state.step&&!refined)rect(g,push.x-33,push.y-69,66,5,'#ffa046')
   }
+  // Both saved labels and audio can arrive after the desk opens.
+  const forget=addons.includes('field')?CedarSounds.listen(refresh):null
   const observer=new ResizeObserver(resize)
   window.addEventListener('keyup',keyup)
   window.addEventListener('blur',releaseAll)
@@ -992,6 +1062,7 @@ function viewOutside(c,D,sky,t){
   resize();observer.observe(box);frame.focus({preventScroll:true})
   raf=requestAnimationFrame(draw)
   return {key,openBook,destroy(){
+   forget?.();cancelSample();dismissSounds?.()
    closeBook();releaseAll();Sound.rack?.releaseKeys()
    detach?.();loops?.destroy()
    cancelAnimationFrame(raf);observer.disconnect()

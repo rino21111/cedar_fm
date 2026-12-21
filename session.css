@@ -31,6 +31,7 @@
 .cfm-session [data-mark=rec]:before{width:.52em;height:.52em;border-radius:50%;background:#fa8661}
 .cfm-session [data-mark=home]:before{height:.72em;width:.83em;background:currentColor;clip-path:polygon(0 50%,0 41%,50% 0,100% 41%,100% 50%,89% 50%,89% 100%,60% 100%,60% 67%,40% 67%,40% 100%,11% 100%,11% 50%)}
 .cfm-session [aria-pressed=true]{color:#adf6d4;background:#14201bc9;box-shadow:inset 0 0 0 1px #adf6d48a}
+.cfm-session [data-control=sample].missing{color:#ffba94;background:#602721}
 .cfm-session [data-control=arm][aria-pressed=true]{color:#ffb895;background:#351012ed;box-shadow:inset 0 0 0 1px #ff876d}
 .cfm-face{position:absolute;left:50%;top:var(--head);transform:translateX(-50%);width:var(--face);height:var(--faceh)}
 .cfm-face canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer;image-rendering:pixelated}

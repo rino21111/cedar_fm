@@ -61,7 +61,9 @@ window.RackPatches=(()=>{
    if(typeof l[0]==='string'){if(l.includes(v))s.params[k]=v}
    else if(Number.isFinite(v))s.params[k]=clamp(v,l[0],l[1])
   }
-  if(typeof old.params?.clip==='string'&&/^[a-z]{2,20}$|^tape[1-3]$/.test(old.params.clip))s.params.clip=old.params.clip
+  // Restore the ID even if IndexedDB has not delivered the case yet.
+  // A missing recording stays silent instead of turning into a whistle.
+  if(typeof old.params?.clip==='string'&&/^(?:[a-z]{2,20}|tape[1-3]|cut-[0-9a-z]{1,16}-[0-9a-z]{1,16})$/.test(old.params.clip))s.params.clip=old.params.clip
   s.params.ratio=Math.round(s.params.ratio)
   if(old.links&&typeof old.links==='object'){
    s.links={}
@@ -81,5 +83,17 @@ window.RackPatches=(()=>{
   }
   return s
  }
- return {factory,restore,source,type,allowed,limits,inputs}
+ // A manually patched gate and signal path already play from the keys.
+ // Audition through that chain as-is, including any effects or divider.
+ function playsSample({links,params}){
+  const gate=id=>links[id]==='gate'||links[id]==='pulse'&&links.clockIn==='gate'
+  function wired(output){
+   if(output==='sample')return true
+   if(output==='mix')return !!(params.mixA&&wired(links.one)||params.mixB&&wired(links.two))
+   if(output==='amplified'&&(!links.gain||links.gain==='env'&&!gate('trigger')))return false
+   return (inputs[output]||[]).some(port=>wired(links[port]))
+  }
+  return gate('sampleGate')&&wired(links.out)
+ }
+ return {factory,restore,source,type,allowed,limits,inputs,playsSample}
 })()

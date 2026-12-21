@@ -130,10 +130,12 @@ window.RackArt=(()=>{
  // takes half a strip, in the same order the player installed them.
  const rails=['field','spring','divider','radio']
  m=plate(4,0,276,'FIELD SAMPLER','green','13')
- key(m,'clipPrev','‹',31,92,41,40,'Previous field call or tape')
- key(m,'clipNext','›',111,92,41,40,'Next field call or tape')
- key(m,'reverse','FWD',72,134,113,36,'Reverse the sample')
- dial(m,'start',173,93,21);dial(m,'length',238,93,21)
+ register(m,'clipPick','Choose a sound','display',71,77,119,64)
+ key(m,'clipPrev','‹',29,134,37,40,'Previous sound')
+ key(m,'clipNext','›',113,134,37,40,'Next sound')
+ key(m,'reverse','FWD',71,134,47,40,'Reverse the sample')
+ dial(m,'start',173,82,17);dial(m,'length',238,82,17)
+ key(m,'clipKeys','TO KEYS',205,141,122,31,'Connect sampler to keys')
  jack(m,'sampleGate','GATE',50,'Sample gate');jack(m,'samplePitch','V/OCT',133,'Sample pitch');jack(m,'sample','OUT',226,'Sample audio')
  m=plate(5,0,276,'SPRING REVERB','sand','14')
  dial(m,'dwell',51);dial(m,'damp',138);dial(m,'springWet',225)
@@ -169,8 +171,10 @@ window.RackArt=(()=>{
    rect(g,11,38,w-22,3,accent)
   }
   if(m.strip===4){
-   rect(g,12,45,118,24,'#102524')
-   rect(g,54,74,34,36,'#182629')
+   rect(g,11,45,120,65,ink)
+   rect(g,14,48,114,59,'#102524')
+   rect(g,14,106,114,2,'#4b7164')
+   rect(g,17,74,108,1,'#25483f')
   }
   if(m.strip===5){
    for(let i=0;i<19;i++){
@@ -222,7 +226,7 @@ window.RackArt=(()=>{
  }
  function dialPrint(g,o,refined){
   const [base,col,accent]=o.m.color,{x,y,r,id}=o
-  if(id!=='tempo')print(g,labels[id].toUpperCase(),x,y-r-15,11,col,r*2+14)
+  if(id!=='tempo')print(g,labels[id].toUpperCase(),x,y-r-15,11,col,o.m.strip===4?58:r*2+14)
   for(let i=0;i<11;i++){
    const a=PI*(.75+1.5*i/10)
    rect(g,x+cos(a)*(r+5)-1,y+sin(a)*(r+5)-1,3,i%5?3:4,i===5?accent:col)
@@ -456,7 +460,8 @@ window.RackArt=(()=>{
     if(kind==='jack'&&(hover===id||id===start))socket(g,o,true,D.refined)
     if(kind==='button'){
      const lit=id==='edit'&&edit||id==='play'&&state.step||id==='reverse'&&state.params.reverse==='Reverse'
-     button(g,x,y,w-3,h-2,id==='play'&&state.step?'STOP':id==='reverse'?(lit?'REV':'FWD'):o.label,lit||hover===id,id==='play')
+     const text=id==='play'&&state.step?'STOP':id==='reverse'?(lit?'REV':'FWD'):id==='clipKeys'&&!ui.shape?'CHOOSE':id==='clipKeys'&&ui.patched?'TEST':o.label
+     button(g,x,y,w-3,h-2,text,lit||hover===id,id==='play'||id==='clipKeys'&&!ui.patched)
     }
     if(kind==='pad'){
      const j=o.index,active=step===j&&state.step,chosen=edit&&selected===j
@@ -468,14 +473,17 @@ window.RackArt=(()=>{
     }
    }
    if(i===4){
-    const name=ui.clip?.short||(state.params.clip.startsWith('tape')?'No tape':'No call')
-    label(g,name,71,57,18,mint,113)
-    const center=ui.clip?state.params.start:0,span=state.params.length
-    for(let j=0;j<12;j++){
-     const index=state.params.reverse==='Reverse'?11-j:j
+    const name=ui.clip?.short||(ui.waiting?'...':'Missing')
+    const tint=hover==='clipPick'?gold:mint
+    label(g,name,64,60,18,tint,96)
+    // The little menu arrow is inked into the same display as the name.
+    for(let r=0;r<3;r++)rect(g,111+r*2,58+r*3,12-4*r,3,tint)
+    const first=state.params.start,until=first+(1-first)*state.params.length
+    for(let j=0;j<48;j++){
+     const index=state.params.reverse==='Reverse'?47-j:j
      const h=round(1+12*(ui.shape?.[index]||0))
-     const active=index>=center*12-1&&index<12*(center+(1-center)*span)
-     rect(g,56+j*2.5,92-h,2,h*2,active?(ui.triggers&2?gold:mint):'#606661')
+     const active=(index+1)>first*48&&index<until*48
+     rect(g,23+j*2,90-h,2,h*2,active?(ui.triggers&2?gold:tint):'#456456')
     }
    }
    if(i===6){

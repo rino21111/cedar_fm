@@ -6,6 +6,16 @@ window.CedarDrum=(()=>{
  const clamp=(x,a,b)=>min(b,max(a,x))
  const ink='#181622',paper='#ffebc9',chalk='#deccae',orange='#ff9666'
  const voices=['KICK','SNARE','CLAP','CL HAT','OP HAT','LOW TOM','RIM','COWBELL']
+ const names=['Kick','Snare','Clap','Closed hat','Open hat','Low tom','Rim','Cowbell']
+ const capNames=['Kick','Snare','Clap','Hat','Open','Tom','Rim','Bell']
+ // The end of a name often identifies the take. Keep it readable even
+ // on the small caps, so “Rain 1” and “Rain 2” never share a label.
+ function tag(name,width){
+  if(name.length<=width)return name
+  const tail=name.match(/(?:\d{1,3}|\b[a-z])$/i)?.[0]
+  if(!tail)return name.slice(0,width).trim()
+  return name.slice(0,width-1-tail.length).trim()+' '+tail
+ }
  const knobs=[
   ['bpm',362,42,160],['swing',427,50,70],
   ['level',514,0,100],['tune',578,0,100],['decay',642,0,100]
@@ -211,6 +221,7 @@ window.CedarDrum=(()=>{
  function valueText(p,i,track){
   const value=reading(p,i,track)
   if(i===3)return 'TUNE '+(value>50?'+':'')+round(12*(value-50))/100
+  if(i===4&&p.samples[track])return 'DECAY '+value+'%'
   if(i===4)return 'DECAY '+round(100*2**((value-50)*.026))+'%'
   return 'LEVEL '+value+'%'
  }
@@ -238,8 +249,55 @@ window.CedarDrum=(()=>{
  function open(s,api){
   const refined=RoomArt.refined(s)
   const B=CedarBeat,b=B.data(s),touches=new Map()
-  let plate
+  let plate,dismiss,labels,source
   const pattern=()=>b.patterns[b.bank]
+  // Both room and panel use one selection. Refresh names only on bank
+  // or catalogue changes, never from inside the audio scheduler.
+  function labelPads(){
+   source=pattern()
+   labels=names.map((name,i)=>{
+    const id=source.samples[i]
+    if(!id)return {name,short:capNames[i],print:voices[i]}
+    const item=window.CedarSounds?.find(id)
+    const missing=item?.missing||(!item&&!!window.CedarSounds?.initialized)
+    const nameOnPad=missing?'Missing':item?.name||'Loading'
+    const short=!missing&&item?.short&&!item.short.includes('…')?item.short:nameOnPad
+    // Silkscreen type has a small alphabet. Preserve the full title on
+    // the sampler key even when the physical pad only fits a few letters.
+    const print=short.toUpperCase().normalize('NFD').replace(/[^ -~]/g,'').trim()||'SAMPLE'
+    return {name:nameOnPad,short:tag(short,8),compact:tag(short,5),print,id,missing}
+   })
+  }
+  const detach=window.CedarSounds?.listen(labelPads)
+  function pad(i=b.track){
+   if(source!==pattern())labelPads()
+   return labels[i]
+  }
+  function sample(){
+   if(!window.CedarSounds)return
+   cancel()
+   dismiss?.()
+   const i=b.track,p=pattern()
+   dismiss=CedarSounds.pick(UI.modal,{
+    title:names[i]+' · '+'ABCD'[b.bank],selected:p.samples[i],reset:names[i],
+    onpick(id){
+     if(pattern()!==p)return
+     B.assign(i,id)
+     labelPads()
+     api.save()
+    }
+   })
+  }
+  function samplerButton(button){
+   const {name,missing}=pad(),num=b.track+1
+   const title='Choose a sample for pad '+num+' · '+name
+   if(button.title===title+' · S')return
+   button.title=title+' · S'
+   button.textContent='Sample · '+num
+   button.setAttribute('aria-label',title)
+   button.setAttribute('aria-keyshortcuts','S')
+   button.classList.toggle('missing',!!missing)
+  }
   const held=(kind,id)=>{for(const t of touches.values())if(t.kind===kind&&(id===undefined||id===t.i))return t}
   function draw(g){
    const p=pattern(),track=b.track,playing=B.playing(),step=B.step()
@@ -261,8 +319,9 @@ window.CedarDrum=(()=>{
    text(g,reset?.done?'RESTORED':'HOLD TO RESTORE',238,top+9,9,reset?.done?ink:paper)
    glass(g,362,43,56,20,String(p.bpm),orange,13)
    glass(g,427,43,56,20,p.swing+'%',orange,13)
-   const at=held('dial'),display=at&&at.i>=2?valueText(p,at.i,track):voices[track]
-   glass(g,533,32,109,22,display,orange,12)
+   const at=held('dial'),selected=pad()
+   const display=at&&at.i>=2?valueText(p,at.i,track):tag(selected.print,11)
+   glass(g,533,32,109,22,display,selected.missing?'#ff7561':orange,12)
    const muted=p.mute[track]
    const mt=keytop(g,640,33,78,24,muted?0:6,muted)
    text(g,'MUTE',649,mt+10,11,muted?ink:paper)
@@ -282,7 +341,8 @@ window.CedarDrum=(()=>{
    for(let i=0;i<8;i++){
     const x=channelX(i),active=track===i,pulse=B.pulse(i)
     const y=keytop(g,x,164,73,59,active?3:4,held('pad',i))
-    text(g,voices[i],x,y+36,11,ink,68)
+    const label=pad(i)
+    text(g,tag(label.print,8),x,y+36,11,label.missing?'#872017':ink,68)
     rect(g,x-33,y+6,66,11,'#28202a')
     if(pulse>0){
      g.save();g.globalAlpha=pulse
@@ -296,7 +356,13 @@ window.CedarDrum=(()=>{
     }
     if(p.mute[i])rect(g,x-31,y+18,62,3,'#b33422')
     text(g,i+1,x-25,y+24,7,'#403037')
-    if(refined)trace(g,x-3,y+25,i)
+    if(label.id){
+     // A pair of tape reels replaces the printed drum waveform.
+     const color=label.missing?'#872017':ink
+     rect(g,x+10,y+21,19,8,color)
+     for(const j of [15,23])disk(g,x+j,y+24,2,paper)
+     rect(g,x+15,y+27,9,1,paper)
+    }else if(refined)trace(g,x-3,y+25,i)
    }
    for(let j=0;j<16;j++){
     const x=stepX(j),v=p.steps[track][j]
@@ -318,8 +384,8 @@ window.CedarDrum=(()=>{
   // The top edge of a pad strikes harder. Shift gives a soft key hit.
   const strike=(i,soft,y=152)=>{
    const v=soft?.5:clamp(1-(y-134)/150,.55,1)
-   b.track=i;B.hit(i,v)
-   if(s.room==='music'&&!Spools.recording)CedarLoops.input('beat',[i,v])
+   b.track=i
+   if(B.hit(i,v)&&s.room==='music'&&!Spools.recording)CedarLoops.input('beat',[i,v,B.voice(i)])
   }
   const mute=()=>{const p=pattern();p.mute[b.track]=!p.mute[b.track]}
   const channelAt=x=>clamp(floor((x-32)/82),0,7)
@@ -346,13 +412,15 @@ window.CedarDrum=(()=>{
     t.kind='play';play()
    }else if(x>=146&&x<326&&y>=42&&y<122){
     if(y<82){
-     t.kind='bank';b.bank=clamp(floor((x-154)/42),0,3)
+     t.kind='bank';B.bank(clamp(floor((x-154)/42),0,3))
     }else{
      t.kind='reset'
      t.timer=setTimeout(()=>{
-      if(pattern()===p&&!document.hidden){B.reset(s);t.done=true;api.save()}
+      if(pattern()===p&&!document.hidden){B.reset(s);labelPads();t.done=true;api.save()}
      },1100)
     }
+   }else if(x>=473&&x<593&&y<=48){
+    sample();return true
    }else if(x>=593&&y<=48){
     t.kind='mute';mute()
    }else{
@@ -401,7 +469,8 @@ window.CedarDrum=(()=>{
    if(/^[1-8]$/.test(digit)){if(!e.repeat)strike(Number(digit)-1,e.shiftKey)}
    else if(e.code==='Space'||e.key===' '){if(!e.repeat)play()}
    else if(e.key==='m'||e.key==='M'){if(!e.repeat)mute()}
-   else if(e.key==='ArrowRight'||e.key==='ArrowLeft')b.bank=(b.bank+(e.key==='ArrowRight'?1:3))%4
+   else if(e.key==='s'||e.key==='S'){if(!e.repeat)sample()}
+   else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){B.bank((b.bank+(e.key==='ArrowRight'?1:3))%4);api.save()}
    else return false
    return true
   }
@@ -409,8 +478,8 @@ window.CedarDrum=(()=>{
    for(const t of touches.values())clearTimeout(t.timer)
    touches.clear()
   }
-  function destroy(){cancel();api.save()}
-  return {draw,down,move,up,key,cancel,destroy}
+  function destroy(){cancel();detach?.();dismiss?.();api.save()}
+  return {draw,down,move,up,key,cancel,destroy,pad,sample,samplerButton}
  }
  return {open}
 })()

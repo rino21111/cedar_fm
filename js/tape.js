@@ -776,6 +776,7 @@
           showCase()
         }
         if(mark.temporary)notify('This visit only. Save a WAV to keep this sound.')
+        else if(!closed&&!mark.whole)notify('In the sampler · '+mark.name)
       }catch(e){notify(e.message||'Could not keep this sound.')}
       finally{filing=false;$('.ct-deck').inert=false;draw()}
     }
@@ -824,7 +825,8 @@
         drop.onclick=()=>{
           if(filing)return
           const cancel=document.createElement('button'),remove=document.createElement('button')
-          cancel.textContent='Cancel';remove.textContent='Remove copy'
+          cancel.textContent='Cancel'
+          remove.textContent=window.CedarSounds?.inUse(t.id)?'In use · Remove?':'Remove copy'
           cancel.onclick=()=>row.replaceChildren(pick,drop)
           remove.onclick=async()=>{
             if(filing)return

@@ -1,4 +1,4 @@
-// Cedar FM · eight synthesized percussion voices. Drums, the desk and
+// Cedar FM · eight percussion pads with swappable voices. Drums, the desk and
 // recorded parts share one swung clock measured in Web Audio seconds.
 (() => {
   'use strict';
@@ -24,7 +24,7 @@
       return notes;
     });
     return {name, bpm, swing, steps, mute:Array(8).fill(false),
-      level:Array(8).fill(.75), decay:Array(8).fill(.5), tune:Array(8).fill(.5)};
+      samples:Array(8).fill(null), level:Array(8).fill(.75), decay:Array(8).fill(.5), tune:Array(8).fill(.5)};
   }
   let room, box, rate=92;
   const pattern = () => box.patterns[box.bank];
@@ -46,6 +46,12 @@
     }
     room = s;
     box = s.discover.beats;
+    // Legacy kits have no samples. Preserve unresolved IDs so a lost
+    // recording never turns into the default drum on the next load.
+    if (box) for (const p of box.patterns) {
+      const ids = Array.isArray(p.samples) ? p.samples : [];
+      p.samples = Array.from({length:8},(_,i)=>typeof ids[i]==='string' && ids[i] || null);
+    }
     // Older saves have a different tempo per pattern. Keep the playing
     // desk's tempo or, if idle, the one on the selected drum pattern.
     tempo(box && !s.patch?.step ? pattern().bpm : s.patch?.tempo ?? 92);
@@ -60,7 +66,36 @@
   }
   function reset(s) {
     const b = data(s);
-    return Object.assign(pattern(),factory(b.bank),{bpm:rate});
+    Object.assign(pattern(),factory(b.bank),{bpm:rate});
+    revoice();
+    return pattern();
+  }
+  function bank(n) {
+    if (!box.patterns[n] || box.bank===n) return;
+    box.bank = n;
+    // Long cuts in inactive banks may still be on disk.
+    const p=pattern(),sampler=window.CedarSounds;
+    for (const id of new Set(p.samples)) if (id && sampler && !sampler.buffer(audio(),id)) {
+      sampler.warm(id).then(ok=>{
+        if (ok && pattern()===p && drums) p.samples.forEach((sound,i)=>{
+          if (sound===id) revoice(i);
+        });
+      });
+    }
+    revoice();
+  }
+  function assign(i,id) {
+    const p = pattern();
+    if (p.samples[i]===id) return;
+    const hats=i===3||i===4;
+    const pair=hats && !p.samples[7-i] && (!p.samples[i] || !id);
+    p.samples[i] = id;
+    revoice(i,pair);
+  }
+  // Keep a tiny snapshot with each finger-played note. Changing the
+  // current pad or bank before threading the reel can't rewrite the take.
+  function voice(i,p=pattern()) {
+    return {sample:p.samples?.[i] || null,level:p.level[i],tune:p.tune[i],decay:p.decay[i]};
   }
   const audio = () => window.Sound?.ctx;
   const active = new Set();
@@ -90,24 +125,30 @@
   }
   // For an offline bounce use the same circuits with a private choke
   // group. The live pad LEDs and any ringing pads remain untouched.
-  function printKit(c,bus,pattern) {
-    const kit={bus,pattern,voices:new Set()};
-    return (i,velocity,at)=>strike(c,i,velocity,at,false,kit);
+  function printKit(c,bus,pattern,period=0) {
+    const kit={bus,pattern,voices:new Set(),period,first:[]};
+    return (i,velocity,at,pad)=>strike(c,i,velocity,at,false,kit,pad);
   }
-  function strike(c, i, velocity, at, manual=false, kit=null) {
-    const p = kit?.pattern ?? pattern();
+  function sampleDuration(pcm,tune,decay) {
+    const d = clamp(decay), natural = pcm.duration / 2**(clamp(tune)-.5);
+    return Math.min(natural, natural*(.2+1.6*d), .05*2**(10*d));
+  }
+  function strike(c, i, velocity, at, manual=false, kit=null, pad) {
+    const {sample,level:volume,tune,decay} = pad ?? voice(i,kit?.pattern);
+    const pcm = sample && window.CedarSounds?.buffer(c,sample);
+    if (sample && !pcm) return;
     const voices = kit?.voices ?? active;
-    const level = clamp(p.level[i])/.75;
-    const pitch = 2**(clamp(p.tune[i])-.5);
-    const ring = 2**((clamp(p.decay[i])-.5)*2.6);
-    const hat = i===3 || i===4;
+    const level = clamp(volume)/.75;
+    const pitch = 2**(clamp(tune)-.5);
+    const ring = 2**((clamp(decay)-.5)*2.6);
+    const hat = !sample && (i===3 || i===4);
     const pan = c.createStereoPanner();
     pan.pan.value = balance[i];
     pan.connect(kit?.bus ?? Sound.musicBus);
     const gate = c.createGain();
     gate.gain.value = level*velocity;
     gate.connect(pan);
-    const v = {i,at,gate,level,velocity,manual,sources:[],end:at,fade:Infinity};
+    const v = {i,at,gate,hat,level,velocity,manual,sources:[],end:at,fade:Infinity};
     if(!kit) {
       const lamp = lights[i];
       // A live tap can precede consecutive hits already sent to Web Audio.
@@ -156,7 +197,25 @@
       play(src,envelope(dest,vol,tau,attack,delay),7*tau,delay);
     }
 
-    if (i===0) {
+    if (pcm) {
+      // The same transient on every strike. Tighten short sounds into a
+      // click or open up to the full tape, with a soft edge on both ends.
+      const d = clamp(decay), len = sampleDuration(pcm,tune,decay);
+      const peak = .21*CedarSounds.gain(pcm);
+      const src = c.createBufferSource(), amp = c.createGain();
+      src.buffer = pcm;
+      src.playbackRate.value = pitch;
+      amp.gain.setValueAtTime(0,at);
+      amp.gain.linearRampToValueAtTime(peak,at+Math.min(.001,len*.1));
+      amp.gain.setValueAtTime(peak,at+Math.max(len*.2,len-.008-len*.64*(1-d)**3));
+      amp.gain.linearRampToValueAtTime(0,at+len);
+      src.connect(amp);
+      amp.connect(gate);
+      src.start(at);
+      src.stop(at+len);
+      v.sources.push([src,at+len]);
+      v.end = at+len;
+    } else if (i===0) {
       // A1 at noon on the tune knob. Two short upper partials let the
       // pitch dive read on small speakers without flattening the bass tail.
       tone(55,.208,.166*ring,102,.0115);
@@ -207,11 +266,17 @@
     }
 
     for (const old of voices) {
-      if (old.i===i || (hat && (old.i===3 || old.i===4))) {
+      if (old.fade>at && (old.i===i || (hat && old.hat))) {
         // A pad strike can precede a step already queued on the audio thread.
         if (old.at>at) damp(v,old.at);
         else damp(old,at);
       }
+    }
+    // Tape folds the tail onto the start of the next bar. Its first
+    // hit should close the old sample exactly as it does in the room.
+    if (pcm && kit?.period) {
+      kit.first[i] ??= at;
+      damp(v,kit.first[i]+kit.period);
     }
     voices.add(v);
     let left = v.sources.length;
@@ -223,6 +288,7 @@
         voices.delete(v);
       }
     };
+    return true;
   }
 
   const subscribers = new Set(), releases = new Set();
@@ -266,13 +332,23 @@
   }
   function hit(i,velocity=.8) {
     const c = audio();
-    if (box && c && Sound.musicBus && !document.hidden) strike(c,i,clamp(velocity),c.currentTime,true);
+    if (box && c && Sound.musicBus && !document.hidden) return strike(c,i,clamp(velocity),c.currentTime,true);
   }
-  function drumStep(c,n,at) {
+  // Replace only the gates already queued for the changed pad(s). The
+  // other instruments keep their clock and their ringing notes.
+  function revoice(pad,pair=false) {
+    const c=audio();
+    if (!c) return;
+    const affected=i=>pad==null || i===pad || (pair && i===7-pad);
+    for (const v of active) if (affected(v.i)) damp(v,c.currentTime);
+    for (let i=0;i<8;i++) if (affected(i)) lights[i].length=0;
+    if (drums) for (const {index,at} of upcoming()) drumStep(c,index%16,at,affected);
+  }
+  function drumStep(c,n,at,affected) {
     const p=pattern();
     for (let i=0;i<8;i++) {
-      if (p.mute[i] || !p.steps[i][n]) continue;
-      if (i===4 && p.steps[3][n] && !p.mute[3]) continue;
+      if ((affected && !affected(i)) || p.mute[i] || !p.steps[i][n]) continue;
+      if (i===4 && !p.samples[3] && !p.samples[4] && p.steps[3][n] && !p.mute[3]) continue;
       strike(c,i,p.steps[i][n]===2 ? 1 : .69,at);
     }
   }
@@ -357,6 +433,6 @@
     transport();
   }
   const queued = () => upcoming().at(-1) ?? null;
-  window.CedarBeat = {printKit,buffer,when,queued,upcoming,data,reset,start,stop,playing,step,hit,pulse,onStep,onStop,
+  window.CedarBeat = {printKit,voice,sampleDuration,bank,assign,buffer,when,queued,upcoming,data,reset,start,stop,playing,step,hit,pulse,onStep,onStop,
     bind,wake,release,running,position,tempo,bpm,swing,sequence};
 })();

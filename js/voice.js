@@ -155,65 +155,21 @@ window.createRackAudio = (ctx, destination) => {
       adjust(){for(const unit of chain)unit.adjust()},
       free(){for(const unit of chain)unit.free()}}
   }
-  // Spell each species with the guide's exact sounds and timing. Freeze
-  // an individual once per session so pitching a chord keeps it in tune.
-  const calls=new Map(),reels=new WeakMap()
-  function sourceBuffer(id){
-    if(id.startsWith('tape')){
-      const take=window.Tape?.reel?.(Number(id.slice(4))-1)
-      if(!take?.wave)return
-      if(reels.has(take))return reels.get(take)
-      const data=new DataView(take.wave),samples=new Int16Array(take.wave,44)
-      const channels=data.getUint16(22,true),rate=data.getUint32(24,true)
-      const buffer=ctx.createBuffer(channels,samples.length/channels,rate)
-      for(let k=0;k<channels;k++){
-        const row=buffer.getChannelData(k)
-        for(let i=0;i<row.length;i++)row[i]=samples[i*channels+k]/32768
-      }
-      reels.set(take,buffer)
-      return buffer
-    }
-    if(id!=='whistle'&&!window.Expansion?.heard(id))return
-    if(calls.has(id))return calls.get(id)
-    if(id==='whistle'){
-      // A two-note pocket whistle ships with the sampler. Species calls
-      // enter the bank by stable field-guide ID, never by list position.
-      const sr=24000,b=ctx.createBuffer(1,sr*.78,sr),a=b.getChannelData(0)
-      for(let i=0;i<a.length;i++){
-        const t=i/sr,v=t<.345?t:t-.345
-        const pitch=t<.345?1046.5:784
-        const phase=2*Math.PI*(v*pitch-.44*Math.exp(-32*v)+.024*Math.sin(v*31))
-        const air=.51*Math.sin(phase)+.052*Math.sin(2*phase)+.012*Math.sin(phase*3.02)
-        const env=Math.min(1,v/.03,Math.max(0,((t<.345?.296:.435)-v)/.136))
-        a[i]=air*env**1.22
-      }
-      calls.set(id,b)
-      return b
-    }
-    const syllables=[]
-    window.Sound?.fieldCall?.(id,(b,g,q=1,t=0)=>syllables.push({b,g,q,t}))
-    if(!syllables.length)return
-    const rate=24000,len=Math.max(...syllables.map(a=>a.t+a.b.duration/a.q))
-    const out=ctx.createBuffer(1,Math.ceil(len*rate),rate),row=out.getChannelData(0)
-    for(const {b,g,q,t} of syllables){
-      const data=b.getChannelData(0),step=b.sampleRate*q/rate
-      for(let x=0,j=Math.round(t*rate);x<data.length-1;x+=step,j++){
-        const i=Math.floor(x)
-        row[j]+=g*(data[i]+(x-i)*(data[i+1]-data[i]))
-      }
-    }
-    calls.set(id,out)
-    return out
-  }
+  // Keep the original sound shared. Only this patch's trim and direction
+  // produce a new buffer, leaving the sampler and the 808 unchanged.
+  const sourceBuffer=id=>window.CedarSounds?.buffer(ctx,id)
   const outlines=new WeakMap()
   function sampleShape(id){
     const b=sourceBuffer(id)
     if(!b)return
     if(outlines.has(b))return outlines.get(b)
-    const arr=b.getChannelData(0),points=new Float32Array(12)
-    for(let j=0;j<arr.length;j+=Math.max(1,Math.floor(arr.length/8192))){
-      const i=Math.floor(j*12/arr.length)
-      points[i]=Math.max(points[i],Math.abs(arr[j]))
+    const points=new Float32Array(48)
+    for(let ch=0;ch<b.numberOfChannels;ch++){
+      const arr=b.getChannelData(ch)
+      for(let j=0;j<arr.length;j+=Math.max(1,Math.floor(arr.length/24576))){
+        const i=Math.floor(j*points.length/arr.length)
+        points[i]=Math.max(points[i],Math.abs(arr[j]))
+      }
     }
     const peak=Math.max(.001,...points)
     for(let k=0;k<points.length;k++)points[k]/=peak
@@ -657,6 +613,7 @@ window.createRackAudio = (ctx, destination) => {
     if(controls||reset){
       const prev=p
       p={...state.params}
+      if(prev.clip!==p.clip)clip=null
       ramp(lfo.frequency,p.rate)
       ramp(lfoOut.gain,p.depth)
       ramp(master.gain,enabled?p.level:0)

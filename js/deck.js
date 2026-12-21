@@ -43,12 +43,11 @@ window.Spools=(()=>{
   clearTimeout(timer);timer=setTimeout(()=>store().catch(report),220)
  }
  function sources(){
-  const tapes=[]
-  for(let i=0;i<3;i++){
-   const t=Tape.reel(i)
-   if(t)tapes.push({name:t.name,id:'cassette'+i,group:'Cassettes',kind:t.field?'ambience':'take',seconds:t.duration,detail:(t.field?'Field':'Mix')+' · '+Math.ceil(t.duration)+' s'})
-  }
-  return [...Pressing.keptTakes('My music'),...tapes,...Tape.caseSources('Cassettes'),...ReelSources.list(s)]
+  const samples=(window.CedarSounds?.list()||[]).map(t=>({
+   ...t,id:'sampler:'+t.id,group:'Sampler',bars:t.whole?0:2,
+   kind:t.whole?(t.field?'ambience':'take'):'sample'
+  }))
+  return [...Pressing.keptTakes('My music'),...samples,...ReelSources.list(s).filter(t=>t.group!=='Birds')]
  }
  const mixed=()=>opened&&!rolling
  function status(){
@@ -165,11 +164,21 @@ window.Spools=(()=>{
   }
   transport?.adjust(k);saveSoon()
  }
- function wildlife(b,bpm){
-  const bars=480/bpm
-  if(b.duration>=bars)return b
-  const c=ctx().createBuffer(b.numberOfChannels,Math.round(b.sampleRate*bars),b.sampleRate)
-  for(let i=0;i<b.numberOfChannels;i++)c.copyToChannel(b.getChannelData(i),i,Math.min(c.length-b.length,Math.round(.09*b.sampleRate)))
+ // Start a cut on the downbeat and leave air after it. Round up to
+ // pairs of bars so longer phrases keep their tails. Never change the
+ // speed or gain of a full cassette, or write into the sampler's PCM.
+ function printSample(item,b,bpm){
+  if(!b?.length)throw Error('I could not read that sound.')
+  const pairs=Math.ceil(b.duration*bpm/480)
+  if(!item.whole)item.bars=2*pairs
+  const n=item.whole?b.length:Math.max(b.length,Math.round(b.sampleRate*480*pairs/bpm))
+  const c=ctx().createBuffer(b.numberOfChannels,n,b.sampleRate)
+  const gain=item.whole?1:.36*CedarSounds.gain(b)
+  for(let i=0;i<b.numberOfChannels;i++){
+   const src=b.getChannelData(i),dest=c.getChannelData(i)
+   if(item.whole)dest.set(src)
+   else for(let j=0;j<b.length;j++)dest[j]=src[j]*gain
+  }
   return c
  }
  async function prepare(id,bpm){
@@ -178,11 +187,13 @@ window.Spools=(()=>{
   if(!item)throw Error('I could not find that tape.')
   let b
   if(id.startsWith('take-'))b=await Pressing.ensure(id)
-  else if(id.startsWith('cut-'))b=await ctx().decodeAudioData((await CedarSampler.read(id)).wave)
-  else if(id.startsWith('cassette'))b=await ctx().decodeAudioData(Tape.reel(+id.at(-1)).wave.slice(0))
+  else if(id.startsWith('sampler:')){
+   const key=id.slice(8)
+   if(!await CedarSounds.warm(key))throw Error('That sound is missing.')
+   b=printSample(item,CedarSounds.buffer(ctx(),key),bpm)
+  }
   else b=await ReelSources.render(id,s,ctx(),bpm,bpm<52?8:16)
   if(!b?.length)throw Error('That reel is blank.')
-  if(item.kind==='bird'||item.kind==='sample')b=wildlife(b,bpm)
   return [{...empty(),source:id,name:item.name,seconds:b.duration,kind:item.kind,bars:item.bars},b]
  }
  async function replace(changes,bpm,starter=false){

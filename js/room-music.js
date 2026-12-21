@@ -276,10 +276,13 @@ window.RoomMusic=(()=>{
 
  function drums(body,extra,s,api,pose,hit){
   const inst=CedarDrum.open(s,api),b=CedarBeat.data(s)
-  const bank=button(extra,'','Next pattern · ← →',()=>{b.bank=(b.bank+1)%4;api.save()})
+  const bank=button(extra,'','Next pattern · ← →',()=>{CedarBeat.bank((b.bank+1)%4);api.save()})
+  const letter=el(bank,'span'),pattern=el(bank,'span','rm-bank-name')
   const beat=button(extra,'','Play or stop the 808 · Space',()=>inst.key({key:' '}))
+  const sample=button(extra,'Sample','',inst.sample,'rm-sample')
+  const compact=matchMedia('(max-width:740px)')
   const pads=el(body,'div','rm-pads')
-  const keys=['Kick','Snare','Clap','Hat','Open','Tom','Rim','Bell'].map((name,i)=>keycap(pads,name,String(i+1),i,'rm-pad'))
+  const keys=Array.from({length:8},(_,i)=>keycap(pads,inst.pad(i).short,String(i+1),i,'rm-pad'))
   const reset=fingers(pads,(id,i,d,e)=>{
    inst.down(73+82*i,134+65*d,{pointerId:id,shiftKey:e.shiftKey})
    hit(i,1-d*.4)
@@ -290,11 +293,19 @@ window.RoomMusic=(()=>{
    return handled
   },refresh(){
    const live=CedarBeat.playing()
-   label(bank,'ABCD'[b.bank]+' · '+b.patterns[b.bank].name)
+   label(letter,'ABCD'[b.bank]);label(pattern,' · '+b.patterns[b.bank].name)
+   inst.samplerButton(sample)
    label(beat,live?'Stop 808':'Play 808')
    lit(beat,live)
    keys.forEach((k,i)=>{
     const on=CedarBeat.pulse(i)>.08
+    const pad=inst.pad(i)
+    const title=pad.name+' · '+(i+1)
+    if(k.title!==title){k.title=title;k.setAttribute('aria-label',title)}
+    label(k.firstChild,compact.matches&&pad.compact&&!pad.missing?pad.compact:pad.short)
+    k.classList.toggle('selected',i===b.track)
+    k.classList.toggle('sampled',!!pad.id)
+    k.classList.toggle('missing',!!pad.missing)
     k.classList.toggle('hit',on)
     k.classList.toggle('quiet',!!b.patterns[b.bank].mute[i])
    })
