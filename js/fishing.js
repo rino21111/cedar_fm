@@ -56,6 +56,16 @@
  const brassX=.285,brassReach=.31,brassY=posY(brassReach)
  const unclaimed=s=>!!s.discover&&!s.discover.boatKey&&!s.discover.boatOpen
  const fedKey=deep=>deep?'offshoreFed':'pierFed'
+ const sightings=[new WeakMap(),new WeakMap()]
+ function catchCounts(r){
+  // Grilling changes the status of a kept fish. It isn't a third catch.
+  const cooked=r.grilled||0,kept=max(cooked,r.kept||0)
+  return [max(0,(r.n??1)-kept)+' released',kept>cooked&&(kept-cooked)+' kept',
+   cooked&&cooked+' grilled'].filter(Boolean).join(' · ')
+ }
+ function bestRig(r){
+  return [r.when||(r.day?'Day '+r.day:''),bait[r.bait],depth[r.depth]?.toLowerCase()].filter(Boolean).join(' · ')
+ }
  // The dock, the boat and each fishing view read the same lake clock.
  // A shoal surfaces briefly, once per stretch of water. Reading the
  // guide, leaving and coming back, or reloading never restocks it.
@@ -71,6 +81,10 @@
   const seed=turn*31+(deep?251:8)
   const age=clock-turn*period-1-9*hash(seed),left=9.5+3*hash(seed+1)-age
   if(age<0||left<=0)return null
+  // Lock a sighting on first contact. Dawn, rain or a bird passing
+  // overhead can change the NEXT rise, never a fish already in view.
+  const water=sightings[deep?1:0],known=water.get(s)
+  if(known?.turn===turn)return {...known,age,left}
   // Visit all three depths regularly. Vary the banks independently,
   // so an edge, a deep run or a short cast never waits on a lucky roll.
   const band=turn%3,edge=turn%4
@@ -95,7 +109,9 @@
    else x=.165
   }
   const id=blue?'lantern':bird?'perch':visitor(s,deep,turn,band)||species(habitat(s,x,r,deep),hash(seed+5)).id
-  return {turn,age,left,x,r,y:posY(r),bird,blue,fish:id,sign:signs[id]}
+  const sighting={turn,x,r,y:posY(r),bird,blue,fish:id,sign:signs[id]}
+  water.set(s,sighting)
+  return {...sighting,age,left}
  }
  // A rolling back breaks the surface, followed by two widening wakes.
  // Keep the light and dark lips legible against glare and through rain.
@@ -274,9 +290,8 @@
  // A cast counts at release, even if the last ring fades in flight.
  // Reach is a timing tolerance. The lateral margin follows the drawn
  // wake, with a minimum for very wide screens.
- function present(s,deep,x,reach,aspect=16/9){
-  const a=rise(s,deep)
-  if(!a)return null
+ function present(s,deep,x,reach,aspect=16/9,a=rise(s,deep)){
+  if(!a||s.fishing?.[fedKey(deep)]===a.turn)return null
   const distance=hypot((x-a.x)/max(.037,.076/max(1,aspect)),(reach-a.r)/.085)
   if(!(distance<=1))return null
   const book=s.fishing
@@ -588,7 +603,9 @@
   const crank=held?1+wind*.26:0
   const goal=held?.32+.056*b.power+.12*b.coil+.83*drive+.09*wind:.055+.21*drive
   b.load=mix(b.load,min(goal,1.25),1-Math.exp(-dt*(held?3.25:3.92)))
-  b.fray=clamp(b.fray+dt*(b.load>.9?1:-1.6))
+  // The line recovers when the pressure comes off, not on a
+  // momentary dip through the red while the rod is still loaded.
+  b.fray=clamp(b.fray+dt*(b.load>.9?1:b.load>.55?0:-1.6))
   // A fish pulling away tightens loose line, but cannot retrieve it
   // all for us. Successive stalls still cost a completely untended hook.
   const loose=b.load<.175&&drive<.45
@@ -612,7 +629,7 @@
   if(b.slack>1.64)return 'slack'
   if(b.meters<.76&&held&&b.jump<=0&&b.run<.59)return 'land'
  }
- window.CedarFish={hooked,playLine,lakeView,fish,bait,depth,sizeText,massText,rise,surface,puddle,present}
+ window.CedarFish={hooked,playLine,catchCounts,bestRig,lakeView,fish,bait,depth,sizeText,massText,rise,surface,puddle,present}
  window.openFishing=function(host,book,api,location){
   const deep=location==='deep',discover=api.state?.discover
   if(!book.best)book.best={}
@@ -649,7 +666,18 @@
    }
   }
   const keyInWater=()=>!deep&&unclaimed(api.state)
-  const feeding=()=>rise(api.state,deep)
+  // Checking tackle or reading a page should not spend the few seconds
+  // left on a cast. Only hold a rise the player has actually seen here.
+  let reading,returning
+  function feeding(){
+   if(reading)return reading
+   if(returning){
+    const {at,a}=returning,dt=time-at
+    if(dt<a.left&&book[fedKey(deep)]!==a.turn)return {...a,age:a.age+dt,left:a.left-dt}
+    returning=null
+   }
+   return rise(api.state,deep)
+  }
   let winding=0,foundAt=0,heard=-1,lastRise,retreat
   function text(msg,accent=false){
    if(tip.textContent!==msg)tip.textContent=msg
@@ -711,7 +739,7 @@
    const atKey=keyInWater()&&hypot((spot-brassX)/.034,(reach-brassReach)/.106)<1
    if(atKey){spot=brassX;reach=brassReach}
    bobY=posY(reach);submerge=0
-   wobble=0;selected=atKey?{brass:true}:present(api.state,deep,spot,reach,W/H)
+   wobble=0;selected=atKey?{brass:true}:present(api.state,deep,spot,reach,W/H,feeding())
    if(selected?.rise)api.save()
    fx('cast',.66+reach*.28)
    set('cast')
@@ -744,7 +772,11 @@
    submerge=wobble?sin(wobble*PI/.31)*.3:0
   }
   function hook(){
+   const incoming=lureFish()
    fighting=hooked(selected,spot,reach,deep,book.depth)
+   fighting.face=fighting.dir=incoming.right?1:-1
+   fighting.startWidth=incoming.w
+   fighting.startDepth=(incoming.y-bobY)*H/S
    lastClick=nextTick=time
    splash(spot,bobY,.67)
    fx('hook',.87,spot);steer=wind=0;set('fight')
@@ -752,8 +784,9 @@
   function lost(message){
    if(phase==='fight'){
     const b=fighting
-    scatter({x:b.x,y:b.y,id:selected.f.id,w:82+min(182,selected.cm*1.37),right:b.vx>0})
-    splash(b.x,b.y,.55)
+    const p=fightPose(b,still?0:time)
+    scatter({x:p.x/W,y:b.y,id:b.f.id,w:p.w/S,span:p.size/S,right:p.flip})
+    splash(p.x/W,b.y,.55)
     fx(b.fray>.15?'snap':'splash',.58,b.x)
    }else scatter(lureFish())
    held=false
@@ -805,10 +838,12 @@
    api.save()
    set('catch');openPanel('catch')
   }
+  function releaseSize(){return 74+min(164,selected.cm*1.36)}
   function release(){
    if(panel!=='catch')return
-   const box=el('.fs-prize').getBoundingClientRect(),v=view.getBoundingClientRect()
-   releaseFrom={x:(box.left-v.left+box.width*.5)/v.width,y:(box.top-v.top+box.height*.5)/v.height,w:box.width*.84/v.width}
+   const box=el('.fs-prize canvas').getBoundingClientRect(),v=view.getBoundingClientRect()
+   const width=min(.875*box.width,.91*box.height/FishArt.ratio(selected.f.id))
+   releaseFrom={x:(box.left-v.left+box.width*.5)/v.width,y:(box.top-v.top+box.height*.5)/v.height,w:width/v.width}
    dismiss();set('release')
   }
   function keep(){
@@ -827,9 +862,9 @@
     if(a&&heard!==a.turn){
      heard=a.turn
      if(a.age<.5){
-     fx('splash',a.sign==='slash'?.28:.17,a.x)
-     if(a.fish==='pumpkinseed')fx('nibble',.42,a.x)
-    }
+      fx('splash',a.sign==='slash'?.28:.17,a.x)
+      if(a.fish==='pumpkinseed')fx('nibble',.42,a.x)
+     }
     }
    }
    if(phase==='aim'){
@@ -877,7 +912,7 @@
     const giant=selected.f.id==='sturgeon'
     if(!releaseFrom.wet&&age()>.56){
      releaseFrom.wet=true;splash(.47,.64,giant?1.16:.81)
-     if(!giant)retreat={x:.47,y:.64,id:selected.f.id,w:131,dir:-1,at:time}
+     if(!giant)retreat={x:.47,y:.64,id:selected.f.id,w:releaseSize(),right:false,dir:-1,at:time}
     }
     if(giant&&age()>.85&&!releaseFrom.wake){
      releaseFrom.wake=true
@@ -886,7 +921,11 @@
     if(age()>(giant&&!still?2.6:1.59))set('ready')
    }else if(phase==='retrieve'||phase==='miss'){
     spool+=dt*11
-    if(age()>(phase==='miss'||flash?2.16:.59))set('ready')
+    if(age()>.59){
+     const note=flash,remaining=until-time
+     set('ready')
+     if(note&&remaining>0)announce(note,remaining)
+    }
    }
   }
 
@@ -1219,8 +1258,10 @@
    if(blue)phosphor(x,y,p.w*1.24*S,t,p.right,alpha*.91)
    g.save()
    g.globalAlpha=clamp(alpha)
+   g.translate(x,y)
+   if(p.span)g.scale(p.w/p.span,1)
    g.fillStyle=blue?'#70efffa9':p.id==='ghost'?'#a8e6f5b0':p.id==='kokanee'?'#76293090':'#07274082'
-   FishArt.shadow(g,p.id,x,y,p.w*S,t,p.right)
+   FishArt.shadow(g,p.id,0,0,(p.span||p.w)*S,t,p.right)
    g.restore()
   }
   function lureFish(){
@@ -1273,25 +1314,41 @@
     g.restore()
    }
    const p=path(u)
-   underwater({...p,id:a.id,w:a.w*(1-.57*u),right:a.dir>0},still?0:u*6,k*(a.alpha??1))
+   const span=a.span||a.w
+   const facing=a.right===(a.dir>0)?1:abs(1-2*ease(u/.21))
+   const w=mix(a.w,span,ease(u/.23))*(.36+.64*facing)
+   underwater({...p,id:a.id,w:w*(1-.57*u),span:span*(1-.57*u),right:u<.105?a.right:a.dir>0},
+    still?0:u*6,k*(a.alpha??1))
   }
-  // The hook is the fixed point. Rotate the fish around its mouth when
-  // it leaps and foreshorten its body as it turns back across the line.
+  // Keep the hook at the snout. Carry the signed heading through zero
+  // so a fast turn swings the tail around instead of teleporting it.
+  function fightPose(b,t,land=0){
+   const jump=still?0:sin(PI*b.jump/.78)
+   const full=82+min(182,selected.cm*1.37)
+   const span=full*(1-.53*clamp(b.meters/19))
+   const size=S*mix(b.startWidth,span,ease(b.elapsed/.42))
+   const tilt=b.face*(jump*clamp((.39-b.jump)*2.2,-.65,.65)+.068*sin(t*8)-.27*land)
+   const w=size*(.32+.68*abs(b.face)),offset=.47*size*b.face
+   // Keep a broadside fish on screen near the ends of a phone display.
+   const x=clamp(px(b.x)-offset*cos(tilt),w*.5,W-w*.5)
+   const X=x+offset*cos(tilt),Y=py(b.y)-S*(94*jump+land*49)
+   const y=Y-offset*sin(tilt)+S*b.startDepth*(1-ease(b.elapsed/.32))
+   return {x,y,X,Y,w,size,tilt,jump,flip:b.face>0}
+  }
   function showFight(b,t){
-   const n=b.f.id,jump=still?0:sin(PI*b.jump/.78),land=phase==='land'?ease(age()/.49):0
-   const size=S*(82+min(182,selected.cm*1.37))*(1-.58*clamp(b.meters/19))
-   const flip=b.face>0,dir=flip?1:-1,w=size*(.51+.49*abs(b.face))
-   const tilt=dir*(jump*clamp((.39-b.jump)*2.2,-.65,.65)+.068*sin(t*8)-.27*land)
-   const X=px(b.x),Y=py(b.y)-S*(94*jump+land*49)
-   const x=X-dir*.47*w*cos(tilt),y=Y-dir*.47*w*sin(tilt)
+   const n=b.f.id,land=phase==='land'?ease(age()/.49):0
+   const {x,y,X,Y,w,size,tilt,jump,flip}=fightPose(b,t,land)
    g.save()
    g.fillStyle='rgba(1,17,37,'+(b.dive?.22:.39+.28*clamp(1-b.meters/6))+')'
    if(n==='lantern')phosphor(x,py(b.y),size*.86,t,flip,.65+.38*b.run)
-   FishArt.shadow(g,n,x,py(b.y)+7*S,w,t*1.75,flip)
-   if(!b.dive&&(jump>.02||land||b.meters<3||b.run>.3)){
-    g.save();g.translate(x,y);g.rotate(tilt)
-    g.globalAlpha=clamp(.09+b.run*.32+max(0,3-b.meters)*.13+jump*4+land)
-    FishArt.draw(g,n,0,0,w,t*1.75,flip)
+   g.save();g.translate(x,py(b.y)+7*S);g.scale(w/size,1)
+   FishArt.shadow(g,n,0,0,size,t*1.75,flip)
+   g.restore()
+   if(!b.dive){
+    g.save();g.translate(x,y);g.rotate(tilt);g.scale(w/size,1)
+    const surface=max(ease((b.run-.16)/.45),ease((3.6-b.meters)/1.2))
+    g.globalAlpha=clamp(surface*(.12+b.run*.32+max(0,3-b.meters)*.13)+jump*4+land)
+    if(g.globalAlpha>.01)FishArt.draw(g,n,0,0,size,t*1.75,flip)
     g.restore()
    }
    if(!still&&!b.dive&&jump<.06){
@@ -1299,7 +1356,7 @@
     for(let i=0;i<12;i++){
      const u=(t*2.6+hash(i))%1,s=i%2?-1:1
      g.globalAlpha=clamp(churn*(1-u))
-     paint(g,X-dir*u*w*.96,py(b.y)+s*(4+u*14+sin(t*14+i)*3)*S,(3+7*u)*S,2*S,oldLight==='Night'?'#97cce4':'#ecfff6')
+     paint(g,X-b.face*u*size*.96,py(b.y)+s*(4+u*14+sin(t*14+i)*3)*S,(3+7*u)*S,2*S,oldLight==='Night'?'#97cce4':'#ecfff6')
     }
    }
    g.restore()
@@ -1353,10 +1410,13 @@
     if(phase==='release'){
      const giant=selected.f.id==='sturgeon',u=ease(age()/.57),a=releaseFrom
      const v=ease((age()-.57)/(giant&&!still?1.84:.27))
-     const glide=giant?min(W*.54,S*349):S*131
+     const glide=giant?min(W*.54,S*349):S*releaseSize()
      g.save()
      g.globalAlpha=1-v
-     g.translate(px(mix(a.x,.47,u))-(giant?.31*W:min(.31*W,284*S)*.29)*v,py(mix(a.y,.64,u))-(giant?.028:.068)*H*sin(PI*u)-(giant?.09*H*v:0))
+     const run=still?.32:1,f=1-(1-clamp((age()-.57)/1.36))**2
+     const dx=giant?.31*W*v:min(.31*W,284*S)*f
+     const dy=giant?-.09*v:sin(f*PI*1.36)*.026+.064*f*f
+     g.translate(px(mix(a.x,.47,u))-run*dx,py(mix(a.y,.64,u)+run*(dy-(giant?.028:.068)*sin(PI*u))))
      g.rotate((giant?-.09:-.47)*sin(PI*u)+(giant?.18*v:0))
      FishArt.draw(g,selected.f.id,0,0,mix(a.w*W,glide,u)*(1-(giant?.52*v:0)),time*2)
      g.restore()
@@ -1406,6 +1466,7 @@
 
   const closeButton='<button class="fs-done" data-action="dismiss">Done</button>'
   function openPanel(name){
+   if(name==='tackle'||name==='journal')reading=feeding()
    panel=name;held=false;pointer=null;pressKey='';pressed.clear()
    sheet.className='fs-sheet fs-'+name
    if(name==='tackle'){
@@ -1482,9 +1543,6 @@
   function showPage(n){
    page=max(n,0)
    const f=fish[page],r=book.best[f.id],entry=el('.fs-entry')
-   // Saves from before the grill counted every landed fish as a release.
-   const kept=r?.kept||0,grilled=r?.grilled||0
-   const counts=r&&[r.n-kept+' released',grilled&&grilled+' grilled',kept>grilled&&(kept-grilled)+' kept'].filter(Boolean).join(' · ')
    stage.querySelectorAll('[data-fish]').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===page)))
    entry.innerHTML=`
     <div class="fs-species"><h3>${commonName(f)}</h3><span>${f.cm[0]}–${f.cm[1]} cm</span></div>
@@ -1493,7 +1551,7 @@
      <canvas width="72" height="42"></canvas>Rig ${bait[f.b].toLowerCase()} · ${depth[f.d]}
     </button>
     <div class="fs-details">${r?
-     '<b>Best '+sizeText(r.cm)+' · '+massText(r.cm,f)+'</b><span>'+r.when+' · '+bait[r.bait]+' · '+depth[r.depth].toLowerCase()+'</span><span>'+counts+'</span>':
+     '<b>Best '+sizeText(r.cm)+' · '+massText(r.cm,f)+'</b><span>'+bestRig(r)+'</span><span>'+catchCounts(r)+'</span>':
      '<span>No catches yet</span>'}</div>`
    entry.prepend(specimen(f.id,400,140,.86,f.clue&&!r))
    tackle(entry.querySelector('.fs-rig canvas').getContext('2d'),f.b)
@@ -1505,6 +1563,7 @@
   }
   function dismiss(){
    if(!panel)return
+   if(reading){returning={at:time,a:reading};reading=null}
    panel=null;sheet.replaceChildren();controls();api.save()
    view.focus({preventScroll:true})
   }
@@ -1545,7 +1604,7 @@
     held=true;hook()
    }else if(phase==='fight'){
     held=true;lastClick=0
-   }else if(phase==='miss'&&age()>.37)set('ready')
+   }
   }
   function up(){
    held=false;steering=0;wind=0
@@ -1588,6 +1647,10 @@
    last=0
   }
   view.onpointercancel=cancel
+  view.onlostpointercapture=e=>{if(pointer?.id===e.pointerId)cancel()}
+  let away=false
+  function pause(){away=true;cancel()}
+  function resume(){away=false;last=0}
   function key(e){
    const k=e.key.toLowerCase()
    if(k==='j'&&(panel==='journal'||(!panel&&phase==='ready'))){if(!e.repeat)api.journal?.('fish',panel?fish[page].id:book.last);return true}
@@ -1649,7 +1712,7 @@
   function frame(ms){
    if(ended)return
    raf=requestAnimationFrame(frame)
-   if(document.hidden||!stage.isConnected){last=0;return}
+   if(away||document.hidden||!stage.isConnected){last=0;return}
    if(ms-last<1000/60-1)return
    const dt=last?min(.085,(ms-last)/1000)*(still?.78:1):0
    last=ms
@@ -1659,7 +1722,8 @@
    lake();action();cue()
   }
   window.addEventListener('keyup',keyup)
-  window.addEventListener('blur',cancel)
+  window.addEventListener('blur',pause)
+  window.addEventListener('focus',resume)
   document.addEventListener('visibilitychange',cancel)
   const observer=new ResizeObserver(resize);observer.observe(stage)
   resize();updateKit();controls();lake();action()
@@ -1667,7 +1731,8 @@
   return {key,destroy(){
    ended=true;observer.disconnect();cancelAnimationFrame(raf)
    window.removeEventListener('keyup',keyup)
-   window.removeEventListener('blur',cancel)
+   window.removeEventListener('blur',pause)
+   window.removeEventListener('focus',resume)
    document.removeEventListener('visibilitychange',cancel)
    api.save()
   }}

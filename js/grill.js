@@ -236,7 +236,7 @@
   const travel=deep||cut==='steak'?28:cut?34:43
   let phase=!fish?'empty':fish.plated?'served':cook.started?'paused':'ready'
   let frame,last,closed=false,drag=null,flight=0,t=0,nextSound=0,hintUntil=0,sky=api.sky()
-  let w,h,cx,cy,bg,contact,settle=0,steam=0
+  let w,h,cx,cy,bg,contact,settle=0,steam=0,platedAt=-Infinity
   host.innerHTML=`<div class="gr-shore">
    <canvas tabindex="0" aria-label="Shore grill. Tap the fish to turn it. Drag to move it over the coals. Space turns, arrows move, Enter plates."></canvas>
    <div class="gr-name"></div>
@@ -285,7 +285,7 @@
    if(phase!=='cooking'||flight||closed)return
    GrillHeat.finish(cook)
    if(cook.covered){steam=1;api.fx('sizzle',.42)}
-   phase='served';drag=null
+   phase='served';drag=null;platedAt=t
    const entry=book.best?.[fish.id]
    if(entry)entry.grilled=(entry.grilled||0)+1
    fish.plated=true
@@ -293,29 +293,35 @@
    api.fx('peel',.82);save();controls()
   }
   function position(x,y){
-   const a=clamp(x,-1,1),b=clamp(y,-1,1),m=max(1,Math.hypot(a,b))
-   cook.x=a/m;cook.y=b/m
+   const m=max(1,Math.hypot(x,y))
+   cook.x=x/m;cook.y=y/m
   }
   const dx=()=>cook.x*(145-wide*.5),dy=()=>cook.y*travel
   const point=e=>{const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)/r.width*w-cx,(e.clientY-r.top)/r.height*h-cy]}
   canvas.onpointerdown=e=>{
-   if(!fish||drag||flight||e.button!==0||phase==='ready')return
+   if(!fish||drag||flight||!e.isPrimary||e.button!==0||phase==='ready')return
    const [x,y]=point(e)
    const hit=phase==='served'?Math.hypot(x/150,y/74)<=1:Math.hypot((x-dx())/(wide*.58),(y-dy())/55)<=1
    if(!hit)return
-   drag={id:e.pointerId,x,y,u:dx(),v:dy(),moved:false}
+   drag={id:e.pointerId,x,y,u:dx(),v:dy(),moved:false,left:e.clientX,top:e.clientY}
    canvas.setPointerCapture(e.pointerId)
   }
-  canvas.onpointermove=e=>{
-   if(!drag||drag.id!==e.pointerId||phase!=='cooking')return
+  // Measure a tap in screen pixels. Swiping across a paused or plated
+  // fish should never resume the fire or eat the meal on release.
+  function track(e){
+   if(!drag||drag.id!==e.pointerId)return
+   if(Math.hypot(e.clientX-drag.left,e.clientY-drag.top)>(e.pointerType==='touch'?8:4))drag.moved=true
+   if(!drag.moved||phase!=='cooking')return
    const [x,y]=point(e)
-   if(Math.hypot(x-drag.x,y-drag.y)>6)drag.moved=true
-   if(drag.moved)position((drag.u+x-drag.x)/(145-wide*.5),(drag.v+y-drag.y)/travel)
+   position((drag.u+x-drag.x)/(145-wide*.5),(drag.v+y-drag.y)/travel)
   }
+  canvas.onpointermove=track
   canvas.onpointerup=e=>{
    if(!drag||drag.id!==e.pointerId)return
+   track(e)
    const moved=drag.moved;drag=null
-   if(!moved)act();else save()
+   if(!moved)act()
+   else if(phase==='cooking')save()
   }
   canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
   function alder(){
@@ -339,7 +345,13 @@
    api.fx('cloth',.76);save();api.close()
    api.toast('My fish is on the long table on the deck.')
   }
-  api.bindTap(main,act);api.bindTap(serve,()=>phase==='served'?pack():takeOff())
+  // The buttons change role on plating. Don't accept the second half
+  // of a double tap as a new decision to eat or pack the result.
+  api.bindTap(main,()=>{if(t-platedAt>.26)act()})
+  api.bindTap(serve,()=>{if(t-platedAt>.26)phase==='served'?pack():takeOff()})
+  // Mouse clicks mustn't steal the next Space or Enter from the grill.
+  // Tab focus and ordinary keyboard button activation remain available.
+  for(const button of [main,serve])button.onmousedown=e=>e.preventDefault()
   api.bindTap(maple,miso)
   if(smoker)api.bindTap(smoker,alder)
   function key(e){
@@ -362,6 +374,7 @@
    const ratio=clamp(r.width/max(1,r.height),.36,2.8)
    const height=max(365,round(438/ratio)),width=round(height*ratio)
    if(w===width&&h===height)return
+   drag=null
    h=canvas.height=height;w=canvas.width=width
    cx=round(w/2);cy=round(h*.46)
    bg=null;g.imageSmoothingEnabled=false
@@ -400,6 +413,7 @@
    }
    g.globalAlpha=1;g.save();g.translate(cx,cy)
    if(done){
+    if(bg.night)glow(g,-75,64,269,'#fe812242')
     if(refined)placeSetting(g)
     plate(g,cook.toast)
    }
@@ -410,7 +424,7 @@
      oval(g,130*k,137,18,4,'#32152b91')
      oval(g,103*k,112,14,4,'#32152b66')
     }
-    Coals.closeup(g,now,cook?.started?.94:.62,!!fish,refined)
+    Coals.closeup(g,now,cook?.started?.94:.62,!!fish,refined,bg.night)
     if(cook?.alder){
      for(let j=0;j<28;j++){
       const a=j*.903,x=round(cos(a)*137),y=round(sin(a)*49)
@@ -469,6 +483,14 @@
       oval(g,round(u),round(z),1+a*(smoke?13:7),2+9*a,smoke?'#494252':'#fff5de')
      }
     }
+   }
+   if(bg.night&&done){
+    // Coals to the left, cool reflected lake light on the far rim.
+    const light=g.createRadialGradient(-124,54,15,-124,54,356)
+    light.addColorStop(0,'#e9530c0f')
+    light.addColorStop(.58,'#13163633')
+    light.addColorStop(1,'#07103866')
+    g.fillStyle=light;g.fillRect(-cx,-cy,w,h)
    }
    g.restore()
   }

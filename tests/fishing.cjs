@@ -207,3 +207,40 @@ test('giving line works on every species at phone and desktop frame rates, and s
  assert.ok(steer.time<fight('ghost','give').time)
  assert.ok(fight('kokanee','give').leaps>=2)
 })
+
+test('a dawn rise stays the same fish across sunrise and through the cast',()=>{
+ const s=lake()
+ s.minute=509
+ const a=find(s,false,a=>a.fish==='tiger')
+ s.elapsed+=1
+ s.minute=511
+ const b=rise(s)
+ assert.equal(b.fish,'tiger')
+ assert.ok(b.age>a.age&&b.left<a.left)
+ assert.notEqual(rise({...s}).fish,'tiger')
+ Object.assign(s.fishing,{bait:2,depth:1})
+ assert.equal(present(s,false,b.x,b.r).f.id,'tiger')
+ assert.equal(present(s,false,b.x,b.r,16/9,b),null)
+})
+
+test('the two books give each fish one outcome and tolerate partial older records',()=>{
+ const {catchCounts,bestRig}=model()
+ assert.equal(catchCounts({n:5,kept:3,grilled:2}),'2 released · 1 kept · 2 grilled')
+ assert.equal(catchCounts({n:1,grilled:1}),'0 released · 1 grilled')
+ assert.equal(catchCounts({n:4}),'4 released')
+ assert.equal(bestRig({day:4}),'Day 4')
+ assert.equal(bestRig({}),'')
+ assert.equal(bestRig({when:'Dawn',bait:2}),'Dawn · Minnow')
+})
+
+test('small pressure dips keep the line strained until the angler really gives line',()=>{
+ const {fish,hooked,playLine}=model()
+ const f=fish.find(f=>f.id==='pike')
+ const b=hooked({f,cm:90,quality:.6},.34,.8,false,0)
+ Object.assign(b,{load:.8,fray:.2})
+ playLine(b,1/60,false)
+ assert.equal(b.fray,.2)
+ b.load=.4
+ playLine(b,1/60,false)
+ assert.ok(b.fray<.2)
+})

@@ -291,7 +291,7 @@ window.Coals=(()=>{
   if(refined)fittings(f,ry,small)
   if(night)for(const c of [b,f]){
    c.globalCompositeOperation='source-atop'
-   box(c,-210,-81,420,336,'#0c193ec2')
+   box(c,-210,small?-81:-126,420,336,small?'#0c193ec2':'#0c193e72')
   }
   for(const k of [-1,1])for(let j=0;j<4;j++){
    const x=36+j*10,y=(small?104:97)-(small?.0027:.00175)*x*x
@@ -312,7 +312,7 @@ window.Coals=(()=>{
   return {base:imprint(b),fire:imprint(h),grid:imprint(f),ry}
  }
  function paint(g,small,night,t,heat,lit,refined){
-  const id=(small?night?2:1:0)+(refined?3:0)
+  const id=Number(small)+2*Number(night)+4*Number(refined)
   if(!plates.has(id))plates.set(id,build(small,night,refined))
   const {base,fire,grid,ry}=plates.get(id)
   const a=g.globalAlpha
@@ -356,9 +356,9 @@ window.Coals=(()=>{
    box(g,x,y,small?4:1,small?5:2,i%2?'#fff285':'#ff9d23')
   }
  }
- function closeup(g,t,heat,lit,refined=false){
+ function closeup(g,t,heat,lit,refined=false,night=false){
   g.save();g.imageSmoothingEnabled=false
-  paint(g,false,false,t,heat,lit,refined)
+  paint(g,false,night,t,heat,lit,refined)
   g.restore()
  }
  function world(g,x,y,t,night,lit,refined=false){

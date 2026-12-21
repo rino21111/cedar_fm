@@ -43,6 +43,22 @@ test('a tight turn swings the bow before the stern comes round',()=>{
  assert.ok(m.vx<-200&&m.y<597)
 })
 
+test('a held heading settles without repeatedly mirroring the riders at bow-on',()=>{
+ for(const dt of [1/48,1/30,.065])for(const start of [0,Math.PI])for(const dir of [-1,1]){
+  const m=motion(805,dir<0?666:489,start)
+  let side=Math.sign(Math.cos(start)),flips=0
+  for(let t=0;t<2;t+=dt){
+   steer(m,dt,0,dir,152,0,false)
+   const next=Math.sign(Math.cos(m.a))
+   if(next!==side)flips++
+   side=next
+  }
+  assert.ok(flips<=1)
+  assert.ok(Math.abs(Math.cos(m.a))<1e-7)
+  assert.ok(Math.abs(m.turn)<1e-6)
+ }
+})
+
 test('shelter, still water and wind affect the last few metres of a drift',()=>{
  assert.equal(breeze({wind:.08,still:1}),0)
  const air={wind:.84}
@@ -58,6 +74,26 @@ test('shelter, still water and wind affect the last few metres of a drift',()=>{
  }
  const drift=finish(breeze(air))-finish(0)
  assert.ok(drift>2&&drift<13)
+})
+
+test('fishing from the hull stops in place or coasts briefly without a steering correction',()=>{
+ const anchor={anchoring:true,id:'deep'}
+ for(const dt of [1/48,1/30,.065])for(const [x,y,a] of [[296,521,0],[1965,630,Math.PI],[650,505,Math.PI/2],[920,660,0]]){
+  const m=motion(x,y,a)
+  assert.equal(aim(m,anchor,speed),null)
+  m.vx=speed*Math.cos(a);m.vy=speed*Math.sin(a);m.headway=1
+  let t=0
+  for(;t<1;t+=dt){
+   const input=aim(m,anchor,speed)
+   if(!input)break
+   steer(m,dt,...input,speed,.5,anchor)
+  }
+  assert.ok(t<.5)
+  assert.equal(m.a,a)
+  const forward=(m.x-x)*Math.cos(a)+(m.y-y)*Math.sin(a)/.44
+  assert.ok(forward>20&&forward<40)
+  assert.ok(Math.abs((m.x-x)*Math.sin(a)-(m.y-y)*Math.cos(a)/.44)<3)
+ }
 })
 
 test('tap courses dock or stop on target, even when reversing from the edge',()=>{

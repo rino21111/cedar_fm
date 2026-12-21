@@ -803,8 +803,7 @@ window.Journal=(()=>{
     const {bait,depth,massText,sizeText}=CedarFish
     caption(page,sizeText(e.cm)+'  ·  '+massText(e.cm,e.f),[bait[e.bait],depth[e.depth]].filter(Boolean).join(' · '))
     sub(page,['Best catch',e.day?'Day '+e.day:'',e.when].filter(Boolean).join('  ·  '))
-    const kept=e.kept||0
-    note(page,[Math.max(0,e.n-kept)+' released',kept?kept+' kept':'',e.grilled?e.grilled+' grilled':''].filter(Boolean).join('  ·  '))
+    note(page,CedarFish.catchCounts(e))
     const bar=actions(page)
     if(section==='index'){link(bar,'Fish','fish',e.id);return}
     const recent=b.catches.filter(a=>a.id===e.id)

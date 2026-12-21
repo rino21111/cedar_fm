@@ -999,7 +999,12 @@ window.Voyage=(()=>{
   }
   const rate=clip(arc*8,-4.6,4.6)
   m.turn=mix(m.turn,rate,1-exp(-dt*(input?17:11)))
-  m.a+=m.turn*dt
+  // A held course settles as the bow reaches it. Even a tiny
+  // overshoot past head-on flips the whole cockpit at each crossing.
+  if(input&&m.turn*dt*sign(arc)>=abs(arc)){
+   m.a+=arc
+   m.turn=0
+  }else m.a+=m.turn*dt
   if(abs(m.a)>TAU)m.a-=sign(m.a)*TAU
   const c=cos(m.a),z=sin(m.a)
   const drive=input*(.59+.41*cos(arc))
@@ -1009,8 +1014,11 @@ window.Voyage=(()=>{
    m.vx=mix(m.vx,c*thrust,k)
    m.vy=mix(m.vy,z*thrust,k)
   }else{
-   const fore=(m.vx*c+m.vy*z)*exp(-dt*1.95)
-   const slip=(m.vy*c-m.vx*z)*exp(-dt*5.3)
+   // When the angler puts the motor into reverse to stop, bleed
+   // headway in the current direction without swinging the bow.
+   const brake=assist?.anchoring?5.2:0
+   const fore=(m.vx*c+m.vy*z)*exp(-dt*(1.95+brake))
+   const slip=(m.vy*c-m.vx*z)*exp(-dt*(5.3+brake))
    m.vx=c*fore-z*slip
    m.vy=z*fore+c*slip
   }
@@ -1027,6 +1035,7 @@ window.Voyage=(()=>{
  // The shoreline stays in view during a long crossing. Come in under
  // light power for the final approach, including when a fish is tapped.
  function aim(m,target,speed){
+  if(target.anchoring)return m.headway>.06?[0,0]:null
   const dx=target.x-m.x,dy=(target.y-m.y)/reach
   const distance=hypot(dx,dy)
   if(distance<7)return null
@@ -1199,14 +1208,21 @@ window.Voyage=(()=>{
     target={x:d.x,y:489,id}
     keys.clear()
    }
-   // Give a moving launch a short run-out when fishing where we are.
-   function cast(X=x+.25*boat.vx,Y=y+.25*boat.vy*reach,school){
+   const alongside=school=>school&&hypot(x-school.x,y-school.y)<175
+   function cast(X,Y,school){
+    keys.clear()
+    if(X==null){
+     // F or a tap on the hull means fish right here. A manual
+     // approach to a feeding fish earns the same time to cast.
+     const near=shoalHere()
+     target={id:'deep',anchoring:true,school:alongside(near)?near:null}
+     return
+    }
     if(school){
      X=school.x-(school.rise.x-.5)*264
      Y=school.y+47+76*school.rise.r
     }
     target={x:clip(X,225,W-225),y:clip(Y,548,666),id:'deep',school}
-    keys.clear()
    }
    const around=()=>Object.keys(areas).find(id=>abs(x-areas[id].x)<176&&y<606)
    const world=e=>{
@@ -1339,7 +1355,7 @@ window.Voyage=(()=>{
     if(passing<184&&!bellNear){api.fx('bell',.13+.1*boat.headway);bellNear=true}
     if(passing>278)bellNear=false
     const school=shoalHere()
-    const near=school&&hypot(x-school.x,y-school.y)<175
+    const near=alongside(school)
     if(near&&!schoolNear)api.fx('splash',.17)
     schoolNear=near
    }

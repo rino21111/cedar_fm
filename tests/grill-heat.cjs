@@ -108,3 +108,56 @@ test('Small sunfish cook quickly. Brook trout take smoke and kokanee can hold a 
  assert.ok(smoked.savedSmoke)
  assert.match(taste(kokanee),/Glossy/)
 })
+
+// Drive the actual input handlers against a portrait canvas. No artwork
+// is needed to distinguish a tap, a drag and an interrupted gesture.
+function grill(){
+ const noop=()=>{},gradient=()=>({addColorStop:noop})
+ const pen=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient},{get:(o,k)=>o[k]||noop})
+ const view=()=>({width:390,height:844,left:0,top:0})
+ const tag=()=>({getContext:()=>pen,getBoundingClientRect:view,setPointerCapture:noop,focus:noop,setAttribute:noop})
+ const nodes={},el=key=>nodes[key]??=tag()
+ const listeners={addEventListener:noop,removeEventListener:noop}
+ const ctx={window:{...listeners},document:{...listeners,createElement:tag},GrillHeat:window.GrillHeat,
+  Coals:{closeup:noop},Scene:{art:()=>({width:960,height:540})},SceneRaster:{prepare:noop},
+  CookFish:{cut:()=>'',span:()=>200,deep:()=>false,draw:noop},
+  ResizeObserver:class{observe(){} disconnect(){}},requestAnimationFrame:noop,cancelAnimationFrame:noop}
+ runInNewContext(readFileSync(join(__dirname,'../js/grill.js'),'utf8'),ctx)
+ const fish=rainbow(),book={keeper:fish,best:{rainbow:{}}},state={discover:{}}
+ prepare(fish).started=true
+ const api={state,reduced:true,sky:()=>({minute:600}),save:noop,fx:noop,toast:noop,close:noop,
+  react:noop,bindTap:(btn,act)=>{btn.tap=act}}
+ const tool=ctx.window.openGrill({querySelector:el},book,api)
+ const pointer=(event,x=195,y=388)=>el('canvas')['onpointer'+event]({
+  clientX:x,clientY:y,pointerType:'touch',pointerId:1,button:0,isPrimary:true})
+ return {fish,book,state,pointer,el,tool}
+}
+
+test('a swipe cannot resume the grill, eat a plate or choose a second action',()=>{
+ const {book,state,pointer,el,tool}=grill()
+ pointer('down');pointer('move',280);pointer('up')
+ assert.equal(el('.gr-main').textContent,'Resume')
+ pointer('down');pointer('up')
+ assert.equal(el('.gr-main').textContent,'Flip')
+ el('.gr-serve').tap();el('.gr-serve').tap()
+ assert.equal(book.best.rainbow.grilled,1)
+ assert.ok(book.keeper?.plated)
+ pointer('down');pointer('up',294)
+ assert.ok(book.keeper?.plated)
+ tool.key({key:'p'})
+ assert.ok(state.discover.takeHome)
+ assert.equal(book.keeper,null)
+ tool.destroy()
+})
+test('a canceled drag cannot turn a fish and a quick swipe uses its last point',()=>{
+ const {fish,pointer,tool}=grill()
+ tool.key({key:' '})
+ pointer('down');pointer('cancel');pointer('up')
+ assert.equal(fish.cook.side,0)
+ pointer('down');pointer('up',350,429)
+ assert.equal(fish.cook.side,0)
+ assert.ok(fish.cook.x>.9)
+ assert.ok(fish.cook.y>.15&&fish.cook.y<.43)
+ assert.ok(Math.abs(Math.hypot(fish.cook.x,fish.cook.y)-1)<.001)
+ tool.destroy()
+})
