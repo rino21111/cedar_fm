@@ -134,14 +134,34 @@ window.Ceramics=(()=>{
   const a=c.form,R=a[0],r=a[a.length-1],h=c.h
   const dx=c.dx||0,dz=c.dz||0,off=hypot(dx,dz)
   const foot=limit(c.footH??c.cutDepth??0,0,22)
-  const bump=max(0,...c.relief),rise=max(0,...c.rim)+4+9*limit(1-c.open/(R*.72))
-  const width=min(C-1,max(...a)+bump+off+2)
-  angle=min(angle,(B-h-foot-rise-6)/(r+R+2*(off+bump)))
+  const bump=max(0,...c.relief),rise=max(0,...c.rim),sag=max(0,-min(...c.rim))
+  const roll=4+9*limit(1-c.open/(R*.72))
   const cx=C+dx*cos(turn)+dz*sin(turn)
-  // Hold the centre of the bat steady as the high side comes forward.
-  const toe=max(0,...c.relief.slice(-32))
-  const base=B-r*angle-foot+(dz*cos(turn)-dx*sin(turn))*angle-max(0,(off+toe)*angle-2)
-  const top=base-h,rim=top-(R+bump)*angle-rise
+  // An overhanging shoulder can project lower than a narrow foot, or
+  // higher than the neck of a vase. Measure the same 33 sections that
+  // the renderer draws, with some room for the cubic between contacts.
+  // This envelope stays fixed through a revolution. Only the real wobble
+  // moves the clay and the wheel uses the same projection for picking.
+  const margin=bump+.2*(bump-min(0,...c.relief))
+  // Wet pots sit at y=355 on the wheel. The workshop trims the top
+  // of this raster, so reserve room for the rear lip in that view too.
+  const room=c.stage==='wet'?338:B-4
+  let upper,lower,width=0
+  for(let pass=0;pass<5;pass++){
+   upper=(R+margin+off)*angle+rise+roll
+   lower=(r+off)*angle+foot
+   for(let i=0;i<=33;i++){
+    const t=i/33,rho=radius(a,t)+margin+off
+    width=max(width,rho)
+    upper=max(upper,rho*angle+rise*(1-t)-h*t)
+    lower=max(lower,rho*angle-(h-sag)*(1-t))
+   }
+   if(lower+upper+h<=room)break
+   angle*=max(.5,(room-2-h-rise-roll)/(upper+lower-rise-roll))
+  }
+  width=min(C-1,width+2)
+  const base=B-lower+(dz*cos(turn)-dx*sin(turn))*angle
+  const top=base-h,rim=B-lower-h-upper
   return {a,R,r,foot,h,base,top,rim,width,angle,cx}
  }
  function clayBase(c){
@@ -214,14 +234,23 @@ window.Ceramics=(()=>{
   const sx=new Float32Array(N),sz=new Float32Array(N),lip=new Float32Array(N)
   const radii=new Float32Array(12*N),section=new Float32Array(N),bias=new Float32Array(N)
   const outerLight=new Float32Array(N),outerShine=new Float32Array(N)
-  let seed,grain,fissure,split,tracks,trackCount=0
+  let seed,grain,fissure,split,tracks,priorPoints=[],trackCount=0
   // Convert the compressed contact path to a soft raised edge and a small
   // recess. It stays attached to the clay when the piece turns or shrinks.
   function trackField(points){
+   // An additional finger sample only changes the newest segment.
+   // A trimmed history, a fresh piece or an edited path needs a replay.
+   let start=trackCount
+   if(start>points.length)start=0
+   for(let i=0;i<start;i++)if(priorPoints[i]!==points[i]){start=0;break}
+   if(start===points.length){trackCount=start;return}
    if(!tracks)tracks=new Int8Array(U*V)
-   tracks.fill(0);trackCount=points.length
-   let x=0,y=0
-   for(const p of points){
+   else if(!start)tracks.fill(0)
+   trackCount=points.length
+   const last=start?points[start-1]:0
+   let x=last&1023,y=(last>>10)&255
+   for(let m=start;m<trackCount;m++){
+    const p=priorPoints[m]=points[m]
     const u=p&1023,v=(p>>10)&255,w=(p>>18)&15
     if(p&(1<<22)||!x&&!y){x=u;y=v;continue}
     const dx=mod(u-x+U/2,U)-U/2,dy=v-y
@@ -306,6 +335,10 @@ window.Ceramics=(()=>{
     P[i+3]=U*.5+j*U/N;P[i+4]=v*(V-1);P[i+5]=l;P[i+6]=s
    }
    const roundness=min(1,rr/18),dome=9*limit(1-rr/(R*.72))
+   // On new pots, reserve a portion of the inner atlas for the walk
+   // from wall to centre. Older pieces used one row for the whole floor.
+   const floorR=max(1,c.form[11]-c.wall[11])
+   const wallEnd=c.floorUV?c.depth/(c.depth+floorR):1
    const cavity=j=>rr?limit(rr+(radii[j]-R-bias[j])*roundness,1,max(1,radii[j]-1)):0
    let k=0
    for(let inside=0;inside<=(rr>0?1:0);inside++){
@@ -340,7 +373,7 @@ window.Ceramics=(()=>{
        s*=.45*ao
       }
       if(!inside&&!i){outerLight[q]=l;outerShine[q]=s}
-      vertex(k,j,r,y,i/steps,l,s)
+      vertex(k,j,r,y,i/steps*(inside?wallEnd:1),l,s)
      }
      if(i)stitch(k,inside?3:1)
      k=stride-k
@@ -351,7 +384,7 @@ window.Ceramics=(()=>{
       for(let j=0;j<=N;j++){
        const q=j&(N-1),shade=.47-.16*sz[q]+.13*sx[q]
        vertex(k,j,0,floorY,1,.53,12*pool)
-       vertex(stride-k,j,section[q],floorY,1,shade,(17+38*shade)*pool)
+       vertex(stride-k,j,section[q],floorY,wallEnd,shade,(17+38*shade)*pool)
       }
       stitch(stride-k,4)
      }
@@ -475,7 +508,8 @@ window.Ceramics=(()=>{
   function bake(c,angle,wet,turn=c.angle||0){
    const box=thrownBox(c,angle,turn),rr=limit(c.open||0,0,box.R-1)
    if(c.seed!==seed||!grain){seed=c.seed;grain=clayGrain(seed);split=null;trackCount=0}
-   if(c.tracks?.length&&(c.stage==='wet'||trackCount!==c.tracks.length))trackField(c.tracks)
+   if(c.tracks?.length)trackField(c.tracks)
+   else trackCount=0
    if(c.crack&&split!==c.crack){split=c.crack;fissure=clayFissure(c)}
    const raw=clayBase(c),atlas=(c.stage==='glaze'||c.stage==='fired')&&window.ClayFinish?.atlas?.(c)
    const du=mod(round(turn*U/tau),U),data=frame.data
@@ -498,11 +532,14 @@ window.Ceramics=(()=>{
     const ptr=(part===2?col:p)*4
     const s=tex?tex[ptr+3]/255:0
     const l=light[i],spec=shine[i]*(gloss+s*(1-gloss))
-    const crown=part===2?round(sqrt(square(i%W-box.cx)+square(depth[i]))):0
+    // The mouth and floor lie across the wheel. Sampling a single row
+    // along every ray used to stretch a fleck into a spoke of a wheel.
+    const radial=part===2||part===4
+    const grainPoint=radial?min(V-1,round(sqrt(square(i%W-box.cx)+square(depth[i]))))*U+col:p
     const track=part===1&&trackCount?tracks[p]*(1-.70*s):0
-    const dust=grain[p+crown*U]+track
+    const dust=grain[grainPoint]+track
     const b=spec*(.97+.009*dust)+max(0,spec-59)*.43
-    const v=dust*(part===1?1-.42*s:.82)+(craze?craze[p]*s:0)
+    const v=dust*(part===1?1-.42*s:.82)+(craze?craze[grainPoint]*s:0)
     const red=tex?tex[ptr]:raw[0],green=tex?tex[ptr+1]:raw[1],blue=tex?tex[ptr+2]:raw[2]
     data[k]=(red+v)*l+b+9
     data[k+1]=(green+v)*l+b*.89+1
@@ -714,8 +751,9 @@ window.Ceramics=(()=>{
   return {uv,light,glint,lo,hi,box}
  }
  function surface(){
-  const out=tile(W,H),layer=tile(U,V,true)
+  const out=tile(W,H)
   const frame=out.createImageData(W,H)
+  let layer
   let baseTex,shapeKey='',map,matKey='',mat,rev=-1,tex
   let handmade
   function bake(c,angle,wet,turn,dirty){
@@ -725,6 +763,7 @@ window.Ceramics=(()=>{
    const key=[c.seed,c.glaze,c.fire,wet].join('.')
    if(key!==matKey){matKey=key;mat=enamel(c,wet);baseTex=mat.getContext('2d').getImageData(0,0,U,V).data;rev=-1}
    if(rev!==c.marks.length||dirty){
+    layer??=tile(U,V,true)
     layer.drawImage(mat,0,0)
     if(!wet)for(const mark of c.marks)trace(layer,mark)
     tex=layer.getImageData(0,0,U,V).data;rev=c.marks.length
@@ -800,7 +839,7 @@ window.Ceramics=(()=>{
    g.restore()
    return {image:g.canvas,box,uv,du,rr,mat}
   }
-  bake.destroy=()=>{handmade?.destroy();SceneRaster.release(out.canvas,layer.canvas,mat)}
+  bake.destroy=()=>{handmade?.destroy();SceneRaster.release(out.canvas,layer?.canvas,mat)}
   return bake
  }
  // Cache the opening once per shelf view. It can lean, turn oval or
@@ -1469,7 +1508,7 @@ window.Ceramics=(()=>{
    mode?.down?.(point(e),e)
   }
   canvas.onpointermove=e=>{
-   if(active===null||active===e.pointerId)mode?.move?.(point(e),e)
+   if(active===e.pointerId||active===null&&!e.buttons)mode?.move?.(point(e),e)
   }
   canvas.onpointerup=e=>{
    if(active!==e.pointerId)return
@@ -1484,7 +1523,12 @@ window.Ceramics=(()=>{
    if(now-last<1000/65&&last!==-1)return
    const dt=last===-1?0:limit((now-last)/1000,0,.12)
    last=now;t+=dt;if(!calm)u+=dt
-   if(menuWidth!==(root.clientWidth||innerWidth)||menuHeight!==(root.clientHeight||innerHeight))layout()
+   if(menuWidth!==(root.clientWidth||innerWidth)||menuHeight!==(root.clientHeight||innerHeight)){
+    // A rotation or browser bar resize changes the coordinate system.
+    // Never feed the next position into the old drag as a huge pull.
+    if(active!=null)cancel()
+    layout()
+   }
    mode?.paint?.(dt,t);messageNow()
   }
   if(entry==='shelf')go('shelf')

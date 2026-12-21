@@ -6,7 +6,7 @@ window.ClayFinish=(()=>{
  const {abs,min,max,floor,ceil,round,PI,hypot,sin,cos,exp}=Math
  const tau=PI*2,clamp=(v,lo=0,hi=1)=>max(lo,min(v,hi)),wrap=(v,n)=>v-n*floor(v/n)
  const names=['Celadon','Persimmon','Indigo','Snow','Ash','Plum']
- const raw=[[175,188,169],[187,121,86],[133,146,163],[232,220,195],[139,131,111],[176,133,124]]
+ const raw=[[175,188,169],[170,99,74],[133,146,163],[232,220,195],[139,131,111],[176,133,124]]
  const ripe=[[87,171,152],[213,87,42],[49,82,151],[243,231,200],[79,71,59],[166,60,93]]
  const slip=[[215,137,100],[224,187,148],[240,218,188]]
  const fired=[[198,104,67],[222,178,136],[239,215,181]]
@@ -17,12 +17,17 @@ window.ClayFinish=(()=>{
  const cache=new WeakMap()
  const lookup=(a,x,y)=>a.start+clamp(y,0,a.y-1)*a.x+wrap(x,a.x)
  // Low six bits are deposit (16 is a full dip), then two three-bit
- // mineral ids and a three-bit mixing ratio. RLE keeps large baths cheap.
+ // mineral ids and the actual amount of the second mineral. Carrying
+ // whole doses avoids rounding away a second dip on fast displays.
+ // Keep the original three-bit ratio in the save, plus an optional
+ // precision byte for mixed runs. Older readers skip this byte.
  function pack(map){
   let text=''
   for(let i=0;i<map.length;){
    const k=map[i++]
-   text+=String.fromCharCode(256+k)
+   const top=k>>>12,ratio=top?round(7*top/(k&63)):0
+   text+=String.fromCharCode(256+(k&4095)+(ratio<<12))
+   if(top!==round(ratio*(k&63)/7))text+=String.fromCharCode(160+top)
    const begin=i
    while(i<map.length&&map[i]===k)i++
    if(i!==begin)text+=String.fromCharCode(0x8100+i-begin)
@@ -30,11 +35,17 @@ window.ClayFinish=(()=>{
   return text
  }
  function unpack(s=''){
-  const m=new Uint16Array(count)
+  const m=new Uint32Array(count)
   for(let i=0,k=0;i<s.length&&k<count;i++){
    const n=s.charCodeAt(i)
    if(n>=0x8100&&k){m.fill(m[k-1],k,k+n-0x8100);k+=n-0x8100}
-   else if(n>=256)m[k++]=n-256
+   else if(n>=256){
+    const code=n-256
+    const extra=s.charCodeAt(i+1)
+    let top=round((code>>12)*(code&63)/7)
+    if(extra>=160&&extra<=223){top=min(code&63,extra-160);i++}
+    m[k++]=(code&4095)+(top<<12)
+   }
   }
   return m
  }
@@ -43,19 +54,19 @@ window.ClayFinish=(()=>{
   return cache.get(c)
  }
  function commit(c){c.glazeMap=pack(bed(c))}
- const first=k=>(k>>6)&7,last=k=>(k>>9)&7,mix=k=>(k>>12)/7
+ const first=k=>(k>>6)&7,last=k=>(k>>9)&7,mix=k=>(k>>12)/max(1,k&63)
  function add(k,id,amount){
   const d=k&63,target=clamp(round(d+amount),0,63)
   if(!target)return 0
-  if(amount<=0)return k-d+target
+  if(amount<=0)return (k&4032)+target+(round(mix(k)*target)<<12)
   const base=first(k),top=last(k),weight=mix(k)
   if(!d||base===id&&top===id)return target+(id<<6)+(id<<9)
   // A transparent second layer preserves the first. On a third colour,
   // the stronger mineral in the ground comes through.
   const under=id===base?top:id===top?base:weight>.5?top:base
   const prior=id===base?1-weight:id===top?weight:0
-  const part=clamp(round((d*prior+amount*1.12)*7/(d+amount*1.12)),1,7)
-  if(under===id||part===7)return target+(id<<6)+(id<<9)
+  const part=clamp(round((d*prior+amount)*target/(d+amount)),1,target)
+  if(under===id||part===target)return target+(id<<6)+(id<<9)
   return target+(under<<6)+(id<<9)+(part<<12)
  }
  function trace(map,i,id,amount){
@@ -143,14 +154,32 @@ window.ClayFinish=(()=>{
    for(let y=0;y<end;y++)trace(m,lookup(outer,x,y),id,amount)
   }
  }
+ function insideLength(c){
+  return c.depth+(c.floorUV?max(1,c.form[11]-c.wall[11]):0)
+ }
  function daub(c,face,u,v,id,amount,radius){
   const m=bed(c),panel=face>=3?inner:outer
   const cx=u*panel.x,cy=v*(panel.y-1)
+  // Continue around the turn to the floor in the same coordinates
+  // as the renderer. At the centre every longitude meets under the tip.
+  const length=face>=3?insideLength(c):c.h
+  if(c.floorUV&&face===4){
+   const r=(1-v)*length,step=length/(panel.y-1)
+   const reach=max(radius,.78*step)
+   for(let y=max(0,ceil(cy-reach/step));y<=min(panel.y-1,cy+reach/step);y++){
+    const z=length-y*step
+    for(let x=0;x<panel.x;x++){
+     const d=(r*r+z*z-2*r*z*cos(tau*(x/panel.x-u)))/(reach*reach)
+     if(d<1)trace(m,lookup(panel,x,y),id,Math.sign(amount)*max(1,round(abs(amount)*clamp((1-d)*2))))
+    }
+   }
+   return
+  }
   const r=max(15,face>=3?c.open:c.form[round(v*11)])
   // Convert the physical width of the bristles to angular width, so a
   // small neck gets the same line weight as a broad shoulder.
   const sx=max(.94,panel.x*radius/(tau*r))
-  const sy=max(.94,panel.y*radius/max(42,face>=3?c.depth:c.h))
+  const sy=max(.94,panel.y*radius/max(42,length))
   if(face===2||cy<sy*.6){
    const span=max(1,round(sx*64/panel.x))
    for(let i=-span;i<=span;i++)trace(m,rim+wrap(round(64*u)+i,64),id,amount)
@@ -235,7 +264,7 @@ window.ClayFinish=(()=>{
      if(distance>h*.06&&panel===outer)run=true
      const trail=min(round(distance),round(h*.56))
      const spill=clamp(ceil(trail*.85),1,n-5)
-     m[i]-=spill
+     m[i]=add(k,last(k),-spill)
      const end=y+trail
      // Collect material at the leading edge and leave a thinner trace.
      if(end>=h&&panel===outer){
@@ -769,9 +798,13 @@ window.ClayFinish=(()=>{
   function spin(v){
    spinning=!!v;env.spin(spinning)
    if(!v)sound?.update(0,0,0,0,c.angle)
-   if(spinKey)spinKey.setAttribute('aria-pressed',String(spinning))
+   if(spinKey){
+    spinKey.setAttribute('aria-pressed',String(spinning))
+    spinKey.textContent=spinning?'Stop':'Spin'
+   }
   }
   function choose(i){
+   if(drag)up()
    id=i;c.pickGlaze=i
    jars.forEach((b,n)=>{
     b.setAttribute('aria-pressed',String(n===id));jar(b.firstChild,n,n===id)
@@ -782,6 +815,7 @@ window.ClayFinish=(()=>{
    store()
   }
   function select(k){
+   if(drag)up()
    tool=c.glazeTool=k;level=-1;tilt=0;draining=0
    if(k==='Dip')spin(false)
    if(spinKey)spinKey.disabled=k==='Dip'
@@ -807,6 +841,8 @@ window.ClayFinish=(()=>{
      s.discover.fireEnd=s.elapsed+240
      fx('oven',.65);flame=1.23;break
     case 'lit':
+     // Releasing a double tap on Light should not ruin a whole piece.
+     if(c.kiln.temp<.18)return
      if(!shut(c,Date.now()))return
      fx('slide');break
     case 'cool':return
@@ -827,6 +863,7 @@ window.ClayFinish=(()=>{
    root.dataset.heat=page;canvas.style.cursor=page==='open'?'pointer':''
    spin(false);spinKey=null;toolKeys=[];jars=[]
    cursor=null;keys=false
+   delete root.dataset.pouring
    for(const el of [tray,link,swatches])el.replaceChildren()
    const item=(label,fn,cls)=>button(tray,label,fn,cls)
    if(page==='work'){
@@ -843,7 +880,7 @@ window.ClayFinish=(()=>{
      const el=item(k,()=>select(k));el.setAttribute('aria-pressed',String(k===tool))
      return el
     })
-    spinKey=item('Spin',()=>{spin(!spinning);fx('click',.4)})
+    spinKey=item('Spin',()=>{if(drag)up();spin(!spinning);fx('click',.4)})
     spinKey.disabled=tool==='Dip';spin(false)
     item('Kiln',proceed,'fire')
    }else if(page==='ready'){
@@ -876,8 +913,10 @@ window.ClayFinish=(()=>{
     const k=c.kiln,f=bend(k.work,1)
     if(k.work>1.075)return 'The guard cone is bending.'
     if(f>.99)return 'The middle cone is down. The guard cone is next.'
+    if(f>.14&&k.temp>1.14)return 'The middle cone is curling. High heat carries further.'
     if(f>.44)return 'The middle cone is bending. The bricks still hold heat.'
     if(k.work>.64)return 'Watch the middle cone curl. Shut off as the tip nears the shelf.'
+    if(k.work>.31)return 'Heat is building. The left cone bends first.'
     return 'Cone '+cone(c)+' · Shut off as the middle tip nears the shelf.'
    }
    if(page==='cool')return 'Cooling · You can come back later.'
@@ -933,7 +972,9 @@ window.ClayFinish=(()=>{
    const dx=wrap(m.u-prev.u+.5,1)-.5,dy=m.v-prev.v
    const radius=tool==='Wipe'?18:tool==='Trail'?3.6:13
    const step=radius*.44
-   const distance=hypot(dx*tau*c.form[round(m.v*11)],dy*c.h)
+   const depth=m.face>=3?insideLength(c):c.h
+   const radiusAtTip=c.floorUV&&m.face===4?depth*(1-m.v):c.form[round(m.v*11)]
+   const distance=hypot(dx*tau*radiusAtTip,dy*depth)
    if(drag.last===prev&&distance<step*.82)return
    const n=max(1,ceil(distance/step))
    const dose=tool==='Wipe'?-11:tool==='Trail'?6:3
@@ -954,8 +995,10 @@ window.ClayFinish=(()=>{
    const m=sample(p)
    const onPot=abs(p.x-480)<b.box.width*view.k+24&&p.y>=view.y-(B-b.box.rim)*view.k-18&&p.y<=view.y+4
    if(tool==='Dip'){
+    level=-1;tilt=0
     drag={kind:'Dip',p,x:p.x,y:p.y,time:0,amount:0}
    }else if(tool==='Pour'&&onPot){
+    root.dataset.pouring=''
     drag={kind:'Pour',p,time:0,amount:0};fx('water',.42)
    }else if(m&&tool!=='Pour'){
     drag={kind:tool,p,time:0,amount:0}
@@ -978,15 +1021,22 @@ window.ClayFinish=(()=>{
    }else if(drag.kind==='Dip'){
     level=clamp(((p.y-drag.y-18)/view.k-footH)/c.h,-1,1.13)
     tilt=clamp((p.x-drag.x)*.0036,-.5,.5)
+    if(level>(drag.deepest??-1)){drag.deepest=level;drag.pitch=tilt}
    }else if(drag.kind!=='Pour')point(p)
   }
   function up(p){
    if(!drag)return
+   if(p&&p!==drag.p)move(p)
    if(drag.kind==='turn'&&p&&hypot(p.x-drag.x,p.y-drag.y)<6)spin(!drag.was)
-   if(drag.kind==='Dip'&&level>-.1)fx('water',.38)
-   if(drag.kind==='Pour'&&drag.time<.14){
-    pour(c,centerU(),id,3,.14);touch()
+   // A quick pass through the bath may fall between animation frames.
+   if(drag.kind==='Dip'&&drag.deepest!=null){
+    if(!drag.wet&&dip(c,drag.deepest,drag.pitch,id,2)){touch();drag.wet=true}
+    if(drag.wet)fx('water',.38)
    }
+   if(p&&drag.kind==='Pour'&&drag.time<.14&&!drag.wet){
+    pour(c,pourU(),id,2,.12);touch()
+   }
+   delete root.dataset.pouring
    if(drag.kind==='Pour')draining=env.calm?0:clamp(drag.time*rate/1.32)
    if(env.calm){level=-1;tilt=0}
    drag=null
@@ -1033,6 +1083,10 @@ window.ClayFinish=(()=>{
    return true
   }
   function keyup(e){if(keys&&e.key===' ')up(cursor)}
+  function pourU(){
+   const x=clamp((drag.p.x-480)/(b.box.R*view.k),-1,1)
+   return wrap(centerU()+x*.24,1)
+  }
   function work(dt,t){
    const dunk=tool==='Dip'
    if(dunk&&!drag){level=max(-1,level-dt*3.85);tilt*=exp(-dt*9)}
@@ -1059,9 +1113,9 @@ window.ClayFinish=(()=>{
         if(!drag.wet){drag.wet=true;fx('water',.4)}
        }
       }else{
-       const x=clamp((drag.p.x-480)/(b.box.R*view.k),-1,1)
-       pour(c,wrap(centerU()+x*.24,1),id,dose,drag.time*rate)
-       touch()
+       const u=pourU()
+       for(let i=dose-1;i>=0;i--)pour(c,u,id,1,(drag.time-(drag.amount+i)/21)*rate)
+       drag.wet=true;touch()
       }
      }
     }else if(drag.kind!=='turn'&&speed)point(drag.p)

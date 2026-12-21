@@ -7,6 +7,12 @@ window.ClayTrim=(()=>{
  const tau=PI*2, clamp=(n,a=0,b=1)=>max(a,min(b,n)),q=n=>round(n*100)/100
  const X=480,Y=229,rows=20,columns=32
  const ring=c=>c.form[11]
+ const footRadius=c=>round(141-clamp((max(...c.form)-ring(c))*.62,0,42))
+ // A real drag, rather than the jitter of a tap, starts the cut.
+ function pullWire(c,base,dx,dy){
+  if(dy<6)return
+  wire(c,base+dy/(54+ring(c)*.33),clamp(dx/90,-1,1))
+ }
  const withDrain=c=>c.kind==='planter'||c.kind==='dripper'
  const clay=[[188,113,79],[196,151,113],[223,195,169]]
  const fired=[[198,104,67],[222,178,136],[239,215,181]]
@@ -105,15 +111,25 @@ window.ClayTrim=(()=>{
   c.cutDepth=q(deepest)
   c.footR=q(ring(c)*clamp(edge/(rows-1),.32,.94))
  }
- function bore(c,x,z){
-  const holes=c.holes??=[],cone=c.kind==='dripper',r=ring(c)
+ function canBore(c,x,z){
+  const cone=c.kind==='dripper',r=ring(c)
   if(!withDrain(c))return false
-  if(holes.length+Number(!!c.pierced)>=(cone?1:5))return false
-  if(c.pierced&&hypot(x-(c.breach?.[0]||0),z-(c.breach?.[1]||0))<18)return false
+  if(holes(c).length>=(cone?1:5))return false
   if(hypot(x,z)>max(r*.34,r-(cone?16:8)-.12*r))return false
-  if(holes.some(([u,v])=>hypot(x-u,z-v)<18))return false
-  holes.push([round(x),round(z)])
+  return !holes(c).some(([u,v])=>hypot(round(x)-u,round(z)-v)<18)
+ }
+ function bore(c,x,z){
+  if(!canBore(c,x,z))return false
+  c.holes??=[]
+  c.holes.push([round(x),round(z)])
   return true
+ }
+ function sealSize(c,x,z){
+  const r=ring(c),size=r*(c.kind==='dripper'?.4:.55)
+  const hole=min(.38*r,c.kind==='dripper'?16:8)
+  // Leave a sliver of unmarked clay between the seal and the rim or a drain.
+  const clear=min(.94*r-hypot(x,z),...holes(c).map(([u,v])=>hypot(x-u,z-v)-hole-.02*r))
+  return clear<.13*r?0:min(size,clear*2)
  }
  function attach(c,reach,bend,miss){
   c.grip={reach:round(clamp(reach,24,84)),bend:q(clamp(bend,-.135,.2)),bond:0}
@@ -271,7 +287,7 @@ window.ClayTrim=(()=>{
   const {tile,c}=env,n=340,mid=n/2
   const g=tile(n,n),im=g.createImageData(n,n),data=im.data
   const r=ring(c),outer=max(...c.form)
-  const R=round(141-clamp((outer-r)*.62,0,42)),scale=R/r
+  const R=footRadius(c),scale=R/r
   const skirt=R+clamp((outer-r)*scale,8,157-R)
   const map=new Float32Array(n*n*4),noise=new Float32Array(n*n)
   const rgb=(c.stage==='fired'?fired:clay)[c.body]
@@ -327,7 +343,7 @@ window.ClayTrim=(()=>{
       color=atlas.ring;offsetRGB=(floor((az+16)*2)%64)*4
       if(c.stuck&&color[offsetRGB+3]>0&&u>.944&&((k*137)&3)===1)light*=.48
      }
-     if(bite>m.stock-.035)light=.065
+     if(bite>0&&bite>m.stock-.035)light=.065
      else if(bite>.09)glint=clamp((source*slope)*3.6+.1)*65
     }
     data[j]=color[offsetRGB]*light+glint+11
@@ -454,7 +470,7 @@ window.ClayTrim=(()=>{
   const {s,c,state,g,button,tray,link,say,save,fx,canvas,calm,refined,painter,assemble,C,B,wheel,art,shadow,oval,glow,gradient}=env
   const m=init(c),sound=window.ClaySound?.start(s)
   const {line,dot,noise,oval:disc}=SceneRaster.pens(g)
-  let drag=null,hover=null,confirm=false,speed=0,head,view,flecks=[],last=0
+  let drag=null,hover=null,keyboard=false,confirm=false,speed=0,head,view,flecks=[],last=0
   let batch=null,showBase,stampButton,cursor={x:X,y:Y},phase=0
   function toolMode(t){
    if(drag)return
@@ -505,7 +521,7 @@ window.ClayTrim=(()=>{
    canvas.setAttribute('aria-label',prompt()+' Arrow keys move the tool. Hold Space to work. L for loop, M for mark, H for handle or P to pierce. Enter for bisque.')
   }
   function prompt(){
-   if(m.phase==='wire')return m.travel?'Keep pulling down until the wire clears the base.':'Pull the wire down under the pot. Keep it level.'
+   if(m.phase==='wire')return m.travel?'Keep pulling down until the wire clears the base.':'Pull either wooden handle straight down to cut the pot free.'
    if(m.phase==='dry')return phase<.4?'The wire slips free.':'A few hours later, the clay firms up.'
    if(m.phase==='bisque')return phase<.65?'First firing · The clay is hardening.':'Cooling the bisque…'
    if(confirm){
@@ -525,16 +541,18 @@ window.ClayTrim=(()=>{
     (holes(c).length?'A single opening for the filter.':'Pierce the base for coffee to flow through.'):
     (holes(c).length?'Leave clay between the drains.':'Pierce the base so the roots can drain.')
    if(m.tool==='carve')return 'Draw your mark. The seal stays here for future pots.'
-   if(m.tool==='stamp')return c.stamp?'Your mark is pressed into the foot.':'Press the seal into the base once. Hold for a deeper mark.'
+   if(m.tool==='stamp'&&c.stamp?.fade>=1)return 'The loop has cut away the mark.'
+   if(m.tool==='stamp')return c.stamp?'Your mark is pressed into the foot.':'Position the seal and lift to stamp. Hold for a deeper mark.'
    if(c.pierced)return 'There’s a hole in the floor.'
    if(c.floor<=4)return 'The base feels paper thin. A deeper cut could go through.'
    if(c.footR<ring(c)*.64)return 'The pot balances on a narrow foot.'
    if(m.stock-(m.mean||0)-c.wall[9]>14)return 'The base feels heavy. Skim it with the loop to help it dry evenly.'
    if(c.cutDepth>1.5)return 'The loop pares a little deeper with every turn.'
-   return 'Foot up · Hold and sweep the loop. Leave a ring to stand on.'
+   return 'Hold the loop against the base. Leave an outer ring to stand on.'
   }
   function toPot(p){
-   const x=(p.x-X)/view.scale,y=(p.y-Y)/view.scale
+   const scale=footRadius(c)/ring(c)
+   const x=(p.x-X)/scale,y=(p.y-Y)/scale
    return [x*cos(c.angle)+y*sin(c.angle),x*sin(c.angle)-y*cos(c.angle)]
   }
   // On a narrow phone, leave room for the full swing of a handle.
@@ -547,10 +565,13 @@ window.ClayTrim=(()=>{
    const top=355-ring(c)*.226-(c.footH||0)-c.h
    return [.16,.81].map(t=>{
     const i=round(t*11)
-    return {x:X-camera()+c.form[i]+c.relief[i*32+8]-3,y:top+c.h*t-c.rim[8]*(1-t)}
+    // Use the same cubic profile and angular sector as the rendered handle.
+    const j=floor(t*11),v=t*11-j,a=c.form,r=a[j],d=a[j+1]-r
+    const l=(a[j+1]-a[j-1])*.5,u=(a[j+2]-r)*.5
+    const radius=r+v*(l+v*(3*d-2*l-u+v*(-2*d+l+u)))
+    return {x:X-camera()+radius+c.relief[i*32+8]-4,y:top+c.h*t-c.rim[8]*(1-t)}
    })
   }
-  const stampSize=()=>c.kind==='dripper'?.4:.55
   const pad=p=>({x:15.5+(p.x-X)/8,y:15.5+(p.y-Y)/8})
   function engrave(p,a){
    m.sketch=drawMark(m.sketch,pad(a),pad(p))
@@ -560,7 +581,7 @@ window.ClayTrim=(()=>{
    if(confirm||drag||m.phase==='dry'||m.phase==='bisque')return
    hover=p
    if(m.phase==='wire'){
-    if(p.y<186||abs(p.x-X)>248)return
+    if(p.y<214||p.y>438||abs(p.x-X)>237)return
     link.replaceChildren()
     drag={mode:'wire',p,base:m.travel,slant:0};fx('cloth',.4);return
    }
@@ -571,30 +592,26 @@ window.ClayTrim=(()=>{
    if(m.tool==='handle'){
     const [a,b]=seams()
     if(!c.grip){
-     if(!m.loose&&dist(p,a)>52){say('Start at the top notch on the right.');return}
+     if(!m.loose&&dist(p,a)>46){say('Start at the top notch on the right.');return}
      m.loose??={x:a.x,y:a.y,reach:0,bend:0}
      drag={mode:'pull',p};fx('stretch',.39)
-    }else if(m.joins&&min(dist(a,p),dist(b,p))<40){
+    }else if(m.joins){
+     if(min(dist(a,p),dist(b,p))>=39){say('Press the seams where the loop meets the cup.');return}
      drag={mode:'weld',p};fx('pat',.52)
     }
     return
    }
-   if(!view)return
-   const [x,z]=toPot(p)
+   // Both tools can be picked up on the bench and aimed. Commit a
+   // placement on release only. A cancelled touch leaves the foot intact.
    if(m.tool==='pierce'){
-    if(holes(c).length>=(c.kind==='dripper'?1:5))return
-    if(!bore(c,x,z)){say('Choose a clear spot inside the foot.');return}
-    fx('tearDough',.44);save();return
+    if(holes(c).length>=(c.kind==='dripper'?1:5)){
+     say(c.kind==='dripper'?'The cone already has a drain.':'There are five drains already.');return
+    }
+    drag={mode:'pierce',p};return
    }
    if(m.tool==='stamp'){
     if(c.stamp||!state.makerMark)return
-    const size=ring(c)*stampSize()
-    if(hypot(x,z)+size/2>ring(c)||holes(c).some(([u,v])=>hypot(x-u,z-v)<size/2+min(.38*ring(c),c.kind==='dripper'?16:8))){
-     say('Find a flat spot inside the ring.');return
-    }
-    drag={mode:'stamp',p}
-    c.stamp={x:q(x),z:q(z),size:q(size),rotation:-c.angle,depth:.16,mark:state.makerMark}
-    fx('pat',.63);save();return
+    drag={mode:'stamp',depth:.22,p};return
    }
    drag={mode:'loop',p,pressure:e?.pointerType==='pen'?clamp(.42+e.pressure,.5,1.4):1}
   }
@@ -604,7 +621,7 @@ window.ClayTrim=(()=>{
    const a=drag.p
    if(drag.mode==='wire'){
     drag.slant=clamp((p.x-a.x)/90,-1,1)
-    wire(c,drag.base+(p.y-a.y)/(54+ring(c)*.33),drag.slant)
+    pullWire(c,drag.base,p.x-a.x,p.y-a.y)
     if(m.phase==='dry'){fx('slice',.43);drag=null;phase=0;controls();save()}
     return
    }
@@ -617,12 +634,13 @@ window.ClayTrim=(()=>{
     }
    }
    if(drag.mode==='carve')engrave(p,a)
+   if(drag.mode==='stamp'&&dist(p,a)>3)drag.depth=.22
    if(drag.mode==='weld')press(p,min(12,dist(p,a))*.011)
    drag.p=p
   }
   function press(p,amount){
    const [a,b]=seams(),near=dist(a,p)<dist(b,p)?0:1
-   if(dist(p,near?b:a)<27){
+   if(dist(p,near?b:a)<39){
     weld(c,near,amount);batch=null
    }
   }
@@ -630,16 +648,27 @@ window.ClayTrim=(()=>{
    move(p);hover=null
    if(!drag)return
    if(drag.mode==='pull'){
-    const l=m.loose,[,end]=seams(),miss=dist(l,end)
-    if(l.reach>=15&&miss<41){
+    const l=m.loose,[start,end]=seams(),miss=dist(l,end)
+    if(l.reach>=15&&miss<41&&l.y>(start.y+end.y)*.5){
      attach(c,l.reach,l.bend,miss)
      delete m.loose;batch=null;fx('pat',.55)
     }else if(l.reach<15){delete m.loose;say('Pull out a little farther to form the loop.')}
    }
    if(drag.mode==='weld')press(p,.05)
-   if(drag.mode==='stamp')controls()
+   if(drag.mode==='pierce'){
+    if(bore(c,...toPot(p)))fx('tearDough',.44)
+    else say('Choose a clear spot inside the foot.')
+   }
+   if(drag.mode==='stamp'){
+    const [x,z]=toPot(p),size=sealSize(c,x,z)
+    if(!size)say('Leave some clay around your mark.')
+    else{
+     c.stamp={x:q(x),z:q(z),size:q(size),rotation:-c.angle,depth:q(drag.depth),mark:state.makerMark}
+     fx('pat',.63);controls()
+    }
+   }
    if(drag.mode==='loop')fx(c.floor<5?'topping':'pat',.3)
-   drag=null
+   drag=null;keyboard=false
    if(m.phase==='wire'&&!m.travel)controls()
    save()
   }
@@ -647,6 +676,7 @@ window.ClayTrim=(()=>{
    const k=e.key.toLowerCase()
    if(k==='escape'||k==='tab')return false
    if(k.startsWith('arrow')){
+    if(drag&&!keyboard)return true
     if(m.phase==='wire'){
      if(k==='arrowdown'){if(!drag)down({x:X,y:300});up({x:X,y:drag.p.y+12})}
      return true
@@ -655,7 +685,7 @@ window.ClayTrim=(()=>{
     cursor={x:clamp(cursor.x+step*((k==='arrowright')-(k==='arrowleft')),X-177,X+235),
      y:clamp(cursor.y+step*((k==='arrowdown')-(k==='arrowup')),58,400)}
     move(cursor)
-   }else if(k===' '&&!drag)down(cursor)
+   }else if(k===' '&&!drag){down(cursor);keyboard=!!drag}
    else if(m.phase==='foot'&&!drag){
     if(k==='enter')m.tool==='carve'?useSeal():fire()
     else if(k==='l'||k==='backspace')toolMode('loop')
@@ -766,7 +796,7 @@ window.ClayTrim=(()=>{
     g.save();g.globalCompositeOperation='screen';g.globalAlpha=heat
     glow(g,X,295,315,'#ff6e26ef');glow(g,X,376,220,'#ffc466e5')
     g.restore()
-   }else if(m.phase==='foot'&&m.tool==='handle')grip()
+   }else if(!confirm&&m.phase==='foot'&&m.tool==='handle')grip()
   }
   function carve(){
    const pen=drag?.p||hover
@@ -825,10 +855,20 @@ window.ClayTrim=(()=>{
    }
    if(m.tool==='stamp'){
     if(!c.stamp&&state.makerMark){
-     g.save();g.globalAlpha=.5
-     impression(g,{mark:state.makerMark},p.x,p.y,view.R*stampSize());g.restore()
+     const size=sealSize(c,...toPot(p))*view.scale
+     const d=size||view.R*.31
+     const valid=size>0
+     oval(g,p.x,p.y,d*.56,d*.56,valid?'#ffe2a1cc':'#9b422acc',1.3)
+     g.save();g.globalAlpha=valid?.5+(drag?.depth||0)*.44:.25
+     impression(g,{mark:state.makerMark},p.x,p.y,d);g.restore()
     }
-   }else tool(g,p,m.tool)
+   }else{
+    if(m.tool==='pierce'&&holes(c).length<(c.kind==='dripper'?1:5)){
+     const rad=clamp((c.kind==='dripper'?16:8)*view.scale,5,view.R*.38)
+     oval(g,p.x,p.y,rad,rad,canBore(c,...toPot(p))?'#ffe0a7':'#942a1e',1.7)
+    }
+    tool(g,p,m.tool)
+   }
   }
   function paint(dt,t){
    if(m.phase==='dry'){
@@ -845,7 +885,7 @@ window.ClayTrim=(()=>{
     }
    }
    if(drag?.mode==='weld')press(drag.p,dt*1.12)
-   if(drag?.mode==='stamp')c.stamp.depth=clamp(c.stamp.depth+dt*1.27)
+   if(drag?.mode==='stamp')drag.depth=clamp(drag.depth+dt*1.27)
    if(m.phase==='foot'&&m.tool!=='handle'&&!confirm)trimBase(dt,t)
    else{
     sound?.update(0,0,0,0,0)
@@ -853,13 +893,14 @@ window.ClayTrim=(()=>{
    }
   }
   function cancel(){
-   drag=null;hover=null;sound?.update(0,0,0,0,0)
+   if(drag?.mode==='pull'&&m.loose?.reach<15)delete m.loose
+   drag=null;hover=null;keyboard=false;sound?.update(0,0,0,0,0)
    if(m.phase==='wire'&&!m.travel)controls()
   }
   function destroy(){sound?.destroy();SceneRaster.release(head,view?.canvas,view?.handle?.canvas)}
-  function keyup(e){if(e.key===' '&&drag)up(cursor)}
+  function keyup(e){if(e.key===' '&&keyboard&&drag)up(cursor)}
   controls()
   return {key,keyup,prompt,down,move,up,cancel,destroy,paint}
  }
- return {mount,impression,underside,model:{init,wire,dry,shave,bore,attach,weld,bisque,drawMark,pack,unpack}}
+ return {mount,impression,underside,model:{init,wire,pullWire,dry,shave,bore,sealSize,attach,weld,bisque,drawMark,pack,unpack}}
 })()

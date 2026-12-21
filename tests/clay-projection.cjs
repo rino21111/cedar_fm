@@ -102,3 +102,57 @@ test('glazing the handle follows the visible arc beyond the body canvas',()=>{
  assert.ok(overhang&&upper<.2&&lower>.8)
  assert.equal(hit(image.width/2,image.height/2),null)
 })
+
+test('overhanging bowls and tall shoulders stay inside the raster when tilted',()=>{
+ const render=surface()
+ const cases=[
+  {h:70,depth:61,form:[135,138,141,146,151,150,144,131,113,94,79,62],open:124},
+  {h:39,depth:25,form:[150,143,138,134,132,129,120,117,108,99,91,78],open:139,rim:ring(a=>-14*Math.sin(2*a))},
+  {h:225,depth:206,form:[106,124,140,127,110,84,71,78,90,108,133,141],open:95,rim:ring(a=>14*Math.sin(2*a)),dx:12,dz:13}
+ ]
+ for(const profile of cases){
+  const c=piece(profile)
+  const {image,face,box}=render(c,.59,true,.3)
+  // The top 19 rows of the pot texture sit above the studio canvas.
+  assert.equal(face.subarray(0,image.width*19).some(Boolean),false)
+  assert.equal(face.subarray(-image.width).some(Boolean),false)
+  const turned=window.Ceramics.model.dimensions(c,.59,.3+Math.PI)
+  assert.equal(turned.angle,box.angle)
+  assert.equal(turned.rim,box.rim)
+ }
+})
+
+test('new tool strokes match a fresh projection after edits, sponging and history rollover',()=>{
+ const render=surface()
+ const point=(x,y,w)=>x+(y<<10)+(w<<18)
+ const c=piece({tracks:[point(340,100,13),point(360,100,13)]})
+ const first=render(c,.30,true,0).image.pixels.slice()
+ c.tracks.push(point(396,101,11),point(440,104,13))
+ const drawn=render(c,.30,true,0).image.pixels.slice()
+ assert.notDeepEqual(drawn,first)
+ c.tracks.push((1<<22)+point(361,100,0),point(416,100,0))
+ const sponged=render(c,.30,true,0).image.pixels.slice()
+ assert.notDeepEqual(sponged,drawn)
+ const fresh=surface()
+ assert.deepEqual(sponged,fresh(c,.30,true,0).image.pixels)
+ c.tracks.splice(0,3,point(341,83,14),point(368,83,14),point(388,83,14))
+ assert.deepEqual(render(c,.30,true,0).image.pixels,surface()(c,.30,true,0).image.pixels)
+ c.tracks.length=0
+ assert.deepEqual(render(c,.30,true,0).image.pixels,surface()(c,.30,true,0).image.pixels)
+})
+
+test('a brush dab on a new bowl floor has radial position and legacy glaze keeps its mapping',()=>{
+ const c=piece({h:44,depth:22,form:Array(12).fill(141),open:127})
+ const render=surface()
+ const floorRows=b=>{
+  const rows=new Set()
+  for(let i=0;i<b.face.length;i++)if(b.face[i]===4)rows.add(Math.floor(b.uv[i]/768))
+  return rows
+ }
+ assert.deepEqual(floorRows(render(c,.56,false,0)),new Set([207]))
+ c.floorUV=1
+ const rows=floorRows(render(c,.56,false,0))
+ assert.ok(rows.size>80)
+ assert.ok(Math.min(...rows)<50)
+ assert.ok(Math.max(...rows)>200)
+})

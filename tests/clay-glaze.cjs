@@ -166,3 +166,36 @@ test('the same cobalt dip develops a different fired colour in an actual throwin
  const offset=(114*768+384)*4
  assert.notDeepEqual(atlas(plain).outer.slice(offset,offset+4),atlas(groove).outer.slice(offset,offset+4))
 })
+test('a second coloured dip keeps accumulating through tiny doses, saving and wiping',()=>{
+ const once=pot(),small=pot()
+ for(const c of [once,small])m.dip(c,.8,0,1,16)
+ m.dip(once,.8,0,2,16)
+ for(let i=0;i<9;i++)m.dip(small,.8,0,2,1)
+ m.commit(small)
+ const resumed=copy(small)
+ for(let i=0;i<7;i++)m.dip(resumed,.8,0,2,1)
+ const ix=80*m.outer.x
+ assert.equal(m.bed(once)[ix],m.bed(resumed)[ix])
+ assert.equal(m.bed(resumed)[ix]>>12,16)
+ m.daub(resumed,1,0,80/(m.outer.y-1),0,-8,12)
+ assert.equal(m.bed(resumed)[ix]>>12,12)
+ assert.deepEqual(m.unpack(m.pack(m.bed(resumed))),m.bed(resumed))
+})
+test('legacy mixed glaze and repeat runs still load',()=>{
+ const saved=String.fromCharCode(256+21+(3<<6)+(5<<9)+(4<<12),0x8100+9)
+ const d=m.unpack(saved)
+ assert.equal(d[0]&63,21)
+ assert.equal(d[0]>>12,12)
+ assert.equal(d[9],d[0])
+ assert.equal(d[10],0)
+ assert.deepEqual(m.unpack(m.pack(d)),d)
+})
+test('a dot on the floor centre meets every longitude, without spreading up the wall',()=>{
+ const c=pot()
+ c.floorUV=1
+ m.daub(c,4,.45,1,3,9,10)
+ const d=m.bed(c)
+ assert.ok(d.slice(m.rim-m.inner.x,m.rim).every(k=>k===d[m.rim-1]&&k!==0))
+ assert.ok(!d.slice(m.inner.start,m.rim-3*m.inner.x).some(Boolean))
+ assert.ok(!d.slice(m.rim).some(Boolean))
+})

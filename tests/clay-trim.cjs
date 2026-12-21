@@ -4,7 +4,7 @@ const {readFileSync}=require('node:fs')
 const {join}=require('node:path')
 const {runInNewContext}=require('node:vm')
 const window={}
-runInNewContext(readFileSync(join(__dirname,'../js/clay-trim.js'),'utf8'),{window})
+runInNewContext(readFileSync(join(__dirname,'../js/clay-trim.js'),'utf8'),{window,SceneRaster:{pens:()=>({})}})
 const {wire,dry,shave,bore,attach,weld,bisque,drawMark}=window.ClayTrim.model
 const save=c=>JSON.parse(JSON.stringify(c))
 function leather(kind='mug',floor=16,skew=0){
@@ -122,4 +122,63 @@ test('the wheel is compacted once, only after a complete cut',()=>{
   wire(c,1,0);wire(c,1,0)
   assert.equal(count,1)
  }finally{delete window.ClayWheel}
+})
+function bench(c){
+ c.angle??=0
+ const buf={replaceChildren(){},setAttribute(){}}
+ return window.ClayTrim.mount({
+  c,state:{makerMark:'saved'},tray:buf,link:buf,canvas:buf,button:()=>buf,
+  say(){},save(){},fx(){},range:{width:421}
+ })
+}
+test('a jittery tap leaves the wheel available and a deliberate pull still commits',()=>{
+ const c={form:Array(12).fill(75),water:.5,pool:0}
+ const v=bench(c)
+ const knob={x:311,y:303}
+ v.down(knob);v.up({x:314,y:306})
+ assert.equal(c.trim.travel,0)
+ v.down(knob);v.up({x:311,y:315})
+ assert.ok(c.trim.travel>0)
+ const next=save(c),resumed=bench(next)
+ resumed.down(knob);resumed.up({x:311,y:404})
+ assert.equal(next.trim.phase,'dry')
+})
+test('drag the punch to a drain, or cancel without piercing',()=>{
+ const c=leather('dripper'),v=bench(c)
+ const tool={x:619,y:351},p={x:480,y:229}
+ v.key({key:'p'})
+ v.down(tool);v.move(p);v.cancel()
+ assert.equal(c.holes?.length||0,0)
+ v.down(tool);v.move(p);v.up(p)
+ assert.deepEqual(save(c.holes),[[0,0]])
+ v.down(tool);v.up({x:530,y:229})
+ assert.equal(c.holes.length,1)
+})
+test('a seal commits where released, once, clear of holes, even with stray key events',()=>{
+ const c=leather('planter'),v=bench(c)
+ assert.ok(bore(c,0,0))
+ v.key({key:'m'})
+ const a={x:405,y:229},p={x:550,y:229}
+ v.down(a);v.move(p);v.cancel()
+ assert.ok(!c.stamp)
+ v.down(a);v.up({x:480,y:229})
+ assert.ok(!c.stamp)
+ v.down(a);v.move(p);v.keyup({key:' '});v.key({key:'ArrowDown'})
+ assert.ok(!c.stamp)
+ v.up(p)
+ assert.ok(c.stamp.x>30&&c.stamp.z===0)
+ const saved=save(c),again=bench(saved)
+ again.down(a);again.up(a)
+ assert.deepEqual(saved.stamp,save(c.stamp))
+})
+test('a short mug does not snap a half-pulled handle onto the lower seam',()=>{
+ const c=leather()
+ c.h=48
+ const v=bench(c)
+ v.key({key:'h'})
+ const start={x:548,y:300}
+ v.down(start);v.up({x:569,y:300})
+ assert.ok(!c.grip&&c.trim.loose)
+ v.down({x:569,y:300});v.up({x:548,y:330})
+ assert.ok(c.grip&&!c.trim.loose)
 })

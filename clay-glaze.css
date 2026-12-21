@@ -31,3 +31,9 @@
  .clay-bench[data-heat=work] .clay-tools button {padding:.32em 1.16cqw;min-width:0}
  .clay-bench[data-heat=work] .clay-tools {gap:1.04cqw}
 }
+/* Leave room for the pouring jug above tall pieces. */
+.clay-bench[data-pouring] .clay-swatches {visibility:hidden}
+@container (aspect-ratio < 1.12) and (height < 480px) {
+ .clay-bench[data-heat=work] .clay-swatches {top:6px;left:calc(50% - 20px);gap:1cqw}
+ .clay-bench[data-heat=work] .clay-swatches button {width:min(11.6cqw,44px);height:min(11.6cqw,44px)}
+}
