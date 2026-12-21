@@ -327,7 +327,7 @@ function northernLights(){
  return Aurora.active(s,s.minute>=1110||s.minute<325)
 }
 function api(overrides={}){
- return {state:s,playHere,inspect:inspectInstrument,journal:(section,id)=>Journal.open(s,field,section,id),fx:sound,react,save:()=>{const ok=save();updateMix();return ok},toast,bindTap,note:(n,vel,k)=>{Sound.note(n,vel,k);if(n===62||n===50)react('note')},phase:Sound.phase,close,sky:()=>({room:s.room,sceneTime:v.t,day:s.day,weather:s.weather,artTrial:s.artTrial,discover:{sluiceOpen:s.discover.sluiceOpen},calm:s.calm,elapsed:s.elapsed,ambience:s.ambience,fx:s.fx,minute:s.minute,rain:s.rain,muted:s.muted||!s.music||!s.volume}),turntable:()=>device('turntable'),synth:()=>device('patch'),reduced:s.calm,...overrides}
+ return {state:s,playHere,inspect:inspectInstrument,journal:(section,id)=>Journal.open(s,field,section,id),fx:sound,react,save:()=>{const ok=save();updateMix();return ok},toast,bindTap,note:(n,vel,k)=>{Sound.note(n,vel,k);if(n===62||n===50)react('note')},phase:Sound.phase,close,sky:()=>({room:s.room,sceneTime:v.t,day:s.day,weather:s.weather,artTrial:s.artTrial,discover:{sluiceOpen:s.discover.sluiceOpen},calm:s.calm,elapsed:s.elapsed,ambience:s.ambience,fx:s.fx,minute:s.minute,rain:s.rain,muted:s.muted||!s.music||!s.volume}),turntable:from=>device('turntable',from),synth:()=>device('patch'),reduced:s.calm,...overrides}
 }
 // Room interactions use the same travel graph, input reset, audio and save
 // path as the house. Close-ups never need a second player or a local save.
@@ -2102,7 +2102,7 @@ document.addEventListener('keydown',e=>{
   return
  }
  if(key==='z'&&s.room==='music'){e.preventDefault();dance();return}
- const action={j:actions.journal,...(s.discover.binoculars?{n:actions.binoculars}:{}),...(s.cup==='hand'?{v:sip}:{}),t:sky,...(s.discover.recorder?{r:actions.tape}:{}),...(s.discover.camera?{p:actions.camera}:{}),f:fullscreen,m:actions.sound,'?':controls,[s.keys.call]:callDog,[s.keys.use]:interact,' ':interact,enter:interact}
+ const action={j:actions.journal,...(s.discover.binoculars?{n:actions.binoculars}:{}),...(s.cup==='hand'?{v:sip}:{}),t:sky,...(s.discover.recorder?{r:Tape.status().recording?actions.stop:actions.tape}:{}),...(s.discover.camera?{p:actions.camera}:{}),f:fullscreen,m:actions.sound,'?':controls,[s.keys.call]:callDog,[s.keys.use]:interact,' ':interact,enter:interact}
  if(action[key]){e.preventDefault();action[key]()}
 })
 document.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()))

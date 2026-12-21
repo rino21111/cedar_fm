@@ -60,6 +60,18 @@ test('one catalog keeps a named tape, its cut and a live slot distinct across ov
  assert.equal(left(copy.id),-.25)
 })
 
+test('filing a whole tape under a new name leaves one useful choice on every instrument',async()=>{
+ const {bank,shelf,slots,cassette}=await studio()
+ slots[0]=cassette()
+ const saved=await shelf.keep(slots[0],'Deck chimes')
+ const tapes=()=>Array.from(bank.list().filter(row=>row.whole),row=>row.id)
+ assert.deepEqual(tapes(),[saved.id])
+ assert.equal(bank.find(saved.id).name,'Deck chimes')
+ assert.equal(bank.find('tape1').name,'Little falls')
+ slots[0]=cassette(77)
+ assert.deepEqual(tapes(),[saved.id,'tape1'])
+})
+
 test('only photographed species play and each call is frozen once for identical notes',async()=>{
  const {game,bank,ctx,state}=await studio()
  let issued=0
@@ -132,4 +144,23 @@ test('deleting a cut during a pending read cannot bring it back',async()=>{
  resume(material)
  assert.equal(await result,false)
  assert.equal(bank.buffer(ctx,id),undefined)
+})
+
+test('the lathe uses one whole recording from the shared case and leaves shorter cuts in the mixer',async()=>{
+ const {game,slots,state,cassette,shelf}=await studio()
+ vm.runInNewContext(readFileSync(join(__dirname,'../js/reelsources.js'),'utf8'),game)
+ const sides=()=>game.ReelSources.sides(state)
+ slots[0]=cassette()
+ const original=sides()[0]
+ assert.equal(original.id,'cassette0')
+ const copy=await shelf.keep(slots[0],'Creek')
+ await shelf.keep(slots[0],'Splash',.1,.3)
+ const filed=sides()
+ assert.equal(filed.length,1)
+ assert.equal(filed[0].id,copy.id)
+ assert.equal(filed[0].version,original.version)
+ slots[0]=cassette(56)
+ const both=sides()
+ assert.equal(both.length,2)
+ assert.notEqual(both[0].version,both[1].version)
 })

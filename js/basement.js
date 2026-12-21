@@ -938,6 +938,8 @@
   if(s.room==='music'&&id==='brass'){
    if(hinge)return true
    api.fx('click');api.hold('reach',.48);api.dog(762,316)
+   // Slip the sleeve back into the moving shelf before going downstairs.
+   if(s.recordHand)Records.reshelve(s,true)
    s.discover.basement=true;api.save()
    hinge={at:0,q:0}
    return true

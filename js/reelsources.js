@@ -213,23 +213,43 @@ window.ReelSources=(()=>{
   }
   return splice(ctx,await c.startRendering(),length,origin,target)
  }
+ // Only compare a rendered part with a kept take when we know exactly
+ // what played. A different tempo, patch or take is another choice.
+ function performanceVersion(ids,s){
+  const kit=pattern(s),p=s.patch
+  const parts=ids.filter(id=>id.startsWith('part-')).map(id=>s.discover.parts?.[id.slice(5)]?.recordedAt)
+  if(parts.some(time=>!time))return
+  const desk=ids.includes('desk'),keys=desk||ids.includes('part-keys'),drums=ids.includes('808')
+  // A live sample slot can change without a patch or kit edit.
+  if(keys&&sampleId(p)||drums&&kit?.samples?.some(Boolean))return
+  return JSON.stringify([ids,parts,tempo(s),s.discover.instruments?.beat&&kit?.swing,
+   drums&&kit,keys&&[p.params,p.links],desk&&[p.notes,p.bars]])
+ }
  function sides(s){
   const played=[],patterns=[],calls=[],tapes=[]
   for(const t of list(s)){
    const {id}=t
    if((id==='desk'||id==='part-keys')&&!CedarLoops.connected(s.patch))continue
    const item={...t,bpm:t.bpm||84}
+   if(id.startsWith('part-')||id==='desk'||id==='808'){
+    item.version=performanceVersion([id],s)
+    if(id.startsWith('part-'))item.stamp=s.discover.parts?.[id.slice(5)]?.recordedAt
+   }
    if(id.startsWith('bird-')){
     item.group='Bird calls';calls.push(item)
    }else if(t.group==='Patterns')patterns.push(item)
    else played.push(item)
   }
-  for(let i=0;i<3;i++){
-   const t=Tape.reel(i)
-   if(t)tapes.push({id:'cassette'+i,group:'Field tapes',name:t.name,
-    detail:'Tape '+(i+1)+' · '+(t.field?'Field':'Mix')+' · '+Math.ceil(t.duration)+' sec',bpm:84})
+  // Use the same original or filed copy as the mixer. Short cuts are
+  // instruments for sampling, not additional copies of the cassette.
+  for(const row of window.CedarSounds?.list()||[]){
+   if(!row.whole)continue
+   const id=row.id.startsWith('tape')?'cassette'+row.slot:row.id
+   const label=row.id.startsWith('tape')?'Tape '+(row.slot+1):'Case'
+   const version=row.origin?'tape-'+row.slot+'-'+row.origin:undefined
+   tapes.push({id,group:'Field tapes',name:row.name,bpm:84,version,stamp:row.stamp,
+    detail:label+' · '+(row.field?'Field':'Mix')+' · '+CedarSampler.seconds(row.seconds)})
   }
-  for(const copy of Tape.caseSources('Field tapes'))if(copy.kind!=='sample')tapes.push(copy)
   return [...played,...tapes,...patterns,...calls]
  }
  const short={desk:'Desk','808':'808','part-guitar':'Guitar','part-keys':'Keys','part-sax':'Tenor','part-flute':'Pipes'}
@@ -293,6 +313,7 @@ window.ReelSources=(()=>{
   const bpm=CedarBeat.bpm(),ctx=Sound.ctx
   const {patch,discover:{parts,beats,instruments}}=s
   const score=structuredClone({patch,discover:{parts,beats,instruments}})
+  const version=lead?undefined:performanceVersion(ids,score)
   const top=lead&&await phrase(score,lead)
   if(!ids.length)return {bpm,buffer:top}
   const periods=ids.map(id=>id==='desk'?score.patch.bars:id==='808'?1:loopBars(score.discover.parts?.[id.slice(5)]))
@@ -327,7 +348,7 @@ window.ReelSources=(()=>{
     for(let i=0;i<src.length;i++)out[(first+i)%frames]+=src[i]
    }
   }
-  return {bpm,buffer:balance(result,.092)}
+  return {bpm,buffer:balance(result,.092),version}
  }
  // One gain for both channels, gentle peak protection for short attacks.
  // A quiet field tape or the rest between bird calls stays quiet.
@@ -358,5 +379,5 @@ window.ReelSources=(()=>{
   if(id.startsWith('part-')||id==='desk'||id==='808')return performance([id],s)
   return {buffer:await render(id,s,ctx,bpm),bpm}
  }
- return {list,render,sides,side,performance,ensemble,balance}
+ return {list,render,sides,side,performance,ensemble,balance,idleStarter,performanceVersion}
 })()

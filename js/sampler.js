@@ -126,7 +126,7 @@ window.CedarSplice=function(root,tape,offset,ops){
   const lamp=$('.ct-elapsed')
   const msg=$('.ct-hint')
   root.classList.add('ct-splicing')
-  label.value=tape.name
+  label.value=ops.name||tape.name
   label.readOnly=false
   label.setAttribute('aria-label','Sample name')
   function at(){return run?Math.min(run.end,head+ctx.currentTime-run.start):head}
@@ -149,7 +149,11 @@ window.CedarSplice=function(root,tape,offset,ops){
     action('listen').textContent=run&&!run.preview?'Pause':'Play'
     action('left').lastElementChild.textContent=time(low)
     action('right').lastElementChild.textContent=time(high)
-    msg.textContent='Drag reels to wind'
+    // A full tape already has Keep copy. Only save new samples here.
+    const whole=Math.round(low*rate)===0&&Math.round(high*rate)===frames
+    msg.textContent=whole?'Wind, set In or Out':'Drag reels to wind'
+    action('file').disabled=whole
+    action('file').title=whole?'Set In or Out to select a sample':'Save the marked sound in the sampler'
     $('.ct-span').textContent=time(high-low)+'s'
     draw()
   }
@@ -225,7 +229,7 @@ window.CedarSplice=function(root,tape,offset,ops){
       case 'whole':pause();head=low=0;high=total;update();break
       case 'return':exit();break
       case 'edit':label.focus();label.select();break
-      case 'file':pause();update();keep(label.value.trim()||tape.name,low,high);break
+      case 'file':pause();update();keep(label.value.trim()||ops.name||tape.name,low,high);break
     }
   }
   // A fast sweep moves the tape farther. A slow nudge can find the

@@ -38,7 +38,7 @@ function collection(s){
 }
 // A sleeve can travel between indoor rooms. Elsewhere it belongs back
 // on the hi-fi shelf. Never touch the record playing on the turntable.
-function reshelve(s){
+function reshelve(s,atShelf=false){
  // If a browser clears its audio store but keeps the house save, leave
  // neither a phantom record on the platter nor an occupied hand.
  let repaired=false
@@ -49,7 +49,7 @@ function reshelve(s){
   if(s.source==='vinyl')s.source='off'
  }
  const id=s.recordHand
- if(!id||pending(id)||Object.hasOwn(albums,id)&&['bed','kitchen','music','basement','gameroom'].includes(s.room))return repaired
+ if(!id||pending(id)||!atShelf&&Object.hasOwn(albums,id)&&['bed','kitchen','music','basement','gameroom'].includes(s.room))return repaired
  s.recordHand=null
  // Recover incomplete old saves where the hand was the only inventory.
  if(albums[id]&&!owned(s,id))(s.discover.sleeves??={})[id]=s.day
@@ -1058,7 +1058,7 @@ function press(id){
  label.className='lp-label'
  return [c,label]
 }
-window.openTurntable=function(host,s,api){
+window.openTurntable=function(host,s,api,from){
  const {root,stage,dispose}=room(host,api)
  root.classList.toggle('lp-still',!!api.reduced)
  stage.classList.add('lp-station')
@@ -1111,8 +1111,8 @@ window.openTurntable=function(host,s,api){
   stage.classList.toggle('lp-empty',!(a||b))
   eject.disabled=!b
   toggle.disabled=!b&&!a
-  toggle.textContent=!b&&a?'Put on':label
-  toggle.setAttribute('aria-label',toggle.textContent+' '+title(b||a))
+  toggle.textContent=a?'Put on':label
+  toggle.setAttribute('aria-label',toggle.textContent+' '+title(a||b))
   // Pausing the platter preserves the label's angle.
   if(platter.dataset.album!==(b||'')){
    platter.dataset.album=b||''
@@ -1157,7 +1157,7 @@ window.openTurntable=function(host,s,api){
   else api.toast('No record on the turntable.')
  }
  platter.onclick=action
- toggle.onclick=power
+ toggle.onclick=action
  eject.onclick=lift
  sleeve.onclick=()=>{if(s.recordHand)load(sleeve.getBoundingClientRect());else lift()}
  function endDrag(){
@@ -1219,6 +1219,7 @@ window.openTurntable=function(host,s,api){
   return true
  }
  redraw()
+ if(from==='pressing'&&s.recordHand)load(sleeve.getBoundingClientRect())
  return {key,destroy(){cancelAnimationFrame(frame);endDrag();notes.page?.destroy();dispose()}}
 }
 })()

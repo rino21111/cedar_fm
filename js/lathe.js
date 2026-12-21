@@ -479,7 +479,7 @@ window.CedarLathe=(()=>{
   line(g,373,98,373+44*sin(a),98-44*cos(a),'#25151b',1.5)
   disc(g,373,97,5,'#351c15')
   txt(g,move?(pressed?'LABEL':t<0?'CUE':last?'LIFT':'CUT'):audition?'PLAY':loading?'LOAD':buffer?'READY':'NO TAPE',372,211,12,move?'#ff9965':mint,84)
-  txt(g,buffer?time(move||audition?elapsed:duration):'-:--',372,238,23,'#ffb45f',82)
+  txt(g,buffer?time(move||audition?elapsed:Math.max(1,Math.round(duration))):'-:--',372,238,23,'#ffb45f',82)
   lamp(g,220,348,move)
   button(g,230,cutting?(skip?'FINISH':'LIFT'):audition||queued?'STOP':'LISTEN',false,audition||queued,(!!buffer||loading)&&!pressed&&!deck.lifting)
   button(g,332,move?'CUTTING':g.canvas.clientWidth<335?'CUT':'CUT DISC',true,move,canCut||move)
@@ -710,7 +710,12 @@ window.CedarLathe=(()=>{
   // Consecutive boxes share a colour printed on the tape label. The
   // strip at the front opens the whole case or steps through it by ear.
   const ink=group=>({'My loops':'#264e56','Patterns':'#67542d','Field tapes':'#335438',
-   'Bird calls':'#82512d','My takes':'#7a3541','Open reels':'#3c3a46'}[group]||'#3a4448')
+   'Bird calls':'#82512d','My takes':'#7a3541','Mixes':'#3c3a46'}[group]||'#3a4448')
+  function arrange(list){
+   const groups=[...new Set(list.map(item=>item.group))]
+   items=groups.flatMap(group=>list.filter(item=>item.group===group))
+   trayButtons()
+  }
   function trayButtons(){
    let last
    const rows=new DocumentFragment()
@@ -735,7 +740,7 @@ window.CedarLathe=(()=>{
    stack.replaceChildren(rows)
   }
   function showTray(show){
-   if(show&&(busy()||!items.length))return
+   if(show&&picker.disabled)return
    if(show){
     state.queued=false
     if(state.phase==='listen')pause()
@@ -795,7 +800,11 @@ window.CedarLathe=(()=>{
     if(wantsDraft)remember()
     // Retire an old snapshot in this open tray as well as on disk.
     if(items[0].group==='On the sleeve'&&items[0].id!==sourceId){
-     items.shift();tape--;trayButtons();identify()
+     const current=items[tape],previous=items.shift()
+    if(previous.alternative)items.push(previous.alternative)
+    arrange(items)
+    tape=items.indexOf(current)
+    identify()
     }
    }catch(e){
     if(closed||ticket!==loadSerial)return
@@ -819,7 +828,11 @@ window.CedarLathe=(()=>{
    job('listen').setAttribute('aria-label',cut?state.skip?'Finish cutting':'Lift cutter and cancel':monitor||state.queued?'Stop listening':'Listen to tape')
    job('listen').title=job('listen').getAttribute('aria-label')
    job('cut').title='Lower the needle and cut this record'
-   picker.disabled=!items.length||busy()
+   // A single tape is already threaded. No drawer, arrows or extra choice.
+   const fixed=!items.length||items.length===1&&tape===0&&!error
+   box.classList.toggle('nl-single',fixed)
+   if(tray.hidden)family.firstElementChild.textContent=!items.length?'Tape box':fixed?'Loaded':'Choose tape'
+   picker.disabled=fixed||busy()
    job('earlier').disabled=job('later').disabled=items.length<2||busy()
    title.readOnly=note.readOnly=busy()
    job('prev').disabled=job('next').disabled=job('design').disabled=busy()
@@ -830,11 +843,11 @@ window.CedarLathe=(()=>{
    else if(loading)message(state.queued?'Cueing for playback…':'Cueing the tape…')
    else if(error)message(error)
    else if(!items.length)message('Play an instrument and choose Keep take.')
-   else if(!prints.length)message(!d.camera&&!d.basement?d.brass?'Pull the brass latch on the record shelf.':'Pull out a record to find the stairs.':'Your prints will appear here automatically.')
+   else if(!prints.length)message(!d.camera&&!d.basement?d.brass?'Pull the brass latch on the record shelf.':'Pull a record from the shelf by the turntable.':'Your sleeve will be here when you return.')
    else if(!prints[index])message('Choose a new photograph for the sleeve.')
    else if(!title.value.trim())message('Write a title on the sleeve.')
    else if(Pressing.persistent===false)message('Storage is off. This cut lasts until you reload.')
-   else message('Press Cut to lower the needle.')
+   else message('Press Cut disc when you’re ready.')
    syncArt(g,state)
   }
   function stop(){
@@ -905,7 +918,7 @@ window.CedarLathe=(()=>{
      </div><div class="nl-runout"><b></b>
       <button type="button" data-job="liner">Read liner note</button>
       <span></span>
-      <button type="button" data-job="play">Take to turntable</button>
+      <button type="button" data-job="play">Play on turntable</button>
       <button type="button" data-job="take">Back to studio</button></div>`
    root.append(display)
    const face=job('flip'),product=Records.sleeve(record,photo.naturalWidth?photo:null)
@@ -925,13 +938,13 @@ window.CedarLathe=(()=>{
     flip.textContent=face.title=paper.hidden?'Read liner note':'See the cover'
     face.setAttribute('aria-label',(paper.hidden?record.title:copy.textContent)+' · '+face.title)
    }
-   el('.nl-runout b').textContent='No. '+String(record.number).padStart(2,'0')+'   ·   '+time(record.duration)
+   el('.nl-runout b').textContent='No. '+String(record.number).padStart(2,'0')+'   ·   '+time(Math.max(1,Math.round(record.duration)))
    el('.nl-runout span').textContent=Pressing.persistent===false?'Storage is off. Play this copy before you reload.':'Filed beside the turntable. Choose this sleeve at the summit to play it on 94.7 FM.'
    job('play').onclick=()=>{
     if(Records.full(s,api))return
     s.recordHand=record.id
     api.fx('cloth');api.save();api.close()
-    api.turntable()
+    api.turntable('pressing')
    }
    job('take').onclick=()=>{api.fx('cloth');api.close()}
    job('play').focus({preventScroll:true})
@@ -971,6 +984,7 @@ window.CedarLathe=(()=>{
   }
   const prev=()=>select(-1),next=()=>select(1)
   function step(dir){
+   if(picker.disabled)return
    if(!tray.hidden)showTray(false)
    choose(tape<0?(dir>0?0:-1):tape+dir)
   }
@@ -997,15 +1011,11 @@ window.CedarLathe=(()=>{
    if(closed)return
    if(!list.length){
     loading=false;state.queued=false
-    family.firstElementChild.textContent='Tape box'
     names.firstElementChild.textContent='No recordings yet'
     ready()
     return
    }
-   // Keep matching tapes together, starting with the player's work.
-   const groups=[...new Set(list.map(item=>item.group))]
-   items=groups.flatMap(group=>list.filter(item=>item.group===group))
-   trayButtons()
+   arrange(list)
    const i=draft.source?items.findIndex(item=>item.id===draft.source):0
    if(i>=0)choose(i,false)
    else{

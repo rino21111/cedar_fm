@@ -3,7 +3,7 @@
    No microphone, uploads or background permission. */
 (() => {
   'use strict';
-  const seconds = 30, count = 3, names = ['Window seat', 'Rain on cedar', 'After hours'];
+  const seconds = 30, count = 3;
   const colors = ['#ed9458', '#9dc4ab', '#f1c568'];
   const slots = Array(count).fill(null);
   const shelfListeners = new Set();
@@ -55,7 +55,22 @@
       stamp:[place, 'Day '+n2(day), hour, rain>.65 ? 'Rain' : rain>.22 ? 'Drizzle' : 'Clear'].join(' · ')
     };
   }
-  const autoTitle = i => fieldInput() ? conditions().name : names[i];
+  // Names follow the take, not the cassette. Distinguish successive
+  // visits to the same spot without asking anyone to label them first.
+  function freshName(base) {
+    const used = new Set([...slots,...CedarSampler.list()].map(t=>t?.name));
+    let name = base.slice(0,24);
+    for(let i=2;used.has(name);i++){
+      const suffix = ' '+i;
+      name = base.slice(0,24-suffix.length).trimEnd()+suffix;
+    }
+    return name;
+  }
+  function autoTitle(i) {
+    const t = slots[i];
+    if(t)return t.field?.name || 'Mix '+n2(i+1);
+    return freshName(fieldInput() ? conditions().name : 'Mix '+n2(i+1));
+  }
 
   // PCM-16 WAV works for both local export and native AudioBuffer playback.
   function wav(pcm, rate, channels = 2) {
@@ -224,6 +239,10 @@
   }
   async function record() {
     if (lock() || loaded) return;
+    if (api.state?.muted) {
+      notify('Turn on sound to record.');
+      return;
+    }
     if (slots[selected] && !confirming) {
       confirming = true; refresh();
       deck?.root.querySelector('[data-action="cancel"]')?.focus();
@@ -242,7 +261,7 @@
       }
       if (ctx.state === 'suspended') await ctx.resume();
       const rate = ctx.sampleRate, samples = new Int16Array(rate * 2 * seconds);
-      const name = state.drafts[selected] || field?.name || (slots[selected]?.field ? names[selected] : title(selected));
+      const name = (!slots[selected] && state.drafts[selected]) || freshName(field?.name || 'Mix '+n2(selected+1));
       const run = { id:selected, name, field, rate, samples, bus, cursor:0, duration:seconds };
       run.node = await tap(ctx, packet => {
         if (capture !== run) return;
@@ -309,8 +328,9 @@
       const t = take(run);
       if (!t) { notify('Silent tape. Try a louder spot or check sound levels.'); return; }
       await store(t);
+      delete state.drafts[t.id];
       api.save();
-      notify(t.temporary ? 'Tape held in this tab only. Save a WAV to keep it.' : 'Tape ' + n2(t.id+1) + ' saved');
+      notify(t.temporary ? 'Tape held in this tab only. Save a WAV to keep it.' : 'Saved · '+t.name);
     } catch { notify('Could not save this take.'); }
     finally { busy = false; refresh(); }
   }
@@ -552,7 +572,7 @@
           <button type="button" data-action="export" aria-label="Save WAV" title="Save WAV">${icon('download')}WAV</button>
         </div>
         <div class="ct-keys ct-extra">
-          <button type="button" data-action="shelve">Keep tape</button>
+          <button type="button" data-action="shelve">Keep copy</button>
           <button type="button" data-action="sample">Sample</button>
           <button type="button" data-action="case">Case</button>
         </div>
@@ -571,7 +591,7 @@
         <div class="ct-keys ct-save">
           <button type="button" data-action="return">Back</button>
           <button type="button" data-action="hear" title="Listen between marks (P)">Preview</button>
-          <button type="button" data-action="file">Keep</button>
+          <button type="button" data-action="file">Keep cut</button>
         </div>
       </div>
       <section class="ct-case" hidden>
@@ -581,6 +601,7 @@
       <div class="ct-cover" hidden>
         <section role="alertdialog" aria-labelledby="ct-confirm">
           <strong id="ct-confirm"></strong>
+          <button type="button" data-action="blank" hidden></button>
           <div><button type="button" data-action="cancel">Cancel</button><button type="button" data-action="replace">Replace</button></div>
         </section>
       </div>
@@ -624,9 +645,9 @@
       const duration = capture ? seconds : current()?.duration || seconds;
       const p = Math.min(1,elapsed/duration);
       progress.style.transform='scaleX('+p+')';
-      const short=loaded?.whole===false
+      const short=current()?.duration<1 || loaded?.whole===false
       readout.textContent=short?elapsed.toFixed(2):clock(elapsed);
-      length.textContent=short?duration.toFixed(2)+'s':clock(Math.ceil(duration));
+      length.textContent=short?duration.toFixed(2)+'s':clock(Math.max(1,Math.round(duration)));
       paint(elapsed,p)
     }
     function paint(elapsed,p){
@@ -648,12 +669,12 @@
       $('.ct-case').hidden=!inCase
       label.readOnly=!!loaded
       if(inCase)fillCase()
-      button('sample').disabled=!t||lock()||filing
+      button('sample').disabled=!t||t.duration<=.05||lock()||filing
       const filed=!loaded&&t&&CedarSampler.list().some(a=>a.slot===t.id&&a.whole&&a.origin===t.stamp)
       button('shelve').disabled=!t||lock()||filing||!!filed
       button('case').disabled=lock()||filing||!caseReady
-      button('case').textContent='Case'+(CedarSampler.size?' · '+CedarSampler.size:'')
-      button('shelve').textContent=loaded?'Eject':filed?'Kept':'Keep tape'
+      button('case').textContent='Case'+(CedarSampler.size?' ('+CedarSampler.size+')':'')
+      button('shelve').textContent=loaded?'Eject':filed?'In case':'Keep copy'
       button('shelve').title=loaded?'Return to numbered cassettes':'Keep a full copy in the tape case'
 
       root.style.setProperty('--current',colors[loaded?.slot??selected]);
@@ -662,13 +683,19 @@
       $('.ct-num').textContent=loaded?'★':n2(selected+1);
       $('.ct-cover').hidden=!confirming;
       $('.ct-deck').inert = confirming;
-      if (confirming) $('#ct-confirm').textContent='Record over “'+title(selected)+'”?';
+      if (confirming) {
+        $('#ct-confirm').textContent='Record over “'+title(selected)+'”?';
+        const spare = slots.indexOf(null);
+        button('blank').hidden = spare<0;
+        if(spare>=0)button('blank').textContent='Use blank tape '+(spare+1);
+      }
       if (document.activeElement!==label) label.value=capture?.name || t?.name || title(selected);
       button('input').disabled = lock();
       button('input').setAttribute('aria-checked',String(fieldInput()));
       const field = capture ? capture.field : t ? t.field : fieldInput() && conditions();
       $('.ct-stamp').textContent = field?.stamp || '';
       button('record').title = fieldInput() ? 'Record up to 30 seconds of field sound (R)' : 'Record up to 30 seconds of game audio (R)';
+      button('stop').title = capture?'Stop and save this tape (R)':'Stop and rewind';
       label.disabled = lock();
       button('record').disabled = !!loaded||lock()||filing;
       const canLoop = !!(player && !player.waking && t?.field);
@@ -682,10 +709,10 @@
       button('export').disabled = !t || lock();
       button('wake').disabled = !t || lock() || !!t.temporary;
       button('wake').setAttribute('aria-pressed',String(wake));
-      indicator.textContent = capture?'REC':player?.src.loop?'LOOP':player?'PLAY':!initialized || busy?'WAIT':t?'STOP':'BLANK';
+      indicator.textContent = capture?'REC':player?.src.loop?'LOOP':player?'PLAY':!initialized || busy?'WAIT':t?t.temporary?'TEMP':loaded?'READY':'SAVED':'BLANK';
       for (let i=0;i<count;i++) {
         const el=slotsEl[i], s=slots[i];
-        el.title = 'Tape '+(i+1)+' · '+(s ? s.name+' · '+clock(Math.ceil(s.duration)) : 'Blank')+(s && i===state.wake?' · Alarm':'');
+        el.title = 'Tape '+(i+1)+' · '+(s ? s.name+' · '+clock(Math.max(1,Math.round(s.duration))) : 'Blank')+(s && i===state.wake?' · Alarm':'');
         el.setAttribute('aria-label',el.title);
         el.setAttribute('aria-pressed',String(!loaded&&selected===i));
         el.classList.toggle('ct-filled',!!s);
@@ -697,9 +724,9 @@
       if (loaded || sampler || label.disabled || selected!==Number($('.ct-num').textContent)-1) return;
       const next = label.value.trim().slice(0,24) || autoTitle(selected);
       if (next === title(selected)) { label.value=next; return; }
-      state.drafts[selected]=next;
       const t=slots[selected];
       if (t) store({...t,name:next,stamp:Date.now()});
+      else state.drafts[selected]=next;
       label.value=next; api.save(); draw();
     }
     function cancel() {
@@ -727,6 +754,11 @@
           api.fx('click'); api.save(); draw();
           break;
         case 'record':case 'replace': record(); break;
+        case 'blank':{
+          const i=slots.indexOf(null);
+          if(confirming&&i>=0){change(i);record()}
+          break;
+        }
         case 'cancel':cancel();break;
         case 'play':play(current());break;
         case 'shelve':
@@ -752,7 +784,8 @@
       silence()
       button('edit').disabled=false
       try{
-        sampler=CedarSplice(root,t,cursor,{keep:file,exit:leave,paint})
+        const name=freshName(t.name.slice(0,20).trimEnd()+' cut')
+        sampler=CedarSplice(root,t,cursor,{name,keep:file,exit:leave,paint})
       }catch{
         root.classList.remove('ct-splicing')
         notify('Could not open this tape.');draw()
@@ -771,10 +804,7 @@
       try{
         const mark=await CedarSampler.keep(tape,name,start,end)
         shelfChanged()
-        if(!closed){
-          leave()
-          showCase()
-        }
+        if(!closed)leave()
         if(mark.temporary)notify('This visit only. Save a WAV to keep this sound.')
         else if(!closed&&!mark.whole)notify('In the sampler · '+mark.name)
       }catch(e){notify(e.message||'Could not keep this sound.')}
@@ -794,7 +824,7 @@
       const items=CedarSampler.list()
       if(!items.length){
         const message=document.createElement('p')
-        message.textContent='Keep a tape or a sample here before recording over a cassette.'
+        message.textContent='Keep copy stores a tape here before you record over it. Sample saves a shorter sound.'
         rack.append(message)
       }
       for(const t of items){
@@ -864,7 +894,7 @@
         if(e.code==='Space' && !e.target?.closest?.('button')) {
           e.preventDefault();button(player||capture?'stop':'play').click();return true;
         }
-        if(e.key.toLowerCase()==='r') {button('record').click();return true;}
+        if(e.key.toLowerCase()==='r') {button(capture?'stop':'record').click();return true;}
         if(e.key.toLowerCase()==='f') {button('input').click();return true;}
         if(e.key.toLowerCase()==='l' && player && current()?.field) {button('play').click();return true;}
         if(/^[1-3]$/.test(e.key)) {slotsEl[+e.key-1].click();return true;}

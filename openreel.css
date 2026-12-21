@@ -29,7 +29,18 @@
  border-left:.65em solid #552a24;box-shadow:0 1px #9c6239;
 }
 .or-stacked .or-index{left:0;right:0;top:0;bottom:53.5%;padding:0 2%;font-size:calc(15 * var(--unit))}
+.or-index.or-compact{
+ top:47%;transform:translateY(-50%);bottom:auto;
+ height:calc((112 + var(--rows) * 55) * var(--unit));
+ grid-template-rows:calc(54 * var(--unit)) 1fr calc(54 * var(--unit));
+}
+.or-stacked .or-index.or-compact{top:23.25%}
+.or-choices.or-single{grid-template-columns:1fr}
+.or-single .or-tapes{margin:0;gap:calc(5 * var(--unit));background:none}
+.or-single .or-note{height:100%;padding:0}
+.or-compact .or-row{flex:1}
 .or-header,.or-bottom{display:flex;align-items:center;gap:.6em;white-space:nowrap}
+.or-header span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .or-header b{color:#803121;letter-spacing:.025em}
 .or-header button,.or-bottom [data-action=prev]{margin-left:auto}
 .or-index button{position:relative;line-height:1;padding:0 .65em;height:2.15em;touch-action:manipulation;border-radius:3px}
@@ -44,7 +55,7 @@
 .or-tabs,.or-tapes{display:flex;flex-direction:column;min-height:0}
 .or-tabs{align-items:stretch;justify-content:flex-start;overflow-y:auto;touch-action:pan-y}
 .or-tabs button{
- flex:1 0 14%;text-align:left;color:#5f3829;border-radius:0;border-top:1px solid #6731242b;
+ flex:1 0 14%;max-height:33.333%;text-align:left;color:#5f3829;border-radius:0;border-top:1px solid #6731242b;
  background:#a66b3e22;font-size:.96em;padding:0 .48em;min-height:0;touch-action:pan-y;
 }
 .or-tabs button[aria-pressed=true]{color:#fff0cd;background:#603324}
@@ -57,20 +68,27 @@
  display:flex;align-items:center;height:22%;padding:0 1em;line-height:1.15;
  font-size:.86em;color:#703b24;letter-spacing:.015em;
 }
+.or-row{display:flex;height:22%;flex-shrink:0;min-width:0}
 .or-tapes button{
  text-align:left;background:linear-gradient(#633828,#482326);color:#ffe8be;
  box-shadow:0 2px #1a0d16,0 3px 5px #4a140d53,inset 0 1px #ae7253;
- display:flex;flex-direction:column;gap:.18em;justify-content:center;height:22%;
- padding-left:2.8em;overflow:hidden;border-radius:2px;flex-shrink:0;min-width:0;
+ display:flex;flex-direction:column;gap:.18em;justify-content:center;
+ padding:0 .5em;overflow:hidden;border-radius:2px;flex:1;min-width:0;height:100%;
 }
-.or-tapes button::before{
- content:"";position:absolute;left:.65em;width:1.5em;height:1.5em;border-radius:50%;
- background:radial-gradient(circle,#36191b 12%,transparent 14%,transparent 45%,#d79653 46%),
- repeating-conic-gradient(#412024 0 45deg,#eeb978 46deg 90deg);
- box-shadow:0 1px #1c1018,inset 0 1px #ffecaa;
+.or-row [data-action=listen]{
+ flex:0 0 2.8em;border-right:1px solid #28161b;align-items:center;
+ border-radius:2px 0 0 2px;
 }
+.or-row [data-action=listen]::before{
+ content:"";border:solid transparent;border-width:.43em 0 .43em .68em;
+ border-left-color:currentColor;margin-left:.12em;
+}
+.or-row [data-action=listen][aria-pressed=true]::before{
+ border:none;width:.72em;height:.72em;background:currentColor;margin:0;
+}
+.or-row [data-action=load]{border-radius:0 2px 2px 0}
 .or-tapes button[aria-pressed=true]{background:#234039;color:#aff4c0}
-.or-tapes button[aria-pressed=true]::after{content:"•";position:absolute;right:.4em;color:#aaff98}
+.or-tapes [data-action=load][aria-pressed=true]::after{content:"•";position:absolute;right:.4em;color:#aaff98}
 .or-tapes :is(strong,small){max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .or-tapes strong{font-weight:500}
 .or-tapes small{color:#ffd6a3;font-size:.8em}

@@ -49,12 +49,12 @@ function phrase(value=.25){
 }
 const cassette={id:'cassette1',group:'Field tapes',name:'Rain at the lake',detail:'Tape 2'}
 const game=()=>({day:4,room:'music',minute:872,discover:{cutDraft:{title:'First light',print:'pier'}}})
-async function load(indexedDB){
+async function load(indexedDB,parts=[cassette],layers=[]){
  const window={}
  runInNewContext(studio,{window,indexedDB,AudioBuffer,structuredClone,
-  Spools:{current:()=>null},CedarLoops:{sources:()=>[]},
+  Spools:{current:()=>null},CedarLoops:{sources:()=>layers},CedarBeat:{bpm:()=>98},
   CedarFilm:{prints:()=>[{url:'pier'}]},
-  ReelSources:{sides:()=>[cassette],side:()=>phrase(.5)}})
+  ReelSources:{sides:()=>parts,ensemble:()=>layers.join(' + '),side:()=>phrase(.5)}})
  await window.Pressing.ready
  return window.Pressing
 }
@@ -93,6 +93,50 @@ test('the exact auditioned mix survives reuse of its source slot and a reload',a
  assert.equal(db.sound.size,1)
  assert.equal((await reload.sources(game())).length,1)
 })
+
+test('a working tape, its case copy and the version on the sleeve share one choice until the audio changes',async()=>{
+ const db=database(),s=game()
+ const working={...cassette,stamp:71,version:'tape-1-71'}
+ const studio=await load(db,[working])
+ const pinned=await studio.pinSide(await studio.prepare(working.id,s),working,s)
+ s.discover.cutDraft.source=pinned.id
+ const filed={...working,id:'cut-filed',stamp:72}
+ const reload=await load(db,[filed])
+ const rows=await reload.sources(s)
+ assert.equal(rows.length,1)
+ assert.equal(rows[0].id,pinned.id)
+ assert.equal(rows[0].alternative.id,filed.id)
+ // Same name, same slot and length, different recording.
+ const reused=await load(db,[{...working,version:'tape-1-73',stamp:73}])
+ assert.deepEqual(Array.from(await reused.sources(s),row=>row.id),[pinned.id,working.id])
+ assert.equal((await reused.prepare(pinned.id,s)).buffer.getChannelData(0)[0],.5)
+})
+
+test('a solo part is listed once, a layered jam still offers a combined side',async()=>{
+ const s=game(),db=database()
+ const parts=[{id:'part-guitar',name:'Guitar'},{id:'part-sax',name:'Tenor'}]
+ const layers=['part-guitar']
+ const studio=await load(db,parts,layers)
+ assert.deepEqual(Array.from(await studio.sources(s),row=>row.id),['part-guitar','part-sax'])
+ layers.push('part-sax')
+ assert.deepEqual(Array.from(await studio.sources(s),row=>row.id),['jam','part-guitar','part-sax'])
+})
+
+test('the latest recording is first until a sleeve is started, and an unchanged mix does not appear twice',async()=>{
+ const db=database(),s=game(),studio=await load(db,[{...cassette,stamp:1}])
+ const take=await studio.keepTake(s,'Guitar',phrase())
+ assert.equal((await studio.sources(s))[0].id,take.id)
+ await tick()
+ await studio.print(phrase(.35).buffer,93,5)
+ const master=(await studio.sources(s)).find(item=>item.id==='master')
+ const pinned=await studio.pinSide(await studio.prepare(master.id,s),master,s)
+ s.discover.cutDraft.source=pinned.id
+ const reload=await load(db,[{...cassette,stamp:Date.now()+100}])
+ const options=await reload.sources(s)
+ assert.deepEqual(Array.from(options,row=>row.id),[pinned.id,cassette.id,take.id])
+ assert.equal(options[0].alternative.id,'master')
+})
+
 test('an archived master and its replacement can both be auditioned, with no duplicate draft labels',async()=>{
  const db=database(),cut=await load(db),s=game()
  await cut.print(phrase(.25).buffer,92,4)
@@ -164,27 +208,78 @@ function instrument(s,Pressing,performance){
  const noop=()=>{},buttons={},window={}
  const node=()=>({
   dataset:{},setAttribute:noop,getAttribute:noop,classList:{toggle:noop},
-  append:noop,remove:noop,getClientRects:()=>[],
+  append:noop,isConnected:true,remove(){this.isConnected=false},getClientRects(){return this.isConnected?[{}]:[]},
   set innerHTML(html){
    this.children=[node(),node()]
    this.children[1].hidden=true
    if(html.includes('duet-lights'))this.lastChild={children:Array.from({length:8},node)}
   },
-  firstChild:{}
+  firstChild:{},lastChild:{}
  })
  let run=true
- const CedarBeat={onStep:noop,position:()=>2,running:()=>run,playing:()=>run,release:noop,stop(){run=false}}
+ const CedarBeat={bpm:()=>98,onStep:noop,position:()=>2,running:()=>run,playing:()=>run,release:noop,stop(){run=false}}
  s.discover.instruments={beat:true}
  s.discover.beats={bank:0,patterns:[{steps:[[1]],level:[1],mute:[false]}]}
  runInNewContext(loops,{window,CedarBeat,Pressing,Sound:{ctx:{currentTime:4}},
   document:{createElement:node,addEventListener:noop,removeEventListener:noop},
   performance:{now:()=>100},requestAnimationFrame:noop,cancelAnimationFrame:noop,
-  ReelSources:{performance}})
+  ReelSources:{performance,ensemble:()=>'808'}})
  const band=window.CedarLoops
  band.bind(s,noop,noop)
  const ui=band.mount(node(),'guitar',s,{bindTap(b,click){buttons[b.dataset.control]=Object.assign(b,{click})},save:noop,toast:noop})
  return {band,buttons,ui}
 }
+test('keeping a looping backing once still allows new notes and changed sounds',async()=>{
+ const cut=await load(database()),s=game()
+ s.patch={notes:[]}
+ let runs=0
+ const {buttons,band}=instrument(s,cut,()=>{runs++;return phrase()})
+ buttons.keep.click()
+ await tick()
+ assert.equal(buttons.keep.textContent,'At lathe')
+ assert.equal(buttons.keep.disabled,true)
+ buttons.keep.click()
+ await tick()
+ assert.equal(runs,1)
+ s.discover.beats.patterns[0].level[0]=.43
+ buttons.layers.click()
+ assert.equal(buttons.keep.disabled,false)
+ buttons.keep.click()
+ await tick()
+ assert.equal(runs,2)
+ buttons.arm.click()
+ assert.equal(buttons.keep.textContent,'Keep take')
+ buttons.arm.click()
+ band.input('guitar',[64,.72,0])
+ buttons.layers.click()
+ assert.equal(buttons.keep.disabled,false)
+ buttons.keep.click()
+ await tick()
+ assert.equal(runs,3)
+ assert.equal(cut.keptTakes().length,3)
+})
+
+test('cancelling before the first loop note keeps a phrase and playing through a save starts the next one',async()=>{
+ const cut=await load(database()),s=game()
+ const notes=[]
+ let finish
+ const {buttons,band}=instrument(s,cut,(ids,state,lead)=>{
+  notes.push(Array.from(lead.notes,n=>n.data[0]))
+  return new Promise(resolve=>{finish=resolve})
+ })
+ band.input('guitar',[62,.8,2])
+ buttons.arm.click()
+ buttons.arm.click()
+ buttons.keep.click()
+ band.input('guitar',[65,.8,1])
+ finish(phrase())
+ await tick()
+ buttons.keep.click()
+ finish(phrase())
+ await tick()
+ assert.deepEqual(notes,[[62],[65]])
+})
+
 test('stop, background, keep and immediately leave for the lathe while the guitar renders',async()=>{
  const cut=await load(database()),s=game()
  let finish,captured
@@ -282,4 +377,14 @@ test('transfer a kept take to the four-track, match a loop to it, and preserve b
  const {tracks}=await reload.readDesk()
  assert.equal(tracks[0].getChannelData(0)[0],.25)
  assert.equal(tracks[1].getChannelData(0)[0],-.5)
+})
+
+test('the lathe hides the unchanged live version of a kept loop, even after reopening',async()=>{
+ const db=database(),s=game(),live={id:'part-guitar',name:'Guitar loop',version:'guitar-a'}
+ const studio=await load(db,[live],[live.id])
+ const kept=await studio.keepTake(s,'Guitar',{...phrase(),version:live.version})
+ const reopened=await load(db,[live],[live.id])
+ assert.deepEqual(Array.from(await reopened.sources(s),item=>item.id),[kept.id])
+ live.version='guitar-b'
+ assert.deepEqual(Array.from(await reopened.sources(s),item=>item.id),[kept.id,live.id])
 })

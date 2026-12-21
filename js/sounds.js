@@ -39,12 +39,12 @@ window.CedarSounds=(()=>{
  function entry(t){
   return {id:t.id,short:short(t.name),name:t.name,group:t.whole?'Tapes':'Samples',missing:unreadable.has(t.id),
    detail:[CedarSampler.seconds(t.duration),t.temporary?'This visit':t.field?.stamp||'Mix'].join(' · '),
-   seconds:t.duration,whole:t.whole,field:!!t.field,temporary:t.temporary,slot:t.slot}
+   seconds:t.duration,stamp:t.stamp,origin:t.origin,whole:t.whole,field:!!t.field,temporary:t.temporary,slot:t.slot}
  }
  function working(t){
   const name=t.name||'Tape '+(t.id+1)
   return {id:'tape'+(t.id+1),short:short(name),name,group:'Tapes',seconds:t.duration,
-   whole:true,slot:t.id,field:!!t.field,detail:'Tape '+(t.id+1)+' · '+CedarSampler.seconds(t.duration)+' · Live slot'}
+   whole:true,slot:t.id,stamp:t.stamp,origin:t.stamp,field:!!t.field,detail:'Tape '+(t.id+1)+' · '+CedarSampler.seconds(t.duration)+' · Live slot'}
  }
  const whistle={id:'whistle',name:'Pocket whistle',short:'Whistle',group:'Samples',seconds:.78,detail:'Two notes · Factory'}
  const bird=b=>({id:b.id,short:short(b.name),name:b.name,group:'Birds',detail:'Field guide · Call'})
@@ -68,7 +68,7 @@ window.CedarSounds=(()=>{
    const t=Tape.reel(i)
    // Prefer a named, durable copy when it matches the working cassette.
    // A legacy patch that explicitly follows a slot can still resolve it.
-   if(t&&!saved.some(a=>a.slot===i&&a.origin===t.stamp&&a.name===t.name))rows.push(working(t))
+   if(t&&!saved.some(a=>a.slot===i&&a.origin===t.stamp))rows.push(working(t))
   }
   for(const b of window.CedarBirds?.birds||[])if(hasBird(b.id))rows.push(bird(b))
   rows.push(whistle)

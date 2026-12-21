@@ -49,12 +49,14 @@ window.Spools=(()=>{
   return Pressing.saveDesk(state,changed)
  }
  function saveSoon(){
-  state.dirty=true
+  state.dirty=true;state.stamp=Date.now()
   clearTimeout(timer);timer=setTimeout(()=>store().catch(report),220)
  }
  function sources(){
-  const samples=(window.CedarSounds?.list()||[]).map(t=>({
-   ...t,id:'sampler:'+t.id,group:'Sampler',bars:t.whole?0:2,
+  // The whistle is the keyboard's factory voice, not a recorded source.
+  const samples=(window.CedarSounds?.list()||[]).filter(t=>t.id!=='whistle').map(t=>({
+   ...t,id:'sampler:'+t.id,bars:t.whole?0:2,
+   detail:t.whole?CedarSampler.seconds(t.seconds)+(t.field?' · Field':' · Mix'):t.detail,
    kind:t.whole?(t.field?'ambience':'take'):'sample'
   }))
   return [...Pressing.keptTakes(),...samples,...ReelSources.list(s).filter(t=>t.group!=='Birds')]
@@ -217,15 +219,61 @@ window.Spools=(()=>{
   return [{...empty(),source:id,name:item.name,seconds:b.duration,kind:item.kind,bars:item.bars},b]
  }
  async function replace(changes,bpm){
-  const old={tracks:state.tracks.slice(),stems:stems.slice(),bpm:state.bpm,speed:state.speed,saturation:state.saturation,dirty:state.dirty}
+  const old={tracks:state.tracks.slice(),stems:stems.slice(),bpm:state.bpm,speed:state.speed,saturation:state.saturation,dirty:state.dirty,stamp:state.stamp}
   pause();mark=0
-  state.bpm=bpm;state.dirty=true
+  state.bpm=bpm;state.dirty=true;state.stamp=Date.now()
   for(const [i,t,b] of changes){state.tracks[i]=t;stems[i]=b}
   try{
    await store(changes.map(([i,t,b])=>[i,b]))
   }catch(e){
    stems=old.stems;delete old.stems
    Object.assign(state,old);throw e
+  }
+ }
+ function tempoFor(i,id){
+  // Keep the session clock when replacing one part of a mix.
+  const used=state.tracks.some((t,j)=>j!==i&&t.source&&(t.bars||t.source.startsWith('take-')))
+  const source=sources().find(q=>q.id===id)
+  return used?state.bpm:clamp(source?.bpm||(source?.bars?CedarBeat.bpm():state.bpm),42,160)
+ }
+ // Hear a part at the speed it will run on the reel. Keep this temporary
+ // monitor off the recorded bus and out of the saved four-track state.
+ let audition
+ function stopPreview(resume=true){
+  const old=audition
+  if(!old)return
+  audition=null
+  if(old.src){
+   const now=ctx().currentTime
+   old.src.onended=null
+   old.gain.gain.setTargetAtTime(0,now,.004)
+   old.src.stop(now+.024)
+  }
+  old.done()
+  if(resume&&old.resume&&opened&&!document.hidden&&!playing())play()
+ }
+ async function preview(i,id,done){
+  const resume=playing()||audition?.resume
+  stopPreview(false)
+  const job=audition={resume,done}
+  pause()
+  try{
+   const c=ctx()
+   await c.resume()
+   if(audition!==job)return
+   const [,buffer]=await prepare(id,tempoFor(i,id))
+   if(audition!==job)return
+   const src=c.createBufferSource(),gain=c.createGain()
+   src.buffer=buffer;src.playbackRate.value=state.speed
+   gain.gain.value=.78*s.music
+   src.connect(gain);gain.connect(Sound.playbackBus)
+   src.onended=()=>{if(audition===job)stopPreview()}
+   src.start()
+   Object.assign(job,{src,gain})
+  }catch(e){
+   if(audition!==job)return
+   stopPreview()
+   throw e
   }
  }
  async function place(i,id){
@@ -235,10 +283,7 @@ window.Spools=(()=>{
   state.tracks[i].loading=true
   let ok=false
   try{
-   // Keep the session clock when replacing one part of a mix.
-   const used=state.tracks.some((t,j)=>j!==i&&t.source&&(t.bars||t.source.startsWith('take-')))
-   const source=sources().find(q=>q.id===id)
-   const bpm=used?state.bpm:clamp(source?.bpm||(source?.bars?CedarBeat.bpm():state.bpm),42,160)
+   const bpm=tempoFor(i,id)
    const [t,b]=await prepare(id,bpm)
    const old=state.tracks[i]
    if(old.source&&b){t.pan=old.pan;t.volume=old.volume}
@@ -271,7 +316,7 @@ window.Spools=(()=>{
  async function current(){
   const data=restored?state:Pressing.desk()
   if(!data||!data.tracks.some(t=>t.source&&!t.mute&&t.volume>.001))return null
-  return {bpm:data.bpm*data.speed,dirty:!!data.dirty}
+  return {bpm:data.bpm*data.speed,dirty:!!data.dirty,stamp:data.stamp}
  }
  async function prepareMix(){
   await restore()
@@ -308,7 +353,9 @@ window.Spools=(()=>{
   const title=document.createElement('strong')
   title.textContent=(state.tracks[i].source?'Replace track ':'Record on track ')+(i+1)
   const hint=document.createElement('p')
-  hint.textContent='Choose an instrument. Your first note starts the tape. Stop to keep the take.'
+  hint.textContent=state.tracks.some((t,j)=>j!==i&&t.source)?
+   'Your first note starts the other tracks. Play over them, then press Stop.':
+   'Your first note starts the tape. Press Stop to keep the take.'
   panel.append(title,hint)
   const ui=UI.host
   function button(k,label){
@@ -325,7 +372,9 @@ window.Spools=(()=>{
  function refreshLamp(r){
   if(r!==rolling)return
   const n=Math.floor(elapsed(r))
-  r.lamp.textContent=(r.cursor?'● '+Math.floor(n/60)+':'+String(n%60).padStart(2,'0'):'● Armed')+'  ■ Stop'
+  const clock=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
+  r.lamp.textContent=r.cursor?'● '+clock(n)+' / '+clock(r.limit)+'  ■ Stop':'● Ready  × Cancel'
+  r.lamp.title=(r.cursor?'Stop recording':'Cancel recording on')+' track '+(r.i+1)
  }
  async function arm(i,k,label){
   busy=true
@@ -337,7 +386,11 @@ window.Spools=(()=>{
     r.length=span()
     r.metered=backing.some(t=>t.bars)
    }
-   const cap=r.length?Math.min(r.length/state.speed,90):Math.min(90,16*240/CedarBeat.bpm())
+   // A short cassette, sample or loop is backing, not a time limit.
+   // Keep at least the normal 16-bar pass, or a longer mix in full.
+   const bar=240/(r.length?state.bpm*state.speed:CedarBeat.bpm())
+   const cap=Math.min(90,Math.max(16*bar,(r.length||0)/state.speed))
+   r.limit=Math.floor(cap)
    r.samples=new Float32Array(2*Math.floor(cap*r.rate))
    r.node=await Tape.tap(c,packet=>{
     if(rolling!==r||r.done)return
@@ -364,7 +417,6 @@ window.Spools=(()=>{
    api.perform(k)
    const lamp=r.lamp=document.createElement('button')
    lamp.type='button';lamp.className='reel-stop'
-   lamp.title='Stop recording track '+(i+1)
    lamp.onclick=()=>endTake(true)
    UI.modal.append(lamp);refreshLamp(r)
    r.timer=setInterval(()=>refreshLamp(r),170)
@@ -415,6 +467,7 @@ window.Spools=(()=>{
      let period=r.length
      if(r.metered){
       const bar=240/state.bpm
+      if(b.duration>period)period=Math.min(90,period*Math.ceil((b.duration-.001)/period))
       for(let bars=1;bars*bar<period;bars*=2){
        const n=bars*bar,cycles=r.length/n
        if(n>=b.duration&&Math.abs(cycles-Math.round(cycles))<.0001){
@@ -461,7 +514,7 @@ window.Spools=(()=>{
    if(!occupied()&&window.CedarBeat)state.bpm=CedarBeat.bpm()
   })
   api.save()
-  const ui=OpenReel.open(host,s,api,{state,sources,status,print,set,play,record,seek,
+  const ui=OpenReel.open(host,s,api,{state,sources,status,print,set,play,record,seek,preview,stopPreview,
     rewind:()=>seek(0),load:place})
   return {key(e){
    const picker=host.querySelector('.reel-input')
@@ -471,7 +524,7 @@ window.Spools=(()=>{
    }
    return ui.key?.(e)
   },destroy(){
-   opened=false;ui.destroy?.();pause()
+   opened=false;stopPreview(false);ui.destroy?.();pause()
    if(timer)store().catch(report)
   }}
  }
@@ -480,7 +533,7 @@ window.Spools=(()=>{
   else pause()
  }
  document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){if(rolling)endTake(true);else pause()}
+  if(document.hidden){stopPreview(false);if(rolling)endTake(true);else pause()}
  })
  window.addEventListener('pagehide',()=>{if(timer)store().catch(report)})
  // Mixer solo and the stopped desk sequencer only last for this punch.

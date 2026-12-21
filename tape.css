@@ -58,7 +58,7 @@
     radial-gradient(ellipse at 50% 63%,#7a756b 31%,transparent 40%) center / 4.6px 4.6px;
   mask:linear-gradient(90deg,transparent,#000 3% 97%,transparent);
 }
-.ct-recorder .ct-nameplate b {font-style:italic;color:#c9bb9e;letter-spacing:.1em;font-size:.84em;}
+.ct-recorder .ct-nameplate b {white-space:nowrap;font-style:italic;color:#c9bb9e;letter-spacing:.1em;font-size:.84em;}
 .ct-recorder [data-action=input] {
   position:relative; gap:.62em; height:100%; font-size:max(12px,.91em);
   letter-spacing:.08em; font-weight:bold; text-shadow:0 1px 2px #18130f;
@@ -191,7 +191,14 @@
 .ct-recorder .ct-cover {display:grid;place-items:center;position:absolute;inset:0;background:#100c0bd9;padding:1em;border-radius:calc(5 * var(--u));}
 .ct-recorder .ct-cover section {color:#322519;background:#f3dfba;padding:1.5em 2em;box-shadow:0 4px 0 #977453,0 10px 30px #0008;transform:rotate(-1deg);text-align:center;}
 .ct-recorder .ct-cover strong {font-size:1.1em;overflow-wrap:anywhere;line-height:1.35;}
-.ct-recorder .ct-cover section div {display:flex;gap:.65em;margin-top:1.4em;}
+.ct-recorder .ct-cover section div {display:flex;gap:.65em;margin-top:1.15em;}
+.ct-recorder .ct-cover [data-action=blank] {width:100%;margin-top:1.15em;color:#f8ebd2;background:#3b564d;border-color:#304137}
+.ct-recorder .ct-cover [data-action=blank]+div {margin-top:.65em}
+@container tape (max-width:360px) {
+  .ct-recorder .ct-cover {padding:.5em}
+  .ct-recorder .ct-cover section {padding:1.15em}
+  .ct-recorder .ct-nameplate b {display:none}
+}
 .ct-recorder .ct-cover button {flex:1;border:1px solid #877152;padding:.8em;text-align:center;border-radius:3px;background:#fae8c8;font-weight:bold;}
 .ct-recorder .ct-cover [data-action="replace"] {background:#ef894f;border-color:#bb532e;}
 .ct-recorder .ct-cover button:focus-visible {outline-color:#833b19;}
@@ -242,10 +249,11 @@
 /* Keep, sample and the case share the small mechanical keys. */
 .ct-recorder .ct-layout{--u:min(5.35px,.9cqw,.69cqh)}
 .ct-recorder .ct-deck{gap:calc(2.7 * var(--u))}
-.ct-recorder .ct-extra,.ct-recorder .ct-save{grid-template-columns:1.1fr 1fr 1fr}
-.ct-recorder .ct-extra button{background:linear-gradient(#52565a,#36373c);color:#efdcbc}
+.ct-recorder .ct-extra,.ct-recorder .ct-save{grid-template-columns:1.15fr 1fr 1.05fr}
+.ct-recorder .ct-extra button[data-action=case]{font-size:max(11px,.91em)}
+.ct-recorder .ct-extra button{white-space:nowrap;letter-spacing:0;background:linear-gradient(#52565a,#36373c);color:#efdcbc}
 .ct-recorder .ct-keys button:disabled{color:#a69e90;filter:brightness(.84)}
-.ct-recorder .ct-save [data-action=file]{background:linear-gradient(#e0aa67,#b57241);color:#211920;text-shadow:0 1px #ffdc9966}
+.ct-recorder .ct-save [data-action=file]:enabled{background:linear-gradient(#e0aa67,#b57241);color:#211920;text-shadow:0 1px #ffdc9966}
 .ct-recorder:not(.ct-splicing) :is(.ct-hint,[data-action=whole],.ct-wheel,.ct-cues,.ct-save),
 .ct-splicing .ct-nameplate :is(b,[data-action=input]),
 .ct-splicing .ct-deck > :is(.ct-readout:not(.ct-wheel),.ct-keys:not(.ct-save),.ct-transport:not(.ct-cues)){display:none}
@@ -290,8 +298,9 @@
     grid-template-rows:auto repeat(4,1fr);
     grid-template-areas:"plate plate" "cassette read" "cassette transport" "cassette keys" "cassette more";
   }
-  .ct-recorder .ct-extra{grid-area:more;grid-template-columns:1.17fr 1fr .9fr}
-  .ct-recorder .ct-extra button{font-size:max(11px,.92em);padding:0}
+  .ct-recorder .ct-extra{grid-area:more;grid-template-columns:1.22fr 1fr 1.05fr}
+  .ct-recorder .ct-extra button,.ct-recorder .ct-save button{font-size:max(11px,.9em);padding:0;letter-spacing:0}
+  .ct-recorder .ct-extra button[data-action=case]{font-size:max(10px,.79em)}
   .ct-recorder .ct-save{grid-area:keys;grid-template-columns:1fr 1.25fr 1fr}
   .ct-recorder.ct-splicing .ct-save{grid-row:4 / 6;align-items:center}
   .ct-recorder.ct-splicing .ct-save button{height:75%}

@@ -32,6 +32,8 @@
 .nl-source button:hover:enabled,.nl-stack button:hover:enabled{filter:brightness(1.08)}
 .nl-source button:active:enabled{transform:translateY(2px);box-shadow:none}
 .nl-source button:disabled{opacity:.7}
+.nl-source.nl-single :is([data-job=earlier],[data-job=later],.nl-open){display:none}
+.nl-source.nl-single [data-job=tapes]{opacity:1;cursor:default}
 .nl-family{
  flex:0 0 auto;align-self:stretch;display:grid;align-content:center;gap:.14em;
  padding:.28em .7em .28em .55em;color:#ffedbf;

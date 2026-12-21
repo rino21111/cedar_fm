@@ -12,6 +12,7 @@ window.CedarLoops=(()=>{
  const active=new Map(),onEnd=new Map()
  let state,save,mix,book,take,previous,paused,phrase
  function bind(s,store,update){
+  if(state!==s)receipt=null
   state=s;save=store;mix=update
   book=s.discover.parts??={}
   // The earliest saves had one wind slot. Retired pipes stay available
@@ -93,7 +94,6 @@ window.CedarLoops=(()=>{
  }
  function arm(k){
   if(!kinds.includes(k))return
-  phrase=null
   if(take?.kind===k){cancel(k);return}
   if(take)cancel(take.kind)
   take={kind:k,bars:barsFor(k),started:false,events:[],held:new Map(),snap:book.snap!==false}
@@ -146,6 +146,8 @@ window.CedarLoops=(()=>{
    if(c.restore)stopPart(k)
    B.wake(state)
    if(!B.running()){take=null;return}
+   // Merely arming and cancelling must not discard a good free phrase.
+   phrase=null
    // Joining mid-phrase never rewinds the other instruments. Record a
    // whole pass from this beat, then re-enter on the same beat next time.
    c.origin=Math.max(0,c.snap?Math.round(B.position()):Math.floor(B.position()))
@@ -243,7 +245,7 @@ window.CedarLoops=(()=>{
   if(k==='keys')for(const {e} of held.values())e[3]=length-e[0]
   if(k==='sax')events.push([length-.005,0])
   previous={kind:k,part:book[k]}
-  book[k]={bars,offset:wrap(origin,length),events}
+  book[k]={bars,offset:wrap(origin,length),events,recordedAt:Date.now()}
   onEnd.get(k)?.()
   active.get(k).slots=buckets(book[k])
   save()
@@ -361,6 +363,25 @@ window.CedarLoops=(()=>{
   }
  }
 
+ // Both views of an instrument share the same save. A pure backing
+ // repeats unchanged until a part, its sound or the clock changes.
+ // Loop objects are replaced on record. Only mutable controls need
+ // comparing by value, not the hundreds of gestures in a sax loop.
+ let writing=false,receipt
+ function soundOf(ids){
+  const {beats,instruments}=state.discover
+  const kit=beats?.patterns[beats.bank],p=state.patch
+  const rack=ids.includes('desk')||ids.includes('part-keys')
+  const settings=JSON.stringify([B.bpm(),instruments?.beat&&kit?.swing,
+   ids.includes('808')&&kit,rack&&[p.params,p.links],ids.includes('desk')&&p.bars])
+  return [settings,...ids.map(id=>id==='desk'?p.notes:id.startsWith('part-')?book[id.slice(5)]:id)]
+ }
+ function keptAlready(ids){
+  if(!receipt||take||phrase)return false
+  if(receipt.lead&&performance.now()>=receipt.until)return false
+  const keys=soundOf(ids)
+  return keys.length===receipt.keys.length&&keys.every((key,i)=>key===receipt.keys[i])
+ }
  // Same small transport at each instrument. The extra controls only
  // unfold when you need another part or want to change speed.
  function mount(host,kind,s,api,actions={}){
@@ -388,7 +409,11 @@ window.CedarLoops=(()=>{
   function drums(){if(B.playing())B.stop();else B.start(s)}
   const machine=hasDrums&&!beat&&btn(strip,'beat','808','Bring the beat in or out',actions.toggleBeat||drums)
   const playPart=actions.loop||(()=>toggle(kind)),record=actions.arm||(()=>arm(kind))
-  const grid=btn(strip,'layers','','Layers and tempo',()=>{panel.hidden=!panel.hidden})
+  let hideStarter=false
+  const grid=btn(strip,'layers','','Layers and tempo',()=>{
+   panel.hidden=!panel.hidden
+   if(!panel.hidden)hideStarter=window.ReelSources?.idleStarter?.(s.patch)
+  })
   grid.setAttribute('aria-label','Layers and tempo')
   grid.innerHTML='<span>Layers</span><span class="duet-lights" aria-hidden="true">'+('<i></i>'.repeat(8))+'</span>'
   const lamps=[...grid.lastChild.children]
@@ -418,7 +443,7 @@ window.CedarLoops=(()=>{
    field.append(length)
    strip.append(field)
   }
-  let writing=false,until=0,layerCount=-1
+  let layerCount=-1
   const keep=btn(strip,'keep','Keep take','Save the performance at the record lathe',keepNow)
   keep.setAttribute('aria-live','polite')
   async function keepNow(){
@@ -426,18 +451,20 @@ window.CedarLoops=(()=>{
    const ids=sources()
    const lead=phrase?.kind===kind?{kind,notes:phrase.notes.slice(),
     held:Math.min(30,Sound.ctx.currentTime-phrase.notes[0].t,phrase.notes.at(-1).t-phrase.notes[0].t+3)}:null
-   if(!lead&&!ids.length)return
+   if(!lead&&(!ids.length||keptAlready(ids)))return
    const name=lead?names[kind]+(ids.length?' mix':''):ReelSources.ensemble(ids)
-   writing=true;until=0
-   const last=lead?.notes.at(-1)
+   const keys=soundOf(ids),captured=phrase
+   writing=true
+   // A new note during the bounce belongs to the next take.
+   phrase=null
    try{
     const label=await Pressing.keepTake(s,name,ReelSources.performance(ids,s,lead))
-    if(last&&phrase?.notes.at(-1)===last)phrase=null
+    receipt={keys,lead:!!lead,until:performance.now()+2400}
     api.save()
     if(!Pressing.persistent)api.toast('Take kept until you reload. Storage is off.')
     else if(!keep.getClientRects().length)api.toast(label.name+' kept at the record lathe.')
-    else until=performance.now()+2400
    }catch(e){
+    if(!phrase&&!take&&root.isConnected)phrase=captured
     api.toast(e.message||'I could not keep this take.')
    }finally{
     writing=false
@@ -474,12 +501,15 @@ window.CedarLoops=(()=>{
    const q=status(kind),busy=q.armed||q.recording,run=B.running()
    const count=kinds.filter(k=>active.has(k)).length+Number(B.playing())+Number(sequenced())
    const live=phrase?.kind===kind
-   keep.disabled=writing||!!take||!live&&!sounding()
-   const tip=live?'Save the last phrase with playing layers at the lathe':!keep.disabled?'Save all playing layers at the lathe':'Play a phrase or start a layer to keep a take'
+   const ids=writing||take||live||!run?[]:sources()
+   const kept=!writing&&keptAlready(ids)
+   keep.disabled=writing||!!take||kept||!live&&!ids.length
+   const tip=writing?'Saving your take…':kept?'Take saved at the record lathe':
+    live?'Save the last phrase with playing layers at the lathe':
+    !keep.disabled?'Save all playing layers at the lathe':'Play a phrase or start a layer to keep a take'
    if(keep.title!==tip)keep.title=tip
-   const kept=performance.now()<until
    keep.classList.toggle('duet-kept',kept)
-   text(keep,writing?'Saving…':kept?'Saved':'Keep take')
+   text(keep,writing?'Saving…':kept?'At lathe':'Keep take')
    const desc=run?'Stop all':paused?'Resume':'Play loops'
    play.hidden=!run&&!paused&&!kinds.some(k=>book[k])
    if(play.title!==desc){play.title=desc;play.setAttribute('aria-label',desc)}
@@ -514,7 +544,7 @@ window.CedarLoops=(()=>{
    text(bpm,B.bpm()+' BPM')
    for(const [k,b] of Object.entries(rows)){
     const pattern=k==='sequence',drum=k==='beat'
-    const visible=drum?hasDrums:pattern?s.patch.notes.length:!!book[k]
+    const visible=drum?hasDrums:pattern?s.patch.notes.length&&(!hideStarter||sequenced()):!!book[k]
     b.hidden=!visible
     if(!visible)continue
     const on=drum?B.playing():pattern?sequenced():active.has(k)

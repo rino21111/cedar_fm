@@ -138,8 +138,8 @@ window.Pressing=(()=>{
  // A retained take is its own immutable piece of audio. Neither changing
  // the source instrument nor reusing the four-track can erase it.
  async function storeTake(day,name,music){
-  const {buffer,bpm}=await music,stamp=Date.now()
-  const label={id:'take-'+uid(),name,day,stamp,bpm,duration:buffer.duration}
+  const {buffer,bpm,version}=await music,stamp=Date.now()
+  const label={id:'take-'+uid(),name,day,stamp,version,bpm,duration:buffer.duration}
   await ready
   const raw=pack(buffer)
   try{await write(label,[[label.id,raw]])}
@@ -156,7 +156,7 @@ window.Pressing=(()=>{
   if(!prepared?.buffer?.length||!item?.id||prepared.id!==item.id)throw Error('Choose a take to keep.')
   if(item.id.startsWith('take-')||item.id.startsWith('draft-'))return item
   const {buffer,bpm}=prepared,day=s.day
-  const label={id:'draft-'+uid(),originalId:item.id,group:'On the sleeve',name:item.name,
+  const label={id:'draft-'+uid(),originalId:item.id,version:item.version,group:'On the sleeve',name:item.name,
    day,bpm:bpm??item.bpm,duration:buffer.duration,detail:item.detail||item.group}
   const raw=pack(buffer)
   await ready
@@ -173,28 +173,39 @@ window.Pressing=(()=>{
   try{await write(null,[[id,null]]);drafts.delete(id)}catch{}
  }
  function keptTakes(group='My takes'){
-  return takes.map(({id,name,day,bpm,duration},j)=>({
-   id,group,name:'Take '+String(takes.length-j).padStart(2,'0')+' · '+name,bpm,kind:'take',seconds:duration,
+  return takes.map(({id,name,day,bpm,duration,stamp},j)=>({
+   id,stamp,group,name:'Take '+String(takes.length-j).padStart(2,'0')+' · '+name,bpm,kind:'take',seconds:duration,
    detail:'Day '+day+' · '+Math.round(duration)+' sec · '+bpm+' BPM'
   }))
  }
  async function sources(s){
-  await Promise.all([ready,whenKept()])
+  await Promise.all([ready,whenKept(),window.CedarSounds?.ready?.()])
   const mix=await Spools.current()
   const result=keptTakes()
   const draft=drafts.get(s.discover.cutDraft?.source)
-  if(draft)result.unshift({...draft})
-  const layers=CedarLoops.sources()
-  if(layers.length)result.push({id:'jam',group:'My takes',name:'Current jam',
-   detail:ReelSources.ensemble(layers)+' · '+CedarBeat.bpm()+' BPM',bpm:CedarBeat.bpm()})
-  const current={id:'four-track',group:'Open reels',name:'Four-track mix',bpm:mix?.bpm,
-   detail:'As set on the faders'}
-  if(mix&&(!master||mix.dirty))result.push(current)
-  if(master)result.push({id:'master',group:'Open reels',name:'Saved mix',bpm:master.bpm,
+  const layers=CedarLoops.sources(),parts=ReelSources.sides(s)
+  const kept=new Set(takes.map(t=>t.version).filter(Boolean))
+  const jamVersion=layers.length>1?ReelSources.performanceVersion?.(layers,s):undefined
+  // A solo loop prints exactly the same side as a one-part jam.
+  if(layers.length&&!kept.has(jamVersion)&&(layers.length>1||!parts.some(t=>t.id===layers[0]))){
+   result.push({id:'jam',version:jamVersion,group:'My takes',name:'Current jam',
+    detail:ReelSources.ensemble(layers)+' · '+CedarBeat.bpm()+' BPM',bpm:CedarBeat.bpm()})
+  }
+  if(mix&&(!master||mix.dirty))result.push({id:'four-track',group:'Mixes',name:'Four-track mix',
+   stamp:mix.stamp,version:mix.stamp?'mix-'+mix.stamp:undefined,bpm:mix.bpm,detail:'Current faders'})
+  if(master)result.push({id:'master',group:'Mixes',name:'Saved mix',bpm:master.bpm,
+   stamp:master.stamp,version:master.edition,
    detail:'Day '+master.day+' · '+Math.round(master.duration)+' sec · '+master.bpm+' BPM'})
-  // The new reel and a separate print can both exist. If they agree,
-  // only present the saved print until the next mixer edit.
-  result.push(...ReelSources.sides(s))
+  result.push(...parts.filter(t=>!kept.has(t.version)))
+  // A fresh sleeve starts with the latest recording. An existing sleeve
+  // always plays its own frozen audio, even after a cassette is reused.
+  result.sort((a,b)=>(b.stamp||0)-(a.stamp||0))
+  if(draft){
+   const i=result.findIndex(t=>t.version&&t.version===draft.version)
+   // Keep the live choice available when switching away from this draft.
+   const alternative=i<0?null:result.splice(i,1)[0]
+   result.unshift({...draft,alternative})
+  }
   return result
  }
  async function prepare(id,s){

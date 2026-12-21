@@ -485,18 +485,22 @@ window.OpenReel=(()=>{
   function closeSheet(){
    if(shown<0)return
    const n=shown
+   deck.stopPreview()
+   drawer=null
    shown=-1;sheet.hidden=true;controls.inert=false
    parts.find(p=>p.id==='source'+n).b.focus({preventScroll:true})
   }
-  let dismissSampler
   function chooseTrack(index){
    if(deck.status().busy)return
-   current=shown=index
-   const sources=deck.sources().filter(a=>a.group!=='Sampler')
-   const groups=['My loops','My takes','Patterns'].filter(name=>sources.some(a=>a.group===name))
-   const chosen=state().tracks[shown]
+   current=index
+   const sources=deck.sources()
+   const chosen=state().tracks[index]
+   // An empty studio can start a performance directly. A full field
+   // tape, cut or bird call is already in the shared sampler catalog.
+   if(!sources.length&&!chosen.source){run(()=>deck.record(index));return}
+   shown=index
+   const groups=['My loops','My takes','Tapes','Samples','Birds','Patterns'].filter(name=>sources.some(a=>a.group===name))
    const item=sources.find(a=>a.id===chosen.source)
-   // Lead with the player's parts. A cassette opens the shared case.
    let group=max(0,groups.indexOf(item?.group))
    let page=item?floor(sources.filter(a=>a.group===item.group).indexOf(item)/4):0
    sheet.hidden=false;controls.inert=true
@@ -505,31 +509,51 @@ window.OpenReel=(()=>{
    sheet.replaceChildren()
    const cap=el(sheet,'div','header')
    el(cap,'b',null,'TRACK 0'+(shown+1))
-   el(cap,'span',null,chosen.source?'Replace music':'Choose music')
+   const heading=el(cap,'span',null,chosen.source?'Replace track':groups.length===1?groups[0]:'Add a part')
+   const title=heading.textContent
+   heading.setAttribute('role','status')
    const back=keyButton(cap,'back','×','Close source case',closeSheet)
    const indexBox=el(sheet,'div','choices')
    const tabs=el(indexBox,'div','tabs')
+   if(groups.length<2){
+    indexBox.classList.add('or-single')
+    tabs.hidden=true
+   }
+   sheet.classList.toggle('or-compact',groups.length<2&&sources.length<4)
+   sheet.style.setProperty('--rows',max(1,sources.length))
    const list=el(indexBox,'div','tapes')
    const foot=el(sheet,'div','bottom')
    function load(id){closeSheet();notice='';run(()=>deck.load(index,id))}
    if(deck.record)keyButton(foot,'live','● Record live','Record while playing an instrument',()=>{
     closeSheet();run(()=>deck.record(index))
    })
-   keyButton(foot,'clear','Clear','Remove the source from this track',()=>load('')).disabled=!chosen.source
+   if(chosen.source)keyButton(foot,'clear','Clear','Remove the source from this track',()=>load(''))
    const prev=keyButton(foot,'prev','‹','Previous page',()=>{page--;refresh()})
    const pages=el(foot,'span')
    const next=keyButton(foot,'next','›','Next page',()=>{page++;refresh()})
    const tabList=groups.map((name,j)=>keyButton(tabs,'tab'+j,name,name,()=>{
     group=j;page=0;refresh()
    }))
-   if(window.CedarSounds)keyButton(tabs,'sampler','Sampler','Sampler · Recordings and calls',()=>{
-    dismissSampler=CedarSounds.pick(host,{
-     title:'Track 0'+(index+1),
-     selected:chosen.source?.startsWith('sampler:')?chosen.source.slice(8):null,
-     onpick:id=>load('sampler:'+id)
+   let listening
+   function preview(src,b){
+    if(b===listening)return deck.stopPreview()
+    const end=()=>{
+     listening=null
+     b.setAttribute('aria-pressed','false')
+     b.setAttribute('aria-label','Listen to '+src.name)
+     heading.textContent=title
+    }
+    deck.preview(index,src.id,end).catch(()=>{
+     if(!sheet.hidden&&!listening)heading.textContent='Couldn’t play this part.'
     })
-   })
+    listening=b
+    heading.textContent='Listening · '+src.name
+    b.setAttribute('aria-pressed','true')
+    b.setAttribute('aria-label','Stop preview of '+src.name)
+   }
    function refresh(){
+    deck.stopPreview()
+    heading.textContent=title
     const available=sources.filter(a=>a.group===groups[group])
     const n=max(1,Math.ceil(available.length/4))
     page=clamp(page,0,n-1)
@@ -539,7 +563,10 @@ window.OpenReel=(()=>{
     tabList.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===group)))
     list.replaceChildren()
     for(const src of available.slice(page*4,(page+1)*4)){
-     const b=keyButton(list,'load',null,src.name,()=>load(src.id))
+     const row=el(list,'div','row')
+     const listen=keyButton(row,'listen',null,'Listen to '+src.name,()=>preview(src,listen))
+     listen.setAttribute('aria-pressed','false')
+     const b=keyButton(row,'load',null,src.name,()=>load(src.id))
      b.dataset.source=src.id
      b.setAttribute('aria-pressed',String(src.id===chosen.source))
      el(b,'strong',null,src.name)
@@ -549,12 +576,7 @@ window.OpenReel=(()=>{
       el(b,'small',null,desc);b.title=src.name+' · '+desc;b.setAttribute('aria-label',b.title)
      }
     }
-    const note=!available.length?'Record live or choose a sound from the sampler.':
-     groups[group]==='Patterns'?'For your own part, choose Record live.':''
-    if(note&&available.length<4){
-     const cue=el(list,'div','note',note)
-     cue.setAttribute('role','note')
-    }
+    if(!available.length)el(list,'div','note',chosen.name)
    }
    refresh()
    back.focus({preventScroll:true})
@@ -745,7 +767,7 @@ window.OpenReel=(()=>{
   }
   function legend(q,t){
    if(q.busy||q.recording)return q.message||'Threading the tape…'
-   if(shown>=0)return 'Track 0'+(shown+1)+'  ·  Pick a part or record live.'
+   if(shown>=0)return sheet.querySelector('[data-action=listen]')?'Listen on the left. Tap a name to load it.':'Record a new part or clear this track.'
    if(notice&&t<noticeUntil)return notice
    if(q.error)return typeof q.error==='string'?q.error:q.message||'Check the tape.'
    if(q.message)return q.message
@@ -822,7 +844,6 @@ window.OpenReel=(()=>{
   inputs.observe(host,{childList:true})
   watch.observe(host);resize();draw(performance.now())
   return {key,destroy(){
-   dismissSampler?.()
    closed=true;cancelAnimationFrame(raf);watch.disconnect();inputs.disconnect();root.remove()
   }}
  }

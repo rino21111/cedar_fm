@@ -176,3 +176,20 @@ test('a blank session has an empty tape box and no fallback recording',()=>{
  assert.equal(tape.list(blank).length,0)
  assert.equal(tape.sides(blank).length,0)
 })
+
+test('new loops keep their identity through reload and separate again on edits',async()=>{
+ const {s,tape}=studio()
+ const guitar=s.discover.parts.guitar
+ const version=()=>tape.sides(s).find(row=>row.id==='part-guitar').version
+ assert.equal(version(),undefined)
+ guitar.recordedAt=10001
+ const printed=await tape.performance(['part-guitar'],s)
+ assert.ok(printed.version)
+ assert.equal(printed.version,version())
+ assert.equal(tape.performanceVersion(['part-guitar'],JSON.parse(JSON.stringify(s))),printed.version)
+ s.patch.tempo++
+ assert.notEqual(version(),printed.version)
+ s.patch.tempo--
+ guitar.recordedAt++
+ assert.notEqual(version(),printed.version)
+})
