@@ -263,7 +263,7 @@ test('transfer a kept take to the four-track, match a loop to it, and preserve b
  const first=await writing
  assert.equal(desk.status().busy,false)
  const row=desk.sources()[0]
- assert.equal(row.group,'My music')
+ assert.equal(row.group,'My takes')
  assert.equal(row.id,first.id)
  assert.equal(await desk.load(0,row.id),true)
  assert.equal(desk.status().duration,first.duration)

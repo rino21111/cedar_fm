@@ -361,7 +361,7 @@ window.OpenReel=(()=>{
   return [y+h/2-2,text]
  }
  const buttons=[
-  [76,68,'REW',0],[152,66,'PLAY',1],[237,86,'STARTER',0],[324,74,'MASTER',2]
+  [76,68,'REW',0],[152,66,'PLAY',1],[232,76,'RECORD',2],[319,84,'SAVE MIX',0]
  ]
  function transport(g,q,state,pressed){
   const slow=state.speed<1
@@ -371,7 +371,7 @@ window.OpenReel=(()=>{
   for(const [i,[x,w,str,color]] of buttons.entries()){
    const play=i===1&&q.playing
    const [y,col]=keycap(g,x,316,w,35,color,pressed===str||play)
-   label(g,play?'PAUSE':str,x,y,i===2?10:11,col,w-9)
+   label(g,play?'PAUSE':str,x,y,11,col,w-9)
   }
  }
  function splitName(str){
@@ -395,7 +395,7 @@ window.OpenReel=(()=>{
   rect(g,x-38,51,76,12,'#35232a')
   label(g,'0'+(i+1),x,57,8,color)
   for(let j=0;j<4;j++)rect(g,x+23+j,55,j===3?1:8-2*j,1+j,color)
-  const lines=splitName(t.loading?'Loading…':blank?'+ Source':t.name)
+  const lines=splitName(t.loading?'Loading…':blank?'+ Track':t.name)
   lines.forEach((s,j)=>label(g,s,x,78+(j-(lines.length-1)/2)*13,lines.length===2?10:11,ink,72))
   if(active){rect(g,x-38,94,76,2,'#fff1b7');rect(g,x-38,50,76,1,'#fff1b7')}
   knob(g,x,132,17,t.pan)
@@ -467,7 +467,7 @@ window.OpenReel=(()=>{
   sheet.hidden=true;sheet.setAttribute('role','group')
   const state=()=>deck.state
   const parts=[],drags=new Map(),meters=[0,0,0,0],angles=[0,0],vu=[0,0]
-  let current=-1,shown=-1,drawer=null,hover=null,tall=false,notice='',noticeUntil=0,starterUntil=0
+  let current=-1,shown=-1,drawer=null,hover=null,tall=false,notice='',noticeUntil=0
   let raf,previous=0,closed=false,pressed='',lift=0,progress=0,wind=0,roller=0
   let still=''
   const feedback=(msg,delay=1800)=>{notice=msg;noticeUntil=performance.now()+delay}
@@ -491,15 +491,13 @@ window.OpenReel=(()=>{
   let dismissSampler
   function chooseTrack(index){
    if(deck.status().busy)return
-   current=shown=index;starterUntil=0
+   current=shown=index
    const sources=deck.sources().filter(a=>a.group!=='Sampler')
-   const groups=[...new Set(sources.map(a=>a.group))]
+   const groups=['My loops','My takes','Patterns'].filter(name=>sources.some(a=>a.group===name))
    const chosen=state().tracks[shown]
    const item=sources.find(a=>a.id===chosen.source)
-   // A fresh desk opens to the four matching parts. Personal tapes and
-   // loops get first billing as soon as there's one to bring in.
-   const first=sources.find(a=>a.group==='My music'&&a.id!=='desk')
-   let group=max(0,groups.indexOf((item||first)?.group||'House band'))
+   // Lead with the player's parts. A cassette opens the shared case.
+   let group=max(0,groups.indexOf(item?.group))
    let page=item?floor(sources.filter(a=>a.group===item.group).indexOf(item)/4):0
    sheet.hidden=false;controls.inert=true
    sheet.style.setProperty('--channel',colors[shown])
@@ -507,7 +505,7 @@ window.OpenReel=(()=>{
    sheet.replaceChildren()
    const cap=el(sheet,'div','header')
    el(cap,'b',null,'TRACK 0'+(shown+1))
-   el(cap,'span',null,'Choose a source')
+   el(cap,'span',null,chosen.source?'Replace music':'Choose music')
    const back=keyButton(cap,'back','×','Close source case',closeSheet)
    const indexBox=el(sheet,'div','choices')
    const tabs=el(indexBox,'div','tabs')
@@ -521,16 +519,16 @@ window.OpenReel=(()=>{
    const prev=keyButton(foot,'prev','‹','Previous page',()=>{page--;refresh()})
    const pages=el(foot,'span')
    const next=keyButton(foot,'next','›','Next page',()=>{page++;refresh()})
-   if(window.CedarSounds)keyButton(tabs,'sampler','Sampler','Sampler',()=>{
+   const tabList=groups.map((name,j)=>keyButton(tabs,'tab'+j,name,name,()=>{
+    group=j;page=0;refresh()
+   }))
+   if(window.CedarSounds)keyButton(tabs,'sampler','Sampler','Sampler · Recordings and calls',()=>{
     dismissSampler=CedarSounds.pick(host,{
      title:'Track 0'+(index+1),
      selected:chosen.source?.startsWith('sampler:')?chosen.source.slice(8):null,
      onpick:id=>load('sampler:'+id)
     })
    })
-   const tabList=groups.map((name,j)=>keyButton(tabs,'tab'+j,name,name,()=>{
-    group=j;page=0;refresh()
-   }))
    function refresh(){
     const available=sources.filter(a=>a.group===groups[group])
     const n=max(1,Math.ceil(available.length/4))
@@ -551,10 +549,8 @@ window.OpenReel=(()=>{
       el(b,'small',null,desc);b.title=src.name+' · '+desc;b.setAttribute('aria-label',b.title)
      }
     }
-    const note={
-     'My music':'Loops and takes from your instruments appear here.',
-     Archive:'Keep a piano take to add it to the archive.'
-    }[groups[group]]
+    const note=!available.length?'Record live or choose a sound from the sampler.':
+     groups[group]==='Patterns'?'For your own part, choose Record live.':''
     if(note&&available.length<4){
      const cue=el(list,'div','note',note)
      cue.setAttribute('role','note')
@@ -570,7 +566,6 @@ window.OpenReel=(()=>{
    if(q.busy||q.recording)return
    api.fx('click',.3)
    pressed=id;lift=performance.now()+135;notice=''
-   if(id!=='STARTER')starterUntil=0
    if(id==='REW'){
     wind=-min(2,q.time*state().speed)
     deck.rewind()
@@ -581,23 +576,20 @@ window.OpenReel=(()=>{
     deck.set(-1,'speed',speed)
     feedback((speed===1?'Full speed':'Half speed')+'  ·  '+round(state().bpm*speed)+' BPM')
    }
-   else if(id==='MASTER'){
+   else if(id==='SAVE MIX'){
     if(!state().tracks.some(t=>t.source&&!t.mute&&t.volume>0)){
-     feedback('Load a track and turn it up before making a master.',3000);return
+     feedback('Add a track and turn it up before saving.',3000);return
     }
     run(()=>deck.print())
-   }else if(id==='STARTER'){
-    if(state().tracks.some(t=>t.source)&&performance.now()>starterUntil){
-     starterUntil=performance.now()+4300
-     feedback('Replace the four tracks with the house band? Press Starter again.',4300)
-    }else{
-     starterUntil=0;run(()=>deck.starter())
-    }
+   }else if(id==='RECORD'){
+    const tracks=state().tracks
+    const index=current>=0&&!tracks[current].source?current:tracks.findIndex(t=>!t.source)
+    if(index===-1)return feedback('All four tracks are full. Tap a track name to replace it.',4200)
+    run(()=>deck.record(index))
    }
   }
   function channel(i,field,v){
    if(deck.status().busy)return
-   starterUntil=0
    const pan=field==='pan'
    v=clamp(round(v*100)/100,pan?-1:0)
    if(pan&&Math.abs(v)<.045)v=0
@@ -681,7 +673,7 @@ window.OpenReel=(()=>{
    part.bound=end=>change(end?(field==='seek'?deck.status().duration:1):field==='pan'?-1:0)
   }
   for(const [i,[x,w,id]] of buttons.entries()){
-   target(id,0,x,316,w+6,48,['Rewind tape','Play tape','Starter mix · four tracks at 84 BPM','Save a separate stereo master'][i],()=>action(id))
+   target(id,0,x,316,w+6,48,['Rewind tape','Play tape','Record live on an empty track','Save mix at the lathe'][i],()=>action(id))
   }
   target('speed',0,53,253,54,64,'Tape speed',()=>action('speed'))
   target('saturation',0,344,253,64,68,'Tape saturation',null,'saturation')
@@ -693,7 +685,6 @@ window.OpenReel=(()=>{
    target('volume'+i,1,x,233,76,130,name+'level',null,'volume',i)
    target('mute'+i,1,x,321,78,42,name+'mute',()=>{
     if(deck.status().busy)return
-    starterUntil=0
     const t=state().tracks[i],mute=!t.mute
     api.fx('click',.42);deck.set(i,'mute',mute)
     feedback((t.name||'Track 0'+(i+1))+'  ·  '+(mute?'Muted':'On'),1250)
@@ -741,7 +732,7 @@ window.OpenReel=(()=>{
    }
    if(k==='enter'&&e.target?.tagName==='BUTTON')return false
    if(/^[1-4]$/.test(k)){if(!e.repeat)chooseTrack(Number(k)-1);return true}
-   const op={' ':'PLAY',home:'REW',enter:'PLAY',s:'speed',m:'MASTER',b:'STARTER'}[k]
+   const op={' ':'PLAY',home:'REW',enter:'PLAY',s:'speed',m:'SAVE MIX',r:'RECORD'}[k]
    if(op){if(!e.repeat)action(op);return true}
    if(k==='arrowleft'||k==='arrowright'){
     if(!deck.status().busy)parts.find(p=>p.id==='reels').nudge(k==='arrowleft'?-1:1)
@@ -754,19 +745,19 @@ window.OpenReel=(()=>{
   }
   function legend(q,t){
    if(q.busy||q.recording)return q.message||'Threading the tape…'
-   if(shown>=0)return 'Track 0'+(shown+1)+'  ·  Select a reel or play an instrument live.'
+   if(shown>=0)return 'Track 0'+(shown+1)+'  ·  Pick a part or record live.'
    if(notice&&t<noticeUntil)return notice
    if(q.error)return typeof q.error==='string'?q.error:q.message||'Check the tape.'
    if(q.message)return q.message
-   if(q.master&&!q.dirty)return 'Master ready  ·  Use a darkroom print at the lathe beside the reels.'
-   if(!state().tracks.some(t=>t.source))return 'Mix here, or cut a take directly at the lathe on the right.'
+   if(q.master&&!q.dirty)return 'Saved mix is ready at the lathe.'
+   if(!state().tracks.some(t=>t.source))return 'Press Record to play live or tap + Track to add music.'
    if(hover?.field==='seek')return 'Drag the reels to wind the tape.'
    if(hover?.field==='saturation')return 'Tape saturation  ·  '+round(state().saturation*100)+'%'
    if(hover?.id.startsWith('source')){
     const channel=state().tracks[hover.i]
     return 'Track 0'+(hover.i+1)+'  ·  '+(channel.name||'Choose a tape or record live.')
    }
-   return q.playing?'This mix is ready to cut on the lathe beside the reels.':'Play to listen. The lathe can cut this mix directly.'
+   return q.playing?'This mix is ready to cut on the lathe beside the reels.':'Press Play to listen. Save Mix keeps a copy at the lathe.'
   }
   function aria(b,name,value){
    if(b.getAttribute(name)!==String(value))b.setAttribute(name,String(value))

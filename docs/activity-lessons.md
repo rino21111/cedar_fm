@@ -46,11 +46,13 @@ These notes contain spoilers. Each example records a decision and a way to chall
 
 **Check where the hands land.** From behind a keyboard, the upper arm can hide much of the forearm. Watch the elbows when alternating high and low notes. At the sofa, bring the 808 onto the knees, turn the controls toward the player and keep the coffee table in front of the shins. Walk through a door while holding a note. The stride should move the hands and instrument together, and the dog should follow.
 
+**Keep the first note yours.** Owning a drum machine is no reason to start it when someone strums alone. Leave premade performances at the lathe under Demos. Keep the length selector beside Loop, with a separate length for each instrument. Change the next length while a part plays, cancel near the boundary and check that the old part still sounds as played.
+
 **Make the first notes fit.** The tenor starts in a scale that sits comfortably over the guitar. Brass marks pick those notes out on the synth. Give a practiced player control through pick position, breath, timing and when to release a key. Save those gestures in the take. When retiring an instrument, keep earlier performances audible and leave the player's own journal notes accessible.
 
 **Try it.** Start a guitar loop, change views halfway through, then walk straight to the tenor and answer it. On a short phone, can a finger sliding down from the centre of a pearl reach the full pitch fall before hitting the screen edge? Start a film, sit at the upright and accompany it. Switch to the sheet music during the take, then play the film again after a reload.
 
-[Room controls](../tests/room-music.cjs) · [Guitar](../tests/parlor.cjs) · [Tenor](../tests/tenor.cjs) · [Piano and organ](../tests/music-ivory.cjs) · [Earlier recordings](../tests/retired-instrument.cjs)
+[Loop controls](../tests/loop-bars.cjs) · [Printed loops](../tests/printed-loops.cjs) · [Room controls](../tests/room-music.cjs) · [Guitar](../tests/parlor.cjs) · [Tenor](../tests/tenor.cjs) · [Piano and organ](../tests/music-ivory.cjs) · [Earlier recordings](../tests/retired-instrument.cjs)
 
 ## Records
 

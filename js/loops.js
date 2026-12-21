@@ -3,10 +3,12 @@
    frame rate, instrument close-up, or microphone access. */
 window.CedarLoops=(()=>{
  'use strict'
- const B=CedarBeat,length=32,kinds=['guitar','keys','sax']
+ const B=CedarBeat,kinds=['guitar','keys','sax']
  const names={guitar:'Guitar',keys:'Keys',sax:'Tenor',beat:'808',sequence:'Desk sequence'}
  const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),round=x=>+x.toFixed(4)
- const wrap=x=>(x%length+length)%length
+ const wrap=(x,length)=>(x%length+length)%length
+ const validBars=n=>n===2||n===4||n===8
+ const partBars=part=>validBars(part?.bars)?part.bars:2
  const active=new Map(),onEnd=new Map()
  let state,save,mix,book,take,previous,paused,phrase
  function bind(s,store,update){
@@ -19,6 +21,20 @@ window.CedarLoops=(()=>{
    book[old.kind]??={offset:0,events:old.events}
    delete s.discover.windPart
   }
+ }
+ // Length belongs to the performance. An uncommitted choice is only
+ // for the next recording, so it can't crop or stretch a playing loop.
+ function barsFor(k){
+  const n=book.lengths?.[k]
+  return validBars(n)?n:partBars(book[k])
+ }
+ function setBars(k,n){
+  if(!kinds.includes(k)||!validBars(n)||take?.kind===k&&take.started)return
+  if(barsFor(k)===n)return
+  book.lengths??={}
+  book.lengths[k]=n
+  if(take?.kind===k)take.bars=n
+  save()
  }
  function onFinish(k,fn){
   onEnd.set(k,fn)
@@ -38,9 +54,10 @@ window.CedarLoops=(()=>{
  function buckets(part){
   // Bucket once, so a pitch bend or slow brush across all six strings
   // has no more scheduling cost on unrelated steps.
+  const length=partBars(part)*16
   const slots=Array.from({length},()=>[])
   for(const e of part.events){
-   const local=wrap(e[0]+part.offset)
+   const local=wrap(e[0]+(part.offset||0),length)
    slots[Math.floor(local)].push([local%1,e.slice(1)])
   }
   for(const slot of slots)slot.sort((a,b)=>a[0]-b[0])
@@ -71,7 +88,6 @@ window.CedarLoops=(()=>{
   if(c.started){
    if(c.boundary!=null){clearTimeout(c.timer);stopPart(k)}
    if(c.restore)startPart(k)
-   if(c.autoDrums)B.stop()
   }
   idle()
  }
@@ -80,7 +96,7 @@ window.CedarLoops=(()=>{
   phrase=null
   if(take?.kind===k){cancel(k);return}
   if(take)cancel(take.kind)
-  take={kind:k,started:false,events:[],held:new Map(),snap:book.snap!==false}
+  take={kind:k,bars:barsFor(k),started:false,events:[],held:new Map(),snap:book.snap!==false}
  }
  // The last free phrase is local to this instrument. Save gestures, not
  // room audio. Keep take freezes them before the next note can arrive.
@@ -128,8 +144,6 @@ window.CedarLoops=(()=>{
    if(k==='keys')desk()
    c.restore=active.has(k)
    if(c.restore)stopPart(k)
-   c.autoDrums=!!state.discover.instruments?.beat&&!B.running()
-   if(c.autoDrums)B.start(state)
    B.wake(state)
    if(!B.running()){take=null;return}
    // Joining mid-phrase never rewinds the other instruments. Record a
@@ -138,17 +152,18 @@ window.CedarLoops=(()=>{
    c.started=true
   }
   if(c.boundary!=null&&Sound.ctx.currentTime>=c.boundary){finish();return}
-  const raw=Math.min(B.position()-c.origin,31.92)
-  const snapped=c.snap?clamp(Math.round(raw),0,31):Math.max(0,raw)
+  const length=c.bars*16
+  const raw=Math.min(B.position()-c.origin,length-.08)
+  const snapped=c.snap?clamp(Math.round(raw),0,length-1):Math.max(0,raw)
   const prev=c.events.at(-1)
   if(k==='guitar'){
    // A strum is one gesture. Snap the first string only, retaining pick
    // direction, spacing and individual accents inside the stroke.
    if(!data[0]){
     if(!prev||!prev[1])return
-    const edge=clamp(raw+(c.shift||0),0,31.99)
+    const edge=clamp(raw+(c.shift||0),0,length-.01)
     while(c.events.length>1&&c.events.at(-1)[0]>edge)c.events.pop()
-    c.events.push([round(Math.max(c.events.at(-1)[0]+.01,edge)),0,0,-1])
+    c.events.push([round(Math.min(length-.005,Math.max(c.events.at(-1)[0]+.01,edge))),0,0,-1])
     c.strings=null
     return
    }
@@ -164,7 +179,9 @@ window.CedarLoops=(()=>{
      if(seconds<left){phase+=seconds/step;break}
      phase=j+1;seconds-=left
     }
-    c.events.push([round(phase),...data])
+    // The end of the pass cuts off the rest of the brush. Wrapping
+    // a late string would play it over the very first chord.
+    if(round(phase)<length)c.events.push([round(phase),...data])
     return
    }
    const now=Sound.ctx.currentTime
@@ -173,7 +190,7 @@ window.CedarLoops=(()=>{
    }
    c.strings.add(data[2]);c.last=now
    const delay=brushDelay*B.bpm()/15
-   c.events.push([round(clamp(raw+c.shift+delay,0,31.98)),...data])
+   c.events.push([round(clamp(raw+c.shift+delay,0,length-.02)),...data])
   }else if(k==='keys'){
    const [note,velocity,id]=data
    if(velocity){
@@ -191,13 +208,13 @@ window.CedarLoops=(()=>{
     // A release just behind the beat must not push the next attack
     // off the grid. Trim only the preceding release, never a bend.
     if(prev&&!prev[1]&&prev[0]>snapped)prev[0]=Math.max(c.events.at(-2)?.[0]||0,snapped-.025)
-    const q=clamp(snapped,prev?.[0]||0,31.94)
+    const q=clamp(snapped,prev?.[0]||0,length-.06)
     c.shift=q-raw
     c.events.push([round(q),...data])
    }else if(prev){
-    const q=round(clamp(raw+c.shift,prev[0],31.98))
+    const q=round(clamp(raw+c.shift,prev[0],length-.02))
     // Breath and bends follow the shifted attack, including legato.
-    if(!data[0])c.events.push([Math.min(31.99,Math.max(q,prev[0]+.04)),0])
+    if(!data[0])c.events.push([Math.min(length-.01,Math.max(q,prev[0]+.04)),0])
     else if(prev[1]&&!prev[4]&&q-prev[0]<.14){prev[2]=data[1];prev[3]=data[2]}
     else c.events.push([q,...data])
    }
@@ -207,7 +224,8 @@ window.CedarLoops=(()=>{
  // audio edge while still accepting notes until the player hears it.
  function prepare(c,at){
   c.boundary=at
-  const early={offset:wrap(c.origin),events:c.events}
+  const length=c.bars*16
+  const early={bars:c.bars,offset:wrap(c.origin,length),events:c.events}
   for(const {e} of c.held.values())e[3]=length-e[0]
   startPart(c.kind,early)
   const commit=()=>{
@@ -219,22 +237,23 @@ window.CedarLoops=(()=>{
   commit()
  }
  function finish(){
-  const {kind:k,events,origin,held}=take
+  const {kind:k,events,origin,held,bars}=take
+  const length=bars*16
   take=null
   if(k==='keys')for(const {e} of held.values())e[3]=length-e[0]
-  if(k==='sax')events.push([31.995,0])
+  if(k==='sax')events.push([length-.005,0])
   previous={kind:k,part:book[k]}
-  book[k]={offset:wrap(origin),events}
+  book[k]={bars,offset:wrap(origin,length),events}
   onEnd.get(k)?.()
   active.get(k).slots=buckets(book[k])
   save()
  }
  B.onStep((n,at,index,span)=>{
-  if(take?.started&&take.boundary==null&&index>=take.origin+length)prepare(take,at)
+  if(take?.started&&take.boundary==null&&index>=take.origin+take.bars*16)prepare(take,at)
   for(const [k,part] of active)schedule(k,part,at,index,span)
  })
  function schedule(k,part,at,index,span){
-   for(const [fraction,data] of part.slots[index%length]){
+   for(const [fraction,data] of part.slots[index%part.slots.length]){
     const t=at+fraction*span
     if(k==='guitar')Sound.loopPluck(data[0],data[1],data[2],t,data[3])
     else if(k==='keys'){
@@ -248,21 +267,35 @@ window.CedarLoops=(()=>{
   const {kind:k,part}=previous
   previous={kind:k,part:book[k],redo:!previous.redo}
   stopPart(k)
-  if(part){book[k]=part;startPart(k)}
-  else{delete book[k];idle()}
+  if(part){
+   book[k]=part
+   if(!paused)startPart(k)
+  }else{
+   delete book[k]
+   if(paused){
+    paused.kinds=paused.kinds.filter(id=>id!==k)
+    if(!paused.kinds.length&&!paused.drums&&!paused.desk)paused=null
+   }
+   idle()
+  }
   save()
  }
  function notes(k){
   if(!active.has(k)||!book[k]||take?.kind===k&&take.started)return []
-  const part=book[k],q=wrap(B.position()-part.offset)
+  const part=book[k],q=wrap(B.position()-(part.offset||0),partBars(part)*16)
   if(k==='keys')return part.events.filter(([a,,,gate])=>a<=q&&a+gate>q).map(e=>e[1])
   const pitch=part.events.findLast(e=>e[0]<=q)?.[1]
   return pitch?[pitch]:[]
  }
  function status(k){
   const rec=take?.kind===k
-  return {armed:rec&&!take.started,recording:rec&&take.started,saved:kinds.includes(k)&&!!book?.[k],
-   looping:active.has(k),step:rec&&take.started?clamp(Math.floor(B.position()-take.origin),0,31):B.running()?Math.floor(wrap(B.position())):-1}
+  const part=kinds.includes(k)&&book[k]
+  const bars=rec?take.bars:part?partBars(part):barsFor(k)
+  const length=bars*16
+  const step=rec&&take.started?clamp(B.position()-take.origin,0,length-1):
+   B.running()?wrap(B.position()-(part?.offset||0),length):-1
+  return {armed:rec&&!take.started,recording:rec&&take.started,saved:!!part,
+   looping:active.has(k),bars,step:Math.floor(step)}
  }
  function leave(){
   if(take)clearTimeout(take.timer)
@@ -308,14 +341,19 @@ window.CedarLoops=(()=>{
   state.patch.step=enable;mix();save()
  }
  function transport(){
+  // Cancel can release the clock when the in-progress pass is the only
+  // layer. The same Stop press must never fall through to Start.
+  const stopping=B.running()
   if(take)cancel(take.kind)
-  if(B.running()){
+  if(stopping){
+   if(!B.running())return
    const memory={kinds:[...active.keys()],drums:B.playing(),desk:sequenced()}
    leave()
    if(memory.desk)sequence(false)
    paused=memory
   }else{
-   const restore=paused||{kinds:kinds.filter(k=>book[k]),drums:!!state.discover.instruments?.beat}
+   const recorded=kinds.filter(k=>book[k])
+   const restore=paused||{kinds:recorded}
    paused=null
    if(restore.desk)sequence(true)
    for(const k of restore.kinds)startPart(k)
@@ -332,7 +370,7 @@ window.CedarLoops=(()=>{
   const root=document.createElement('div')
   root.className='duet'
   root.dataset.part=kind
-  root.innerHTML='<div class="duet-strip" role="group" aria-label="Two-bar looper"></div><div class="duet-mix" role="group" aria-label="Layers" hidden></div>'
+  root.innerHTML='<div class="duet-strip" role="group" aria-label="Loop and record"></div><div class="duet-mix" role="group" aria-label="Layers" hidden></div>'
   host.append(root)
   const [strip,panel]=root.children
   const text=(node,t)=>{if(node.textContent!==t)node.textContent=t}
@@ -355,8 +393,32 @@ window.CedarLoops=(()=>{
   grid.innerHTML='<span>Layers</span><span class="duet-lights" aria-hidden="true">'+('<i></i>'.repeat(8))+'</span>'
   const lamps=[...grid.lastChild.children]
   const solo=!beat&&btn(strip,'loop',names[kind],'Play or mute this part',playPart)
-  const rec=!beat&&btn(strip,'arm','Loop 2 bars','Record two bars from the first note · R',record)
-  let writing=false,until=0
+  const rec=!beat&&btn(strip,'arm','Loop','Start a loop on your first note · R',record)
+  let length
+  if(!beat){
+   const field=document.createElement('label')
+   field.className='duet-bars'
+   length=document.createElement('select')
+   length.dataset.control='bars'
+   length.setAttribute('aria-label','Length of next loop')
+   length.title='Length of next loop'
+   for(const n of [2,4,8]){
+    const option=document.createElement('option')
+    option.value=String(n);option.textContent=n+' bars'
+    length.append(option)
+   }
+   // A focused select owns its arrow keys, including when carrying
+   // an instrument or using the keys to move through a patch.
+   length.onkeydown=e=>e.stopPropagation()
+   length.onchange=()=>{
+    setBars(kind,Number(length.value))
+    length.blur?.()
+    refresh()
+   }
+   field.append(length)
+   strip.append(field)
+  }
+  let writing=false,until=0,layerCount=-1
   const keep=btn(strip,'keep','Keep take','Save the performance at the record lathe',keepNow)
   keep.setAttribute('aria-live','polite')
   async function keepNow(){
@@ -365,7 +427,7 @@ window.CedarLoops=(()=>{
    const lead=phrase?.kind===kind?{kind,notes:phrase.notes.slice(),
     held:Math.min(30,Sound.ctx.currentTime-phrase.notes[0].t,phrase.notes.at(-1).t-phrase.notes[0].t+3)}:null
    if(!lead&&!ids.length)return
-   const name=lead?names[kind]+(ids.length?' & band':''):ReelSources.ensemble(ids)
+   const name=lead?names[kind]+(ids.length?' mix':''):ReelSources.ensemble(ids)
    writing=true;until=0
    const last=lead?.notes.at(-1)
    try{
@@ -410,32 +472,43 @@ window.CedarLoops=(()=>{
   const revert=btn(tools,'undo','Undo take','Restore the previous take',undo)
   function refresh(){
    const q=status(kind),busy=q.armed||q.recording,run=B.running()
-   const count=kinds.filter(k=>active.has(k)).length
+   const count=kinds.filter(k=>active.has(k)).length+Number(B.playing())+Number(sequenced())
    const live=phrase?.kind===kind
    keep.disabled=writing||!!take||!live&&!sounding()
    const tip=live?'Save the last phrase with playing layers at the lathe':!keep.disabled?'Save all playing layers at the lathe':'Play a phrase or start a layer to keep a take'
    if(keep.title!==tip)keep.title=tip
    const kept=performance.now()<until
    keep.classList.toggle('duet-kept',kept)
-   text(keep,writing?'Saving…':kept?'At lathe':'Keep take')
-   const desc=run?'Stop all':paused?'Resume':kinds.some(k=>book[k])?'Play all':'Start beat'
-   play.hidden=!run&&!paused&&!hasDrums&&!kinds.some(k=>book[k])
+   text(keep,writing?'Saving…':kept?'Saved':'Keep take')
+   const desc=run?'Stop all':paused?'Resume':'Play loops'
+   play.hidden=!run&&!paused&&!kinds.some(k=>book[k])
    if(play.title!==desc){play.title=desc;play.setAttribute('aria-label',desc)}
    mark(play,run);mark(machine,B.playing())
    mark(grid,!panel.hidden)
    if(!beat){
     rec.dataset.state=q.armed?'waiting':q.recording?'writing':'ready'
-    text(rec,q.recording?'Cancel '+(q.step<16?1:2)+'/2':q.armed?'Play a note':q.saved?'Replace loop':'Loop 2 bars')
+    const bars=barsFor(kind)
+    if(length.value!==String(bars))length.value=String(bars)
+    length.disabled=q.recording
+    const label=q.recording?'Cancel '+(Math.floor(q.step/16)+1)+'/'+q.bars:q.armed?'Play a note':q.saved?'Replace':'Loop'
+    text(rec,label)
+    const tip=busy?'Cancel this recording · R':(q.saved?'Replace this loop':'Record a loop')+' · '+bars+' bars from the first note · R'
+    if(rec.title!==tip){rec.title=tip;rec.setAttribute('aria-label',tip)}
+    const soloTip=(q.looping?'Mute ':'Play ')+names[kind]+' · '+q.bars+' bars'
+    if(solo.title!==soloTip)solo.title=soloTip
     mark(rec,!!busy)
     solo.hidden=!q.saved||!!busy
     mark(solo,q.looping)
    }
-   const i=Math.floor(q.step/4)
+   const i=Math.floor(q.step/4)%8
    for(let j=0;j<8;j++){
     lamps[j].classList.toggle('lit',run&&j===i)
     lamps[j].classList.toggle('cut',q.recording&&j<=i)
    }
-   text(grid.firstChild,count?'Layers '+count:'Layers')
+   if(count!==layerCount){
+    grid.firstChild.setAttribute?.('data-count',count?' '+count:'')
+    layerCount=count
+   }
    if(grid.getAttribute('aria-expanded')!==String(!panel.hidden))grid.setAttribute('aria-expanded',!panel.hidden)
    if(panel.hidden)return
    text(bpm,B.bpm()+' BPM')
@@ -447,6 +520,7 @@ window.CedarLoops=(()=>{
     const on=drum?B.playing():pattern?sequenced():active.has(k)
     mark(b,!!on)
     b.disabled=take?.kind===k
+    if(!pattern&&!drum)text(b.firstChild,names[k]+' · '+partBars(book[k])+' bars')
     text(b.lastChild,on?'On':'Off')
    }
    mark(snap,book.snap!==false)

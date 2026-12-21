@@ -113,7 +113,7 @@
     function play(notes,stroke=false){
       if(closed||!notes.length)return;
       cancelReply();
-      // When this gesture starts the drums, land its first note on the kick.
+      // When this gesture starts the clock, land its first note on the kick.
       let gate=0;
       if(loops){
         const running=CedarBeat.running();

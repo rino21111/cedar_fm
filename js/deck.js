@@ -21,7 +21,17 @@ window.Spools=(()=>{
   let n=Math.max(0,...bed.map(t=>t.seconds))
   // One-shot wildlife overdubs leave space for the other parts.
   if(!n)return bar*4
-  if(bed.some(t=>t.bars))n=bar*Math.max(8,Math.ceil(n/bar-.002))
+  const loops=bed.filter(t=>t.bars)
+  if(loops.length){
+   // The index and the print should return at a loop seam. Use actual
+   // tape lengths because older transfers can hold part of a desk score.
+   const periods=loops.map(t=>Math.max(1,Math.round(t.seconds/bar)))
+   const minimum=Math.max(8,Math.ceil(n/bar-.002))
+   const limit=Math.floor(90/bar)
+   let bars=minimum
+   while(bars<=limit&&periods.some(period=>bars%period))bars++
+   n=bar*(bars<=limit?bars:minimum)
+  }
   return Math.min(90,n)
  }
  function say(message='',error=false){
@@ -32,7 +42,7 @@ window.Spools=(()=>{
  }
  function report(e){
   console.warn('Open reel',e)
-  say(e?.name==='QuotaExceededError'?'Storage full. The previous master is safe.':e?.message||'Check the tape and try again.',true)
+  say(e?.name==='QuotaExceededError'?'Storage full. The previous mix is safe.':e?.message||'Check the tape and try again.',true)
  }
  function store(changed=[]){
   clearTimeout(timer);timer=null
@@ -47,7 +57,7 @@ window.Spools=(()=>{
    ...t,id:'sampler:'+t.id,group:'Sampler',bars:t.whole?0:2,
    kind:t.whole?(t.field?'ambience':'take'):'sample'
   }))
-  return [...Pressing.keptTakes('My music'),...samples,...ReelSources.list(s).filter(t=>t.group!=='Birds')]
+  return [...Pressing.keptTakes(),...samples,...ReelSources.list(s).filter(t=>t.group!=='Birds'&&t.group!=='Demos')]
  }
  const mixed=()=>opened&&!rolling
  function status(){
@@ -139,7 +149,7 @@ window.Spools=(()=>{
  function play(){
   if(busy)return
   if(transport){pause();return}
-  if(!occupied())return say('Choose a tape for a channel, or try the starter session.')
+  if(!occupied())return say('Press Record or tap + Track to add music.')
   if(!ctx())return say('Sound is unavailable. Tap the game and try again.',true)
   ctx().resume()
   transport=chain(ctx(),false)
@@ -192,14 +202,23 @@ window.Spools=(()=>{
    if(!await CedarSounds.warm(key))throw Error('That sound is missing.')
    b=printSample(item,CedarSounds.buffer(ctx(),key),bpm)
   }
-  else b=await ReelSources.render(id,s,ctx(),bpm,bpm<52?8:16)
+  else{
+   // Keep the entire sequence whenever it fits. Slow scores longer
+   // than the reel transfer in complete eight-bar phrases.
+   const limit=Math.floor(90*bpm/240)
+   if(item.bars>limit){
+    const bars=8*Math.floor(limit/8)
+    item.name+=' · '+bars+'/'+item.bars+' bars'
+    item.bars=bars
+   }
+   b=await ReelSources.render(id,s,ctx(),bpm,item.bars||limit)
+  }
   if(!b?.length)throw Error('That reel is blank.')
   return [{...empty(),source:id,name:item.name,seconds:b.duration,kind:item.kind,bars:item.bars},b]
  }
- async function replace(changes,bpm,starter=false){
+ async function replace(changes,bpm){
   const old={tracks:state.tracks.slice(),stems:stems.slice(),bpm:state.bpm,speed:state.speed,saturation:state.saturation,dirty:state.dirty}
   pause();mark=0
-  if(starter){state.speed=1;state.saturation=.22}
   state.bpm=bpm;state.dirty=true
   for(const [i,t,b] of changes){state.tracks[i]=t;stems[i]=b}
   try{
@@ -209,35 +228,28 @@ window.Spools=(()=>{
    Object.assign(state,old);throw e
   }
  }
- async function place(indices,ids,starter){
+ async function place(i,id){
   if(busy||rolling)return
   const resume=playing()
   busy=true;say('Threading the reel…')
-  for(const i of indices)state.tracks[i].loading=true
+  state.tracks[i].loading=true
   let ok=false
   try{
-   // A kept performance runs at its recorded speed. Match new loop parts
-   // to its tempo, without rounding a free phrase to whole bars.
-   const used=state.tracks.some((t,i)=>!indices.includes(i)&&t.source&&(t.bars||t.source.startsWith('take-')))
-   const source=sources().find(q=>q.id===ids[0])
-   const bpm=starter?84:used?state.bpm:clamp(source?.bpm||(source?.bars?CedarBeat.bpm():state.bpm),42,160)
-   const changes=[]
-   for(let j=0;j<indices.length;j++){
-    const [t,b]=await prepare(ids[j],bpm)
-    const old=state.tracks[indices[j]]
-    if(starter){
-     t.volume=[.65,.73,.75,.68][j];t.pan=[0,-.17,.22,0][j]
-    }else if(old.source&&b){t.pan=old.pan;t.volume=old.volume}
-    changes.push([indices[j],t,b])
-   }
-   await replace(changes,bpm,starter)
-   say(starter?'Four parts on tape. Try riding a fader.':ids[0]?changes[0][1].name+' · Track '+(indices[0]+1):'Channel cleared.')
+   // Keep the session clock when replacing one part of a mix.
+   const used=state.tracks.some((t,j)=>j!==i&&t.source&&(t.bars||t.source.startsWith('take-')))
+   const source=sources().find(q=>q.id===id)
+   const bpm=used?state.bpm:clamp(source?.bpm||(source?.bars?CedarBeat.bpm():state.bpm),42,160)
+   const [t,b]=await prepare(id,bpm)
+   const old=state.tracks[i]
+   if(old.source&&b){t.pan=old.pan;t.volume=old.volume}
+   await replace([[i,t,b]],bpm)
+   say(id?t.name+' · Track '+(i+1):'Track cleared.')
    ok=true
   }catch(e){report(e)}
   finally{
    busy=false
-   for(const i of indices)state.tracks[i].loading=false
-   if(ok&&opened&&(resume||starter)&&occupied())play()
+   state.tracks[i].loading=false
+   if(ok&&opened&&resume&&occupied())play()
   }
   return ok
  }
@@ -270,13 +282,13 @@ window.Spools=(()=>{
   if(busy||rolling)return
   if(!state.tracks.some(t=>t.source&&!t.mute&&t.volume>.001))return say('Bring up a fader before printing.',true)
   busy=true;pause();mark=0
-  say('Printing a stereo master…')
+  say('Saving the mix…')
   try{
    const {buffer,bpm}=await mixdown()
    await Pressing.print(buffer,bpm,s.day)
    state.dirty=false;await store()
    api.save()
-   say('Master ready. Take a developed photo to the lathe on the right.')
+   say('Saved mix is ready at the lathe.')
    return true
   }catch(e){report(e);return false}
   finally{busy=false}
@@ -294,9 +306,9 @@ window.Spools=(()=>{
   const panel=document.createElement('div')
   panel.className='reel-input'
   const title=document.createElement('strong')
-  title.textContent='Live input   /   0'+(i+1)
+  title.textContent=(state.tracks[i].source?'Replace track ':'Record on track ')+(i+1)
   const hint=document.createElement('p')
-  hint.textContent='The first note starts the tape. Stop to keep your take.'
+  hint.textContent='Choose an instrument. Your first note starts the tape. Stop to keep the take.'
   panel.append(title,hint)
   const ui=UI.host
   function button(k,label){
@@ -445,10 +457,12 @@ window.Spools=(()=>{
  function open(host,game,tools){
   s=game;api=tools;opened=true
   Tape.silence()
-  restore()
+  restore().then(()=>{
+   if(!occupied()&&window.CedarBeat)state.bpm=CedarBeat.bpm()
+  })
   api.save()
   const ui=OpenReel.open(host,s,api,{state,sources,status,print,set,play,record,seek,
-    rewind:()=>seek(0),load:(i,id)=>place([i],[id],false),starter:()=>place([0,1,2,3],ReelSources.starter(s),true)})
+    rewind:()=>seek(0),load:place})
   return {key(e){
    const picker=host.querySelector('.reel-input')
    if(picker){

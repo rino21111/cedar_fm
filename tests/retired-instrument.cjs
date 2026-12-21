@@ -59,7 +59,7 @@ test('saved pipe takes are available to the four-track and lathe without a live 
  band.bind(s,noop,noop)
  assert.equal(s.discover.windPart,undefined)
  assert.deepEqual(s.discover.parts.flute.events,events)
- assert.equal(recording().group,'Archive')
+ assert.equal(recording().group,'My takes')
  assert.equal(recording().bars,2)
  assert.equal(recording().bpm,98)
  assert.ok(tapes.sides(s).some(t=>t.id==='part-flute'))

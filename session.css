@@ -94,6 +94,7 @@
 .duet button[data-control=transport]{padding:0}
 .duet button[data-control=transport]::before{background:currentColor;border-radius:1px;margin:0;width:.68em;height:.72em;clip-path:polygon(13% 0,96% 50%,13% 100%)}
 .duet button[data-control=transport][aria-pressed=true]::before{clip-path:none}
+.duet button[data-control=layers]>span:first-child::after{content:attr(data-count)}
 .duet button[data-control=layers]{flex-direction:column;gap:4px;padding:0 .52em;font-size:.92em}
 .duet-lights{display:flex;gap:2px}
 .duet-lights i{width:6px;height:3px;background:#92745b}
@@ -116,6 +117,27 @@
 .duet-mix [data-control=done]{margin-left:13px}
 .duet button[data-control=keep]:enabled{color:#ffda90}
 .duet-strip button[data-control=keep]{min-width:6em}
+.duet-strip button[data-control=arm]{border-radius:6px 0 0 6px}
+.duet-bars{position:relative;display:flex;margin-left:-4px;pointer-events:auto}
+.duet-bars:after{content:'';position:absolute;right:.58em;top:45%;border:.29em solid transparent;border-top-color:#efc98b;pointer-events:none}
+.duet-bars select{
+ appearance:none;-webkit-appearance:none;cursor:pointer;padding:0 1.4em 0 .6em;
+ height:38px;border:0;border-radius:0 6px 6px 0;background:#2b1c1afa;
+ font:inherit;color:#ffe8be;box-shadow:inset 0 0 0 1px #ffd9ac42,0 2px 2px #19090fa6
+}
+.duet-bars select:focus-visible{outline:2px solid var(--aqua);outline-offset:1px}
+.duet-bars select:enabled:hover{background:#44211d}
+.duet-strip:has([data-state=writing]) .duet-bars{display:none}
+.duet-strip button[data-state=writing]{border-radius:6px}
+.duet-lights i.cut.lit{background:#ffe699}
+@container (max-width:560px){
+ .duet-bars{margin-left:-2px}
+ .duet-bars select{padding:0 1.15em 0 .4em}
+ .duet-bars:after{right:.34em}
+}
+@container (max-width:485px){
+ .duet-strip button[data-control=loop]{display:none}
+}
 .duet button[data-control=keep].duet-kept{
  opacity:1;color:#aeefd2;background:#142420ed;box-shadow:inset 0 0 0 1px #96f3bf8c;
 }
@@ -128,12 +150,15 @@
  .duet-strip button[data-control=layers]{padding:0 .4em}
  .duet-lights i{width:5px}
 }
-@container (max-width:445px){
- .duet-strip button[data-control=loop]{display:none}
-}
-@container (max-width:385px){
+@container (max-width:416px){
  .duet-strip button[data-control=beat]{display:none}
 }
-@container (max-width:323px){
- .duet-strip button{padding:0 .35em;font-size:13px}
+@container (max-width:360px){
+ .duet-strip{font-size:13px}
+ .duet .duet-strip button[data-control]{padding-inline:.26em}
+ .duet-strip button[data-control=keep]{min-width:auto}
+ .duet-strip button[data-control=arm]::before,.duet button[data-control=layers]>span:first-child::after{display:none}
+}
+@container (max-width:416px){
+ .duet-strip:has([data-state=waiting]) button[data-control=keep]{display:none}
 }

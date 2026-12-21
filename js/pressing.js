@@ -190,7 +190,7 @@ window.Pressing=(()=>{
   const current={id:'four-track',group:'Open reels',name:'Four-track mix',bpm:mix?.bpm,
    detail:'As set on the faders'}
   if(mix&&(!master||mix.dirty))result.push(current)
-  if(master)result.push({id:'master',group:'Open reels',name:'Saved master',bpm:master.bpm,
+  if(master)result.push({id:'master',group:'Open reels',name:'Saved mix',bpm:master.bpm,
    detail:'Day '+master.day+' · '+Math.round(master.duration)+' sec · '+master.bpm+' BPM'})
   // The new reel and a separate print can both exist. If they agree,
   // only present the saved print until the next mixer edit.

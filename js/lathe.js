@@ -709,7 +709,7 @@ window.CedarLathe=(()=>{
   photo.onclick=job('design').onclick=design
   // Consecutive boxes share a colour printed on the tape label. The
   // strip at the front opens the whole case or steps through it by ear.
-  const ink=group=>({'House band':'#a23d22','My music':'#264e56','Field tapes':'#335438',
+  const ink=group=>({'Demos':'#a23d22','My loops':'#264e56','Patterns':'#67542d','Field tapes':'#335438',
    'Bird calls':'#82512d','My takes':'#7a3541','Open reels':'#3c3a46'}[group]||'#3a4448')
   function trayButtons(){
    let last
@@ -995,7 +995,7 @@ window.CedarLathe=(()=>{
   Pressing.sources(s).then(list=>{
    if(closed)return
    if(!list?.length)throw Error('No recordings in the tape box.')
-   // Keep each band's boxes together, with the preferred source first.
+   // Keep matching tapes together, starting with the player's work.
    const groups=[...new Set(list.map(item=>item.group))]
    items=groups.flatMap(group=>list.filter(item=>item.group===group))
    trayButtons()

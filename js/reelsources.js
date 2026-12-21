@@ -3,31 +3,31 @@
 window.ReelSources=(()=>{
  'use strict'
  const hz=32000
- const starter=()=>['field-rain','cedar-keys','cedar-guitar','cedar-drums']
  const labels={keys:'Keys loop',guitar:'Guitar loop',sax:'Tenor loop'}
  const pattern=s=>s.discover.beats?.patterns[s.discover.beats.bank]
  const tempo=s=>s.patch?.tempo||84
+ // Before the length selector every saved part occupied two bars.
+ const loopBars=part=>[4,8].includes(part?.bars)?part.bars:2
  function list(s){
   const d=s.discover,bpm=tempo(s),clips=[]
   const add=(group,id,name,detail,kind='music',extra={})=>clips.push({id,name,group,detail,kind,...extra})
-  const take=(id,name,detail,bars=2)=>add('My music',id,name,detail,'music',{bpm,bars})
+  const take=(id,name,detail,bars=2)=>add(id.startsWith('part-')?'My loops':'Patterns',id,name,detail,'music',{bpm,bars})
   for(const [key,name] of Object.entries(labels)){
-   if(d.parts?.[key]?.events?.length)take('part-'+key,name,'Two bars · '+bpm+' BPM')
+   const part=d.parts?.[key],bars=loopBars(part)
+   if(part?.events?.length)take('part-'+key,name,bars+' bars · '+bpm+' BPM',bars)
   }
   // Keep the sound of old two-bar takes on tape even though the pipes
   // are no longer a playable instrument or a layer. Preserve the source ID.
-  if(d.parts?.flute?.events?.length)add('Archive','part-flute','Pipes loop','Saved take · '+bpm+' BPM','music',{bpm,bars:2})
+  if(d.parts?.flute?.events?.length)add('My takes','part-flute','Pipes loop','Saved take · '+bpm+' BPM','music',{bpm,bars:2})
   const p=pattern(s)
   if(d.instruments?.beat&&p?.steps.some((row,i)=>!p.mute[i]&&p.level[i]&&row.some(Boolean))){
-   take('808','Cedar 808',p.name+' · '+p.swing+'% swing',1)
+   take('808','808 · '+p.name,'1 bar · '+bpm+' BPM · '+p.swing+'% swing',1)
   }
-  if(s.patch?.notes?.length)take('desk','Desk',s.patch.title||'Sequencer',s.patch.bars)
-  if(d.hallTake?.score.length)add('Archive','camp','Camp piano','Rec hall · Latest take','music',{seconds:d.hallTake.length/100})
-  if(d.previousTake?.score.length)add('Archive','camp-previous','Last take','Rec hall · Previous take','music',{seconds:d.previousTake.length/100})
-  add('Archive','magnetic','Open reel','The original tape','music',{seconds:32})
-  const bandNames=['Rain','Cedar keys','Guitar','Drums']
-  const bandDetails=['On the lake','Tines & bass','Fingerpicked','Brushes & rim']
-  starter().forEach((id,i)=>add('House band',id,bandNames[i],bandDetails[i],i?'music':'ambience',{bars:8,bpm:84}))
+  if(s.patch?.notes?.length)take('desk','Keys · '+(s.patch.title||'Sequence'),s.patch.bars+(s.patch.bars===1?' bar':' bars')+' · '+bpm+' BPM',s.patch.bars)
+  if(d.hallTake?.score.length)add('My takes','camp','Rec hall piano','Latest take','music',{seconds:d.hallTake.length/100})
+  if(d.previousTake?.score.length)add('My takes','camp-previous','Rec hall piano','Previous take','music',{seconds:d.previousTake.length/100})
+  // A found tape belongs beside the other complete songs at the lathe.
+  add('Demos','magnetic','Original reel','The tape that came with the machine','music',{seconds:32})
   for(const b of window.CedarBirds?.birds||[]){
    const seen=s.birding?.sightings?.[b.id]
    if(!seen)continue
@@ -202,7 +202,7 @@ window.ReelSources=(()=>{
  }
  // Match by energy with a little extra space for transient peaks. Fold
  // the release tails onto the next pass, including the guitar's last chord.
- function splice(ctx,raw,length,offset,target,rain){
+ function splice(ctx,raw,length,offset,target){
   const out=ctx.createBuffer(2,length,hz)
   const lap=raw.length-length
   let energy=0
@@ -210,10 +210,7 @@ window.ReelSources=(()=>{
    const input=raw.getChannelData(side),row=out.getChannelData(side)
    let j=Math.round(offset*hz)%length
    for(let i=0;i<input.length;i++){
-    // Rain has no release. Crossfade the two ends at constant power so
-    // there is no gap at the bar line. The original reel is pre-looped.
-    const edge=!lap?1:rain?Math.sin(Math.PI*.5*Math.min(1,i/lap,(input.length-i)/lap)):
-     Math.min(1,i/48,(input.length-i)/(hz*.072))
+    const edge=lap?Math.min(1,i/48,(input.length-i)/(hz*.072)):1
     row[j]+=input[i]*edge
     if(++j===length)j=0
    }
@@ -250,31 +247,14 @@ window.ReelSources=(()=>{
   const skew=s.discover.instruments?.beat?pattern(s)?.swing/100||.5:.5
   const time=clock(bpm,skew),origin=time(part?.offset||0)
   const local=q=>time((part?.offset||0)+q)-origin
-  const rainBed=id==='field-rain'
-  const tail=rainBed ? .32 : id==='magnetic' ? 0 : Math.min(3.5,duration)
+  const tail=id==='magnetic'?0:Math.min(3.5,duration)
   const Context=window.OfflineAudioContext||window.webkitOfflineAudioContext
   const c=new Context(2,length+Math.round(tail*hz),hz)
-  const out=room(c,tail&&!rainBed ? .42 : 0,60/bpm)
-  const bandTime=clock(bpm,.538)
+  const out=room(c,tail ? .42 : 0,60/bpm)
   let target=.065
-  if(rainBed){
-   const rain=await Sound.reelBed(true)
-   const src=c.createBufferSource()
-   src.buffer=rain;src.loop=true
-   src.connect(filter(c,filter(c,out,4400),98,'highpass'));src.start()
-   target=.015
-  }else if(id==='magnetic'){
+  if(id==='magnetic'){
    play(c,out,await Sound.reelBed(),0,1)
    target=.082
-  }else if(id==='cedar-keys'){
-   tines(c,out,bandTime)
-   target=.074
-  }else if(id==='cedar-guitar'){
-   picked(c,out,bandTime)
-   target=.057
-  }else if(id==='cedar-drums'){
-   rhythm(c,out,bandTime)
-   target=.046
   }else if(id.startsWith('bird-')){
    bird(c,out,id.slice(5),duration)
    target=.01*Math.sqrt(22.857/duration)
@@ -293,9 +273,9 @@ window.ReelSources=(()=>{
    wind(c,out,part.events,local,id.slice(5))
    target=.055
   }
-  return splice(ctx,await c.startRendering(),length,origin,target,rainBed)
+  return splice(ctx,await c.startRendering(),length,origin,target)
  }
- // Two additional house sessions share the instruments in the valley.
+ // These finished demo songs are only offered at the cutting lathe.
  // Their melodies and arrangements are independent of the player's rack.
  const house=[
   {id:'pass',name:'Over the Pass',detail:'Lake rain, tines & guitar',bpm:84},
@@ -390,23 +370,18 @@ window.ReelSources=(()=>{
   }
   return splice(c,await c.startRendering(),n,0,.096)
  }
- // Direct sources for the lathe. Offer performances without requiring an
- // assignment to one of the four tape channels. Stock desk presets come
- // after the band so a new player hears a complete song on first visit.
+ // Group the player's work before the optional finished demo songs.
  function sides(s){
-  const played=[],stock=[],calls=[],tapes=[],archive=[]
+  const played=[],patterns=[],calls=[],tapes=[],demos=[]
   for(const t of list(s)){
    const {id}=t
-   if(t.group==='House band')continue
    if((id==='desk'||id==='part-keys')&&!CedarLoops.connected(s.patch))continue
-   const item={...t,bpm:t.bpm||84,group:'My music'}
+   const item={...t,bpm:t.bpm||84}
    if(id.startsWith('bird-')){
     item.group='Bird calls';calls.push(item)
-   }else if(id==='magnetic'){
-    item.group='Open reels';archive.push(item)
-   }else if(id==='desk'&&s.patch.song!==-1||id==='808'){
-    stock.push(item)
-   }else played.push(item)
+   }else if(id==='magnetic')demos.push(item)
+   else if(t.group==='Patterns')patterns.push(item)
+   else played.push(item)
   }
   for(let i=0;i<3;i++){
    const t=Tape.reel(i)
@@ -414,8 +389,8 @@ window.ReelSources=(()=>{
     detail:'Tape '+(i+1)+' · '+(t.field?'Field':'Mix')+' · '+Math.ceil(t.duration)+' sec',bpm:84})
   }
   for(const copy of Tape.caseSources('Field tapes'))if(copy.kind!=='sample')tapes.push(copy)
-  const band=house.map(q=>({...q,group:'House band',detail:q.detail+' · '+q.bpm+' BPM'}))
-  return [...played,...tapes,...band,...stock,...calls,...archive]
+  const songs=house.map(q=>({...q,group:'Demos',detail:q.detail+' · '+q.bpm+' BPM'}))
+  return [...played,...tapes,...patterns,...calls,...songs,...demos]
  }
  const short={desk:'Desk','808':'808','part-guitar':'Guitar','part-keys':'Keys','part-sax':'Tenor','part-flute':'Pipes'}
  function ensemble(parts){
@@ -480,14 +455,19 @@ window.ReelSources=(()=>{
   const score=structuredClone({patch,discover:{parts,beats,instruments}})
   const top=lead&&await phrase(score,lead)
   if(!ids.length)return {bpm,buffer:top}
-  const period=ids.includes('desk')?score.patch.bars:1
-  const cycle=period%2&&ids.some(id=>id.startsWith('part-'))?period*2:period
-  const bars=cycle*Math.ceil(Math.max(8,(top?.duration||0)*bpm/240)/cycle)
+  const periods=ids.map(id=>id==='desk'?score.patch.bars:id==='808'?1:loopBars(score.discover.parts?.[id.slice(5)]))
+  // Keep the lead, every recorded bar and the original downbeat. The
+  // live periods divide eight. Older desk scores may have odd lengths,
+  // so find the first shared repeat without allocating hundreds of bars.
+  const minimum=Math.ceil(Math.max(8,...periods,(top?.duration||0)*bpm/240))
+  let bars=minimum
+  while(bars<=64&&periods.some(n=>bars%n))bars++
+  if(bars>64)bars=Math.ceil(minimum/8)*8
   const frames=Math.round(bars*240*hz/bpm)
   const result=ctx.createBuffer(2,frames,hz)
-  for(const id of ids){
+  for(const [i,id] of ids.entries()){
    const stem=await render(id,score,ctx,bpm,bars)
-   const period=id==='desk'?score.patch.bars:id==='808'?1:2
+   const period=periods[i]
    for(let side=0;side<2;side++){
     const out=result.getChannelData(side),src=stem.getChannelData(side)
     for(let bar=0;bar<bars;bar+=period){
@@ -531,7 +511,7 @@ window.ReelSources=(()=>{
   const item=sides(s).find(x=>x.id===id)
   if(!item)throw Error('That tape is missing. Select another.')
   const {bpm}=item
-  if(item.group==='House band'){
+  if(house.some(song=>song.id===id)){
    if(!sessionTapes.has(id))sessionTapes.set(id,houseMix(id,bpm).catch(error=>{
     sessionTapes.delete(id);throw error
    }))
@@ -545,5 +525,5 @@ window.ReelSources=(()=>{
   if(id.startsWith('part-')||id==='desk'||id==='808')return performance([id],s)
   return {buffer:await render(id,s,ctx,bpm),bpm}
  }
- return {list,render,starter,sides,side,performance,ensemble,balance}
+ return {list,render,sides,side,performance,ensemble,balance}
 })()
