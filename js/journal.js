@@ -140,8 +140,9 @@ window.Journal=(()=>{
   // Keep the connection even after the rolling catch and day logs turn over.
   if(c.bird&&names[c.bird])h.link={id:c.bird,day:s.day,minute:Math.floor(s.minute),at:b.dive?.id===c.bird?b.dive.shot?.minute:undefined,shotId:b.dive?.id===c.bird?b.dive.shot?.id:undefined}
   const q=c.bird&&names[c.bird]
+  const memory={mirror:'A flash of gold in the silt.',tiger:'Two quick rolls, then a turn in midair.',ghost:'A white fin cut across the lake.',lantern:'Blue light trailed behind the line.'}
   const note=q?'I cast where the '+q+' went in. A '+c.cm+' cm '+f.name.toLowerCase()+' took the '+CedarFish.bait[c.bait].toLowerCase()+'.':
-   (c.pb?'My biggest yet. ':'')+CedarFish.sizeText(c.cm)+' on a '+CedarFish.bait[c.bait].toLowerCase()+(c.deep?', out on the boat.':', off the pier.')
+   (c.pb?'My biggest yet. ':c.first&&memory[c.id]?memory[c.id]+' ':'')+CedarFish.sizeText(c.cm)+' on a '+CedarFish.bait[c.bait].toLowerCase()+(c.deep?', out on the boat.':', off the pier.')
   if(q||c.first||c.pb||!b.days.some(p=>p.day===s.day&&p.fish===c.id))
    remember(s,'f'+(s.fishing.total||0)+'-'+s.day,note,{fish:c.id,dive:q&&b.dive?.id===c.bird?b.dive:null})
  }
@@ -791,7 +792,7 @@ window.Journal=(()=>{
    }
    function fishArt(parent,id){
     const g=canvas(parent,320,144,'fj-specimen')
-    FishArt.draw(g,id,160,67,id==='bluegill'?205:268)
+    FishArt.draw(g,id,160,67,Math.min(268,122/FishArt.ratio(id)))
     g.fillStyle='#795638b0'
     for(let x=10;x<312;x+=6)g.fillRect(x,141,1,(x-10)%30?-4:-10)
     g.fillRect(10,141,301,1)

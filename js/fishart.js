@@ -5,6 +5,7 @@ window.FishArt=(()=>{
  const ink='#21182a', pearl='#fff9d5', black='#150e20'
  const W=224,H=160,cache={},extents={},profiles={}
  const {sin,cos,PI,round,abs,min,max}=Math
+ const ice=['364266','7b98b9','bcebf8','fffde7']
  const flame=['6d2731','d84825','ff9c35','ffdd87']
  const moss=['25343d','526336','afa95d','ffe690']
  const bronze=['482529','9b5330','e38f33','ffe289']
@@ -15,6 +16,58 @@ window.FishArt=(()=>{
  // Longitudinal stations [x, upper contour, lower contour]. Fin arrays give the
  // base and tip positions of a fan. All distances are native cel pixels.
  const species={
+  brook:{
+   body:[[2,-1,3],[9,-7,10],[26,-13,17],[52,-21,23],[84,-25,25],[115,-22,20],[151,-14,14],[173,-11,10],[183,-10,10]],
+   coat:'122233 173939 245953 427860 699155 b99e44 eb772a ffb450 9e453a',
+   head:[23,-6,5,46,21,32,6],fins:moss,low:flame,
+   sails:[[71,-19,113,-16,86,-42,93,-42,99,-39,105,-35,111,-32,118,-30,121,-30],
+    [149,-12,166,-9,160,-22,165,-22,168,-20,164,-16]],
+   lower:[[124,15,153,10,134,36,141,35,147,31,154,26,159,23,162,22],[87,20,104,18,102,36,110,35,115,31,117,26,117,23]],
+   arm:[45,8,47,14,57,10,67,15,75,23,70,24,61,22,54,20],
+   tail:[177,-9,177,9,218,-28,222,-24,221,-17,219,-10,218,-4,218,3,219,11,221,18,222,25,218,29]},
+  pumpkinseed:{
+   body:[[2,0,4],[9,-6,11],[24,-21,26],[52,-39,41],[84,-47,46],[111,-43,42],[136,-33,32],[159,-19,20],[179,-12,12]],
+   coat:'243041 20514b 2c796d 66a375 c0b653 f4ab34 ff801b ffd05e bd5f27',
+   head:[29,-9,7.5,59,35,20,7],fins:lake,low:flame,
+   sails:[[49,-34,120,-33,53,-47,60,-58,69,-65,78,-68,86,-67,94,-64,101,-61,108,-57,114,-54,120,-51],
+    [110,-34,159,-16,128,-57,136,-58,145,-55,152,-49,158,-42,162,-36,163,-31,162,-25,159,-21]],
+   lower:[[105,36,156,18,111,52,124,58,134,58,145,54,154,49,160,42,161,35,159,30,159,25],[53,31,70,30,77,56,88,55,93,49,94,44]],
+   arm:[58,10,64,20,76,6,92,4,112,3,100,10,89,18,77,22,67,22],
+   tail:[176,-11,176,11,217,-34,222,-30,222,-24,218,-15,214,-8,212,-2,213,7,218,18,222,26,222,31,218,33]},
+  kokanee:{
+   body:[[2,-2,3],[11,-5,10],[29,-12,16],[45,-19,20],[59,-30,24],[82,-35,26],[113,-27,22],[151,-14,13],[177,-9,9],[185,-10,10]],
+   coat:'341c38 79183b c12337 e83927 f86b37 e84227 d0231f b03a32 5f2630',
+   head:[26,-6,5,49,22,37,6],face:['#243132','#5b723a','#a4a34a','#f2bf73'],fins:bronze,low:blush,
+   sails:[[73,-26,113,-21,85,-55,91,-54,97,-49,102,-44,107,-39,114,-35,120,-33,124,-33],
+    [146,-11,160,-9,155,-22,160,-22,163,-20,162,-17]],
+   lower:[[126,14,152,10,140,36,146,32,151,28,156,24,161,20],[87,19,105,18,104,37,112,36,117,31,120,26]],
+   arm:[47,7,50,15,62,10,74,15,82,22,74,23,65,22,56,19],
+   tail:[179,-8,179,8,218,-31,222,-29,219,-21,212,-10,205,-3,205,2,214,13,220,22,222,30,217,31]},
+  tiger:{
+   body:[[2,-1,3],[10,-8,11],[27,-14,17],[55,-22,24],[87,-26,25],[123,-21,21],[149,-15,14],[174,-10,10],[184,-10,11]],
+   coat:'211a2b 513929 907036 c4994b efb659 fed382 fbe79d fff7cb c59867',
+   head:[24,-6,5,46,22,34,6],fins:bronze,low:flame,
+   sails:[[73,-19,114,-16,87,-43,94,-42,101,-38,107,-34,114,-31,119,-30,122,-30],
+    [148,-12,164,-9,158,-22,165,-21,164,-17]],
+   lower:[[125,14,153,10,138,34,144,32,151,27,155,23,159,21],[87,19,103,18,103,37,112,36,118,30,119,26]],
+   arm:[44,8,48,14,55,9,65,12,74,18,77,24,70,25,61,22,54,20],
+   tail:[179,-9,179,9,218,-29,222,-25,220,-15,216,-7,215,0,217,10,221,18,222,24,219,28]},
+  mirror:{
+   body:[[2,5,9],[9,-1,13],[26,-11,21],[42,-23,28],[62,-36,35],[84,-40,38],[117,-34,33],[147,-21,22],[171,-13,12],[184,-13,12]],
+   coat:'291e2a 573322 864921 b16a2e d6943f ecb753 fde69a ffecc0 bc7252',
+   head:[27,-5,5,50,24,21,10],fins:bronze,low:bronze,
+   sails:[[64,-32,152,-13,74,-59,80,-59,85,-52,90,-48,97,-46,105,-44,113,-41,122,-38,130,-35,138,-31,144,-28,149,-25,154,-23]],
+   lower:[[123,22,154,13,134,44,141,42,148,35,155,30,159,28,160,26],[79,30,99,28,91,47,99,47,106,44,112,38]],
+   arm:[48,10,52,18,61,14,73,20,84,26,81,31,73,32,65,29,56,25],
+   tail:[178,-11,178,11,218,-37,222,-34,221,-28,216,-18,209,-9,204,-3,204,3,210,11,219,22,222,31,220,37]},
+  ghost:{
+   body:[[2,0,4],[9,-3,8],[20,-3,10],[32,-10,11],[43,-12,13],[69,-15,16],[109,-17,17],[144,-15,14],[170,-8,8],[187,-7,7]],
+   coat:'384768 6a89a2 97c9d7 cdeae3 fffff0 f3ecf2 bdd8dc fefdf8 9b9cbb',
+   head:[35,-4,4,55,13,39,4],fins:ice,low:ice,
+   sails:[[135,-11,173,-6,149,-33,155,-33,163,-29,170,-24,175,-19,178,-14,179,-10]],
+   lower:[[141,11,173,5,154,30,161,29,167,24,175,18,179,14,180,11],[95,14,106,12,106,26,113,26,119,21,121,18]],
+   arm:[55,5,58,10,66,7,76,11,81,16,77,18,71,17,63,14],
+   tail:[183,-6,183,6,219,-26,222,-24,220,-18,213,-10,204,-2,204,2,215,12,220,19,222,23,219,25]},
   perch:{
    body:[[2,0,3],[6,-4,7],[13,-10,14],[33,-21,22],[64,-31,30],[92,-31,29],[123,-26,24],[151,-16,16],[172,-10,10],[185,-10,10]],
    coat:'21273b 26543d 778739 b4ab3b f9bf36 ffd452 fff8b5 e6984f 764239',
@@ -183,6 +236,10 @@ window.FishArt=(()=>{
      dot(mix(mix(x,X,t),u,random()),mix(mix(y,Y,t),v,random()),1.1,.94,ink+'a2')
     }
    }
+   if((id==='brook'||id==='tiger')&&a!==s.tail&&(a===s.arm||s.lower.includes(a))){
+    line(x+3,y,tips[0]+3,tips[1],ink,3.4)
+    line(x+1,y,tips[0]+1,tips[1],'#fffbe8',2.7)
+   }
    if((id==='perch'||id==='walleye')&&spines)dot(X-2,Y-10,6,6,ink+'cc')
    if(id==='bluegill'&&a===s.sails[1])dot(151,-39,8,7,ink)
    if(id==='walleye'&&a===s.tail)dot(218,29,11,7,pearl)
@@ -190,7 +247,7 @@ window.FishArt=(()=>{
    line(x,y,tips[0],tips[1],rim,1)
   }
   fin(s.tail,s.fins)
-  s.sails.forEach((a,i)=>fin(a,s.fins,i===0&&['bass','bluegill','perch','walleye'].includes(id)))
+  s.sails.forEach((a,i)=>fin(a,s.fins,i===0&&['bass','bluegill','pumpkinseed','perch','walleye'].includes(id)))
   s.lower.forEach(a=>fin(a,s.low))
   if(id==='sturgeon'){
    for(let x=53;x<175;x+=11){
@@ -234,6 +291,85 @@ window.FishArt=(()=>{
     }
    }
   }
+  if(id==='pumpkinseed'){
+   // Alternating mosaics of turquoise and vermilion between the ribs.
+   for(let x=57;x<180;x+=6){
+    const [a,b]=bounds(s,x)
+    for(let row=0;row<7;row++){
+     const v=(row+.5)/7,u=x+(row%2)*3+random()*3
+     const y=mix(a,b,.1+.67*v)+sin(x*.21+row*.37)*3+random()*2.2
+     const r=(b-a)*(.017+random()*.014)
+     dot(u,y,2.65,r,'#933939c4')
+     dot(u,y-.5,2.3,r*.83,row<3?'#ff9944':'#ee4f12')
+     spot(u-1,y-1,'#ffde79',2)
+     if(row<5&&random()>.16)dot(u+3,y-r-1,1.5,1.1,'#80eadb')
+    }
+   }
+  }
+  if(id==='brook'||id==='tiger'){
+   // Warped bands fork into worm tracks. Brook trout have a pale web
+   // confined to the crown, tiger trout carry dark bands down the flank.
+   const tiger=id==='tiger'
+   for(let x=g-4;x<last;x++){
+    const [a,b]=bounds(s,x)
+    for(let y=round(a);y<round(mix(a,b,tiger?.74:.32));y++){
+     const v=(y-a)/(b-a),u=x*.24+v*4+sin(v*9+x*.15)
+     const w=sin(u*2+1.3*sin(x*.29-y*.57))+sin(y*.65+sin(x*.19)*2)+.75*cos(x*.68+y*.34)
+     if(abs(w)<.59)continue
+     const fade=(tiger?.74:.32)-v
+     c.globalAlpha=min(1,fade*8)*(abs(w)>1?.93:.68)
+     spot(x,y,tiger?'#291f25':'#efcd67')
+    }
+   }
+   c.globalAlpha=1
+   if(!tiger){
+    for(let i=0;i<36;i++){
+     const x=49+random()*130,[a,b]=bounds(s,x),y=mix(a,b,.28+.42*random())
+     dot(x,y,1.9,1.55,'#ffd660d9')
+    }
+    for(const [x,y] of [[51,2],[61,-5],[74,5],[84,-8],[94,-2],[90,11],[109,6],[117,-6],[128,0],[137,6],[149,-4],[164,3]]){
+     dot(x,y,3.55,3.3,'#2451a1');dot(x,y,2.95,2.85,'#70c7f1')
+     dot(x,y,2.05,1.95,'#ea301f');spot(x-1,y-1,'#ffc679')
+    }
+   }
+  }
+  if(id==='mirror'){
+   // The leather between a mirror carp's oversized scales is bare.
+   // Group them under the spine, at the shoulder and near the tail.
+   const scales=[[52,-9,6],[58,-17,7],[65,-23,8],[76,-27,8],[88,-30,6],[98,-29,7],
+    [109,-27,6],[118,-24,7],[126,-20,6],[137,-17,5],[147,-12,5],[157,-9,5],
+    [58,-1,7],[69,-10,9],[78,-17,7],[84,-6,9],[95,-12,6],[135,2,9],
+    [143,-6,6],[149,6,7],[156,0,7],[165,-4,6],[166,5,6],[176,0,5],
+    [83,12,6],[92,18,8],[105,19,5],[112,4,8],[126,17,5]]
+   for(const [x,y,r] of scales.reverse()){
+    c.save();c.translate(x,y);c.scale(r/8,r/8)
+    c.rotate(.62*sin(x*.97)*cos(y*.39))
+    c.globalAlpha=.66+.08*sin(x+y*.48)
+    const v=c.createLinearGradient(0,-8,2,6)
+    v.addColorStop(0,'#4e2d23');v.addColorStop(.3,'#95501d')
+    v.addColorStop(.72,'#fdb139');v.addColorStop(1,'#ffe99f')
+    shape('M-6 -3 Q3 -10 8 -3 Q12 7 0 7 Q-7 7 -6 -3',v,'#5a301f',1.5)
+    shape('M-4 -1Q0 -5 6 -3M-3 4Q6 6 6 0',null,pearl,1.15)
+    line(-3,-4,-1,3,'#914d238b')
+    line(-1,-5,2,2,'#feea9486')
+    if(x%2)spot(1,2,'#fffbd3',3,1)
+    c.restore()
+   }
+  }
+  if(id==='ghost'){
+   for(let i=0;i<13;i++){
+    const x=60+i*9.7,[a,b]=bounds(s,x),h=(b-a)*(.39+.42*random())
+    const v=c.createLinearGradient(0,a,0,a+h)
+    v.addColorStop(0,'#465b96c9');v.addColorStop(.7,'#4479a682');v.addColorStop(1,'#54519727')
+    shape('M'+(x-4)+' '+a+'l7 0 -1 '+h+' -2 -5Z',v)
+    line(x+3,a+4,x+2,a+h,pearl+'c0',1)
+    dot(x+1,a+h,1.6,1.35,'#75699788')
+   }
+   for(let i=0;i<38;i++){
+    const x=55+random()*123,y=sin(x*1.58)*6
+    line(x,y,x+2,y,i%3?'#7ee1f7':'#f2bdeb')
+   }
+  }
   if(id==='lantern'){
    // Paired constellations of luminous spots above a pale lateral line.
    for(let x=49;x<179;x+=5){
@@ -264,7 +400,7 @@ window.FishArt=(()=>{
    // A few cool streaks across the upper plate between the scutes.
    shape('M39 -8Q86 -16 127 -8Q97 -10 70 -6L53 -4Z','#d6f9f961')
   }
-  if(!['catfish','sturgeon'].includes(id)){
+  if(!['catfish','sturgeon','mirror'].includes(id)){
    // Interrupted glints at the top edge of each overlapping scale.
    for(let x=g-3,i=0;x<last;x+=3,i++){
     const [a,b]=bounds(s,x)
@@ -297,7 +433,8 @@ window.FishArt=(()=>{
   // Operculum, a translucent lower jaw and a recessed eye.
   const cheek=new Path2D('M'+(g*.76)+' '+(-h*.91)+' Q'+(g*1.16)+' '+(-h*.2)+' '+g+' '+(.53*h)+' Q'+(.97*g)+' '+h+' '+(.61*g)+' '+h+' L0 10V-14Z')
   const face=c.createLinearGradient(0,-h*.85,0,h)
-  face.addColorStop(0,coat[1]);face.addColorStop(.44,coat[3]);face.addColorStop(.68,id==='rainbow'?'#ee5772':coat[5]);face.addColorStop(1,coat[7])
+  const tones=s.face||[coat[1],coat[3],id==='rainbow'?'#ee5772':coat[5],coat[7]]
+  tones.forEach((t,i)=>face.addColorStop([0,.44,.68,1][i],t))
   shape(cheek,face,'#291e2dcc',1.8)
   c.save();c.translate(g,h*.2);c.scale(g/48,h/23)
   shape('M-12 -19Q-1 -10 -3 5Q-10 14 -22 13L-9 5Z','#fff7a64b')
@@ -305,6 +442,12 @@ window.FishArt=(()=>{
   shape('M-15 -14Q-5 -2 -13 6L-22 11',null,'#3d2b3da1',1.5)
   shape('M-8 -16L-3 -11L-1 -2',null,pearl,1)
   c.restore()
+  if(id==='pumpkinseed'){
+   dot(56,-6,11,8,'#ffda73');dot(57,-6,10,7,ink);dot(63,-6,4,5,'#ff461f')
+   for(const p of ['M15 -1Q24 8 44 0','M19 7Q31 16 54 6','M23 15Q39 24 53 15','M29 24Q37 29 45 26','M37 -11L49 -19']){
+    shape(p,null,'#213b50',4.4);shape(p,null,'#66eced',2.7)
+   }
+  }
   if(id==='bluegill'){
    dot(55,-4,12,8,'#50cec7');dot(57,-5,11,8,'#141c31')
    shape('M17 -1Q26 15 51 7Q29 24 17 -1M23 12Q33 18 45 14Q35 23 23 12','#2dbfc7')
@@ -327,9 +470,9 @@ window.FishArt=(()=>{
    }
    shape('M17 9 Q29 3 38 12L29 13Z','#652d36',ink)
   }else{
-   const snout=id==='pike'?'M1 1 Q14 4 25 2':id==='bass'?'M1 -3 Q6 -4 9 2':id==='bluegill'?'M1 2L5 1':'M1 0 Q4 -1 7 2'
+   const snout=id==='mirror'?'M1 7Q8 6 10 8':id==='kokanee'?'M1 -1Q7 3 10 1Q15 -2 18 2':id==='pike'||id==='ghost'?'M1 1 Q14 4 25 2':id==='bass'?'M1 -3 Q6 -4 9 2':id==='bluegill'?'M1 2L5 1':'M1 0 Q4 -1 7 2'
    const mouth=snout+'Q'+(jaw-5)+' '+(jy+1)+' '+jaw+' '+jy
-   shape(mouth+'q3 1 1 3Q'+(jaw*.62)+' '+(jy+7)+' 1 4Z',id==='bluegill'?coat[7]:coat[6],ink,1.15)
+   shape(mouth+'q3 1 1 3Q'+(jaw*.62)+' '+(jy+7)+' 1 4Z',id==='kokanee'?'#c2b255':id==='bluegill'?coat[7]:coat[6],ink,1.15)
    shape(mouth,null,black,1.35)
    line(5,4,jaw*.58,jy+1,pearl,1.6)
    spot(ex-r-5,ey+1,ink,2)
@@ -337,7 +480,7 @@ window.FishArt=(()=>{
   dot(ex,ey,r+2.9,r+2.9,'#34132e67')
   dot(ex,ey+1,r+1,r+1,pearl)
   dot(ex,ey,r+.55,r+.55,ink)
-  dot(ex,ey,r-.65,r-.65,id==='walleye'?'#d2fbc7':id==='lantern'?'#94ffff':id==='bass'?'#ef7039':'#ffc340')
+  dot(ex,ey,r-.65,r-.65,id==='ghost'?'#95f8fc':id==='walleye'?'#d2fbc7':id==='lantern'?'#94ffff':id==='bass'?'#ef7039':'#ffc340')
   shape('M'+(ex-r-1)+' '+(ey-1)+'q'+r+' '+(-r*2.2)+' '+(r*2+1)+' 0',null,coat[4],1.35)
   dot(ex-.5,ey-.2,.69*r,.69*r,id==='walleye'?'#375d60':black)
   dot(ex-r*.33,ey-r*.4,r*.26,r*.24,'#ffffff')
@@ -355,6 +498,11 @@ window.FishArt=(()=>{
   fin(s.arm,s.low)
   dot(g+2,s.arm[1]+2,3,2,'#32132553')
   for(let i=1;i<4;i++)spot(g+i+1,s.arm[1]+i,pearl+'dd')
+  if(id==='mirror'){
+   for(const p of ['M4 7Q1 13 5 16','M8 8Q8 18 20 20']){
+    shape(p,null,ink,2.5);shape(p,null,'#efb957',1.1)
+   }
+  }
   if(id==='catfish'||id==='sturgeon'){
    const whiskers=id==='catfish'?['M7 3Q8 16 1 23','M12 5Q6 19 18 32','M12 4C46 7 32 30 78 30','M9 -3Q16 -20 39 -15']:
      ['M16 5l-2 13','M19 5l1 11','M22 7l1 11','M24 8l3 7']
@@ -400,7 +548,7 @@ window.FishArt=(()=>{
   const s=species[id]
   const radii=profiles[id]||(profiles[id]=Array.from({length:37},(_,n)=>{
    const [a,b]=bounds(s,2+n*5)
-   return (b-a)*(id==='bluegill'?.17:.265)
+   return (b-a)*(id==='bluegill'||id==='pumpkinseed'?.17:id==='mirror'?.21:.265)
   }))
   c.save();c.translate(x,y);c.scale((flip?-1:1)*width/W,width/W)
   c.beginPath()

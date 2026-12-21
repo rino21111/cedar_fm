@@ -113,3 +113,97 @@ test('a clear night glimmer requires a targeted shallow spinner, and deep worms 
   assert.equal(present(s,deep,a.x,a.r).f.id,'lantern')
  }
 })
+
+test('the sign belongs to a real fish before casting and a matching rig reaches it',()=>{
+ const {fish}=model(),seen=new Set()
+ assert.equal(new Set(fish.map(f=>f.id)).size,16)
+ for(const [minute,rain] of [[750,0],[395,0],[1030,.9],[1230,0]]){
+  for(const deep of [false,true]){
+   for(let i=0;i<140;i++){
+    const s={...lake(),elapsed:27*i+10-(deep?13:0),minute,rain}
+    const a=rise(s,deep)
+    assert.ok(['roll','bubbles','peck','slash'].includes(a.sign))
+    const f=fish.find(f=>f.id===a.fish)
+    seen.add(f.id)
+    Object.assign(s.fishing,{bait:f.b,depth:f.d})
+    assert.deepEqual(rise(s,deep),a)
+    const hit=present(s,deep,a.x,a.r)
+    assert.equal(hit.f.id,a.fish)
+    assert.ok(hit.cm>=f.cm[0]&&hit.cm<=f.cm[1])
+   }
+  }
+ }
+ assert.equal(seen.size,fish.length)
+})
+
+test('each of the three rare visitors needs its conditions and its own presentation',()=>{
+ for(const [id,minute,rain,deep] of [['mirror',650,0,false],['tiger',405,0,false],['ghost',720,.8,true]]){
+  const s={...lake(),minute,rain}
+  const a=find(s,deep,a=>a.fish===id),f=model().fish.find(f=>f.id===id)
+  assert.ok(f.protected&&f.clue)
+  assert.notEqual(rise({...s,minute:1245,rain:0},deep).fish,id)
+  const wrong=structuredClone(s)
+  wrong.fishing={bait:f.b,depth:(f.d+1)%3}
+  assert.notEqual(present(wrong,deep,a.x,a.r).f.id,id)
+  s.fishing={bait:f.b,depth:f.d}
+  assert.equal(present(s,deep,a.x,a.r).f.id,id)
+ }
+})
+
+test('motoring to a late rise preserves its species and only lets you fish that school once',()=>{
+ const s=lake(),a=find(s,true)
+ s.elapsed+=a.left+2
+ assert.equal(rise(s,true),null)
+ s.discover.anchored={rise:{...a,age:a.age+a.left+2,left:1,until:s.elapsed+7}}
+ s.elapsed+=6.4
+ const b=rise(s,true)
+ assert.equal(b.fish,a.fish)
+ assert.ok(b.age>a.age&&b.left>0&&b.left<1)
+ s.elapsed+=.7
+ assert.equal(rise(s,true),null)
+ s.elapsed-=.7
+ assert.ok(present(s,true,a.x,a.r))
+ assert.equal(rise(s,true),null)
+})
+
+function fight(id,mode,fps=60,deep=true){
+ const {fish,hooked,playLine}=model(.5),f=fish.find(f=>f.id===id)
+ const b=hooked({f,cm:f.cm[1]*.93,quality:.89},.79,.87,deep,f.d)
+ let held=true,alarm=0,result,maxLoad=0,leaps=0
+ for(let i=0;i<fps*55&&!result;i++){
+  if(i%Math.round(fps*.15)===0){
+   if(mode==='give'||mode==='turn')held=b.load<(held?.74:.34)
+   if(mode==='loose')held=false
+  }
+  const jump=b.jump
+  result=playLine(b,1/fps,held,mode==='turn'?-b.dir:0)
+  if(!jump&&b.jump)leaps++
+  if(!alarm&&b.load>.66)alarm=b.elapsed
+  maxLoad=Math.max(maxLoad,b.load)
+  assert.ok(b.x>=.115&&b.x<=.875&&Number.isFinite(b.meters))
+ }
+ return {result,time:b.elapsed,alarm,maxLoad,leaps}
+}
+
+test('a panfish tolerates a steady crank, larger fish telegraph the break and slack costs the catch',()=>{
+ assert.equal(fight('bluegill','hold').result,'land')
+ for(const id of ['pike','lake','ghost','sturgeon','kokanee','mirror']){
+  const hard=fight(id,'hold')
+  assert.equal(hard.result,'snap',id)
+  assert.ok(hard.alarm>0&&hard.time-hard.alarm>.42,id)
+  assert.equal(fight(id,'loose').result,'slack',id)
+ }
+})
+
+test('giving line works on every species at phone and desktop frame rates, and steering helps',()=>{
+ for(const {id} of model().fish){
+  const a=fight(id,'give',30),b=fight(id,'give',90)
+  assert.equal(a.result,'land',id)
+  assert.equal(b.result,'land',id)
+  assert.ok(Math.abs(a.time-b.time)<5,id)
+ }
+ const steer=fight('ghost','turn')
+ assert.equal(steer.result,'land')
+ assert.ok(steer.time<fight('ghost','give').time)
+ assert.ok(fight('kokanee','give').leaps>=2)
+})

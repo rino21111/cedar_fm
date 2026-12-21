@@ -656,13 +656,13 @@ function controls(){
   summit:'Drag the sky and tap two stars from the chart. Arrows aim, Space marks a star. Page Up and Page Down turn the chart. H gives a hint. At the radio, arrows pick a tune and Enter broadcasts. A opens the arrangement, Space previews and Enter saves.',
   gameroom:'Tap the shelf under the plant to move or turn a game box. Sit at the table or tap the board. Choose Fight to play or The March for a campaign. Escape or × leaves your pieces set up. See your miniatures at the painting desk.',
   basement:'Drag or steer with the arrows on the TV. Hold Space to launch a pinball and use the arrows for the flippers. On the railway, P opens the photos. Use 1–5 to inspect the parts, H for the timetable, A–C for switches and Enter to send the train.',
-  boathouse:'Tap a landing on the chart to cruise there. Or take the boat and steer with a drag or arrows. E docks, F fishes, Home returns.',
+  boathouse:'Tap a landing on the chart to cruise there. Drag or use arrows to steer. Let go to coast. Tap a rise to fish there. E docks, F fishes, Home returns.',
   island:'Tap the boat to leave. At the model yacht, tap water or steer with arrows toward the red buoy. Zigzag upwind. Flags or 1–3 change courses. The watch or R restarts.',
   camp:'Tap the boat to head out again, or walk to the water on the left.',
   lodge:'On the piano, the small letters are keyboard shortcuts. Record a take, then choose a score and film at the projector.',
   yard:'Use the tools above the bike for a tune-up. Tap the saddle to ride. Tap a sign for a stop, or hold left or right to pedal. Release to coast. Space brakes, B rings the bell, Enter parks at a stop.',
   trail:'Pan with a drag or the arrows. Hold a bird or press Space to photograph it. B opens your journal.',
-  lake:(shore.aiming()||House.nearbyThrow(s)?'Throw the ball with a swipe or use arrows and Space. Tap the stones and slide along the shore. Drag to turn a stone in your hand. Choose Ready, then flick right. With keys, use arrows to search and turn, Enter to pick up and confirm, I to inspect again, then ↑ ↓ to aim and Space to throw. ':'')+'Tap the rod and cast into rising rings. G or L opens the field guide between casts. Keep a fish with K to cook it at the red grill.'
+  lake:(shore.aiming()||House.nearbyThrow(s)?'Throw the ball with a swipe or use arrows and Space. Tap the stones and slide along the shore. Drag to turn a stone in your hand. Choose Ready, then flick right. With keys, use arrows to search and turn, Enter to pick up and confirm, I to inspect again, then ↑ ↓ to aim and Space to throw. ':'')+'At the rod, hold for distance and release inside the rings. Strike when the float sinks. Hold to reel, ease off on a hard run. G opens the field guide. K keeps a fish for the grill.'
  }[s.room]
  panel('Controls','book','<div class="helpgrid">'+
   (Discover.rooms[s.room]?.traverse?

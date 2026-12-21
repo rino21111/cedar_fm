@@ -277,8 +277,8 @@ window.Voyage=(()=>{
   for(let i=0;i<6;i++)box(g,91+hash(i)*9,362+i*1.6,10+hash(i)*9,1,'#ffe39e75')
   box(g,u-4,v-4,9,2,night?'#8f978f':'#ffe1a6')
  }
- // Test the physical throttle against boat speed, rather than a held key,
- // so the little two-stroke winds down naturally while coasting.
+ // Throttle and hull speed fall at different rates. The wash lingers
+ // briefly after the outboard has gone quiet.
  function outboard(){
   const c=window.Sound?.ctx,bus=window.Sound?.fieldBus
   if(!c||!bus)return
@@ -296,24 +296,24 @@ window.Voyage=(()=>{
   for(let i=0;i<data.length;i++)data[i]=Math.random()-.5
   const foam=c.createBufferSource(),high=c.createBiquadFilter(),wash=c.createGain()
   foam.buffer=noise;foam.loop=true;high.type='bandpass';high.frequency.value=1600;high.Q.value=.6
-  foam.connect(high);high.connect(wash);wash.connect(master);wash.gain.value=.01;foam.start()
+  foam.connect(high);high.connect(wash);wash.connect(bus);wash.gain.value=0;foam.start()
   let at=0
   return {
-   idle(){master.gain.setTargetAtTime(0,c.currentTime,.15)},
-   spin(strength,t){
+   idle(){for(const node of [master,wash])node.gain.setTargetAtTime(0,c.currentTime,.12)},
+   spin(strength,t,way){
     if(t<at)return
     at=t+.05
     const now=c.currentTime,speed=34+strength*(37+sin(t*3)*1.4)+sin(t*34)*.67
     for(const {oscillator,order} of parts)oscillator.frequency.setTargetAtTime(speed*order,now,.125)
-    master.gain.setTargetAtTime(.017+.175*strength,now,.18)
+    master.gain.setTargetAtTime(.192*strength,now,.11)
     filter.frequency.setTargetAtTime(285+strength*353,now,.26)
-    wash.gain.setTargetAtTime(.6*strength,now,.2)
+    wash.gain.setTargetAtTime(.116*way,now,.18)
    },
    stop(){
     const now=c.currentTime
-    master.gain.setTargetAtTime(0,now,.04)
+    for(const node of [master,wash])node.gain.setTargetAtTime(0,now,.04)
     for(const {oscillator} of parts)oscillator.stop(now+.23)
-    foam.stop(now+.23);foam.onended=()=>master.disconnect()
+    foam.stop(now+.23);foam.onended=()=>{master.disconnect();wash.disconnect()}
    }
   }
  }
@@ -787,7 +787,7 @@ window.Voyage=(()=>{
    if(night)box(g,a-1,b,1,1,'#fff4b7')
   }
  }
- function pennant(g,s,t,night){
+ function pennant(g,s,t,night,wind){
   if(s.discover.campLights){
    const posts=[1859,1893,1924,1965,2009]
    for(let i=1;i<posts.length;i++){
@@ -797,13 +797,13 @@ window.Voyage=(()=>{
   // Two halyards on this pole. The worn gold flag stays up when
   // the striped one below it is lowered, just as on the beach.
   for(let i=0;i<21;i++){
-   const h=round(10-i*.43),y=round(301+i*.1+sin(t*4.6-i*.19)*.12*i)
+   const h=round(10-i*.43),y=round(301+i*(.3-wind*.29)+sin(t*(1.1+wind*6)-i*.19)*wind*.21*i)
    box(g,1706+i,y-h,1,h,night?'#6c5936':'#e59729')
    box(g,1706+i,y-h,1,1,night?'#9b7850':'#ffdd73')
   }
   if(!s.discover.flag)return
   for(let i=0;i<24;i++){
-   const x=1706+i,y=round(311+sin(t*2.6-i*.3)*i*.08),h=round((24-i)*.28)
+   const x=1706+i,y=round(311+i*.21*(1-wind)+sin(t*(1.3+wind*3.2)-i*.3)*i*wind*.16),h=round((24-i)*.28)
    box(g,x,y-h,1,2*h+1,night?'#963e2f':'#ce4721')
    box(g,x,y-h,1,1,night?'#9b7051':'#ffcd73')
    box(g,x,y-h*.8,1,1,night?'#17223e':'#1d334b')
@@ -843,10 +843,10 @@ window.Voyage=(()=>{
   if(rain)box(g,0,0,W,H,'rgba(27,47,77,'+rain*.102+')')
   return g.canvas
  }
- function fishFloat(g,x,y,t,night){
-  const bob=sin(t*2.6)*2
+ function fishFloat(g,x,y,t,night,swell){
+  const bob=sin(t*2.6)*2+swell*3*sin(t*5)
   g.save()
-  g.translate(x,y+bob);g.rotate(.04*sin(t*2))
+  g.translate(x,y+bob);g.rotate(.04*sin(t*2)+swell*.14*cos(t*5))
   oval(g,0,3,26,4,'#0525408b')
   for(let i=1;i<23;i++){
    g.globalAlpha=1-i/23
@@ -906,28 +906,6 @@ window.Voyage=(()=>{
   g.beginPath();g.ellipse(x,y,dia*phase,dia*.16*phase,0,0,TAU)
   g.lineWidth=1.5;g.strokeStyle=col;g.stroke();g.restore()
  }
- function shoal(g,x,y,t,night){
-  const water=night?'#91d3fa':'#faffe8'
-  for(let i=0;i<4;i++){
-   const u=(t+.44*i)%3/3
-   rings(g,x+(hash(i)-.45)*88,y+hash(i+9)*21,u,56,water)
-  }
-  const phase=t%5.4
-  if(phase<.68){
-   const a=phase/.68
-   g.save()
-   g.translate(x+85*a-53,y+10-33*4*a*(1-a));g.rotate((a-.5)*2.7)
-   oval(g,0,0,11,4,'#142d3c')
-   oval(g,0,1,10,2,night?'#658aa6':'#b9dce6')
-   shape(g,'#254251',[-8,0],[-17,-5],[-16,5])
-   g.restore()
-  }
-  if(phase>=.65&&phase<1.28){
-   const u=(phase-.65)/.63
-   for(let i=0;i<9;i++)box(g,x+30+(hash(i)-.5)*43*u,y+6-4*u*(1-u)*hash(i*45)*20,2,3,water)
-   rings(g,x+31,y+9,u,65,water)
-  }
- }
  function sky(g,s,t,night,shift){
   if(night){
    if(window.Aurora?.active(s,night)){
@@ -952,7 +930,7 @@ window.Voyage=(()=>{
    glow(g,175,181,night?23:12,'#ff3030b4');box(g,174,179,3,4,'#ff9275')
   }
  }
- function water(g,plate,cam,width,t,night,rain,project){
+ function water(g,plate,cam,width,t,night,rain,project,wind){
   // Retain the hand-painted highlights in each wave. Mirror fragments
   // move independently, with longer ripples nearer the viewer.
   for(let i=0;i<104;i++){
@@ -963,6 +941,22 @@ window.Voyage=(()=>{
    const dx=round((1+4*z)*sin(t*2.2+i*7.3))
    g.drawImage(plate,x,round(y),w,2,projected+dx,round(y),w,2)
   }
+  // Thin bands roughen as a gust reaches open water. Leave the
+  // sheltered coves quiet. Their direction follows the camp pennant.
+  for(let i=0;i<24;i++){
+   const u=(t*(.24+.12*wind)+hash(i))%1
+   const y=518+hash(i+21)*192
+   const x=project(W*hash(6+i)+u*wind*156,y)
+   if(x<cam-110||x>cam+width)continue
+   g.globalAlpha=wind*wind*sin(u*PI)**2
+   for(let n=0;n<11;n++){
+    const v=x+hash(i*26+n)*106,w=7+hash(i*n)*22
+    const h=y+hash(i*11+n)*14
+    box(g,v,h,w,1,'#08285693')
+    box(g,v+2,h-1,w*.53,1,night?'#86a9d3':'#dffcf9')
+   }
+  }
+  g.globalAlpha=1
   // Catch the light on short sections of the painted ripples. Long
   // white crosses used to blink everywhere, even in the shaded coves.
   g.save()
@@ -980,19 +974,124 @@ window.Voyage=(()=>{
   }
   g.restore()
  }
- function washTrail(g,foam,night,project){
-  for(const f of foam){
-   const u=f.age/2.15
-   if(u>=1)continue
-   const X=project(f.x,f.y)+f.h*sqrt(u),Y=f.y+f.v*sqrt(u)
-   g.globalAlpha=.78*(1-u)**1.52*f.power
-   box(g,X-3,Y,8-u*5,2,night?'#97b7d2':'#c5fff8')
-   if(f.spray){
-    box(g,X+8,Y+2,4,2,night?'#5fa8b6':'#ffffff')
-    if(u<.27)box(g,X-3,Y-140*u*(1-u/.27),3,3,night?'#afebfe':'#f4fff7')
+ // The flag, the wake and a cast made here all feel the same air. The
+ // headlands break the wind close to shore, especially in the two coves.
+ function breeze(s,x=W/2,y=590){
+  const air=ValleyDay.at(s)
+  if(air.still)return 0
+  const shelter=clip((612-y)/128)*(.24+.52*max(0,1-min(abs(x-296),abs(x-1053),abs(x-1784))/290))
+  return air.wind*(1-shelter)
+ }
+ const reach=.44 // foreshortening of a course across the lake
+ function motion(x,y,a){
+  return {x,y,a,vx:0,vy:0,turn:0,throttle:0,headway:0}
+ }
+ // Steer the bow first. The hull follows a little later, losing more
+ // speed broadside than bow-on. Letting go cuts power but keeps way on.
+ function steer(m,dt,ux,uy,speed,wind,assist){
+  const input=min(1,hypot(ux,uy))
+  let arc=0
+  if(input){
+   const h=Math.atan2(uy,ux)-m.a
+   arc=Math.atan2(sin(h),cos(h))
+   // For a full turn choose open water rather than the nearest bank.
+   if(abs(arc)>3.09)arc=(abs(m.turn)>.4?sign(m.turn):sign(cos(m.a))*(m.y>579?-1:1))*PI
+  }
+  const rate=clip(arc*8,-4.6,4.6)
+  m.turn=mix(m.turn,rate,1-exp(-dt*(input?17:11)))
+  m.a+=m.turn*dt
+  if(abs(m.a)>TAU)m.a-=sign(m.a)*TAU
+  const c=cos(m.a),z=sin(m.a)
+  const drive=input*(.59+.41*cos(arc))
+  const thrust=drive*speed
+  const k=1-exp(-dt*(assist?7:3.8))
+  if(input){
+   m.vx=mix(m.vx,c*thrust,k)
+   m.vy=mix(m.vy,z*thrust,k)
+  }else{
+   const fore=(m.vx*c+m.vy*z)*exp(-dt*1.95)
+   const slip=(m.vy*c-m.vx*z)*exp(-dt*5.3)
+   m.vx=c*fore-z*slip
+   m.vy=z*fore+c*slip
+  }
+  m.throttle=mix(m.throttle,drive,1-exp(-dt*(input?6:10)))
+  if(!input&&m.throttle<.001)m.throttle=0
+  const drift=wind*min(1,m.headway*9)*(1-input)*6
+  m.x=clip(m.x+(m.vx+drift)*dt,201,W-201)
+  m.y=clip(m.y+m.vy*dt*reach,489,666)
+  if(m.x===201||m.x===W-201)m.vx=0
+  if(m.y===489||m.y===666)m.vy=0
+  m.headway=hypot(m.vx,m.vy)/speed
+  if(m.headway<.003&&!input)m.vx=m.vy=m.headway=0
+ }
+ // The shoreline stays in view during a long crossing. Come in under
+ // light power for the final approach, including when a fish is tapped.
+ function aim(m,target,speed){
+  const dx=target.x-m.x,dy=(target.y-m.y)/reach
+  const distance=hypot(dx,dy)
+  if(distance<7)return null
+  const power=clip(distance/(speed*.46),.1,1)
+  return [dx*power/distance,dy*power/distance]
+ }
+ // Keep the position and trim at the time each wave left the hull.
+ // The ridges spread out and break after the boat has changed course.
+ function washTrail(g,waves,t,night,project){
+  if(!waves.length)return
+  g.save()
+  const crest=night?'#a1cfee':'#f6ffff',body=night?'#4d9acf':'#8efff3',trough=night?'#061531':'#084f85'
+  for(const side of [-1,0,1]){
+   let prev
+   for(const f of waves){
+    const age=t-f.time,u=age/2.65,r=f.seed
+    const c=cos(f.angle),z=sin(f.angle)
+    const outside=clip(-side*f.turn/4,-1,1)
+    const spread=age*(58+18*f.way+14*outside)+(r-.5)*min(age*8,7)
+    const back=side?-30:-121-age*28
+    const off=side*(39+spread)
+    const X=f.x+(back*c-off*z)*f.d+f.wind*age*9
+    const Y=f.y+(back*z+off*c)*.244*f.d
+    // When a wave meets the rocky bank its lip folds back.
+    const y=458+abs(Y-458)
+    const x=project(X,y)
+    const wake=(1-u)**1.55*(side?f.way:f.power)
+    const w=(side?3+age*4:6+age*15)*f.d
+    if(prev&&prev.age-age<.1){
+     g.globalAlpha=.52*wake
+     line(g,trough,w+2,[prev.x,prev.y+2],[x,y+2])
+     g.globalAlpha=(side?.61:.52)*wake
+     line(g,body,w,[prev.x,prev.y],[x,y])
+     g.globalAlpha=(side?.34+r*.6:r*.58)*wake
+     line(g,crest,side?1.6:2.5,[prev.x,prev.y],[x,y])
+    }
+    prev={x,y,age}
+    const n=side?2:7
+    for(let i=0;i<n;i++){
+     const k=(r*17+i*.37)%1
+     g.globalAlpha=clip(wake*(1.45-k*.74))
+     const dx=(k-.5)*w*4,dy=((k*6)%1-.5)*w*(side?1:1.6)
+     const lift=clip(1-age/.22)*age*100*f.power*k
+     box(g,x-3+dx,y+dy-lift,3+9*r,1+(i%2),i%3?crest:body)
+    }
    }
   }
-  g.globalAlpha=1
+  g.restore()
+ }
+ // The bow wave rises along the cutwater and peels around each cheek.
+ function bowWave(g,x,y,t,d,yaw,headway,night){
+  if(headway<.06)return
+  const c=cos(yaw),z=sin(yaw),col=night?'#a5d2e7':'#eefffa'
+  g.save()
+  for(const side of [-1,1]){
+   for(let i=0;i<36;i++){
+    const u=(t*(1.32+.8*headway)+hash(i+3))%1,h=hash(2*i+side)
+    const fore=112-u*156,beam=side*(20+sqrt(u)*31+(h-.5)*17)
+    const X=x+(fore*c-beam*z)*d
+    const Y=y+.244*(fore*z+beam*c)*d
+    g.globalAlpha=clip(headway*(1-u)*1.6)
+    box(g,X-3,Y-13*sin(u*PI)*h*headway*d,3+h*8,1+i%2,col)
+   }
+  }
+  g.restore()
  }
  function preload(){
   return Promise.all(['voyage','offshore','inlet-sky'].map(Scene.load))
@@ -1004,47 +1103,70 @@ window.Voyage=(()=>{
   const pier=areas[origin]||areas[s.room]||areas.boathouse
   api.show('Cedar Lake',host=>{
    const canvas=document.createElement('canvas'),g=canvas.getContext('2d',{alpha:false})
-   canvas.setAttribute('aria-label','Steer by holding on the lake, or use the arrows. Tap a landing to dock. Tap the boat or a jumping fish to fish. E docks nearby. F casts offshore. Home returns to the boathouse.')
+   canvas.setAttribute('aria-label','Steer by holding on the lake, or use the arrows. Tap a landing to dock. Release to coast. Tap the boat, buoy or feeding rings to fish. E docks nearby. F casts offshore. Home returns to the boathouse.')
    canvas.tabIndex=0
    canvas.style.cssText='display:block;width:100%;height:100%;touch-action:none;image-rendering:pixelated;cursor:crosshair;outline:none'
    host.append(canvas);canvas.focus({preventScroll:true})
    const reduced=!!s.calm,keys=new Set(),engine=outboard()
    // A surfacing fish is a real opportunity. Its sound, tap area and
    // animation all follow the same feeding window as the offshore rod.
+   function following(f){
+    const dt=s.elapsed-f.when
+    return {...f.rise,age:f.rise.age+dt,left:max(1,f.rise.left-dt)}
+   }
    function shoalHere(){
+    if(target?.school){
+     const f=target.school
+     return {...f,when:s.elapsed,rise:following(f)}
+    }
     const a=CedarFish.rise(s,true)
     if(!a)return null
-    const [x,y]=a.x<.36?[685,588]:a.x>.7?[1588,656]:[1416,576]
-    return {x,y,age:a.age}
+    // Keep rises away from the buoy. We stop short of the rings so
+    // the cast is on the same side and at the same reach in close-up.
+    const x=a.x<.36?665:a.x>.7?1588:1195
+    return {x,y:565-36*a.r,when:s.elapsed,rise:a}
    }
    const speed=s.slow?152:245
    let width,height,cam,top,view,alive=true,frame,mood,plate,coast,mountains,ready=false
-   let x=anchor?anchor.x:pier.x,y=anchor?anchor.y:521,dx=0,dy=0,a=anchor?anchor.a:pier.dir>0?0:PI
-   let yaw=a,direction=cos(a)>0?1:-1,throttle=0
+   const boat=anchor?motion(anchor.x,anchor.y,anchor.a):motion(pier.x,521,pier.dir>0?0:PI)
+   let {x,y,throttle,a:yaw}=boat
    let target=null,touch=null,last=0,clock=0,waves=[],lastBubble=0
-   let schoolNear=false,bellNear=false
+   let schoolNear=false,bellNear=false,swell=0
    // View depth increases linearly from the shore to the viewer. Chart
    // locations remain fixed while the boat and near water pass faster.
-   const depth=Y=>1+.215*clip((Y-458)/256)
+   // Limit near-water magnification on wide screens so the bow stays
+   // inside the view at both ends of the lake.
+   const depth=Y=>1+min(.215,174/width)*clip((Y-458)/256)
    const project=(X,Y)=>cam+width/2+(X-cam-width/2)*depth(Y)
    const unproject=(X,Y)=>cam+width/2+(X-cam-width/2)/depth(Y)
    const scale=()=>min(mix(151,248,clip((y-488)/180)),width*.59)
    function resize(){
     const rect=host.getBoundingClientRect()
     const ratio=clip(rect.width/max(rect.height,1),.33,3.45)
+    if(width&&width!==min(1620,round(H*ratio)))touch=null
     width=canvas.width=min(1620,round(H*ratio))
     height=canvas.height=min(H,round(width/ratio))
     g.imageSmoothingEnabled=false
-    top=H-height
+    // Keep a usable patch of water below the hull for the field glasses
+    // on a short landscape phone. Frame the lake a little lower, with
+    // the same painted shallows stretching to the foot of the screen.
+    const sill=s.discover.binoculars?clip(round((height/max(1,rect.height)-1.2)*90),0,84):0
+    top=H-height+sill
     cam=clip(round(x-width/2),0,W-width)
    }
    const observer=new ResizeObserver(resize);observer.observe(host);resize()
    function stop(){
     keys.clear();touch=null;target=null
    }
+   function pause(){
+    stop()
+    Object.assign(boat,motion(x,y,yaw))
+    throttle=swell=0;waves.length=0
+    engine?.idle()
+   }
    function watch(){
     if(!s.discover.binoculars||!ready||!alive||!canvas.isConnected)return
-    stop();dx=dy=throttle=0;engine?.idle()
+    pause()
     canvas.focus({preventScroll:true})
     api.page('Birdwatching',panel=>CedarBirds.watch(panel,s.birding,api,'offshore'),'birding')
    }
@@ -1057,11 +1179,12 @@ window.Voyage=(()=>{
     lens.style.cssText='position:absolute;left:50%;bottom:max(4px,env(safe-area-inset-bottom));transform:translateX(-50%);width:44px;height:44px;display:grid;place-items:center;font-size:19px;opacity:.74;filter:drop-shadow(0 1px 2px #150e09);color:#fff3d5;background:transparent;border:0;cursor:pointer'
     api.bindTap(lens,watch);host.append(lens)
    }
-   function leave(id){
+   function leave(id,school){
     if(!alive)return
     stop()
     if(id==='deep'){
-     const at={x,y,a}
+     const at={x,y,a:yaw}
+     if(school)at.rise={...following(school),until:s.elapsed+7}
      api.close()
      s.discover.anchored=at
      api.fx('water',.26);api.device('fishing','deep')
@@ -1076,8 +1199,13 @@ window.Voyage=(()=>{
     target={x:d.x,y:489,id}
     keys.clear()
    }
-   function cast(X=x,Y=y){
-    target={x:clip(X,225,W-225),y:clip(Y,548,657),id:'deep'}
+   // Give a moving launch a short run-out when fishing where we are.
+   function cast(X=x+.25*boat.vx,Y=y+.25*boat.vy*reach,school){
+    if(school){
+     X=school.x-(school.rise.x-.5)*264
+     Y=school.y+47+76*school.rise.r
+    }
+    target={x:clip(X,225,W-225),y:clip(Y,548,666),id:'deep',school}
     keys.clear()
    }
    const around=()=>Object.keys(areas).find(id=>abs(x-areas[id].x)<176&&y<606)
@@ -1086,7 +1214,7 @@ window.Voyage=(()=>{
     const u=(e.clientX-r.left)*width/r.width+cam,v=(e.clientY-r.top)*height/r.height+top
     return {x:unproject(u,v),y:v,px:e.clientX,py:e.clientY,u,at:cam}
    }
-   function hit(p){
+   function hit(p,school=shoalHere()){
     // Work in the same projected coordinates as launch(). The hull
     // narrows to its beam when pointing at shore. Its near edge, the
     // passengers and the buoy can all cover an otherwise tappable dock.
@@ -1103,21 +1231,20 @@ window.Voyage=(()=>{
     if(p.y<=467){
      return Object.keys(areas).find(id=>p.u>=areas[id].l&&p.u<=areas[id].r&&p.y>=areas[id].y-(id==='boathouse'?105:0))
     }
-    const school=shoalHere()
     if(school&&hypot(p.x-school.x,(p.y-school.y)*1.45)<78)return 'fish'
    }
-   function tap(p,id){
+   function tap(p,id,school){
     if(areas[id])land(id)
     else if(id==='boat')cast()
     else if(id==='buoy')cast(buoy.x-76,buoy.y+25)
-    else if(id==='fish')cast(p.x,p.y)
+    else if(id==='fish')cast(p.x,p.y,school)
     else target={x:clip(p.x,201,W-201),y:clip(p.y,489,666)}
    }
    canvas.onpointerdown=e=>{
     if(!ready||e.button!==0||touch||!alive)return
     canvas.setPointerCapture(e.pointerId)
-    const p=world(e)
-    touch={id:e.pointerId,start:p,point:p,pick:hit(p),when:clock,drag:false}
+    const p=world(e),school=shoalHere()
+    touch={id:e.pointerId,start:p,point:p,pick:hit(p,school),school,when:clock,drag:false}
     keys.clear();target=null
    }
    canvas.onpointermove=e=>{
@@ -1128,12 +1255,12 @@ window.Voyage=(()=>{
     touch.point=p
     if(hypot(p.px-touch.start.px,p.py-touch.start.py)>9)touch.drag=true
    }
-   canvas.onpointercancel=e=>{if(touch?.id===e.pointerId)touch=null}
+   canvas.onlostpointercapture=canvas.onpointercancel=e=>{if(touch?.id===e.pointerId)touch=null}
    canvas.onpointerup=e=>{
     if(touch?.id!==e.pointerId)return
-    const {drag,start,when,pick}=touch
+    const {drag,start,when,pick,school}=touch
     touch=null
-    if(!drag&&clock-when<.28)tap(start,pick)
+    if(!drag&&clock-when<=.26)tap(start,pick,school)
    }
    const steering={left:'a',right:'d',up:'w',down:'s'}
    for(const dir of Object.keys(steering))steering[dir]=s.keys?.[dir]||steering[dir]
@@ -1158,64 +1285,59 @@ window.Voyage=(()=>{
    }
    const keyup=e=>keys.delete(e.key.toLowerCase())
    window.addEventListener('keyup',keyup)
-   window.addEventListener('blur',stop)
-   document.addEventListener('visibilitychange',stop)
+   window.addEventListener('blur',pause)
+   document.addEventListener('visibilitychange',pause)
    function move(dt){
     let ux=axis('right')-axis('left')
     let uy=axis('down')-axis('up')
-    if(target||touch&&(touch.drag||clock-touch.when>.22)){
-     const X=target?.x??unproject(touch.point.u+cam-touch.point.at,touch.point.y)
-     const Y=target?.y??touch.point.y
-     ux=clip((X-x)/(target?70:60),-1,1)
-     uy=clip((Y-y)/(target?43:51),-1,1)
-     if(target&&hypot(X-x,Y-y)<7){
-      const id=target.id
+    if(target){
+     const input=aim(boat,target,speed)
+     if(input)[ux,uy]=input
+     else{
+      const {id,school}=target
       target=null
-      if(id){leave(id);return}
+      if(id){leave(id,school);return}
+      boat.vx=boat.vy=boat.turn=boat.headway=0
       ux=uy=0
      }
+    }else{
+     if(touch&&(touch.drag||clock-touch.when>.26)){
+      // Reproject the held screen point as the camera travels.
+      const p=touch.point
+      const X=clip(unproject(p.u+cam-p.at,p.y),201,W-201)
+      const Y=clip(p.y,448,703)
+      ux=clip((X-x)/74,-1,1)
+      uy=clip((Y-y)/54,-1,1)
+      if(abs(ux)<.045)ux=0
+      if(abs(uy)<.045)uy=0
+     }
+     if(y<493&&uy<-.24&&abs(ux)<.33&&around()){
+      land(around())
+     }
+     // Skim along a bank instead of revving against an invisible wall.
+     ux*=clip((ux>0?W-201-x:x-201)/47)
+     uy*=clip((uy>0?666-y:y-489)/23)
     }
-    const v=max(1,hypot(ux,uy)),k=1-exp(-dt*(target?10:5.5))
-    dx=mix(dx,ux*speed/v,k)
-    dy=mix(dy,uy*speed*.44/v,k)
-    const bounded=clip(x+dx*dt,201,W-201)
-    if(bounded===x)dx=0
-    x=bounded
-    y=clip(y+dy*dt,489,666)
-    if(y===489||y===666)dy=0
-    if(!target&&abs(ux)<.33&&uy<-.7&&y<=491&&around()){
-     land(around())
-    }
-    const power=hypot(dx,dy*2)/speed
-    throttle=mix(throttle,power,1-exp(-dt*6))
-    engine?.spin(throttle,clock)
-    if(abs(dx)>6)direction=sign(dx)
-    const wanted=power>.09?Math.atan2(dy*1.6,dx):direction>0?0:PI
-    const arc=Math.atan2(sin(wanted-a),cos(wanted-a))
-    a+=clip(arc,-dt*6,dt*6)
-    if(abs(a)>TAU)a-=sign(a)*TAU
-    yaw=reduced?(direction>0?0:PI):a
-    // Centre the waterline. Velocity-based lookahead made the forest
-    // swing backwards every time the motor throttled down.
+    const wind=breeze(s,x,y)
+    steer(boat,dt,ux,uy,speed,wind,target)
+    ;({x,y,throttle}=boat)
+    yaw=boat.a
+    engine?.spin(throttle,clock,boat.headway)
     cam=clip(round(x-width*.5),0,W-width)
     if(!reduced){
-     for(const f of waves)f.age+=dt
-     if(waves.length&&waves[0].age>2.15)waves=waves.filter(f=>f.age<=2.15)
-     if(throttle>.045&&clock-lastBubble>.018){
-      const d=scale()/292
+     while(waves.length&&clock-waves[0].time>=2.65)waves.shift()
+     if(boat.headway>.052&&clock-lastBubble>=.032){
       lastBubble=clock
-      for(let i=0;i<9;i++){
-       const r=Math.random(),side=i%2?1:-1
-       const stern=i<5
-       const X=stern?-119-r*16:-115+r*186,Z=side*(stern?13*r:35)
-       waves.push({x:x+(cos(yaw)*X-sin(yaw)*Z)*d,y:y+.242*(sin(yaw)*X+cos(yaw)*Z)*d,
-        age:0,h:-28*cos(yaw)-side*sin(yaw)*86+27*(r-.5),v:-12*sin(yaw)+side*cos(yaw)*(19+37*r),
-        power:clip(throttle*(1.45-r*.6)),spray:stern})
-      }
+      waves.push({x,y,time:clock,angle:yaw,d:scale()/292,
+       power:throttle,way:boat.headway,turn:boat.turn,wind,seed:hash(clock)})
      }
     }
-    if(abs(x-buoy.x)<162&&!bellNear){api.fx('bell',.18);bellNear=true}
-    if(abs(x-buoy.x)>278)bellNear=false
+    const passing=hypot(x-buoy.x,(y-buoy.y)/reach)
+    // The anchored bell rocks in our wash even after we pass it.
+    const crossing=clip(1-passing/230)*boat.headway
+    swell=mix(swell,crossing,1-exp(-dt*(crossing>swell?4:.85)))
+    if(passing<184&&!bellNear){api.fx('bell',.13+.1*boat.headway);bellNear=true}
+    if(passing>278)bellNear=false
     const school=shoalHere()
     const near=school&&hypot(x-school.x,y-school.y)<175
     if(near&&!schoolNear)api.fx('splash',.17)
@@ -1285,7 +1407,7 @@ window.Voyage=(()=>{
     g.save();g.translate(-cam,-top)
     // Avoid repeated full-canvas copies on engines without bitmap support.
     const warp=plate===view||!plate.getContext
-    const h=warp?456-top:height
+    const h=warp?456-top:H-top
     const shift=coast&&!reduced?round((cam+width/2-W*.5)*.54):0
     if(coast)g.drawImage(mountains,cam-shift,top,width,456-top,cam,top,width,456-top)
     else g.drawImage(plate,cam,top,width,h,cam,top,width,h)
@@ -1304,18 +1426,24 @@ window.Voyage=(()=>{
      if(!warp)g.drawImage(plate,cam,456,width,H-456,cam,456,width,H-456)
     }
     // Waves nearer the launch move faster across the field of view.
-    if(warp)for(let i=456;i<H;i+=4){
-     const left=round(unproject(cam,i)),w=round(width/depth(i))
-     g.drawImage(plate,left,i,w,4,cam,i,width,4)
+    const bottom=top+height
+    if(warp){
+     const row=y=>y+round(max(y-600,0)*(bottom-H)/(H-600))
+     for(let i=456;i<H;i+=4){
+      const left=round(unproject(cam,i)),w=round(width/depth(i))
+      g.drawImage(plate,left,i,w,4,cam,row(i),width,row(i+4)-row(i))
+     }
+    }else if(bottom>H){
+     g.drawImage(plate,cam,600,width,H-600,cam,600,width,bottom-600)
     }
     sky(g,s,t,night,shift)
-    pennant(g,s,t,night)
+    pennant(g,s,t,night,weather.wind)
     if(night&&level>1){
      glow(g,176,440,12,'#ff871664')
      box(g,170,441,12,1,'#ffbd72')
     }
     if(weather.still)stillLake(t,night)
-    else if(warp&&!reduced)water(g,plate,cam,width,t,night,rain,project)
+    else if(warp&&!reduced)water(g,plate,cam,width,t,night,rain,project,weather.wind)
     const ink=night?'violet':low&&!weather.cold?'morning':'blue'
     WeatherArt.bank(g,ink,cam,width,366,146,t*4-cam,.48*weather.fog,731)
     WeatherArt.bank(g,ink,cam,width,391,109,t*7-cam,.46*weather.cold+.21*weather.dew,498)
@@ -1328,8 +1456,12 @@ window.Voyage=(()=>{
      g.restore()
     }
     const school=shoalHere()
-    if(school)shoal(g,project(school.x,school.y),school.y,reduced?4.57:school.age,night)
-    washTrail(g,waves,night,project)
+    washTrail(g,waves,t,night,project)
+    if(school){
+     const X=project(school.x,school.y)
+     if(school.rise.blue)glow(g,X,school.y,37,'#47cdda78')
+     CedarFish.puddle(g,school.rise,X,school.y,.88,night,reduced)
+    }
     if(s.discover.campFinale){
      // The swimming line sits just off the rocks, west of the pier.
      // Its posts stay still while their broken reflections move.
@@ -1352,7 +1484,7 @@ window.Voyage=(()=>{
       g.globalAlpha=1
      }
     }
-    const marker=()=>fishFloat(g,project(buoy.x,buoy.y),buoy.y,t,night)
+    const marker=()=>fishFloat(g,project(buoy.x,buoy.y),buoy.y,t,night,reduced?0:weather.wind*.39+swell)
     if(y>=buoy.y)marker()
     // Cache the same painted cel during a steady crossing. The profile
     // is mirrored in screen space and only the relative yaw is quantised.
@@ -1363,13 +1495,15 @@ window.Voyage=(()=>{
      frames.set(frameKey,launch(angle,t,night,s))
     }
     const u=project(x,y),dir=cos(yaw)<0?-1:1
-    afloat(g,frames.get(frameKey),round(u),round(y),t,night,scale(),dir,-.027*throttle**2,sin(yaw))
+    const trim=reduced?0:abs(cos(yaw))*(.026*boat.headway+.058*(throttle-boat.headway))
+    if(!reduced)bowWave(g,u,y,t,scale()/292,yaw,boat.headway,night)
+    afloat(g,frames.get(frameKey),round(u),round(y),t,night,scale(),dir,-trim,sin(yaw))
     if(y<buoy.y)marker()
     if(!reduced&&s.rain>.04){
      for(let i=0;i<round(s.rain*129);i++){
-      const X=cam+hash(i+113)*width,Y=(hash(i+54)*H+t*475)%H
+      const X=cam+hash(i+113)*width,Y=(hash(i+54)*bottom+t*475)%bottom
       line(g,'#e3f8ff52',1,[X,Y],[X-3,Y+13])
-      if(i%3===0)rings(g,X,465+hash(i+170)*234,(t*2+hash(i))%1,19,'#cefcffad')
+      if(i%3===0)rings(g,X,465+hash(i+170)*(bottom-490),(t*2+hash(i))%1,19,'#cefcffad')
      }
     }
     if(weather.flash>.005){
@@ -1403,8 +1537,8 @@ window.Voyage=(()=>{
     alive=false;stop()
     observer.disconnect();cancelAnimationFrame(frame)
     window.removeEventListener('keyup',keyup)
-    window.removeEventListener('blur',stop)
-    document.removeEventListener('visibilitychange',stop)
+    window.removeEventListener('blur',pause)
+    document.removeEventListener('visibilitychange',pause)
     engine?.stop();frames.clear();plate?.close?.()
    }}
   })
@@ -1873,5 +2007,5 @@ window.Voyage=(()=>{
    }}
   })
  }
- return {open,moored,race,cradle,times,stamp,runs,bulbs}
+ return {open,moored,race,cradle,times,stamp,runs,bulbs,breeze}
 })()

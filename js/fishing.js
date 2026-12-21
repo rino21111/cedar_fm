@@ -7,7 +7,7 @@
  const mix=(a,b,f)=>a+(b-a)*f,ease=x=>clamp(x)**2*(3-2*clamp(x))
  const hash=n=>(sin(12.38*n+127)*32752%1+1)%1
  const bait=['Worm','Spinner','Minnow'],depth=['Shallow','Midwater','Deep']
- const advice=['A slow drift. Good for panfish and bottom feeders.','Flashes on the fall. Try it over a feeding trout.','Swims in little bursts. Try the edges for predators.']
+ const advice=['Little dimples under flies. Fish deeper beneath strings of bubbles.','Watch for a back rolling out of the water. Trout follow the flash.','A V cutting through the rings means something is chasing minnows.']
  // Preferred bait and depth are indices into the tackle box.
  // Pace describes the duration, power and pauses in a fish's runs.
  const fish=[
@@ -19,8 +19,14 @@
   {id:'walleye',name:'Walleye',cm:[33,77],k:1.03,b:2,d:1,pace:[1.11,.84,1.53],note:'Try the fading light, fog or a passing shower. A hard pull often follows a quiet bite.'},
   {id:'catfish',name:'Channel catfish',cm:[36,90],k:1.08,b:0,d:2,pace:[1.84,.793,1.65],note:'After dark or in the rain, fish the bottom close to shore. Expect a long, steady pull.'},
   {id:'pike',name:'Northern pike',cm:[55,118],k:.69,b:2,d:0,pace:[1.32,1.09,1.37],note:'Cast tight to either bank. Pike strike without a nibble, so be ready to set the hook.'},
-  {id:'sturgeon',name:'White sturgeon',cm:[142,246],k:.85,b:0,d:2,pace:[2.05,.98,1.12],note:'Cast far at dusk or in rain. Give it line on long runs. Sturgeon are catch and release.'},
-  {id:'lantern',name:'Lantern trout',cm:[38,74],k:1.09,b:1,d:0,pace:[1.24,1.03,1.53],note:'On a clear night, cast a shallow spinner into the glowing rings. It leaps, then doubles back. Leave a little line for the turn.'}
+  {id:'pumpkinseed',name:'Pumpkinseed',cm:[10,28],k:2.2,b:0,d:0,pace:[.44,.54,1.17],note:'Under the flies near the dock, listen for the double plip. A small, spirited fighter.'},
+  {id:'brook',name:'Brook trout',cm:[18,51],k:1.19,b:0,d:1,pace:[.76,.84,1.22],note:'In cool weather look along the banks for a copper back rolling under the flies. Expect a short leap.'},
+  {id:'kokanee',name:'Kokanee salmon',cm:[26,58],k:1.16,b:1,d:1,pace:[.92,.91,1.28],note:'Look for the red backs of a school in open water. They’ll jump again as you bring them in.'},
+  {id:'sturgeon',protected:true,name:'White sturgeon',cm:[142,246],k:.85,b:0,d:2,pace:[2.05,.98,1.12],note:'Cast far at dusk or in rain. Give it line on long runs. Sturgeon are catch and release.'},
+  {id:'mirror',name:'Mirror carp',clue:'Gold in the silt',protected:true,cm:[54,107],k:1.75,b:0,d:2,pace:[2.46,.92,1.62],note:'By day, look down from the pier for glints of gold among the bubbles. Try a still day. Let it run.'},
+  {id:'tiger',name:'Tiger trout',clue:'Twin rises',protected:true,cm:[34,73],k:1.18,b:2,d:1,pace:[1.28,1.03,1.37],note:'At dawn or in fog, watch for two rolls in quick succession halfway out. It turns in midair.'},
+  {id:'ghost',name:'Ghost muskie',clue:'A silver wake',protected:true,cm:[94,151],k:.76,b:2,d:0,pace:[1.31,1.19,1.28],note:'From the boat in rain or at dusk, look far out for a pale fin. The pause after its first run is a feint.'},
+  {id:'lantern',name:'Lantern trout',clue:'A blue glimmer',cm:[38,74],k:1.09,b:1,d:0,pace:[1.24,1.03,1.53],note:'On a clear night, cast a shallow spinner into the glowing rings. It leaps, then doubles back. Leave a little line for the turn.'}
  ]
  const sizeText=n=>n.toFixed(1)+' cm'
  const massText=(n,f)=>{
@@ -54,6 +60,12 @@
  // A shoal surfaces briefly, once per stretch of water. Reading the
  // guide, leaving and coming back, or reloading never restocks it.
  function rise(s,deep=false){
+  const approach=deep&&s.discover?.anchored?.rise
+  if(approach&&approach.until>s.elapsed){
+   if(s.fishing?.offshoreFed===approach.turn)return null
+   const dt=max(0,7-(approach.until-s.elapsed))
+   return {...approach,age:approach.age+dt,left:max(approach.left-dt,approach.until-s.elapsed)}
+  }
   const period=27,clock=s.elapsed+(deep?13:0),turn=Math.floor(clock/period)
   if(s.fishing?.[fedKey(deep)]===turn)return null
   const seed=turn*31+(deep?251:8)
@@ -82,21 +94,25 @@
    if(bird)r=.555
    else x=.165
   }
-  return {turn,age,left,x,r,y:posY(r),bird,blue}
+  const id=blue?'lantern':bird?'perch':visitor(s,deep,turn,band)||species(habitat(s,x,r,deep),hash(seed+5)).id
+  return {turn,age,left,x,r,y:posY(r),bird,blue,fish:id,sign:signs[id]}
  }
  // A rolling back breaks the surface, followed by two widening wakes.
  // Keep the light and dark lips legible against glare and through rain.
  function puddle(g,a,x,y,scale,night,still){
-  const t=still?.74:a.age,high=a.blue?'#8fffff':night?'#b8e4ff':'#ffffeb'
+  const t=still?.35:a.age,high=a.blue?'#8fffff':night?'#b8e4ff':'#ffffeb'
   const k=still?1:clamp(min(a.age*4+.3,a.left*2+.2))
   g.save()
   g.translate(round(x),round(y));g.scale(scale,scale)
+  const peck=a.sign==='peck',slash=a.sign==='slash',mud=a.sign==='bubbles'
+  const period=peck?1.38:slash?2.08:mud?3.26:2.44
+  const f=t%period,dir=a.turn%2?-1:1
   for(let i=0;i<3;i++){
-   const u=(t/2.44+i*.38)%1
-   const w=(6+65*(1-(1-u)**1.35))*(1.09-.19*a.r),h=w*.265
-   const cx=round((i-1)*6),cy=round(sin(i*2.7+u*4))
+   const u=(t/period+i*.38)%1
+   const w=(6+65*(1-(1-u)**1.35))*(1.09-.19*a.r)*(peck&&i?.61:1),h=w*.265
+   const cx=round((i-1)*(peck?22:6)),cy=round(sin(i*2.7+u*4)*(peck?7:1))
    g.globalAlpha=k*min(1,u*16,(1-u)*1.56)
-   for(const [dy,color,line] of [[2,'#0c344bbc',3],[0,high,2]]){
+   for(const [dy,color,line] of [[2,'#0c344bd6',3],[0,high,2]]){
     g.strokeStyle=color;g.lineWidth=line
     g.beginPath()
     g.ellipse(cx,cy+dy,w,h,0,.08+i*.34,PI-.21)
@@ -105,19 +121,84 @@
     g.stroke()
    }
   }
-  const f=t%2.44,roll=clamp(f/.61),arc=4*roll*(1-roll)
-  g.globalAlpha=k
-  if(arc){
-   const X=round((roll-.5)*25),h=round(arc*8)
-   // Taper the exposed arc as the fish rolls back under the water.
-   for(let j=0;j<h;j++){
-    const span=round(14*Math.sqrt(1-(j/h)**2))
-    paint(g,X-span,-j,2*span,1,j===h-2?(night?'#578bad':'#83b3be'):'#103853')
+  if(mud){
+   if(a.fish==='mirror'){
+    // Scattered gold scales catch the light as the carp tips down.
+    for(let j=0;j<9;j++){
+     const u=sin(4*t+j*1.8)
+     g.globalAlpha=k*(.51+.46*u)
+     const x=round((j-4)*6+sin(t)*16),y=round(4*sin(j*3.5+t))
+     paint(g,x-2,y-1,8,5,'#925221')
+     paint(g,x-2,y-1,7,3,'#ffc654')
+     paint(g,x-1,y-2,4,2,'#fffbba')
+    }
    }
-   paint(g,X+3,1-h,round(arc*7),2,high)
-   paint(g,X-18,1,36,1,high)
+   // Bubbles break in little clusters over a rooting bottom feeder.
+   for(let j=0;j<15;j++){
+    const u=(t*.74+hash(j+2))%1
+    const x=round((hash(27+j)-.5)*56+sin(t+j)*3),y=round((hash(j)-.5)*18-4*u)
+    const r=1+round(3.5*u)
+    g.globalAlpha=k*min(1,(1-u)*6,u*6)
+    oval(g,x,y,r+1,r,'#082c47bc')
+    paint(g,x-r,y-r,r+1,2,high)
+    paint(g,x+r-1,y,2,2,'#8cbfc8')
+    if(u>.8)paint(g,x-r-3,y+3,2*r+5,1,high)
+   }
+  }else if(peck){
+   // Insects dance just clear of the dimples between rises.
+   for(let j=0;j<4;j++){
+    const x=round((j-1.5)*14+sin(t*5+j)*8),y=round(-8-abs(sin(t*3+j*3.7))*14)
+    g.globalAlpha=k*.88
+    paint(g,x,y,4,3,'#261922')
+    paint(g,x-1,y-1,3,2,high)
+    paint(g,x+3,y-(cos(t*24+j)>0?2:0),3,1,high)
+   }
+  }else if(slash){
+   // Small fish scatter ahead of a narrow V.
+   g.globalAlpha=k*(1-ease((f-1.28)/.8))
+   const nose=dir*round((ease(f/1.24)-.5)*70)
+   if(a.fish==='ghost'){
+    for(let j=0;j<12;j++){
+     const dx=nose-dir*(16+j)
+     paint(g,dx,-j,dir*round(18*(1-j/12)),2,'#408297')
+     paint(g,dx,-j,-dir*(j<9?4:2),2,'#ddfffe')
+    }
+    paint(g,nose-dir*25,1,26,2,'#d8fffe')
+   }
+   for(let i=1;i<16;i++){
+    const x=nose-dir*4*i
+    for(const sign of [-1,1]){
+     const y=sign*round(.95*i+sin(i+f*12)*1.3)
+     paint(g,x,y,5,3,'#08273f')
+     paint(g,x,y-1,5,2,high)
+    }
+   }
+   for(let i=0;i<4;i++){
+    const u=clamp((f-.16*i)/.62)
+    if(u>0&&u<1)paint(g,dir*(i*4+u*40-8),-2-i-52*u*(1-u),8,3,high)
+   }
   }
-  for(let j=0;j<9;j++){
+  if(!peck&&!mud&&!slash){
+   const twin=a.fish==='tiger',red=a.fish==='kokanee'
+   const color=twin?'#c68b3b':red?'#bf3834':a.fish==='brook'?'#bf6841':a.blue?'#3bcad4':'#43677d'
+   const beat=twin?.76:red?1.36:period
+   for(let i=0;i<(twin||red?2:1);i++){
+    const u=(f+period-i*beat)%period
+    const roll=clamp(u/.68),arc=4*roll*(1-roll)
+    const X=round((roll-.5)*27+(twin||red?i*31-15:0)),h=round(arc*10)
+    const Y=i*6
+    if(!arc)continue
+    g.globalAlpha=k
+    for(let j=0;j<h;j++){
+     const half=round(16*Math.sqrt(1-(j/h)**2))
+     paint(g,X-half,Y-j,2*half,1,j>h*.72?'#103853':color)
+     if(twin)for(let dx=-half;dx<half;dx++)if(cos((dx+j*.54)*.86)>.41)paint(g,X+dx,Y-j,1,1,'#44282a')
+    }
+    paint(g,X+3,Y+1-h,round(arc*8),2,high)
+    paint(g,X-18,Y+1,36,1,high)
+   }
+  }
+  if(!mud)for(let j=0;j<9;j++){
    const u=(f*.95+j*.107)%1
    g.globalAlpha=k*(1-u)
    const dx=(j%2?1:-1)*(6+hash(j)*19)*u
@@ -133,44 +214,62 @@
   const x=40+880*a.x,y=149+48*(1-a.r)
   puddle(g,a,x,x>203&&x<365?min(y,166):y,.52-.13*a.r,night,s.calm)
  }
- function choose(s,x,reach,hook,centered,deep,lantern){
+ // Signs belong to the feeding fish. Sampling them by lake turn keeps
+ // watching, switching tackle and approaching by boat on the same school.
+ const signs={bluegill:'peck',perch:'peck',rainbow:'roll',bass:'slash',lake:'roll',
+  walleye:'slash',catfish:'bubbles',pike:'slash',sturgeon:'bubbles',lantern:'roll',
+  pumpkinseed:'peck',brook:'roll',kokanee:'roll',mirror:'bubbles',tiger:'roll',ghost:'slash'}
+ // A second chance comes on a predictable stretch of water. On an
+ // ordinary day each visitor only passes through every other circuit.
+ function visitor(s,deep,turn,band){
+  const air=ValleyDay.at(s),hour=light(s)
+  const lap=Math.floor(turn/3)+(s.day||1)
+  if(!deep&&band===0&&hour==='Day'&&(air.still?lap%2===0:lap%3===2))return 'mirror'
+  if(band===1&&(air.fog>.25||hour==='Dawn'&&lap%2))return 'tiger'
+  if(deep&&band===2&&(s.rain>.4||hour==='Dusk'&&lap%2===0))return 'ghost'
+ }
+ function habitat(s,x,reach,deep){
   const edge=x<.27||x>.73,low=light(s)!=='Day',dark=light(s)==='Night',wet=s.rain>.4
   const far=reach>.6,near=reach<.37
-  const affinity=deep?[
-   .02,.18,centered?3:.65,.28,
-   (!near?4.4:2.2)*(centered?1.5:1),
-   low||wet?3:1.2,
-   dark||wet?1.6:.27,
-   centered?.72:.14,
-   near?2.9:low||wet?1.5:.75
-  ]:[
-   (near?3:.45)*(dark?.3:1),
-   (edge?1.9:1),
-   (!edge?2:.7)*(low||wet?1.7:1)*(centered?1.45:1),
-   (edge?2:.78)*(dark?.4:1),
-   (far?2.8:.18),
-   (low||wet?2.7:.34),
-   (dark||wet?2.2:.2)*(near?2.7:.5),
-   (edge?.9:.035),
-   (low||wet)&&reach>.81&&hook.bait===0&&hook.depth===2?.68:0
-  ]
-  // Temperature, access to shade and surface feeding affect which
-  // fish gets there first. The same rigs still work in any weather.
   const air=ValleyDay.at(s)
-  affinity[2]*=(1+.68*air.cold+.88*air.still*Number(centered))*(1-.35*air.heat)
-  affinity[3]*=1+(edge?.71:-.22)*air.heat
-  affinity[4]*=1+(hook.depth===2?.82*air.heat:0)
-  affinity[5]*=1+.88*air.fog+.48*air.storm
-  affinity[6]*=1+.53*air.dew
-  affinity.push(0)
-  const weights=fish.map((f,i)=>affinity[i]*(hook.bait===f.b?1:.2)*[1,.31,.048][abs(hook.depth-f.d)])
-  const sum=weights.reduce((a,b)=>a+b,0)
-  let dart=random()*sum
-  const index=lantern?fish.length-1:weights.findIndex(w=>(dart-=w)<0)
-  const f=fish[max(index,0)],roll=random()*.67+random()*.33
-  const quality=clamp((deep?.32+.68*roll:roll)+(centered?.105:0))
-  const descent=deep?[0,.65,1.45][hook.depth]:0
-  return {f,cm:round(mix(...f.cm,quality)*10)/10,quality,delay:descent+rand(2.2,4.4)/(clamp(sum*.36,.62,1.18)*(centered?1.72:1))}
+  // Keep the ordinary feeding population in field-guide order. The
+  // four visitors at the back of the book only take their own rig.
+  const weights={
+   bluegill:deep?.02:(near?4.2:.45)*(dark?.3:1),
+   perch:deep?.18:edge?1.9:1,
+   rainbow:(deep?near?.85:3:(!edge?2:.7)*(low||wet?1.7:1))*
+    (1+.68*air.cold+.88*air.still)*(1-.35*air.heat),
+   bass:(deep?.28:(edge?2:.78)*(dark?.4:1))*(1+(edge?.71:-.22)*air.heat),
+   lake:(deep?near?2.2:4.4:far?2.8:.18)*(1+.82*air.heat),
+   walleye:(deep?low||wet?3:1.2:low||wet?2.7:.34)*(1+.88*air.fog+.48*air.storm),
+   catfish:(deep?dark||wet?1.6:.27:(dark||wet?2.2:.2)*(near?2.7:.5))*(1+.53*air.dew),
+   pike:deep?.72:edge?1.8:.035,
+   pumpkinseed:!deep&&near&&!dark?2.75:.035,
+   brook:(edge?1.08:.4)*(1+air.cold+air.dew)*(1-.76*air.heat),
+   kokanee:(deep?2.25:far?1.26:.27)*(1+.55*air.cold),
+   sturgeon:deep?near?2.9:low||wet?1.5:.75:(low||wet)&&reach>.81?.68:0
+  }
+  return fish.map(f=>weights[f.id]||0)
+ }
+ function species(weights,roll){
+  let dart=roll*weights.reduce((a,b)=>a+b,0)
+  return fish[weights.findIndex(w=>(dart-=w)<0)]||fish[0]
+ }
+ function choose(s,a,hook,centered,deep){
+  // A matching presentation gets the visible fish. A deeper rig can
+  // reach fish feeding beneath it, even under a lantern trout.
+  const match=f=>hook.bait===f.b&&hook.depth===f.d
+  const leader=fish.find(f=>f.id===a.fish)
+  const weights=habitat(s,a.x,a.r,deep).map((n,i)=>{
+   const f=fish[i]
+   return n*(f===leader?6:1)*(hook.bait===f.b?1:.17)*[1,.26,.035][abs(hook.depth-f.d)]
+  })
+  const f=match(leader)?leader:species(weights,random())
+  const quality=clamp((deep?.32:0)+(deep?.68:1)*(random()*.67+random()*.33)+(centered?.085:0)+(match(f)?.055:0))
+  const distance=abs(f.d-hook.depth),descent=hook.depth*(deep?.63:.33)
+  const delay=descent+(f.id==='pike'||f.id==='ghost'?1.12:rand(1.7,2.6))+(centered?0:.78)+(match(f)?0:.58+.36*distance)
+  return {f,cm:round(mix(...f.cm,quality)*10)/10,quality,delay,descent,
+   tentative:!match(f)&&(!centered||distance===2)}
  }
  // A cast counts at release, even if the last ring fades in flight.
  // Reach is a timing tolerance. The lateral margin follows the drawn
@@ -180,8 +279,8 @@
   if(!a)return null
   const distance=hypot((x-a.x)/max(.037,.076/max(1,aspect)),(reach-a.r)/.085)
   if(!(distance<=1))return null
-  const book=s.fishing,lantern=a.blue&&book.bait===1&&book.depth===0
-  const pick=choose(s,x,reach,book,distance<.58,deep,lantern)
+  const book=s.fishing
+  const pick=choose(s,a,book,distance<.58,deep)
   if(a.bird){pick.bird=a.bird;pick.delay=max(1.24,pick.delay*.68)}
   book[fedKey(deep)]=a.turn
   pick.rise=a
@@ -440,7 +539,80 @@
   }
   return {draw,rings}
  }
- window.CedarFish={lakeView,fish,bait,depth,sizeText,massText,rise,surface,present}
+ // The spool has two ways to turn. Pressure brings the fish closer,
+ // the drag pays line back out. Keep one clock for fish and tackle.
+ function hooked(pick,x,reach,deep,depth){
+  const power=clamp(.31+pick.cm*.006+pick.quality*.23,.36,1.75)
+  const length=hypot(4.7+reach*11,deep?[1,6,13][depth]:0)
+  return {f:pick.f,deep,power,x,y:posY(reach),dir:x>.5?-1:1,face:x>.5?-1:1,vx:0,elapsed:0,
+   load:.26,slack:0,fray:0,run:0,force:0,jump:0,turn:clamp(pick.f.pace[2]*.58,.68,1.2),coil:0,
+   meters:length,stamina:1,spool:0,steer:0,sprint:false,runs:0,dive:false}
+ }
+ function fishRun(b){
+  const f=b.f,[duration,pull,rest]=f.pace
+  b.sprint=!b.sprint
+  if(b.sprint){
+   b.runs++
+   b.dir=b.x>.68?-1:b.x<.32?1:-b.dir
+   b.turn=b.elapsed+duration*rand(.93,1.09)*(.7+b.stamina*.39)
+   b.dive=(b.deep||f.id==='mirror')&&f.d===2&&b.stamina>.16&&(b.runs%2===1||f.id==='lake'&&b.runs===2)
+   b.force=pull*rand(.97,1.04)*(.48+b.stamina*.58)
+   if(b.dive)b.force*=1.13
+   if(['bass','kokanee','tiger'].includes(f.id)||['rainbow','brook'].includes(f.id)&&b.runs===1||
+     f.id==='lantern'&&b.runs%2===1)b.jump=.78
+  }else{
+   b.turn=b.elapsed+(f.id==='ghost'&&b.runs===1?.58:rest*rand(.86,1.11))
+   b.force=0;b.dive=false
+  }
+ }
+ function playLine(b,dt,held,steering=0,wind=0){
+  b.elapsed+=dt
+  if(b.elapsed>=b.turn)fishRun(b)
+  b.coil=b.sprint?0:ease(1-(b.turn-b.elapsed)/.46)
+  if(b.jump>0){
+   const before=b.jump
+   b.jump=max(0,b.jump-dt*(b.f.id==='brook'?1.4:1))
+   if(before>.5&&b.jump<=.5&&b.f.id==='tiger')b.dir*=-1
+   if(!b.jump&&(b.f.id==='bass'||b.f.id==='lantern')){
+    b.dir*=-1
+    b.turn=max(b.turn,b.elapsed+.44)
+    b.force*=.78
+   }
+  }
+  const leap=sin(PI*b.jump/.78)
+  b.run=mix(b.run,b.force,1-Math.exp(-dt*(b.f.id==='pike'||b.f.id==='ghost'?13:8)))
+  b.steer=mix(b.steer,steering,1-Math.exp(-dt*8))
+  // Leaning away can turn a lateral run. A diving fish still needs line.
+  const counter=-b.dir*b.steer*(b.dive?.25:1)
+  const drive=b.run*(1-.33*counter)+leap*.13
+  const crank=held?1+wind*.26:0
+  const goal=held?.32+.056*b.power+.12*b.coil+.83*drive+.09*wind:.055+.21*drive
+  b.load=mix(b.load,min(goal,1.25),1-Math.exp(-dt*(held?3.25:3.92)))
+  b.fray=clamp(b.fray+dt*(b.load>.9?1:-1.6))
+  // A fish pulling away tightens loose line, but cannot retrieve it
+  // all for us. Successive stalls still cost a completely untended hook.
+  const loose=b.load<.175&&drive<.45
+  b.slack=clamp(b.slack+dt*(held?-2:loose?1:-.16),0,3)
+  const pressure=b.load>.24
+  b.stamina=clamp(b.stamina-dt*((pressure?.145:.033)+b.run*.063)/(b.power+.55))
+  const resistance=(1+b.power*.41)*(1+drive*1.6)*(.62+b.stamina*.38)
+  const gain=crank*(2.72+max(0,counter)*.6)/resistance
+  const spill=max(0,drive-(held?.54:.12))*(1.15+b.stamina)
+  b.spool=crank*7-4*spill
+  b.meters=clamp(b.meters+dt*(spill-gain),.15,26)
+  const speed=b.dive?.014:(.05+drive*.207)*(1-b.coil*.87)
+  b.vx=mix(b.vx,b.dir*speed+(.49-b.x)*.32+b.steer*.058,1-Math.exp(-dt*5))
+  if(abs(b.vx)>.012)b.face=mix(b.face,Math.sign(b.vx),1-Math.exp(-dt*9))
+  b.x=clamp(b.x+b.vx*dt,.115,.875)
+  if(b.x<.15)b.dir=1
+  if(b.x>.84)b.dir=-1
+  const y=clamp(.79-(b.deep?.017:.024)*b.meters+.012*sin(b.elapsed*3.5)+(b.dive?.095:0),far,.806)
+  b.y=mix(b.y,y,1-Math.exp(-dt*2.8))
+  if(b.fray>.36)return 'snap'
+  if(b.slack>1.64)return 'slack'
+  if(b.meters<.76&&held&&b.jump<=0&&b.run<.59)return 'land'
+ }
+ window.CedarFish={hooked,playLine,lakeView,fish,bait,depth,sizeText,massText,rise,surface,puddle,present}
  window.openFishing=function(host,book,api,location){
   const deep=location==='deep',discover=api.state?.discover
   if(!book.best)book.best={}
@@ -487,27 +659,27 @@
    if(panel){text('');return}
    if(until>time){text(flash);return}
    if(phase==='ready'){
-    if(time<3.6)text('Cast into widening rings')
+    if(!seen&&time<3.6)text('Cast into widening rings')
     else if(!seen&&time<8)text(keys?'Arrows to aim · hold Space for distance':'Slide to aim · hold for distance')
     else text('')
    }else if(phase==='snag')text(held?'':keys?'Hold Space to wind in':'Hold to wind in')
    else if(phase==='key')text('Boathouse key · No. 07')
-   else if(phase==='aim')text('Release to cast')
+   else if(phase==='aim')text(seen?'':'Release to cast')
    else if(phase==='wait'){
     if(!selected)text(age()>1.9&&age()<5.5?'Wind in to recast':'')
-    else text(!seen||age()<1.8?'Watch for the float to sink':'')
-   }else if(phase==='bite')text(keys?'Space to strike':'Tap to strike',true)
+    else text(seen?'':'Watch for the float to sink')
+   }else if(phase==='bite')text(seen?'':keys?'Space to strike':'Tap to strike',true)
    else if(phase==='fight'){
     const f=fighting
-    if(f.load>.66||f.load>.54&&f.run>.2)text('Ease off',true)
-    else if(f.slack>.4)text('Reel in the slack',true)
-    else if(!held&&f.load<.38&&f.run<.32||age()<1.6)text(keys?'Hold Space to reel':'Hold to reel')
+    if(!seen&&(held?f.load>.68:f.run>.67))text('Ease off',true)
+    else if(!seen&&!held&&f.slack>.4)text('Reel in the slack',true)
+    else if(!seen&&!held&&f.load<.38&&f.run<.32)text(keys?'Hold Space to reel':'Hold to reel')
     else text('')
    }else text('')
   }
   function announce(msg,sec=2){flash=msg;until=time+sec;cue()}
   function updateKit(){
-   kit.querySelector('span').textContent=bait[book.bait]
+   kit.querySelector('span').textContent=bait[book.bait]+' · '+depth[book.depth]
    kit.setAttribute('aria-label','Tackle box. '+bait[book.bait]+', '+depth[book.depth])
    tackle(kit.querySelector('canvas').getContext('2d'),book.bait)
   }
@@ -526,13 +698,19 @@
    const r=view.getBoundingClientRect()
    return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height}
   }
+  function landing(){
+   const a=deep&&discover?.anchored
+   const drift=window.Voyage?.breeze?.(api.state,a?a.x:296,a?a.y:485)||0
+   return clamp(aim+.042*drift*reach**2,.084,.92)
+  }
   function cast(){
    held=false;castFrom=rodPose()
    // A deliberate short cast can snag the loop, with any bait. Let the
    // player fish the surrounding shallows without snapping to the cork.
-   const atKey=keyInWater()&&hypot((aim-brassX)/.034,(reach-brassReach)/.106)<1
-   if(atKey){aim=brassX;reach=brassReach}
-   spot=aim;bobY=posY(reach);submerge=0
+   spot=landing()
+   const atKey=keyInWater()&&hypot((spot-brassX)/.034,(reach-brassReach)/.106)<1
+   if(atKey){spot=brassX;reach=brassReach}
+   bobY=posY(reach);submerge=0
    wobble=0;selected=atKey?{brass:true}:present(api.state,deep,spot,reach,W/H)
    if(selected?.rise)api.save()
    fx('cast',.66+reach*.28)
@@ -552,8 +730,10 @@
    const elapsed=age(),s=selected
    if(!s)return
    if(!s.taps){
-    const n=s.f.id==='perch'?3:s.f.id==='pike'?0:random()>.47?2:1
-    s.taps=Array.from({length:n},(_,i)=>s.delay*(.43+.41*i/n))
+    const taps={perch:[.22,.48,.71],pike:[],walleye:[.63],catfish:[.33,.74],
+     bluegill:[.35,.6],bass:[.51],sturgeon:[.37,.68],
+     pumpkinseed:[.35,.47],brook:[.32,.65],kokanee:[.43],mirror:[.28,.73],tiger:[.57],ghost:[]}
+    s.taps=(taps[s.f.id]||[.44,.67]).map(u=>s.descent+(s.delay-s.descent)*u)
    }
    if(elapsed>=s.delay){bite();return}
    if(elapsed>s.taps[0]){
@@ -564,17 +744,8 @@
    submerge=wobble?sin(wobble*PI/.31)*.3:0
   }
   function hook(){
-   const {f,cm,quality}=selected
-   const strength=clamp(.31+cm*.006+quality*.23,.36,1.75)
-   const direction=spot>.5?-1:1
-   const length=hypot(5.4+reach*11,deep?[1,6,13][book.depth]:0)
-   fighting={
-    x:spot,y:bobY,at:time,side:direction,dir:direction,
-    load:.26,slack:0,fray:0,run:0,force:0,jump:0,turn:time+.92,
-    meters:length,initial:length,
-    stamina:1,power:strength,maxLoad:0,vx:0,
-    sprint:false,runs:0,loose:0,crest:0
-   }
+   fighting=hooked(selected,spot,reach,deep,book.depth)
+   lastClick=nextTick=time
    splash(spot,bobY,.67)
    fx('hook',.87,spot);steer=wind=0;set('fight')
   }
@@ -588,95 +759,39 @@
    held=false
    set('miss');announce(message,2.28)
   }
-  function fishRun(b,f){
-   const [duration,pull,rest]=f.pace
-   b.sprint=!b.sprint
-   if(b.sprint){
-    b.runs++
-    b.dir=b.x>.72?-1:b.x<.28?1:-b.dir
-    // Endurance chases, bass reversals and pike bursts feel different
-    // because they actually pull line off the reel at different rates.
-    b.turn=time+duration*rand(.84,1.15)*(.62+b.stamina*.46)
-    b.dive=deep&&f.d===2&&b.stamina>.16&&b.runs%2===1
-    b.force=pull*rand(.91,1.07)*(.5+b.stamina*.55)
-    if(b.dive){
-     b.force*=1.24;b.turn=time+(b.turn-time)*.78
-     fx('drag',.48,b.x)
-    }
-    if(f.id==='bass'||f.id==='rainbow'&&b.runs===1||f.id==='lantern'&&b.runs%2===1)b.crest=time+.11
-    put(b.x,b.y,48,.9,.65)
-   }else{
-    b.turn=time+rest*rand(.79,1.12)
-    b.force=0;b.dive=false
-   }
-  }
   function fight(dt){
-   const b=fighting,f=selected.f
-   if(time>=b.turn)fishRun(b,f)
-   if(b.crest>0&&time>b.crest){
-    b.jump=.78;b.crest=0;fx('splash',.67,b.x)
+   const b=fighting,run=b.runs,jump=b.jump
+   // Avoid integrating a whole tail beat on a slow frame.
+   let result
+   for(let left=dt;left>0&&!result;left-=1/90){
+    const step=min(left,1/90)
+    result=playLine(b,step,held,steering,wind)
+    spool+=step*b.spool
    }
-   if(b.jump>0){
-    b.jump=max(0,b.jump-dt)
-    if(!b.jump){
-     splash(b.x,b.y,.78)
-     if(f.id==='bass')b.dir*=-1
-     if(f.id==='lantern'){
-      b.dir*=-1
-      b.turn=max(b.turn,time+.48)
-      b.force*=.8
-     }
-    }
+   steer=b.steer
+   wind=max(0,wind-2.8*dt)
+   if(b.runs!==run){
+    put(b.x,b.y,48,.9,.65)
+    if(b.jump)fx('splash',.67,b.x)
    }
-   const leap=b.jump>0?sin(PI*b.jump/.78):0
-   b.run=mix(b.run,b.force,clamp(dt*(b.force?6:8)))
-   steer=mix(steer,steering,clamp(dt*7))
-   // Sweeping across the run keeps the fish turned and buys headroom.
-   const counter=clamp(-b.dir*steer,-1,1)
-   const drive=b.run*(1-counter*.22)+leap*.17
-   const crank=held?1+wind*.26:0
-   const strength=b.power
-   const goal=held?.33+.045*strength+.53*drive:.14*drive
-   const excess=held?max(0,drive-.35)*.74:0
-   b.load=clamp(b.load+dt*((goal-b.load)*(held?2.28:2.52)+excess),0,1.2)
-   b.load+=dt*(held?wind*.11:0)
-   b.maxLoad=max(b.maxLoad,b.load)
-   b.fray=clamp(b.fray+dt*(b.load>.89?1:-2),0,1)
-   b.loose=held?0:b.loose+dt
-   b.slack=clamp(b.slack+dt*((b.load<.14&&!held&&drive<.4)||b.loose>3.1?1:-1.7),0,3)
-   const pressure=b.load>.23
-   b.stamina=clamp(b.stamina-dt*((pressure?.132:.034)+b.run*.057)/(strength+.54))
-   const tire=1-b.stamina
-   const resistance=(1+strength*.38)*(1+b.run*.95)*(1-tire*.45)
-   const gain=crank*(2.78+max(0,counter)*.31)/resistance
-   const spill=(held?.64:1.75)*drive*(1-tire*.6)
-   b.meters=clamp(b.meters+dt*(spill-gain),.15,24)
-   b.vx=mix(b.vx,b.dir*(b.dive?.014:.047+drive*.176)+(.49-b.x)*.31+steer*.04,clamp(dt*4.5))
-   b.x=clamp(b.x+b.vx*dt,.115,.875)
-   if(b.x<.12||b.x>.87)b.dir=-b.dir
-   b.y=mix(b.y,clamp(.786-(deep?.017:.024)*b.meters+.017*sin(time*3.5)+(b.dive?.095:0),far,.806),clamp(dt*2.8))
+   if(jump&&!b.jump)splash(b.x,b.y,.78)
    if(time>=nextTick){
-    put(b.x,b.y,(17+30*b.run)*(.84+.4*tire),.96,.47+b.run*.51)
-    nextTick=time+.23
+    put(b.x,b.y,17+30*b.run+21*b.coil,.96,.44+b.run*.4+.32*b.coil)
+    nextTick=time+.24-.14*max(b.coil,b.run*.7)
    }
    if(time>=lastClick){
-    if(b.load>.68){fx('drag',.7,b.x);lastClick=time+.49}
+    if(b.load>.68||b.run>.62&&!held){fx('drag',min(.85,.27+.61*b.load),b.x);lastClick=time+.39}
     else if(held){fx('reel',.4,b.x);lastClick=time+.139/(1+wind*.3)}
    }
-   spool+=dt*(crank*7-4*spill)
-   wind=max(0,wind-2.8*dt)
-   if(b.fray>.37)return lost('The line snapped. Ease off as the rod bends.')
-   if(b.slack>1.72)return lost('Too much slack. Reel sooner next time.')
-   if(b.meters<.76&&held&&b.jump<=0&&b.stamina<clamp(1.02-strength*.48,.23,.8)){
+   if(result==='snap')return lost('The line snapped. Ease off as the rod bends.')
+   if(result==='slack')return lost('Too much slack. Reel sooner next time.')
+   if(result==='land'){
     set('land');held=false
     fx('land',.77);splash(b.x,b.y,.93)
    }
   }
   function record(){
    const {f,cm}=selected,r=book.best[f.id],sky=api.sky()
-   if(!book.maple&&(f.id==='pike'||f.id==='sturgeon'||cm>=75)){
-    selected.recipe=true;book.maple=true
-   }
    selected.first=!r
    selected.pb=r&&cm>r.cm
    // A new length record should leave the species' lifetime counts intact.
@@ -697,7 +812,7 @@
    dismiss();set('release')
   }
   function keep(){
-   if(panel!=='catch'||book.keeper||ended||selected.f.id==='sturgeon')return
+   if(panel!=='catch'||book.keeper||ended||selected.f.protected)return
    const {f,cm}=selected,r=book.best[f.id]
    book.keeper={id:f.id,name:f.name,cm}
    r.kept=(r.kept||0)+1
@@ -711,7 +826,10 @@
     const a=feeding()
     if(a&&heard!==a.turn){
      heard=a.turn
-     if(a.age<.5)fx('splash',.17,a.x)
+     if(a.age<.5){
+     fx('splash',a.sign==='slash'?.28:.17,a.x)
+     if(a.fish==='pumpkinseed')fx('nibble',.42,a.x)
+    }
     }
    }
    if(phase==='aim'){
@@ -726,7 +844,7 @@
       // surface, or turns away while a different fish comes up from below.
       const a=selected.rise
       const here=surfaceFish({...a,age:a.age+age()})
-      if((a.blue&&selected.f.id!=='lantern')||a.bird)scatter(here)
+      if(a.fish!==selected.f.id||a.bird)scatter(here)
       else selected.from=here
      }
      if(selected?.brass){
@@ -751,13 +869,16 @@
    }else if(phase==='wait')wait(dt)
    else if(phase==='bite'){
     submerge=ease(age()/.21)
-    const span=selected.f.id==='pike'?1.02:selected.f.id==='perch'?1.32:1.7
+    const span=selected.f.id==='ghost'?.94:selected.tentative?.91:selected.f.id==='pike'?1.06:selected.f.id==='perch'?1.32:1.53
     if(age()>span*(seen?1:1.35))lost('Missed it. Strike as the float goes under.')
    }else if(phase==='fight')fight(dt)
    else if(phase==='land'&&age()>.49)record()
    else if(phase==='release'){
     const giant=selected.f.id==='sturgeon'
-    if(!releaseFrom.wet&&age()>.56){releaseFrom.wet=true;splash(.47,.64,giant?1.16:.81)}
+    if(!releaseFrom.wet&&age()>.56){
+     releaseFrom.wet=true;splash(.47,.64,giant?1.16:.81)
+     if(!giant)retreat={x:.47,y:.64,id:selected.f.id,w:131,dir:-1,at:time}
+    }
     if(giant&&age()>.85&&!releaseFrom.wake){
      releaseFrom.wake=true
      put(.55,.64,93,2.1,.79);put(.55,.64,47,1.3,.86)
@@ -886,31 +1007,38 @@
   function rodPose(){
    const clock=still?0:time
    const b=fighting
-   let x=.465+.15*(aim-.46),y=.318+.006*sin(clock*1.7),bend=.015,load=0
+   let x=.61+.13*(aim-.46),y=.318+.006*sin(clock*1.7),bend=.015,load=0
    if(phase==='aim'){
     const t=ease(age()/.34)
-    x=mix(x,.693+.065*(aim-.5),t);y=mix(y,.21,t)
-    bend=-.024
+    x=mix(x,.719+.065*(aim-.5),t);y=mix(y,.21,t)
+    bend=-.024-.032*reach
    }else if(['cast','wait','bite','retrieve'].includes(phase)){
     const a=phase==='cast'?ease(age()/.34):1
     x=mix(castFrom.x,.56+.33*(spot-.48),a)
     y=mix(castFrom.y,.358+.16*(1-reach),a)+.007*sin(clock*2.5)
-    if(phase==='cast')bend=-.062*sin(a*PI)
+    if(phase==='cast'){
+     const kick=still?0:sin(age()*24)*Math.exp(-age()*6)
+     bend=mix(castFrom.bend,.015,a)-.072*sin(a*PI)+.046*kick
+     y+=.065*kick
+    }
     if(phase==='bite')y+=.055*submerge
     if(phase==='retrieve')y-=.09*sin(ease(age()/.52)*PI)
     bend+=submerge*.034
    }else if(phase==='fight'||phase==='land'){
     load=clamp(b.load)
-    x=.536+(b.x-.46)*.6+steer*.14
-    y=.264+.216*load+.011*sin(clock*17)*b.run
+    const kick=still?0:b.run*sin(clock*17)*.007+b.coil*sin(clock*28)*.009
+    x=clamp(.572+(b.x-.46)*.58+steer*.145+kick,.2,tall?.776:.842)
+    y=.235+.162*load+kick
+    // Keep the tip out of the way of a surface leap on narrow screens.
+    y=min(y,b.y-.096-(still?0:sin(PI*b.jump/.78))*94*S/H)
     if(phase==='land')y-=.108*ease(age()/.5)
-    bend=.04+.19*load
+    bend=.032+(tall?.132:.192)*load+kick
    }
    return {x,y,bend,load}
   }
   function silken(c,x,y,X,Y,sag,t){
    c.save()
-   const k=clamp((t-.49)*2.73),red=t>.77
+   const k=clamp((t-.46)*2.73),red=t>.78
    c.beginPath();c.moveTo(x,y)
    c.quadraticCurveTo((x+X)/2,(y+Y)/2+sag,X,Y)
    c.lineWidth=(3.7+k)*S;c.strokeStyle='#13132291';c.stroke()
@@ -1078,22 +1206,27 @@
   // Keep a single fish in view from the first roll to the strike. Positions
   // are normalized so turning a phone mid-cast never strands a fish on shore.
   function surfaceFish(a){
-   const t=still?.74:a.age
-   return {id:a.blue?'lantern':a.bird?'perch':a.r>.6?'rainbow':'perch',
-    x:a.x+18*S/W*sin(t),y:a.y+6*S/H,w:a.bird?26:58,right:cos(t)>0}
+   const t=still?.35:a.age
+   const dir=a.turn%2?-1:1,slash=a.sign==='slash'
+   const burst=t%2.08
+   const dx=slash?dir*(ease(burst/1.24)-ease((burst-1.24)/.84)-.5)*70:sin(t)*18
+   const size=a.bird?26:a.sign==='peck'?39:a.sign==='bubbles'?94:67
+   return {id:a.fish,x:a.x+dx*S/W,y:a.y+(a.sign==='bubbles'?14:6)*S/H,
+    w:size,right:slash?(burst<1.24?dir>0:dir<0):cos(t)>0}
   }
   function underwater(p,t,alpha=1){
    const x=px(p.x),y=py(p.y),blue=p.id==='lantern'
    if(blue)phosphor(x,y,p.w*1.24*S,t,p.right,alpha*.91)
    g.save()
    g.globalAlpha=clamp(alpha)
-   g.fillStyle=blue?'#70efffa9':'#07274072'
+   g.fillStyle=blue?'#70efffa9':p.id==='ghost'?'#a8e6f5b0':p.id==='kokanee'?'#76293090':'#07274082'
    FishArt.shadow(g,p.id,x,y,p.w*S,t,p.right)
    g.restore()
   }
   function lureFish(){
    const q=selected,from=q.from
-   const u=phase==='bite'?1:clamp(age()/q.delay)
+   const progress=clamp((age()-q.descent)/(q.delay-q.descent))
+   const u=phase==='bite'?1:(q.f.id==='pike'||q.f.id==='ghost')?ease((progress-.5)*2):progress
    const w=64+min(95,q.cm*.71)
    const start=from||{x:spot+(spot>.5?-1:1)*w*S/W,y:bobY+12*S/H,w}
    // Give a fish directly under the splash room to wheel around, then
@@ -1102,7 +1235,9 @@
    const turn=from&&!still?max(0,w*.69-abs(spot-start.x)*W/S):0
    const path=v=>mix(start.x,spot-side*w*.38,ease(v))-side*turn*sin(PI*v)
    const x=path(u),right=u>.94?dir>0:path(u+.01)>x
-   return {x,y:mix(start.y,bobY,ease(u))+sin(PI*u)*S/H*(still?0:10*sin(u*PI*2)),
+   const depth=S/H*book.depth*10
+   const y=mix(start.y,bobY+depth,ease(u))+sin(PI*u)*S/H*(still?0:10*sin(u*PI*2))
+   return {x:x+side*submerge*6,y,
     w:mix(start.w,w,ease(u)),right,id:q.f.id,
     alpha:from?1:.88*ease((u-.28)/.6)}
   }
@@ -1140,6 +1275,36 @@
    const p=path(u)
    underwater({...p,id:a.id,w:a.w*(1-.57*u),right:a.dir>0},still?0:u*6,k*(a.alpha??1))
   }
+  // The hook is the fixed point. Rotate the fish around its mouth when
+  // it leaps and foreshorten its body as it turns back across the line.
+  function showFight(b,t){
+   const n=b.f.id,jump=still?0:sin(PI*b.jump/.78),land=phase==='land'?ease(age()/.49):0
+   const size=S*(82+min(182,selected.cm*1.37))*(1-.58*clamp(b.meters/19))
+   const flip=b.face>0,dir=flip?1:-1,w=size*(.51+.49*abs(b.face))
+   const tilt=dir*(jump*clamp((.39-b.jump)*2.2,-.65,.65)+.068*sin(t*8)-.27*land)
+   const X=px(b.x),Y=py(b.y)-S*(94*jump+land*49)
+   const x=X-dir*.47*w*cos(tilt),y=Y-dir*.47*w*sin(tilt)
+   g.save()
+   g.fillStyle='rgba(1,17,37,'+(b.dive?.22:.39+.28*clamp(1-b.meters/6))+')'
+   if(n==='lantern')phosphor(x,py(b.y),size*.86,t,flip,.65+.38*b.run)
+   FishArt.shadow(g,n,x,py(b.y)+7*S,w,t*1.75,flip)
+   if(!b.dive&&(jump>.02||land||b.meters<3||b.run>.3)){
+    g.save();g.translate(x,y);g.rotate(tilt)
+    g.globalAlpha=clamp(.09+b.run*.32+max(0,3-b.meters)*.13+jump*4+land)
+    FishArt.draw(g,n,0,0,w,t*1.75,flip)
+    g.restore()
+   }
+   if(!still&&!b.dive&&jump<.06){
+    const churn=b.run+b.coil
+    for(let i=0;i<12;i++){
+     const u=(t*2.6+hash(i))%1,s=i%2?-1:1
+     g.globalAlpha=clamp(churn*(1-u))
+     paint(g,X-dir*u*w*.96,py(b.y)+s*(4+u*14+sin(t*14+i)*3)*S,(3+7*u)*S,2*S,oldLight==='Night'?'#97cce4':'#ecfff6')
+    }
+   }
+   g.restore()
+   return [X,Y]
+  }
   function action(){
    const idle=phase==='ready'||phase==='aim',cast=phase==='cast'
    const fight=phase==='fight'||phase==='land',b=fighting
@@ -1157,8 +1322,8 @@
       const f=u*1.68+i*1.74
       FishArt.shadow(g,'perch',x+25*S*sin(f),y+S*(6+9*cos(f)),26*S,u,cos(f)>0)
      }
-    }else underwater(surfaceFish(a),u)
-    puddle(g,a,x,y,S,oldLight==='Night',still)
+    }else underwater(surfaceFish(a),u,a.sign==='bubbles'?.56:1)
+    puddle(g,a,x,y,S*(tall?1.16:1),oldLight==='Night',still)
     lastRise=hit?null:a
    }else if(lastRise){
     // A feeding window ended while watching or casting wide.
@@ -1171,34 +1336,27 @@
      const q=lureFish()
      underwater(q,t,q.alpha)
     }
-    const f2=time*1.2%1
-    if(selected)rings(spot,bobY,35,f2,.91-f2*.77)
-   }
-   if(fight){
-    const n=selected.f.id,jump=sin(PI*b.jump/.78)
-    const size=S*(82+min(182,selected.cm*1.37))*(1-.58*clamp(b.meters/19))
-    const x=px(b.x),y=py(b.y),flip=b.vx>0
-    g.fillStyle='rgba(1,17,37,'+(.38+.3*clamp(1-b.meters/6))+')'
-    if(n==='lantern')phosphor(x,y,size*.86,t,flip,.65+.38*b.run)
-    FishArt.shadow(g,n,x,y+8*S,size,t*1.57,flip)
-    if(!b.dive&&(jump>.02||phase==='land'||b.meters<3||b.run>.47)){
-     g.save();g.translate(x,y-(still?0:109*jump*S))
-     g.rotate((flip?1:-1)*(jump*.43+sin(t*8)*.068))
-     g.globalAlpha=jump>.05||phase==='land'?1:clamp(.13+b.run*.31+(3-b.meters)*.12,.2,.75)
-     FishArt.draw(g,n,0,0,size,t*2,flip)
+    if(phase==='wait'){
+     const u=ease(age()/(.36+(selected?.descent||book.depth*.39)))
+     const wiggle=still?0:sin(t*(book.bait===2?9:3))*(book.bait===0?2:5)
+     g.save();g.globalAlpha=(.63-.16*book.depth)*u
+     const x=px(spot)+wiggle*S,y=py(bobY)+S*(15+book.depth*13)*u
+     stroke(g,'#e1f8e58f',S,px(spot),py(bobY),x,y)
+     g.translate(x,y);g.rotate(book.bait===2?0:-.93);g.scale(.34*S,.34*S)
+     g.drawImage(kit.querySelector('canvas'),-36,-21)
      g.restore()
     }
-    if(still||b.run>.1)rings(b.x,b.y,46,.87,.7)
    }
+   const lineEnd=fight&&showFight(b,t)
    detail()
    if(panel==='catch'||phase==='release'){
     if(phase==='release'){
      const giant=selected.f.id==='sturgeon',u=ease(age()/.57),a=releaseFrom
-     const v=ease((age()-.59)/(giant&&!still?1.84:.78))
+     const v=ease((age()-.57)/(giant&&!still?1.84:.27))
      const glide=giant?min(W*.54,S*349):S*131
      g.save()
      g.globalAlpha=1-v
-     g.translate(px(mix(a.x,.47,u))-(giant?.31:.17)*W*v,py(mix(a.y,.64,u))-(giant?.028:.068)*H*sin(PI*u)-(giant?.09*H*v:0))
+     g.translate(px(mix(a.x,.47,u))-(giant?.31*W:min(.31*W,284*S)*.29)*v,py(mix(a.y,.64,u))-(giant?.028:.068)*H*sin(PI*u)-(giant?.09*H*v:0))
      g.rotate((giant?-.09:-.47)*sin(PI*u)+(giant?.18*v:0))
      FishArt.draw(g,selected.f.id,0,0,mix(a.w*W,glide,u)*(1-(giant?.52*v:0)),time*2)
      g.restore()
@@ -1225,11 +1383,12 @@
     g.restore()
     float(X,Y,S*1.13,0,false)
    }else if(fight){
-    const X=px(b.x),Y=py(b.y)-(still?0:sin(PI*b.jump/.78)*109*S)
-    silken(g,x,y,X,Y,max(0,.38-b.load)*222*S,b.load)
+    const [X,Y]=lineEnd
+    const sag=(max(0,.38-b.load)*222+min(b.slack,1)*68)*S
+    silken(g,x,y,X,Y,sag,b.load)
     // The float slides up the taut line on a jump.
     const d=clamp(56*S/max(1,hypot(x-X,y-Y)),.14,.48)
-    float(mix(X,x,d),mix(Y,y,d)+max(0,.38-b.load)*444*S*d*(1-d),.59*S,0,false)
+    float(mix(X,x,d),mix(Y,y,d)+2*sag*d*(1-d),.59*S,0,false)
    }else{
     const u=cast?ease(age()/(.54+.35*reach)):phase==='retrieve'?1-ease(age()/.45):1
     const X=mix(x+12*S,px(spot),u),Y=mix(y+88*S,py(bobY)+bob,u)-sin(u*PI)*H*.28
@@ -1239,9 +1398,9 @@
    }
    // Leave the small casting mark readable past the rod and reel.
    if(idle&&(phase==='aim'||keys)){
-    const ry=posY(reach)
-    rings(aim,ry,32,1,.88,true)
-    oval(g,px(aim),py(ry),4*S,2.6*S,'#fffacd')
+    const ry=posY(reach),target=landing()
+    rings(target,ry,32,1,.93,true)
+    oval(g,px(target),py(ry),4*S,2.6*S,'#fffacd')
    }
   }
 
@@ -1276,7 +1435,7 @@
      const b=document.createElement('button')
      const name=commonName(f)
      b.dataset.fish=i;b.title=name
-     if(f.id==='lantern')b.className='fs-afterdark'
+     if(f.clue)b.className='fs-afterdark'
      b.classList.toggle('fs-found',!!book.best[f.id])
      b.setAttribute('aria-label',name+(book.best[f.id]?', caught':', not caught yet'))
      b.append(specimen(f.id,136,65,.84,!book.best[f.id]))
@@ -1285,8 +1444,8 @@
     showPage(fish.findIndex(f=>f.id===book.last))
    }else if(name==='catch'){
     const {f,cm,first,pb}=selected
-    const best=book.best[f.id],giant=f.id==='sturgeon'
-    const notice=selected.recipe?(giant?'Maple miso for your next catch':'Maple miso recipe · shore grill'):first?'First catch':pb?'New personal best':'Best  '+sizeText(best.cm)
+    const best=book.best[f.id]
+    const notice=first?'First catch':pb?'New personal best':'Best  '+sizeText(best.cm)
     sheet.innerHTML=`<div class="fs-landed" role="status">
       <p>${notice}</p>
       <h2>${f.name}</h2>
@@ -1294,9 +1453,9 @@
       <strong>${sizeText(cm)} · ${massText(cm,f)}</strong>
       <div class="fs-actions">
        <button class="fs-done" data-action="release" aria-keyshortcuts="R" title="Release (R)">Release</button>
-       ${giant||book.keeper?'':'<button class="fs-done fs-keep" data-action="keep" aria-keyshortcuts="K" title="Keep for grill (K)">Keep for grill</button>'}
+       ${f.protected||book.keeper?'':'<button class="fs-done fs-keep" data-action="keep" aria-keyshortcuts="K" title="Keep for grill (K)">Keep for grill</button>'}
       </div>
-      ${giant?'<span>Sturgeon are catch and release.</span>':book.keeper?'<span>A fish is already waiting at the grill.</span>':''}
+      ${f.protected?'<span>Catch and release · Saved in your journal</span>':book.keeper?'<span>A fish is already waiting at the grill.</span>':''}
      </div>`
     el('.fs-prize').append(specimen(f.id,760,330,.875))
    }
@@ -1319,7 +1478,7 @@
    el('.fs-choices span').textContent=feeding()?.blue?'Try a spinner just below the surface for that blue glimmer.':advice[book.bait]
    updateKit()
   }
-  function commonName(f){return f.id==='lantern'&&!book.best[f.id]?'A blue glimmer':f.name}
+  function commonName(f){return f.clue&&!book.best[f.id]?f.clue:f.name}
   function showPage(n){
    page=max(n,0)
    const f=fish[page],r=book.best[f.id],entry=el('.fs-entry')
@@ -1336,14 +1495,13 @@
     <div class="fs-details">${r?
      '<b>Best '+sizeText(r.cm)+' · '+massText(r.cm,f)+'</b><span>'+r.when+' · '+bait[r.bait]+' · '+depth[r.depth].toLowerCase()+'</span><span>'+counts+'</span>':
      '<span>No catches yet</span>'}</div>`
-   entry.prepend(specimen(f.id,400,140,.86,f.id==='lantern'&&!r))
+   entry.prepend(specimen(f.id,400,140,.86,f.clue&&!r))
    tackle(entry.querySelector('.fs-rig canvas').getContext('2d'),f.b)
   }
   function rig(){
    const f=fish[page]
    book.bait=f.b;book.depth=f.d
    fx('click');updateKit();dismiss()
-   announce(bait[f.b]+' · '+depth[f.d],1.5)
   }
   function dismiss(){
    if(!panel)return
@@ -1353,7 +1511,7 @@
   function pick(k,n){
    book[k]=n;fx('click',.44)
    if(panel==='tackle')updateTackle()
-   else{updateKit();announce(bait[book.bait]+' · '+depth[book.depth],1.23)}
+   else updateKit()
    api.save()
   }
   sheet.onclick=e=>{
@@ -1449,11 +1607,8 @@
      if(['enter','escape','l','g',' '].includes(k))dismiss()
      else if(k==='t')rig()
      else if(k.startsWith('arrow')){
-      // The final plate spans the width of the three regular columns.
-      const last=fish.length-1,slot=page===last?7:page
-      if(k==='arrowup')showPage(page===last?slot:slot<3?last:slot-3)
-      else if(k==='arrowdown')showPage(page===last?1:min(last,slot+3))
-      else showPage((page+fish.length+(k==='arrowleft'?-1:1))%fish.length)
+      const delta={arrowup:-4,arrowdown:4,arrowleft:-1,arrowright:1}
+      showPage((page+fish.length+delta[k])%fish.length)
      }
     }
     return true

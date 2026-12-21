@@ -87,11 +87,13 @@ Sample the same gesture at different rates. A short coast, a pause to cancel and
 - **Pizza.** Let people choose topping order and density. A stretched edge, a hole or a bare patch should survive baking and appear in the saved pizza photo. Avoid live coverage instructions and arbitrary quotas.
 - **Coffee and pancakes.** Brew the same beans twice and vary only the grind. Watch the bed drain. Pour two different sizes and read the bubbles. A beginner can cook one pancake while a practiced player juggles three.
 - **Stones and fishing.** Rotate a stone to judge its edge. Read waves, rings and the float. Let wind and water vary the outcome within what a player can see. An alarmed fish should visibly swim away. Quiet water can be part of the experience.
+- **From boat to grill.** Follow a specific rise by boat. The fish, its side of the boat and the length of the cast should survive the approach. Try a steady crank on a panfish and on a pike. A hard run should be visible and audible in time to give line. Leave the rod alone and make sure even a fish with short pauses eventually gets away.
+- **Grilling.** Compare a thin fish with a thick steak over the same coals. Move to the rim and watch for the stored heat to reach the center. Plating early commits the softer, covered finish. The tasting note belongs after plating. The catch you take home should still show how you cooked it.
 - **Crokinole.** Check rules separately from difficulty. With no opposing disc, a friendly disc moved by the shot can finish just touching the 15 line. That qualifies the shot and scores 10. Crossing the line and coming to rest outside it is insufficient on its own. Compare a clean drop, a hanger and a fast bounce-out. Two counters let the match continue without crowding the board.
 
 If almost every first try earns top marks, compare actual outcomes before tightening scores. If good and poor technique produce the same thing, fix the response first.
 
-[Meals](../tests/meals.cjs) · [Stones](../tests/skipping.cjs) · [Fishing](../tests/fishing.cjs) · [Crokinole](../tests/crokinole.cjs)
+[Meals](../tests/meals.cjs) · [Stones](../tests/skipping.cjs) · [Fishing](../tests/fishing.cjs) · [Boat](../tests/boat-motion.cjs) · [Grill](../tests/grill-heat.cjs) · [Crokinole](../tests/crokinole.cjs)
 
 ## Discovery
 

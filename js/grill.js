@@ -189,81 +189,87 @@
   }
   g.drawImage(picnic,-222,-140)
  }
- function taste(a,b){
-  if(max(a,b)>1.52)return 'A little too long over the coals.'
-  if(abs(a-b)>.38)return 'One side caught a little more heat.'
-  if(max(a,b)>1.24)return 'Crisp edges, with a little extra smoke.'
-  if(min(a,b)<.87)return 'Tender. A little more color next time.'
-  return 'Golden on both sides. The flesh flakes right off.'
+ // Slotted fish turner. The thin blade slides under the fish during
+ // lift, then clears the grate as the other face settles.
+ function turner(g,x,y,w,progress,lift){
+  const reach=clamp(min(progress,1-progress)/.16)
+  g.save()
+  g.translate(round(x+165*(1-reach)),round(y-41*lift-6+152*(1-reach)))
+  g.rotate(-.46+.22*lift)
+  g.globalAlpha=reach
+  const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(round(x),round(y),round(w),round(h))}
+  const half=round(min(43,w*.27))
+  // The shaft reaches out of frame, even in portrait. Keep its pivot
+  // on the trailing edge as the blade inclines for the toss.
+  const depth=43-lift*19
+  g.save();g.translate(0,depth-4);g.rotate(-.34-.15*lift)
+  box(-4,0,9,60,'#291e24')
+  box(-2,1,5,58,'#8d7981')
+  box(-2,1,2,48,'#ffe1b9')
+  box(-8,49,17,450,'#30191c')
+  box(-6,51,13,450,'#783218')
+  box(-5,51,10,450,'#a75723')
+  box(-5,52,3,450,'#e69950')
+  for(let i=0;i<19;i++)box(i%9-4,63+i*21,1,16+i%4,i%2?'#86321599':'#ffd68859')
+  for(const y of [61,128]){box(-2,y,5,6,'#56221e');box(-2,y,4,4,'#ffda99')}
+  g.restore()
+  for(const yy of [0,depth-6]){
+   box(-half,yy,half*2,8,'#382430')
+   box(-half+1,yy,half*2-2,5,'#bcafb0')
+   box(-half+1,yy,half*2-2,2,'#fff2d2')
+  }
+  for(let i=0;i<6;i++){
+   const xx=-half+(2*half-8)*i/5
+   box(xx,4,8,depth-8,'#352535');box(xx+1,4,6,depth-9,'#a49292');box(xx+2,4,2,depth-10,'#ffe1b2')
+  }
+  g.restore()
  }
  window.openGrill=function(host,book,api){
   const refined=api.state.beachArt==='refined'
   const fish=book.keeper
-  // Old saves may already have a qualifying catch, including releases.
-  const choice=fish&&(book.maple||book.best?.pike||book.best?.sturgeon||Object.values(book.best||{}).some(f=>f.cm>=75))
-  const canSmoke=['lake','rainbow','lantern'].includes(fish?.id)
+  const canSmoke=['lake','rainbow','lantern','brook'].includes(fish?.id)
   const cut=CookFish.cut(fish)
-  const cook=fish&&(fish.cook??={side:0,skin:[0,0],x:0,y:0,started:false})
-  const size=fish?clamp((fish.cm-13)/74):0
-  const wide=fish?round(cut?159+25*size:110+124*clamp((fish.cm-11)/44)):0
-  const travel=fish?.id==='bluegill'||cut==='steak'?25:cut?32:43
+  const cook=fish&&GrillHeat.prepare(fish)
+  const seconds=fish&&GrillHeat.thickness(fish)
+  const wide=fish?CookFish.span(fish):0
+  const deep=CookFish.deep(fish?.id)
+  const travel=deep||cut==='steak'?28:cut?34:43
   let phase=!fish?'empty':fish.plated?'served':cook.started?'paused':'ready'
   let frame,last,closed=false,drag=null,flight=0,t=0,nextSound=0,hintUntil=0,sky=api.sky()
-  let w,h,cx,cy,bg,contact
+  let w,h,cx,cy,bg,contact,settle=0,steam=0
   host.innerHTML=`<div class="gr-shore">
    <canvas tabindex="0" aria-label="Shore grill. Tap the fish to turn it. Drag to move it over the coals. Space turns, arrows move, Enter plates."></canvas>
    <div class="gr-name"></div>
-   <div class="gr-foot"><p role="status"></p><div><button class="gr-main"></button>${choice?'<button class="gr-maple" hidden aria-keyshortcuts="M" title="Maple miso (M)">Maple miso</button>':''}${canSmoke?'<button class="gr-smoke" hidden aria-keyshortcuts="S" title="Alder smoke (S)">Alder smoke</button>':''}<button class="gr-serve" hidden>Plate it</button></div></div>
+   <div class="gr-foot"><p role="status"></p><div><button class="gr-main"></button><button class="gr-maple" hidden aria-keyshortcuts="M" title="Maple miso (M)">Maple miso</button>${canSmoke?'<button class="gr-smoke" hidden aria-keyshortcuts="S" title="Alder smoke (S)">Alder smoke</button>':''}<button class="gr-serve" hidden>Plate it</button></div></div>
   </div>`
   const el=q=>host.querySelector(q),stage=el('.gr-shore'),canvas=el('canvas'),g=canvas.getContext('2d')
   const main=el('.gr-main'),serve=el('.gr-serve'),tip=el('p')
   const title=el('.gr-name'),maple=el('.gr-maple')
   const smoker=el('.gr-smoke')
-  const smoked=()=>min(...cook.alder)>=.42
-  title.textContent=fish?fish.name+(cut?' '+cut:'  ·  '+fish.cm.toFixed(1)+' cm'):'Shore grill'
+  const name=fish?fish.name+(cut?' '+cut:'')+' · '+fish.cm.toFixed(1)+'\u00a0cm':'Shore grill'
   function hint(msg,seconds=0){tip.textContent=msg;hintUntil=seconds?t+seconds:0}
   function controls(){
-   main.textContent=({empty:'Go fishing',ready:'Start grilling',paused:'Resume',cooking:'Flip',served:'Eat by the water'})[phase]
-   if(maple){
-    maple.hidden=phase!=='ready'
-    if(phase==='ready')main.textContent='Lemon dill'
-   }
-   if(smoker){
-    smoker.hidden=phase!=='ready'
-    if(phase==='ready')main.textContent='Lemon dill'
-   }
-   serve.hidden=phase!=='cooking'&&phase!=='served'
-   serve.textContent=phase==='served'?'Pack for the deck':'Plate it'
-   serve.setAttribute('aria-keyshortcuts',phase==='served'?'P':'Enter')
-   if(phase==='empty')hint('Keep a catch from the pier to grill it here.')
-   if(phase==='paused')hint('Your fish is just as you left it.')
-   if(phase==='ready')hint(cut?'Watch the edges go golden. Flip to check the sear.':'Watch the edges brown. Flip to check the skin.')
-   if(phase==='cooking')hint('Tap to flip. Drag toward the rim for less heat.',5)
-   if(phase==='served')hint(taste(...cook.skin))
-   if(phase==='ready'&&choice)hint('Maple miso likes a slow roast at the rim.')
-   if(canSmoke&&phase==='ready'&&!window.Pantry?.has(api.state,'trout'))hint('Alder smoke over a slow fire. Save a few flakes for pizza.')
-   if(cook?.alder){
-    if(phase==='cooking')hint('Drag to the smoking rim. Flip to bronze both sides.',5)
-    if(phase==='served'){
-     if(!cook.savedSmoke)hint('Too charred to save any. I’ll flip it sooner next time.')
-     else if(cook.firstTin)hint('I kept some alder-smoked flakes for the pizza oven.')
-     else if(min(...cook.skin)>.87&&max(...cook.skin)<1.24)hint('Tender inside, with a thin bronze crust. Just enough smoke.')
-    }
-   }
-   if(cook?.toast){
-    if(phase==='cooking')hint('Drag to the rim. The glaze catches over hot coals.',5)
-    if(phase==='served'){
-     if(max(...cook.toast)>1.14)hint('A little bitter. Further from the heat next time.')
-     else if(min(...cook.skin)>.82&&max(...cook.skin)<1.27)hint('Sweet smoke, a salty crust, a little crunch from the radish.')
-    }
-   }
+   const cooking=phase==='cooking',served=phase==='served'
+   const seasoning=cook?.toast?'Maple miso':cook?.alder?'Alder smoke':'Lemon dill'
+   title.textContent=name+(cook?.started?' · '+seasoning:'')
+   main.textContent=({empty:'Go fishing',ready:'Lemon dill',paused:'Resume',cooking:'Flip',served:'Eat by the water'})[phase]
+   maple.hidden=phase!=='ready'
+   if(smoker)smoker.hidden=phase!=='ready'
+   serve.hidden=!cooking&&!served
+   serve.textContent=served?'Pack for the deck':'Plate it'
+   serve.setAttribute('aria-keyshortcuts',served?'P':'Enter')
+   if(phase==='empty')hint('Keep a catch to grill it here.')
+   if(phase==='paused')hint('The coals can wait.')
+   if(phase==='ready')hint('Choose a seasoning to start.')
+   if(cooking)hint('Tap to flip. Drag between hot coals and the cooler rim.',5)
+   if(served)hint(GrillHeat.taste(fish))
   }
   function save(){api.save()}
   function flip(){
-   if(phase!=='cooking'||flight)return
+   if(phase!=='cooking'||flight||drag)return
    cook.side=1-cook.side
    flight=api.reduced?0:.44
-   api.fx('turn',.76);hint('')
+   api.fx('turn',.67);hint('')
    save()
   }
   function act(){
@@ -273,27 +279,17 @@
    if(phase==='cooking'){flip();return}
    phase='cooking';cook.started=true
    controls();api.fx('peel',.57);save()
+   canvas.focus({preventScroll:true})
   }
   function takeOff(){
    if(phase!=='cooking'||flight||closed)return
-   if(min(...cook.skin)<.73){
-    hint(cook.skin[cook.side]>=.73?'Flip it. The other side needs heat.':'Still translucent. Give it a moment.',2.2)
-    return
-   }
-   if(cook.alder&&!smoked()){
-    hint(cook.alder[cook.side]>=.42?'Turn it over. The other side needs smoke.':'A little longer at the smoking rim.',2.4)
-    return
-   }
+   GrillHeat.finish(cook)
+   if(cook.covered){steam=1;api.fx('sizzle',.42)}
    phase='served';drag=null
    const entry=book.best?.[fish.id]
    if(entry)entry.grilled=(entry.grilled||0)+1
    fish.plated=true
-   if(cook.alder){
-    if(max(...cook.skin)<1.68){
-     cook.savedSmoke=true
-     cook.firstTin=window.Pantry?.keep(api.state,'trout',api)
-    }
-   }
+   if(cook.savedSmoke) cook.firstTin=window.Pantry?.keep(api.state,'trout',api)
    api.fx('peel',.82);save();controls()
   }
   function position(x,y){
@@ -303,7 +299,7 @@
   const dx=()=>cook.x*(145-wide*.5),dy=()=>cook.y*travel
   const point=e=>{const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)/r.width*w-cx,(e.clientY-r.top)/r.height*h-cy]}
   canvas.onpointerdown=e=>{
-   if(!fish||drag||flight||e.button!==0)return
+   if(!fish||drag||flight||e.button!==0||phase==='ready')return
    const [x,y]=point(e)
    const hit=phase==='served'?Math.hypot(x/150,y/74)<=1:Math.hypot((x-dx())/(wide*.58),(y-dy())/55)<=1
    if(!hit)return
@@ -321,14 +317,14 @@
    const moved=drag.moved;drag=null
    if(!moved)act();else save()
   }
-  canvas.onpointercancel=()=>{drag=null}
+  canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
   function alder(){
    if(!canSmoke||phase!=='ready'||closed)return
    cook.alder=[0,0];api.fx('cloth',.38);act()
    canvas.focus({preventScroll:true})
   }
   function miso(){
-   if(!choice||phase!=='ready'||closed)return
+   if(phase!=='ready'||closed)return
    cook.toast=[0,0];api.fx('water',.32);act()
    canvas.focus({preventScroll:true})
   }
@@ -344,7 +340,7 @@
    api.toast('My fish is on the long table on the deck.')
   }
   api.bindTap(main,act);api.bindTap(serve,()=>phase==='served'?pack():takeOff())
-  if(maple)api.bindTap(maple,miso)
+  api.bindTap(maple,miso)
   if(smoker)api.bindTap(smoker,alder)
   function key(e){
    const k=e.key.toLowerCase()
@@ -374,29 +370,29 @@
    t+=dt
    if(hintUntil&&t>hintUntil)hint('')
    const hot=phase==='cooking',done=phase==='served'
-   const heat=fish?1-.58*(cook.x**2+cook.y**2):0
+   const heat=fish?GrillHeat.intensity(cook):0
+   settle=max(0,settle-dt)
    if(hot){
-    const delta=dt*(.96+.04*sin(t*1.8))*heat/(6.7+4.7*size)
-    flight=max(0,flight-dt)
-    if(!flight){
-     const i=cook.side
-     cook.skin[i]=min(1.88,cook.skin[i]+delta)
-     // Indirect heat deposits more smoke than the center. The trace of
-     // amber stays on each face when the fish is flipped or put on hold.
-     if(cook.alder) cook.alder[i]=min(1,cook.alder[i]+dt*(.018+.195*(1-heat)))
-     if(cook.toast)cook.toast[i]=min(1.88,cook.toast[i]+delta*(.24+1.37*heat*heat))
-     cook.skin[1-i]=min(1.88,cook.skin[1-i]+delta*.056)
+    const air=min(flight,dt)
+    if(air){
+     GrillHeat.advance(cook,seconds,air,true)
+     flight-=air
+     if(!flight){settle=.22;api.fx('sizzle',.59+.3*heat);nextSound=t+.84}
     }
-    if(t>=nextSound){
-     api.fx('sizzle',.72+.47*heat);api.fx('oven',.39);nextSound=t+1.25
+    GrillHeat.advance(cook,seconds,dt-air)
+    if(!flight&&t>=nextSound){
+     const dry=clamp(cook.skin[cook.side]/1.32)
+     api.fx('sizzle',(.28+.68*heat)*(1-.47*dry))
+     api.fx('oven',.31+.09*heat)
+     nextSound=t+1.57-.63*heat+.34*dry
     }
    }
-   const served=refined&&done
-   if(bg?.served!==served)bg=shoreline(w,h,sky,refined,served)
+   steam=max(0,steam-dt*.64)
+   if(bg?.served!==done)bg=shoreline(w,h,sky,refined,done)
    g.drawImage(bg.tile,0,0)
    const now=api.reduced?0:t
    if(refined&&!api.reduced)LakeSports.swash(g,bg.edge,now,bg.night)
-   for(let i=0;i<46;i++){
+   if(!done||refined)for(let i=0;i<46;i++){
     const x=round(w*(i*.381966%1)+sin(now*.5+i)*6),y=round(h*((i*17)%46)/151)
     if(refined&&(x<0||x>=w||y>=bg.edge.shore[x]-5))continue
     g.globalAlpha=(.19+.17*sin(i+now*1.7))*(sky.minute>=1110||sky.minute<325?.45:1)
@@ -414,7 +410,7 @@
      oval(g,130*k,137,18,4,'#32152b91')
      oval(g,103*k,112,14,4,'#32152b66')
     }
-    Coals.closeup(g,now,hot?heat:.46,!!fish,refined)
+    Coals.closeup(g,now,cook?.started?.94:.62,!!fish,refined)
     if(cook?.alder){
      for(let j=0;j<28;j++){
       const a=j*.903,x=round(cos(a)*137),y=round(sin(a)*49)
@@ -436,7 +432,8 @@
    }
    if(fish){
     const x=done?0:dx(),y=done?1:dy()
-    const progress=flight?1-flight/.44:1,lift=sin(progress*PI)
+    const gesture=1-flight/.44,progress=clamp((gesture-.13)/.74)
+    const lift=flight?sin(progress*PI):0
     const upper=done&&cut?1:progress<.5?cook.side:1-cook.side,lower=1-upper
     const bottom=cook.skin[lower]
     if(done){
@@ -451,18 +448,24 @@
      }
      g.drawImage(contact,x+3-128,y+4-88)
      g.globalAlpha=.31;g.drawImage(contact,x+5-128,y+6-88);g.globalAlpha=1
-    }else oval(g,x+3,y+6,wide*.49,wide*(cut==='steak'?.23:cut?.18:fish.id==='bluegill'?.22:.129),'#230d1699')
-    g.save();g.translate(round(x),round(y-46*lift));g.scale(1,max(.06,abs(cos(progress*PI))))
+    }else{
+     g.save();g.globalAlpha=1-lift*.54
+     oval(g,x+3,y+6,wide*.49,wide*(cut==='steak'?.23:cut?.18:deep?.22:.129),'#230d1699')
+     g.restore()
+     if(flight)turner(g,x,y,wide,gesture,lift)
+    }
+    g.save();g.translate(round(x),round(y-47*lift));g.rotate(-.07*lift)
+    g.scale(1,max(.12,abs(cos(progress*PI)))*(1-.065*sin(settle*PI/.22)))
     CookFish.draw(g,fish,0,0,wide,cook.skin[upper],bottom,now,upper)
     g.restore()
-    if(hot||done){
+    if((hot||done)&&!flight){
      const smoke=!done&&(bottom>1.19||cook.toast?.[lower]>1.1)
-     const count=done?6:round(5+min(1.6,bottom)*9)
+     const count=done?6+round(steam*19):round((2+min(1.6,bottom)*11)*heat+10*settle)
      for(let i=0;i<count&&!api.reduced;i++){
       const a=(now*(.44+i%4*.08)+i*.3819)%1
       const u=x+sin(i*17)*wide*.39+a*11*sin(i+t)
       const z=y-5-abs(cos(i*7))*13-a*(smoke?108:74)
-      g.globalAlpha=sin(a*PI)*(smoke?.19:done?.055:.076)
+      g.globalAlpha=sin(a*PI)*(smoke?.19:done?.055+steam*.08:.076)
       oval(g,round(u),round(z),1+a*(smoke?13:7),2+9*a,smoke?'#494252':'#fff5de')
      }
     }

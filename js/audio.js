@@ -1417,6 +1417,8 @@
         play(rub('gears',.32,.049,.002,.033),.078,.98,.005);
         break;
       case 'drag':
+        // A slipping spool chatters faster than the hand crank.
+        for(let j=0;j<6;j++)play(ratchet(),.038-j*.003,1.18-j*.062,j*(.028+.0028*j));
         play(sample('clutch',.524,t=>
           (.8+.2*sin(34*t))*sin(693*t+6*sin(t*2.1))*Math.sin(Math.PI*t/.524)),.029,rnd(.87,1.05));
         play(rub('line',.73,.219,.016,.136),.102,.94);

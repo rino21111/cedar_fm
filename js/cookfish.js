@@ -13,7 +13,10 @@ window.CookFish=(()=>{
   bluegill:[6,49,92,29,-9,8],rainbow:[3,23,78,21,-5,5],
   lake:[2,26,82,25,-7,6],pike:[0,16,84,35,-4,4],
   walleye:[9,26,86,26,-6,6],catfish:[3,23,81,22,-5,4],
-  sturgeon:[9,17,84,30,-5,4],lantern:[3,26,82,22,-6,5.5]
+  sturgeon:[9,17,84,30,-5,4],lantern:[3,26,82,22,-6,5.5],
+  brook:[3,24,79,23,-6,5],pumpkinseed:[5,46,95,29,-9,7.5],
+  kokanee:[9,32,83,26,-6,5],tiger:[3,25,79,24,-6,5],
+  mirror:[6,39,87,27,-5,5],ghost:[1,17,86,35,-4,4]
  }
  function surface(){
   const c=document.createElement('canvas')
@@ -36,13 +39,16 @@ window.CookFish=(()=>{
  }
  const golden=palette('150f1a 472128 85331d c3531d e6872f fbbb58 ffdc7e fff7bf')
  const charred=palette('100c13 1a101a 2a1721 381f22 562826 6f3628 8b472e c0733c')
- const raw=palette('5b2430 a24442 d67460 f59671 fecaaa')
- const flake=palette('763222 c56d32 eda758 ffe8ad fffcdc')
+ const raw=palette('552335 893747 c3534a e87e65 fbb192')
+ const flake=palette('75352a c67644 f7c279 fff0c8 fffff1')
  const toasted=palette('170e1b 411e1f 854121 b35c27 df9252')
  // A catch longer than the grate gives a skin-on portion. The very
  // largest catches are cross-cut. Older saves can still have a sturgeon
  // at the grill, even though new sturgeon are always returned to the lake.
+ const salmonid=id=>['lake','rainbow','lantern','brook','kokanee','tiger'].includes(id)
+ const deep=id=>id==='bluegill'||id==='pumpkinseed'||id==='mirror'
  const cut=fish=>fish?.cm>55?(fish.cm>=88?'steak':'fillet'):''
+ const span=fish=>round(cut(fish)?159+25*clamp((fish.cm-13)/74):110+124*clamp((fish.cm-11)/44))
  const salmon=palette('602136 9b3735 d35037 ed6342 ff8958 ffa774 ffd09a fff4da')
  const ivory=palette('502534 8c4446 be7760 d79179 eeb590 f3c89a ffe1b9 fff7d5')
  const butter=palette('27171e 653024 9a431e c26321 e58f34 f1b153 fdd183 fff3bf')
@@ -50,7 +56,7 @@ window.CookFish=(()=>{
  const caramel=palette('210e1b 321921 532020 813022 9f4119 be5b17 d77824 f3a652')
  function portion(id,width,cm,cut,face){
   const steak=cut==='steak',skin=!steak&&!face
-  const trout=['lake','rainbow','lantern'].includes(id)
+  const trout=salmonid(id)
   const g=surface(),frame=g.createImageData(W,H),cells=[],flashes=[],herbs=[]
   // The iridescent side uses a sample of this particular species' coat.
   FishArt.draw(g,id,W/2,H/2,W)
@@ -106,16 +112,19 @@ window.CookFish=(()=>{
      else if(vein)value-=.16
      if(wall){
       value=.27+.34*sin(v*3.45)+.07*sin(x*.14)+rough+shine-.16*v
-      base=pearly
+      // A cross-cut steak has skin around the edge. On a fillet
+      // the wall is an exposed slice through the flesh.
+      base=steak?pearly:trout?salmon:ivory
+      if(!steak)value+=.15+stripe*.52
      }else if(skin){
       value=(fish[tint]*.26+fish[tint+1]*.60+fish[tint+2]*.14)/310+.1+rough+shine
       base=pearly
       for(const a of [63,109,155]){
        const dx=x-a-.64*dy
        const slit=abs(dx)/(1-clamp(abs(dy)/(half+1))**2+.08)
-       if(slit<4){
+       if(slit<6.2){
         base=trout?salmon:ivory
-        value=slit<2?.79:dx<0?.95:.13
+        value=slit<4?.81+rough:dx<0?.96:.13
        }
       }
      }
@@ -128,7 +137,11 @@ window.CookFish=(()=>{
      const oil=!wall&&random()>.975
      if(!wall&&outer>5&&oil&&flashes.length<42&&random()>.74)flashes.push([x,y])
      const heat=rough*1.1+.16*rim+.035*sin(x*.15)-.033
-     cells.push({k,base,value,bar,heat,salt:salt&&!wall&&edge>4,oil,bone,outer,rim,wall,tint})
+     // The thin ends and outer layers turn opaque first. Looking at
+     // the front of the portion gives a cross-section even skin up.
+     const distance=wall?1-abs(v*2-1):clamp(edge/(half*.92))
+     const center=.14+.82*distance*curve+.05*speck
+     cells.push({k,base,value,bar,heat,salt:salt&&!wall&&edge>4,oil,bone,outer,rim,wall,tint,center})
     }
    }
   }
@@ -137,14 +150,15 @@ window.CookFish=(()=>{
   }
   return {id,cm,cut,face,width,g,frame,fish,cells,herbs,flashes,trout,skin}
  }
- function roast(cel,side,under){
+ function roast(cel,side,under,core,covered){
   const {cells,frame,fish,skin}=cel,p=frame.data
   const base=side+.056*min(1,under)
-  const contact=smooth((side-.36)/.46)
+  const contact=smooth((side-.29)/.51)*(covered?.62:1)
   for(const c of cells){
    const {k,value,heat,bar,bone,tint}=c
    const amount=max(base,under*c.rim*.97)*(1+heat)
    const color=smooth((amount-.19)/.73),burn=smooth((amount-1.13)/.45)
+   const opaque=smooth((core-c.center+.092)/.135)
    const sear=bar*contact
    const v=round(255*clamp(value))*3
    const toasted=round(255*clamp(value-sear*.23+(c.wall?-.04:.02)))*3
@@ -156,6 +170,14 @@ window.CookFish=(()=>{
     if(coat&&c.outer>=2&&c.base===pearly)raw=lerp(raw,fish[tint+j],skin?.62:.32)
     const cooked=lerp(crust[toasted+j],caramel[toasted+j],sear*.88)
     let q=lerp(raw,cooked,color*(bone?.61:1))
+    if(!bone&&(!skin||c.wall||c.base!==pearly)){
+     // Crisp bars and a translucent interior can coexist.
+     const inner=lerp(raw*(skin?.67:.84),flake[v+j],opaque)
+     // The cuts open through the skin. The grate cannot sear
+     // their insides, even with dark bars crossing the surface.
+     const seared=smooth((amount-.32)/.74)*.69+sear*.55
+     q=lerp(inner,cooked,c.wall?seared*.19:skin?seared*.07:clamp(seared))
+    }
     if(c.oil||c.salt)q=lerp(q,flake[714+j],c.oil?.47:.87)
     if(c.outer<1.25)q=[49,23,34][j]
     p[k+j]=lerp(q,charred[dark+j],burn)
@@ -175,7 +197,7 @@ window.CookFish=(()=>{
   const [mid,h,first,ex,ey,er]=shape[id]
   const y0=H/2+mid
   const cells=[],flashes=[]
-  const trout=id==='rainbow'||id==='lake'||id==='lantern'
+  const trout=salmonid(id)
   for(let k=0;k<src.length;k+=4){
    if(src[k+3]<105)continue
    frame.data[k+3]=255
@@ -208,24 +230,25 @@ window.CookFish=(()=>{
    const value=clamp(l/255*.85+.08+spread*.37+glaze*.2-(fin?.054:0))
    const eye=(x-ex)**2+(y-ey)**2<(er*.73)**2
    const salt=x>37&&x<171&&depth<.75&&rand()>.992
-   let cut=99,lip=0,shade=0
+   let cut=99,lip=0,shade=0,center=0
    if(x>55&&x<168&&depth<.92){
     for(let j=0;j<3;j++){
      const a=first+j*(142-first)/2
-     const length=min(26,h*.69)*(1-j*.135)
-     const u=(y+h*.046+(id==='bluegill'&&j<2?11:0))/length
+     const length=min(31,h*.79)*(1-j*.106)
+     const u=(y+h*.046+(deep(id)&&j<2?11:0))/length
      if(abs(u)>1)continue
      const dx=x-a-length*(u*.69-.105*u*u)-sin(y*.44+j)*.48-speck*.73
      const d=abs(dx)/(1-u*u+.04)
      if(d>=cut)continue
      cut=d
+     center=.97-.56*abs(u)-j*.105+.058*speck
      lip=dx<0?1:0
      // White flakes catch light on one side of each diagonal slit.
      shade=.81+.11*speck+.075*sin((y+.39*x)*1.41)+.055*dx
     }
    }
    if(salt&&cut>6&&flashes.length<11)flashes.push([x,y+y0])
-   cells.push({k,value,heat,grill,cut,lip,shade,eye,salt,fin,rim})
+   cells.push({k,value,heat,grill,cut,lip,shade,eye,salt,fin,rim,center})
   }
   // A few slivers of chive, concentrated near the shoulder.
   const herbs=[]
@@ -234,11 +257,10 @@ window.CookFish=(()=>{
   }
   return {id,cm,g,frame,src,cells,flashes,herbs,trout,width,cut:""}
  }
- function paint(cel,side,under){
+ function paint(cel,side,under,core,covered){
   const {g,frame,src,cells,trout}=cel,p=frame.data
-  const core=smooth((side*.82+min(under,1)*.39-.23)/.64)
-  const open=1.55+core*2.35
-  const contact=smooth((side-.43)/.52)
+  const open=3.42+smooth(core)*1.95
+  const contact=smooth((side-.33)/.55)*(covered?.62:1)
   const base=side+.042*min(under,1)
   for(const cell of cells){
    const {k,value,heat,grill,cut,lip,shade,eye,salt,fin,rim}=cell
@@ -250,14 +272,16 @@ window.CookFish=(()=>{
    const soot=max(burn,sear*.435)
    const flesh=cut<open
    const crease=cut<open+1.52
-   const f=flesh?round(clamp(shade-.32*(1-core)-.15*(1-lip))*255)*3:0
-   const cloud=eye?smooth((cook-.08)/.74):0
+   const opaque=flesh?smooth((core-cell.center+.085)/.13):0
+   const f=flesh?round(clamp(shade-.32*(1-opaque)-.13*(1-lip))*255)*3:0
+   const cloud=eye?max(core,smooth((cook-.08)/.74)):0
    const scorch=flesh?smooth((cook-1.19)/.45):0
    for(let j=0;j<3;j++){
     let c=lerp(lerp(src[k+j],golden[v+j],brown),charred[v+j],soot)
+    if(covered)c=lerp(c,pearly[round(value*205)*3+j],.52*(1-burn))
     if(flesh){
-     const pink=trout?raw[f+j]:lerp(raw[f+j],flake[f+j],.36)
-     c=lerp(lerp(pink,flake[f+j],core),toasted[f+j],scorch)
+     const pink=trout?raw[f+j]:lerp(raw[f+j],flake[f+j],.19)
+     c=lerp(lerp(pink,flake[f+j],opaque),toasted[f+j],scorch*.74)
     }else if(crease){
      c=lip?lerp(c,golden[561+j],.68*(1-burn)):c*.38
     }else if(eye)c=lerp(c,flake[615+j],cloud*.59*(1-burn))
@@ -292,7 +316,17 @@ window.CookFish=(()=>{
     g.fillRect(x,y,2,1);g.fillRect(x+1,y+1,2,1)
     if(j%5===0){g.fillStyle='#fff0b7';g.fillRect(x+3,y-6,5,1)}
    }
-   g.globalAlpha=clamp((toast-.84)*1.4)*.75;g.fillStyle='#230d10';g.fillRect(0,0,W,H)
+   // Keep char legible. Burnt sugar beads around the edges instead
+   // of darkening an already blackened surface a second time.
+   const scorch=smooth((toast-.83)/.75)
+   g.globalAlpha=scorch*(.62-.42*smooth((side-1.05)/.52))
+   g.fillStyle='#260e15';g.fillRect(0,0,W,H)
+   g.globalAlpha=scorch*.68
+   for(let j=0;j<68;j++){
+    const x=round(110+sin(j*81)*86),y=round(75+sin(j*71)*(18+j%26))
+    g.fillStyle='#200f17';g.fillRect(x,y,2+j%3,2)
+    g.fillStyle='#e59245';g.fillRect(x,y-1,2,1)
+   }
    g.globalAlpha=1
   }
   const wilt=side>1.24
@@ -310,7 +344,7 @@ window.CookFish=(()=>{
  // ribs and scales can be recolored without rebuilding them mid-turn.
  function draw(g,fish,x,y,w,cook=0,underside=0,t=0,face=1){
   const id=Object.prototype.hasOwnProperty.call(shape,fish.id)?fish.id:'perch'
-  const serving=cut(fish),width=w<80?184:round(w)
+  const serving=cut(fish),width=w<80?span(fish):round(w)
   // The deck uses a thumbnail of the plated supper. Show the same
   // side up, including its own scorch marks, even after a second flip.
   if(w<80&&fish.cook?.skin){
@@ -324,9 +358,11 @@ window.CookFish=(()=>{
   const smoke=round(32*(fish.cook?.alder?.[face]||0))
   const sugar=glaze?round(glaze[face]*32):null
   const a=round(min(1.85,max(0,cook))*48),b=round(min(1.5,max(0,underside))*16)
-  if(a!==last.a||b!==last.b||last.sugar!==sugar||smoke!==last.smoke){
-   if(serving)roast(last,a/48,b/16)
-   else paint(last,a/48,b/16)
+  const core=round(72*clamp(fish.cook?.core??(cook+underside)*.5)),covered=!!fish.cook?.covered
+  if(a!==last.a||b!==last.b||last.sugar!==sugar||smoke!==last.smoke||core!==last.core||covered!==last.covered){
+   if(serving)roast(last,a/48,b/16,core/72,covered)
+   else paint(last,a/48,b/16,core/72,covered)
+   last.core=core;last.covered=covered
    season(last,a/48,sugar==null?null:sugar/32,smoke/32)
    last.smoke=smoke
    last.a=a;last.b=b;last.sugar=sugar
@@ -334,7 +370,7 @@ window.CookFish=(()=>{
   g.save();g.imageSmoothingEnabled=false
   g.translate(x,y);g.scale(w/W,w/W)
   g.drawImage(last.g.canvas,-W/2,-H/2)
-  if(cook<1.34){
+  if(!covered&&cook<1.34){
    g.fillStyle='#fffbd8'
    for(const [u,v] of last.flashes){
     if(sin(u+v*2+t*3.95)>.989)g.fillRect(u-W/2-1,v-H/2,3,1)
@@ -342,5 +378,5 @@ window.CookFish=(()=>{
   }
   g.restore()
  }
- return {draw,cut}
+ return {draw,cut,span,deep}
 })()

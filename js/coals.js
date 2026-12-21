@@ -184,7 +184,7 @@ window.Coals=(()=>{
    if(burnt&&b>.35)line(g,[9,12,13,7,12,3,10,4],'#ffe377',2.5)
    g.restore()
   }
-  const shade=g.createRadialGradient(0,0,76,0,0,155)
+  const shade=g.createRadialGradient(0,0,ry<60?76:36,0,0,155)
   shade.addColorStop(0,'#190f1800');shade.addColorStop(.72,'#15091842');shade.addColorStop(1,'#16101ccb')
   box(g,-156,-156,312,312,shade)
   g.restore()
@@ -327,6 +327,17 @@ window.Coals=(()=>{
     const x=i*44-110,y=ry*.42*sin(i*4)
     g.globalAlpha=a*(.10+.9*heat)*(.58+.42*sin(t*(2+i*.18)+2*i))
     halo(g,x,y,51,ry*.65,'#ff9226c0')
+   }
+   // The fire stays put as the catch moves. Dim the outer coals and
+   // keep the glowing centre legible through the bars.
+   if(!small){
+    g.globalAlpha=a
+    g.save();g.scale(1,ry/155)
+    const edge=g.createRadialGradient(0,0,38,0,0,155)
+    edge.addColorStop(0,'#28112300');edge.addColorStop(.65,'#2011244d');edge.addColorStop(1,'#1a122594')
+    oval(g,0,0,155,155,edge)
+    halo(g,0,0,91,91,'#ff842d69')
+    g.restore()
    }
    g.globalAlpha=a
   }
