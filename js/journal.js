@@ -4,7 +4,7 @@ window.Journal=(()=>{
  'use strict'
  const tabs={index:'Index',places:'Places',activities:'Activities',birds:'Birds',fish:'Fish',finds:'Finds',days:'Days'}
  const groups={secrets:'Secrets',records:'Records',pantry:'Pantry',books:'Books'}
- const titles={...tabs,...groups,index:'Field notes',books:'Puzzle books',secrets:'Secret items',saved:'Scrapbook'}
+ const titles={...tabs,...groups,index:'Field notes',books:'Puzzle books',secrets:'Secret items',saved:'Scrapbook',pottery:'Pottery'}
  const verbs={places:'visited',activities:'discovered',birds:'photographed',fish:'caught',records:'on the shelf',pantry:'brought home',books:'found',secrets:'found'}
  // Permanent plate numbers. New species follow the existing guide.
  const order='jay swallow chickadee nutcracker nuthatch eagle robin flicker raven bufflehead kingfisher hummingbird osprey loon bluebird harlequin dipper owl tanager pileated egret rosyfinch ptarmigan'.split(' ')
@@ -279,7 +279,7 @@ window.Journal=(()=>{
    const findItem=id=>items.get(id)
    const groupOf=id=>findItem(id)?.section
    const slotOf=(key,id)=>shelves[key].findIndex(v=>v?.id===id)
-   const activeTab=()=>section in groups?'finds':section==='saved'?'days':section
+   const activeTab=()=>section in groups?'finds':section==='saved'||section==='pottery'?'days':section
    const logDay=e=>e.day||b.days.find(d=>d.id===e.id)?.day||0
    function refresh(){
     const cat=FieldCollections.catalog(s),sightings=s.birding.sightings||{},fishBook=s.fishing.best||{}
@@ -299,21 +299,22 @@ window.Journal=(()=>{
       const r=fishBook[f.id]
       return r?{...r,f,id:f.id,title:f.name}:null
      }),
-     records:cat.records,pantry:cat.pantry,books:cat.books,secrets:cat.secrets,saved
+     records:cat.records,pantry:cat.pantry,books:cat.books,secrets:cat.secrets,saved,
+     pottery:window.PotteryBook?.entries(s)||[]
     }
     items=new Map()
-    for(const key of [...Object.keys(groups),'saved']){
+    for(const key of [...Object.keys(groups),'saved','pottery']){
      for(const item of shelves[key])items.set(item.id,{section:key,item})
     }
     shelves.days=b.days.concat(Object.values(b.archive||{})).map(p=>{
      const q=species.get(p.bird),f=fishList.find(q=>q.id===p.fish)
-     const title=findItem(p.pizza||p.id)?.item.title||q?.name||f?.name||name(p.room)
+     const title=findItem(p.pot||p.pizza||p.id)?.item.title||q?.name||f?.name||name(p.room)
      return {...p,title}
     }).sort((a,c)=>c.day-a.day)
    }
    function target(p){
-    const key=p.bird?'birds':p.fish?'fish':p.place?'places':groupOf(p.pizza||p.id)
-    const id=p.bird||p.fish||p.pizza||(p.place?p.room:p.id)
+    const key=p.bird?'birds':p.fish?'fish':p.place?'places':groupOf(p.pot||p.pizza||p.id)
+    const id=p.bird||p.fish||p.pot||p.pizza||(p.place?p.room:p.id)
     const e=key&&shelves[key].find(v=>v?.id===id)
     return e&&{key,e}
    }
@@ -347,11 +348,14 @@ window.Journal=(()=>{
    }
    function index(){
     const list=el(left,'div','fj-contents')
-    for(const key of [...Object.keys(verbs),'saved']){
+    const rows=[...Object.keys(verbs),'saved']
+    if(shelves.pottery.length)rows.push('pottery')
+    for(const key of rows){
      const row=nav(list,key,'','fj-row'),mini=el(row,'span','fj-mini')
      const all=shelves[key].filter(Boolean),first=all[0]
      mini.setAttribute('aria-hidden','true')
      if(key==='saved')signature(mini)
+     else if(key==='pottery')PotteryBook.paint(canvas(mini,88,68),first)
      else if(key==='activities')mini.innerHTML=UI.icon('paw')
      else if(key==='places'&&first){
       mini.classList.add('fj-land')
@@ -369,7 +373,8 @@ window.Journal=(()=>{
      else if(key==='secrets')mini.classList.add('fj-mount')
      else mini.innerHTML=UI.icon(({books:'book',pantry:'mug'})[key])
      el(row,'span','fj-name',titles[key])
-     if(key!=='saved')el(row,'span','fj-tally',all.length+' / '+totals[key])
+     if(key in verbs)el(row,'span','fj-tally',all.length+' / '+totals[key])
+     else if(key==='pottery')el(row,'span','fj-tally',all.length)
      chevron(row)
     }
    }
@@ -403,24 +408,30 @@ window.Journal=(()=>{
     }
     if(count%cols)sprig(list)
    }
+   const potNumber=e=>'No. '+two(Number(e.id.slice(4)))
    function listEntries(){
     const list=el(left,'div','fj-list fj-list-'+section)
     const numbered=section==='places'||section==='activities'
+    const pictures=section==='saved'||section==='pottery'
     let last
     for(const [i,e] of entries.entries()){
      if(section==='days'&&last!==e.day){
       last=e.day;el(list,'div','fj-day','Day '+e.day)
      }
-     const row=button(list,section==='saved'?'fj-scrap':'fj-row','',()=>choose(i))
+     const row=button(list,pictures?'fj-scrap':'fj-row','',()=>choose(i))
      controls.push(row)
-     if(section==='saved'){
+     if(pictures){
       const holder=el(row,'span','fj-sample')
-      if(isPizza(e)){
+      if(section==='pottery'){
+       const c=canvas(holder,88,68).canvas
+       thumbs.set(c,e);lazy.observe(c)
+      }else if(isPizza(e)){
        if(e===draft)holder.innerHTML=UI.icon('camera')
        else pizzaThumb(holder,e)
       }else renderItem(holder,e,true)
       const caption=el(row,'span','fj-sample-label')
-      el(caption,'small','',isPizza(e)?'Favorite pizza':e.kind)
+      const tag=section==='pottery'?[e.type===e.title?potNumber(e):e.type,e.day&&'Day '+e.day].filter(Boolean).join(' · '):e.kind
+      el(caption,'small','',isPizza(e)?'Favorite pizza':tag)
       el(caption,'span','',e===draft?'New photo':e.title)
       chevron(row)
      }else{
@@ -459,7 +470,7 @@ window.Journal=(()=>{
      total.append(' '+verbs[section])
     }else el(head,'small','','Day '+s.day)
     if(section in groups)subnav(groups)
-    if(activeTab()==='days')subnav({days:'All days',saved:'Scrapbook'})
+    if(activeTab()==='days')subnav({days:'All days',saved:'Scrapbook',...(shelves.pottery.length&&{pottery:'Pottery'})})
     if(section==='index')index()
     else if(section==='places'||section==='activities'||activeTab()==='days')listEntries()
     else grid()
@@ -561,6 +572,7 @@ window.Journal=(()=>{
      const g=rec.target.getContext('2d'),e=thumbs.get(rec.target)
      lazy.unobserve(rec.target)
      if(!e||!rec.target.isConnected)continue
+     if(e.kind==='Pottery'){PotteryBook.paint(g,e);continue}
      const c=document.createElement('canvas')
      c.width=900;c.height=600
      PizzaPrint.draw(c.getContext('2d'),e).then(()=>{
@@ -579,6 +591,7 @@ window.Journal=(()=>{
     if(key==='fish')return e.n+(e.n===1?' catch':' catches')
     const recorded=date(e)||date(b.days.find(p=>p.id===e.id)||{})
     if(recorded)return recorded
+    if(key==='pottery')return 'Earlier work'
     if(key in groups)return titles[key]+'  ·  '+two(slotOf(key,e.id)+1)
     return e.kind||titles[key]
    }
@@ -628,10 +641,10 @@ window.Journal=(()=>{
     return box
    }
    function editNote(page,e){
-    const place=section==='places',activity=section==='activities'
-    const id=activity?'a-'+e.id:place?'p-'+e.room:'d-'+e.day
+    const place=section==='places',activity=section==='activities',pot=section==='pottery'
+    const id=pot?e.id:activity?'a-'+e.id:place?'p-'+e.room:'d-'+e.day
     const input=el(page,'textarea','fj-write')
-    input.placeholder=activity?'A note about '+e.title+'…':place?'A note about this place…':'A note for day '+e.day+'…'
+    input.placeholder=pot?'A note for next time…':activity?'A note about '+e.title+'…':place?'A note about this place…':'A note for day '+e.day+'…'
     input.setAttribute('aria-label',input.placeholder)
     input.maxLength=240;input.rows=2;input.value=b.notes[id]||''
     input.oninput=()=>{if(input.value)b.notes[id]=input.value;else delete b.notes[id]}
@@ -673,6 +686,7 @@ window.Journal=(()=>{
     const keepsake={film:'print-',prints:'print-',tape:'tape-',lathe:'sleeve-'}[e.id]
     const sample=keepsake&&shelves.saved.find(p=>p.id?.startsWith(keepsake))
     if(sample)link(actions(page),'Scrapbook','saved',sample.id)
+    if(e.id==='pottery'&&shelves.pottery.length)link(actions(page),'My pottery','pottery')
     editNote(page,e)
    }
    function placePage(page,e){
@@ -697,7 +711,8 @@ window.Journal=(()=>{
    }
    function dayPage(page,e){
     const t=target(e),q=species.get(e.bird)
-    if(t&&isPizza(t.e))pizzaCard(page,t.e)
+    if(t?.key==='pottery')potteryArt(page,t.e)
+    else if(t&&isPizza(t.e))pizzaCard(page,t.e)
     else if(q&&e.shot)plate(page,q,e.shot)
     else if(e.fish){
      if(e.dive?.shot&&species.has(e.dive.id)){
@@ -714,7 +729,7 @@ window.Journal=(()=>{
     note(page,e.note??lines[e.room])
     if(t){
      const bar=actions(page)
-     const label=({birds:'Photographs',fish:'Fishing log',places:'Places',saved:'Scrapbook'})[t.key]||'In my collection'
+     const label=({birds:'Photographs',fish:'Fishing log',places:'Places',saved:'Scrapbook',pottery:'Pottery'})[t.key]||'In my collection'
      link(bar,label,t.key,t.e.id,t.key==='birds'?e.shot:null)
      if(q&&e.shot&&e.shot.id!==s.birding.sightings[e.bird]?.favorite?.id)
       button(bar,'','Pin photo',()=>{s.birding.sightings[e.bird].favorite=e.shot;api.save();go('birds',e.bird)})
@@ -801,6 +816,29 @@ window.Journal=(()=>{
      for(const c of recent)sub(more,[date(c),sizeText(c.cm),bait[c.bait],depth[c.depth],c.deep?'Boat':''].filter(Boolean).join('  ·  '))
     }
    }
+   function potteryArt(page,e){
+    const art=el(page,'div','fj-trophy fj-pot')
+    el(art,'small','',potNumber(e))
+    const g=canvas(art,176,136)
+    g.canvas.setAttribute('role','img')
+    g.canvas.setAttribute('aria-label',e.type+' · '+e.glaze)
+    PotteryBook.paint(g,e)
+    if(e.stamp?.mark&&window.ClayTrim?.impression){
+     const mark=canvas(art,72,72,'fj-seal')
+     mark.canvas.setAttribute('role','img')
+     mark.canvas.setAttribute('aria-label','Maker’s mark')
+     ClayTrim.impression(mark,e.stamp,36,36,66)
+    }
+    title(page,e.title)
+   }
+   function potteryPage(page,e){
+    potteryArt(page,e)
+    caption(page,name(e.room),[e.type!==e.title&&e.type,e.body].filter(Boolean).join(' · '),e.room)
+    sub(page,[e.glaze,e.firing].filter(Boolean).join(' · '))
+    note(page,[...(e.notes||[]),e.use].filter(Boolean).join(' '))
+    if(section==='index')link(actions(page),'My pottery','pottery',e.id)
+    else editNote(page,e)
+   }
    function itemPage(page,e){
     if(e.src)card(page,e.title,h=>renderItem(h,e))
     else{
@@ -831,6 +869,10 @@ window.Journal=(()=>{
      current=e.id
      if(!c.run(s,api)){api.save();draw()}
     })
+    if(e.id==='coffeeCup'){
+     const cup=window.Ceramics?.selected(s)||s.discover.pottery?.cups?.[0]
+     if(cup?.potId)link(bar,'Firing notes','pottery',cup.potId)
+    }
     if(e.id==='module-field'){
      const bird=shelves.birds.find(Boolean)
      if(bird)link(bar,bird.title,'birds',bird.id)
@@ -879,6 +921,7 @@ window.Journal=(()=>{
     else if(key==='activities')activityPage(page,e)
     else if(key==='birds')birdPage(page,e)
     else if(key==='fish')fishPage(page,e)
+    else if(key==='pottery')potteryPage(page,e)
     else if(isPizza(e)){
      if(section==='index'){
       pizzaCard(page,e)

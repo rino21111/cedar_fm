@@ -572,41 +572,53 @@ window.CoffeeArt=(()=>{
  // a standard paper size. Project the player's clay around that opening,
  // foreshortening only the visible skirt when looking straight down.
  const turned=new WeakMap()
- function setCone(game,low){
+ function projection(game,low){
   const piece=game&&window.Ceramics?.fitted?.(game,'dripper')
-  if(!piece){
-   if(low)plate('emptydrip',-168,-84,378,270,()=>dripper(true),7)
-   else plate('dripper',-169,-125,403,329,()=>dripper(false),7)
-   return
-  }
-  plate('carafe'+low,-169,-125,403,329,()=>dripper(low,true),7)
+  if(!piece)return null
   if(!turned.has(piece))turned.set(piece,{})
   const views=turned.get(piece)
   if(!views[low]){
    const tile=canvas(390,390),c=tile.getContext('2d')
    const rim=Ceramics.home(c,game,'dripper',195,389,374,388,{angle:low?.55:.63})
    const h=low?74:118,base=low?155:150
-   const width=tile.width*131/rim.rx,top=rim.y-rim.ry
-   const cut=Math.round(rim.y+rim.ry)
-   const view=canvas(350,286),v=view.getContext('2d')
-   v.translate(175,125)
-   // One continuous projection for the glaze, lip, and hand-painted strokes.
+   // A narrow, thick-walled or off-centre cone can otherwise lose its
+   // saucer off both sides of the frame. Fit the *whole* pot. Carry
+   // the resulting paper size through to the grounds and pour target.
+   const rx=max(1,rim.rx),ry=max(1,rim.ry)
+   const reach=max(rim.x-rim.left,rim.right-rim.x)
+   const rise=max(1,rim.y-389+rim.height)
+   const scale=piece.thrown?min(1,(low?184:209)*rx/(131*reach),(low?147:172)*ry/(h*rise)):1
+   const sx=scale*131/rx,sy=scale*h/ry
+   const cut=min(388,round(rim.y+ry)),join=round((cut-rim.y)*sy)
+   const view=canvas(432,350),v=view.getContext('2d')
+   v.translate(216,182)
    v.imageSmoothingEnabled=true
-   const x=-width*.5
-   v.drawImage(tile,0,0,390,cut,x,-h-top*h/rim.ry,width,2*h+top*h/rim.ry)
-   v.drawImage(tile,0,cut,390,390-cut,x,h,width,base-h)
-   views[low]=view
+   const x=-rim.x*sx,y=-rim.y*sy
+   v.drawImage(tile,0,0,390,cut,x,y,390*sx,join-y)
+   v.drawImage(tile,0,cut,390,390-cut,x,join,390*sx,base-join)
+   views[low]={view,scale}
   }
-  g.drawImage(views[low],-175,-125)
+  return views[low]
+ }
+ function setCone(game,low){
+  const projectionView=projection(game,low)
+  if(!projectionView){
+   if(low)plate('emptydrip',-168,-84,378,270,()=>dripper(true),7)
+   else plate('dripper',-169,-125,403,329,()=>dripper(false),7)
+   return 1
+  }
+  plate('carafe'+low,-169,-125,403,329,()=>dripper(low,true),7)
+  g.drawImage(projectionView.view,-216,-182)
+  return projectionView.scale
  }
  function seat(s,game){
   turn(274,222)
-  setCone(game,true)
+  const paper=setCone(game,true)
   g.restore()
   const {x,y}=s.paper
   const focus=clamp(1-hypot(x-274,y-222)/145)
   shadow(x+8,y+62-focus*41,111+focus*23,59,.81)
-  turn(x,y-8,-.13+focus*.13,1+focus*.43)
+  turn(x,y-8,-.13+focus*.13,mix(1,1.43*paper,focus))
   traced([-89,7,0,93-50*focus,89,7,'z'],grad(-79,9,61,62,'#ffe4a0','#ecc27b','#94501c'),1.5)
   placed(90,52)
   g.restore()
@@ -690,12 +702,12 @@ window.CoffeeArt=(()=>{
   }
  }
  let dryStamp
- function grounds(s,t){
+ function grounds(s,t,paper){
   const load=s.phase==='load',amount=load?clamp(s.load):1
   if(amount<.003)return
   const level=s.level||0,rate=clamp((s.rate||0)/8)
   const bloom=clamp(s.bloom||0),depth=clamp(s.depth||0)
-  const tip=s.tip||{x:240,y:192},tx=(tip.x-240)/105,ty=(tip.y-192)/93
+  const tip=s.tip||{x:240,y:192},tx=(tip.x-240)/(105*paper),ty=(tip.y-192)/(93*paper)
   const d=1-level,r=105+depth*22,y=-depth*3
   const scale=pow(amount,.37),C=beans[s.roast||0],D=image.data
   grind(s.clicks||6)
@@ -1203,8 +1215,10 @@ window.CoffeeArt=(()=>{
   turn(175,280)
   plate('coaster',-151,-77,349,180,coaster,14)
   g.restore()
-  if(game&&window.Ceramics?.held(game)){
-   Ceramics.draw(g,game,174,316,191,205,{color:'#291113',level:.92,angle:.42})
+  const made=game&&window.Ceramics?.held(game)
+  let rim
+  if(made){
+   rim=Ceramics.place(g,Ceramics.still(made,.42),174,316,191,205,{color:'#291113',level:.92})
   }else{
    turn(175,153)
    plate('cream',-91,-39,250,201,dinerMug,7)
@@ -1215,18 +1229,22 @@ window.CoffeeArt=(()=>{
   for(const [x,y,a,u] of [[73,139,-.35,1.4],[55,117,1.71,1.15],[356,309,2,1.4],[368,322,-.31,1.2],[385,301,1.34,1.12]]){
    shadow(x+5,y+5,18,11,.75);bean(x,y,a,u,roast)
   }
-  steam(179,163,t,1.63)
+  if(rim){
+   turn(rim.x,rim.y,0,min(1,rim.rx/66),1)
+   steam(0,0,t,1.63);g.restore()
+  }else steam(179,163,t,1.63)
  }
  function station(s,t,game){
   const wash=s.phase==='rinse',shift=s.shake||0
   turn(240+shift,192)
-  setCone(game,false)
+  const paper=setCone(game,false)
+  g.scale(paper,paper)
   const skew=s.skew||0
   turn(skew*3,-skew*4,0,1+skew*.021,1+skew*.027)
   plate('liner',-133,-119,267,240,()=>placed(129,114),5)
   if(!wash||s.rinse>0)wetPaper(s,wash)
   g.restore()
-  if(!wash&&(s.phase!=='load'||s.load>0))grounds(s,t)
+  if(!wash&&(s.phase!=='load'||s.load>0))grounds(s,t,paper)
   g.restore()
   if(s.phase==='load')jar(s,t)
   if(s.phase==='rinse'||s.phase==='pour')spout(s,t)
@@ -1251,5 +1269,5 @@ window.CoffeeArt=(()=>{
   }
   g.restore();g=null
  }
- return {draw}
+ return {draw,filterScale:game=>projection(game,false)?.scale??1}
 })()

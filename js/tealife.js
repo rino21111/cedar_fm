@@ -91,8 +91,8 @@ window.TeaLife=(()=>{
  }
  function served(s,api,tea){
   const d=s.discover
-  if(s.cup&&!d.serving)d.savedMug={place:s.cup==='hand'?'kitchen':s.cup,sips:s.sips||0}
-  d.serving=tea;s.cup='hand';s.sips=0
+  if(s.cup&&!d.serving)d.savedMug={place:s.cup==='hand'?'kitchen':s.cup,sips:s.sips||0,filled:s.cupFilled}
+  d.serving=tea;s.cup='hand';s.sips=0;PotteryHome.pour(s)
   d.lastBlend={...tea,until:s.elapsed+240}
   if(tea.tea===2&&tea.good)d.stagTea=s.elapsed+240
   api.hold();api.fx('mug',.73)
@@ -103,11 +103,11 @@ window.TeaLife=(()=>{
  }
  function finished(s){
   const d=s.discover
-  if(d.savedMug){s.cup=d.savedMug.place;s.sips=d.savedMug.sips;delete d.savedMug}
+  if(d.savedMug){s.cup=d.savedMug.place;s.sips=d.savedMug.sips;s.cupFilled=d.savedMug.filled;delete d.savedMug}
   delete d.serving
  }
  function cup(g,s,x,y,w,h){
-  return Ceramics.draw(g,s,x,y,w,h,{color:s.discover.serving?.color||'#602810',level:1-(s.sips||0)*.28})
+  return Ceramics.draw(g,s,x,y,w,h,{color:s.discover.serving?.color||'#602810',level:PotteryHome.drink(s)?.level??1-(s.sips||0)*.28})
  }
  function tick(s,v,api,dt){
   const d=s.discover,b=d.lastBlend

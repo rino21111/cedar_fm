@@ -1,0 +1,33 @@
+.clay-bench[data-heat=work] .clay-swatches {
+ gap:clamp(4px,1cqw,13px);top:max(10px,env(safe-area-inset-top));
+ border:1px solid #f8b35770;border-radius:9px;
+ box-shadow:inset 0 1px #ffbe6a49,0 3px #1c0b0abc;
+ background:linear-gradient(#3a1b14de,#2c120fd9 85%,#5c2e18);
+ padding:2px 6px 4px
+}
+.clay-bench[data-heat=work] .clay-swatches button {
+ border-radius:5px;width:clamp(41px,8cqh,63px);height:clamp(41px,8cqh,63px);
+ border:1px solid transparent;box-shadow:none;background:transparent
+}
+.clay-bench[data-heat=work] .clay-swatches button[aria-pressed=true] {
+ background:#e99b4d30;border-color:#ffdda1;outline:none;box-shadow:inset 0 -2px #ffc077
+}
+.clay-bench[data-heat=work] .clay-swatches button:hover {border-color:#ffdda1a1}
+.clay-bench[data-heat=work] .clay-swatches canvas {display:block;cursor:pointer;width:100%;height:100%}
+.clay-bench[data-heat=work] .clay-tools button:disabled {opacity:.57;cursor:default}
+@container (aspect-ratio < 1.12) {
+ .clay-bench[data-heat=work] .clay-swatches {top:max(42px,9cqh)}
+ .clay-bench[data-heat=work] .clay-swatches button {width:min(13.5cqw,56px);height:min(13.5cqw,56px)}
+}
+@container (width < 810px) {
+ .clay-bench[data-heat=work] .clay-tools {gap:clamp(3px,.84cqw,7px)}
+ .clay-bench[data-heat=work] .clay-tools button {padding:.45em .66em}
+}
+@container (width < 600px) {
+ .clay-bench[data-heat=work] .clay-tools {width:97%;flex-wrap:wrap;gap:1.6cqw}
+ .clay-bench[data-heat=work] .clay-tools button {min-width:20.8cqw}
+}
+@container (height < 480px) {
+ .clay-bench[data-heat=work] .clay-tools button {padding:.32em 1.16cqw;min-width:0}
+ .clay-bench[data-heat=work] .clay-tools {gap:1.04cqw}
+}

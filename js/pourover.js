@@ -64,8 +64,8 @@ window.PourOver=(()=>{
  const meanWet=q=>cells.reduce((sum,c)=>sum+q.wet[c.i],0)/cells.length
  // The paper drains to a point. Water striking it near the rim travels
  // down the cone. In a filled cone it also fans out as it crosses the pool.
- function irrigate(q,volume,rinse){
-  const x=(q.tip.x-240)/(rinse?129:105),y=(q.tip.y-192)/(rinse?114:93)
+ function irrigate(q,volume,rinse,paper=1){
+  const x=(q.tip.x-240)/((rinse?129:105)*paper),y=(q.tip.y-192)/((rinse?114:93)*paper)
   const radius=hypot(x,y)
   const miss=limit((radius*(rinse?.96:.77)-.95)*10)
   const outside=rinse?0:limit((radius-.87)*3.2)*.81*(1-miss)
@@ -112,12 +112,12 @@ window.PourOver=(()=>{
    if(q.wet[n]<1)q.wet[n]=min(1,round((q.wet[n]+water*10+supply*.006)*1000)/1000)
   }
  }
- function tickWater(q,dt,pouring){
+ function tickWater(q,dt,pouring,cone){
   const rinse=q.phase==='rinse'
   q.rate+=(Number(pouring)*(rinse?8:q.flow)-q.rate)*(1-exp(-dt*5.8))
   if(q.rate<.05)q.rate=0
   if(!rinse&&q.seconds===0&&!q.rate)return
-  if(q.rate)irrigate(q,dt*q.rate,rinse)
+  if(q.rate)irrigate(q,dt*q.rate,rinse,cone?.scale)
   if(rinse)return
   q.seconds+=dt
   // Hotter water extracts faster. A cold, unrinsed brewer steals heat
@@ -127,14 +127,17 @@ window.PourOver=(()=>{
   q.gas*=exp(-wet*dt/16)
   q.bloom=limit(q.gas*wet*1.68)*(1-q.depth)
   if(q.seconds<=28)q.primed+=dt*wet/28
-  const head=limit(q.bed/145)
+  // The filter is the same size. A shallower hand-thrown cone backs
+  // up sooner, and the opening pierced in its foot governs drawdown.
+  const capacity=cone?.bed??145
+  const head=limit(q.bed/capacity)
   const grind=exp((q.clicks-6)*.126)
   const channel=1+.19*(1-q.level)+.06*q.skew
-  const drained=min(q.bed,dt*(1.02+1.61*head**.71)*grind*channel)
+  const drained=min(q.bed,dt*(1.02+1.61*head**.71)*grind*channel*(cone?.flow??1))
   q.bed-=drained
   q.brewed+=drained
-  if(q.bed>145){q.flood+=q.bed-145;q.bed=145}
-  q.depth=q.bed/145
+  if(q.bed>capacity){q.flood+=q.bed-capacity;q.bed=capacity}
+  q.depth=q.bed/capacity
   if(q.depth>.85)q.wash+=dt*(q.depth-.85)
  }
  // A concentrated stream exposes one patch for too long. Average over
@@ -154,10 +157,10 @@ window.PourOver=(()=>{
   }
   return sqrt(std/cells.length)
  }
- function taste(q){
+ function taste(q,cone){
   const b=origin(q),seconds=round(q.seconds),grams=round(q.water),yieldG=round(q.brewed)
   const bypass=q.bypass/max(1,q.water),uneven=variation(q)
-  const temperature=q.heat/max(q.dose,1)-1.8*(1-q.preheat)
+  const temperature=q.heat/max(q.dose,1)-(cone?.chill??1.8)*(1-q.preheat)
   // Compare thermal exposure against this roast's reference at the same
   // kettle cooling rate. Coarser particles give up less in the same time.
   const timing=(q.seconds-b.time)/48
@@ -259,6 +262,8 @@ window.PourOver=(()=>{
  }
  function open(host,s,api){
   let q=s.discover.pourOver??=fresh()
+  const pot=window.PotteryHome?.at(s,'dripper')
+  const cone=pot?{...pot,scale:CoffeeArt.filterScale(s)}:null
   const root=document.createElement('section')
   root.className='v60';root.style.setProperty('--bench','url("'+asset('worktop.png')+'")')
   root.innerHTML='<div class="v60-set"><div class="v60-board" tabindex="0" role="application"><canvas width="480" height="400"></canvas></div>'+
@@ -347,7 +352,8 @@ window.PourOver=(()=>{
     title.style.imageRendering='pixelated'
    }
    root.dataset.phase=q.phase
-   el('.v60-title small').textContent=q.phase==='result'?'Tasting notes':'Cedar   /   V60'
+   const draw=cone&&(cone.flow<.92?'Slow':cone.flow>1.06?'Quick':'Steady')
+   el('.v60-title small').textContent=q.phase==='result'?'Tasting notes':draw?'Clay  /  '+draw+' draw':'Cedar   /   V60'
    el('.v60-title b').textContent=q.phase==='result'?b.origin:labels[q.phase]
    let controls='',main=''
    const heat=q.phase==='level'
@@ -421,7 +427,7 @@ window.PourOver=(()=>{
    s.discover.pourOver=fresh(q);api.save()
   }
   function finish(){
-   q.result=taste(q)
+   q.result=taste(q,cone)
    const notes=s.discover.coffeeNotes??={}
    if(!notes[q.roast]||q.result.score>notes[q.roast].score){
     const {score,seconds,grams,temp,clicks}=q.result
@@ -661,7 +667,7 @@ window.PourOver=(()=>{
     let run=dt*(rinse?2.3:4)
     while(run>0){
      const step=min(.04,run);run-=step
-     tickWater(q,step,active)
+     tickWater(q,step,active,cone)
     }
     fx.flow(q)
     if(q.phase==='drain'&&q.bed<=.01)finish()

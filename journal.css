@@ -298,3 +298,12 @@
  .fj-leaf .fj-actions{font-size:1.05em}
  .fj-leaf .fj-lines{font-size:1.11em}
 }
+/* The maker's impression sits in the margin, next to a print of the
+   fired pot. Keep their feet level even on adjacent pages. */
+.fj-list-pottery .fj-scrap .fj-sample{transform:none;height:87%}
+.fj-list-pottery .fj-sample canvas{filter:none;image-rendering:pixelated}
+.fj-pot small{position:absolute;z-index:1;top:.46em;left:.15em;color:var(--quiet);font-size:.79em}
+.fj-pot canvas{filter:none}
+.fj-pot:has(.fj-seal) canvas:first-of-type{width:81%;left:3%}
+.fj-pot canvas.fj-seal{height:auto;width:14%;bottom:.08em;right:.18em;opacity:.84}
+.fj-sub:has([data-section=pottery]){justify-content:space-between;gap:.4em}

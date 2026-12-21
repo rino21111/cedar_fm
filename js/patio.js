@@ -351,7 +351,7 @@
    if(s.cup==='hand')api.sip()
    else if(!hot(s))api.toast('I can fill the flask at the pour-over stand.')
    else if(s.cup||s.recordHand||s.duck.room==='hand')api.toast(s.cup?'My mug is in the '+House.names[s.cup].toLowerCase()+'.':'My hands are full.')
-   else{s.discover.flask=0;s.discover.brewName=s.discover.flaskName;delete s.discover.flaskName;s.cup='hand';s.sips=0;api.fx('mug');api.hold()}
+   else{s.discover.flask=0;s.discover.brewName=s.discover.flaskName;delete s.discover.flaskName;s.cup='hand';s.sips=0;PotteryHome.pour(s);api.fx('mug');api.hold()}
   }else if(id==='summerTable'||id==='supper'||id==='pizzaSlice'){
    if(!s.p.seat){
     api.sit(1109,309,'right');api.dog(1101,356)

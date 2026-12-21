@@ -191,7 +191,10 @@ window.KitchenCounter=(()=>{
   // Glazed tile behind the sink, leaving room for the grinder, carafe,
   // rosemary and basil silhouettes, soap dispenser and utensil crock.
   g.save()
-  g.clip(new Path2D(`M401 171H920V197L928 202V210H596V207L584 190H540L531 205H502V178H435V192H421L409 204H401Z
+  // The stock red cone is painted on the kitchen plate. Once its
+  // replacement is live, carry the tiles down to the glass instead.
+  const gap=s&&window.Ceramics?.fitted?.(s,'dripper')?'H487V201H465V205H461V184H454L439 178':'H502V178'
+  g.clip(new Path2D(`M401 171H920V197L928 202V210H596V207L584 190H540L531 205${gap}H435V192H421L409 204H401Z
     M962 171H977V210H962Z M1081 177H1192V210H1081Z`))
   for(let j=0;j<3;j++){
    for(let x=387+j%2*14;x<1194;x+=29){

@@ -185,19 +185,44 @@ window.BrewStation=(()=>{
   g.beginPath();g.ellipse(356,y,w,1.5,0,0,Math.PI*2)
   g.fillStyle=water?'#bacebe':'#762505';g.fill()
   g.fillStyle='#ffd186';g.fillRect(349.5,y,2.5,.85)
-  return !s.calm
+  return s.calm?false:rim||true
  }
  function apples(s){
   const dish=s.discover.fruitDish
-  return dish&&dish.day===s.day?dish.count:3
+  const capacity=window.PotteryHome?.at(s,'fruit')?.apples??3
+  return dish&&dish.day===s.day?Math.min(capacity,dish.count):capacity
  }
- function dog(g,s,night,level,t){
+ function dog(g,s,night,level,t,slop,duration=2.4){
   if(!window.Ceramics?.fitted?.(s,'dog'))return false
   const {x,y}=House.bowl
   g.save()
   const base=y+15
   g.beginPath();g.ellipse(x,base-3,20,5,0,0,Math.PI*2)
   g.fillStyle='#28112080';g.fill()
+  const bowl=window.PotteryHome?.at(s,'dog')
+  if(bowl&&bowl.spill>.12){
+   // A narrow foot rocks away from the pup's nose. Keep one edge on
+   // the floor as the water goes over the low side of the rim.
+   const age=duration-slop
+   const leak=s.bowlLeak&&s.bowlLeak>s.elapsed
+   if((slop>0||leak)&&!s.calm){
+    const spread=leak?Math.min(1,(s.elapsed+11-s.bowlLeak)/3):Math.min(1,age*4)
+    g.save();g.globalAlpha*=leak?1:Math.min(1,slop*.95)
+    const {oval,dot}=SceneRaster.pens(g)
+    oval(x-16,base-2,spread*13,spread*2.6,night?'#41446c91':'#698c978f')
+    if(spread>.5){
+     dot(x-22,base-3,night?'#a7a3b9':'#ffefbf',4)
+     dot(x-27,base-1,night?'#87869b':'#bfced2',2)
+    }
+    g.restore()
+    if(age>=0&&age<.85&&!bowl.leak){
+     g.translate(x-8,base)
+     g.rotate(-bowl.spill*.46*Math.sin(age*14)*Math.exp(-age*4))
+     g.translate(8-x,-base)
+    }
+   }
+   if(slop>0&&!bowl.leak)level*=1-bowl.spill*Math.min(1,age*3)
+  }
   const rim=Ceramics.home(g,s,'dog',x,base,37.5,23,{
    angle:.34,level,color:night?'#475a77':'#80a5b6'
   })
@@ -221,8 +246,9 @@ window.BrewStation=(()=>{
   g.translate(rim.x,rim.y)
   // Cut against the inner lip. The back row is warm in the afternoon sun.
   g.beginPath();g.ellipse(0,0,rim.rx,rim.ry,0,0,Math.PI)
-  g.lineTo(-rim.rx,-19);g.lineTo(rim.rx,-19);g.closePath();g.clip()
-  const n=apples(s),w=Math.min(1,rim.rx/13.5)
+  g.lineTo(-23,0);g.lineTo(-23,-24);g.lineTo(23,-24);g.lineTo(23,0);g.closePath();g.clip()
+  // A lone apple can rest on the mouth of a narrow bowl.
+  const n=apples(s),w=n===1?1:Math.max(.8,Math.min(1,rim.rx/13.5))
   g.scale(w,w)
   function apple(x,y,shaded){
    g.save();g.translate(x,y)
@@ -236,7 +262,14 @@ window.BrewStation=(()=>{
    if(night){box(-5,-2,11,6,'#52142744');box(-3,-5,7,3,'#52142744')}
    g.restore()
   }
-  if(n>0)apple(n===1?0:-6,-1,false)
+  if(n>3){
+   // A broad deep bowl holds another layer behind the front row.
+   g.scale(.86,.86)
+   if(n===5)apple(-5,-12,true)
+   apple(7,-10,true)
+  }
+  if(n===1)apple(0,-Math.max(1,5-rim.rx),false)
+  else if(n>1)apple(-6,-1,false)
   if(n>1)apple(5,-2,true)
   if(n>2)apple(0,-7,false)
   g.restore()

@@ -1914,6 +1914,6 @@
   }
   window.Sound = { danceClock, guitarTone, reelBed:(rain=false)=>rain?buffers["cedar-rain"]||load("cedar-rain",22):load("magnetic",32),
     start, update, fx, note, strum, loopPluck, endPlucks, onLoopPluck, cycle, fieldCall, relayBuffer:(id='relay')=>buffers[id], relayOffset:()=>relayAt==null?0:Math.max(0,c.currentTime-relayAt)%24, phase:()=>rack?.phase()||0,
-    get rack() { return rack; }, get fieldBus() { return ambience; }, platterHead,
+    get rack() { return rack; }, get fieldBus() { return ambience; }, get effectsBus() { return effects; }, platterHead,
     get ctx() { return c; }, get bus() { return bus; }, get playbackBus() { return main; }, get musicBus() { return instrument; } };
 })();

@@ -405,7 +405,7 @@
    rect(-4.2,-13.3,2.5,.75,'#b66b3a');rect(-1.2,-12.75,1,.75,'#c68752')
    ctx.restore()
   }
-  if(!held)steam(x,y-14,t)
+  if(!held&&window.PotteryHome?.drink(s)?.hot!==false)steam(x,y-14,t)
  }
  // Keep the wire guard, hub and outer chrome from the painting. Only
  // the spaces behind the wires receive the motion of the blades.
@@ -799,16 +799,18 @@
     Terrace.through(ctx,deckArt,s,eye,night,()=>rainfall(ctx,s,t,night))
     if(s.open.kitchen)edgeOfDoor(night)
    }
-   if(window.BrewStation?.fill(ctx,s,night))steam(355,132,t)
+   const steaming=window.BrewStation?.fill(ctx,s,night)
+   if(steaming)steam(steaming.x??355,steaming.y??132,t)
    skillet(s.pancakes,t,night)
    const heating=s.kettleUntil-s.elapsed
    if((heating>0&&heating<2.8)||fx.boil>v.t)steam(302,152,t)
    let level=s.bowl?1:0
    if(level&&!s.calm){
     if(fx.waterObject==='bowl'&&fx.water>v.t)level=clamp((1.56-fx.water+v.t)/1.25)
-    else if(fx.laps)level=clamp((fx.laps-v.t)/1.94)
+    else if(fx.laps)level=clamp((fx.laps-v.t)/((fx.lapTime||2.13)-.19))
    }
-   if(!BrewStation.dog?.(ctx,s,night,level,t))waterBowl(t,night,level)
+   if(s.bowlLeak)level*=clamp((s.bowlLeak-s.elapsed)/9)
+   if(!BrewStation.dog?.(ctx,s,night,level,t,(fx.slop||0)-v.t,fx.lapTime))waterBowl(t,night,level)
    BrewStation.fruit?.(ctx,s,night,t)
    if(s.toastReady){
     const rise=s.calm?0:Math.sin(pi*clamp((v.t-(fx.pop||-1))/.42))*17

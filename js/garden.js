@@ -26,13 +26,14 @@ window.Garden=(()=>{
  function seed(id,kind,growth,water){
   return {id,kind,growth,water,wilt:0,yellow:0,bush:0,lean:0,ripe:0,custom:false,pruned:{}}
  }
- function grow(p,minutes,sun,rain){
+ function grow(p,minutes,sun,rain,pot){
   const [_,low,high,dry,speed]=guide[p.kind]
   const d=minutes/1440
   // Drain surplus more quickly than normal evaporation, especially through
   // a pierced stoneware planter. The yellow tips take longer to recover.
-  const runoff=(p.custom?5:2.5)*max(0,p.water-high)
-  p.water=clamp(p.water+d*((p.id==='deck'?rain*.38:0)-dry*(.72+.45*sun)-runoff))
+  const runoff=(pot?.drain??(p.custom?5:2.5))*max(0,p.water-high)
+  const loss=dry*(.72+.45*sun)*(pot?.drying??1)
+  p.water=clamp(p.water+d*((p.id==='deck'?rain*.38:0)-loss-runoff))
   const thirsty=clamp((low-p.water)/low)
   const boggy=clamp((p.water-high)/(1-high))
   const healthy=clamp(1-thirsty*1.6-boggy*1.45)
@@ -78,11 +79,11 @@ window.Garden=(()=>{
   const dt=t-a.stamp
   if(dt>=1){
    if(a.jar)a.jar.roots=clamp(a.jar.roots+dt/100)
-   const rain=clamp(s.rain||0)
+   const rain=clamp(s.rain||0),pot=window.PotteryHome?.at(s,'planter')
    for(let now=max(a.stamp,t-7*1440);now<t;){
     const n=min(30,t-now)
     const sun=clamp(sin(((now+n/2)%1440-320)*PI/800))*(1-.53*rain)
-    for(const p of Object.values(a.beds))grow(p,n,sun,rain)
+    for(const p of Object.values(a.beds))grow(p,n,sun,rain,p.custom?pot:null)
     now+=n
    }
    a.stamp=t
@@ -121,7 +122,8 @@ window.Garden=(()=>{
   if(!a||(!a.beds[id]&&s.discover.pantry?.[id]))return sync(s).beds[id]
   return a.beds[id]
  }
- function water(p,amount){
+ function water(p,amount,pot){
+  if(p.custom&&pot)amount/=pot.soil
   p.water=clamp(p.water+amount)
   const [_,lo,hi]=guide[p.kind]
   if(p.water>=lo){
@@ -327,7 +329,7 @@ window.Garden=(()=>{
   return hint
  }
  function open(host,s,api,initial){
-  const a=sync(s)
+  const a=sync(s),pot=window.PotteryHome?.at(s,'planter')
   const roomVisited=r=>s.room===r||s.discover.journal?.places?.some(v=>v.room===r)
   const available=id=>id===initial||id==='cutting'||roomVisited(['music','bed','deck'].includes(id)?id:id==='mushroom'?'deck':'kitchen')
   const pages=()=>[...Object.keys(a.beds).filter(available),
@@ -414,7 +416,7 @@ window.Garden=(()=>{
   function startWater(){
    if(!p||pouring)return
    mode='';note='';pouring=true
-   water(p,.065)
+   water(p,.065,pot)
    if(id===initial)watered=true
    api.fx(p.kind==='mushroom'?'drop':'water',.45)
    update()
@@ -469,7 +471,7 @@ window.Garden=(()=>{
     }
     mode=''
     api.fx('drop',.46)
-    say(p.custom?'In my own planter. The drainage hole helps the roots breathe.':'Settled into fresh soil on the bench.')
+    say(p.custom?pot?.note||'In my own planter. The drainage hole helps the roots breathe.':'Settled into fresh soil on the bench.')
     api.save()
    }else if(name==='home'){
     const mother=a.beds[p.source]
@@ -612,7 +614,7 @@ window.Garden=(()=>{
    const dt=last?min((now-last)*.001,.09):0
    t+=dt;last=now
    if(pouring&&p){
-    water(p,dt*.385)
+    water(p,dt*.385,pot)
     if(p.water>=1)endWater()
    }
    lift=s.calm?Number(pouring):clamp(lift+(pouring?1:-1)*dt*4.8)

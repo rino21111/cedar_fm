@@ -203,8 +203,11 @@ The **Controls** panel has tips for wherever you are standing. You can always co
 <summary>Extra controls for the places you find</summary>
 
 * At the swimming hole, tap or press Space to let go of the rope. Swim with the arrows or tap the water. R gets you back on the rope. Slide the glass open from the bench in the little hideaway to hear the falls.
-* Choose a mug, planter, vase, water bowl, fruit bowl or coffee dripper at the wheel. Drag the walls to shape them and lift the rim to change the height. Keep an eye on the opening and the foot. The pup needs room to drink and a dripper needs a smooth taper. Pull a handle for a mug or pierce the base of a dripper or planter.
-* Choose a glaze, spin the wheel to paint around the sides and fire the piece. The kiln changes how the color settles. The shelf holds six cups and six household pieces. Use the **Home** shelf to switch which pieces appear in the house. Try a vase with meadow flowers, take an apple from a bowl or brew through your own cone.
+* At the Fern Falls wheel, choose a mug, planter, vase, water bowl, fruit bowl or coffee dripper. Tap the clay name before you touch the lump to choose a body. Stoneware is forgiving.
+* Set the pedal and hold the side gently inward until the wobble settles. Press down in the top, then draw outward to open the well. Pull the wall up in several steady passes. Wet your fingers if the clay drags. Hold the sponge over the lip to take up excess water.
+* You can change your plan or reclaim wet clay. Once you draw the wire through, the shape is set. Turn the piece over to trim the foot, add your mark and pierce a drain if needed. A mug handle needs a firm join at both ends. The first firing hardens the clay.
+* Dip, pour or brush glaze onto the bisque. Overlaps can run as the glaze melts. Wipe the foot clean before loading. Watch the middle cone bend and shut off as its tip nears the shelf. The kiln holds heat. Firing pauses while you're away and cooling continues.
+* Open the cool kiln, choose a front and name your piece. Each firing is final. The journal keeps a picture and notes. Use the **Home** shelf to try a vase with meadow flowers, take an apple from a bowl or brew through your own cone. A leaky mug can still hold pencils.
 * Fill the kettle at the spout and choose a jar. Watch the water and pour at the stage marked on the tin. When the liquid matches the dot, pour from the pot and take the cup. The plant book on the rug holds your notes. You can mark a favorite with a ribbon, tap the copper kettle beside the coffee dripper at home and tap it again after the whistle to pour. Tap the cup or press V to sip.
 * Tap a bowl to turn it, or drag to exchange two bowls. With keys, use the arrows to select, Enter to turn, and Shift with an arrow to swap.
 * At the tram, use 1–4 for the switches and Enter for the starter. Tap out your initials on the line key with dots and dashes. Enter ends a letter. S stamps your call.
@@ -372,7 +375,7 @@ The pocket journal in `js/journal.js` reads permanent collections through `js/co
 
 The little objects in the house have separate scripts. The curtain lives in `js/linen.js`, the newspaper in `js/dispatch.js`, and the deck table and bird feeder in `js/patio.js` and `js/perch.js`.
 
-The rider and controls are in `js/bike.js`. The moving layers, road and signposts share a camera in `js/road.js`. The workbench, railway and pinball table use `js/basement.js`, `js/model.js` and `js/pinball.js`. The hideaway retains the original room key in `js/spring.js`. The window, bench and wildlife use `js/tealife.js`. The clay and firing tools are in `js/ceramics.js`, and the plants and recipes use `js/blends.js`. The railway discoveries, passenger car and nursery use `js/line.js` and `js/glasshouse.js`. The camera stores exposures separately from the house save in `js/film.js`.
+The rider and controls are in `js/bike.js`. The moving layers, road and signposts share a camera in `js/road.js`. The workbench, railway and pinball table use `js/basement.js`, `js/model.js` and `js/pinball.js`. The hideaway retains the original room key in `js/spring.js`. The window, bench and wildlife use `js/tealife.js`. The pottery studio uses `js/ceramics.js` and `js/clay-*.js`. Household use and the firing journal live in `js/pottery-home.js` and `js/potterybook.js`. The plants and recipes use `js/blends.js`. The railway discoveries, passenger car and nursery use `js/line.js` and `js/glasshouse.js`. The camera stores exposures separately from the house save in `js/film.js`.
 
 ### Keeping new art consistent
 

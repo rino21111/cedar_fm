@@ -340,7 +340,7 @@ const field=api({
     toast(s.cup&&s.cup!=='hand'?'My mug is in the '+names[s.cup].toLowerCase()+'.':'My hands are full.')
     return false
    }
-   s.cup='hand';s.sips=0;d.brewName=result.name
+   s.cup='hand';s.sips=0;d.brewName=result.name;PotteryHome.pour(s)
   }
   s.brewCount++
   const top=result.score>(d.bestBrew||0)
@@ -1217,9 +1217,11 @@ function eating(){return motionTo>v.t&&['breakfast','drink','supper'].includes(m
 function sip(){
  if(s.cup!=='hand'||eating())return
  holdAction('drink',1.45);sound('sip');s.sips=(s.sips||0)+1
- if(s.sips>=3){
+ const cup=PotteryHome.drink(s)
+ if(cup&&!cup.hot)caption('A cool sip')
+ if(cup?cup.remaining<=0:s.sips>=3){
   if(!s.discover.serving)delete s.discover.brewName
-  s.cup=null;s.sips=0;TeaLife.finished(s);caption('Last sip')
+  s.cup=null;s.sips=0;delete s.cupFilled;TeaLife.finished(s);caption(cup&&!cup.hot?'Last cool sip':'Last sip')
  }
 }
 function setCup(){
@@ -1321,7 +1323,7 @@ function use(o){
   if(s.cup){toast('Your mug is in the '+names[s.cup].toLowerCase()+'.');break}
   if(s.duck.room==='hand'||s.recordHand){toast('I need both hands for the kettle.');break}
   if(s.coffee==='ready'){
-   s.coffee='idle';s.cup='hand';s.sips=0;sound('mug');s.brewCount++
+   s.coffee='idle';s.cup='hand';s.sips=0;PotteryHome.pour(s);sound('mug');s.brewCount++
   }else field.show('Pour-over coffee',host=>PourOver.open(host,s,field))
   break
  case 'pancakes':
@@ -1348,6 +1350,8 @@ function use(o){
   holdAction('reach',1.7);sound('water');fx.water=v.t+2.3;fx.waterRoom=s.room;fx.waterObject=o.id
   if(o.id==='bowl'){
    s.bowl=true;fx.water=v.t+1.65
+   if(PotteryHome.at(s,'dog')?.leak)s.bowlLeak=s.elapsed+11
+   else delete s.bowlLeak
    if(!fetching){
     fx.laps=0;fx.watch=null;fx.drinkAt=fx.water
     dogDestination(bowl.x+59,bowl.y+27);react('food')
@@ -1729,15 +1733,22 @@ function houseTick(dt){
  if(s.birdLeft>0)s.birdLeft=Math.max(0,s.birdLeft-dt)
  // Wait until the stream stops before putting his nose into the dish.
  if(s.room!=='kitchen'||fetching){fx.drinkAt=0;fx.laps=0}
+ if(s.bowlLeak&&s.elapsed>=s.bowlLeak){
+  s.bowl=false;fx.drinkAt=fx.laps=0;delete s.bowlLeak
+ }
  if(s.bowl&&fx.drinkAt&&v.t>=fx.drinkAt&&d.room==='kitchen'){
   if(v.t-fx.drinkAt>8)fx.drinkAt=0
   else if(dist(d,bowl.drink)<2){
-   fx.watch={dir:'left',until:v.t+2,pose:'sniff',room:s.room};fx.drinkAt=0;fx.laps=v.t+2.13;fx.lap=v.t+.32
+   const pot=PotteryHome.at(s,'dog')
+   fx.lapTime=pot?pot.laps*.47+.25:2.13
+   fx.watch={dir:'left',until:v.t+fx.lapTime,pose:'sniff',room:s.room}
+   fx.drinkAt=0;fx.laps=v.t+fx.lapTime;fx.lap=v.t+.32
+   if(pot?.spill>.12){fx.slop=v.t+fx.lapTime;sound('drop',.31,-.36)}
   }else if(!dogRoute.length){dogDestination(bowl.drink.x,bowl.drink.y);react('water')}
  }
  if(fx.laps&&s.bowl){
   if(dist(d,bowl.drink)>4)fx.laps=0
-  else if(v.t>fx.laps){s.bowl=false;fx.laps=0;react('pet')}
+  else if(v.t>fx.laps){s.bowl=false;delete s.bowlLeak;fx.laps=0;react('pet')}
   else if(v.t>fx.lap){sound('sip',.33,-.3);fx.lap+=.47}
  }
  if(s.kettleUntil>0&&s.elapsed>=s.kettleUntil){

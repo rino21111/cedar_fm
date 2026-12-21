@@ -10,12 +10,11 @@ window.Ceramics=(()=>{
  const pigments=['#191d2c','#ffefbd','#ebaf48','#99412e']
  const glazes=['Celadon','Persimmon','Indigo','Snow','Ash','Plum']
  const kilns=['Low fire','High fire','Smoke']
- const inks=['Ink','Chalk','Ochre','Iron']
  const selected=s=>{const p=s.discover?.pottery;return p?.cups?.[p.pick]||null}
  // Brews at the hideaway always use the cup from the shelf. Back
  // home, putting the handmade cup away restores the white coffee mug.
  const held=s=>s.discover?.serving||s.discover?.keeps?.coffeeCup!==false?selected(s):null
- const name=c=>glazes[c.glaze]+' · '+kilns[c.fire]
+ const name=c=>c.name||c.coatNames||glazes[c.glaze]+' · '+kilns[c.fire]
  // The old cup rack remains exclusively drinkware. A second plank keeps
  // household pieces. A fitted piece always points at a shelf slot, never a
  // second copy of its strokes. Replacing that slot removes the old fitting.
@@ -28,21 +27,22 @@ window.Ceramics=(()=>{
   dripper:{title:'Dripper',use:'Pour-over coffee',form:[148,140,132,124,116,108,98,88,76,64,54,46],height:137,glaze:3}
  }
  const kinds=Object.keys(patterns)
- const title=c=>c.kind?patterns[c.kind].title:'Cup'
- const drink=c=>!!c&&(!c.kind||c.kind==='mug')
+ const slot=c=>window.PotteryHome?.slot(c)||c?.kind||'mug'
+ const title=c=>slot(c)==='pencil'?'Pencil cup':c.kind?patterns[c.kind].title:'Cup'
+ const drink=c=>!!c&&slot(c)==='mug'
  const hasDrain=c=>c.kind==='dripper'||c.kind==='planter'
  function fitted(s,kind){
   if(kind==='mug')return s.discover?.keeps?.coffeeCup===false?null:selected(s)
   const p=s.discover?.pottery,c=p?.home?.[p.using?.[kind]]
-  return c?.kind===kind?c:null
+  return c&&slot(c)===kind?c:null
  }
  function seat(p,i,c){
   if(drink(c)){
    p.cups[i]=c;p.pick=i
   }else{
    const old=p.home[i]
-   if(old&&p.using[old.kind]===i)delete p.using[old.kind]
-   p.home[i]=c;p.using[c.kind]=i
+   if(old&&p.using[slot(old)]===i)delete p.using[slot(old)]
+   p.home[i]=c;p.using[slot(c)]=i
   }
  }
  function blank(kind){
@@ -114,7 +114,8 @@ window.Ceramics=(()=>{
  }
  // The usable wall area stays approximately constant as the wall is pulled.
  // A cubic profile keeps a finger stroke continuous across adjacent rings.
- function dimensions(c,angle){
+ function dimensions(c,angle,turn=c.angle||0){
+  if(c.thrown)return thrownBox(c,angle,turn)
   const a=c.form,R=a[0],r=a[a.length-1],foot=[12,20,7][c.foot],width=max(...a)+5
   const model=patterns[c.kind]
   const h=model?round(limit(model.height*average(model.form)/average(a),model.height*.75,min(228,model.height*1.32)))
@@ -125,6 +126,430 @@ window.Ceramics=(()=>{
   const top=base-h
   const rim=top-R*angle
   return {a,R,r,foot,h,base,top,rim,width,angle}
+ }
+ // Keep old pieces on their original surface of revolution. A fresh lump
+ // has a different radius at every longitude. Its high spots, tool tracks
+ // and a torn rim must move with the clay, while light stays by the window.
+ function thrownBox(c,angle,turn){
+  const a=c.form,R=a[0],r=a[a.length-1],h=c.h
+  const dx=c.dx||0,dz=c.dz||0,off=hypot(dx,dz)
+  const foot=limit(c.footH??c.cutDepth??0,0,22)
+  const bump=max(0,...c.relief),rise=max(0,...c.rim)+4+9*limit(1-c.open/(R*.72))
+  const width=min(C-1,max(...a)+bump+off+2)
+  angle=min(angle,(B-h-foot-rise-6)/(r+R+2*(off+bump)))
+  const cx=C+dx*cos(turn)+dz*sin(turn)
+  // Hold the centre of the bat steady as the high side comes forward.
+  const toe=max(0,...c.relief.slice(-32))
+  const base=B-r*angle-foot+(dz*cos(turn)-dx*sin(turn))*angle-max(0,(off+toe)*angle-2)
+  const top=base-h,rim=top-(R+bump)*angle-rise
+  return {a,R,r,foot,h,base,top,rim,width,angle,cx}
+ }
+ function clayBase(c){
+  const rgb=c.stage==='wet'?[[175,95,63],[181,135,99],[207,183,158]]:
+   c.stage==='leather'?[[188,113,79],[196,151,113],[223,195,169]]:
+   c.stage==='fired'?[[198,104,67],[222,178,136],[239,215,181]]:
+   [[215,137,100],[224,187,148],[240,218,188]]
+  return rgb[c.body]||rgb[0]
+ }
+ // Mineral flecks follow the throw marks around the piece. The grooves
+ // break up the reflected light, most clearly on the wet spinning wall.
+ function clayGrain(seed){
+  const a=new Int8Array(U*V),rand=seedRand(seed*1139)
+  for(let v=0;v<V;v++){
+   const track=sin(v*.84+sin(v*.17)*1.45)*(.66+.34*sin(v*.37))
+   const line=track*6+(rand()-.5)*5+sin(v*.31)*2
+   for(let u=0;u<U;u++)a[v*U+u]=round(line+(rand()+rand()-1)*11)
+  }
+  for(let i=0;i<840;i++){
+   const q=floor(rand()*(a.length-U-2))
+   a[q]-=12; a[q+1]-=9
+   if(i%3===0){a[q]-=15;a[q+U]+=13}
+  }
+  return a
+ }
+ // Faint cooling lines form where two patches of enamel meet. Build
+ // them once and wrap on the seam, then let bare clay show through.
+ let crazing
+ function network(){
+  if(crazing)return crazing
+  const rand=seedRand(2749),step=20,across=38,rows=14
+  const n=rows*across,X=new Float32Array(n),Y=new Float32Array(n)
+  for(let i=0;i<n;i++){
+   X[i]=(i%across+.06+rand()*.88)*U/across
+   Y[i]=(floor(i/across)-.94+rand()*.88)*step
+  }
+  const out=new Int8Array(U*V)
+  for(let y=0;y<V;y++)for(let x=0;x<U;x++){
+   const ix=floor(x*across/U),iy=floor(y/step)+1
+   let d=Infinity,e=Infinity
+   for(let v=iy-1;v<=iy+1;v++)for(let u=ix-1;u<=ix+1;u++){
+    const k=v*across+(u<0?across-1:u===across?0:u)
+    const q=square(X[k]-x+(u<0?-U:u===across?U:0))+square(Y[k]-y)
+    if(q<d){e=d;d=q}
+    else if(q<e)e=q
+   }
+   if(e-d<36)out[x+y*U]=-21*(1-(e-d)/36)
+  }
+  return crazing=out
+ }
+ function clayFissure(c){
+  const mark=new Int8Array(U*V),rand=seedRand(c.seed+3987)
+  const tear=Number.isFinite(c.tearTurn)
+  let x=tear?round(U*(.5+c.tearTurn/tau)):floor(rand()*U)
+  const length=round(16+V*c.crack*(tear?.52:.87))
+  const start=tear?round(limit(c.tearLevel*V-length*.5,0,V-1-length)):0
+  for(let y=0;y<=length;y++){
+   if(y%3===0)x+=rand()<.5?-2:2
+   const w=1+floor(c.crack*3.4*(start?sin(y*PI/length):1-y/length))
+   for(let dx=-1;dx<=w;dx++)mark[(y+start)*U+mod(x+dx,U)]=dx<0?1:dx===w?-1:-2
+  }
+  return mark
+ }
+ function thrownSurface(out,frame){
+  const size=W*H,uv=new Int32Array(size),face=new Uint8Array(size)
+  const depth=new Float32Array(size),light=new Float32Array(size),shine=new Float32Array(size)
+  // Four longitudinal samples per hand contact. Only two successive rows
+  // of projected vertices are needed at any one time, even for a tall vase.
+  const N=128,S=7,stride=(N+1)*S,P=new Float32Array(2*stride)
+  const sx=new Float32Array(N),sz=new Float32Array(N),lip=new Float32Array(N)
+  const radii=new Float32Array(12*N),section=new Float32Array(N),bias=new Float32Array(N)
+  const outerLight=new Float32Array(N),outerShine=new Float32Array(N)
+  let seed,grain,fissure,split,tracks,trackCount=0
+  // Convert the compressed contact path to a soft raised edge and a small
+  // recess. It stays attached to the clay when the piece turns or shrinks.
+  function trackField(points){
+   if(!tracks)tracks=new Int8Array(U*V)
+   tracks.fill(0);trackCount=points.length
+   let x=0,y=0
+   for(const p of points){
+    const u=p&1023,v=(p>>10)&255,w=(p>>18)&15
+    if(p&(1<<22)||!x&&!y){x=u;y=v;continue}
+    const dx=mod(u-x+U/2,U)-U/2,dy=v-y
+    const n=max(1,ceil(hypot(dx/5,dy/1.6)))
+    const dir=dy/n
+    for(let i=0;i<n;i++){
+     const xx=round(x+i*dx/n),yy=y+i*dir
+     for(let j=-10;j<=10;j++){
+      const pressure=1-j*j*.01
+      const u=mod(xx+j,U),k=round(yy)
+      if(w){
+       for(let row=max(0,k-4);row<=min(V-1,k+4);row++){
+        const h=row-yy
+        const ink=round(w*pressure*h*(1-abs(h)*.22))
+        const at=row*U+u
+        if(abs(ink)>abs(tracks[at]))tracks[at]=ink
+       }
+      }else{
+       for(let row=max(0,k-13);row<=min(V-1,k+13);row++)tracks[row*U+u]*=1-pressure*.55
+      }
+     }
+    }
+    x=u;y=v
+   }
+  }
+  // A depth test is important at an uneven rim. A ray can pass through
+  // the near shoulder, catch a turned-in lip and still see the far wall.
+  function triangle(a,b,c,part){
+   const ax=P[a],ay=P[a+1],bx=P[b],by=P[b+1],cx=P[c],cy=P[c+1]
+   const x1=bx-ax,y1=by-ay,x2=cx-ax,y2=cy-ay
+   const det=x1*y2-x2*y1
+   if(det<=1e-6)return
+   const x0=max(0,ceil(min(ax,bx,cx))),y0=max(0,ceil(min(ay,by,cy)))
+   const x3=min(W-1,floor(max(ax,bx,cx))),y3=min(H-1,floor(max(ay,by,cy)))
+   if(x3<x0||y3<y0)return
+   const inv=1/det,az=P[a+2],dz1=P[b+2]-az,dz2=P[c+2]-az
+   const au=P[a+3],du1=P[b+3]-au,du2=P[c+3]-au
+   const av=P[a+4],dv1=P[b+4]-av,dv2=P[c+4]-av
+   const al=P[a+5],dl1=P[b+5]-al,dl2=P[c+5]-al
+   const as=P[a+6],ds1=P[b+6]-as,ds2=P[c+6]-as
+   for(let y=y0;y<=y3;y++){
+    let e=(x0-ax)*y2-(y-ay)*x2,f=(y-ay)*x1-(x0-ax)*y1
+    for(let i=y*W+x0,last=y*W+x3;i<=last;i++,e+=y2,f-=y1){
+     if(e<-.00001||f<-.00001||e+f>det+.00001)continue
+     const u=e*inv,v=f*inv,z=az+dz1*u+dz2*v
+     if(z<depth[i])continue
+     depth[i]=z;face[i]=part
+     const longitude=round(au+du1*u+du2*v),row=round(av+dv1*u+dv2*v)
+     uv[i]=row*U+(longitude>=U?longitude-U:longitude)
+     light[i]=al+dl1*u+dl2*v
+     shine[i]=as+ds1*u+ds2*v
+    }
+   }
+  }
+  function stitch(k,part){
+   const j=stride-k
+   if(part===3){for(let i=0;i<N*S;i+=S){
+    triangle(j+i,k+i,j+i+S,part);triangle(k+i,k+i+S,j+i+S,part)
+   }}else for(let i=0;i<N*S;i+=S){
+    triangle(j+i,j+i+S,k+i,part);triangle(k+i,j+i+S,k+i+S,part)
+   }
+  }
+  function cubic(a,b,c,d,x){
+   return b+.5*x*(c-a+x*(2*a-5*b+4*c-d+x*(3*(b-c)+d-a)))
+  }
+  function sample(a,i,j){
+   const k=j>>2
+   return cubic(a[i+((k+31)&31)],a[i+k],a[i+((k+1)&31)],a[i+((k+2)&31)],(j&3)*.25)
+  }
+  function mesh(c,box,turn,rr){
+   const {cx,top,h,R,angle}=box,cut=limit(c.depth/h)
+   const wet=c.stage==='wet',pool=wet?c.pool||0:0
+   for(let j=0;j<N;j++){
+    const a=turn+j*tau/N
+    sx[j]=sin(a);sz[j]=cos(a);lip[j]=sample(c.rim,0,j)
+    bias[j]=c.bias?sample(c.bias,0,j):0
+    for(let i=0;i<12;i++)radii[i*N+j]=max(1,c.form[i]+sample(c.relief,i*32,j))
+   }
+   function vertex(k,j,r,y,v,l,s){
+    const i=k+j*S,q=j&(N-1)
+    P[i]=cx+sx[q]*r;P[i+1]=y+sz[q]*r*angle;P[i+2]=sz[q]*r
+    P[i+3]=U*.5+j*U/N;P[i+4]=v*(V-1);P[i+5]=l;P[i+6]=s
+   }
+   const roundness=min(1,rr/18),dome=9*limit(1-rr/(R*.72))
+   const cavity=j=>rr?limit(rr+(radii[j]-R-bias[j])*roundness,1,max(1,radii[j]-1)):0
+   let k=0
+   for(let inside=0;inside<=(rr>0?1:0);inside++){
+    const steps=inside?max(5,ceil(cut*33)):33
+    for(let i=0;i<=steps;i++){
+     const t=i/steps*(inside?cut:1),f=t*11,b=min(floor(f),10)
+     const row=b*N,x=f-b,delta=inside?radius(c.wall,t):0
+     // Away from the lip the bore follows the actual wall thickness.
+     for(let j=0;j<N;j++){
+      const r=cubic(radii[max(0,row-N)+j],radii[row+j],radii[row+N+j],radii[min(11*N,row+2*N)+j],x)
+      section[j]=inside?limit(cavity(j)+(r-delta-bias[j]-cavity(j))*min(1,t*8),1,r-1):r
+     }
+     for(let j=0;j<=N;j++){
+      const q=j&(N-1),r=section[q]
+      const y=inside?top+t*h-(dome+lip[q]*roundness)*(1-i/steps):top+t*h-lip[q]*(1-t)
+      const a=(q+N-1)&(N-1),d=(q+1)&(N-1)
+      const low=max(0,b-1),high=min(11,b+2)
+      const p0=radii[N*low+q]-(inside?c.wall[low]:0),p1=radii[row+q]-(inside?c.wall[b]:0)
+      const p2=radii[row+N+q]-(inside?c.wall[b+1]:0),p3=radii[N*high+q]-(inside?c.wall[high]:0)
+      const slope=(cubic(p0,p1,p2,p3,x+.02)-cubic(p0,p1,p2,p3,x-.02))*275/max(10,h+lip[q])
+      const tangent=(section[d]-section[a]+(lip[d]-lip[a])*(1-t)*slope)*N/(2*tau*r)
+      const n=(inside?-1:1)/sqrt(1+tangent*tangent+slope*slope)
+      const nx=(sx[q]-tangent*sz[q])*n,nz=(sz[q]+tangent*sx[q])*n,up=slope*n
+      const key=limit(-nx*.58+nz*.63+up*.51)
+      const rim=limit((nx-.74)*4.5)
+      const spec=1/(1+square((nx+.39)*15)+square((up-.23)*4.1))*max(0,nz)
+      let l=.42+.74*key+.12*rim+.085*(1-t)+up*.14-.20*t*t
+      let s=spec*165+rim*57+20/(1+square((nx+.55)*8))
+      if(inside){
+       const ao=1/(1+t*h/max(9,rr*.55))
+       l=(.35+.57*key+.13*up)*ao+.08
+       s*=.45*ao
+      }
+      if(!inside&&!i){outerLight[q]=l;outerShine[q]=s}
+      vertex(k,j,r,y,i/steps,l,s)
+     }
+     if(i)stitch(k,inside?3:1)
+     k=stride-k
+     // The near rim entirely hides the lower courses of a deep pot.
+     if(inside&&t*h>angle*(R+box.width)+22)break
+     if(inside&&i===steps){
+      const floorY=top+cut*h
+      for(let j=0;j<=N;j++){
+       const q=j&(N-1),shade=.47-.16*sz[q]+.13*sx[q]
+       vertex(k,j,0,floorY,1,.53,12*pool)
+       vertex(stride-k,j,section[q],floorY,1,shade,(17+38*shade)*pool)
+      }
+      stitch(stride-k,4)
+     }
+    }
+   }
+   // Roll the inner and outer edges of the lip round one another. A
+   // solid lump still has its shallow dome until the thumb goes through.
+   const divisions=9
+   for(let i=0;i<=divisions;i++){
+    const f=i/divisions,bulge=sin(PI*f)
+    for(let j=0;j<=N;j++){
+     const q=j&(N-1),a=cavity(q),r=a+f*(radii[q]-a)
+     const lift=bulge*min(3,(radii[q]-a)*.25)*(1-dome/9)+dome*(1-f*f)
+     const y=top-lip[q]*(roundness+(1-roundness)*f)-lift
+     const front=sz[q]-.65*sx[q],side=2*f-1
+     const weight=min(1,r/25)
+     const l=.99+weight*((.065+.18*front)*bulge+.24*front*side-(1-bulge)*.21)
+     const s=13+weight*(78*max(0,front*side)+48*bulge*limit(.5-sx[q]))
+     const join=(dome/9)*f*f
+     vertex(k,j,r,y,0,l+(outerLight[q]-l)*join,s+(outerShine[q]-s)*join)
+    }
+    if(i)stitch(k,2)
+    k=stride-k
+   }
+  }
+  function support(c,box,turn,raw,ring,data){
+   const {foot,cx,r,base,angle}=box
+   if(!foot)return
+   const radius=limit(c.footR||r*.84,2,r)
+   const y0=base+foot+(r-radius)*angle
+   for(let x=max(0,ceil(cx-radius));x<=min(W-1,cx+radius);x++){
+    const dx=(x-cx)/radius
+    const j=ring?mod(round(((asin(limit(dx,-1,1))-turn)/tau+.5)*64),64)*4:0
+    const bottom=min(H-1,floor(y0+radius*angle*sqrt(max(0,1-dx*dx))))
+    const col=ring||raw
+    const light=.47-.24*dx+.31/(1+square((dx+.48)*6))
+    for(let y=bottom;y>=max(base-1,bottom-foot-(r-radius)*angle-3);y--){
+     const k=(y*W+x)*4
+     if(data[k+3])break
+     const q=bottom-y
+     const v=light*(q===0||q===4?.32:q===2?1.15:q>foot-1?.44:.79)
+     data[k]=col[j]*v+18;data[k+1]=col[j+1]*v+6;data[k+2]=col[j+2]*v+13;data[k+3]=255
+    }
+   }
+  }
+  // A hand-pulled loop sits at a fixed longitude. Sweep a round coil
+  // along its curve in the same depth buffer as the wall. The welds grow
+  // out of that wall and the back of the loop vanishes behind the mouth.
+  let handle
+  function pullHandle(c,box,turn,tone,body,coat){
+   const pad=92,w=W+2*pad,h=H+24,n=240
+   if(!handle){
+    const ctx=tile(w,h)
+    handle={ctx,image:ctx.createImageData(w,h),curve:new Float32Array((n+1)*4),
+     front:new Float32Array(w*h),who:new Int16Array(w*h)}
+   }
+   const {ctx,image,curve,front,who}=handle,d=image.data
+   const {reach,bend,bond}=c.grip,{a,cx,top,angle}=box
+   const start=.16,end=.81,extent=max(...a)+reach*1.34
+   const joint=v=>radius(a,v)+c.relief[32*round(v*11)+8]-4
+   const r0=joint(start),r1=joint(end),sa=sin(turn),ca=cos(turn)
+   const thick=limit(box.h*.093,6,9.5)
+   let width=box.width,l=w,r=0,t=h,b=0
+   d.fill(0);front.fill(-Infinity);who.fill(-1)
+   for(let k=0;k<=n;k++){
+    const f=k/n,g=1-f
+    const radial=r0*g*g*g+extent*3*f*g+r1*f*f*f
+    const pos=start*g*g*g+3*(.015+bend)*f*g*g+3*(.71+bend)*g*f*f+end*f*f*f
+    const z=-radial*sa,x=pad+cx+radial*ca
+    const size=thick*(1+.31*exp(-min(f,g)*21)-.065*sin(f*PI)+.019*sin(17*f))
+    const y=min(B-1-size,top+box.h*pos+z*angle-c.rim[8]*(1-pos))
+    width=max(width,abs(x-pad-C)+size+1)
+    const j=k*4
+    curve[j]=x;curve[j+1]=y;curve[j+2]=z;curve[j+3]=size
+    l=min(l,floor(x-size));r=max(r,ceil(x+size));t=min(t,floor(y-size));b=max(b,ceil(y+size))
+    for(let row=max(0,ceil(y-size));row<=min(h-1,y+size);row++){
+     const q=size*size-square(y-row),span=sqrt(max(0,q))
+     for(let col=max(0,ceil(x-span));col<=min(w-1,x+span);col++){
+      const i=row*w+col,a=z+sqrt(max(0,q-square(x-col)))
+      if(a<=front[i])continue
+      front[i]=a;who[i]=j
+     }
+    }
+   }
+   for(let y=max(0,t);y<=min(h-1,b);y++)for(let x=max(0,l);x<=min(w-1,r);x++){
+    const i=y*w+x,j=who[i]
+    if(j<0)continue
+    const bodyIndex=x>=pad&&x<pad+W&&y<H?y*W+x-pad:-1
+    // A compressed join must never bulge through a thin wall into the
+    // drink. Behind the axis even the nearest part belongs behind the pot.
+    if(bodyIndex>=0&&body[bodyIndex*4+3]&&(sa>=0||face[bodyIndex]>=3))continue
+    const gap=bodyIndex<0?Infinity:front[i]-depth[bodyIndex]
+    if(gap<=0)continue
+    const size=curve[j+3],nx=(x-curve[j])/size,up=(curve[j+1]-y)/size,nz=(front[i]-curve[j+2])/size
+    const f=j/(4*n),key=limit(-nx*.58+nz*.63+up*.51)
+    const edge=who[i-1]<0||who[i+1]<0||who[i+w]<0
+    const split=bond<.35&&f<.18&&abs(gap-3+sin(y*.84))<1.4
+    const v=grain[(round(f*(V-1))*U+round((nx+1)*71))]
+    const luma=split?.25:edge?.17:.47+.74*key+.08*up-.19*f
+    const p=min(62,floor(f*63)),u=p*4,blend=f*63-p
+    const sample=h=>coat?coat[u+h]+blend*(coat[u+h+4]-coat[u+h]):tone[h]
+    const gloss=.12+(sample(3)||0)/255
+    const hot=gloss*119/(1+square((nx+.39)*8)+square((up-.23)*4))
+    const a=i*4
+    d[a]=(sample(0)+v)*luma+hot+10
+    d[a+1]=(sample(1)+v)*luma+hot*.89+2
+    d[a+2]=(sample(2)+v)*luma+hot*.62+(1-luma)*19
+    d[a+3]=255
+    if(gap<5&&!split){
+     for(let k=0;k<3;k++)d[a+k]+=((body[bodyIndex*4+k]-d[a+k])*(1-gap*.2))
+    }
+   }
+   ctx.putImageData(image,0,0)
+   function hit(x,y){
+    const col=round(x)+pad,row=round(y),i=row*w+col
+    if(col<0||col>=w||row<0||row>=h||!d[i*4+3])return null
+    return who[i]/(4*n)
+   }
+   return {image:ctx.canvas,pad,width,hit}
+  }
+  function bake(c,angle,wet,turn=c.angle||0){
+   const box=thrownBox(c,angle,turn),rr=limit(c.open||0,0,box.R-1)
+   if(c.seed!==seed||!grain){seed=c.seed;grain=clayGrain(seed);split=null;trackCount=0}
+   if(c.tracks?.length&&(c.stage==='wet'||trackCount!==c.tracks.length))trackField(c.tracks)
+   if(c.crack&&split!==c.crack){split=c.crack;fissure=clayFissure(c)}
+   const raw=clayBase(c),atlas=(c.stage==='glaze'||c.stage==='fired')&&window.ClayFinish?.atlas?.(c)
+   const du=mod(round(turn*U/tau),U),data=frame.data
+   const water=c.stage==='wet'?limit(c.water||0):0
+   const gloss=c.stage==='wet'?.16+water*.84:c.stage==='leather'?.11:.055
+   depth.fill(-Infinity);face.fill(0);uv.fill(-1);data.fill(0)
+   mesh(c,box,turn,rr)
+   const pool=c.stage==='wet'?limit(c.pool||0):0
+   const waterLine=box.top+min(c.depth,box.angle*rr*1.54)*(1-pool*.68)
+   const poolX=box.cx-rr*.33
+   const holes=c.pierced?[c.breach||[0,0],...(c.holes||[])]:c.holes
+   const ca=cos(turn),sa=sin(turn)
+   const craze=atlas&&c.stage==='fired'&&network()
+   for(let i=0;i<size;i++){
+    const part=face[i]
+    if(!part)continue
+    const p=uv[i],col=p%U,k=i*4
+    uv[i]=p+du-(col+du>=U?U:0)
+    const tex=atlas&&(part===1?atlas.outer:part===2?atlas.rim:atlas.inner)
+    const ptr=(part===2?col:p)*4
+    const s=tex?tex[ptr+3]/255:0
+    const l=light[i],spec=shine[i]*(gloss+s*(1-gloss))
+    const crown=part===2?round(sqrt(square(i%W-box.cx)+square(depth[i]))):0
+    const track=part===1&&trackCount?tracks[p]*(1-.70*s):0
+    const dust=grain[p+crown*U]+track
+    const b=spec*(.97+.009*dust)+max(0,spec-59)*.43
+    const v=dust*(part===1?1-.42*s:.82)+(craze?craze[p]*s:0)
+    const red=tex?tex[ptr]:raw[0],green=tex?tex[ptr+1]:raw[1],blue=tex?tex[ptr+2]:raw[2]
+    data[k]=(red+v)*l+b+9
+    data[k+1]=(green+v)*l+b*.89+1
+    data[k+2]=(blue+v)*l+b*.62+max(0,1-l)*23
+    data[k+3]=255
+    // Drainage holes are in the actual floor. A tall wall hides them.
+    if(part===4&&holes?.length){
+     const x=i%W-box.cx,z=depth[i],rho=c.kind==='dripper'?16:8
+     for(const [hx,hz] of holes){
+      const r2=square(x*ca-z*sa-hx)+square(x*sa+z*ca-hz)
+      if(r2<rho*rho){data[k]=48;data[k+1]=19;data[k+2]=21}
+      else if(r2<square(rho+1)){data[k]+=58;data[k+1]+=34;data[k+2]+=17}
+     }
+    }
+    // Excess throwing water collects horizontally inside the uneven rim.
+    if(pool>0&&part>=3){
+     const y=floor(i/W),gap=y-depth[i]*box.angle-waterLine
+     if(gap>0){
+      const x=i%W-poolX
+      const glint=1/(1+square((x+sin(y*.83+turn)*4)*.13))
+      const gleam=gap<1.15?107:16+glint*(68+(y%4===0?55:0))
+      const k0=limit(pool*4)
+      data[k]+=k0*(gleam-.16*data[k]);data[k+1]+=k0*(gleam*.93+11);data[k+2]+=k0*(gleam*.77+29)
+     }
+    }
+    if(c.crack&&fissure[p]){
+     const n=fissure[p]
+     if(n===1){data[k]+=36;data[k+1]+=28;data[k+2]+=21}
+     else{data[k]*=n===-2?.26:.63;data[k+1]*=.42;data[k+2]=data[k+2]*.31+12}
+    }
+    if(part===1&&p>U*(V-10)){
+     const shade=1-.44*limit((p/U-(V-9))/8)
+     data[k]*=shade;data[k+1]*=shade;data[k+2]*=shade
+    }
+    if(!face[i-1]||!face[i+1]||!face[i+W]){
+     data[k]=55;data[k+1]=26;data[k+2]=28
+    }else if(!face[i-W]){
+     data[k]=103;data[k+1]=49;data[k+2]=37
+    }
+   }
+   support(c,box,turn,raw,atlas?.ring,data)
+   out.putImageData(frame,0,0)
+   const grip=c.kind==='mug'&&c.grip?pullHandle(c,box,turn,atlas?.grip||raw,data,atlas?.handle):null
+   return {image:out.canvas,box,rr,uv,du,face,atlas,raw,grip}
+  }
+  bake.destroy=()=>SceneRaster.release(handle?.ctx.canvas)
+  return bake
  }
  function radius(a,t){
   const n=a.length-1,f=t*n,i=min(floor(f),n-1),v=f-i,p=a[i],q=a[i+1]
@@ -292,7 +717,9 @@ window.Ceramics=(()=>{
   const out=tile(W,H),layer=tile(U,V,true)
   const frame=out.createImageData(W,H)
   let baseTex,shapeKey='',map,matKey='',mat,rev=-1,tex
+  let handmade
   function bake(c,angle,wet,turn,dirty){
+   if(c.thrown)return (handmade??=thrownSurface(out,frame))(c,angle,wet,turn)
    const formKey=c.kind+'-'+c.form.join(',')+'-'+angle+'-'+c.foot+'-'+wet+'-'+c.fire
    if(formKey!==shapeKey){shapeKey=formKey;map=geometry(c,angle,wet)}
    const key=[c.seed,c.glaze,c.fire,wet].join('.')
@@ -373,16 +800,38 @@ window.Ceramics=(()=>{
    g.restore()
    return {image:g.canvas,box,uv,du,rr,mat}
   }
+  bake.destroy=()=>{handmade?.destroy();SceneRaster.release(out.canvas,layer.canvas,mat)}
   return bake
  }
+ // Cache the opening once per shelf view. It can lean, turn oval or
+ // have a thumbprint in it. Tea must stop at the inside of that same lip.
+ function aperture(b){
+  const clip=new Path2D()
+  let l=W,r=0,t=H,d=0
+  for(let y=0;y<H;y++){
+   const line=y*W
+   for(let x=0;x<W;x++){
+    if(b.face[line+x]<3)continue
+    const start=x
+    while(x<W&&b.face[line+x]>=3)x++
+    clip.rect(start,y,x-start,1)
+    l=min(l,start);r=max(r,x);t=min(t,y);d=y+1
+   }
+  }
+  return l<r?{clip,x:(l+r)/2,y:(t+d)/2,rx:(r-l)/2,ry:(d-t)/2}:null
+ }
  function tea(g,b,fill){
-  if(!fill)return
+  if(!fill||b.rr<7)return
   const col=typeof fill==='string'?fill:fill.color
   const level=limit(fill.level??1)
   if(!col||!level)return
-  const {rr,box:{top,angle}}=b,r=rr-1,e=r*angle,y=top+e*(1.78*(1-level)+.1)
+  const {rr,box:{top,angle},mouth}=b
+  const r=mouth?mouth.rx*1.04:rr-1,e=mouth?mouth.ry:r*angle
+  if(r<=1||e<=1||b.box.cx&&!mouth)return
+  const y=(mouth?.y??top)+e*(1.78*(1-level)+.1)
   g.save()
-  g.beginPath();g.ellipse(C,top,r,e,0,0,tau);g.clip()
+  if(mouth){g.clip(mouth.clip);g.translate(mouth.x-C,0)}
+  else{g.beginPath();g.ellipse(C,top,r,e,0,0,tau);g.clip()}
   oval(g,C,y,r,e,col)
   oval(g,C,y,r,e,gradient(g,y-e,e*2,'#280d166b','#31141003','#ffd05153'))
   oval(g,C,y,r-.7,e-.7,'#f8ebafa0',1.65)
@@ -391,9 +840,10 @@ window.Ceramics=(()=>{
  }
  // Throwing and additions share one coordinate system. Project the bail
  // along a meridian; when the wheel turns, it passes behind the far wall.
- function finishParts(g,c,{box,mat},turn,wet){
+ function finishParts(g,c,{box,mat,atlas,raw},turn,wet){
   const {R,r,base,angle,a,h,top,width}=box
-  const color=wet?'#bc7351':colors[c.glaze]
+  const baseTone=(c.grip?atlas?.grip:atlas?.foot)||raw
+  const color=baseTone?'#'+baseTone.slice(0,3).reduce((n,v)=>n*256+round(v),0).toString(16).padStart(6,'0'):wet?'#bc7351':colors[c.glaze]
   const shade=(n)=>{
    if(!wet&&c.fire===2)n*=.77
    const v=parseInt(color.slice(1),16)
@@ -415,14 +865,14 @@ window.Ceramics=(()=>{
     g.save();g.translate(0,y);g.strokeStyle=col;g.lineWidth=w;g.stroke(path);g.restore()
    }
    // The pulled strip was dipped in the same glaze as the walls.
-   if(!wet){
+   if(mat&&!wet){
     g.lineWidth=15;g.strokeStyle=g.createPattern(mat,'repeat')
     g.globalAlpha=.41;g.stroke(path)
    }
    g.restore()
    return {width:max(width,(len*.75+width*.25)*abs(cos(turn))+13),depth:0}
   }
-  if(!hasDrain(c))return {width,depth:0}
+  if(!hasDrain(c)||(c.thrown&&c.stage!=='fired'))return {width,depth:0}
   const pot=c.kind==='planter',plate=pot?r+29:max(98,r+35)
   const depth=pot?19:11,mid=B+depth-plate*angle
   const front=plate*angle
@@ -436,7 +886,7 @@ window.Ceramics=(()=>{
   oval(g,C,mid-depth,plate-1,front-1,shade(1.36),2)
   oval(g,C,mid-depth,plate-4,front-3,shade(.52))
   oval(g,C,mid-depth+2,plate-8,front-5,shade(.74))
-  if(!wet){
+  if(mat&&!wet){
    g.save();g.globalAlpha=.33
    oval(g,C,mid-depth+2,plate-7,front-5,g.createPattern(mat,'repeat'))
    g.restore()
@@ -483,15 +933,19 @@ window.Ceramics=(()=>{
   g.restore()
  }
  function assemble(g,c,b,turn,wet){
+  if(b.grip){
+   g.drawImage(b.image,0,0);g.drawImage(b.grip.image,-b.grip.pad,0)
+   return {width:b.grip.width,depth:0}
+  }
   const fore=c.grip&&sin(turn)<0
   if(fore)g.drawImage(b.image,0,0)
   const part=finishParts(g,c,b,turn,wet)
   if(!fore)g.drawImage(b.image,0,0)
-  if(hasDrain(c))clayFloor(g,c,b,turn,wet)
-  if(c.kind==='planter'){
+  if(hasDrain(c)&&!c.thrown)clayFloor(g,c,b,turn,wet)
+  if(c.kind==='planter'&&part.plate){
    for(let i=0;i<5;i++){
     g.beginPath();g.ellipse(C,part.mid-13+i,part.plate-i,(part.plate-i)*b.box.angle,0,.09,PI-.09)
-    g.strokeStyle=i===0?'#fcd694':i===4?'#40201d':wet?'#b16b40':colors[c.glaze];g.lineWidth=2;g.stroke()
+    g.strokeStyle=i===0?'#fcd694':i===4?'#40201d':c.thrown?'#a85d32':wet?'#b16b40':colors[c.glaze];g.lineWidth=2;g.stroke()
    }
   }
   return part
@@ -505,19 +959,27 @@ window.Ceramics=(()=>{
   tea(g,b,fill)
   g.restore()
   const width=b.width*2*scale,footRadius=(b.plate||b.box.r)*scale
-  return {x,y:y+top*scale,rx:b.rr*scale,ry:b.rr*angle*scale,
+  const opening=b.mouth
+  return {x:x+((opening?.x??C)-C)*scale,y:y+(opening?.y??top)*scale,
+   rx:(opening?.rx??b.rr)*scale,ry:(opening?.ry??b.rr*angle)*scale,
    footRadius,footY:bottom-b.depth*scale-footRadius*angle,
    left:x-width/2,right:x+width/2,width,height:bottom-y-rim*scale}
  }
  const finished=new WeakMap()
+ function drawingCopy(c){
+  if(c.form?.length&&c.angle!=null&&c.marks)return c
+  return {form:patterns.mug.form,seed:1,angle:0,foot:0,lip:0,marks:[],glaze:0,fire:1,...c}
+ }
  function still(c,angle=.26){
   let cache=finished.get(c)
   if(!cache)finished.set(c,cache={})
   if(cache[angle])return cache[angle]
+  c=drawingCopy(c)
   const b=surface()(c,angle,false,c.angle)
   const spec={image:b.image,box:b.box,rr:b.rr,pad:0,depth:0,width:b.box.width}
+  if(c.thrown)spec.mouth=aperture(b)
   if(c.grip||hasDrain(c)){
-   const pad=c.grip?92:0,l=tile(W+pad*2,H+24)
+   const pad=c.grip?92:c.thrown?24:0,l=tile(W+pad*2,H+24)
    l.translate(pad,0)
    const part=assemble(l,c,b,c.angle,false)
    Object.assign(spec,{image:l.canvas,pad,width:part.width,depth:part.depth,plate:part.plate})
@@ -555,12 +1017,23 @@ window.Ceramics=(()=>{
  }
  function studio(host,s,api,entry){
   const state=s.discover.pottery??={pick:-1,cups:[]}
+  state.cups??=[]
   state.home??=[]
   state.using??={}
-  const sample=entry==='kiln'&&!state.work
-  let cup=state.work||blank('mug'),page=entry==='shelf'?'shelf':entry==='kiln'?'kiln':state.phase||(state.work?'shape':'forms')
-  let showTest=sample,saved=false,returnFromForms=null
-  let homeShelf=state.lastShelf==='home',template=0
+  // Unfinished work from the old wheel keeps its profile, attachments and slip.
+  // The old kiln page was a preview. Those pieces still need a real firing.
+  if(state.work&&!state.work.thrown){
+   const c=state.work=drawingCopy(state.work)
+   c.kind??='mug'
+   const decorated=['paint','kiln'].includes(state.phase)
+   ClayWheel.adopt(c,dimensions(c,.25).h)
+   if(decorated){c.stage='bisque';c.water=0;c.legacyCoat=true}
+   state.phase=decorated?'glaze':state.phase==='trim'?'trim':'shape'
+  }
+  let cup=state.work,page='',template=0,homeShelf=state.lastShelf==='home'
+  const rack=()=>homeShelf?state.home:state.cups
+  const initialSlot=()=>limit(homeShelf?state.lastHome||0:state.pick||0,0,max(0,rack().length-1))
+  let highlight=initialSlot(),overwrite=-1,inspect=false
   const patternsOnShelf=kinds.map((k,i)=>{
    const c=blank(k)
    c.seed=97+i*563
@@ -568,381 +1041,230 @@ window.Ceramics=(()=>{
    if(hasDrain(c))c.holes=[[0,0]]
    return c
   })
-  const rack=()=>homeShelf?state.home:state.cups
-  const initialSlot=()=>homeShelf?limit(state.lastHome||0,0,max(0,state.home.length-1)):max(0,state.pick)
-  const canvasBox='<canvas width="1280" height="720" tabindex="0" aria-label="Potter’s wheel"></canvas>'
-  host.innerHTML='<section class="clay-bench">'+canvasBox+'<div class="clay-link"></div><div class="clay-swatches"></div><footer><p role="status"></p><div class="clay-tools"></div></footer></section>'
+  host.innerHTML='<section class="clay-bench"><canvas tabindex="0" aria-label="Potter’s wheel"></canvas><div class="clay-link"></div><div class="clay-swatches"></div><footer><p role="status"></p><div class="clay-tools"></div></footer></section>'
   const $=q=>host.querySelector(q),root=$('.clay-bench'),canvas=$('canvas'),g=canvas.getContext('2d')
   const tray=$('.clay-tools'),swatches=$('.clay-swatches'),link=$('.clay-link'),caption=$('p')
-  const painter=surface(),undo=[],plates={}
+  const painter=surface(),plates={}
   const art=id=>plates[id]??=SceneRaster.prepare(api.art(id),1280,720)
   const calm=!!api.reduced,refined=s.saunaArt==='refined'
   const fx=(name,gain=.65)=>api.fx(name,gain)
-  let raf=0,stopped=false,last=-1,t=0,u=0,twirl=page==='shape'&&!calm?1:0
-  let cursor=false,ring=5,pen={x:480,y:231},drawing=false,drag=null,pigment=0,fine=false
-  let hint='',hide=0,dirty=true,redraw=true,range,b,menuWidth=0,menuHeight=0
-  let firing=0,highlight=initialSlot(),overwrite=-1,stage=0,phase=0,rub=-1
+  let raf=0,stopped=false,last=-1,t=0,u=0,twirl=false
+  let hint='',hide=0,range,menuWidth=0,menuHeight=0,mode,active=null
   const onShelf=()=>page==='shelf'||page==='replace'||page==='forms'
-  const wet=()=>page==='shape'||page==='trim'
-  const snapshot=()=>JSON.parse(JSON.stringify(cup))
   const currentSlot=()=>rack()[highlight]
-  function store(){
-   if(!saved&&!showTest&&page!=='shelf'&&page!=='forms'){
-    state.work=cup
-    state.phase=page==='firing'||page==='replace'?'kiln':page
-   }
-   api.save()
-  }
-  function remember(){if(undo.length>=36)undo.shift();undo.push(snapshot())}
-  function back(){
-   const previous=undo.pop()
-   if(!previous)return say('No more changes to undo.')
-   cup=previous;dirty=redraw=true;fx('cloth');store();tools()
-  }
-  function prompt(){
-   if(t<hide)return hint
-   if(page==='forms')return 'Choose a form to throw on the wheel.'
-   if(page==='shape'&&drag?.kind==='wall')return drag.band<2?'Lift to narrow the walls. Press down to widen.':'Pulling the wall by hand.'
-   if(page==='shape')return cursor?'Up or down picks a row. Left and right shape it.':({
-    planter:'Shape the wall. Leave an open lip for roots.',
-    dog:'Pull out the foot for a steady bowl.',
-    vase:'Pinch a neck for stems. Leave weight at the foot.',
-    fruit:'Draw out a generous rim to reach the fruit.',
-    dripper:'Draw an even taper from rim to foot.',
-   })[cup.kind]||'Drag the sides in or out. Lift the rim to pull it tall.'
-   if(page==='trim'){
-    if(cup.kind==='mug')return cup.grip?'Pull the handle to adjust its curve.':'Pull from the right wall to make a handle.'
-    if(cup.kind==='planter')return cup.holes?.length?'A matching saucer will catch the drips.':'Tap inside the pot to pierce a drainage hole.'
-    return cup.holes?.length?'The ribs leave air behind the paper.':'Pierce the centre of the cone for the coffee.'
-   }
-   if(page==='paint'&&twirl&&!calm)return 'Hold the brush still for a band. Tap the wheel to stop.'
-   if(page==='paint')return cursor?'Use arrows to move the brush. Hold Space to paint.':glazes[cup.glaze]+' · Paint on the clay. Drag the wheel to turn it or tap to spin.'
-   if(page==='kiln')return showTest?'Test piece · Try each firing. Choose Brush to keep it.':[
-    'Low fire leaves a soft, satin finish.',
-    'High fire brings out a web of fine cracks.',
-    'Smoke darkens the clay under the glaze.'
-   ][cup.fire]
-   if(page==='firing')return phase<.2?'Warming the stone…':phase<.57?'The glaze is melting.':phase<.81?'Cooling…':''
-   if(page==='done')return title(cup)+' · Turn to choose the front.'
-   if(page==='replace')return overwrite<0?'Shelf full. Select a piece to replace.':'Replace the '+glazes[rack()[overwrite].glaze]+' '+title(rack()[overwrite]).toLowerCase()+'?'
-   if(!rack().length)return homeShelf?'Planters, bowls, vases and drippers go here.':'A shelf for mugs and teacups.'
-   const c=currentSlot()
-   if(!c)return 'Choose a piece.'
-   return title(c)+' · '+name(c)+(fitted(s,c.kind||'mug')===c?' · In use':'')
-  }
+  const save=()=>api.save()
+  const notes=c=>window.PotteryHome?.profile(c)?.note||patterns[c.kind]?.use||'Tea and coffee'
+  const nickname=c=>c.name||title(c)
   function say(message,duration=2.3){hint=message;hide=t+duration;messageNow()}
-  function messageNow(){const v=prompt();if(caption.textContent!==v)caption.textContent=v}
+  function messageNow(){
+   const v=(t<hide?hint:mode?.prompt?.())||''
+   if(caption.textContent!==v)caption.textContent=v
+  }
   function button(where,label,action,cls='',enabled=true){
    const b=document.createElement('button')
    b.type='button';b.textContent=label;b.className=cls;b.disabled=!enabled
    b.onclick=()=>{
-    if(drag)return
-    cursor=drawing=false
-    action();messageNow()
-    if(root.isConnected)canvas.focus({preventScroll:true})
+    if(active!=null)return
+    hide=0;action();messageNow()
+    if(root.isConnected&&!root.querySelector('input:focus'))canvas.focus({preventScroll:true})
    }
    where.append(b)
    return b
   }
-  function chooseGlaze(id){
-   if(!showTest&&id!==cup.glaze)remember()
-   cup.glaze=id;redraw=true;fx('mug',.58)
-   say(glazes[id]+' glaze',1.4);store();palette()
+  function mount(page){
+   const env={s,api,c:cup,state,root,canvas,g,tray,swatches,link,caption,button,say,save,fx,wheel,chamber,art,
+    get range(){return range},calm,refined,painter,surface,dimensions,assemble,shadow,tile,oval,rect,glow,gradient,
+    C,B,W,H,U,V,limit,mod,tau,glazes,colors,pigments,patterns,kinds,title,
+    spin(on){twirl=on},
+    reshape(){
+     if(page==='trim'&&cup.trim?.phase==='wire'&&!cup.trim.travel){
+      delete cup.trim;delete cup.floor;go('shape')
+     }
+    },
+    shelf:()=>go('shelf'),reclaim(){state.work=null;delete state.phase;cup=null;go('forms')},
+    next(){go(({shape:'trim',trim:'glaze',glaze:'done'})[page])}}
+   if(page==='shape')return ClayWheel.mount(env)
+   if(page==='trim')return ClayTrim.mount(env)
+   if(page==='glaze')return ClayFinish.mount(env)
+   if(page==='done')return reveal()
+   return shelf()
   }
-  function palette(){
-   swatches.replaceChildren()
-   if(page!=='paint'&&!(page==='kiln'&&showTest))return
-   colors.forEach((col,i)=>{
-    const b=button(swatches,'',()=>chooseGlaze(i))
-    b.title=glazes[i];b.setAttribute('aria-label',glazes[i]+' glaze')
-    b.style.setProperty('--coat',col)
-    b.setAttribute('aria-pressed',String(cup.glaze===i))
-   })
-  }
-  function tools(){
-   tray.replaceChildren();link.replaceChildren();palette()
-   root.dataset.page=page
-   const item=(text,f,style)=>button(tray,text,f,style)
-   if(!['shelf','replace','done','firing'].includes(page))button(link,'Shelf',()=>go('shelf'))
-   if(page==='forms'){
-    if(returnFromForms)item('Back',()=>go('shape'))
-   }else if(page==='shape'){
-    button(link,title(cup)+' ▾',()=>{returnFromForms=cup;go('forms')})
-    item('Undo',back);item('Smooth',smooth);item('Foot',foot);item('Rim',lip)
-    item(cup.kind==='mug'?'Handle':hasDrain(cup)?'Pierce':'Glaze',advance,'fire')
-   }else if(page==='trim'){
-    item('Shape',()=>go('shape'))
-    item('Undo',back)
-    if(cup.kind==='mug')item(cup.grip?'Remove':'Handle',toggleGrip)
-    else item('Centre',()=>pierce(0,0))
-    item('Glaze',advance,'fire')
-   }else if(page==='paint'){
-    item('Shape',()=>go('shape'))
-    item('Undo',back)
-    const brush=item(inks[pigment],cycleInk,'pigment')
-    brush.style.setProperty('--ink',pigments[pigment])
-    item(fine?'Fine':'Bold',size)
-    item('Kiln',()=>go('kiln'),'fire')
-   }else if(page==='kiln'){
-    item('Brush',()=>go('paint'))
-    kilns.forEach((k,i)=>{const bt=item(k,()=>heat(i));bt.setAttribute('aria-pressed',String(cup.fire===i))})
-    item(showTest?'Test':'Fire',start,'fire')
-   }else if(page==='done'||page==='shelf'){
-    const c=page==='done'?cup:currentSlot()
-    if(page==='done')item('Shelf',()=>go('shelf'))
-    else for(const [i,n] of ['Cups','Home'].entries()){
-     const bt=button(link,n,()=>changeRack(!!i))
-     bt.setAttribute('aria-pressed',String(!!i===homeShelf))
-    }
-    item(state.work?'Resume':'New piece',resume,c?'':'fire')
-    if(c){
-     if(page==='shelf')item('Turn',inspect)
-     if(drink(c))item(s.room==='sauna'?'Brew tea':'Use cup',brew,'fire')
-     else item(fitted(s,c.kind)===c?'Use at home':'Take home',brew,'fire')
-    }
-   }else if(page==='replace'){
-    item('Cancel',()=>go('kiln'))
-    if(overwrite>=0)item('Replace',()=>keep(overwrite),'fire')
-   }
-   canvas.setAttribute('aria-label',({
-    forms:'Choose a form. 1 mug, 2 planter, 3 vase, 4 water bowl, 5 fruit bowl, 6 dripper. Arrows select, Enter begins.',
-    shape:'Wet clay. Drag the sides or use arrow keys to shape. Z undoes, F trims the foot, R turns the rim, S smooths. N changes the form. Enter continues.',
-    trim:cup.kind==='mug'?'Pull a handle with the arrow keys. Space adds or removes it. Enter to glaze.':'Use Space to pierce the centre, then Enter to glaze.',
-    paint:'Paint the glaze. 1 to 6 for colors, I changes ink and B changes brush size. Use arrows while holding Space to draw. Shift with left or right turns the clay. Z undoes. Enter for the kiln.',
-    kiln:'The kiln. 1 to 3 for the firing. Enter to begin.',
-    shelf:'Tap a piece or use a number from 1 to 6. C changes shelves, I turns a piece, N throws or resumes, Enter puts a piece to use.',
-    replace:'Choose which piece to replace. Enter to confirm.',
-    done:'Turn the piece to choose the front. Enter to use it.',
-    firing:'Kiln firing.'
-   })[page])
+  function go(dest){
+   mode?.destroy?.();mode=null;hide=0;active=null;twirl=false
+   page=dest;root.dataset.page=page
+   canvas.setAttribute('aria-label',({forms:'Choose a piece. Use the arrows or numbers one through six.',shelf:'Pottery shelf',replace:'Select a piece to retire to the journal.',done:'Turn the fired piece by dragging or using the arrow keys.'})[page]||'Potter’s wheel')
+   for(const box of [tray,link,swatches])box.replaceChildren()
+   if(!onShelf()&&!inspect)state.phase=dest
+   layout()
+   mode=mount(page)
    messageNow()
-  }
-  function go(to){
-   if(page==='firing')return
-   if(!saved&&!showTest&&!onShelf()&&(to==='forms'||to==='shelf'))store()
-   page=to;hide=0;cursor=drawing=false;drag=null;overwrite=-1
-   twirl=page==='shape'&&!calm?1:0
-   if(page==='shape'||page==='paint'||page==='trim'){
-    saved=false;showTest=false
-    if(state.work)cup=state.work
-   }
-   if(page==='shelf'||page==='replace')highlight=initialSlot()
-   if(!onShelf())store()
-   dirty=redraw=true;fx('cloth',.53);tools();layout()
-  }
-  function advance(){
-   if(page==='shape'){
-    const problem=fit(cup)
-    if(problem){fx('peg',.35);say(problem,3.1);return}
-    if(hasDrain(cup)||cup.kind==='mug'){
-     cup.angle=0;go('trim');return
-    }
-   }
-   if(page==='trim'&&hasDrain(cup)&&!cup.holes?.length){
-    say('Pierce a hole in the bottom first.');return
-   }
-   go(page==='paint'?'kiln':'paint')
-  }
-  function changeRack(home){
-   homeShelf=home;state.lastShelf=home?'home':'cups'
-   highlight=initialSlot();hide=0;fx('cloth');tools()
-  }
-  function choosePattern(i){
-   const kind=kinds[i]
-   if(!kind)return
-   template=i
-   if(!returnFromForms||returnFromForms.kind!==kind){
-    cup=blank(kind);undo.length=0
-    // Preserve actual paint strokes when a reshaped piece changes purpose.
-    if(returnFromForms?.marks.length){
-     cup.marks=returnFromForms.marks
-     cup.glaze=returnFromForms.glaze;cup.fire=returnFromForms.fire
-    }
-   }
-   state.work=cup;returnFromForms=null
-   pigment=0;fine=false;go('shape')
+   if(root.isConnected)canvas.focus({preventScroll:true})
+   save()
   }
   function resume(){
-   if(!state.work){returnFromForms=null;go('forms');return}
-   saved=showTest=false;cup=state.work;go(state.phase||'shape')
+   inspect=false;cup=state.work
+   go(cup?state.phase||'shape':'forms')
   }
-  function inspect(){
-   if(!currentSlot())return
-   cup=currentSlot();saved=true;showTest=false;go('done')
-  }
-  function heat(i){
-   cup.fire=i;hide=0;redraw=true;fx('peg');store();tools()
-  }
-  function start(){
-   if(page!=='kiln')return
-   if(!showTest){
-    // Also guard direct entry through the stove when a draft is still wet.
-    if(fit(cup)){go('shape');say(fit(cup));return}
-    if(hasDrain(cup)&&!cup.holes?.length){cup.angle=0;go('trim');return}
-    homeShelf=!drink(cup)
-    if(rack().length>=6){go('replace');return}
-   }
-   light()
-  }
-  function light(){
-   s.discover.fireEnd=s.elapsed+240
-   page='firing';phase=stage=0;firing=t;hide=0;twirl=0
-   layout();tools();fx('oven');fx('slide',.5)
-  }
-  function keep(i){
-   if(i<0||i>5)return
-   if(page==='replace'){overwrite=i;light();return}
-   seat(state,i,snapshot())
+  function storePiece(i){
+   const old=rack()[i]
+   if(old)window.PotteryBook?.record(s,old,true)
+   cup.name=cup.name?.trim()||title(cup)
+   seat(state,i,cup)
    state.lastShelf=homeShelf?'home':'cups'
    if(homeShelf)state.lastHome=i
    highlight=i;state.work=null;delete state.phase
-   cup=rack()[i];saved=true;undo.length=0
-   if(drink(cup))window.Mementos?.fired(s,api)
-   else window.Journal?.remember(s,'ceramic-'+cup.kind,'I fired a '+glazes[cup.glaze].toLowerCase()+' '+title(cup).toLowerCase()+' at Fern Falls.')
-   api.save()
+   if(!homeShelf)window.Mementos?.fired(s,api)
+   window.PotteryBook?.record(s,cup)
+   fx('mug',.61);go('shelf')
+   say(nickname(cup)+' · '+notes(cup),4)
   }
-  function finish(){
-   if(showTest){
-    page='kiln';say('A test piece. Use the brush to make it yours.',3.1)
+  function install(c){
+   if(drink(c)){
+    state.pick=highlight
+    window.Mementos?.fired(s,api)
    }else{
-    keep(overwrite>=0?overwrite:rack().length)
-    page='done';twirl=0;overwrite=-1
-    say(name(cup)+' · '+(patterns[cup.kind]?.use||'Tea and coffee'),2.9)
+    state.using[slot(c)]=highlight
+    state.lastHome=highlight
    }
-   fx('chime',.55);fx('mug',.41)
-   tools();redraw=true;layout()
+   state.lastShelf=homeShelf?'home':'cups'
+   save()
   }
-  function pickSlot(n){
-   if(!rack()[n])return
-   highlight=n;hide=0;fx('mug',.59)
-   if(page==='replace')overwrite=n
-   else if(homeShelf)state.lastHome=n
-   else{state.pick=n;window.Mementos?.fired(s,api)}
-   store();tools()
+  function use(c){
+   install(c);api.close()
+   if(drink(c)&&s.room==='sauna')api.act('teaKettle')
+   else api.toast(notes(c))
   }
-  function brew(){
-   const c=page==='done'?cup:currentSlot()
-   if(!c)return
-   const atHome=!drink(c)
-   if(atHome){
-    state.using[c.kind]=highlight
-    state.lastHome=highlight;state.lastShelf='home'
-    api.save()
+  function reveal(){
+   if(inspect)cup=drawingCopy(cup)
+   const original=cup.angle||0
+   const underside=cup.footprint&&ClayTrim.underside?.({c:cup,g,tile,art,glow,oval,rect,gradient,shadow})
+   let p=null,spin=0,display,turn,foot=false
+   function keep(){
+    if(inspect){use(cup);return}
+    homeShelf=!drink(cup)
+    if(rack().length>=6){overwrite=-1;go('replace')}
+    else storePiece(rack().length)
    }
-   api.close()
-   if(atHome)api.toast(({
-    planter:'Choose a plant at home to repot.',
-    dog:'A water bowl for the pup in the kitchen.',
-    fruit:'The fruit bowl is in the kitchen.',
-    dripper:'Ready for the next pour-over.',
-    vase:'A vase for flowers from the meadow.'
-   })[c.kind])
-   else if(s.room==='sauna')api.act('teaKettle')
-  }
-  function cycleInk(){
-   pigment=(pigment+1)%pigments.length;fx('peg');tools()
-   say(inks[pigment]+' slip',1.5)
-  }
-  function size(){fine=!fine;fx('click');tools();say(fine?'Fine brush':'Broad brush',1.5)}
-  function lip(){
-   remember();cup.lip=(cup.lip+1)%3;redraw=true;store();fx('peg')
-   say(['Round rim','Rolled rim','Thin rim'][cup.lip],1.4)
-  }
-  function foot(){
-   remember();cup.foot=(cup.foot+1)%3;redraw=true;store();fx('peg')
-   say(['Ring foot','Raised foot','Low foot'][cup.foot],1.4)
-  }
-  function smooth(){
-   remember();const a=cup.form
-   cup.form=a.map((v,i)=>round((a[max(0,i-2)]+v*2+a[min(a.length-1,i+2)])/4))
-   redraw=true;fx('water',.39);say('The wet sponge smooths the ridges.',1.6);store()
-  }
-  function toggleGrip(){
-   remember()
-   if(cup.grip)delete cup.grip
-   else cup.grip={reach:54,bend:0}
-   fx('peg',.4);store();tools()
-  }
-  function handle(length,bend){
-   cup.grip={reach:limit(round(length),29,83),bend:limit(bend,-.125,.21)}
-   if(t-rub>.37){fx('cloth',.31);rub=t}
-  }
-  function pierce(x,z){
-   const cone=cup.kind==='dripper',r=cone?35:min(cup.form[0]-29,cup.form.at(-1)*.78)
-   if(hypot(x,z)>r){
-    say(cone?'Aim right in the centre.':'Make a hole nearer the centre.');return
+   if(inspect)button(link,'‹ Shelf',()=>go('shelf'))
+   else{
+    const field=document.createElement('input')
+    field.type='text';field.className='clay-name';field.maxLength=26;field.value=cup.name||''
+    field.placeholder='Name this '+title(cup).toLowerCase()
+    field.setAttribute('aria-label',field.placeholder)
+    field.oninput=()=>{cup.name=field.value}
+    field.onchange=save
+    field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)field.blur()}
+    swatches.append(field)
    }
-   const holes=cup.holes||[]
-   if(cone&&holes.length||holes.length>=5){say('The bottom is already pierced.');return}
-   if(holes.some(([a,b])=>hypot(x-a,z-b)<18)){say('Leave clay between the holes.');return}
-   remember()
-   cup.holes=[...holes,cone?[0,0]:[round(x),round(z)]]
-   fx('peg',.43);hide=0;store()
-  }
-  function boundary(i){
-   if(cup.kind==='vase')return [32,i===11?100:137]
-   if(cup.kind==='dog')return [90,154]
-   if(cup.kind==='dripper')return [max(35,80-i*6),min(154,72+10*(11-i))]
-   if(cup.kind==='mug')return [i===11?50:61,i===11?100:123]
-   return [i===0?72:i===11?48:59,i===11?(cup.kind==='planter'?122:98):154]
-  }
-  function shape(form,y,amount,stretch=0){
-   const end=form.length-1
-   y=limit(y,0,end)
-   const a=form.map((r,i)=>{
-    const [lo,hi]=boundary(i)
-    return limit(r+amount*exp(-square(i-y)/6.8)+stretch*(1-i*.035),lo,hi)
+   const hints=[cup.coatNames||glazes[cup.glaze],cup.firing||kilns[cup.fire]].filter(Boolean)
+   const details=[hints.join(' · '),...new Set(cup.notes||[]),notes(cup)]
+   let info=0
+   if(!inspect){fx('chime',.45);fx('mug',.38);say('Turn the piece to choose the front.',2.5)}
+   const label=button(tray,'Firing notes',()=>{
+    info=(info+1)%details.length
+    label.textContent=!info?'Firing notes':info===details.length-1?'Glaze':'Next note'
    })
-   // Keep adjacent bands from folding through one another.
-   for(let k=0;k<3;k++){
-    for(let i=1;i<a.length;i++){
-     const d=a[i]-a[i-1]
-     if(abs(d)>14){
-      const e=(d-14*Math.sign(d))*.5
-      a[i]-=e;a[i-1]+=e
+   if(underside)button(tray,'Flip',()=>{
+    fx('cloth',.47);foot=!foot;spin=0
+    canvas.setAttribute('aria-label',foot?'Underside. Turn to read the seal.':'Fired piece. Drag to turn it.')
+   })
+   button(tray,inspect?(drink(cup)?'Brew tea':'Use at home'):'Keep on shelf',keep,'fire')
+   const rotate=d=>{cup.angle=mod(cup.angle+d,tau)}
+   return {
+    prompt:()=>details[info],
+    down(q){p=q;spin=0},
+    move(q){if(p){spin=limit((q.x-p.x)*.011,-.4,.4);rotate(spin);p=q}},
+    up(){p=null},cancel(){p=null;spin=0},
+    key(e){
+     if(e.key==='Enter'){keep();return true}
+     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){rotate(e.key==='ArrowLeft'?-.16:.16);return true}
+    },
+    paint(dt){
+     if(!p&&abs(spin)>.001){rotate(spin*dt*25);spin*=exp(-dt*7)}
+     if(foot){underside();return}
+     wheel()
+     if(!display||turn!==cup.angle){
+      display=painter(cup,.26,false,cup.angle,true)
+      turn=cup.angle
      }
+     const b=display
+     const k=min(1,(range.width-24)/(b.box.width*2+(cup.grip?144:0)))
+     const r=(cup.footR||b.box.r)*k
+     shadow(g,485,355-r*.26+3,r*1.38,.27)
+     g.save();g.translate(480,355);g.scale(k,k);g.translate(-C,-B)
+     assemble(g,cup,b,cup.angle,false);g.restore()
+    },
+    destroy(){underside?.destroy?.();if(inspect)cup.angle=original}
+   }
+  }
+  function shelf(){
+   const forms=page==='forms',replacing=page==='replace'
+   let press
+   function prompt(){
+    if(forms)return 'What would you like to make?'
+    if(replacing)return overwrite<0?'Choose a piece to retire to the journal.':'Retire '+nickname(currentSlot())+' to the journal?'
+    if(!rack().length)return homeShelf?'A shelf for pieces you bring home.':'A shelf for tea and coffee cups.'
+    const c=currentSlot()
+    return nickname(c)+' · '+notes(c)+(fitted(s,slot(c))===c?' · In use':'')
+   }
+   function choose(i){
+    if(forms){
+     template=i;cup=ClayWheel.start(blank(kinds[i]),state.clayBody??1);state.work=cup;inspect=false
+     fx('drop',.5);go('shape');return
+    }
+    if(!rack()[i])return
+    highlight=i;hide=0;fx('mug',.5)
+    if(replacing)overwrite=i
+    else if(!homeShelf)install(currentSlot())
+    else state.lastHome=i
+    controls()
+   }
+   function controls(){
+    link.replaceChildren();tray.replaceChildren()
+    if(forms){button(link,'Shelf',()=>go('shelf'));return}
+    if(replacing){
+     button(link,'‹ Piece',()=>go('done'))
+     button(tray,'Retire & keep',()=>storePiece(overwrite),'fire',overwrite>=0)
+     return
+    }
+    button(link,state.work?'Continue':'Wheel',resume)
+    for(const home of [false,true]){
+     const b=button(tray,home?'Home':'Cups',()=>{
+      homeShelf=home;state.lastShelf=home?'home':'cups'
+      highlight=initialSlot();controls();save()
+     })
+     b.setAttribute('aria-pressed',String(homeShelf===home))
+    }
+    if(currentSlot()){
+     button(tray,'Look',()=>{inspect=true;cup=currentSlot();go('done')})
+     button(tray,homeShelf?'Use at home':'Brew tea',()=>use(currentSlot()),'fire')
     }
    }
-   cup.form=a.map((v,i)=>round(limit(v,...boundary(i))))
-   redraw=true
-   if(t-rub>.37){fx('cloth',.29);rub=t}
-  }
-  function turn(amount){
-   cup.angle=mod(cup.angle+amount,tau);redraw=true
-   if(page==='done')finished.delete(cup)
-  }
-  function markAt(p,first){
-   if(!b)return
-   const x=round(p.x-480+C),y=round(p.y-355+B)
-   if(x<0||x>=W||y<0||y>=H)return
-   const q=b.uv[y*W+x]
-   // The first ring covers the opening behind the separately painted
-   // inner wall and lip. A drag there turns the cup, as in open air.
-   if(q<U)return
-   const a=mod(q%U-b.du,U),v=floor(q/U)
-   if(first){
-    if(cup.marks.length>=96){say('The clay is covered. Undo a stroke to free the brush.');return}
-    remember();cup.marks.push({d:[],w:fine?4:10,ink:pigment})
-    fx('cloth',.36)
-   }
-   const m=cup.marks.at(-1)
-   if(!m)return
-   const d=m.d
-   if(d.length>=900||a===d.at(-2)&&v===d.at(-1))return true
-   // Merge adjacent straight segments. Preserve corners and seam crossings.
-   if(d.length>=4){
-    const ax=d.at(-4),ay=d.at(-3),bx=d.at(-2),by=d.at(-1)
-    if(abs(a-ax)<54&&abs(bx-ax)<54&&(bx-ax)*(a-bx)+(by-ay)*(v-by)>=0&&
-       abs((a-ax)*(by-ay)-(v-ay)*(bx-ax))<=.52*hypot(a-ax,v-ay))d.length-=2
-   }
-   d.push(a,v)
-   dirty=redraw=true
-   return true
-  }
-  function register(q){
-   const ix=round(q.x-480+C),iy=round(q.y-355+B)
-   const u=ix>=0&&ix<W&&iy>=0&&iy<H?b.uv[ix+W*iy]:-1
-   return u<0?limit((iy-b.box.top)/b.box.h)*11:floor(u/U)/(V-1)*11
+   controls()
+   return {prompt,paint:cabinet,
+    down(q){press=q},
+    up(q){
+     if(!press||hypot(q.x-press.x,q.y-press.y)>22)return
+     const i=slots().findIndex(([x,y])=>abs(x-q.x)<117&&q.y>y-148&&q.y<y+42)
+     if(i!==-1)choose(i)
+    },
+    key(e){
+     const k=e.key.toLowerCase()
+     if('123456'.includes(k))choose(+k-1)
+     else if(k==='n'&&!replacing)resume()
+     else if(k==='enter'&&!e.repeat){
+      if(forms)choose(template)
+      else if(replacing){if(overwrite>=0)storePiece(overwrite);else choose(highlight)}
+      else if(currentSlot())use(currentSlot())
+      else resume()
+     }else if(k.startsWith('arrow')){
+      const dy=range.tall?2:3
+      const step={arrowup:-dy,arrowdown:dy,arrowleft:-1,arrowright:1}[k]||0
+      if(forms)template=mod(template+step,6)
+      else if(rack().length)choose(mod(highlight+step,rack().length))
+     }else return false
+     return true
+    }}
   }
   function layout(){
    const a=menuWidth=root.clientWidth||innerWidth,h=menuHeight=root.clientHeight||innerHeight
@@ -964,170 +1286,6 @@ window.Ceramics=(()=>{
   function slots(){
    return Array.from({length:6},(_,i)=>range.tall?[342+i%2*276,214+floor(i/2)*180]:[207+i%3*273,214+floor(i/3)*180])
   }
-  function down(e){
-   if(drag||e.button||!b&&!onShelf()||page==='firing')return
-   e.preventDefault();cursor=drawing=false
-   const p=point(e)
-   if(onShelf()){
-    // Include the printed labels. Touching the next row must never select it.
-    const end=page==='forms'?42:20
-    const i=slots().findIndex(([x,y])=>abs(x-p.x)<119&&p.y>y-180+end&&p.y<=y+end)
-    if(i!==-1){
-     if(page==='forms')choosePattern(i)
-     else if(rack()[i])pickSlot(i)
-     else say('An empty place for new work.')
-    }
-    return
-   }
-   if(page==='trim'){
-    if(hasDrain(cup)){
-     pierce(p.x-480,(p.y-355+B-b.box.top)/b.box.angle)
-     return
-    }
-    if(p.x<480+b.box.width*.35||p.y<355+b.box.rim-B-22||p.y>367){
-     say('Pull outwards from the right wall.');return
-    }
-    canvas.setPointerCapture(e.pointerId)
-    drag={...p,id:e.pointerId,kind:'grip',reach:cup.grip?.reach??30,bend:cup.grip?.bend??0}
-    remember();handle(drag.reach,drag.bend);hide=0
-    return
-   }
-   const side=p.x<480?-1:1
-   if(wet()&&p.x<168&&p.y>323&&p.y<427){smooth();return}
-   if(wet()&&p.x>766&&p.y<360){advance();return}
-   if(page==='paint'&&p.x>760&&p.y<370){go('kiln');return}
-   if(page==='paint'&&p.x<172&&p.y>228&&p.y<337){
-    chooseGlaze(p.x<42?0:p.x<102?1:2);return
-   }
-   if(page==='paint'&&p.x>120&&p.x<208&&p.y>144&&p.y<245){
-    cycleInk();return
-   }
-   canvas.setPointerCapture(e.pointerId)
-   drag={...p,id:e.pointerId,a:cup.angle,kind:'turn',spin:twirl}
-   const form=cup.form
-   if(wet()&&abs(p.x-480)<b.box.width+36&&p.y>355+b.box.rim-B-18&&p.y<=355){
-    drag.band=register(p);drag.side=side;drag.kind='wall';drag.form=[...form]
-    if(!twirl&&!calm)twirl=1
-    remember()
-   }else if(page==='paint'&&markAt(p,true)){drag.kind='paint';drag.brush=p}
-   else twirl=0
-  }
-  function move(e){
-   if(!drag||drag.id!==e.pointerId)return
-   const p=point(e),x=p.x-drag.x,y=p.y-drag.y
-   if(drag.kind==='grip')handle(drag.reach+x,drag.bend+y/b.box.h)
-   else if(drag.kind==='wall'){
-    shape(drag.form,drag.band,x*drag.side*.83,drag.band<2?y*.39:0)
-   }else if(drag.kind==='paint'){drag.brush=p;markAt(p,false)}
-   else turn(drag.a+x*.009-cup.angle)
-  }
-  function up(e){
-   if(!drag||drag.id!==e.pointerId)return
-   if(drag.kind==='turn'){
-    const p=point(e)
-    if(hypot(p.x-drag.x,p.y-drag.y)<6)toggleWheel(drag.spin)
-   }
-   if(drag.kind==='grip')tools()
-   drag=null;store()
-  }
-  function toggleWheel(before=twirl){
-   twirl=before?0:wet()?1:page==='paint'?1.6:.25
-   fx('click',.55)
-   if(!calm)say(twirl?'Wheel turning':'Wheel still',1.25)
-   else say('Drag the wheel to turn it.',1.3)
-  }
-  function key(e){
-   const k=e.key.toLowerCase()
-   if(k==='tab'||k==='escape'||e.target?.tagName==='BUTTON'&&[' ','enter'].includes(k))return false
-   if(page==='firing'||drag)return true
-   if(e.repeat&&!k.startsWith('arrow'))return true
-   if(k==='h'){go('shelf');return true}
-   if(page==='forms'){
-    if('123456'.includes(k))choosePattern(+k-1)
-    else if(k==='enter')choosePattern(template)
-    else if(k==='backspace'&&returnFromForms)go('shape')
-    else if(k.startsWith('arrow')){
-     const dy=range.tall?2:3
-     template=mod(template+({arrowup:-dy,arrowdown:dy,arrowleft:-1,arrowright:1}[k]||0),6)
-     say(patterns[kinds[template]].use,1.4)
-    }else return false
-    return true
-   }
-   if(page==='trim'){
-    if(k==='enter'||k==='g')advance()
-    else if(k==='z')back()
-    else if(k==='backspace')go('shape')
-    else if(k===' ')cup.kind==='mug'?toggleGrip():pierce(0,0)
-    else if(cup.kind==='mug'&&k.startsWith('arrow')){
-     const dx=Number(k==='arrowright')-Number(k==='arrowleft'),dy=Number(k==='arrowdown')-Number(k==='arrowup')
-     if(!e.repeat)remember()
-     handle((cup.grip?.reach??47)+dx*4,(cup.grip?.bend??0)+dy*.034)
-     store();tools()
-    }else return false
-    return true
-   }
-   if(onShelf()){
-    if('123456'.includes(k))pickSlot(+k-1)
-    else if(k==='n'&&page==='shelf')resume()
-    else if(k==='c'&&page==='shelf')changeRack(!homeShelf)
-    else if(k==='i'&&page==='shelf')inspect()
-    else if(k.startsWith('arrow')&&rack().length){
-     const dy=range.tall?2:3
-     pickSlot(mod(highlight+({arrowup:-dy,arrowdown:dy,arrowleft:-1,arrowright:1}[k]||0),rack().length))
-    }else if(k==='enter'){
-     if(page==='replace'){if(overwrite>=0)light();else pickSlot(highlight)}
-     else if(rack().length)brew()
-     else resume()
-    }else if(k==='backspace'&&page==='replace')go('kiln')
-    else return false
-    return true
-   }
-   if(page==='done'){
-    if(k==='enter')brew()
-    else if(k==='n')resume()
-    else if(k==='arrowleft'||k==='arrowright')turn(k==='arrowleft'?-.15:.15)
-    else return false
-    return true
-   }
-   if(page==='kiln'){
-    if(k==='enter')start()
-    else if('123'.includes(k))heat(+k-1)
-    else if(k==='arrowleft'||k==='arrowright')heat(mod(cup.fire+(k==='arrowleft'?-1:1),3))
-    else if(k==='backspace'||k==='b')go('paint')
-    else return false
-    return true
-   }
-   if(k==='z')back()
-   else if(k==='p')toggleWheel()
-   else if(k==='enter'||k==='g'&&wet())advance()
-   else if(k==='n'&&wet()){returnFromForms=cup;go('forms')}
-   else if(k.startsWith('arrow')){
-    const dx=Number(k==='arrowright')-Number(k==='arrowleft'),dy=Number(k==='arrowdown')-Number(k==='arrowup')
-    cursor=true;hide=0
-    if(e.shiftKey&&dx){twirl=0;turn(.088*dx)}
-    else if(wet()){
-     if(dx){if(!e.repeat)remember();shape(cup.form,ring,dx*6);store()}
-     else ring=limit(ring+dy,0,11)
-    }else{
-     pen.x=limit(pen.x+dx*5,306,654);pen.y=limit(pen.y+dy*5,75,354)
-     if(drawing)markAt(pen,false)
-    }
-   }else if(wet()){
-    if(k==='s')smooth();else if(k==='f')foot();else if(k==='r')lip()
-    else if(k===' ')toggleWheel()
-    else return false
-   }else{
-    if('123456'.includes(k))chooseGlaze(+k-1)
-    else if(k==='i')cycleInk()
-    else if(k==='b')size()
-    else if(k==='backspace')go('shape')
-    else if(k===' '){cursor=true;drawing=!!markAt(pen,true)}
-    else return false
-   }
-   return true
-  }
-  // Rag strip under the selected cup. Every occupied place has a small
-  // enamel sample keyed to the pot, with one punch per firing setting.
   function runner(x,y,ink){
    const {line,box,dot}=SceneRaster.pens(g)
    box(x-94,y-5,190,18,'#1d101590')
@@ -1186,23 +1344,9 @@ window.Ceramics=(()=>{
    }
    switchPlate()
   }
-  function brush({x,y}){
-   const p=SceneRaster.shape(g)(round(x),round(y))
-   p('#3b1413',14,-11,88,-73,93,-72,94,-67,21,-1)
-   p('#8d2815',19,-12,89,-72,93,-70,92,-67,23,-6)
-   p('#ef8e42',23,-14,89,-72,91,-71,23,-11)
-   p('#5c1e0d',12,-8,32,-26,40,-17,17,0)
-   p('#d48b35',12,-9,31,-24,38,-18,18,-1)
-   p('#fff6b7',14,-9,33,-24,34,-22,15,-6)
-   p('#512114',0,0,8,-10,14,-12,21,-3,15,0)
-   p('#e1a969',1,0,9,-10,14,-11,18,-4)
-   p(pigments[pigment],0,1,5,-7,10,-2,13,-5,14,-1)
-  }
-  // The two flues stay behind the pot. Smoke runs up the cool sides,
-  // high fire climbs the brick, low fire hugs the bed.
   function flues(){
    const {oval:disc,line,dot,noise}=SceneRaster.pens(g),fire=cup.fire
-   const heat=page==='firing'?sin(PI*phase)**2:0
+   const heat=0
    for(const k of [-1,1]){
     const x=480+k*248
     glow(g,x,357,136,fire===2?'#93190a56':'#ff651245')
@@ -1309,101 +1453,54 @@ window.Ceramics=(()=>{
     glow(g,280+i*67,468+n*3,30+9*n,'#ff8e2966')
    }
   }
-  function bake(){
-   phase=limit((t-firing)/(calm?.62:4.85))
-   if(phase>=.3&&!stage){stage=1;fx('oven',.92)}
-   if(phase>=.76&&stage===1){stage=2;fx('peg',.5)}
-   if(phase===1){finish();return}
-   g.save()
-   const heat=sin(phase*PI)**2
-   g.globalCompositeOperation='screen'
-   g.globalAlpha=heat
-   const col=cup.fire===2?'#ea4517bc':cup.fire===1?'#ff8e35ee':'#ff5d18cd'
-   glow(g,480,290,349,col);glow(g,480,318,260,col)
-   if(!calm){
-    for(let i=0;i<80;i++){
-     const y=(i*.813+u*(1.1+.2*sin(i)))%1
-     rect(g,round(346+(i*46.4)%276+sin(i+y*5)*12),round(372-y*265),1+(i%3),3+i%4,'#ffe898d1')
-    }
-   }
-   g.restore()
+  function key(e){
+   if(e.key==='Tab'||e.target?.tagName==='BUTTON'&&[' ','Enter'].includes(e.key))return false
+   if(active!=null||e.repeat&&!e.key.startsWith('Arrow'))return e.key!=='Escape'
+   return mode?.key?.(e)
   }
-  function pointer(){
-   const {top,h,angle,a}=b.box
-   if(wet()&&drag?.kind==='wall'){
-    const v=drag.band/11,y=355-B+top+h*v,rad=radius(a,v)
-    // A wet bead follows the finger around the pot.
-    for(const dy of [0,2]){
-     g.beginPath();g.ellipse(480,y+dy,rad-1,rad*angle,0,.1,PI-.1)
-     g.lineWidth=dy?1.8:1.3;g.strokeStyle=dy?'#fff4b384':'#73341284';g.stroke()
-    }
-   }
-   if(page==='shape'&&cursor){
-    const y=355-B+top+h*ring/11,radiusNow=a[ring]
-    for(const k of [-1,1]){
-     const x=480+k*(radiusNow+8)
-     oval(g,x,y,5,5,'#391620');oval(g,x,y,3.5,3.5,'#fff4aa')
-    }
-   }
-   if(refined&&page==='paint'&&(drag?.kind==='paint'||drawing))brush(drawing?pen:drag.brush)
-   if(page==='paint'&&cursor){
-    oval(g,pen.x,pen.y,7,7,'#171225',2.5)
-    oval(g,pen.x,pen.y,7,7,'#ffea92',1.2)
-    oval(g,pen.x,pen.y,fine?1.7:3.7,fine?1.7:3.7,pigments[pigment])
-   }
+  function release(e){mode?.keyup?.(e)}
+  function cancel(){
+   active=null;mode?.cancel?.();last=-1;save()
   }
-  function paint(){
-   if(menuWidth!==(root.clientWidth||innerWidth)||menuHeight!==(root.clientHeight||innerHeight))layout()
-   if(onShelf()){cabinet();return}
-   if(page==='kiln'||page==='firing')chamber()
-   else wheel()
-   if(!calm&&twirl){
-    turn(twirl*dt*(page==='shape'?1.42:1))
-    if(page==='paint'&&(drag?.kind==='paint'||drawing)){
-     if(b)b.du=mod(round(cup.angle*U/tau),U)
-     markAt(drawing?pen:drag.brush,false)
-    }
-   }
-   if(!b||redraw||dirty){
-    b=painter(cup,page==='trim'&&hasDrain(cup)?.5:.226,wet(),cup.angle,dirty)
-    redraw=dirty=false
-   }
-   const r=b.box.r
-   shadow(g,500,341,r*1.84,.23)
-   shadow(g,480,349,r*1.09,.19)
-   g.save()
-   g.translate(480-C,355-B)
-   assemble(g,cup,b,cup.angle,wet())
-   g.restore()
-   pointer()
-   if(page==='firing')bake()
+  canvas.onpointerdown=e=>{
+   if(active!==null||e.button!==0)return
+   e.preventDefault();canvas.focus({preventScroll:true});hide=0;active=e.pointerId
+   canvas.setPointerCapture(active)
+   mode?.down?.(point(e),e)
   }
-  let dt=0
+  canvas.onpointermove=e=>{
+   if(active===null||active===e.pointerId)mode?.move?.(point(e),e)
+  }
+  canvas.onpointerup=e=>{
+   if(active!==e.pointerId)return
+   active=null;mode?.up?.(point(e),e)
+  }
+  canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(active===e.pointerId)cancel()}
+  function visibility(){if(document.hidden)cancel()}
   function frame(now){
    if(stopped)return
    raf=requestAnimationFrame(frame)
-   if(document.hidden){last=now;return}
-   if(last!==-1&&now-last<1000/48)return
-   dt=last===-1?0:limit((now-last)/1000,0,.09)
+   if(document.hidden){last=-1;return}
+   if(now-last<1000/65&&last!==-1)return
+   const dt=last===-1?0:limit((now-last)/1000,0,.12)
    last=now;t+=dt;if(!calm)u+=dt
-   paint();messageNow()
+   if(menuWidth!==(root.clientWidth||innerWidth)||menuHeight!==(root.clientHeight||innerHeight))layout()
+   mode?.paint?.(dt,t);messageNow()
   }
-  function release(e){if(e.key===' '&&drawing){drawing=false;store()}}
-  function cancel(){drag=null;drawing=false;store()}
-  canvas.onpointerdown=down;canvas.onpointermove=move
-  canvas.onpointerup=up;canvas.onpointercancel=cancel
-  canvas.onwheel=e=>{
-   if(onShelf()||page==='firing'||page==='trim')return
-   e.preventDefault();twirl=0
-   turn(limit(e.deltaY*.004,-.34,.34))
-  }
+  if(entry==='shelf')go('shelf')
+  else resume()
+  if(entry==='kiln'&&!state.work)say('The kiln is cold. Start a piece at the wheel.',3)
   window.addEventListener('blur',cancel)
+  document.addEventListener('visibilitychange',visibility)
   document.addEventListener('keyup',release)
-  tools();layout();paint();canvas.focus({preventScroll:true});raf=requestAnimationFrame(frame)
+  frame(performance.now())
   return {key,destroy(){
-   stopped=true;cancelAnimationFrame(raf);store()
-   window.removeEventListener('blur',cancel);document.removeEventListener('keyup',release)
+   stopped=true;cancelAnimationFrame(raf);mode?.cancel?.();mode?.destroy?.();save()
+   window.removeEventListener('blur',cancel)
+   document.removeEventListener('visibilitychange',visibility)
+   document.removeEventListener('keyup',release)
+   painter.destroy();SceneRaster.release(...Object.values(plates),canvas)
   }}
  }
- return {assets,draw,drawAt,open,selected,held,name,home,fitted,model:{blank,fit,seat,dimensions}}
+ return {assets,draw,drawAt,open,selected,held,name,home,fitted,slot,place,still,model:{blank,fit,seat,dimensions,surface,assemble}}
 })()
