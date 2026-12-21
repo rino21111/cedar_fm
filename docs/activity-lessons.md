@@ -4,7 +4,7 @@
 
 These notes contain spoilers. Each example records a decision and a way to challenge it in play. The suggested checks are prompts for future work. Links to tests cover specific behaviors.
 
-[Wheel and kiln](#wheel-and-kiln) · [Film and paper](#film-and-paper) · [Field recording](#field-recording) · [Records](#records) · [Flight](#flight) · [Food and games](#food-and-games) · [Discovery](#discovery) · [Home](#home) · [Continuity](#continuity) · [Reliability](#reliability)
+[Wheel and kiln](#wheel-and-kiln) · [Film and paper](#film-and-paper) · [Field recording](#field-recording) · [Playing music](#playing-music) · [Records](#records) · [Flight](#flight) · [Food and games](#food-and-games) · [Discovery](#discovery) · [Home](#home) · [Continuity](#continuity) · [Reliability](#reliability)
 
 ## Wheel and kiln
 
@@ -37,6 +37,16 @@ These notes contain spoilers. Each example records a decision and a way to chall
 **Try it.** Compare rain either side of the bedroom window without looking. Record two deck chimes, keep the whole tape and isolate the first strike. Reuse the cassette, then reload and listen again. Does the sample start cleanly? Can you put the full recording on a record without opening the mixer?
 
 [Field routing](../tests/field-audio.cjs) · [Outdoor visits](../tests/places.cjs) · [Shelter](../tests/shelter-sounds.cjs) · [Sampling](../tests/sampler.cjs)
+
+## Playing music
+
+**Keep the room in the performance.** Put the guitar in the player's hands and leave its stand empty. The piano bench needs to support the player. Look down to see the full patch, score or drum pattern, then look up again without restarting the clock or losing a take. Offer the same notes in both views, including during a demonstration.
+
+**Make the first notes fit.** The tenor starts in a scale that sits comfortably over the guitar. Brass marks pick those notes out on the synth. Give a practiced player control through pick position, breath, timing and when to release a key. Save those gestures in the take. When retiring an instrument, keep earlier performances audible and leave the player's own journal notes accessible.
+
+**Try it.** Start a guitar loop, change views halfway through, then walk straight to the tenor and answer it. On a short phone, can a finger sliding down from the centre of a pearl reach the full pitch fall before hitting the screen edge? Start a film, sit at the upright and accompany it. Switch to the sheet music during the take, then play the film again after a reload.
+
+[Room controls](../tests/room-music.cjs) · [Guitar](../tests/parlor.cjs) · [Tenor](../tests/tenor.cjs) · [Piano and organ](../tests/music-ivory.cjs) · [Earlier recordings](../tests/retired-instrument.cjs)
 
 ## Records
 

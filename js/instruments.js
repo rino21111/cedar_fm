@@ -203,6 +203,12 @@ function viewOutside(c,D,sky,t){
    if(k.black&&whites){g.restore();whites=false}
    const midi=k.midi+12*state.octave
    const manual=u.down?.has(midi)
+   // Brass dots pick out the five notes of the tenor's home scale.
+   if([2,4,6,9,11].includes(midi%12)){
+    const y=k.y+k.h/2-18
+    rect(g,k.x-3,y,7,7,k.black?'#ffe5a3':'#99542a')
+    rect(g,k.x-2,y,5,2,'#ffd687')
+   }
    if(!manual&&!u.sounding.has(midi))continue
    g.fillStyle=manual?'#23ad94aa':'#ef772997'
    g.fill(k.path)
@@ -484,6 +490,13 @@ function viewOutside(c,D,sky,t){
   lens.className='rack-lens'
   lens.innerHTML='<svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M13 13l5 5M5 8h6"/><path d="M8 5v6"/></svg>'
   box.append(lens)
+  if(jam&&api.playHere){
+   const room=document.createElement('button')
+   room.className='rack-room';room.type='button';room.textContent='Room'
+   room.title='Play in the room'
+   api.bindTap(room,()=>api.playHere('keys'))
+   box.append(room)
+  }
   const g=canvas.getContext('2d',{alpha:false})
   const ui=monitor(),history=[],held=new Map(),touch=new Map()
   let D,book,raf,stamp=0,expires=0,lastTurn=null,near=false,backdrop
@@ -694,6 +707,10 @@ function viewOutside(c,D,sky,t){
    ui.selected=(ui.selected+1)%16
    sync();api.save()
   }
+  function velocity(o,y){
+   const depth=clamp((y-o.y)/o.h+.5,0,1)
+   return .35+.63*depth
+  }
   function down(id,midi,velocity=.78){
    if(held.has(id))return
    stepNote(midi)
@@ -821,7 +838,7 @@ function viewOutside(c,D,sky,t){
    const grab={...o,p,sy:e.clientY,sx:e.clientX}
    touch.set(id,grab)
    if(o.kind==='key'){
-    cancelWire();down(id,o.midi+state.octave*12)
+    cancelWire();down(id,o.midi+state.octave*12,velocity(o,p.y))
    }else if(o.kind==='jack'){
     grab.first=!ui.start
     if(grab.first){
@@ -852,7 +869,7 @@ function viewOutside(c,D,sky,t){
     const k=locate(D,p.x,p.y)
     if(k?.id!==grab.id){
      up(e.pointerId);grab.id=k?.id
-     if(k?.kind==='key')down(e.pointerId,k.midi+state.octave*12)
+     if(k?.kind==='key')down(e.pointerId,k.midi+state.octave*12,velocity(k,p.y))
     }
    }
    if(!grab.moved)return
@@ -925,7 +942,7 @@ function viewOutside(c,D,sky,t){
     else if(ui.edit)stepNote(null)
     return true
    }
-   if(k.length===1&&keys.includes(k)){down('kbd'+e.code,60+state.octave*12+keys.indexOf(k));return true}
+   if(k.length===1&&keys.includes(k)){down('kbd'+e.code,60+state.octave*12+keys.indexOf(k),e.shiftKey?.96:.78);return true}
    return false
   }
   function draw(ms){
@@ -975,8 +992,8 @@ function viewOutside(c,D,sky,t){
   resize();observer.observe(box);frame.focus({preventScroll:true})
   raf=requestAnimationFrame(draw)
   return {key,openBook,destroy(){
-   detach?.();loops?.destroy()
    closeBook();releaseAll();Sound.rack?.releaseKeys()
+   detach?.();loops?.destroy()
    cancelAnimationFrame(raf);observer.disconnect()
    window.removeEventListener('keyup',keyup);window.removeEventListener('blur',releaseAll)
    document.removeEventListener('visibilitychange',releaseAll)

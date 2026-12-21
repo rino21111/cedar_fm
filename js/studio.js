@@ -10,8 +10,8 @@ window.CedarStudio=(()=>{
   return node
  }
  function open(host,kind,s,api,title,moveHome){
-  const beat=kind==='beat',flute=kind==='flute',height=flute?352:330
-  const inst=beat?CedarDrum.open(s,api):CedarPerformance.open(kind,s,api)
+  const beat=kind==='beat',height=330
+  const inst=beat?CedarDrum.open(s,api):CedarPerformance.open(s,api)
   const root=el(host,'div','session')
   root.dataset.kind=kind
   const wood=el(root,'canvas','wood')
@@ -86,15 +86,15 @@ window.CedarStudio=(()=>{
    for(let i=0;i<8;i++){
     const n=notes[i]
     n.classList.toggle('on',active===i)
+    if(active===i)n.style.setProperty('--air',q.pressure)
     if(n.firstChild.textContent!==q.notes[i])n.firstChild.textContent=q.notes[i]
    }
    const scale=controls.scale
    if(scale.textContent!==q.scale)scale.textContent=q.scale
    show(controls.octave,small?'8va':'+ Octave',q.high)
    show(controls.listen,study?'Stop':narrow?'Listen':inst.study.name,study,study?'stop':'play')
-   const obj=flute?'pipe':'pearl'
-   let text=study?'Play a note to take over.':inst.jam||small?'Slide up for more breath.':
-    'Hold a '+obj+' or use A S D F G H J K.  Slide up for more breath.'
+   const text=study?'Play a note to take over.':small?'Slide up for breath, down for a fall.':
+    'Hold a pearl or use A S D F G H J K. Slide up for breath, down for a fall.'
    if(hint.textContent!==text)hint.textContent=text
   }
   if(beat){
@@ -104,7 +104,7 @@ window.CedarStudio=(()=>{
    guide.setAttribute('aria-hidden','true')
    for(let i=0;i<8;i++){
     const n=el(guide,'div','note')
-    n.style.left=(flute?136+64*i:159+54*i)/7.2+'%'
+    n.style.left=(159+54*i)/7.2+'%'
     el(n,'b','pitch');el(n,'small','shortcut','ASDFGHJK'[i])
     notes.push(n)
    }
@@ -113,6 +113,7 @@ window.CedarStudio=(()=>{
    el(top,'span','space')
    button(top,'listen',inst.listen,inst.study.name,'play','Hear a phrase  ·  L')
   }
+  if(api.playHere&&!Spools.recording)button(top,'room',()=>api.playHere(kind,moveHome),'Room',null,'Play in the room')
   if(moveHome)button(top,'take',moveHome,beat?'Move upstairs':'Take home','home')
   function pointer(fn,e){
    const r=canvas.getBoundingClientRect()
@@ -132,6 +133,7 @@ window.CedarStudio=(()=>{
   }
   canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))pointer(inst.move,e)}
   canvas.onpointerup=canvas.onpointercancel=e=>pointer(inst.up,e)
+  if(!beat)canvas.onlostpointercapture=e=>inst.release(e.pointerId)
   let last=-1,frame=0
   function draw(t){
    frame=requestAnimationFrame(draw)
@@ -157,7 +159,7 @@ window.CedarStudio=(()=>{
    document.removeEventListener('visibilitychange',hidden)
    loops?.destroy()
    inst.destroy()
-   if(beat&&s.room!=='music')CedarBeat.stop()
+   if(beat&&s.room!=='music'&&window.RoomMusic?.switching!=='beat')CedarBeat.stop()
   }}
  }
  return {open}

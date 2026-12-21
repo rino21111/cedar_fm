@@ -176,6 +176,12 @@
    draw(index)
    ctx.restore()
   }
+  const playing=pose==='stand'&&window.RoomMusic?.pose()
+  if(playing&&window.PlayerMusic){
+   PlayerMusic.draw(ctx,playing,opt,draw)
+   ctx.restore()
+   return
+  }
   if(sleeve&&held&&back)carry(-19,-38+bob,14,24,.065)
   if(walk&&held){
    draw(legs,back&&!half,1)

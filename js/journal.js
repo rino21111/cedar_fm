@@ -309,8 +309,18 @@ window.Journal=(()=>{
     shelves.days=b.days.concat(Object.values(b.archive||{})).map(p=>{
      const q=species.get(p.bird),f=fishList.find(q=>q.id===p.fish)
      const title=findItem(p.pot||p.pizza||p.id)?.item.title||q?.name||f?.name||name(p.room)
+     // An old pickup receipt shouldn't point back to an empty hook.
+     if(p.id==='found-flute')return {...p,title,note:'The wind was singing past the refuge door.'}
      return {...p,title}
-    }).sort((a,c)=>c.day-a.day)
+    })
+    // Keep the player's own writing accessible under Days after the
+    // activity retires. Its original note key and any day note stay separate.
+    if(b.notes['a-flute']){
+     const first=b.activities?.flute
+     const stamp=first?.day?first:b.finds?.['found-flute']
+     shelves.days.push({...stamp,id:'a-flute',title:'Panpipes',archivedActivity:'flute',note:''})
+    }
+    shelves.days.sort((a,c)=>(c.day||0)-(a.day||0))
    }
    function target(p){
     const key=p.bird?'birds':p.fish?'fish':p.place?'places':groupOf(p.pot||p.pizza||p.id)
@@ -416,7 +426,7 @@ window.Journal=(()=>{
     let last
     for(const [i,e] of entries.entries()){
      if(section==='days'&&last!==e.day){
-      last=e.day;el(list,'div','fj-day','Day '+e.day)
+      last=e.day;el(list,'div','fj-day',e.day?'Day '+e.day:'Earlier')
      }
      const row=button(list,pictures?'fj-scrap':'fj-row','',()=>choose(i))
      controls.push(row)
@@ -641,8 +651,8 @@ window.Journal=(()=>{
     return box
    }
    function editNote(page,e){
-    const place=section==='places',activity=section==='activities',pot=section==='pottery'
-    const id=pot?e.id:activity?'a-'+e.id:place?'p-'+e.room:'d-'+e.day
+    const place=section==='places',activity=section==='activities'||e.archivedActivity,pot=section==='pottery'
+    const id=pot||e.archivedActivity?e.id:activity?'a-'+e.id:place?'p-'+e.room:'d-'+e.day
     const input=el(page,'textarea','fj-write')
     input.placeholder=pot?'A note for next time…':activity?'A note about '+e.title+'…':place?'A note about this place…':'A note for day '+e.day+'…'
     input.setAttribute('aria-label',input.placeholder)
@@ -711,7 +721,8 @@ window.Journal=(()=>{
    }
    function dayPage(page,e){
     const t=target(e),q=species.get(e.bird)
-    if(t?.key==='pottery')potteryArt(page,t.e)
+    if(e.archivedActivity)title(page,e.title)
+    else if(t?.key==='pottery')potteryArt(page,t.e)
     else if(t&&isPizza(t.e))pizzaCard(page,t.e)
     else if(q&&e.shot)plate(page,q,e.shot)
     else if(e.fish){

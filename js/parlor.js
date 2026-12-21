@@ -97,10 +97,181 @@
     }
   }
 
+  // Both views play the same fretting hand. A chord button gives a full
+  // downstroke, while the individual strings are always available to pick.
+  // The optional fourth field on a take is pick position, neck to saddle.
+  const roots=[2,0,1,1,0,2];
+  function create(state,api,{loops=false,ring,change}={}){
+    const history=[],pending=new Set(),call=[],bindings=new Set();
+    const relay=api.relay||api.state?.look;
+    let current=Number.isInteger(state.chord)&&chords[state.chord]?state.chord:0;
+    let closed=false;
+    const note=i=>tuning[i]+chords[current][1][i];
+    function cancelReply(){
+      pending.forEach(id=>clearTimeout(id));pending.clear();
+    }
+    function play(notes,stroke=false){
+      if(closed||!notes.length)return;
+      cancelReply();
+      // When this gesture starts the drums, land its first note on the kick.
+      let gate=0;
+      if(loops){
+        const running=CedarBeat.running();
+        for(const [pitch,force,i,delay,color] of notes){
+          CedarLoops.input('guitar',[pitch,force,i,color],stroke?delay:undefined,delay);
+        }
+        if(!running&&CedarBeat.running())gate=CedarBeat.when(0);
+      }
+      const at=Sound.strum(notes,gate,stroke);
+      const lead=at?Math.max(0,at-Sound.ctx.currentTime):0;
+      for(const [,force,i,delay] of notes)ring?.(i,force,lead+delay);
+      if(notes.some(([pitch])=>pitch===62||pitch===50))api.react?.('note');
+    }
+    function pluck(i,force=.73,position=.44){
+      if(!Number.isInteger(i)||i<0||i>5)return;
+      play([[note(i),clamp(force,.09,1),i,0,clamp(position,0,1)]]);
+    }
+    function mute(){
+      if(closed)return;
+      cancelReply();
+      Sound.palm();
+      if(loops)CedarLoops.input('guitar',[0,0,-1]);
+      // A muted set of strings settles back onto the saddle together.
+      for(let i=0;i<6;i++)ring?.(i,0,0);
+    }
+    function strum(up=false,force=up?.59:.78){
+      // Start on the actual bass of the chord. The returning hand brushes
+      // the treble strings, leaving the bass from the last beat ringing.
+      const first=up?5:roots[current],count=up?4:6-first,notes=[];
+      const strength=clamp(force,.12,1);
+      const color=up?.61:.45;
+      let t=0;
+      for(let j=0;j<count;j++){
+        const i=up?first-j:first+j;
+        const accent=j===0?1:i===4?.89:.8-j*.028;
+        const v=strength*accent*(.97+Math.random()*.06);
+        notes.push([note(i),+v.toFixed(3),i,t,color]);
+        // Spacing opens at the bass and tightens as the wrist rolls.
+        t+=(.016+.018*(1-strength))*(up?.66:1)*(1.11-j*.084)*(.93+Math.random()*.14);
+      }
+      play(notes,true);
+    }
+    function choose(n,remember=true){
+      if(closed||!Number.isInteger(n)||!chords[n])return;
+      if(current!==n){
+        if(remember){history.push(current);if(history.length>40)history.shift()}
+        state.chord=current=n;
+        change?.(current);api.save();
+      }
+      strum();
+      if(!remember){call.length=0;return}
+      if(!relay||relay.echo)return;
+      call.push(chords[n][0]);
+      if(call.length>4)call.shift();
+      if(call.join(' ')==='D Bm7 G A'){
+        relay.echo=true;api.save();
+        api.toast('94.7 FM  ·  West lookout after dark',4400);
+        [69,73,76,78].forEach((pitch,i)=>{
+          const id=setTimeout(()=>{pending.delete(id);api.note(pitch,.42-i*.05,'guitar')},360+i*195);
+          pending.add(id);
+        });
+      }
+    }
+    function key(e){
+      if(closed||e.ctrlKey||e.metaKey||e.altKey)return false;
+      const k=e.key.toLowerCase(),i=keys.indexOf(k);
+      if(k!==' '&&k!=='z'&&k!=='m'&&i<0&&!/^[1-6]$/.test(k)&&k!=='arrowup'&&k!=='arrowdown')return false;
+      e.preventDefault();
+      if(e.repeat)return true;
+      if(k===' '||k==='arrowdown'||k==='arrowup')strum(k==='arrowup'||k===' '&&e.shiftKey);
+      else if(k==='m')mute();
+      else if(k==='z'){if(history.length)choose(history.pop(),false)}
+      else if(i>=0)pluck(i,e.shiftKey?.96:.73,e.shiftKey?.76:.44);
+      else choose(+k-1);
+      return true;
+    }
+
+    // Work in distances between strings, independent of zoom or orientation.
+    // The painting supplies its own tapered coordinates and saddle bounds.
+    function brush(el,{vertical=true,point,highlight}={}){
+      const fingers=new Map(),events=new AbortController();
+      const on=(key,fn)=>el.addEventListener(key,fn,{signal:events.signal});
+      function read(e){
+        if(point)return point(e);
+        const r=el.getBoundingClientRect();
+        const u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height;
+        return {n:6*(vertical?v:u)-.5,x:vertical?u:v,t:e.timeStamp};
+      }
+      const near=p=>p.x>=0&&p.x<=1&&p.n>=-.5&&p.n<5.5?Math.round(p.n):-1;
+      on('pointerdown',e=>{
+        if(e.button!==0)return;
+        e.preventDefault();
+        const p=read(e),i=near(p);
+        if(p.saddle){mute();return}
+        el.setPointerCapture(e.pointerId);
+        fingers.set(e.pointerId,{prev:p,last:i});
+        if(i>=0)pluck(i,e.pointerType==='pen'?.35+.65*e.pressure:.72,1-p.x);
+      });
+      function move(e,notes){
+        const finger=fingers.get(e.pointerId),p=read(e);
+        if(!finger){
+          if(e.pointerType==='mouse')highlight?.(near(p));
+          return;
+        }
+        const q=finger.prev;
+        finger.prev=p;
+        if(q.n===p.n)return;
+        // Permit deliberate reversals but never retrigger on tiny tremors.
+        if(Math.abs(q.n-finger.last)>.5)finger.last=-1;
+        const up=p.n<q.n;
+        const pace=Math.max(1,p.t-q.t)/Math.abs(p.n-q.n);
+        const force=clamp(.31+.67/(1+pace/28),.31,.96);
+        for(let j=0;j<6;j++){
+          const i=up?5-j:j;
+          if(i===finger.last||i<Math.min(p.n,q.n)||i>Math.max(p.n,q.n))continue;
+          const x=q.x+(p.x-q.x)*(i-q.n)/(p.n-q.n);
+          if(x<0||x>1)continue;
+          // Multiple crossings can arrive in one animation frame. Give
+          // each string its own attack even on a low frame rate phone.
+          const delay=notes.length?notes.at(-1)[3]+clamp(pace,3,9)/1000:0;
+          notes.push([note(i),+force.toFixed(3),i,delay,+(1-x).toFixed(2)]);
+          finger.last=i;
+        }
+      }
+      on('pointermove',e=>{
+        const samples=fingers.has(e.pointerId)&&e.getCoalescedEvents?.();
+        const notes=[];
+        if(samples?.length)for(const sample of samples)move(sample,notes);
+        else move(e,notes);
+        play(notes);
+      });
+      on('pointerleave',()=>highlight?.(-1));
+      on('pointerup',e=>{
+        if(fingers.has(e.pointerId)){
+          const notes=[];move(e,notes);play(notes);
+        }
+        fingers.delete(e.pointerId);highlight?.(-1);
+      });
+      for(const name of ['pointercancel','lostpointercapture'])on(name,e=>fingers.delete(e.pointerId));
+      function unbind(){
+        events.abort();fingers.clear();bindings.delete(unbind);
+      }
+      unbind.reset=()=>fingers.clear();
+      bindings.add(unbind);
+      return unbind;
+    }
+    function destroy(){
+      closed=true;cancelReply();
+      for(const unbind of bindings)unbind();
+    }
+    return {choose,strum,pluck,mute,key,brush,destroy,get chord(){return current}};
+  }
+  window.ParlorGuitar={chords:chords.map(([name])=>name),create};
+
   window.openGuitar=function(host,state,api){
     const root=document.createElement('div');
     root.className='pg-parlor';
-    root.innerHTML='<canvas width="'+W+'" height="'+H+'" aria-label="Brush across the strings, or pluck with A S D F G H. Space strums down, Shift Space strums up."></canvas>'+
+    root.innerHTML='<canvas width="'+W+'" height="'+H+'" aria-label="Brush across the strings, or pluck with A S D F G H. Space strums down, Shift Space strums up. Tap the bridge or press M to mute."></canvas>'+
       '<div class="pg-bottom">'+
       '<div class="pg-tabs" role="group" aria-label="Play a chord">'+
       chords.map(([name],i)=>'<button type="button" aria-label="Play '+name+'" aria-keyshortcuts="'+(i+1)+'" title="'+name+' · '+(i+1)+'">'+name+'</button>').join('')+
@@ -116,10 +287,14 @@
     const jam=s?.room==='music'&&!Spools.recording;
     const loops=jam?CedarLoops.mount(host,'guitar',s,api):null;
     root.classList.toggle('pg-looping',!!loops);
-    const active=new Map(),history=[],pending=new Set();
+    if(api.playHere&&!Spools.recording){
+      const room=document.createElement('button');
+      room.type='button';room.className='pg-room';room.textContent='Room';
+      room.title='Play in the room';room.onclick=()=>api.playHere('guitar');
+      root.append(room);
+    }
     const still=api.reduced||matchMedia('(prefers-reduced-motion: reduce)').matches;
     const voice=pins.map(()=>({start:-Infinity}));
-    let current=Number.isInteger(state.chord)&&chords[state.chord]?state.chord:0;
     let frame=0,portrait=false,hover=-1,loaded=false,closed=false;
     // The next stroke may be on the audio thread before it is audible.
     // Match the string glint to its onset without timing music from frames.
@@ -143,8 +318,14 @@
       canvas.style.height=H*s+'px';
       canvas.style.imageRendering='pixelated';
       canvas.style.transform=portrait?'translate('+top+'px,'+(h-left)+'px) rotate(-90deg)':'translate('+left+'px,'+top+'px)';
-      active.clear();
+      release.reset();
     }
+    const guitar=create(state,api,{loops:!!loops,change:refresh,ring(i,force,delay){
+      voice[i]={force,start:force?performance.now()+delay*1000:-Infinity};
+      repaint();
+    }});
+    canvas.title='Brush toward the neck for warmth or the bridge for brightness. Tap the bridge to mute.';
+    const release=guitar.brush(canvas,{point,highlight});
     const observer=new ResizeObserver(layout);
     observer.observe(root);layout();
     function repaint(){
@@ -220,137 +401,38 @@
       plate.addEventListener('load',ready,{once:true});
       if(!plate.src)plate.src=window.asset('parlor.png');
     }
-    function pluck(i,force=.76){
-      const midi=tuning[i]+chords[current][1][i];
-      voice[i]={force,start:performance.now()};
-      api.note(midi,force,'guitar');
-      if(loops)CedarLoops.input('guitar',[midi,force,i]);
-      repaint();
-    }
-    function cancelReply(){
-      pending.forEach(id=>clearTimeout(id));pending.clear();
-    }
-    function strum(up=false){
-      cancelReply();
-      const notes=[0,.024,.045,.065,.082,.098].map((delay,j)=>{
-        const i=up?5-j:j;
-        return [tuning[i]+chords[current][1][i],(up ? .62 : .72)-j*.033,i,delay];
-      });
-      // When this chord starts the 808, land the bass string on its kick.
-      let gate=0;
-      if(loops){
-        const running=CedarBeat.running();
-        for(const [midi,force,i,delay] of notes)CedarLoops.input('guitar',[midi,force,i],delay);
-        if(!running&&CedarBeat.running())gate=CedarBeat.when(0);
-      }
-      const at=Sound.strum(notes,gate);
-      const now=performance.now()+(at?1000*(at-Sound.ctx.currentTime):0);
-      for(const [,force,i,delay] of notes)voice[i]={force,start:now+delay*1000};
-      if(notes.some(([midi])=>midi===62||midi===50))api.react('note');
-      repaint();
-    }
+    buttons.forEach((button,i)=>{
+      button.onpointerdown=e=>{
+        if(e.button===0){e.preventDefault();guitar.choose(i)}
+      };
+      button.onclick=e=>{if(!e.detail)guitar.choose(i)};
+    });
     function refresh(){
-      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(current===i)));
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(guitar.chord===i)));
     }
-    const call=[]
-    function choose(n,remember=true){
-      if(current!==n){
-        if(remember){history.push(current);if(history.length>40)history.shift()}
-        state.chord=current=n;
-        refresh();api.save();
-      }
-      strum();
-      if(!remember){call.length=0;return}
-      if(!api.relay||api.relay.echo)return
-      call.push(chords[n][0])
-      if(call.length>4)call.shift()
-      if(call.join(' ')==='D Bm7 G A'){
-        api.relay.echo=true;api.save()
-        api.toast('94.7 FM  ·  West lookout after dark',4400)
-        ;[69,73,76,78].forEach((note,i)=>{
-          const id=setTimeout(()=>{pending.delete(id);api.note(note,.42-i*.05,'guitar')},360+i*195)
-          pending.add(id)
-        })
-      }
-    }
-    buttons.forEach((button,i)=>button.onclick=()=>choose(i));
     refresh();
-
-    // Test in painting coordinates. A long, fast swipe can cross several
-    // strings between browser events, in either direction.
     function point(e){
       const r=canvas.getBoundingClientRect(),u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height;
       const x=W*(portrait?1-v:u),y=H*(portrait?u:v);
       const n=(y-rest(0,x))/(rest(5,x)-rest(0,x))*5;
-      return {x,y,n,t:e.timeStamp};
-    }
-    function near(p){
-      const i=Math.round(p.n);
-      return p.x>=pin-10&&p.x<=W&&i>=0&&i<6?i:-1;
+      const saddleTouch=x>pin-85&&x<saddle+20&&n>-.65&&n<5.65;
+      return {x:(x-saddle)/(W-saddle),n,saddle:saddleTouch,t:e.timeStamp};
     }
     function highlight(i){
       if(hover===i)return;
       hover=i;canvas.classList.toggle('pg-pick',i>=0);repaint();
     }
-    canvas.onpointerdown=e=>{
-      if(e.button!==0)return;
-      const p=point(e),i=near(p);
-      canvas.setPointerCapture(e.pointerId);
-      active.set(e.pointerId,{prev:p,last:i});
-      if(i>=0){cancelReply();pluck(i)}
-    };
-    function move(e){
-      const finger=active.get(e.pointerId),p=point(e);
-      if(!finger){
-        if(e.pointerType==='mouse')highlight(near(p));
-        return;
-      }
-      const q=finger.prev;
-      if(Math.abs(q.n-finger.last)>.55)finger.last=-1;
-      const direction=p.n>q.n?1:-1;
-      const force=clamp(.42+Math.abs(p.n-q.n)*12/Math.max(6,p.t-q.t),.44,.81);
-      for(let j=0;j<6;j++){
-        const i=direction===1?j:5-j;
-        if(i===finger.last||(i-q.n)*direction<0||(p.n-i)*direction<0)continue;
-        const a=q.y-rest(i,q.x),b=p.y-rest(i,p.x);
-        if(a===b)continue;
-        const crossing=q.x+(p.x-q.x)*a/(a-b);
-        if(crossing<pin-10||crossing>W)continue;
-        cancelReply();pluck(i,force);finger.last=i;
-      }
-      finger.prev=p;
-    }
-    canvas.onpointermove=e=>{
-      const samples=active.size&&e.getCoalescedEvents?.();
-      if(samples?.length)samples.forEach(move);
-      else move(e);
-    };
-    canvas.onpointerleave=()=>highlight(-1);
-    canvas.onpointerup=e=>{
-      if(active.has(e.pointerId))move(e);
-      active.delete(e.pointerId);highlight(-1);
-    };
-    canvas.onpointercancel=canvas.onlostpointercapture=e=>active.delete(e.pointerId);
     function key(e){
-      if(e.ctrlKey||e.metaKey||e.altKey)return false;
-      const k=e.key.toLowerCase(),i=keys.indexOf(k);
-      if(k!==' '&&loops?.key(e))return true;
-      if(k===' '&&root.contains(e.target)&&e.target.closest('button')&&e.target.matches(':focus-visible')&&!e.shiftKey)return false;
-      if(k!==' '&&k!=='z'&&i<0&&!/^[1-6]$/.test(k)&&k!=='arrowup'&&k!=='arrowdown')return false;
-      e.preventDefault();
-      if(e.repeat)return true;
-      if(k===' '||k==='arrowdown'||k==='arrowup')strum(k==='arrowup'||k===' '&&e.shiftKey);
-      else if(k==='z'){if(history.length)choose(history.pop(),false)}
-      else if(i>=0){cancelReply();pluck(i)}
-      else choose(+k-1);
-      return true;
+      if(loops?.key(e))return true;
+      if(e.key===' '&&root.contains(e.target)&&e.target.closest('button')&&e.target.matches(':focus-visible')&&!e.shiftKey)return false;
+      return guitar.key(e);
     }
     function destroy(){
       closed=true;
       plate.removeEventListener('load',ready);
-      cancelReply();cancelAnimationFrame(frame);
+      guitar.destroy();cancelAnimationFrame(frame);
       unwatch?.();loops?.destroy();
-      stopLight?.();observer.disconnect();active.clear();root.remove();
+      stopLight?.();observer.disconnect();root.remove();
     }
     return {key,destroy};
   };

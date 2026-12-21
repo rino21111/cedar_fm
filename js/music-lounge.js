@@ -347,15 +347,114 @@ window.MusicLounge=(()=>{
   r('#bf713f',235,537,5,3)
   r('#ef9742',192,525,52,2);r('#f5d491',198,526,15)
  }
- function guitar({r,p,oval,line,grad},night){
-  const [dark,side,wood,top,light]=palette(night?'4c2021 793022 b05926 d3762e f4ac4a':'783521 b95422 dd8230 f1a545 ffdb78')
-  oval('#20122d68',366,658,44,11)
+ // Only the small area behind the instrument changes. The new wood can
+ // be saved before the guitar goes on. The older paintings need a few
+ // courses of flooring restored under the neck, body and long shadow.
+ const emptySpots=new WeakMap()
+ const left=320,top=486,width=105,height=192
+ function restore(g){
+  const image=g.getImageData(0,0,width,height),a=image.data
+  for(let j=0;j<height;j++){
+   const y=top+j
+   const start=(y<565?350:y<605?339:334)-left
+   const end=(y<565?383:y<605?394:414)-left
+   // Interpolate the light across this plank from its two exposed ends,
+   // preserving the grain and grooves on that same row.
+   for(let ch=0;ch<3;ch++){
+    const at=x=>a[(j*width+x)*4+ch]
+    const l=(at(start-1)+at(start-2)+at(start-3))/3
+    const r=(at(end)+at(end+1)+at(end+2))/3
+    for(let x=start;x<end;x++){
+     const grain=at(end+abs((x-start)%18-9))-r
+     const t=(x-start)/(end-start)
+     a[(j*width+x)*4+ch]=l+(r-l)*t+grain*.43
+    }
+   }
+  }
+  g.putImageData(image,0,0)
+ }
+ function remember(plate,night,original=false){
+  const tile=document.createElement('canvas')
+  tile.width=width;tile.height=height
+  const g=tile.getContext('2d')
+  g.drawImage(plate,left,top,width,height,0,0,width,height)
+  if(original)restore(g)
+  g.translate(-left,-top)
+  const b=brushes(g)
+  const {r,oval,line}=b
+  const light=night?'#966357':'#d39063',steel='#44303a',rim='#15101d'
+  // A low tripod, two felt-lined cups and the padded neck rest.
+  oval('#24112358',366,652,32,6)
+  line('#20122b77',340,663,373,651,3)
+  line('#20122b77',370,651,406,654,4)
+  line(rim,350,632,369,635,4)
+  oval(rim,351,634,4,3)
+  feet(b)
+  r(rim,365,545,7,96);r(steel,367,546,3,91)
+  r(light,369,546,1,89)
+  for(const y of [574,629]){
+   r(rim,363,y,11,7);r(steel,364,y+1,8,4)
+   r(light,368,y+1,4);r(light,370,y+2,1,2)
+   r(rim,360,y+2,4,3)
+  }
+  for(const side of [-1,1]){
+   const u=368+side*20
+   line(rim,366,634,u-2,640,6)
+   line(steel,366,635,u-2,641,3)
+   line(light,367,635,u-1,641)
+   line(rim,u-2,641,u+side*2-2,635,5)
+   line(steel,u-1,641,u+side*2-1,635,2)
+   r(light,u+side*2,635,2)
+  }
+  cradle(b,night,true)
+  emptySpots.set(plate,tile)
+  return tile
+ }
+ // The two tips of the neck rest remain visible on either side of
+ // the strings when the guitar goes back onto the same stand.
+ function cradle({line,oval},night,empty){
+  const light=night?'#966357':'#d39063',rim='#15101d'
+  for(const side of [-1,1]){
+   const x=368+side*11
+   line(rim,empty?367:366+side*7,544,x-1,541,4)
+   line(light,empty?368:367+side*7,544,x,541)
+   line(rim,x-2,540,x+2*side-2,549,5)
+   line('#44303a',x-1,541,x+2*side-1,550,3)
+   line(light,x,541,x+2*side,549)
+   oval(rim,x+2*side,551,3,2)
+  }
+ }
+ const neckRests=new Map()
+ function stand(g,plate,key){
+  const night=key==='music'
+  if(window.RoomMusic?.pose()?.kind==='guitar'){
+   const tile=emptySpots.get(plate)||remember(plate,night,true)
+   SceneRaster.stamp(g,tile,left*.75,top*.75,0,0)
+  }else{
+   if(!neckRests.has(key)){
+    const c=document.createElement('canvas')
+    c.width=36;c.height=17
+    const a=c.getContext('2d')
+    a.translate(-350,-538)
+    cradle(brushes(a),night,false)
+    neckRests.set(key,c)
+   }
+   SceneRaster.stamp(g,neckRests.get(key),350*.75,538*.75,0,0)
+  }
+ }
+ function feet({oval,line}){
   for(const [x,y] of [[342,666],[407,654]]){
    oval('#1e122b9e',x,y,11,4)
    line('#191423',367,629,x-2,y-3,5)
    line('#776052',368,628,x,y-2)
    oval('#130f20',x,y-1,4,3)
   }
+ }
+ function guitar({r,p,oval,line,grad},night){
+  const [dark,side,wood,top,light]=palette(night?'4c2021 793022 b05926 d3762e f4ac4a':'783521 b95422 dd8230 f1a545 ffdb78')
+  oval('#21122553',358,650,39,9)
+  oval('#20122d68',366,658,44,11)
+  feet({oval,line})
   // The waist sits just below the sound hole. The binding follows the
   // curve of each bout, including the deeper body at the lower left.
   const widths=[11,16,19,20,19,18,18,22,26,28,29,29,28,26,23,17,10]
@@ -400,6 +499,7 @@ window.MusicLounge=(()=>{
   textiles(b,night)
   table(g,b,night,s,original)
   records(b,night)
+  remember(g.canvas,night)
   guitar(b,night)
   g.restore()
  }
@@ -427,5 +527,5 @@ window.MusicLounge=(()=>{
   g.drawImage(wood,12,415)
   g.restore()
  }
- return {paint,corner}
+ return {paint,corner,stand}
 })()

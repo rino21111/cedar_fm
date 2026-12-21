@@ -142,12 +142,18 @@ function openPanel(api,title,build,tall=0){
   }
   function lift(){pointers.clear();panel.lift?.()}
   if(panel.chords){
+   if(api.playHere){
+    const back=document.createElement('button')
+    back.className='iv-room';back.textContent='Room';back.title='Play in the room'
+    back.onclick=()=>api.playHere('organ')
+    desk.append(back)
+   }
    document.addEventListener('keyup',panel.keyUp)
    window.addEventListener('blur',lift)
    document.addEventListener('visibilitychange',lift)
   }
   return {clockTick(){if(panel.clockTick?.())redraw()},key(e){
-   if(e.key==='Escape'||e.key==='Tab'||e.target?.tagName==='BUTTON')return false
+   if(e.key==='Escape'||e.key==='Tab'||e.target?.tagName==='BUTTON'&&[' ','Enter'].includes(e.key))return false
    const result=panel.key(e.key.toLowerCase(),time,e)
    redraw()
    return result
@@ -284,7 +290,7 @@ function works(s,api){
    const log=s.discover
    log.sluiceOpen=true;log.sluiceDay=s.day;log.glassMark=reading(s).pressure
    log.glassMarkDay=s.day
-   log.pipePins=[1,0,4,0,16,0,8,0,2,0,4,0]
+   log.pipePins=closingRoll.slice()
    log.pipeRoll=true;nextBeat=pulse()+1.43
    Journal.remember(s,'weatherGlass','The gates rose above the west steps. I hung the old weather glass above the bedroom fan.')
    message='West steps open. Weather glass on the bedroom wall.'
@@ -337,6 +343,18 @@ function works(s,api){
 // The four resonators have octave stops. One revolution of the pinned
 // brass cylinder gives twelve beats. The motor stays audible on the floor.
 const notes=[50,57,64,66,69,71,74,76],names=['D','A','E','F♯','A','B','D','E']
+const closingRoll=[1,0,4,0,16,0,8,0,2,0,4,0]
+// Early saves can contain the open gates without the editable cylinder.
+// Respect an intentionally empty drum and the original array during edits.
+function cylinder(d){
+ const a=d.pipePins
+ if(!Array.isArray(a)||a.length!==12||
+   !closingRoll.every((_,i)=>Number.isInteger(a[i])&&a[i]>=0&&a[i]<=255)){
+  d.pipePins=closingRoll.slice()
+ }
+ if(d.pipeSpeed!=null&&![0,1,2].includes(d.pipeSpeed))delete d.pipeSpeed
+ return d.pipePins
+}
 const strike=Array(8).fill(-10)
 let beat=0,nextBeat=0,now=0,wheelAngle=0,coast=0
 const pulse=()=>Sound.ctx?.currentTime??now
@@ -354,7 +372,7 @@ function motor(d){
  if(d.pipeRoll){beat=0;nextBeat=0}
  else silenceDrum()
 }
-function interval(d){return [.56,.39,.29][d.pipeSpeed??1]}
+function interval(d){return [.56,.39,.29][d.pipeSpeed]??.39}
 // The old window hums in sympathy with the instrument. Each day the
 // contour of its four resonances follows tomorrow's change in pressure.
 let echo=null
@@ -393,20 +411,65 @@ function tick(s,v,api,dt){
  // of missed notes when coming back from a suspended browser tab.
  if(t-nextBeat>step*.5)nextBeat=t
  nextBeat+=step
- const code=d.pipePins[beat]
+ const pins=cylinder(d),code=pins[beat]
  const count=code.toString(2).replaceAll('0','').length
  const gain=.85/Math.sqrt(max(1,count))
  // A single unpinned division gives the pallet time to close. Longer
  // empty stretches stay silent and adjacent pins get a fresh attack.
- const gate=(d.pipePins[(beat+1)%12] ? .91 : 1.75)*step
- for(let j=0;j<8;j++)if(code>>j&1){
+ const gate=(pins[(beat+1)%12] ? .91 : 1.75)*step
+ for(let j=0;j<8;j++)if((code>>j&1)&&!manualPipes.has(j)){
   drum.get(j)?.()
   drum.set(j,play(j,gain,gate))
  }
  beat=(beat+1)%12
 }
+// The cylinder and keyboard both open the same pallet. A held pipe
+// cannot be struck again by a passing pin or a second finger.
+const manualPipes=new Map()
+function manual(s,api){
+ const d=s.discover,held=new Map(),keys='12345678'
+ cylinder(d)
+ function release(id){
+  if(!held.has(id))return
+  const i=held.get(id)
+  held.delete(id)
+  const voice=manualPipes.get(i)
+  if(--voice.count===0){
+   voice.stop?.()
+   manualPipes.delete(i)
+   strike[i]=now-.22
+  }
+ }
+ function press(id,i){
+  if(held.get(id)===i)return
+  release(id)
+  if(!Number.isInteger(i)||i<0||i>7)return
+  if(!manualPipes.has(i)){
+   drum.get(i)?.()
+   drum.delete(i)
+   manualPipes.set(i,{count:0,stop:play(i,1,Infinity)})
+  }
+  manualPipes.get(i).count++;held.set(id,i)
+ }
+ function cancel(){for(const id of held.keys())release(id)}
+ function toggle(){api.fx('click',.5);motor(d);api.save()}
+ return {
+  keys,notes:names,press,release,cancel,destroy:cancel,toggle,
+  label:()=>d.pipeRoll?'Stop':'Play',active:i=>manualPipes.has(i),
+  key(e){
+   if(/^[1-8]$/.test(e.key)){if(!e.repeat)press(e.code||e.key,+e.key-1);return true}
+   if(e.key===' '){if(!e.repeat)toggle();return true}
+   return false
+  },
+  keyup:e=>release(e.code||e.key)
+ }
+}
+WaterOrgan.room=(s,api)=>s.room==='passage'&&s.discover.sluiceOpen?manual(s,api):null
+WaterOrgan.inspect=(s,api)=>{
+ if(s.room==='passage'&&s.discover.sluiceOpen)instrument(s,api)
+}
 function instrument(s,api){
- const d=s.discover,a=d.pipePins
+ const d=s.discover,a=cylinder(d)
  let cursor=0,line=7,keys=false,history=[],drag=null
  openPanel(api,'Water organ',(base,say,extra)=>{
   casing(base,'LAKE ORGAN','PIN DRUM     /     TWELVE DIVISIONS',extra)
@@ -473,21 +536,7 @@ function instrument(s,api){
    api.save()
   }
   const startDrag=(j,i)=>({add:!(a[j]>>i&1),seen:new Set()})
-  const held=new Map(),voices=new Map()
-  function release(id){
-   if(!held.has(id))return
-   const n=held.get(id)
-   held.delete(id)
-   const voice=voices.get(n)
-   if(--voice.count===0){voice.stop?.();voices.delete(n)}
-  }
-  function press(id,n){
-   if(held.get(id)===n)return
-   release(id)
-   if(n<0||n>7)return
-   if(!voices.has(n))voices.set(n,{count:0,stop:play(n,1,Infinity)})
-   voices.get(n).count++;held.set(id,n)
-  }
+  const keyboard=manual(s,api),{press,release}=keyboard
   function cancel(id){
    release(id)
    if(drag?.id===id){drag=null;api.save()}
@@ -516,13 +565,13 @@ function instrument(s,api){
    },
    cancel,
    lift(){
-    for(const id of held.keys())release(id)
+    keyboard.cancel()
     drag=null
    },
-   keyUp(e){release(e.code||e.key)},
+   keyUp:keyboard.keyup,
    key(k,t,e){
-    if(/^[1-8]$/.test(k)){if(!e.repeat)press(e.code||k,+k-1);return true}
-    if(['z',' ','t'].includes(k)){if(!e.repeat)op(['z',' ','t'].indexOf(k));return true}
+    if(keyboard.key(e))return true
+    if(k==='z'||k==='t'){if(!e.repeat)op(k==='z'?0:2);return true}
     if(k==='arrowleft')cursor=(cursor+11)%12
     else if(k==='arrowright')cursor=(cursor+1)%12
     else if(k==='arrowup')line=(line+1)%8
@@ -549,7 +598,7 @@ function instrument(s,api){
     if(keys)ring(g,X(cursor),Y(line),11,'#f8fff5',2)
     g.save();g.translate(0,extra)
     for(let i=0;i<8;i++){
-     const hit=voices.has(i)||now-strike[i]<.16,x=66+i*50,y=hit?356:350
+     const hit=keyboard.active(i)||now-strike[i]<.16,x=66+i*50,y=hit?356:350
      lamp(g,x,338,hit)
      roundbox(g,x-21,y,42,55,6,'#2b1519')
      plate(g,x-20,y,40,51,hit?['#be8960','#d9ac79']:['#fcf6ce','#f8d897','#d89a62'])
@@ -933,7 +982,7 @@ function pipeLight(g,s,t){
  if(on){
   for(let i=0;i<4;i++){
    const j=wheelCenters[i],age=now-max(strike[i],strike[i+4])
-   const k=clamp(1-age*1.9)
+   const k=manualPipes.has(i)||manualPipes.has(i+4)?max(.59,1-age*1.9):clamp(1-age*1.9)
    if(k>0){
     g.save();g.globalAlpha=k*(s.calm?.16:.49)
     glow(g,j,268,45,'#ffe368a9');glow(g,j,405,53,'#ffb42d87')
@@ -974,8 +1023,9 @@ function use(id,s,api){
    api.fx('click',.54);glass(s,api);break
   case 'flowWheel':
    api.fx('click',.72)
-   if(d.sluiceOpen)instrument(s,api)
-   else works(s,api)
+   if(!d.sluiceOpen)works(s,api)
+   else if(api.playHere)api.playHere('organ')
+   else instrument(s,api)
    break
   case 'pipeMotor':
    api.hold('reach',.6);api.fx('plug',.74)
@@ -999,6 +1049,7 @@ Discover.add({rooms,items,use,tick,under,keepsakes,
  enter(s,api,from){
   if(s.room!=='passage'){silenceDrum();WaterOrgan.leave()}
   if(s.room==='passage'){
+   if(s.discover.sluiceOpen)cylinder(s.discover)
    beat=0;nextBeat=0;wheelAngle=0;coast=0;strike.fill(-10);echo=null
   }
  },

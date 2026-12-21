@@ -1,10 +1,10 @@
-/* The four live instruments share the desk's sixteenth-note grid. A take
+/* The live instruments share the desk's sixteenth-note grid. A take
    stores playing gestures in beats. Playback never depends on the animation
    frame rate, instrument close-up, or microphone access. */
 window.CedarLoops=(()=>{
  'use strict'
- const B=CedarBeat,length=32,kinds=['guitar','keys','flute','sax']
- const names={guitar:'Guitar',keys:'Keys',flute:'Pipes',sax:'Tenor',beat:'808',sequence:'Desk sequence'}
+ const B=CedarBeat,length=32,kinds=['guitar','keys','sax']
+ const names={guitar:'Guitar',keys:'Keys',sax:'Tenor',beat:'808',sequence:'Desk sequence'}
  const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),round=x=>+x.toFixed(4)
  const wrap=x=>(x%length+length)%length
  const active=new Map(),onEnd=new Map()
@@ -12,7 +12,8 @@ window.CedarLoops=(()=>{
  function bind(s,store,update){
   state=s;save=store;mix=update
   book=s.discover.parts??={}
-  // Older games had one wind slot. Keep the original expressive timing.
+  // The earliest saves had one wind slot. Retired pipes stay available
+  // as a recorded source at the lathe, never as a live layer.
   const old=s.discover.windPart
   if(old&&['flute','sax'].includes(old.kind)&&Array.isArray(old.events)){
    book[old.kind]??={offset:0,events:old.events}
@@ -48,7 +49,7 @@ window.CedarLoops=(()=>{
  function startPart(k,first=null){
   if(!Sound.ctx||active.has(k))return
   if(k==='keys')desk()
-  const voice=k==='flute'||k==='sax'?CedarPerformance.voice(k):null
+  const voice=k==='sax'?CedarPerformance.voice(k):null
   const slots=buckets(first||book[k])
   active.set(k,{slots,voice})
   const upcoming=B.upcoming()
@@ -59,7 +60,7 @@ window.CedarLoops=(()=>{
   if(!active.size&&!take?.started)B.release()
  }
  function toggle(k){
-  if(!book[k]||take?.kind===k)return
+  if(!kinds.includes(k)||!book[k]||take?.kind===k)return
   paused=null
   if(active.has(k)){stopPart(k);idle()}
   else startPart(k)
@@ -75,6 +76,7 @@ window.CedarLoops=(()=>{
   idle()
  }
  function arm(k){
+  if(!kinds.includes(k))return
   phrase=null
   if(take?.kind===k){cancel(k);return}
   if(take)cancel(take.kind)
@@ -86,7 +88,7 @@ window.CedarLoops=(()=>{
   if(!Sound.ctx)return
   const t=Sound.ctx.currentTime+delay
   const step=B.running()?Math.max(0,B.position()):0
-  const pressed=k==='beat'||(k==='keys'?data[1]:k==='guitar'?true:data[3])
+  const pressed=k==='beat'||(k==='keys'?data[1]:k==='guitar'?data[0]:data[3])
   if(!phrase||phrase.kind!==k||pressed&&t-phrase.notes.at(-1).t>5){
    if(!pressed)return
    phrase={kind:k,notes:[]}
@@ -97,10 +99,18 @@ window.CedarLoops=(()=>{
   while(notes.length&&(t-notes[0].t>30||!notes[0].pressed))notes.shift()
   if(!notes.length)phrase=null
  }
- function input(k,data,strokeDelay){
+ function input(k,data,strokeDelay,brushDelay=0){
+  if(k!=='beat'&&!kinds.includes(k))return
   const c=take
-  if(!c||c.kind!==k){remember(k,data,strokeDelay);return}
-  const wind=k==='flute'||k==='sax'
+  if(!c||c.kind!==k){
+   if(k==='guitar'&&phrase?.kind===k&&(!data[0]||strokeDelay===0)){
+    // A palm or a new chord can catch a downstroke in mid-air.
+    while(phrase.notes.at(-1)?.t>Sound.ctx.currentTime)phrase.notes.pop()
+    if(!phrase.notes.length)phrase=null
+   }
+   remember(k,data,strokeDelay??brushDelay);return
+  }
+  const wind=k==='sax'
   if(!c.started){
    if(!Sound.ctx||!data[0]||wind&&!data[3]||k==='keys'&&!data[1])return
    paused=null
@@ -123,8 +133,16 @@ window.CedarLoops=(()=>{
   if(k==='guitar'){
    // A strum is one gesture. Snap the first string only, retaining pick
    // direction, spacing and individual accents inside the stroke.
+   if(!data[0]){
+    if(!prev||!prev[1])return
+    const edge=clamp(raw+(c.shift||0),0,31.99)
+    while(c.events.length>1&&c.events.at(-1)[0]>edge)c.events.pop()
+    c.events.push([round(Math.max(c.events.at(-1)[0]+.01,edge)),0,0,-1])
+    c.strings=null
+    return
+   }
    if(strokeDelay!=null){
-    if(strokeDelay===0){c.brush=snapped;c.strings=null}
+    if(strokeDelay===0){c.brush=snapped;c.shift=snapped-raw;c.strings=null}
     // A single key strum is scheduled in advance. Convert the spread
     // across strings to fractional gates, even across the shorter offbeat.
     let phase=c.brush??snapped,seconds=strokeDelay
@@ -143,7 +161,8 @@ window.CedarLoops=(()=>{
     c.stroke=now;c.shift=snapped-raw;c.strings=new Set()
    }
    c.strings.add(data[2]);c.last=now
-   c.events.push([round(clamp(raw+c.shift,0,31.98)),...data])
+   const delay=brushDelay*B.bpm()/15
+   c.events.push([round(clamp(raw+c.shift+delay,0,31.98)),...data])
   }else if(k==='keys'){
    const [note,velocity,id]=data
    if(velocity){
@@ -192,7 +211,7 @@ window.CedarLoops=(()=>{
   const {kind:k,events,origin,held}=take
   take=null
   if(k==='keys')for(const {e} of held.values())e[3]=length-e[0]
-  if(k==='flute'||k==='sax')events.push([31.995,0])
+  if(k==='sax')events.push([31.995,0])
   previous={kind:k,part:book[k]}
   book[k]={offset:wrap(origin),events}
   onEnd.get(k)?.()
@@ -206,7 +225,7 @@ window.CedarLoops=(()=>{
  function schedule(k,part,at,index,span){
    for(const [fraction,data] of part.slots[index%length]){
     const t=at+fraction*span
-    if(k==='guitar')Sound.loopPluck(...data,t)
+    if(k==='guitar')Sound.loopPluck(data[0],data[1],data[2],t,data[3])
     else if(k==='keys'){
      const [note,velocity,gate]=data
      Sound.rack?.loopNote(note,velocity,t,gate*15/B.bpm(),index+fraction+gate)
@@ -231,7 +250,7 @@ window.CedarLoops=(()=>{
  }
  function status(k){
   const rec=take?.kind===k
-  return {armed:rec&&!take.started,recording:rec&&take.started,saved:!!book?.[k],
+  return {armed:rec&&!take.started,recording:rec&&take.started,saved:kinds.includes(k)&&!!book?.[k],
    looping:active.has(k),step:rec&&take.started?clamp(Math.floor(B.position()-take.origin),0,31):B.running()?Math.floor(wrap(B.position())):-1}
  }
  function leave(){
@@ -296,7 +315,8 @@ window.CedarLoops=(()=>{
  // Same small transport at each instrument. The extra controls only
  // unfold when you need another part or want to change speed.
  function mount(host,kind,s,api,actions={}){
-  phrase=null
+  // The same musician can look up from a close-up in mid-phrase.
+  if(window.RoomMusic?.switching!==kind)phrase=null
   const beat=kind==='beat',hasDrums=!!s.discover.instruments?.beat
   const root=document.createElement('div')
   root.className='duet'
@@ -442,7 +462,7 @@ window.CedarLoops=(()=>{
   document.addEventListener('pointerdown',outside,true)
   refresh();anim=requestAnimationFrame(draw)
   return {key,root,destroy(){
-   cancel(kind);phrase=null
+   if(window.RoomMusic?.switching!==kind){cancel(kind);phrase=null}
    cancelAnimationFrame(anim)
    document.removeEventListener('pointerdown',outside,true)
    root.remove()

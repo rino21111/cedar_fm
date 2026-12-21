@@ -5,7 +5,7 @@ window.FieldCollections=(()=>{
  'use strict'
  const secretIds=new Set([
   'shoreAgate','mailBookmark','railMini','campDuck',
-  'found-flute','found-beat','found-sax',
+  'found-beat','found-sax',
   ...Object.keys(Expansion.cases).map(id=>'module-'+id),
   'mountainAir','lupine','grottoEcho','windFeather','summitSeal','peakCard','weatherGlass'
  ])

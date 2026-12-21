@@ -31,7 +31,7 @@
    A('film',started==null?'Run the projector':'Stop the projector',362,360,210,180,466,444,'down')
    A('screening','Watch the film',296,66,391,242,382,385,'up')
    A('watchHall','Sit on the bench',201,411,144,60,292,423,'down')
-   A('upright','Play the piano',705,184,227,187,844,383,'up')
+   A('upright','Play the piano',705,184,227,187,827,373,'up')
    A('paddles','Read the paddles',142,76,150,247,227,367,'up')
    if(reel.length)A('personalReel','Thread the other reel',576,425,120,115,620,453,'down')
   }
@@ -43,12 +43,16 @@
   if(!c||!out||(document.hidden&&!c.startRendering))return
   const at=c.currentTime+delay,hz=440*2**((m-69)/12)
   const damper=c.createGain(),partials=[]
+  // A harder hammer strike brings out the high partials, especially at
+  // the very start. Apply the same voicing on the projector and on tape.
+  const hardness=.5+.69*clamp(level)
   damper.connect(out)
   for(const [ratio,v,tail] of [[1,1,3.6],[1.0024,.46,2.77],[2.001,.47,1.76],[3.006,.25,.95],[4.012,.08,.46],[6.04,.046,.21],[.52,.16,.078]]){
    const q=c.createOscillator(),g=c.createGain()
    q.frequency.value=hz*ratio
-   g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.104*level*v,at+.005)
-   g.gain.exponentialRampToValueAtTime(.037*level*v,at+min(.185,tail*.5))
+   const touch=ratio>1.5?hardness**min(2,(ratio-1)*.62):ratio<1?hardness:1
+   g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.104*level*v*touch,at+.005)
+   g.gain.exponentialRampToValueAtTime(.037*level*v*touch,at+min(.185,tail*.5))
    g.gain.exponentialRampToValueAtTime(.0001,at+tail)
    q.connect(g);g.connect(damper);q.start(at);q.stop(at+tail+.025)
    partials.push([q,at+tail+.025])
@@ -79,7 +83,6 @@
   })
   return {length:bars.length*204,score:score.sort((a,b)=>a[0]-b[0])}
  }
- window.CampPiano={strike}
  const waltz=closingWaltz()
  function scoreFor(d){
   if(d.campScore)return waltz
@@ -100,17 +103,148 @@
    }
   }
  }
+ const whites=[60,62,64,65,67,69,71,72,74,76]
+ const blacks=[61,63,66,68,70,73,75]
+ const keys='awsedftgyhujkolp;'
+ const names=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B']
+ const time=()=>performance.now()/10
+ let livePiano
+ // A change of view releases fingers, but leaves the take and any
+ // half-played closing song on this same bench.
+ const bench=new WeakMap()
+ function manual(s,api,changed=()=>{},reflect=()=>{}){
+  const d=s.discover,held=new Map(),ringing=new Map()
+  const phrase=bench.get(s)||{played:[],take:null,start:null}
+  bench.set(s,phrase)
+  let foot=false,space=false,frame=null
+  const playing=n=>[...held.values()].some(k=>k.n===n)
+  function stop(k){
+   k.off?.()
+   if(k.event)k.event[2]=min(360,max(8,round(time()-k.at)))
+  }
+  function damp(){
+   for(const k of ringing.values())stop(k)
+   ringing.clear()
+  }
+  function pedal(down,keyboard=false){
+   const was=foot||space
+   if(keyboard)space=down
+   else foot=down
+   if(!foot&&!space)damp()
+   if(was!==(foot||space))changed()
+  }
+  function release(id){
+   const k=held.get(id)
+   if(!k)return
+   held.delete(id)
+   if(!playing(k.n)){
+    if(foot||space)ringing.set(k.n,k)
+    else stop(k)
+    reflect(k.n)
+   }
+  }
+  function cancel(){
+   for(const id of held.keys())release(id)
+   pedal(false);pedal(false,true)
+  }
+  function finish(){
+   cancelAnimationFrame(frame);frame=null
+   cancel()
+   const {take,start}=phrase
+   if(take?.length){
+    const end=round(time()-start)
+    const tail=max(...take.map(([at,,len])=>at+len))+30
+    if(d.hallTake)d.previousTake=d.rewind&&d.previousTake?d.previousTake:d.hallTake
+    d.rewind=false
+    d.hallTake={score:take,length:max(120,min(3030,max(tail,min(end,tail+200))))}
+    d.campScore=false;api.save()
+   }
+   phrase.take=null;phrase.start=null;changed()
+  }
+  function tick(){
+   if(phrase.start!=null&&time()-phrase.start>=3000){finish();return}
+   frame=requestAnimationFrame(tick)
+  }
+  function toggle(){
+   api.fx('tape',.65)
+   if(phrase.take){finish();return}
+   cancel()
+   phrase.take=[]
+   changed()
+  }
+  function press(id,i,depth=.55){
+   const n=60+i
+   if(held.get(id)?.n===n)return
+   release(id)
+   if(!Number.isInteger(i)||i<0||i>=keys.length)return
+   // Several fingers may share one physical key, but there's only
+   // one hammer. Lift the last finger to put the damper back.
+   for(const k of held.values())if(k.n===n){held.set(id,k);return}
+   const old=ringing.get(n)
+   if(old){stop(old);ringing.delete(n)}
+   const at=time(),level=round(100*(.31+.69*clamp(depth)**.85))
+   const k={at,n,off:strike(n,level*.01)}
+   held.set(id,k);reflect(n)
+   const {played,take}=phrase
+   if(take){
+    phrase.start??=at
+    k.event=[round(at-phrase.start),n,36,level]
+    take.push(k.event)
+    if(frame==null)tick()
+    changed()
+    if(take.length>=192)finish()
+   }
+   played.push(n%12)
+   if(played.length>5)played.shift()
+   if(!d.campLights&&played.join()===tune.map(x=>x%12).join()){
+    d.campLights=true;api.save();changed()
+    if(!take)for(const [j,pitch] of [48,55,60,64,71,74].entries())strike(pitch,.45,.34+j*.13)
+   }
+  }
+  if(phrase.start!=null)frame=requestAnimationFrame(tick)
+  return {
+   keys,notes:[...keys].map((_,i)=>names[i%12]),
+   press,release,cancel,toggle,pedal,pedaling:()=>foot||space,
+   active:i=>playing(60+i),
+   recording:()=>!!phrase.take,
+   label:()=>phrase.take?phrase.take.length?'Keep':'Cancel':d.hallTake?'Retake':'Record',
+   get take(){return phrase.take},
+   get start(){return phrase.start},
+   key(e){
+    const key=e.key.toLowerCase(),i=keys.indexOf(key)
+    if(key===' '){
+     if(e.target?.closest('.piano-book button:focus-visible,.iv-room:focus-visible,.ivory button:focus-visible'))return false
+     if(!e.repeat)pedal(true,true)
+    }else if(key==='r'){if(!e.repeat)toggle()}
+    else if(i<0)return false
+    else if(!e.repeat)press(e.code||key,i,e.shiftKey?1:.61)
+    return true
+   },
+   keyup(e){
+    if(e.key===' ')pedal(false,true)
+    else release(e.code||e.key.toLowerCase())
+   },
+   destroy(){
+    cancelAnimationFrame(frame)
+    cancel()
+    if(window.RoomMusic?.switching!=='piano'){
+     finish()
+     bench.delete(s)
+    }
+    if(livePiano?.press===press)livePiano=null
+   }
+  }
+ }
+ window.CampPiano={strike,inspect:upright,room(s,api){
+  return livePiano=manual(s,api)
+ }}
  function upright(s,api){
   api.show('Camp piano',host=>{
-   const whites=[60,62,64,65,67,69,71,72,74,76]
-   const blacks=[61,63,66,68,70,73,75]
-   const keys='awsedftgyhujkolp;'
-   const names=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B']
    const d=s.discover
    host.innerHTML='<section class="old-hall"><div class="piano-desk">'+
     '<div class="piano-book"><section><h2>Last night at camp</h2>'+
      '<canvas width="392" height="107" aria-label="Sheet music"></canvas><p aria-live="polite"></p></section>'+
-     '<section><h3>Music for the projector</h3><nav><button class="score-source"></button>'+
+     '<section><h3>Music for the projector</h3><nav><button class="score-source"></button><button class="score-pedal" title="Hold to sustain (Space)">Pedal</button>'+
      '<button class="score-play">Play</button><button class="score-rec">Record</button></nav><output></output></section></div>'+
     '<div class="ivory" role="group" aria-label="Camp piano"></div></div></section>'
    const $=q=>host.querySelector(q),row=$('.ivory'),sheet=$('.piano-book'),paper=$('canvas')
@@ -120,9 +254,15 @@
    }
    const refined=s.lodgeArt==='refined'
    const source=$('.score-source'),play=$('.score-play'),record=$('.score-rec'),status=$('output')
-   const notes=new Map(),held=new Map(),echo=new Map(),timers=new Map()
-   const time=()=>performance.now()/10
-   let played=[],sounding=null,take=null,start=null,preview=null,prev=-1,frame
+   const notes=new Map(),echo=new Map(),timers=new Map(),pedal=$('.score-pedal')
+   let sounding=null,preview=null,prev=-1,frame
+   if(api.playHere){
+    const back=document.createElement('button')
+    back.className='iv-room';back.textContent='Room';back.title='Play in the room'
+    back.onclick=()=>api.playHere('piano')
+    $('.old-hall').append(back)
+   }
+   const piano=manual(s,api,controls,reflect)
    for(const n of [...whites,...blacks]){
     const b=document.createElement('button'),dark=blacks.includes(n),i=whites.indexOf(dark?n-1:n)
     b.style.left=(i*10+(dark?6.85:0))+'%';b.className=dark?'ebony':'natural'
@@ -141,7 +281,7 @@
     g.font='bold 22px Cedar';g.textAlign='center'
     // Treble staff, ledger for middle C. The letters are penciled in after
     // a visit to the cairn, reading the paddles or watching the last reel.
-    const line=take||sounding
+    const line=piano.take||sounding
     const notes=line?line.slice(-7).map(k=>k[1]):tune
     notes.forEach((n,i)=>{
      const sharp=blacks.includes(n),pitch=whites.indexOf(sharp?n-1:n)
@@ -164,11 +304,11 @@
     })
     $('h2').textContent=line?'At the piano':'Last night at camp'
     paper.setAttribute('aria-label',line?notes.map(n=>names[n%12]).join(' '):known?legend:'The closing song. A clue on the paddles.')
-    $('p').textContent=take?'A new take':sounding?'Playback':
+    $('p').textContent=piano.take?'A new take':sounding?'Playback':
      d.campFinale?'For the lights on the lake':solved?'Flag up. Ring the camp bell.':known?'Five notes for the porch lights':'Penciled on the paddles…'
    }
    function reflect(n){
-    notes.get(n)?.classList.toggle('struck',echo.has(n)||[...held.values()].some(k=>k.n===n))
+    notes.get(n)?.classList.toggle('struck',echo.has(n)||piano.active(n-60))
    }
    function blink(n,len){
     if(!notes.has(n))return
@@ -176,75 +316,50 @@
     echo.set(n,true);reflect(n);clearTimeout(timers.get(n))
     timers.set(n,setTimeout(()=>{echo.delete(n);reflect(n)},min(len*8,400)))
    }
-   function release(id){
-    const k=held.get(id)
-    if(!k)return
-    held.delete(id);reflect(k.n);k.off?.()
-    if(k.event)k.event[2]=min(360,max(8,round(time()-k.at)))
+   const release=piano.release
+   pedal.onpointerdown=e=>{
+    if(e.button!==0)return
+    e.preventDefault()
+    pedal.setPointerCapture(e.pointerId);piano.pedal(true)
    }
-   function letGo(){for(const id of held.keys())release(id)}
-   function press(n,id,level=.78){
-    if(held.get(id)?.n===n)return
-    release(id)
-    if(!notes.has(n))return
-    const at=time(),k={at,n,off:strike(n,level)}
-    held.set(id,k);reflect(n)
-    if(take){
-     start??=at;k.event=[round(at-start),n,36,round(level*100)]
-     take.push(k.event);sheetMusic()
-     if(take.length>=192)finish()
-    }
-    played=[...played,n%12].slice(-5)
-    if(!d.campLights&&played.join()===tune.map(x=>x%12).join()){
-     d.campLights=true;api.save();sheetMusic()
-     if(!take)for(const [i,n] of [48,55,60,64,71,74].entries())strike(n,.45,.34+i*.13)
-    }
-   }
+   pedal.onpointerup=pedal.onpointercancel=pedal.onlostpointercapture=()=>piano.pedal(false)
+   pedal.onclick=e=>{if(!e.detail&&!e.pointerType)piano.pedal(!piano.pedaling())}
    function finger(e){
     const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-m]')
     const n=Number(el?.dataset.m)
     if(!notes.has(n)){release(e.pointerId);return}
     const r=el.getBoundingClientRect()
-    press(n,e.pointerId,.54+.42*clamp((e.clientY-r.top)/r.height))
+    piano.press(e.pointerId,n-60,(e.clientY-r.top)/r.height)
    }
-   row.onpointerdown=e=>{row.setPointerCapture(e.pointerId);finger(e)}
+   row.onpointerdown=e=>{if(e.button===0){e.preventDefault();row.setPointerCapture(e.pointerId);finger(e)}}
    row.onpointermove=e=>{if(row.hasPointerCapture(e.pointerId))finger(e)}
    row.onpointerup=row.onpointercancel=row.onlostpointercapture=e=>release(e.pointerId)
    row.onclick=e=>{if(!e.detail&&!e.pointerType){
     const n=+e.target.closest('[data-m]')?.dataset.m
-    press(n,'tap');release('tap')
+    piano.press('tap',n-60);release('tap')
    }}
-   const lift=e=>release(e.key.toLowerCase())
+   // A mouse click must not steal the next press of the sustain pedal.
+   sheet.addEventListener('click',e=>{if(e.detail)e.target.closest('button')?.blur()})
+   const lift=piano.keyup,letGo=piano.cancel
    window.addEventListener('keyup',lift);window.addEventListener('blur',letGo)
+   document.addEventListener('visibilitychange',letGo)
    function controls(){
-    const live=!!take,own=scoreFor(d)!==waltz
+    const live=piano.recording(),own=scoreFor(d)!==waltz
+    pedal.setAttribute('aria-pressed',String(piano.pedaling()))
     source.textContent=own?(d.previousTake?(d.rewind?'Previous':'Latest'):'My take')+'  ›':'Closing waltz'+(d.hallTake?'  ›':'')
     source.disabled=live||!d.hallTake
     source.title='Change the projector soundtrack'
     source.setAttribute('aria-label',source.textContent+' • Change projector soundtrack')
     play.disabled=live;play.textContent=preview==null?'Play':'Stop'
-    record.textContent=live?take.length?'Keep':'Cancel':d.hallTake?'Retake':'Record'
+    record.textContent=piano.label()
     record.classList.toggle('rolling',live)
     sheetMusic()
-    status.textContent=live?'Start on any key':own?'This take plays with the film':'Record up to 30 seconds'
+    if(!live||piano.start==null)status.textContent=live?'Start on any key':own?'This take plays with the film':'Record up to 30 seconds'
    }
    function stop(){
     preview=null;sounding=null;prev=-1;cancelAnimationFrame(frame)
     for(const t of timers.values())clearTimeout(t)
     echo.clear();for(const n of notes.keys())reflect(n)
-   }
-   function finish(){
-    stop()
-    if(take?.length){
-     letGo()
-     const end=round(time()-start)
-     const tail=max(...take.map(([at,,len])=>at+len))+30
-     if(d.hallTake)d.previousTake=d.rewind&&d.previousTake?d.previousTake:d.hallTake
-     d.rewind=false
-     d.hallTake={score:take,length:max(120,min(3030,max(tail,min(end,tail+200))))}
-     d.campScore=false;api.save()
-    }
-    take=null;start=null;controls()
    }
    function update(){
     if(preview!=null){
@@ -252,12 +367,9 @@
      if(t>=score.length){stop();controls();return}
      perform(score,prev,t,1,blink);prev=t
      status.textContent=(t*.01).toFixed(1)+'  /  '+(score.length*.01).toFixed(1)+' s'
-    }else if(take&&start!=null){
-     const elapsed=time()-start
-     if(elapsed>=3000){finish();return}
-     if(record.textContent!=='Keep')record.textContent='Keep'
-     status.textContent=(elapsed*.01).toFixed(1)+' s   ·   '+take.length+' notes'
-    }
+    }else if(piano.recording()){
+     if(piano.start!=null)status.textContent=((time()-piano.start)*.01).toFixed(1)+' s   ·   '+piano.take.length+' notes'
+    }else return
     frame=requestAnimationFrame(update)
    }
    play.onclick=()=>{
@@ -266,9 +378,8 @@
     controls()
    }
    record.onclick=()=>{
-    api.fx('tape',.65)
-    if(take){finish();return}
-    stop();take=[];controls();update()
+    stop();piano.toggle()
+    if(piano.recording())update()
    }
    source.onclick=()=>{
     stop()
@@ -278,14 +389,17 @@
     api.save();api.fx('page');controls()
    }
    controls()
+   if(piano.recording())update()
    return {key(e){
-    const id=e.key.toLowerCase(),i=keys.indexOf(id)
-    if(i<0)return false
-    if(!e.repeat)press(60+i,id)
-    return true
+    if(e.key.toLowerCase()==='r'){
+     if(!e.repeat)record.onclick()
+     return true
+    }
+    return piano.key(e)
    },destroy(){
     window.removeEventListener('keyup',lift);window.removeEventListener('blur',letGo)
-    letGo();finish()
+    document.removeEventListener('visibilitychange',letGo)
+    stop();piano.destroy()
    }}
   })
  }
@@ -341,7 +455,7 @@
     else {api.fx('door');d.hallOpen=true;api.go('lodge')}
     break
    case 'hallExit':api.fx('door');api.go('camp',742,412,'down');break
-   case 'upright':upright(s,api);break
+   case 'upright':if(api.playHere)api.playHere('piano');else upright(s,api);break
    case 'personalReel':
     d.homeMovies=homeMovies=!homeMovies
     roll(s,api);break
@@ -626,10 +740,10 @@
   '      igi      ',
   '       i       '
  ]
- const keys=[]
+ const spareKeys=[]
  function sunKey(g,t,night,found,u){
   const ix=+night
-  if(!keys[ix]){
+  if(!spareKeys[ix]){
    const c=document.createElement('canvas');c.width=30;c.height=30
    const p=c.getContext('2d')
    const colors=night?{i:'#1c1833',b:'#795143',g:'#b27a45',e:'#ffce7c',w:'#fff9cb'}:
@@ -648,9 +762,9 @@
     const pixel=keyRows[y][x]
     if(pixel!==' ')fill(x,y,1,1,pixel)
    }
-   keys[ix]=c
+   spareKeys[ix]=c
   }
-  const k=keys[ix]
+  const k=spareKeys[ix]
   g.save()
   const lift=found?max(0,sin(u))*9:0
   g.translate(found?396:375,found?375:390);g.scale(.75,.75)
@@ -1002,9 +1116,10 @@
    if(s.room==='island'&&!s.discover.sunKey)api.dog(387,421)
   },
   tick(s,v,api){
-   if(s.room==='lodge'&&started!=null&&UI.modal.open)started+=v.t-now
+   const paused=UI.modal.open&&!livePiano
+   if(s.room==='lodge'&&started!=null&&paused)started+=v.t-now
    now=v.t
-   if(s.room!=='lodge'||started==null||UI.modal.open){
+   if(s.room!=='lodge'||started==null||paused){
     stopMotor?.();stopMotor=null;return
    }
    stopMotor??=spool()
@@ -1016,6 +1131,9 @@
    const score=scoreFor(d)
    // Switching to a freshly played accompaniment starts on the first
    // downbeat but leaves the picture in its place.
+   // Leave the film running so the player can accompany it live.
+   // Resume the old score in place, or cue their new take from the top.
+   if(livePiano){scoreAt=t-scoreStart;return}
    if(playing!==score){playing=score;scoreStart=t;scoreAt=-1}
    const show=s.lodgeArt==='refined'?(n,len)=>LodgeCinema.strike(n,len,now-started):null
    perform(score,scoreAt,t-scoreStart,.76,show)

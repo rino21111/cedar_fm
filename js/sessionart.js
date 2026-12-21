@@ -4,7 +4,6 @@
  const {round,min,max,abs,sin,cos,PI}=Math
  const gold=['#24111a','#3d1916','#652718','#873710','#a84d13','#cf7118','#f39523','#ffc04e','#ffdf80','#fff3be','#fffbe2']
  const steel=['#130e15','#211921','#352732','#574142','#8b6256','#d49d76','#ffdfa9']
- const cane=['#2c110e','#501f0d','#7a3714','#a0531e','#bb6824','#ce8032','#df9945','#eaad56','#ffc878','#ffdf9c']
  function paint(g,draw){
   g.save()
   g.scale(.75,.75)
@@ -25,23 +24,45 @@
   draw({dot,box,oval,line,grad,rnd})
   g.restore()
  }
- function sax(g,step,upright,refined){
+ function sax(g,step,upright,refined,beats,part){
   paint(g,({dot,box,oval,line,grad,rnd})=>{
    const brass=v=>grad(gold,v)
-   // Rubber-footed stand. The bell cradle passes behind the lower bow.
-   oval(32,120,30,8,'#280e154b',-.065)
-   oval(35,116,24,7,'#160a106e')
-   for(const [x,y] of [[23,108],[53,121],[8,127]]){
-    oval(x+2,y+2,7,2.6,'#10091094')
-    line(29,110,x-2,y-2,steel[0],5)
-    line(30,110,x-1,y-2,steel[2],3)
-    line(30,110,x-1,y-2,steel[4])
-    line(30,111,x-1,y-1,steel[1])
-    oval(x,y,3.7,3.3,steel[0])
-    box(x-2,y-1,4,2,steel[2]);dot(x-1,y-2,steel[5])
+   if(part!=='held'){
+    // Rubber-footed stand. The bell cradle passes behind the lower bow.
+    oval(32,120,30,8,'#280e154b',-.065)
+    oval(35,116,24,7,'#160a106e')
+    for(const [x,y] of [[23,108],[53,121],[8,127]]){
+     oval(x+2,y+2,7,2.6,'#10091094')
+     line(29,110,x-2,y-2,steel[0],5)
+     line(30,110,x-1,y-2,steel[2],3)
+     line(30,110,x-1,y-2,steel[4])
+     line(30,111,x-1,y-1,steel[1])
+     oval(x,y,3.7,3.3,steel[0])
+     box(x-2,y-1,4,2,steel[2]);dot(x-1,y-2,steel[5])
+    }
+    box(26,72,8,46,steel[0]);box(27,73,3,41,steel[2]);box(28,74,1,38,steel[4])
+    box(25,113,10,4,steel[0]);box(27,113,6,2,steel[3]);dot(27,113,steel[5])
+    if(part==='stand'){
+     // The unloaded forks curve towards the viewer. Felt pads keep the
+     // brass off the steel at the bow and each side of the bell.
+     for(const [y,w] of [[72,13],[95,9]]){
+      for(const side of [-1,1]){
+       const x=29+w*side,h=x+3*side
+       line(28,y,x-2,y-5,steel[0],5)
+       line(29,y,x-1,y-5,steel[3],3)
+       line(29,y,x-1,y-5,steel[5])
+       line(x-2,y-6,h-2,y+1,steel[0],5)
+       line(x-1,y-5,h-1,y+2,steel[2],3)
+       line(x-1,y-5,h-1,y+2,steel[4])
+       oval(h,y+3,2.7,2.4,steel[0])
+       box(h-1,y+2,2,1,steel[3])
+      }
+     }
+     box(25,87,10,5,steel[0]);box(26,87,7,2,steel[3])
+     dot(27,87,steel[5])
+     return
+    }
    }
-   box(26,72,8,46,steel[0]);box(27,73,3,41,steel[2]);box(28,74,1,38,steel[4])
-   box(25,113,10,4,steel[0]);box(27,113,6,2,steel[3]);dot(27,113,steel[5])
    // Sweep the brass cross section around the neck and bottom bend.
    function tube(parts){
     for(let k=1;k<parts.length;k++){
@@ -74,20 +95,22 @@
      dot(x+j,y,brass(v+rnd()*1.35-.55+.46*sin(y*.33)))
     }
    }
-   // A low mouthpiece, dipped cork end and high arch over the receiver.
-   tube([[6,9,1.6],[9,8.5,1.7],[14,5,1.9],[16,4.5,2],[18,5,2.1],
-    [20,7,2.2],[21,10,2.4],[21,16,2.7]])
-   line(7,8,10,7,gold[9]);line(11,6,15,4,gold[8])
-   line(16,4,18,5,gold[10]);line(19,6,20,10,gold[8])
-   line(11,4,15,1,gold[1]);line(15,1,19,1,gold[1])
-   line(11,5,15,2,gold[7]);line(15,2,19,2,gold[9])
-   line(19,2,24,8,gold[1],2);line(19,2,24,8,gold[6])
-   line(22,7,18,13,gold[1]);line(22,6,18,12,gold[8])
-   box(5,7,2,4,steel[4]);box(5,8,2,1,steel[6])
-   box(-1,6,6,6,steel[0]);box(-3,7,3,4,steel[0]);box(-5,8,3,2,steel[0])
-   line(-3,8,3,7,steel[3]);line(-4,10,3,11,steel[5])
-   for(const x of [-1,2]){
-    box(x,6,1,7,gold[5]);dot(x,7,gold[9]);dot(x,12,gold[8])
+   if(part!=='held'){
+    // A low mouthpiece, dipped cork end and high arch over the receiver.
+    tube([[6,9,1.6],[9,8.5,1.7],[14,5,1.9],[16,4.5,2],[18,5,2.1],
+     [20,7,2.2],[21,10,2.4],[21,16,2.7]])
+    line(7,8,10,7,gold[9]);line(11,6,15,4,gold[8])
+    line(16,4,18,5,gold[10]);line(19,6,20,10,gold[8])
+    line(11,4,15,1,gold[1]);line(15,1,19,1,gold[1])
+    line(11,5,15,2,gold[7]);line(15,2,19,2,gold[9])
+    line(19,2,24,8,gold[1],2);line(19,2,24,8,gold[6])
+    line(22,7,18,13,gold[1]);line(22,6,18,12,gold[8])
+    box(5,7,2,4,steel[4]);box(5,8,2,1,steel[6])
+    box(-1,6,6,6,steel[0]);box(-3,7,3,4,steel[0]);box(-5,8,3,2,steel[0])
+    line(-3,8,3,7,steel[3]);line(-4,10,3,11,steel[5])
+    for(const x of [-1,2]){
+     box(x,6,1,7,gold[5]);dot(x,7,gold[9]);dot(x,12,gold[8])
+    }
    }
    for(const y of [14,17,91,94]){
     const x=bore(y),r=y<20?4:6
@@ -143,7 +166,7 @@
     dot(40,y,gold[1])
    }
    box(36,93,13,3,gold[1]);box(37,94,10,1,gold[8])
-   for(const x of [32,49]){
+   if(part!=='held')for(const x of [32,49]){
     line(x,92,x+3,95,steel[0],4);line(x,92,x+3,95,steel[3]);dot(x,92,steel[5])
    }
    if(refined){
@@ -160,61 +183,6 @@
      box(x-1,i-1,2,2,'#fffcdf');dot(x+1,i-1,'#fff2c5')
      dot(x,i+1,'#bf7a50');dot(x-2,i+1,gold[4])
     }
-   }
-  })
- }
- function flute(g,step,upright,refined){
-  paint(g,({box,dot,oval,line,grad,rnd})=>{
-   // Twisted leather cord over an iron peg.
-   line(22,4,43,25,'#290d146b',3);line(3,24,23,4,'#290d146b',3)
-   line(21,3,43,24,cane[0],2);line(3,23,22,3,cane[0],2)
-   line(22,3,43,23,cane[6]);line(3,22,22,3,cane[5])
-   oval(23,5,4,3,'#1a0b0e81');oval(22,3.5,3.1,3,steel[0])
-   oval(22,3,2.1,1.7,steel[3]);box(21,2,2,1,steel[5])
-   const ends=[60,55,52,48,44,41,39,36],xs=[1,7,13,19,25,30,35,40,45]
-   for(let i=0;i<8;i++){
-    box(xs[i]+2,16,xs[i+1]-xs[i]+1,ends[i]-14,'#19071099')
-    box(xs[i]+1,17,xs[i+1]-xs[i]+1,ends[i]-14,'#26071544')
-   }
-   for(let i=0;i<8;i++){
-    const x=xs[i],w=xs[i+1]-x,b=ends[i]
-    box(x,14,w,b-14,cane[0]);box(x+1,b,w-2,1,cane[0])
-    for(let j=1;j<w;j++){
-     const value=[0,6,9,6,4,2][j]-.3*i/8
-     for(let y=15;y<b;y++){
-      const v=value+rnd()*1.25-.62-.9*(y-15)/45-(y>30&&y<34?2:0)
-      dot(x+j,y,grad(cane,v))
-     }
-    }
-    box(x+1,13,w-1,1,cane[0]);box(x+1,14,w-1,1,cane[8])
-    box(x+2,14,w-3,1,cane[0]);box(x+1,15,w-2,1,cane[9])
-    for(const y of [18,b-3,b-1]){
-     box(x+1,y,w-1,1,cane[2]);box(x+1,y,2,1,cane[4]);dot(x+1,y-1,cane[8])
-    }
-   }
-   // Wool lozenges echo the pattern on the full-size zampoña.
-   box(0,21,46,10,'#33101b')
-   for(let x=1;x<45;x++){
-    dot(x,22,x%3?'#e76231':'#f7b353')
-    dot(x,29,x%3?'#bd3921':'#db7b2e')
-    for(let y=23;y<29;y++){
-     const d=abs((x-1)%9-4)+abs(y-25.5)
-     dot(x,y,d>4?y===23||y===28?'#307a70':'#663129':
-       d>3?'#ffe1a0':d>2?'#be3a22':d>1?'#65191c':'#ffc564')
-    }
-   }
-   if(refined){
-    // Alternate the lozenges in the same colours as the woven wrap.
-    for(const x of [5,23,41]){
-     box(x-2,24,5,4,'#10666b')
-     box(x-1,25,3,2,'#ffdc86')
-     dot(x-2,25,'#70cbc1');dot(x+1,24,'#65c8bf')
-    }
-    line(44,26,47,30,cane[0],2)
-    line(45,27,47,31,cane[6]);box(47,31,2,4,cane[0])
-    box(46,34,4,6,'#1a2434');box(47,35,2,4,'#29817b')
-    box(46,33,4,1,'#ffa247');box(47,35,1,3,'#62c4b0')
-    line(2,53,4,50,cane[3]);line(4,50,5,53,cane[4])
    }
   })
  }
@@ -317,5 +285,5 @@
    }
   })
  }
- return {sax,flute,beat}
+ return {sax,beat}
 })()

@@ -4,31 +4,26 @@ window.CedarPerformance=(()=>{
  const now=()=>Sound.ctx?.currentTime||0
  const instrument=k=>Sound.ctx&&Sound.musicBus?CedarBreath.create(Sound.ctx,Sound.musicBus,k):null
  const scales=[
-  ['D pentatonic',0,3,5,7,10,12,15,17],
+  ['D minor pent.',0,3,5,7,10,12,15,17],
   ['D blues',0,3,5,6,7,10,12,15],
   ['D minor',0,2,3,5,7,8,10,12],
   ['D major',0,2,4,5,7,9,11,12],
-  ['G major',5,7,9,10,12,14,16,17]
+  ['G major',5,7,9,10,12,14,16,17],
+  // The open guitar voicings all have room for these five notes.
+  // Append the scale so the numbers on older wind parts stay valid.
+  ['D major pent.',0,2,4,7,9,12,14,16]
  ]
  const letters='ASDFGHJK',pitch=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B']
- // Original four-bar studies. Each row starts on a fresh breath.
+ // Original four-bar study. Each row starts on a fresh breath.
  // [key, length in sixteenths, pressure, bend into pitch]
- const studies={
-  flute:{name:'Snow line',scale:0,tempo:86,lines:[
-   [[0,3,.56],[2,1,.49],[3,5,.74,-.19],[2,2,.54],[1,1,.59],[0,3,.5]],
-   [[3,2,.72],[4,2,.7],[5,6,.82],[4,1,.56],[3,3,.6],[2,2,.55]],
-   [[1,2,.55],[2,1,.58],[3,1,.65],[5,4,.76],[6,4,.72],[5,2,.61],[4,1,.5]],
-   [[3,3,.67],[2,1,.5],[1,3,.58],[2,1,.49],[0,7,.64,-.15]]
-  ]},
-  sax:{name:'Last ferry',scale:1,tempo:92,lines:[
+ const study={name:'Last ferry',tempo:92,lines:[
    [[-1,2],[1,1,.61],[2,1,.52],[3,1,.54],[4,5,.87,-.64],[2,2,.59],[1,3,.66,-.17]],
    [[0,5,.65,-.3],[-1,2],[1,1,.52],[2,3,.68],[3,1,.56],[4,2,.71],[5,2,.76]],
    [[6,5,.79,-.5],[5,1,.58],[4,2,.62],[-1,2],[2,1,.53],[4,1,.57],[5,3,.71]],
    [[4,3,.74],[3,1,.61],[2,2,.63],[1,2,.52],[0,7,.78,-.29]]
   ]}
- }
- // A saved part gets its own continuous resonator. Both voices can keep
- // sounding while someone plays a new phrase live on either instrument.
+ // A recorded phrase has its own reed so a duet can keep sounding
+ // when a new player takes over the keys.
  function voice(kind){
   const synth=instrument(kind)
   if(!synth)return null
@@ -40,77 +35,6 @@ window.CedarPerformance=(()=>{
    },
    destroy:synth.destroy
   }
- }
- // The zampoña travels wrapped in a piece of the refuge wool.
- function blanket(g){
-  const {box,dot,line}=SceneRaster.pens(g),p=SceneRaster.shape(g)(0,0)
-  p('#210d1790',68,31,653,27,683,57,677,301,669,310,72,315)
-  p('#151421',60,18,642,12,674,46,670,300,665,306,69,309)
-  p('#28464b',62,20,642,14,671,47,667,298,664,302,72,305)
-  p('#385555',63,20,642,14,648,21,64,26)
-  p('#1b333e',72,298,665,295,663,302,72,305)
-  // Twill catches the light on alternating weft threads. A darker band
-  // remains where the cloth has been folded around the longest cane.
-  p('#1020303d',361,25,384,25,389,292,383,298,376,298)
-  p('#a9ddaf15',383,25,387,24,400,284,388,298)
-  for(let y=30;y<295;y+=3){
-   const offset=y%6
-   for(let x=98+offset;x<634;x+=6)dot(x,y,'#c8ffe70b',3)
-  }
-  // Selvedge, wool binding and the cut warp at the bottom.
-  for(let x=74;x<663;x+=4){
-   const y=Math.round(305-(x-74)/180)
-   box(x,y,2,5+(x%7),'#270e1c70')
-   box(x-1,y-2,2,5+x%7,'#15202b')
-   box(x-1,y-2,1,4+x%7,'#43605c')
-   dot(x,y-5,'#59817a',2)
-  }
-  for(let j=0;j<267;j++){
-   const x=65+Math.floor(j/28),y=j+27
-   for(const [dx,w,c] of [[0,2,'#46686a'],[5,2,'#c07749'],[9,13,'#1b323b'],[24,1,'#c88351'],[28,2,'#69423b']]){
-    dot(x+dx,y,c,w)
-    if(j>=21)dot(669-Math.floor(j/60)-dx-w,y,c,w)
-   }
-   const d=Math.abs(j%22-11)
-   for(const cx of [x+15,652-Math.floor(j/60)]){
-    if(cx>600&&j<22)continue
-    const w=6-Math.floor(d*.7)
-    if(w>0)dot(cx-w,y,'#ab5940',1+w*2)
-    if(w>2)dot(cx-w+2,y,'#ffce7e',2*w-3)
-    if(w>3)dot(cx-w+3,y,'#22575b',2*w-5)
-   }
-  }
-  // A few rows of embroidery trace the same two peaks burned into the cane.
-  const snow='#dcc090',shade='#709586',sun='#c46f49'
-  for(let j=-9;j<=9;j+=2){
-   const w=Math.round(Math.sqrt(90-j*j))
-   box(556-w,239+j,2*w,2,sun)
-  }
-  const ridge=(x,y,n,c)=>{
-   for(let i=0;i<n;i++){
-    const h=Math.floor(i/2)
-    box(x-i*2,y+h*3,2,3,c)
-    box(x+i*2,y+h*3,2,3,i>10?shade:c)
-   }
-  }
-  ridge(526,231,26,snow);ridge(572,248,15,snow);ridge(608,260,8,shade)
-  for(const [x,n] of [[481,6],[494,9],[598,5]]){
-   const top=276-n*3
-   box(x,top,2,3*n,shade)
-   for(let j=1;j<n-1;j++){
-    const w=j%3===2?2:2*Math.ceil(j/2)
-    box(x-w,top+3*j,2*w+2,3,shade)
-   }
-  }
-  for(const [x,y] of [[551,251],[562,259],[567,266],[579,269]]){
-   dot(x,y,shade,4);dot(x+1,y+1,shade,2)
-  }
-  for(let x=444;x<628;x+=4)dot(x,278,shade,3)
-  // Folded corner at the right, seam left open to show the other face.
-  p('#17202a84',610,16,641,17,671,49,670,78)
-  p('#182733',612,15,643,13,673,46,671,71)
-  p('#456161',616,16,642,15,671,46,669,65)
-  line(617,17,668,65,'#64827a')
  }
  function lining(g){
   const {box,dot,line,oval}=SceneRaster.pens(g)
@@ -144,50 +68,50 @@ window.CedarPerformance=(()=>{
   for(let x=503;x<626;x+=7)dot(x,61+Math.round((x-499)*.245),'#ce8642',3)
   for(let x=124;x<558;x+=7)dot(x,200+Math.round((x-112)*85/446),'#ac6d3a',3)
  }
- function caseArt(pipes){
+ function caseArt(){
   const c=document.createElement('canvas')
-  c.width=720;c.height=pipes?352:330
+  c.width=720;c.height=330
   const g=c.getContext('2d')
-  if(pipes)blanket(g)
-  else{
-   // Use the actual bell, bow, pads and rods for the cast shadow.
-   const shadow=document.createElement('canvas')
-   shadow.width=c.width;shadow.height=c.height
-   const shade=shadow.getContext('2d')
-   CedarSax.draw(shade)
-   shade.globalCompositeOperation='source-in'
-   shade.fillStyle='#100918ac';shade.fillRect(0,0,c.width,c.height)
-   lining(g)
-   g.drawImage(shadow,6,10)
-  }
+  // Use the actual bell, bow, pads and rods for the cast shadow.
+  const shadow=document.createElement('canvas')
+  shadow.width=c.width;shadow.height=c.height
+  const shade=shadow.getContext('2d')
+  CedarSax.draw(shade)
+  shade.globalCompositeOperation='source-in'
+  shade.fillStyle='#100918ac';shade.fillRect(0,0,c.width,c.height)
+  lining(g)
+  g.drawImage(shadow,6,10)
   return c
  }
- function open(kind,s,api){
-  const pipes=kind==='flute',art=pipes?CedarPipes:CedarSax
-  const support=RoomArt.refined(s)?caseArt(pipes):null
-  const study=studies[kind],base=pipes?62:50
+ function tenor(s,api,closeup){
+  const kind='sax',art=CedarSax
+  const support=closeup&&RoomArt.refined(s)?caseArt():null
   const prefs=s.discover.windSettings??={}
-  let mode=prefs[kind]?.mode??study.scale,high=prefs[kind]?.high??false
+  const selected=prefs.sax?.mode
+  let mode=Number.isInteger(selected)&&scales[selected]?selected:5
+  let high=!!prefs.sax?.high
   const jam=s.room==='music'&&!Spools.recording
   const pressed=new Map()
   let synth=instrument(kind),lead=null,demo=null,ambientKey=-1
   let live=false,lastPressure=-1
+  const bends=new Map()
+  const bend=()=>bends.size?[...bends.values()].at(-1):lead?.bend||0
   function midi(i){
-   return base+12*Number(high)+scales[mode][i+1]
+   return 50+12*Number(high)+scales[mode][i+1]
   }
   function save(){prefs[kind]={mode,high};api.save()}
   const unsubscribe=jam?CedarLoops.onFinish(kind,()=>{
-   pressed.clear()
+   pressed.clear();bends.clear()
    if(lead){lead=null;synth?.off()}
   }):null
   function record(attack){
    if(!jam)return
-   const data=lead?[midi(lead.i),+lead.f.toFixed(2),+lead.bend.toFixed(2),attack]:[0]
+   const data=lead?[midi(lead.i),+lead.f.toFixed(2),+bend().toFixed(2),attack]:[0]
    CedarLoops.input(kind,data)
   }
   function drop(){if(jam)CedarLoops.cancel(kind)}
   function releaseAll(){
-   pressed.clear()
+   pressed.clear();bends.clear()
    if(lead){
     lead=null
     record(0)
@@ -196,7 +120,6 @@ window.CedarPerformance=(()=>{
   }
   function stopStudy(){
    if(!demo)return
-   mode=demo.mode;high=demo.high
    demo.unsubscribe?.()
    demo.onStop?.()
    demo.player.destroy()
@@ -221,8 +144,9 @@ window.CedarPerformance=(()=>{
    releaseAll();drop()
    const player=instrument(kind)
    if(!player)return
-   demo={player,start:now()+.01,mode,high,notes:[],i:-1}
-   mode=study.scale;high=false
+   // Demonstrate the current fingering in the player's own tuning.
+   // Taking over on a lit pearl should always repeat the note just heard.
+   demo={player,start:now()+.01,notes:[],i:-1}
    study.lines.forEach((line,j)=>{
     let beat=j*16
     for(const [i,n,f,bend=0] of line){
@@ -259,13 +183,14 @@ window.CedarPerformance=(()=>{
    enable();stopStudy()
    const legato=!!lead
    lead=note
-   synth?.express(lead.f,lead.bend)
+   synth?.express(lead.f,bend())
    synth?.note(midi(note.i),.8,legato)
    record(legato?2:1)
    if(!live){api.react('note');live=true}
   }
-  function on(id,i,y){
-   const note={i,start:y,f:.67,bend:0}
+  function press(id,i,y=0){
+   if(pressed.has(id)||!Number.isInteger(i)||i<0||i>=8)return
+   const note={i,start:y,pearl:i,f:.67,bend:0}
    pressed.set(id,note);strike(note)
   }
   function off(id){
@@ -276,25 +201,49 @@ window.CedarPerformance=(()=>{
    if(pressed.size)strike(Array.from(pressed.values()).at(-1))
    else releaseAll()
   }
-  function finger(x,y){
-   if(!pipes&&y>=270)return clamp(Math.round((x-159)/54),0,7)
-   let best=0
-   for(let i=1;i<8;i++)if(Math.abs(art.keys[i].x-x)<Math.abs(art.keys[best].x-x))best=i
-   return best
+  function express(){
+   synth?.express(lead.f,bend())
+   record(0)
+  }
+  // The same hand movement on the case or in the room. Dy is measured
+  // in key widths, upwards from first contact. The middle has a little
+  // slack for a sideways slur. Drop the jaw past piano for a fall.
+  function slide(id,i,dy){
+   const n=pressed.get(id)
+   if(!n||!Number.isFinite(dy)||!Number.isInteger(i)||i<0||i>=8)return
+   const air=clamp((Math.abs(dy)-.12)/.9,0,1)
+   const f=+(.67+(dy>0?.33:-.39)*air).toFixed(2)
+   const fall=clamp(-dy-1,0,1)
+   const pitch=+(-2*fall*fall).toFixed(2)
+   if(n.i===i&&n.f===f&&n.bend===pitch)return
+   n.f=f;n.bend=pitch
+   if(n.i!==i){
+    n.i=i
+    if(n===lead)strike(n)
+   }else if(n===lead)express()
+  }
+  function finger(x,start,last){
+   const center=i=>start>=270?159+54*i:art.keys[i].x
+   let nearest=0
+   for(let i=1;i<8;i++)if(Math.abs(center(i)-x)<Math.abs(center(nearest)-x))nearest=i
+   // Keep a resting finger stable on a boundary between two pearls.
+   if(last!=null&&Math.abs(center(last)-x)<Math.abs(center(nearest)-x)+9)return last
+   return nearest
   }
   function down(x,y,e){
    const i=finger(x,y)
-   if(Math.abs(x-art.keys[i].x)>(pipes?42:47))return
-   if(!pipes&&y<art.keys[i].y-55)return
-   on(e.pointerId,i,y)
+   if(Math.abs(x-art.keys[i].x)>47||y<art.keys[i].y-55)return
+   press(e.pointerId,i,y)
   }
   function move(x,y,e){
    const n=pressed.get(e.pointerId)
    if(!n)return
-   const i=finger(x,n.start)
-   n.f=clamp(.67+(n.start-y)/185,.07,1)
-   if(n.i!==i){n.i=i;strike(n)}
-   else if(n===lead){synth?.express(n.f,n.bend);record(0)}
+   const i=finger(x,n.start,n.i)
+   // Both a straight run across the desk and following the slanted
+   // row of pearls are neutral. Only deliberate vertical travel bends.
+   const tilt=n.start>=270?0:art.keys[i].y-art.keys[n.pearl].y
+   const edge=n.start+clamp(y-n.start,Math.min(tilt,0),Math.max(tilt,0))
+   slide(e.pointerId,i,(edge-y)/54)
   }
   function change(f){
    releaseAll();stopStudy()
@@ -323,15 +272,17 @@ window.CedarPerformance=(()=>{
   }
   function key(e){
    const k=e.key.toUpperCase()
-   if(k==='ESCAPE')return false
+   if(k==='ESCAPE'||e.altKey||e.ctrlKey||e.metaKey)return false
    const index=letters.indexOf(k)
    if(index>=0&&k.length===1){
-    if(!e.repeat)on(k,index,0)
+    if(!e.repeat)press(k,index)
    }else if(['ARROWUP','ARROWDOWN','ARROWLEFT','ARROWRIGHT'].includes(k)){
     if(lead){
-     if(k==='ARROWLEFT'||k==='ARROWRIGHT')lead.bend=k==='ARROWLEFT'?-1:1
-     else lead.f=clamp(lead.f+(k==='ARROWUP'?.1:-.1),.07,1)
-     synth?.express(lead.f,lead.bend);record(0)
+     if(k==='ARROWLEFT'||k==='ARROWRIGHT'){
+      if(e.repeat)return true
+      bends.set(k,k==='ARROWLEFT'?-1:1)
+     }else lead.f=clamp(lead.f+(k==='ARROWUP'?.1:-.1),.07,1)
+     express()
     }
    }else{
     const action={Z:octave,X:cycle,' ':jam&&s.discover.instruments?.beat?toggleBeat:listen,L:listen,R:jam?arm:null,P:jam?loop:null}[k]
@@ -343,26 +294,26 @@ window.CedarPerformance=(()=>{
   function keyup(e){
    const k=e.key.toUpperCase()
    off(k)
-   if(lead&&(k==='ARROWLEFT'||k==='ARROWRIGHT')){
-    lead.bend=0
-    synth?.express(lead.f,0)
-    record(0)
-   }
+   if(bends.delete(k)&&lead)express()
   }
   function cancel(){
-   drop();releaseAll();stopStudy()
+   if(window.RoomMusic?.switching!==kind)drop()
+   releaseAll();stopStudy()
   }
-  function draw(g){
+  function performanceState(){
    studyTick()
    const loopPitch=jam&&!lead&&!demo?CedarLoops.notes(kind)[0]:null
-   const index=lead?.i??demo?.i??(loopPitch?art.keys.findIndex((_,i)=>midi(i)===loopPitch):-1)
-   const pressure=lead?.f??demo?.f??(index>=0?.53:0)
+   const active=lead?.i??demo?.i??(loopPitch?art.keys.findIndex((_,i)=>midi(i)===loopPitch):-1)
+   return {active,pressure:lead?.f??demo?.f??(active>=0?.53:0),bend:bend()}
+  }
+  function draw(g){
+   const {active:index,pressure}=performanceState()
    if(index===ambientKey&&pressure===lastPressure)return
    ambientKey=index;lastPressure=pressure
    g.clearRect(0,0,g.canvas.width,g.canvas.height)
    if(support)g.drawImage(support,0,0)
    art.draw(g,index,pressure)
-   if(support&&!pipes&&art.keys[index]){
+   if(support&&art.keys[index]){
     // The pressed pearl exposes the dark felt beneath the brass lip.
     const {x,y}=art.keys[index],{line,dot}=SceneRaster.pens(g)
     for(let i=-10;i<=10;i++){
@@ -377,15 +328,15 @@ window.CedarPerformance=(()=>{
     dot(x+1,y+12,c,5)
    }
   }
-  return {down,up:(x,y,e)=>off(e.pointerId),move,key,keyup,cancel,draw,
+  return {press,slide,release:off,down,up:(x,y,e)=>off(e.pointerId),move,key,keyup,cancel,draw,
    listen,cycle,octave,toggleBeat,arm,loop,jam,study,
    get state(){
     const take=jam?CedarLoops.status(kind):{}
-    return {active:ambientKey,notes:art.keys.map((_,i)=>pitch[midi(i)%12]),scale:scales[mode][0],high,study:!!demo,
+    return {...performanceState(),notes:art.keys.map((_,i)=>pitch[midi(i)%12]),scale:scales[mode][0],high,study:!!demo,
      ...take,playing:B.playing(),loop:take.saved?kind:null}
    },
    destroy(){unsubscribe?.();cancel();synth?.destroy()}
   }
  }
- return {open,voice}
+ return {open:(s,api)=>tenor(s,api,true),room:(s,api)=>tenor(s,api,false),voice}
 })()

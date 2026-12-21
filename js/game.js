@@ -327,7 +327,7 @@ function northernLights(){
  return Aurora.active(s,s.minute>=1110||s.minute<325)
 }
 function api(overrides={}){
- return {state:s,journal:(section,id)=>Journal.open(s,field,section,id),fx:sound,react,save:()=>{const ok=save();updateMix();return ok},toast,bindTap,note:(n,vel,k)=>{Sound.note(n,vel,k);if(n===62||n===50)react('note')},phase:Sound.phase,close,sky:()=>({room:s.room,sceneTime:v.t,day:s.day,weather:s.weather,artTrial:s.artTrial,discover:{sluiceOpen:s.discover.sluiceOpen},calm:s.calm,elapsed:s.elapsed,ambience:s.ambience,fx:s.fx,minute:s.minute,rain:s.rain,muted:s.muted||!s.music||!s.volume}),turntable:()=>device('turntable'),synth:()=>device('patch'),reduced:s.calm,...overrides}
+ return {state:s,playHere,inspect:inspectInstrument,journal:(section,id)=>Journal.open(s,field,section,id),fx:sound,react,save:()=>{const ok=save();updateMix();return ok},toast,bindTap,note:(n,vel,k)=>{Sound.note(n,vel,k);if(n===62||n===50)react('note')},phase:Sound.phase,close,sky:()=>({room:s.room,sceneTime:v.t,day:s.day,weather:s.weather,artTrial:s.artTrial,discover:{sluiceOpen:s.discover.sluiceOpen},calm:s.calm,elapsed:s.elapsed,ambience:s.ambience,fx:s.fx,minute:s.minute,rain:s.rain,muted:s.muted||!s.music||!s.volume}),turntable:()=>device('turntable'),synth:()=>device('patch'),reduced:s.calm,...overrides}
 }
 // Room interactions use the same travel graph, input reset, audio and save
 // path as the house. Close-ups never need a second player or a local save.
@@ -360,6 +360,14 @@ const field=api({
   if(!modal.open)resetInput()
   UI.page(title,'journal',draw,type)
   if(type==='birding')FieldActivities.start(s,'birds')
+ },
+ // The room is still the instrument selector while a part plays.
+ // Use the usual walking path and only expose items actually present.
+ instrumentAt(e){
+  const {x,y}=at(e)
+  const kinds={guitar:'guitar',patch:'keys','found-beat':'beat','found-sax':'sax',upright:'piano',flowWheel:'organ'}
+  const o=items(s).find(o=>kinds[o.id]&&x>=o.l&&x<=o.l+o.w&&y>=o.t&&y<=o.t+o.h)
+  if(o)return {kind:kinds[o.id],id:o.id}
  },
  perform(k){
   if(k==='patch'||k==='guitar')device(k)
@@ -453,6 +461,30 @@ function pullBack(){
  modal.classList.remove('push')
  game.classList.remove('zooming')
  if(!s.calm)canvas.animate([{transform},{transform:'none'}],{duration:300,easing:'cubic-bezier(.17,.74,.31,1)'})
+}
+// Ordinary visits start at playing distance. Four-track punch-ins and
+// the patch book still enter the exact controls they asked for.
+function playHere(kind,move){
+ const title=RoomMusic.titles[kind]
+ if(!title||Spools.recording)return
+ RoomMusic.swap(kind,()=>{
+  if(kind==='keys')s.source='desk'
+  if(kind==='guitar'||kind==='sax')p.dir='down'
+  if(kind==='beat'||kind==='keys')p.dir='up'
+  motionTo=0
+  looking=false
+  updateMix()
+  dialog(title,'note',host=>RoomMusic.open(host,kind,s,field,move),'playing-here','discover')
+  FieldActivities.start(s,kind==='keys'?'patch':kind)
+ })
+}
+function inspectInstrument(kind){
+ RoomMusic.swap(kind,()=>{
+  if(kind==='keys'||kind==='guitar')device(kind==='keys'?'patch':kind)
+  else if(kind==='piano')CampPiano.inspect(s,field)
+  else if(kind==='organ')WaterOrgan.inspect(s,field)
+  else CedarSession.inspect(kind,s,field)
+ })
 }
 function device(which,spot){
  // Check the inventory here too. The clock, wildlife and photo album
@@ -1308,7 +1340,11 @@ function use(o){
   s.discover.binoculars=true;holdAction('reach',.45);sound('cloth');break
  case 'takeRecorder':
   s.discover.recorder=true;holdAction('reach',.45);sound('tape');break
- case 'look':case 'guitar':case 'patch':case 'board':case 'pizza':case 'stereo':case 'turntable':device(o.id);break
+ case 'guitar':case 'patch':
+  if(Spools.recording||o.closeup)device(o.id)
+  else playHere(o.id==='patch'?'keys':'guitar')
+  break
+ case 'look':case 'board':case 'pizza':case 'stereo':case 'turntable':device(o.id);break
  case 'patchbook':device('patch');UI.current.openBook();break
  case 'shelf':device('records');break
  case 'seatLeft':case 'seat':sit(o.id);break
@@ -1667,17 +1703,18 @@ function updatePlayer(dt){
   sound('bird',.45)
  }
  const outdoors=House.outdoors(s.room)
+ const playing=window.RoomMusic?.pose()
  const sipLeft=p.seat&&motion==='drink'&&motionTo>v.t?motionTo-v.t:0
  const supper=p.seat==='resting'&&s.room==='deck'&&motion==='supper'&&motionTo>v.t
  const hike=!!Discover.rooms[s.room]?.trail||s.room==='refuge'
  const alpine=hike&&s.room!=='ravine'
  v.player={dir:p.dir,alpine,patTime:motion==='pet'&&motionTo>v.t&&v.t-fx.pat<1.48?v.t-fx.pat:null,jacket:s.jacket||alpine,boots:outdoors&&s.boots||hike,calm:s.calm,bed:p.seat==='bed',
   pouring:s.room==='kitchen'&&fx.waterObject==='bowl'&&fx.water>v.t&&motion==='reach',
-  listening:s.room==='music'&&s.source!=='off'&&(s.source!=='desk'||s.patch.step)&&v.t-lastWalk>11,
+  listening:!playing&&s.room==='music'&&s.source!=='off'&&(s.source!=='desk'||s.patch.step)&&v.t-lastWalk>11,
   pose:p.seat?(sipLeft&&!atCupSeat()&&!outdoors&&s.room!=='sauna'&&s.room!=='deck'?'drink':'sit'):walk&&!action?'walk':motionTo>v.t?motion:'stand',
   breakfast:p.seat==='kitchen'&&motion==='breakfast'&&motionTo>v.t?fx.breakfast:null,
   supper:supper?fx.supper:null,
-  sipLeft:supper||motion==='breakfast'&&p.seat==='kitchen'?Math.max(0,motionTo-v.t):sipLeft,t:v.t,stride,record:s.recordHand,mug:s.cup==='hand',duck:s.duck.room==='hand'}
+  sipLeft:supper||motion==='breakfast'&&p.seat==='kitchen'?Math.max(0,motionTo-v.t):sipLeft,t:v.t,stride,record:!playing&&s.recordHand,mug:!playing&&s.cup==='hand',duck:!playing&&s.duck.room==='hand'}
  updateDog(dt,walk&&!p.seat,walk&&!s.slow&&!fetching&&!p.seat?jog:0,travelDistance/dt)
  if(v.dance)danceStep(dt)
  if(shore.dogBusy())v.pet={...v.pet,x:d.x,y:d.y}
@@ -2106,7 +2143,7 @@ function advance(ts){
  // close-ups that need a view through the window can run more slowly.
  const liveFinder=window.CedarFilm?.watching&&v.t-lastFilmPaint>=1/32
  const background=modal.open&&['panel','tape','stereo'].includes(modal.dataset.type)&&Math.floor(v.t*8)!==Math.floor((v.t-dt)*8)
- if(pendingEntry||!modal.open||liveFinder||background)paint()
+ if(pendingEntry||!modal.open||liveFinder||background||window.RoomMusic?.pose())paint()
 }
 function syncRecords(){
  Records.refresh()
@@ -2149,6 +2186,7 @@ async function boot(){
  if(homeRooms.includes(s.room))warmHouse()
  if(s.room===trialRoom&&closeups[trialRoom]?.includes(activity)){
   if(activity==='binoculars'&&s.discover.binoculars)actions.binoculars()
+  else if(activity==='guitar'||activity==='patch')request({...byId(activity),closeup:true})
   else request(byId(activity))
  }
 }

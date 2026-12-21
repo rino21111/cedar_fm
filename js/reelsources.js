@@ -4,7 +4,7 @@ window.ReelSources=(()=>{
  'use strict'
  const hz=32000
  const starter=()=>['field-rain','cedar-keys','cedar-guitar','cedar-drums']
- const labels={keys:'Keys loop',guitar:'Guitar loop',sax:'Tenor loop',flute:'Pipes loop'}
+ const labels={keys:'Keys loop',guitar:'Guitar loop',sax:'Tenor loop'}
  const pattern=s=>s.discover.beats?.patterns[s.discover.beats.bank]
  const tempo=s=>s.patch?.tempo||84
  function list(s){
@@ -14,6 +14,9 @@ window.ReelSources=(()=>{
   for(const [key,name] of Object.entries(labels)){
    if(d.parts?.[key]?.events?.length)take('part-'+key,name,'Two bars · '+bpm+' BPM')
   }
+  // Keep the sound of old two-bar takes on tape even though the pipes
+  // are no longer a playable instrument or a layer. Preserve the source ID.
+  if(d.parts?.flute?.events?.length)add('Archive','part-flute','Pipes loop','Saved take · '+bpm+' BPM','music',{bpm,bars:2})
   const p=pattern(s)
   if(d.instruments?.beat&&p?.steps.some((row,i)=>!p.mute[i]&&p.level[i]&&row.some(Boolean))){
    take('808','Cedar 808',p.name+' · '+p.swing+'% swing',1)
@@ -84,11 +87,15 @@ window.ReelSources=(()=>{
  }
  function guitar(c,out,events,time){
   const held=[]
-  for(const [q,midi,v,i] of events){
+  for(const [q,midi,v,i,color] of events){
    const at=time(q),pitch=Math.max(40,Math.min(69,midi))
+   if(!midi){
+    for(const string of held)string?.setTargetAtTime(0,at,.009)
+    continue
+   }
    const neck=pan(c,out,Math.max(-.31,Math.min(.31,(midi-61)*.013)))
    held[i]?.setTargetAtTime(0,at,.009)
-   held[i]=play(c,neck,Sound.guitarTone(pitch),at,v*.283,2**((midi-pitch)/12))
+   held[i]=play(c,neck,Sound.guitarTone(pitch,color),at,v*.283,2**((midi-pitch)/12))
   }
  }
  function wind(c,out,events,time,kind){

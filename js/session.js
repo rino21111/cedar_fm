@@ -3,12 +3,6 @@
 (()=>{
  'use strict'
  const cases={
-  flute:{
-   title:'Zampoña',label:'Play the panpipes',room:'refuge',size:[36,48],
-   there:[665,264,683,354,'up'],home:[66,156,91,301,'up'],
-   note:'The wind was singing past the refuge door. I brought the panpipes down from Bellweather Peak and hung them by the synth.',
-   receipt:'Hung by the synth in the music room.'
-  },
   beat:{
    title:'Cedar 808',label:'Play the 808',room:'basement',size:[77,31],
    there:[345,253,380,314,'up'],home:[731,433,767,509,'up'],
@@ -17,7 +11,8 @@
   },
   sax:{
    title:'Tenor saxophone',label:'Play the saxophone',room:'lodge',size:[47,99],
-   there:[675,261,695,380,'up'],home:[326,397,348,393,'down'],
+   // Stand on the open boards beside the cradle, clear of the piano.
+   there:[675,261,641,380,'right'],home:[326,397,348,393,'down'],
    note:'A tenor from Camp Sundown, with a little wear on the pearls. It has a stand beside the guitar now.',
    receipt:'On its stand beside the guitar.'
   }
@@ -36,26 +31,34 @@
  }
  function use(id,s,api){
   const k=ids.find(k=>key(k)===id)
-  if(!k||!present(s,k))return false
+  return play(k,s,api,false)
+ }
+ function play(k,s,api,inspect){
+  if(!ids.includes(k)||!present(s,k))return false
   const spec=cases[k]
   const move=()=>{
    if(s.room!==spec.room||!present(s,k))return
    const found=s.discover.instruments??={}
    found[k]={day:s.day,minute:Math.floor(s.minute)}
-   Journal.remember(s,id,spec.note)
+   Journal.remember(s,key(k),spec.note)
    api.close()
    api.hold('reach',.46)
    api.fx(k==='beat'?'clack':'cloth',.6)
    api.save()
    api.toast(spec.receipt,3200)
   }
-  api.show(spec.title,host=>CedarStudio.open(host,k,s,api,spec.title,s.room==='music'?null:move))
+  const takeHome=s.room==='music'?null:move
+  if(inspect||Spools.recording||!api.playHere)api.show(spec.title,host=>CedarStudio.open(host,k,s,api,spec.title,takeHome))
+  else api.playHere(k,takeHome)
   return true
  }
 
+ window.CedarSession={inspect:(k,s,api)=>play(k,s,api,true)}
  const cache=new Map()
+ const saxHeld=()=>window.RoomMusic?.pose()?.kind==='sax'
  function sprite(k,upright,dim,step,refined=false,beats){
-  const id=[k,upright,dim,step,refined].join('/')
+  const part=k==='sax'&&saxHeld()?'stand':''
+  const id=[k,upright,dim,step,refined,part].join('/')
   // Changing bank or pad replaces the last drawing for this position of
   // the clock, so editing the music can't grow the cache.
   const panel=refined&&k==='beat'?4*(beats?.track||0)+(beats?.bank||0):0
@@ -66,7 +69,7 @@
    c.height=Math.ceil(((upright?41:h)+12)*scale)
    const g=c.getContext('2d')
    g.translate(8,8);g.scale(scale,scale)
-   SessionArt[k](g,step,upright,refined,beats)
+   SessionArt[k](g,step,upright,refined,beats,part)
    if(dim||k!=='beat'){
     g.globalCompositeOperation='source-atop'
     g.fillStyle=dim===2?'rgba(21,15,36,.43)':dim?'rgba(61,25,28,.17)':'rgba(74,38,30,.09)'
@@ -79,18 +82,21 @@
  function under(g,s,v,t,night){
   for(const k of ids)if(present(s,k)){
    const home=s.room==='music', [x,y]=home?cases[k].home:cases[k].there
-   const dim=(night&&s.room==='refuge'||s.room==='lodge'&&v.projecting||home&&night&&!s.lamps.music)?2:night||s.room==='basement'?1:0
+   const dim=(s.room==='lodge'&&v.projecting||home&&night&&!s.lamps.music)?2:night||s.room==='basement'?1:0
    const tile=sprite(k,!home&&k==='beat',dim,k==='beat'?CedarBeat.step():-1,RoomArt.refined(s),s.discover.beats)
    SceneRaster.stamp(g,tile,x,y,8,8)
   }
  }
  // Clip to the actual silhouette, including gaps around the bell and
  // between the stand legs. Build once from the same aligned sprite.
- let rackMask
+ const rackMasks=new Map()
  function clip(g,s,x,y){
   if(s.room!=='music'||!present(s,'sax')||x<280||x>418||y>488)return
+  const empty=saxHeld()
+  let rackMask=rackMasks.get(empty)
   if(!rackMask){
    rackMask=new Path2D()
+   rackMasks.set(empty,rackMask)
    rackMask.rect(0,0,960,540)
    const c=sprite('sax',false,0,-1),w=c.width,h=c.height
    const a=c.getContext('2d').getImageData(0,0,w,h).data

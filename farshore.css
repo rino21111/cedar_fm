@@ -55,7 +55,14 @@
 .piano-book button:focus-visible {outline-offset:0;outline-color:#164862}
 .piano-book button:enabled:active {background:#e4ad6b}
 .piano-book button:hover:enabled {border-color:currentColor}
-.piano-book .score-source {grid-column:span 2}
+.piano-book .score-source {font-size:.84em;line-height:1}
+.piano-book .score-pedal[aria-pressed=true] {color:#fff3c7;background:#67442d}
+.old-hall>.iv-room,.cp-desk>.iv-room {
+  position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));
+  height:38px;padding:0 12px;border-radius:7px;
+  font:16px var(--pixel);color:#ffe9c8;background:#201512bd;border:1px solid #ffe8ba4a;
+}
+.iv-room:hover {background:#473127;color:white}
 .piano-book .score-rec {color:#a0311a}
 .piano-book .rolling {color:#fff0c2;background:#993421}
 .piano-book button.score-play:disabled {opacity:.45}

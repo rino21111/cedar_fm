@@ -217,7 +217,7 @@ function items(s){
   A('sink','Run tap',497,125,91,90,522,265,'up')
   A('lamp',s.lamps.kitchen?'Lamp off':'Lamp on',124,306,72,55,191,316,'left')
  }else if(r==='music'){
-  A('patch','Play synth',146,132,163,102,218,316,'up')
+  A('patch','Play synth',146,132,163,102,218,294,'up')
   A('patchbook','Patch book',277,204,39,28,296,303,'up')
   if(s.discover.instruments?.sax)A('guitar','Play guitar',243,364,68,146,278,393,'down')
   else A('guitar','Play guitar',243,364,68,146,326,427,'left')

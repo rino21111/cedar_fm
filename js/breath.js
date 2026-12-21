@@ -1,4 +1,5 @@
-// Cedar FM · Zampoña and tenor. One continuous air column per player.
+// Cedar FM · one continuous reed per player. The second spectrum pair
+// remains for the existing house band and older saved parts.
 (function () {
   'use strict';
   const clamp = (x, a=0, b=1) => Math.max(a, Math.min(b, x));
@@ -8,10 +9,10 @@
   // Two phase-locked spectra per instrument. Pressure opens the upper
   // partials without restarting the standing wave or changing its phase.
   const spectra = {
-    flute: [[1,.043,.086,.012,.018,.006,.007],
-            [0,.17,.29,.075,.091,.041,.033,.024,.011,.009]],
     sax:   [[.82,.48,.24,.105,.075,.047,.028,.013],
-            [0,.46,.39,.32,.26,.21,.18,.15,.103,.082,.067,.057,.046,.034,.029,.021,.018,.014,.011,.008]]
+            [0,.46,.39,.32,.26,.21,.18,.15,.103,.082,.067,.057,.046,.034,.029,.021,.018,.014,.011,.008]],
+    flute: [[1,.043,.086,.012,.018,.006,.007],
+            [0,.17,.29,.075,.091,.041,.033,.024,.011,.009]]
   };
   function create(c, destination, kind) {
     if (!c || !destination || !spectra[kind]) return silent;
@@ -74,6 +75,10 @@
     const resonance = filter('bandpass', 1360, reed ? 4.8 : 9, gain(reed ? .87 : 2.2, wind));
     air.connect(filter('bandpass', reed ? 2660 : 3470, 1.28, wind));
     air.connect(resonance);
+    // Reed rattle just above the bell's upper formant. Only strong air
+    // pushes the reed into this register. Let a dying note go soft first.
+    const rasp = reed ? gain(0, tone) : null;
+    if (rasp) air.connect(filter('bandpass', 2120, 2.38, rasp));
     const key = reed ? gain(0, master) : null;
     if (key) air.connect(filter('bandpass', 1060, 2.65, key));
 
@@ -109,7 +114,8 @@
       set(level.gain, levelAtPitch * (.3+.7*velocity) * (.18+.82*p), t, .009);
       set(edge.gain, (.06+.94*bright) * (.45+.55*velocity), t, .016);
       set(body.frequency, (reed ? 1830 : 2920) + 2790*p + 1260*high, t, .021);
-      set(depth.gain, reed ? 6+17*p : 3+7*p, t, .025);
+      if (rasp) set(rasp.gain, .39*clamp((p-.68)/.32)**2, t, .021);
+      set(depth.gain, reed ? 5+14*p : 3+7*p, t, .025);
       set(breath.gain, reed ? .24-.12*p : .26+.12*p, t, .017);
     }
     // Live playing uses the current time. A loop supplies absolute times
@@ -135,7 +141,7 @@
       const t = Math.max(at,c.currentTime);
       const hz = 440 * 2 ** ((midi-69)/12);
       const slur = down && legato && midi !== previous;
-      const interval = Math.abs(midi-previous);
+      const interval = previous==null ? 3 : Math.abs(midi-previous);
       const retongue = !slur && (down || t-released < .18);
       entry = t + (retongue ? .009 : 0);
       velocity = Number.isFinite(v) ? clamp(v) : .8;
@@ -143,12 +149,16 @@
       down = true;
       previous = midi;
       pressure(t);
+      // The reed is already vibrating after a short stop. A second
+      // tongue speaks sooner and straighter than the start of a phrase.
+      const tongue = reed && retongue;
       if (!slur) {
         set(gate.gain, 0, t, .0021);
-        gate.gain.setTargetAtTime(1, entry+.005, (reed ? .024 : .018) - .009*velocity);
+        gate.gain.setTargetAtTime(1, entry+(tongue ? .002 : .005),
+          (tongue ? .014 : reed ? .024 : .018) - .009*velocity);
         set(motion.gain, 0, t, .014);
         motion.gain.setTargetAtTime(1, entry+random(.12,.21), .129);
-        const scoop = reed ? random(-57,-25) : random(-24,-10);
+        const scoop = reed ? (tongue ? -9 : -39+17*strength+6*high) : random(-24,-10);
         for (const osc of waves) {
           osc.frequency.cancelScheduledValues(t);
           osc.frequency.setValueAtTime(hz, entry);
@@ -156,8 +166,8 @@
           osc.detune.setTargetAtTime(0, entry+.012, reed ? .035 : .022);
         }
       } else {
-        // Cross a gap between pipes, or change fingering on a large
-        // interval, with a brief dip and a shorter pitch transition.
+        // A larger interval briefly vents the bore. Keep the air and
+        // pitch continuous until the new pads have seated.
         const gap = clamp(interval/9);
         const glide = (reed ? .017 : .008)*(1-.68*gap);
         set(gate.gain, 1-gap*(reed ? .38 : .81), t, .004);
@@ -166,8 +176,11 @@
       }
       set(vibrato.frequency, random(4.63,5.39)+(reed ? .26 : 0), t, .094);
       set(resonance.frequency, Math.min(5820, hz*(reed ? 2.63 : 3.02)), t, .01);
-      pulse(chiff.gain, (reed ? .61 : 1.29)*velocity*(slur ? .32 : 1), t, .003, reed ? .023 : .031);
-      if (key) pulse(key.gain, .065*velocity, t, .0009, .006);
+      pulse(chiff.gain, (reed ? .61 : 1.29)*velocity*(slur ? .32 : tongue ? .73 : 1), t, .003, reed ? .023 : .031);
+      if (key) {
+        const pads = interval ? .051+.029*clamp(interval/7) : .016;
+        pulse(key.gain, pads*velocity, t, .0009, .006);
+      }
     }
     function off(at=c.currentTime) {
       if (!down || closed) return;

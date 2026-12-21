@@ -40,6 +40,10 @@
 .cfm-note b{font:600 1em/1 var(--pixel);text-shadow:1px 1px #1d0d13,0 0 .4em #32140d}
 .cfm-note small{font:600 .73em/1 var(--mono);opacity:.76}
 .cfm-note.on b{color:#fff5bf;text-shadow:0 0 .34em #ff9b25,0 0 .7em #ffdb6b}
+.cfm-note.on:before{
+ content:'';position:absolute;bottom:calc(100% + .22em);height:2px;
+ width:calc(.36em + var(--air,.5) * 1.4em);background:#ffdf96;
+}
 .cfm-note.on small{color:#ffd880;opacity:1}
 .cfm-track{position:absolute;bottom:0;left:50%;width:100%;height:3px;transform:translateX(-50%);background:#401c1d}
 .cfm-ink{height:100%;width:100%;transform-origin:left;background:#f78954}
@@ -49,8 +53,11 @@
  .cfm-session button{padding:0 .58em}
  .cfm-tip{font-size:.9em}
 }
+@container (max-width:730px){
+ .cfm-head strong{display:none}
+}
 @container (max-width:630px){
- .cfm-head strong,.cfm-foot.cfm-jam .cfm-tip{display:none}
+ .cfm-foot.cfm-jam .cfm-tip{display:none}
  .cfm-head button,.cfm-foot button{padding:0 .4em}
  .cfm-head,.cfm-foot{gap:.3em}
  .cfm-note small{display:none}

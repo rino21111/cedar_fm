@@ -237,13 +237,14 @@ window.CedarDrum=(()=>{
  }
  function open(s,api){
   const refined=RoomArt.refined(s)
-  const B=CedarBeat,b=B.data(s),plate=face(refined),touches=new Map()
+  const B=CedarBeat,b=B.data(s),touches=new Map()
+  let plate
   const pattern=()=>b.patterns[b.bank]
   const held=(kind,id)=>{for(const t of touches.values())if(t.kind===kind&&(id===undefined||id===t.i))return t}
   function draw(g){
    const p=pattern(),track=b.track,playing=B.playing(),step=B.step()
    g.save()
-   g.drawImage(plate,0,0)
+   g.drawImage(plate??=face(refined),0,0)
    const playY=keytop(g,88,92,94,33,playing?1:5,held('play'))
    if(playing)rect(g,56,playY+9,11,11,ink)
    else for(let i=-7;i<=7;i++)rect(g,57,playY+14+i,14-2*Math.abs(i),1,ink)

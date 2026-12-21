@@ -1793,19 +1793,24 @@
     }
   }
   // Fractional-delay plucked string, cached only for pitches actually played.
-  function guitarTone(midi) {
-    const id='parlor'+midi;
+  function guitarTone(midi,position=.5) {
+    // Near the saddle the reflection comes back sooner and cancels more
+    // of the fundamental. Cache just three pick zones, including the
+    // familiar middle voicing for older recordings and house sessions.
+    const zone=position<.31?0:position>.68?2:1;
+    const id='parlor'+midi+'/'+zone;
     if (materials[id]) return materials[id];
     const sr=18000, hz=midiHz(midi), period=sr/hz;
     const buf=c.createBuffer(1,3*sr,sr), a=buf.getChannelData(0);
     const length=Math.round(period), delta=period-length;
-    const pick=Math.round(period*(.16+.009*(midi%7)));
+    const pick=Math.round(period*([.25,.16,.076][zone]+.009*(midi%7)));
+    const width=[.178,.129,.067][zone];
     // A rounded pick stroke and its inverted reflection from the bridge.
     let prev=0;
     for (let i=0;i<length;i++) {
       const x=i/length;
       prev+=.51*(rnd(-1,1)-prev);
-      const v=.091*prev+(x<.129 ? Math.sin(Math.PI*x/.129)**2 : 0);
+      const v=.091*prev+(x<width ? Math.sin(Math.PI*x/width)**2 : 0);
       a[i]+=v;
       a[(i+pick)%length]-=v;
     }
@@ -1863,11 +1868,11 @@
       v.src.stop(at+.055);
     }
   }
-  function pluck(midi, velocity, index, at, loop=false) {
+  function pluck(midi, velocity, index, at, loop=false, position=.5) {
     if (index==null) index=[45,50,55,59,64,Infinity].findIndex(hi=>midi<hi);
     const src=c.createBufferSource();
     const pitch=clip(Math.round(midi),40,69);
-    src.buffer=guitarTone(pitch);
+    src.buffer=guitarTone(pitch,position);
     src.playbackRate.value=clip(midiHz(midi)/midiHz(pitch),.6,1.9)*rnd(.9994,1.0006);
     const touch=pan(clip((midi-61)*.013,-.31,.31),instrument);
     const g=gain(one(velocity)*.283,touch);
@@ -1889,20 +1894,27 @@
     };
     if (loop) stringMonitor?.(index,velocity,at);
   }
-  function strum(notes, when=0) {
+  function palm(strings=activeStrings, at=c?.currentTime){
+    if(c)for(const v of strings)if(v.at<=at||strings===activeStrings)dampString(v,at);
+  }
+  function strum(notes, when=0, stroke=false) {
     if (!c || document.hidden || roomState.paused || roomState.muted) return;
     // Prepare the chord before striking it so even a first-time chord
     // has its exact pick spacing, independent of the animation frame.
-    for (const [midi] of notes) guitarTone(midi);
+    for (const [midi,,,,position] of notes) guitarTone(midi,position);
     const at=Math.max(c.currentTime+.004,when);
-    for (const [midi,force,i,delay] of notes) pluck(midi,force,i,at+delay);
+    // A quick change of direction interrupts a scheduled chord. Leave
+    // the strings already sounding alone until the pick reaches them.
+    if(stroke)for(const v of activeStrings)if(v.at>at)dampString(v,at);
+    for (const [midi,force,i,delay,position] of notes) pluck(midi,force,i,at+delay,false,position);
     return at;
   }
-  function loopPluck(midi,velocity,index,at) {
+  function loopPluck(midi,velocity,index,at,position) {
+    if(midi===0&&Number.isFinite(at)){palm(loopStrings,at);return}
     if (!c || document.hidden || roomState.paused ||
         !Number.isInteger(index) || index<0 || index>=6 ||
         ![midi,velocity,at].every(Number.isFinite)) return;
-    pluck(midi,velocity,index,at,true);
+    pluck(midi,velocity,index,at,true,position);
   }
   function endPlucks() {
     for (const v of loopStrings) dampString(v,c.currentTime);
@@ -1966,7 +1978,7 @@
     return ready;
   }
   window.Sound = { danceClock, guitarTone, reelBed:(rain=false)=>rain?buffers["cedar-rain"]||load("cedar-rain",22):load("magnetic",32),
-    start, update, fx, note, strum, loopPluck, endPlucks, onLoopPluck, cycle, fieldCall, relayBuffer:(id='relay')=>buffers[id], relayOffset:()=>relayAt==null?0:Math.max(0,c.currentTime-relayAt)%24, phase:()=>rack?.phase()||0,
+    start, update, fx, note, strum, palm, loopPluck, endPlucks, onLoopPluck, cycle, fieldCall, relayBuffer:(id='relay')=>buffers[id], relayOffset:()=>relayAt==null?0:Math.max(0,c.currentTime-relayAt)%24, phase:()=>rack?.phase()||0,
     get rack() { return rack; }, get fieldBus() { return ambience; }, get effectsBus() { return effects; }, platterHead,
     get fieldInput() { return fieldInput; },
     get ctx() { return c; }, get bus() { return bus; }, get playbackBus() { return main; }, get musicBus() { return instrument; } };

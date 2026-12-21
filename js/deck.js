@@ -294,7 +294,7 @@ window.Spools=(()=>{
    panel.append(b)
   }
   button('guitar','Parlor guitar');button('patch','Modular keys')
-  for(const k of ['flute','sax','beat'])if(s.discover.instruments?.[k])button(k,{flute:'Zampoña',sax:'Tenor sax',beat:'808'}[k])
+  for(const k of ['sax','beat'])if(s.discover.instruments?.[k])button(k,{sax:'Tenor sax',beat:'808'}[k])
   button('','Cancel')
   ui.append(panel);panel.querySelector('button').focus()
  }
