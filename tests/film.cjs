@@ -162,3 +162,20 @@ test('uncropped legacy sleeves and new proofs use bounded source pixels with ide
  sleeve({title:'First light',jacket:{zoom:2,x:1,y:.5,stock:2}},photo)
  assert.deepEqual(g.rect,[384,128,384,256,6,17,148,99])
 })
+
+test('an interrupted album save recovers the finished paper while leaving legacy contact prints sealed',()=>{
+ const {show,shoot,s,lab,last}=studio()
+ show();shoot()
+ const shot=last(),tools=lab()
+ tools.stash(shot.id+'.paper','paper')
+ tools.stash(shot.id+'.settings',JSON.stringify({stock:2}))
+ const contact={id:'previous',fixed:true}
+ s.discover.frames.push(contact)
+ tools.stash(contact.id,'previous print')
+ lab()
+ assert.equal(shot.fixed,true)
+ assert.equal(shot.edition,'Silver')
+ assert.equal(tools.paper(shot),'paper')
+ assert.equal(tools.paper(contact),'previous print')
+ assert.equal(tools.negatives(s.discover),0)
+})

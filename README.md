@@ -225,17 +225,17 @@ The **Controls** panel has tips for wherever you are standing. You can always co
 * Watch the scene in the finder. Tap the red shutter or press **Space** to catch a precise moment. **Timer 7s** or **T** gives you time to walk into the frame. The roll holds six undeveloped shots. The album holds eighteen photographs.
 * Tap the film cartridge or press **F**, then **1–3**. Daylight 100 is fine-grained in bright sun. Color 400 holds detail in open shade. Silver 1600 is a fast, grainy black-and-white film. You can change stock between shots.
 * The needle reads the light inside the center brackets. **EV** changes exposure in half stops. Tap **Instant** for a quarter-second or one-second exposure. Longer exposures gather more light and leave trails. A bright sky can lose detail even when your subject is well exposed. Grain and clipped highlights stay with each negative.
-* At the film strip above the workbench, **Quick print** sends a contact print straight to the scrapbook. **Print by hand** opens the enlarger. You can hand print the same negative as often as you like. Use **Frame at home** for the bedroom or **For sleeve** for the lathe in the music room.
+* Tap the film strip above the basement workbench, select a negative and choose **Print by hand**. Each shot gets one finished print. You can make test strips before you expose the full sheet. Once the lamp comes on for that sheet, your choices stay with the photograph.
 
 #### A print by hand
 
 1. Pick paper and contrast. The easel shows the negative. More light makes darker paper. Turn the dial, use **+** and **−**, or make a **Test strip**. Drag the band over a detail you care about and expose it. Five copies will get different times. Take the strip through the baths just like a full sheet. In daylight, tap a band to set that time. **Last strip** brings it back while you work.
-2. Press **Expose sheet** for even light. Hold a card over the projected image to dodge an area lighter. You can also start the exposure by holding directly on the negative. After the timer ends, hold to burn a detail darker through an opening. A still card leaves a rim. Small circles soften it. Use the arrows and hold **Space** on a keyboard. **R** changes tool size. Try darkening a bright sky while leaving the trees alone.
+2. Press **Expose sheet** when you’re ready to commit. Hold a card over the projected image to dodge an area lighter. You can also start the exposure by holding directly on the negative. After the timer ends, hold to burn a detail darker through an opening. A still card leaves a rim. Small circles soften it. Use the arrows and hold **Space** on a keyboard. **R** changes tool size. Try darkening a bright sky while leaving the trees alone.
 3. Choose the developer temperature. Transfer the sheet and rock gently from side to side by dragging across the tray or holding the left and right arrows in turn. Watch the shadows fill in. At 20°C, try about 10–14 seconds. Warm developer works faster. Too little development leaves weak blacks, uneven rocking can leave one side pale, and waiting too long can fog the whites.
 4. Transfer to the **stop bath** to halt development, then to **fixer**. Rock to help the film of milky silver salts clear. The sheet rinses and dries automatically. The game compresses bath times and uses a visible safelight for all papers, including color.
-5. Hold the dry print for a close look. **Compare** slides the previous album print over this one. **Reprint** starts a new sheet. Only **Keep print** updates the frame and any unfinished sleeve. A finished record keeps its own copy.
+5. The print goes into your scrapbook as soon as it dries. Hold it up to inspect the grain, then choose **To album**. Use **Frame at home** for the bedroom or **For sleeve** for the lathe in the music room. To try a different approach, take another photograph.
 
-Press **?** for bench notes and a pause. Leaving the darkroom puts your unfinished sheet aside. Choose **Resume print** on the same negative to return.
+Press **?** for bench notes and a pause. Leaving the darkroom puts your unfinished sheet aside. **Resume print** picks up where you left off, including any time already spent under the lamp or in the developer.
 
 ### The game room
 

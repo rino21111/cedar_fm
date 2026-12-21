@@ -77,23 +77,25 @@ test('Opening a saved sheet reproduces the brushwork. Bad or oversized recipes f
  }
 })
 
-test('A rejected print preserves the negative, working notes, last sheet and edition. Reprinting uses the same id',()=>{
- const frame={id:'1',edition:'Warm tone',fixed:true},recipe={...blank(),stock:2}
- const files={'1':'negative','1.paper':'old','1.work':'draft','1.settings':'previous'}
- const lab={erase:key=>delete files[key],stash:()=>false}
+test('A finished shot stays sealed and a failed write leaves its unfinished sheet intact',()=>{
+ const frame={id:'1'},sheet={...blank(),stock:2}
+ const files={'1':'negative','1.work':'draft'}
+ const lab={read:key=>files[key],erase:key=>delete files[key],stash:()=>false}
  const original={...files}
  for(const encode of [()=>{throw Error('canvas')},()=>'data:,',()=>'data:image/jpeg;base64,AAA']){
-  assert.ok(printSheet(lab,frame,recipe,encode))
+  assert.ok(printSheet(lab,frame,sheet,encode))
   assert.deepEqual(files,original)
-  assert.equal(frame.edition,'Warm tone')
+  assert.equal(frame.fixed,undefined)
  }
  lab.stash=(key,value)=>{files[key]=value;return true}
- assert.equal(printSheet(lab,frame,recipe,()=>'data:image/jpeg;base64,AAA'),undefined)
- assert.equal(frame.edition,'Silver')
- assert.deepEqual(files,{'1':'negative','1.paper':'data:image/jpeg;base64,AAA','1.settings':JSON.stringify(recipe)})
- printSheet(lab,frame,blank())
- assert.deepEqual(files,{'1':'negative'})
- assert.deepEqual(frame,{id:'1',fixed:true})
+ assert.equal(printSheet(lab,frame,sheet,()=>'data:image/jpeg;base64,AAA'),undefined)
+ assert.deepEqual(frame,{id:'1',fixed:true,edition:'Silver'})
+ const sealed={'1':'negative','1.paper':'data:image/jpeg;base64,AAA','1.settings':JSON.stringify(sheet)}
+ assert.deepEqual(files,sealed)
+ for(const stale of [frame,{id:'1'}]){
+  assert.ok(printSheet(lab,stale,blank(),()=>'data:image/jpeg;base64,BBB'))
+  assert.deepEqual(files,sealed)
+ }
 })
 
 test('long printing sessions retain every density value and can be worked on again',()=>{

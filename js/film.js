@@ -26,6 +26,16 @@ window.CedarFilm=(()=>{
  }
  const frames=d=>d.frames??=[]
  const negatives=d=>frames(d).filter(f=>!f.fixed).length
+ // The game save can lag the JPEG by one write, for example at quota
+ // or when another tab finishes the same shot. Its paper is final.
+ function recover(f){
+  if(f.fixed||!read(f.id+'.paper'))return
+  let stock
+  try{stock=JSON.parse(read(f.id+'.settings'))?.stock}catch{}
+  f.edition=['Color','Warm tone','Silver'][stock]||'Color'
+  f.fixed=true
+  loaded.delete(f.id)
+ }
  const paper=f=>f.edition&&read(f.id+'.paper')||read(f.id)
  function prints(s){
   return frames(s.discover).filter(f=>f.fixed).map(f=>({...f,url:paper(f)})).filter(f=>f.url).reverse()
@@ -374,6 +384,7 @@ window.CedarFilm=(()=>{
  function gallery(s,api){
   const d=s.discover
   if(!frames(d).length)return open(s,api)
+  d.frames.forEach(recover)
   function reserveCover(f){
    const previous=d.cutDraft,draft={...previous}
    if(draft.print!==f?.id){
@@ -409,7 +420,7 @@ window.CedarFilm=(()=>{
    if(d.peakCard)delete d.peakCard.pin
    if(d.frames){
     d.frames=d.frames.filter(f=>read(f.id))
-    for(const frame of d.frames)delete frame.pinned
+    for(const frame of d.frames){delete frame.pinned;recover(frame)}
    }
   },
   items(s,A){

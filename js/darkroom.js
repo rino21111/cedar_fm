@@ -1,6 +1,6 @@
 /* A contact strip, developing tray and enlarger at the basement workbench.
-   One negative can be printed many times. Working notes never replace
-   the paper on the wall or on a sleeve until the new print is made. */
+   Test strips are practice. Exposing a full sheet commits the shot to
+   that sheet, and the dry print goes straight into the album. */
 window.Darkroom=(()=>{
  'use strict'
  const W=768,H=512
@@ -14,7 +14,6 @@ window.Darkroom=(()=>{
   return [-2,-1,0,1,2].map(i=>center+i*stride)
  }
  const blank=()=>({stock:0,time:0,strokes:[]})
- const plain=p=>!p.stock&&!p.time&&!p.strokes.length&&!p.layer
  const focus=el=>el.focus({preventScroll:true})
  const pressed=(el,on)=>el.setAttribute('aria-pressed',!!on)
  const activation=e=>['Enter',' '].includes(e.key)&&e.target?.tagName==='BUTTON'&&e.target.id!=='back'
@@ -115,42 +114,24 @@ window.Darkroom=(()=>{
    return r
   }catch{}
  }
- // The reference on the wall and the one in a draft sleeve both follow this
- // frame's id. Don't advance its edition until the sheet is safely on disk.
+ // A paper file also seals the shot if the app closes between the image
+ // write and saving the album index. Never replace a finished print.
  function printSheet(lab,f,r,encode,mask){
   const paper=f.id+'.paper',settings=f.id+'.settings'
-  if(!r.version&&plain(r)){
-   lab.erase(paper);lab.erase(settings);delete f.edition
-  }else{
-   try{
-    const url=encode()
-    if(!url.startsWith('data:image/')||!lab.stash(paper,url,false)){
-     return 'No room for a print. The previous sheet and negative are safe.'
-    }
-   }catch{
-    return 'Couldn’t save the paper. The negative is safe.'
+  if(f.fixed||lab.read?.(paper))return 'This photograph is already in the album.'
+  try{
+   const url=encode()
+   if(!url.startsWith('data:image/')||!lab.stash(paper,url,false)){
+    return 'Storage full. Make room, then save this same sheet.'
    }
-   f.edition=papers[r.stock]
-   if(!lab.stash(settings,r.version?JSON.stringify(r):recipe(r,mask),false))lab.erase(settings)
+  }catch{
+   return 'Couldn’t save this sheet. The print is still on the bench.'
   }
-  lab.erase(f.id+'.work');if(r.version)lab.erase(f.id+'.bench')
- }
- function developAnimation(box,s,api){
-  if(reduced(s,api)||!box.animate)return
-  // Once the sheet meets the bath, dark areas show first. A short wash
-  // travels from the upper corner. No gesture or waiting is required.
-  const sheet=box.querySelector('img'),water=box.querySelector('.cf-wash')
-  const a=sheet.animate([
-   {opacity:0,filter:'sepia(1) contrast(1.6) brightness(2.1)'},
-   {opacity:.73,filter:'sepia(.87) contrast(1.35) brightness(1.75)',offset:.37},
-   {opacity:.96,filter:'sepia(.34) contrast(1.06) brightness(1.13)',offset:.72},
-   {opacity:1,filter:'none'}
-  ],{duration:1600,easing:'ease-out'})
-  const b=water.animate([
-   {opacity:0,transform:'translateX(-75%)'},{opacity:.7,offset:.36},
-   {opacity:0,transform:'translateX(70%)'}
-  ],{duration:1440,easing:'ease-out'})
-  return ()=>{a.cancel();b.cancel()}
+  f.edition=papers[r.stock]
+  f.fixed=true
+  if(!lab.stash(settings,r.version?JSON.stringify(r):recipe(r,mask),false))lab.erase(settings)
+  lab.erase(f.id+'.work');lab.erase(f.id+'.bench')
+  lab.loaded?.delete(f.id)
  }
  function open(host,s,api,lab){
   const d=s.discover,list=lab.frames(d)
@@ -163,7 +144,7 @@ window.Darkroom=(()=>{
   root.append(gallery)
   gallery.innerHTML=`
    <article class="cf-bath">
-    <div class="cf-paper"><div class="cf-emulsion"><img draggable="false" alt="Contact print"><i class="cf-wash"></i></div>
+    <div class="cf-paper"><div class="cf-emulsion"><img draggable="false" alt="Contact print"></div>
     <div class="cf-imprint"><b></b><small></small></div></div>
    </article>
    <section class="cf-roll" aria-label="Contact strip">
@@ -174,9 +155,8 @@ window.Darkroom=(()=>{
    <div class="cf-console" role="group" aria-label="Darkroom">
     <output></output>
     <div class="cf-actions">
-     <button data-cf="do" class="cf-red" title="Develop (D)">Quick print</button>
      <button data-cf="sleeve" class="cf-red" title="Use for the next record sleeve (S)">For sleeve</button>
-     <button data-cf="print" title="Print from the original negative (E)">Print by hand</button>
+     <button data-cf="print" class="cf-red" title="Print by hand (E)">Print by hand</button>
      <button data-cf="wall" title="Bedroom frame (F)"></button>
      <button data-cf="more" title="Open camera (P)">Camera</button>
      <button data-cf="remove">Discard</button>
@@ -185,10 +165,11 @@ window.Darkroom=(()=>{
    </div>
    <div class="cf-note" role="status"></div>`
   const $=q=>gallery.querySelector(q),b=k=>$('[data-cf='+k+']')
-  const box=$('.cf-emulsion'),img=$('img'),strip=$('.cf-strip'),note=$('.cf-note')
+  const img=$('img'),strip=$('.cf-strip'),note=$('.cf-note')
   const actions=$('.cf-actions'),question=$('.cf-confirm')
-  let ix=list.length-1,tray,confirm,cancelEffect,drag
+  let ix=list.length-1,tray,confirm,drag
   const current=()=>list[ix]
+  const primary=()=>b(current().fixed?'sleeve':'print')
   function center(){
    const item=strip.children[ix]
    if(item)strip.scrollLeft=item.offsetLeft-(strip.clientWidth-item.offsetWidth)/2
@@ -217,10 +198,9 @@ window.Darkroom=(()=>{
    b('yes').textContent=label
    actions.hidden=true;question.hidden=false;focus(b('cancel'))
   }
-  b('cancel').onclick=()=>{reset();focus(b('print'))}
+  b('cancel').onclick=()=>{reset();focus(primary())}
   b('yes').onclick=()=>{const action=confirm;reset();action?.()}
   function paint(message=''){
-   cancelEffect?.()
    reset()
    const f=current(),selected=f.id===lab.coverId(),fixed=f.fixed
    const speed=f.shutter===.25?'1/4 s':f.shutter===1?'1 s':''
@@ -237,8 +217,8 @@ window.Darkroom=(()=>{
    $('.cf-imprint small').textContent=caption.join(' · ')
    $('output').textContent=(ix+1)+' / '+list.length+'   ·   '+(fixed?f.edition||'Color':'Negative')
    b('prev').disabled=b('next').disabled=list.length===1
-   b('print').textContent=lab.read(f.id+'.bench')||lab.read(f.id+'.work')?'Resume print':'Print by hand'
-   b('do').hidden=!!fixed;b('sleeve').hidden=!fixed;b('wall').hidden=!fixed||!window.Mementos
+   b('print').textContent=!fixed&&(lab.read(f.id+'.bench')||lab.read(f.id+'.work'))?'Resume print':'Print by hand'
+   b('print').hidden=!!fixed;b('sleeve').hidden=!fixed;b('wall').hidden=!fixed||!window.Mementos
    b('wall').textContent=window.Mementos?.framed(s,f)?'Unframe':'Frame at home'
    b('sleeve').textContent=selected?'On sleeve':'For sleeve'
    pressed(b('sleeve'),selected)
@@ -260,37 +240,24 @@ window.Darkroom=(()=>{
    ix=(index+list.length)%list.length
    api.fx('page',.7);paint()
   }
-  function finish(quick=false){
-   const f=current()
-   lab.loaded.delete(f.id)
-   f.fixed=true
-   window.Mementos?.printed(s,api,f)
-   api.fx('water',.52)
-   const saved=api.save()!==false
-   paint(!saved?'This print may only keep for this visit.':lab.temporary?.(f)?'':
-    f.id===lab.coverId()?'Updated the print on the lathe.':'Print saved in the scrapbook.')
-   if(quick)cancelEffect=developAnimation(box,s,api)
-   focus(b('print'))
-  }
   img.onpointerdown=e=>{drag=e.clientX;img.setPointerCapture(e.pointerId)}
   img.onpointerup=e=>{if(Math.abs(e.clientX-drag)>44)page(ix+(e.clientX<drag?1:-1))}
   b('next').onclick=()=>page(ix+1)
   b('prev').onclick=()=>page(ix-1)
   b('more').onclick=()=>lab.open(s,api)
-  b('do').onclick=()=>{if(!current().fixed)finish(true)}
   b('print').onclick=()=>{
-   cancelEffect?.()
+   if(tray||current().fixed)return
    api.fx('click',.7)
    gallery.hidden=true
-   tray=enlarger(root,s,api,lab,current(),(saved,note)=>{
+   tray=enlarger(root,s,api,lab,current(),message=>{
     tray=null;gallery.hidden=false
-    if(saved)finish()
-    else{paint(note);focus(b('print'))}
+    paint(message);focus(primary())
    })
   }
-  b('wall').onclick=()=>paint(Mementos.frame(s,api,current())?'Framed above the bedroom fan.':'The landscape is back on the wall.')
+  b('wall').onclick=()=>current().fixed&&paint(Mementos.frame(s,api,current())?'Framed above the bedroom fan.':'The landscape is back on the wall.')
   b('sleeve').onclick=()=>{
    const f=current(),prev=lab.coverId()
+   if(!f.fixed)return
    if(prev===f.id){note.textContent='On the record lathe in the music room.';return}
    const use=()=>{
     const ok=lab.reserveCover(f)
@@ -305,7 +272,7 @@ window.Darkroom=(()=>{
   b('remove').onclick=()=>{
    const f=current(),sleeve=f.id===lab.coverId()
    const msg=sleeve?'Remove the unfinished sleeve’s photo and discard this print and negative?':
-    f.fixed?'Discard both this print and its negative?':'Discard this negative?'
+    f.fixed?'Discard this photograph permanently?':lab.read(f.id+'.bench')||lab.read(f.id+'.work')?'Discard this negative and its unfinished sheet?':'Discard this negative?'
    ask(msg,'Discard',()=>{
     if(sleeve&&!lab.reserveCover(null)){paint('Unable to clear the sleeve. Photo kept.');return}
     for(const tail of ['','.paper','.work','.settings','.bench'])lab.erase(f.id+tail)
@@ -314,10 +281,11 @@ window.Darkroom=(()=>{
     window.Mementos?.discarded(s,f)
     ix=max(0,min(ix,list.length-1))
     api.save();contacts();page(ix)
-    if(list.length)focus(b('print'))
+    if(list.length)focus(primary())
    })
   }
   contacts();paint()
+  gallery.tabIndex=-1;focus(gallery)
   return {key(e){
    if(tray)return tray.key(e)
    if(confirm){
@@ -325,14 +293,15 @@ window.Darkroom=(()=>{
     return false
    }
    if(activation(e))return false
-   const k=({ArrowRight:'next',ArrowLeft:'prev',' ':'do',d:'do',p:'more',e:'print',f:'wall',s:'sleeve'})[e.key]
+   if(e.key===' '&&e.target===gallery)return true
+   const k=({ArrowRight:'next',ArrowLeft:'prev',p:'more',e:'print',f:'wall',s:'sleeve'})[e.key]
    if(!k||b(k).hidden)return false
    if(!e.repeat)b(k).click()
    return true
-  },destroy(){resize.disconnect();cancelEffect?.();tray?.destroy();root.remove()}}
+  },destroy(){resize.disconnect();tray?.destroy();root.remove()}}
  }
- // One sheet at a time on the easel. A finished sheet is still a proof
- // until the player explicitly puts it in the album.
+ // The strip is the only path back to the timer. Leaving a live exposure
+ // or a wet bath suspends the same sheet instead of resetting the process.
  function enlarger(root,s,api,lab,f,done){
   const P=window.PhotoPaper,art=window.WetBench
   const work=f.id+'.bench',prefs=f.id+'.settings'
@@ -353,7 +322,6 @@ window.Darkroom=(()=>{
      <canvas class="cf-hardware" width="464" height="332" aria-hidden="true"></canvas>
      <div class="cf-window">
       <canvas class="cf-sheet" width="768" height="512" tabindex="0" aria-label="Photographic paper"></canvas>
-      <div class="cf-compare" hidden><img draggable="false" alt="Earlier print"><i></i></div>
      </div>
      <canvas class="cf-tools" width="464" height="332" aria-hidden="true"></canvas>
     </div>
@@ -369,12 +337,12 @@ window.Darkroom=(()=>{
   const $=q=>panel.querySelector(q),b=k=>$('[data-name="'+k+'"]')
   const c=$('.cf-sheet'),g=c.getContext('2d',{willReadFrequently:true}),src=new Image()
   const plate=$('.cf-hardware').getContext('2d'),surface=$('.cf-surface'),tools=$('.cf-tools').getContext('2d')
-  const controls=$('.cf-controls'),guide=$('.cf-guide'),strip=$('.cf-wedges'),overlay=$('.cf-compare'),note=$('.cf-note')
+  const controls=$('.cf-controls'),guide=$('.cf-guide'),strip=$('.cf-wedges'),note=$('.cf-note')
   const copy=g.createImageData(W,H),calm=reduced(s,api)
   let r=paused||P.fresh(),legacyMap,film,latent,load,negative,reference,legacyProof
-  let touch,point,prev,held=false,loupe=false,split=384,aim=0,arrow=0,knob,compare=false
+  let touch,point,prev,held=false,loupe=false,aim=0,arrow=0,knob
   let last=0,delta=0,raf=0,clock=0,lastPaint=0,lastSave=0,lastSplash=0,closed=false,changed=false
-  let waiting=false,warning=false,started=0,contact=0
+  let waiting=false,warning=false,contact=0,receipt
   const time=()=>P.seconds(r.time),steps=()=>bands(r.time)
   const proof=()=>reference||r
   const viewing=()=>r.stage==='view'||!!reference||legacyProof
@@ -405,7 +373,7 @@ window.Darkroom=(()=>{
   }
   if(r.strip&&(!P.read(JSON.stringify(r.strip))||r.strip.stage!=='view'||!r.strip.test))delete r.strip
   function remember(){
-   if(!changed||closed||!film||legacyProof)return true
+   if(!changed||closed||!film||legacyProof||f.fixed)return true
    const ok=lab.stash(work,JSON.stringify(r))
    warning=!ok
    changed=false
@@ -425,7 +393,7 @@ window.Darkroom=(()=>{
   }
   function leave(){
    remember();destroy()
-   done(false,warning?'Storage full. This sheet will keep for this visit only.':'')
+   done(receipt||(warning?'Storage full. This sheet will keep for this visit only.':''))
   }
   function background(e){
    if(e.type==='visibilitychange'&&!document.hidden)return
@@ -448,10 +416,10 @@ window.Darkroom=(()=>{
   }
   function manual(){
    if(testing())return 'Five prints of one detail. Find the time that holds both light and shade. Tap it to set the timer for a full sheet. Changing paper or contrast changes the result.'
-   if(viewing())return 'Inspect in white light. A pale print with good blacks may need more exposure. Weak, uneven blacks often mean a short or still bath. Keep only the print you like. Your negative stays intact.'
+   if(viewing())return 'This is the final print. Hold it up to inspect the grain. Take another photograph to try a different exposure.'
    switch(r.stage){
     case 'setup':case 'select':
-     return 'The easel shows the inverted projection. Try a test strip over an important detail. Longer exposure darkens the print. Soft contrast keeps more intermediate tones. Hard separates them. After exposure, rock the developer and watch for blacks to settle.'
+     return 'Each shot gets one full sheet. Try a strip first. Longer exposure darkens the print. Soft contrast holds detail. Hard separates tones. Hold on the projection to start shading from the first second.'
     case 'expose':return r.test?'The card steps across five copies of your crop. Each receives a different dose. Process this strip just as you would the print.':
      'Shade a spot to lighten it. Covering half the time cuts roughly one stop. Keep the card moving for soft edges. Leave the paper alone for an even exposure. Use arrows to aim and hold Space to shade.'
     case 'burn':return r.test?'Choose the developer temperature and transfer the strip. Keep that temperature for your full sheet to judge the result.':'The image is still invisible. Hold over the negative to let extra light through a hole in the card. A second full exposure here adds one stop. Keep moving to soften the edge. Use arrows and Space, or go straight to developer.'
@@ -461,17 +429,15 @@ window.Darkroom=(()=>{
    }
   }
   function advice(){
-   if(legacyProof&&!compare)return 'Unfinished sheet from the old enlarger. Keep it or start fresh from the negative.'
-   if(compare)return 'Previous print on the left. Drag the divider to compare.'
+   if(legacyProof)return 'Your unfinished sheet from the old enlarger.'
    const b=proof().bath
-   if(b.age*P.rate(proof().temp)>19)return 'The paper has begun to fog. Move to stop sooner for clear whites.'
+   if(b.age*P.rate(proof().temp)>19)return 'The extra time in developer fogged the whites.'
    const lo=min(...b.dev),hi=max(...b.dev)
-   if(hi<4.8)return 'Weak blacks. Give the developer longer to work.'
-   if(lo<4.6&&hi-lo>1)return 'Uneven development. Rock gently from edge to edge.'
-   if(lo<4.25)return 'The bath was very still. Fresh developer helps the shadows fill in.'
+   if(hi<4.8)return 'The blacks are pale. The sheet came out of the developer early.'
+   if(lo<4.6&&hi-lo>1)return 'Uneven tones. Fresh developer didn’t reach the whole sheet.'
+   if(lo<4.25)return 'The still bath left the shadows thin.'
    if(testing())return 'Tap the exposure you like to set the timer for your sheet.'
-   if(!r.dodge&&!r.burn)return 'Hold the print to inspect the grain. A longer exposure makes a darker print.'
-   return 'Hold the print for a closer look. Keep the card moving to soften its edges.'
+   return 'Hold the print for a closer look at the grain.'
   }
   function updateReadout(){
    const out=$('.cf-readout output')
@@ -501,16 +467,11 @@ window.Darkroom=(()=>{
    setAttr(b('stock'),papers[r.stock]+' paper')
    setAttr(b('grade'),grade[r.grade]+' contrast')
   }
-  function mark(x){
-   split=clamp(x,5,W-5)
-   overlay.style.setProperty('--split',split/W*100+'%')
-  }
   function hardware(){
    const stage=isWet()?r.stage:'easel'
    panel.dataset.phase=viewing()?'view':r.stage
    panel.classList.toggle('wet',isWet())
    panel.classList.toggle('testing',!!testing())
-   panel.classList.toggle('comparing',compare)
    surface.style.transform=''
    if(!viewing())art.draw(plate,stage)
    else plate.clearRect(0,0,464,332)
@@ -531,12 +492,11 @@ window.Darkroom=(()=>{
   }
   function layout(){
    hardware()
-   overlay.hidden=!compare
    strip.hidden=!testing()
    let title=names[r.stage],body='',msg='',aria=''
    if(viewing()){
     const v=proof()
-    title=testing()?'Test strip':legacyProof?'Saved proof':'Daylight'
+    title=testing()?'Test strip':'Daylight'
     msg=advice()
     aria=testing()?'Pick a test time':'Hold to inspect the grain'
     body=log(v)
@@ -544,10 +504,9 @@ window.Darkroom=(()=>{
      bands(v.time).forEach((t,i)=>{
       b(i).textContent=timer(t);pressed(b(i),t===r.time)
      })
-     body+=pair(back,button('again','Easel'))
+     body+=pair(back,button('easel','Easel'))
     }else{
-     if(f.fixed)body+=button('compare','Compare','Compare with the album (C)')
-     body+=pair(back,button('again','Reprint'))+action('commit','Keep print')
+     body+=action('album','To album')
     }
    }else switch(r.stage){
     case 'setup':case 'select':{
@@ -560,19 +519,19 @@ window.Darkroom=(()=>{
       body+=pair(back,button('test','Test strip','Choose a detail to test (T)'))
       if(r.strip)body+=button('reference','Last strip')
       body+=action('start','Expose sheet')
-      msg='Longer exposure darkens the print. Hold on the negative to start with a dodge.'
-      aria='Projected negative. Hold to start under the dodge card.'
+      msg='One print per shot. Try a strip first, or hold on the negative to start shading.'
+      aria='One full sheet per shot. Hold to start under the dodge card.'
      }
      break
     }
     case 'expose':
-     body=clockFace()+(r.test?'':selector())+button('reset','Fresh sheet')
+     body=clockFace()+(r.test?'':selector())
      aria=msg=r.test?'Stepping the card across five exposures.':'Hold to dodge. Move the card to soften the edge, or let the light through.'
      break
     case 'burn':
      title=r.test?'Strip exposed':'Burn in'
      body=(r.test?'':clockFace()+selector())+button('temp','Developer · '+r.temp+'°C','Change bath temperature')
-       +pair(back,button('reset','Fresh sheet'))+action('develop','To developer')
+       +action('develop','To developer')
      aria=msg=r.test?'Ready for the developer. Rock the tray from side to side.':'Hold to darken a detail, or go straight to the developer.'
      break
     case 'developer':
@@ -591,7 +550,6 @@ window.Darkroom=(()=>{
    $('.cf-head b').textContent=title
    setAttr(c,aria)
    if(b('size'))b('size').style.setProperty('--diameter',[.43,.68,.96][r.size]+'em')
-   if(b('compare'))pressed(b('compare'),compare)
    if(b('fix'))b('fix').disabled=r.bath.stop<1
    if(b('stop'))b('stop').disabled=r.bath.age<1
    if(b('left')){setAttr(b('left'),'Tilt left');setAttr(b('right'),'Tilt right')}
@@ -599,6 +557,7 @@ window.Darkroom=(()=>{
    hint(msg)
    if($('.cf-dial-knob'))dialEvents($('.cf-dial-knob'))
    draw();focus(c)
+   if(viewing()&&!testing())filePrint()
   }
   function projected(){
    negative=g.createImageData(W,H)
@@ -695,7 +654,7 @@ window.Darkroom=(()=>{
     prepare(r)
    }
    if(next==='view')r.bath.fix=1
-   last=0;delta=0;lastPaint=0;started=performance.now()
+   last=0;delta=0;lastPaint=0
    layout()
    if(isWet()||next==='view'){
     api.fx(isWet()?'water':'page',.44)
@@ -757,7 +716,8 @@ window.Darkroom=(()=>{
     if(clock-lastSave>3){remember();lastSave=clock}
    }
   }
-  function fresh(){
+  function leaveStrip(){
+   if(!testing())return
    const next=P.fresh()
    repeat(next,r)
    next.size=r.size;next.x=r.x
@@ -765,7 +725,7 @@ window.Darkroom=(()=>{
     const {strip,...sample}=r
     next.strip=sample
    }else if(r.strip)next.strip=r.strip
-   r=next;reference=null;compare=false;legacyProof=false;latent=load=null
+   r=next;reference=null;latent=load=null
    transition('setup')
   }
   function choose(i){
@@ -773,9 +733,9 @@ window.Darkroom=(()=>{
    if(tick==null)return
    repeat(r,ref)
    if(reference){r.x=ref.x}
-   fresh()
+   leaveStrip()
    r.time=tick;labels();changed=true;remember()
-   hint('Timer set to '+timer(tick)+'. Hold the card over an area to lighten it.')
+   hint('Timer set to '+timer(tick)+'. The full sheet is your only print.')
    api.fx('peg',.5)
   }
   function setTime(value){
@@ -794,21 +754,33 @@ window.Darkroom=(()=>{
    }
    dial.onpointercancel=dial.onpointerup=dial.onlostpointercapture=stop
   }
-  function commit(){
-   if(!viewing()||testing())return
+  function filePrint(){
+   if(f.fixed||!viewing()||testing())return
+   // Save the dry sheet before encoding. Even a quota error may only
+   // retry archival, never send this negative through the enlarger again.
+   remember()
    const summary=legacyProof?legacy:{version:2,stock:r.stock,time:r.time,grade:r.grade,temp:r.temp,
     age:r.bath.age,dodge:r.dodge,burn:r.burn}
    const error=printSheet(lab,f,summary,()=>{
     const url=c.toDataURL('image/jpeg',.89)
     return url.length>180000?c.toDataURL('image/jpeg',.81):url
    },legacyMap)
-   if(error){hint(error);return}
-   destroy();done(true)
+   if(error){
+    hint(error)
+    controls.innerHTML=log(r)+pair(back,action('save','Retry save'))
+    return
+   }
+   window.Mementos?.printed(s,api,f)
+   const stored=api.save()!==false&&!lab.temporary?.(f)
+   receipt=stored?'Print saved in the scrapbook.':'This print may only keep for this visit.'
+   if(!stored)hint(receipt)
+   warning=false
   }
   function act(k){
    if(k==='help'||k==='resume'){if(showHelp())resume();else if(film)pause();return}
    if(k==='back'){leave();return}
-   if((k==='reset'||k==='again'||k==='commit')&&performance.now()-started<350)return
+   if(contact)release()
+   if(k==='album'&&f.fixed){leave();return}
    if(inactive())return
    api.fx('click',.44)
    if(k==='more'||k==='less')setTime(r.time+(k==='more'?1:-1))
@@ -830,19 +802,13 @@ window.Darkroom=(()=>{
    }
    if(k==='test')transition('select')
    if(k==='setup')transition('setup')
-   if(k==='start'){r.test=r.stage==='select';transition('expose')}
+   if(k==='start'&&!viewing()&&['setup','select'].includes(r.stage)){r.test=r.stage==='select';transition('expose')}
    if(k==='develop')transition('developer')
    if(k==='stop')transition('stop')
    if(k==='fix')transition('fixer')
-   if(k==='again'||k==='reset')fresh()
+   if(k==='easel')leaveStrip()
    if(k==='reference'){reference=r.strip;prepare(reference);layout()}
-   if(k==='compare'){
-    compare=!compare
-    if(compare){overlay.firstChild.src=lab.paper(f);mark(384)}
-    overlay.hidden=!compare;panel.classList.toggle('comparing',compare)
-    pressed(b(k),compare);hint(advice());focus(c)
-   }
-   if(k==='commit')commit()
+   if(k==='save'){filePrint();if(f.fixed)leave();return}
    if(testing()&&/^[0-4]$/.test(k))choose(+k)
   }
   panel.onclick=e=>{
@@ -851,13 +817,17 @@ window.Darkroom=(()=>{
   }
   function inspect(p){
    const [x,y]=p
-   if(compare){mark(x);return}
    c.style.transformOrigin=(100*x/W)+'% '+(100*y/H)+'%'
    c.style.transform='scale(2.45)'
    loupe=true
   }
   function release(){
-   clearTimeout(contact);held=false;touch=null;arrow=aim=0
+   if(contact){
+    clearTimeout(contact);contact=0
+    b('start')?.classList.remove('cf-arming')
+    hint('One print per shot. Try a strip first, or hold on the negative to start shading.')
+   }
+   held=false;touch=null;arrow=aim=0
    if(loupe){loupe=false;c.style.transform=''}
    if(film&&!closed)overlayArt()
   }
@@ -870,19 +840,21 @@ window.Darkroom=(()=>{
   }
   const win=$('.cf-window')
   win.onpointerdown=e=>{
-   if(inactive()||touch!=null)return
+   if(inactive()||touch!=null||e.button!==0)return
    const p=position(win,e)
    if(testing()){choose(floor(p[0]*5/W));return}
    touch=e.pointerId;held=true;prev=p
    win.setPointerCapture(touch);locate(p)
    // Short exposures can be started with the wand already in position.
    if(r.stage==='setup'&&!viewing()){
+    hint('Hold to expose your one print. Release now to cancel.')
+    b('start').classList.add('cf-arming')
     contact=setTimeout(()=>{
      if(!held||inactive())return
      const here=point,id=touch
      api.fx('click',.56);transition('expose')
      touch=id;held=true;prev=here;locate(here)
-    },380)
+    },850)
    }
    focus(c)
   }
@@ -910,8 +882,7 @@ window.Darkroom=(()=>{
    const k=e.key.toLowerCase()
    if(k==='escape'){
     if(showHelp())resume()
-    else if(compare)act('compare')
-    else if(reference)fresh()
+    else if(reference)leaveStrip()
     else leave()
     return true
    }
@@ -925,7 +896,6 @@ window.Darkroom=(()=>{
      const i=Array.from(strip.children).indexOf(e.target)
      focus(strip.children[clamp((i===-1?2:i)+x+y,0,4)])
     }else if(!viewing()&&(r.stage==='setup'||e.target===$('.cf-dial-knob')))setTime(r.time+x-y)
-    else if(compare)mark(split+(x+y)*24)
     else{
      const [u,v]=point||[r.stage==='select'?r.x:384,256],step=e.shiftKey?5:24
      focus(c);locate([clamp(u+x*step,0,W-1),clamp(v+y*step,0,H-1)])
@@ -936,7 +906,7 @@ window.Darkroom=(()=>{
     if(!e.repeat){held=true;prev=point||[384,256];locate(prev)}
     return true
    }
-   const action=({t:'test',p:'stock',g:'grade',r:'size',c:'compare',m:'commit','+':'more','=':'more','-':'less'})[k]
+   const action=({t:'test',p:'stock',g:'grade',r:'size','+':'more','=':'more','-':'less'})[k]
    const target=action?b(action):k==='enter'?$('.cf-controls .cf-red'):null
    if(target&&!target.disabled){if(!e.repeat||action==='less'||action==='more')target.click();return true}
    return false

@@ -112,18 +112,19 @@ test('A wet sheet can pause, reload and finish in the same condition. Malformed 
   assert.equal(P.read(JSON.stringify({...r,...bad})),undefined)
  }
 })
-test('Keeping an eight-second hand print always saves the rendered paper. A failed write cannot change the prior edition',()=>{
- const r=P.fresh(),f={id:'new',fixed:true,edition:'Silver'}
- const storage={'new':'negative','new.paper':'silver','new.bench':'in progress'}
+test('A dry eight-second print saves the rendered paper. A storage retry uses that same sheet',()=>{
+ const r=P.fresh(),f={id:'new'}
+ const storage={'new':'negative','new.bench':'in progress'}
  const lab={stash:()=>false,erase:k=>delete storage[k]}
  assert(D.printSheet(lab,f,r,()=>'data:image/jpeg;base64,AAA'))
- assert.equal(storage['new.paper'],'silver')
+ assert.equal(storage['new.paper'],undefined)
  assert.equal(storage['new.bench'],'in progress')
- assert.equal(f.edition,'Silver')
+ assert.equal(f.fixed,undefined)
  lab.stash=(k,v)=>{storage[k]=v;return true}
  assert.equal(D.printSheet(lab,f,r,()=>'data:image/jpeg;base64,BBB'),undefined)
  assert.equal(storage.new,'negative')
  assert.equal(storage['new.paper'],'data:image/jpeg;base64,BBB')
  assert.equal(storage['new.bench'],undefined)
  assert.equal(f.edition,'Color')
+ assert.equal(f.fixed,true)
 })
