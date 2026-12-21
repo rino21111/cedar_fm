@@ -30,6 +30,16 @@ independent. Check the current directory, branch and working tree before editing
    `Cedar-FM.html` and `Cedar-FM-source.zip` to the **parent** of the checkout.
    Give each worktree its own parent and use a complete asset checkout for builds.
 
+## Activity design and tuning
+
+For activity work, start with the [design guide](docs/activity-design.md)
+and skim the relevant [lessons from play](docs/activity-lessons.md).
+Identify the decision or small pleasure worth preserving, the behavior
+that should stay easy and one way to tell in play if the change helped.
+Use the [playtest checklist](docs/activity-design.md#playtest-checklist)
+alongside the checks below. Keep the examples current when play changes
+a design decision.
+
 ## Checks
 
 - Run `node --test tests/*.cjs` with the matching `docs/trials` fixtures and

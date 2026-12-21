@@ -1,0 +1,114 @@
+# Lessons from tuning Cedar FM
+
+[Design guide](activity-design.md) · [Playtest checklist](activity-design.md#playtest-checklist) · [Art guide](art-bible.md)
+
+These notes contain spoilers. Each example records a decision and a way to challenge it in play. The suggested checks are prompts for future work. Links to tests cover specific behaviors.
+
+[Wheel and kiln](#wheel-and-kiln) · [Film and paper](#film-and-paper) · [Records](#records) · [Flight](#flight) · [Food and games](#food-and-games) · [Discovery](#discovery) · [Home](#home) · [Continuity](#continuity) · [Reliability](#reliability)
+
+## Wheel and kiln
+
+**Put the complexity where the hands are.** Our first wheel tried to steer clay toward a chosen form while asking the player to work it realistically. Even a technically successful pot could feel as if someone else had made it.
+
+- Start with free clay. Brace the lower front, open from the top and pull up from the base. Let a hand shape the part it touches. Set speed with the pedal. A passing cursor or braced hand should never brake the motor.
+- Choose a use at wire-off. Reclaiming wet clay makes sense. So does keeping a lopsided piece just to look at. Preserve grooves, thin spots and cracks through trimming, glazing and firing.
+- Dipping, brushing, overlap and a clean foot give the player useful control. One choice of six, eight or ten hours fires immediately. A long firing can carry glaze farther. Watching cones and waiting for a clock added work after the interesting decision was over.
+
+**Try it.** Compare a slow lift with a yank. Touch a stopped pot and inspect it. Check the opposite wall, turn it over and look for striping. Follow a dripper into a brew and see whether its outlet changes the drawdown. A pierced cup can still hold pencils.
+
+[Wheel](../tests/clay-wheel.cjs) · [Surface projection](../tests/clay-projection.cjs) · [Glaze and legacy firings](../tests/clay-glaze.cjs) · [Uses at home](../tests/pottery-home.cjs)
+
+## Film and paper
+
+**Let a mistake tell the story of the hand that made it.** An aged filter alone gave us the look of film with little of its character. Stock, light and shutter speed should determine which detail reaches the negative. A lost highlight stays lost. A still card leaves a harder edge than a moving one. Rocking and temperature change how the blacks develop.
+
+**Protect a deliberate commitment.** A test strip is a rehearsal. Exposing the full sheet commits that shot to one hand print. Leave it wet and resume the same sheet. A failed save retries the finished image. Quick print, a fresh sheet on reload or an old keyboard shortcut that bypasses the bench would each undo the point of the activity. For another print, take another photograph. Paper folds and practice shots can have different rules.
+
+**Try it.** Hold the camera still while the dog moves. Does the shutter catch the pose you saw? Compare a strip against the same patch of the full sheet. Leave during development. After drying, inspect the same print in the album, frame and sleeve.
+
+[Shutter](../tests/film.cjs) · [Paper and baths](../tests/photopaper.cjs) · [One print per shot](../tests/oneprint.cjs)
+
+## Records
+
+**A clear reason to make something can carry a long journey.** Hearing your own side on the turntable or over 94.7 FM is the payoff. A first side can use a house recording or a single field tape. Keep the four-track available for people who want to mix. Let dancing be something the player chooses in the music room.
+
+**Keep the version the player heard.** Choosing a tape used to leave the sleeve vulnerable to a later recording. Audition A, title the draft, leave to develop a print, reuse the tape slot for B and reload. Cut the record and listen on the deck. A, the chosen crop and the liner note should still belong together. Check the receiving radio as well as the transmitter.
+
+For music changes, listen through a loop boundary. Bring the 808, desk gates and another instrument in one by one. Change tempo, leave the instrument and return. Listen for drifting attacks, doubled notes and a lost phrase. A shared BPM label alone cannot establish sync.
+
+[Drafts and recordings](../tests/pressing.cjs) · [Studio controls](../README.md#a-session-at-home)
+
+## Flight
+
+**Shared objects can invite different skills.** Simplifying the Valley launch once took aiming away from the deck. Protect each mode with its own comparison.
+
+| Place | What to try | What should matter |
+| --- | --- | --- |
+| Deck and Basket | Finish otherwise similar flicks high and low. | The arm should follow the grip on deck. Release angle and speed change the throw. |
+| Valley | Give a diagonal flick, then a faster forward one. | Launch straight over the rail. Momentum changes speed. Steering starts in flight. Leave the Valley view free of a hand overlay. |
+| In flight | Double-tap a side at two airspeeds. Compare a Tumbler with a broad glider. | Folds, trim and speed affect rolling. Rising leaves reveal lift. Rolls and updrafts earned their place. Loops felt disconnected and were removed. |
+
+Sample the same gesture at different rates. A short coast, a pause to cancel and a jittery lift-off should feel different. Check that the scene draws behind the controls on entry and re-entry. We once shipped a working toolbar over a black Valley view.
+
+[Throw inputs](../tests/paperthrow.cjs) · [Flight](../tests/valley-flight.cjs) · [Flight history](../tests/flightnotes.cjs)
+
+## Food and games
+
+**Teach controls freely. Leave judgment to the player.** Explain how to pour, turn or release. Let the player decide when, where and how much. Offer technique notes after the attempt or on request.
+
+- **Pizza.** Let people choose topping order and density. A stretched edge, a hole or a bare patch should survive baking and appear in the saved pizza photo. Avoid live coverage instructions and arbitrary quotas.
+- **Coffee and pancakes.** Brew the same beans twice and vary only the grind. Watch the bed drain. Pour two different sizes and read the bubbles. A beginner can cook one pancake while a practiced player juggles three.
+- **Stones and fishing.** Rotate a stone to judge its edge. Read waves, rings and the float. Let wind and water vary the outcome within what a player can see. An alarmed fish should visibly swim away. Quiet water can be part of the experience.
+- **Crokinole.** Check rules separately from difficulty. With no opposing disc, a friendly disc moved by the shot can finish just touching the 15 line. That qualifies the shot and scores 10. Crossing the line and coming to rest outside it is insufficient on its own. Compare a clean drop, a hanger and a fast bounce-out. Two counters let the match continue without crowding the board.
+
+If almost every first try earns top marks, compare actual outcomes before tightening scores. If good and poor technique produce the same thing, fix the response first.
+
+[Meals](../tests/meals.cjs) · [Stones](../tests/skipping.cjs) · [Fishing](../tests/fishing.cjs) · [Crokinole](../tests/crokinole.cjs)
+
+## Discovery
+
+**Hide the secret. Make the revealed mechanism legible.** A key can be tucked away. A dog revisiting a bush can reward curiosity. Once the basement lever is exposed, the player should see what moved and where to reach, even at night. The railway earns its challenge through fitting parts and reading the timetable. Overlapping modes made the rules harder to discover.
+
+Keep undiscovered places blank. Let the player sense how much remains without revealing locations, secret items or locked plane art. A first attempt, a find and a completion are different events. For locked plane patterns, keep the goal available and the reward concealed. A quiet notice can acknowledge a discovery after the view settles. Skip obvious confirmations, repeated visits and bursts of backfilled notices.
+
+Keep the journal and overflow menu in the corner. Offer small, muted actions low in the center when ownership, place and proximity make them meaningful. A ball on the shore should invite discovery through the ball itself. The dog already beside you needs no summon button.
+
+[Journal](../tests/journal.cjs) · [Activity registry](../js/activities.js)
+
+## Home
+
+**The return should be a pleasure.** Our earlier review recommended keeping plant care because basil fed the pizza oven. In play, propagation, watering and extra furniture cluttered the house. The good part was finding an ingredient and using it later.
+
+Keep the greenery. Picking basil once stocks the oven. Preserve the handmade planter, old ingredient discoveries and dates, and the independent Glasshouse puzzles. Check a player who owned a plant but had yet to harvest it. Check a new kitchen too.
+
+Follow physical objects through their whole life. Pocket the binoculars in the bedroom and check the empty spot. Find a record outdoors and look in the library. Walk out with a borrowed sleeve and make sure it stays home. Pack a meal, leave and come back to finish it. Keep ordinary eating and drinking simple.
+
+[Kitchen migration](../tests/kitchen.cjs) · [Journal recovery](../tests/journal.cjs)
+
+## Continuity
+
+**Treat a screenshot as one example of a wider problem.** A tomato that looks pasted on calls for a look at other pickups. Rain over curtains calls for a check of other windows. Compare related views in motion.
+
+- **Scale and support.** Match the room’s pixel grid, light and perspective. Feet need ground, a seated figure needs a surface, a rug stops at the jamb and a boat displaces water. Check the dog's paws against the table while a disc moves.
+- **View and distance.** Compare the bedroom, deck, binoculars and camera at the same time and in the same weather. Follow cables to a support. Watch near fences pass faster than distant ridges. Reusing a painted lake behind another lake breaks the geography.
+- **Motion and sound.** Watch pickup, grip, release, impact and rest. Check for flicker when walking, rain behind drapes, wildlife with somewhere to stand and an exit when startled. Let sound respond to distance, doors and the action that produced it.
+
+[Room comparisons](art-bible.md#room-index) · [Drawing tools](art-bible.md#what-to-reuse) · [Review sheet](art-bible.md#review-sheet)
+
+## Reliability
+
+**A broken interaction must leave the player's work safe.** Test delayed assets and failed writes with disposable saves. A scene can draw the clock and still lack its landscape. Wait for a playable frame before saving a return. Give a failed load a way back that preserves the last usable save.
+
+Check storage limits, backgrounding and an interrupted handoff. Keep older discoveries without inventing dates. Distinguish work saved for this tab from work that will survive closing it. For an embedded game, try a cold load, a missing script, leaving mid-load and reopening on a small phone.
+
+[Room recovery](../tests/loading.cjs) · [Table loading](../tests/tableloader.cjs) · [Save boundaries](../README.md#saving)
+
+## Trying the next idea
+
+**Example proposal for field recording.** Try catching a distant train over rain. Record once near shelter and again in the open. Before adding microphone controls, listen back with the screen off. Can someone hear where they stood and pick a favorite? Can they cut that exact take to a record without opening the mixer? If both takes sound alike, work on the sound first. If the moment already comes through, a new control may add little.
+
+Use the same reasoning for a coast into a bike stop, the timing of a tea pour or a scramble above the tarn. Name the cue and the player's decision. Preserve easy travel and quiet visits. These are ideas to test, with no commitment to build them.
+
+## Earlier review
+
+The [original review of 65 activities](https://github.com/rino21111/cedar_fm/blob/24ea80137f580194ebe949b9c8d1a1b16405f418/docs/activity-audit.md) and [sortable table](https://github.com/rino21111/cedar_fm/blob/24ea80137f580194ebe949b9c8d1a1b16405f418/docs/activity-audit.csv) capture earlier hypotheses and proposed playtests. They predate the camera, record, darkroom, wheel and plant changes above. Recheck each recommendation against today's game and the player's experience before acting on it.
