@@ -281,7 +281,15 @@ window.DeckValley=(()=>{
    Relay.ridge(c,s,t,night,dawn)
    c.restore()
   }
+  // The lamps of anyone who has answered 94.7. The far bank sits behind
+  // the cutting in the refined view. The earlier one has a nearer slope.
+  const answered=(offset,place)=>{
+   if(!details||!s.discover?.answers)return
+   c.save();c.translate(offset,0);window.Neighbors?.lamps(c,s,night,place);c.restore()
+  }
+  if(art.refined)answered(peak,'deck')
   const bridge=show(art.pass)
+  if(!art.refined)answered(bridge,'grove')
   if(details){
    c.save();c.translate(bridge,0)
    CedarOverlook.west(c,s,t,night)
