@@ -24,12 +24,10 @@
 @media(max-aspect-ratio:13/10) and (max-height:450px){#host .cedarCycle.signalWorks canvas{max-width:90%;height:auto!important}}
 /* The road stays visible right down to the pedals. */
 .cedarCycle.riding .cycleHand button {
- background:#14192494;border-color:#fff5c239;box-shadow:0 2px 4px #0d0e182e;
- text-shadow:1px 1px #1e1215;border-radius:13px;min-width:54px;min-height:45px;
- padding:6px 14px;font-size:16px;color:#fff7db
+ min-width:54px;min-height:45px;
+ padding:6px 14px;font-size:16px
 }
 .cedarCycle.riding .cycleHand:last-of-type button {font:500 30px/1 system-ui;padding:0 19px 4px}
-.cedarCycle.riding .cycleHand button[aria-pressed=true],.cedarCycle.riding .cycleHand button:active{background:#1d2a32d9;color:#ffd275;border-color:#ffe19f99;transform:none}
 .cedarCycle.riding .cc-stop {
  bottom:max(15px,calc(env(safe-area-inset-bottom) + 4px));
  background:#193634eb;color:#fff3c2;border:1px solid #efcc8bae;border-radius:12px;
@@ -39,10 +37,6 @@
 @media(max-width:735px){
  .cedarCycle.riding .cc-stop {bottom:max(69px,calc(env(safe-area-inset-bottom) + 60px))}
  .cedarCycle.riding .cycleHand button{min-width:47px;padding-inline:10px}
-}
-@media(hover:hover) and (pointer:fine) {
- .cedarCycle.riding .cycleHand{opacity:.8;transition:opacity .22s}
- .cedarCycle.riding .cycleHand:hover,.cedarCycle.riding .cycleHand:focus-within{opacity:1}
 }
 @media(max-height:495px) and (min-width:560px){
  .cedarCycle.riding .cc-stop {bottom:max(12px,env(safe-area-inset-bottom));font-size:15px;padding:6px 10px}

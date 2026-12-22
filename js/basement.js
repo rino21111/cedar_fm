@@ -1542,10 +1542,11 @@
    mailIcon(g,37,61);word(g,'Catch three letters',136,65,13)
    word(g,'Stop at the lit depot',128,82,13)
   }else{
-   prize(g,53,66);word(g,'Catch stars',100,70,12)
-   prize(g,153,66,true);word(g,'Dodge',185,70,12)
+   prize(g,41,66);word(g,'Catch stars',94,70,12)
+   prize(g,159,66,true);word(g,'Dodge',194,70,12)
   }
-  word(g,'Tap or press Space',128,mail?99:90,15,'#bcffeb')
+  // The set sun would swallow the prompt, so it sits over the dark lake.
+  word(g,'Tap or press Space',128,mail?99:153,15,'#bcffeb')
   word(g,record?'Best   '+record+(mail?' bags':' stars'):'Drag or use arrow keys',128,171,15)
   if(unlocked)word(g,mail?'II':'I',231,24,13,'#ffdf92')
  }

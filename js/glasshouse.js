@@ -860,7 +860,8 @@
    }
    function tend(i){
     if(!d.glassFlow){
-     api.fx('peg',.72);api.toast('The little copper feed is dry. It runs back to the red wheel.',3400);return
+     // The page beside the cloche already says where the feed runs.
+     api.fx('peg',.72);return
     }
     if(granted())return
     const f=field[page]

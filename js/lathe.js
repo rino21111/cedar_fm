@@ -843,7 +843,7 @@ window.CedarLathe=(()=>{
    else if(loading)message(state.queued?'Cueing for playback…':'Cueing the tape…')
    else if(error)message(error)
    else if(!items.length)message('Play an instrument and choose Keep take.')
-   else if(!prints.length)message(!d.camera&&!d.basement?d.brass?'Pull the brass latch on the record shelf.':'Pull a record from the shelf by the turntable.':'Your sleeve will be here when you return.')
+   else if(!prints.length)message(!d.camera&&!d.basement?d.brass?'Pull the brass latch on the record shelf.':'Pull a record from the shelf by the turntable.':'Develop a photo in the basement for the cover. Your sleeve waits here.')
    else if(!prints[index])message('Choose a new photograph for the sleeve.')
    else if(!title.value.trim())message('Write a title on the sleeve.')
    else if(Pressing.persistent===false)message('Storage is off. This cut lasts until you reload.')

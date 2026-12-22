@@ -59,9 +59,9 @@ body:has(#modal[open]) #hud [data-act]{visibility:hidden}
 #quick button[data-ready] i::after{content:"";position:absolute;top:calc(100% + 4px);width:7px;height:1px;background:currentColor}
 #game #quick button:disabled:not([data-ready]){opacity:.32}
 #game.zooming #quick,body:has(#modal[open]) #quick,#game:has(#more[aria-expanded=true]) #quick{visibility:hidden}
-#quick #recording{font:600 13px/1 var(--mono);gap:3px}
-#recording::before{content:"";width:7px;height:7px;background:currentColor;box-shadow:0 1px 3px #190d18}
-#recording[data-rec]::before{border-radius:50%}
+#quick #recording{font:600 15px/1 var(--pixel);gap:5px;flex:0 0 auto;width:auto;min-width:var(--tool);padding:0 6px;opacity:1}
+#recording::before{content:"";flex:none;width:9px;height:9px;background:currentColor;box-shadow:0 1px 3px #190d18}
+#recording[data-rec]::before{background:#ff6346;border-radius:50%}
 #quick button:is(:focus-visible,[data-peek])::after{
  content:attr(aria-label);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);
  width:max-content;max-width:90vw;font:15px/1.25 var(--pixel);pointer-events:none;
@@ -114,7 +114,7 @@ body:has(#modal[open]) #hud [data-act]{visibility:hidden}
  #hud button{padding:0 4px}
 }
 #modal{width:min(94vw,1050px);border:1.5px solid #8d938d;border-radius:10px;box-shadow:0 0 0 4px #121827,0 12px 40px #03081499;background:var(--ink);padding:0;color:var(--ivory);overflow:hidden;max-height:96dvh;max-width:98vw}
-#modal::backdrop{background:#080e1c99;backdrop-filter:blur(3px)}
+#modal::backdrop{background:#080e1cb8}
 #modal[open]{animation:unfold .16s ease-out}
 @keyframes unfold{from{opacity:.25;transform:translateY(6px)}}
 #modal header{display:flex;align-items:center;justify-content:space-between;gap:5px;background:#202e40;height:clamp(38px,6.8dvh,55px);padding:0 16px 0 21px;border-bottom:1px solid #465364;font:600 21px var(--pixel)}

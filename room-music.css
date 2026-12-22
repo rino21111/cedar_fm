@@ -65,6 +65,7 @@ body:has(.playing-here[open]) #hud{visibility:hidden}
 .rm-hands small{font:600 .72em var(--pixel);opacity:.66}
 .rm-chords,.rm-strings,.rm-pearls,.rm-manual,.rm-pipes,.rm-pads{display:flex;height:100%;position:relative;flex:1;min-width:0}
 .rm-chords{gap:3px;flex:1.7}
+.rm-chords .rm-chord:last-child{flex-grow:1.35}
 .rm-chord,.rm-wire,.rm-pad,.rm-pipes button,.rm-pearls button{
  border-radius:4px;color:var(--paper);box-shadow:0 0 0 1px #120d14;
  background:linear-gradient(#54332b,#432822 80%,#331f1b 81%,#39231c)

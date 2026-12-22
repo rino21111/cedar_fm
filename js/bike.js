@@ -1345,8 +1345,10 @@ function pumpRide(s,api){
    }
    if(str&&(!moving||won||t<noticeTill||q.stamps===0)){
     const ww=min(365,w-24)
-    box(g,(w-ww)/2,practice?109:85,ww,34,5,'#161c24d4')
-    text(g,str,w/2,practice?132:108,practice?16:17)
+    const y=practice?109:85
+    box(g,(w-ww)/2-1,y-1,ww+2,38,4,'#784624');box(g,(w-ww)/2,y,ww,36,3,'#cc8743')
+    box(g,(w-ww)/2,y,ww,33,3,'#fae0b0')
+    text(g,str,w/2,y+23,practice?16:17,'#44251e')
    }
    if(won&&!practice){
     // Actual brass turnout salvaged from the trolley toolbox.

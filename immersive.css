@@ -10,7 +10,7 @@
 #modal:is([data-type="patch"],[data-type="guitar"],[data-type="board"],[data-type="tape"],[data-type="look"],[data-type="records"],[data-type="turntable"],[data-type="pizza"],[data-type="fishing"],[data-type="stones"],[data-type="grill"],[data-type="birding"],[data-type="discover"]) #back:hover{background:#473127;color:white}
 #modal:is([data-type="patch"],[data-type="guitar"],[data-type="board"],[data-type="tape"],[data-type="look"],[data-type="records"],[data-type="turntable"],[data-type="pizza"],[data-type="fishing"],[data-type="stones"],[data-type="grill"],[data-type="birding"],[data-type="discover"]) #host{overflow:hidden;width:100%;height:100%}
 #modal[data-type="tape"]{background:transparent}
-#modal[data-type="tape"]::backdrop{background:#100c0d9c;backdrop-filter:blur(4px)}
+#modal[data-type="tape"]::backdrop{background:#120b0fc4}
 #modal.push[open]{animation:none}
 #modal.push[open]::backdrop{background:transparent}
 .zooming :is(#hud,#caption){visibility:hidden}
