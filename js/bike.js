@@ -450,6 +450,14 @@ function pedalFoot(g,hip,y,x,yPedal,far,pitch,boots,idle,park){
  }
  leg(g,hip,y,bx,by,far,angle,boots)
 }
+// Rolling the whole way earns a ribbon of your own for the luggage rack.
+function streamer(g,t,pace){
+ for(const [dy,len] of [[0,26],[4,20]])for(let i=0;i<len;i++){
+  const fall=(1-pace)*i*.8,x=-63-i*(.25+.75*pace),y=-74+dy+fall+sin(i*.3-t*11)*(.4+i*.09)*pace
+  rect(g,x,y,1.6,3.6,'#8c1c20');rect(g,x,y+.6,1.6,2,'#ff5a3a')
+ }
+ rect(g,-65,-77,5,6,'#8c1c20');rect(g,-64,-76,3,3,'#ff7a4a')
+}
 function rider(g,s,t,phase,spin,light,ding,park=false,motion={}){
  // Local +X always faces forward. Tyre centres (-47, -32) + (48,-32).
  // Spin by distance / 32. Drive the 2:1 gear by distance / 64 when pedalling.
@@ -461,7 +469,7 @@ function rider(g,s,t,phase,spin,light,ding,park=false,motion={}){
  const hip=-16+rest*10.5+brake*(1-rest)*1.25,y=-74+rest*14.8+.34*sway*(1-rest)
  const age=ding&&!s.calm?motion.bellAge??.5:Infinity
  const glance=clamp(age/.21)*clamp((1.38-age)/.33)
- const lean=.29+.056*power+.06*pace-.165*idle-.07*brake+.012*sway+.013*breath
+ const lean=.29+.056*power+.06*pace-.165*idle-.07*brake+.012*sway+.013*breath+.2*(motion.tuck||0)
  const lift=s.calm?0:.37*sin(t*2.81)+.89*pace*sin(spin*.73+.4)+.39*sway
  const px=-4+12*cos(phase),py=-32+12*sin(phase)
  const pitch=.095-.105*cos(phase)+.085*sin(phase)
@@ -493,7 +501,8 @@ function rider(g,s,t,phase,spin,light,ding,park=false,motion={}){
  oval(g,31,-87,4,3.3,ink);oval(g,31,-87.5,3,2.3,'#dea040')
  rect(g,30,-89,2,1.4,'#ffed9e')
  const perk=age<.42?sin(PI*age/.42):0
- wicker(g,t,ding,park,lift-1.65*perk,s.calm?0:.018*sin(spin*.61)*pace-.06*pace+.084*brake,age)
+ wicker(g,t,ding||motion.alert,park||motion.dogOut,lift-1.65*perk,s.calm?0:.018*sin(spin*.61)*pace-.06*pace+.084*brake,motion.alert?.5:age)
+ if(s.discover.coast?.full)streamer(g,s.calm||park?0:t,park?0:pace)
  if(light){
   glow(g,80,-75,29,'#ffc652a1');poly(g,'#ffdd7231',82,-75,240,-40,287,11,180,9)
   glow(g,-66,-67,10,'#ff4f2777')
@@ -513,8 +522,8 @@ function roadCel(key,w,h,paint){
  }
  return frameArt.get(key)
 }
-function pole(g,x,y,n,step){
- const h=round(288+pr(n)*68),y2=round(288+pr(n+1)*68)
+function pole(g,x,y,n,step,rise=0){
+ const h=round(288+pr(n)*68),y2=round(288+pr(n+1)*68)-rise
  g.save();g.translate(x,y-h)
  for(let i=0;i<3;i++){
   const a=-32+i*39
@@ -847,8 +856,10 @@ function headlamp(g,wet){
 function resizeRoad(P){
  const size=()=>{
   const aspect=P.root.clientWidth/P.root.clientHeight||16/9
-  const w=round(clamp(aspect*540,400,1250))
-  const h=P.root.classList.contains('riding')?round(clamp(w/aspect,540,1030)):540
+  const ride=P.root.classList.contains('riding')
+  // An upright phone steps back far enough to see what is coming.
+  const w=round(clamp(aspect*540,ride?520:400,1250))
+  const h=ride?round(clamp(w/aspect,540,1160)):540
   P.lift=round((h-540)*.56)
   P.resize(w,h)
  }
@@ -860,26 +871,29 @@ function boardRide(s,api){
  // stops or top speed. An untouched bicycle keeps its original handling.
  const tune=window.BikeStand?.bonus?.(s)||{drive:0,coast:0,brake:0}
  if(disc.railSignal&&s.shedArt==='refined')Scene.load('workshop')
+ Scene.load?.('wildlife')
  api.show('Old forest road',host=>{
-  const P=stage(host,'Hold left or right to pedal. Release to coast. Space brakes, B rings the bell. Tap an arrow sign to follow it. Tap a building or press Enter to park.')
+  const P=stage(host,'Hold left or right to pedal. Let go to roll. Up and down steer across the road. Space brakes, B rings the bell. Tap an arrow sign to follow it. Tap a building or press Enter to park.')
   const {g,cv,button,listen,press,active}=P
   P.root.classList.add('riding')
   resizeRoad(P)
   let t=0,locked=false,ding=-8,echo=-8,spin=0,crank=.43,lastBird=stopAt[origin]
   let selected='',aim='',sniffed=false,railNoise=-20,parkTime=0,turnTime=0,stepDir=0,coast=0
   const initial=origin==='halt'?-1:origin==='yard'?1:disc.roadDir===-1?-1:1
-  const q={x:0,pos:stopAt[origin],dir:initial,speed:0,cam:stopAt[origin],hits:[]}
-  const motion={power:0,idle:1,velocity:0,turn:0,brake:0}
+  const q={x:0,pos:stopAt[origin],dir:initial,speed:0,cam:stopAt[origin],hits:[],line:0,look:initial,eye:CedarRoad.height(stopAt[origin])}
+  const motion={power:0,idle:1,velocity:0,turn:0,brake:0,tuck:0,dogOut:false,alert:false}
+  const records=disc.coast||{},crest=CedarRoad.crest
+  let want=0,steering=0,run=null,arrived=false,splashed=null,grade=0
   let parkAt=q.pos
   // Keep the bike's direction keys in step with the player's walking
   // preferences. Physical arrows and the space bar always work.
   const bindings=s.keys||{left:'a',right:'d',down:'s',use:'e'}
-  const leaves=[], buffer=canvas(272,240),ink=buffer.getContext('2d')
+  const leaves=[], buffer=canvas(300,264),ink=buffer.getContext('2d')
   ink.imageSmoothingEnabled=false
   const camera=w=>clamp(q.cam,.185*w,stopAt.halt-.185*w)
   let view=P.w
   q.cam=camera(view);q.x=SceneRaster.snap(view*.5+q.pos-q.cam)
-  const controls={[bindings.left]:'left',[bindings.right]:'right',[bindings.down]:'brake',arrowright:'right',arrowleft:'left',' ':'brake',arrowdown:'brake'}
+  const controls={[bindings.left]:'left',[bindings.right]:'right',[bindings.up||'w']:'up',[bindings.down]:'down',arrowright:'right',arrowleft:'left',arrowup:'up',arrowdown:'down',' ':'brake'}
   const towards=(n,b,delta)=>n+clamp(b-n,-delta,delta)
   const current=()=>{
    for(const id of ['yard','shed','meadow','halt']){
@@ -890,6 +904,7 @@ function boardRide(s,api){
   }
   function finish(k){
    if(locked||!k)return
+   endRun(k)
    locked=true;api.fx('slide',.5)
    disc.roadDir=q.dir
    if(k===origin)api.close()
@@ -907,11 +922,136 @@ function boardRide(s,api){
    const local=gap<=runout&&runout-gap<=min(167,P.w*.33)
    parkAt=local?clamp(q.pos+q.dir*runout,0,stopAt.halt):mark
    if(local&&abs(q.speed)<15){finish(id);return}
-   aim=id;coast=0;parkTime=0
+   endRun();aim=id;coast=0;parkTime=0;arrived=false
    api.fx('peg',.46)
+  }
+  // A caption for the moment, not a panel to read. It never takes a tap.
+  const note=document.createElement('p')
+  note.className='cc-note';note.setAttribute('role','status');P.root.append(note)
+  let noteUntil=0,tip=''
+  function say(words,time=3.2,id=''){
+   note.textContent=words;note.classList.add('on');noteUntil=t+time;tip=id
+  }
+  // Each control is explained once, at the moment it first helps.
+  const learned=disc.rideTips??={},shown={}
+  const touch=window.matchMedia?.('(pointer:coarse)').matches
+  function teach(id,words){
+   if(learned[id]||noteUntil||aim||(shown[id]||0)>1)return
+   shown[id]=(shown[id]||0)+1
+   say(words,5,id)
+  }
+  function learn(id){
+   if(!learned[id]){learned[id]=1;if(tip===id)noteUntil=Math.min(noteUntil,t)}
+  }
+  // From the lookout, count how far the bike rolls before the next pedal
+  // stroke. The board is a few lengths wide, so the release can be loose.
+  const farthest=dir=>records[dir===1?'east':'west']||0
+  function endRun(place){
+   if(!run)return
+   const {dir,best}=run,end=dir===1?stopAt.halt:0
+   const far=round(abs(q.pos-crest)),whole=abs(q.pos-end)<120
+   run=null;q.passed=null
+   if(far<=max(120,best)&&!(whole&&!records.full))return
+   disc.coast=records
+   records[dir===1?'east':'west']=max(far,best)
+   if(whole)records.full=true
+   api.fx('chime',.6);api.fx('yip',.5);api.save()
+   const words=whole?'You rolled all the way from the lookout.':'Your best roll yet: '+round(far/10)+' metres'
+   if(place)api.toast?.(words,3600)
+   else say(words,4.4)
+  }
+  function roll(){
+   if(!run){
+    const past=(q.pos-crest)*q.dir
+    if(past>=-60&&past<450&&!aim&&t>=coast&&!active('left')&&!active('right')&&abs(q.speed)>60)
+    {run={dir:q.dir,best:farthest(q.dir),passed:0};learn('roll')}
+    return
+   }
+   const far=(q.pos-crest)*run.dir
+   const marks=[...CedarRoad.elders[run.dir],...(run.best>120?[[run.best,'']]:[])].sort((a,b)=>a[0]-b[0])
+   while(run.passed<marks.length&&far>marks[run.passed][0]){
+    const [at,year]=marks[run.passed++]
+    q.passed=crest+run.dir*at
+    api.fx('chime',.42)
+    if(!year){api.fx('yip',.5);say('Past your own ribbon.',2.4)}
+    else if(run.passed===marks.length||far>run.best)say('Past the ribbon from '+year+'.',2.4)
+   }
+   if(abs(q.speed)<2&&far>120)endRun()
+  }
+  // Now and then a doe is standing on the road. Ring in time and she
+  // bounds along the verge beside you. Surprise her and you both swerve.
+  const spots=[1560,2620,4790,6760,7640,8420,11500]
+  const trip=disc.rides=(disc.rides||0)+1
+  let doe=null
+  if(trip>1&&trip%3){
+   const ahead=spots.filter(x=>(x-q.pos)*initial>900)
+   if(ahead.length)doe={x:ahead[floor(pr(trip+(s.day||0)*13)*ahead.length)],y:419,run:0,heard:false,alert:0,dir:initial}
+  }
+  q.doe=doe
+  function startle(early){
+   if(!doe||doe.run)return
+   doe.run=t;doe.dir=q.dir
+   if(early)learn('bell')
+   else{
+    q.speed*=.42;want=.7;api.fx('slide',.5);api.fx('yip',.5)
+   }
+  }
+  function watchDeer(dt){
+   if(!doe)return
+   const gap=(doe.x-q.pos)*q.dir
+   motion.alert=!doe.run&&gap>0&&gap<900
+   if(motion.alert&&!doe.heard&&gap<760){doe.heard=true;api.fx('yip',.4)}
+   if(motion.alert&&gap<640)teach('bell',touch?'Tap Bell to warn the deer':'Press B to warn the deer')
+   if(aim&&motion.alert&&gap<430)bell()
+   if(!doe.run){
+    doe.alert=towards(doe.alert,motion.alert&&gap<520?1:0,dt*3)
+    if(gap>-40&&gap<max(86,abs(q.speed)*.3))startle(abs(q.speed)<150)
+    return
+   }
+   const age=t-doe.run
+   doe.alert=1
+   if(age>.12){doe.x+=doe.dir*dt*min(430,age*900);doe.y+=(350-doe.y)*(1-Math.exp(-dt*3.2))}
+   if(age>7)q.doe=doe=null
+  }
+  // He would rather run the big hill than be carried up it. At the top he
+  // sits by the board until you arrive, then jumps back into the basket.
+  let pup=null
+  const seat=()=>q.pos+q.dir*62
+  function dogWork(dt){
+   const speed=abs(q.speed),climb=q.dir===1?q.pos>4120&&q.pos<5000:q.pos<8480&&q.pos>7000
+   if(!pup){
+    if(climb&&speed>50&&speed<300&&grade>.05){
+     pup={mode:'down',t:0,x:seat(),y:0,dir:q.dir,stride:0,line:clamp(q.line+(q.line>.2?-.7:.7),-1,1),speed}
+     api.fx('paw',.5)
+    }
+    motion.dogOut=!!pup
+    return
+   }
+   pup.t+=dt
+   const here=(crest-q.pos)*pup.dir
+   if(pup.mode==='down'){
+    pup.x+=pup.dir*(speed+90)*dt
+    if(pup.t>.36){pup.mode='run';pup.t=0}
+   }else if(pup.mode==='up'){
+    if(pup.t>.34){pup=null;api.fx('paw',.6);if(!run)api.fx('yip',.4)}
+   }else{
+    const back=q.dir!==pup.dir&&speed>20||here<-10
+    const goal=back?seat():pup.dir*min(pup.dir*crest,pup.dir*(q.pos+pup.dir*330))
+    const gap=goal-pup.x,limit=back?speed+230:max(250,speed+85)
+    pup.speed=towards(pup.speed,min(limit,abs(gap)*3.2),dt*900)
+    const step=Math.sign(gap)*min(abs(gap),pup.speed*dt)
+    pup.x+=step;pup.stride+=abs(step)/58
+    if(abs(step)>.05)pup.face=Math.sign(step)
+    pup.mode=pup.speed<14?'wait':'run'
+    // Meet the basket as it comes past, or run it down from behind.
+    if(back&&abs(seat()-pup.x)<max(40,speed*dt*2)||here<70&&abs(seat()-pup.x)<34){pup.mode='up';pup.t=0;pup.from=pup.x-seat()}
+    if(abs(pup.x-q.pos)>1100)pup.x=q.pos-q.dir*520
+   }
+   motion.dogOut=!!pup
   }
   function bell(touched=false){
    ding=t;api.fx('bikeBell',.84)
+   if(doe&&!doe.run&&abs(doe.x-q.pos)<950)startle(true)
    if(touched||!disc.bellPath&&abs(q.pos-stopAt.meadow)<=478){
     if(!disc.bellPath){
      disc.bellPath=true;api.save();api.fx('chime',.72);api.fx('yip',.56)
@@ -921,7 +1061,8 @@ function boardRide(s,api){
    else api.react?.('note')
   }
   function pedal(k){
-   aim='';parkTime=0
+   aim='';parkTime=0;arrived=false
+   endRun();learn('pedal')
    // Give a short deliberate push even to a single tap.
    brakingUntil=0;coast=t+.23;stepDir=k
   }
@@ -943,7 +1084,7 @@ function boardRide(s,api){
   const station=button(2,'stop','','',enter)
   station.hidden=true
   listen(document,'keyup',e=>{const k=e.key.toLowerCase();press(k,controls[k],false)})
-  function coastOff(){coast=0;aim='';q.speed=0}
+  function coastOff(){coast=0;aim='';q.speed=0;steering=0;run=null}
   listen(window,'blur',coastOff)
   listen(document,'visibilitychange',coastOff)
   const hit=(x,y)=>{
@@ -953,23 +1094,35 @@ function boardRide(s,api){
    }
   }
   cv.onpointermove=e=>{
+   if(steering)steerTo(e)
    if(e.pointerType!=='mouse')return
    const [x,y]=P.point(e)
-   cv.style.cursor=hit(x,y)||abs(x-q.x)<78&&y>270&&y<424?'pointer':'default'
+   cv.style.cursor=hit(x,y)||onBike(x,y)?'pointer':'default'
   }
+  const onBike=(x,y)=>{const v=y-(q.bikeY||0);return abs(x-q.x)<62&&v>-152&&v<2}
+  // The road answers in two ways. A tap moves the bike across to that
+  // spot, even in the middle of a long roll. A hold also turns the pedals.
+  function steerTo(e){
+   const [x,y]=P.point(e),level=422+(q.drop?.(x)||0)
+   if(y>level-72)want=clamp((y-level)/38,-1,1)
+  }
+  let holding=null
   cv.onpointerdown=e=>{
    const [x,y]=P.point(e),pick=hit(x,y)
    if(pick?.type==='ring'){bell(true);return}
-   if(abs(x-q.x)<78&&y>270&&y<424){bell();return}
+   if(onBike(x,y)){bell();return}
    if(pick){
     choose(pick.id)
     return
    }
    cv.setPointerCapture?.(e.pointerId)
    const way=x<q.x?-1:1
-   press(e.pointerId,way===1?'right':'left',true);pedal(way)
+   steering=1;steerTo(e)
+   if(abs(want-q.line)>.3)learn('steer')
+   if(abs(q.speed)<40){press(e.pointerId,way===1?'right':'left',true);pedal(way)}
+   else holding={id:e.pointerId,way,at:t+.2}
   }
-  cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=e=>press(e.pointerId,null,false)
+  cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=e=>{steering=0;holding=null;press(e.pointerId,null,false)}
   function advance(dt,w){
    const input=Number(active('right'))-Number(active('left'))
    let k=aim?Math.sign(parkAt-q.pos):input||((t<coast)?stepDir:0)
@@ -986,9 +1139,20 @@ function boardRide(s,api){
    // early, and manual riders can coast or feather the brake.
    const wood=CedarRoad.crossing(q.pos)
    const pace=clamp(w*.62,250,321)
-   const resistance=(wood?66:92)*(1-.17*tune.coast)
    const grip=(845-s.rain*(wood?196:105))*(1+.09*tune.brake)
-   const target=k*min(pace,Math.sqrt(2*(aim&&parkAt!==stopAt[aim]?650:410)*left))
+   // Gravity acts along the road. Climbing at a steady effort is slower,
+   // and speed carried over from the last descent makes it shorter.
+   const slope=CedarRoad.slope(q.pos),pull=-1500*slope,way=Math.sign(prev)||k||dir
+   grade=slope*dir
+   const climb=slope*(k||dir)
+   const cruise=(aim?max(pace,min(430,w*.7)):pace)*clamp(1-2.1*max(0,climb),.45,1)
+   const target=k*min(cruise,Math.sqrt(2*(aim&&parkAt!==stopAt[aim]?650:410)*left))
+   // Sitting up catches the wind. Letting go and tucking in rolls faster.
+   const friction=(wood?15:26)*(1-.2*tune.coast)*(1+.3*s.rain)+prev*prev*(k?.0010:.00029)
+   const drift=(limit)=>{
+    const next=prev+(pull-way*friction)*dt
+    return next*way<=0||!prev?0:clamp(next,-limit,limit)
+   }
    if(braking)q.speed=towards(prev,0,dt*grip)
    else if(reversing){
     q.speed=towards(prev,0,dt*560)
@@ -997,15 +1161,27 @@ function boardRide(s,api){
      if(!aim&&stepDir===k)coast=turnTime+.23
     }
    }else if(k&&t>=turnTime){
-    q.speed=towards(prev,target,dt*(abs(target)>abs(prev)?376*(1+.10*tune.drive):aim?min(grip,704):535))
-   }else q.speed=towards(prev,0,dt*(resistance+abs(prev)*.38))
-   q.pos=clamp(prior+(prev+q.speed)*.5*dt,0,limit)
+    if(abs(target)>abs(prev)||prev*k<0)q.speed=towards(prev,target,dt*376*(1+.10*tune.drive))
+    else if(aim)q.speed=towards(prev,target,dt*min(grip,704))
+    else{
+     // Freewheel down to a comfortable pace, unless the road runs out.
+     q.speed=drift(640)
+     if(abs(q.speed)<abs(target))q.speed=target
+    }
+   }else q.speed=drift(640)
+   if(!aim&&!braking){
+    // Squeeze the brakes in good time for the last sign.
+    const stop=way===1?limit-q.pos:q.pos,most=Math.sqrt(2*560*max(0,stop))+6
+    if(q.speed*way>most){q.speed=towards(prev,way*most,dt*grip);if(stop<1.2)q.pos=way===1?limit:0}
+   }
+   q.pos=clamp((q.pos===limit||q.pos===0?q.pos:prior)+(prev+q.speed)*.5*dt,0,limit)
+   if(!k&&!braking&&abs(prev)>1&&(q.pos===0&&prev<0||q.pos===limit&&prev>0))arrived=true
    if(k&&!reversing&&q.speed*k>=0&&((goal-q.pos)*k<=0||left<.7)){
     q.pos=goal;q.speed=0
    }
    const distance=abs(q.pos-prior)
    if(q.pos===0&&q.speed<0||q.pos===limit&&q.speed>0)q.speed=0
-   const atEnd=q.pos===0&&k===-1||q.pos===limit&&k===1
+   const atEnd=arrived&&(q.pos===0||q.pos===limit)||q.pos===0&&k===-1||q.pos===limit&&k===1
    if(aim&&abs(q.pos-goal)<1&&!reversing){
     q.pos=goal;q.speed=0
    }
@@ -1019,19 +1195,51 @@ function boardRide(s,api){
    motion.turn=towards(motion.turn,reversing||t<turnTime?1:0,dt*6)
    motion.brake=towards(motion.brake,braking||reversing||abs(prev)>abs(q.speed)+dt*290?1:0,dt*6)
    motion.velocity=abs(q.speed)
+   motion.tuck=towards(motion.tuck,!k&&!braking&&abs(q.speed)>330?1:0,dt*2.6)
+   // Steer across the road. The bike needs to be rolling to change its line.
+   const turnKey=Number(active('down'))-Number(active('up'))
+   if(turnKey){want=clamp(q.line+turnKey*.5,-1,1);if(abs(q.line)>.3)learn('steer')}
+   if(aim){
+    const pool=CedarRoad.puddles(s).find(p=>{const gap=(p.x-q.pos)*q.dir;return gap>-p.length*.6&&gap<260})
+    want=pool?-Math.sign(pool.line)*.55:abs(q.pos-parkAt)<200?0:want
+   }
+   if(holding&&t>=holding.at){const {id,way}=holding;holding=null;press(id,way===1?'right':'left',true);pedal(way)}
+   const drive=clamp(abs(q.speed)/120),was=q.line
+   q.line+=clamp((want-q.line)*7*dt,-2.7*dt,2.7*dt)*drive
+   motion.steer=towards(motion.steer||0,dt?clamp((q.line-was)/dt/2.7,-1,1):0,dt*7)
+   const pool=abs(q.speed)>30?CedarRoad.inPuddle(s,q.pos+q.dir*30,q.line):null
+   if(pool&&pool!==splashed){
+    splashed=pool
+    const force=clamp(abs(q.speed)/420)
+    q.speed*=.72;api.fx('splash',.25+.4*force)
+    if(!s.calm)for(let i=0;i<22;i++){
+     const a=pr(i+t),b=pr(i*3+t)
+     leaves.push({x:q.pos+q.dir*(i%2?48:-40)+(a-.5)*26,y:420,line:q.line,vy:-(50+b*150)*(.4+force),dx:q.dir*(a-.35)*190*force,phase:i,wet:true})
+    }
+   }else if(!pool&&splashed&&abs(q.pos-splashed.x)>splashed.length)splashed=null
+   roll();watchDeer(dt);dogWork(dt)
+   if(t>1.1&&motion.velocity<5&&abs(q.pos-stopAt[origin])<4)teach('pedal',touch?'Hold an arrow to pedal':'Hold → or ← to pedal')
+   const next=CedarRoad.puddles(s).find(p=>{const gap=(p.x-q.pos)*q.dir;return gap>90&&gap<560})
+   if(next&&abs(q.line-next.line)<.54&&abs(q.speed)>120)teach('steer',touch?'Tap the dry side of the road to steer':'Steer around with ↑ and ↓')
+   if((q.pos-crest)*q.dir>-40&&(q.pos-crest)*q.dir<200&&k&&!aim)teach('roll','Let go and see how far you roll')
+   if(noteUntil&&t>noteUntil){noteUntil=0;note.classList.remove('on')}
+   // Look down the hill before the road gets there.
+   q.look=towards(q.look,dir,dt*clamp(abs(q.speed)/200)*2.4)
+   const seen=CedarRoad.height(clamp(q.pos+q.look*w*.3,0,limit)),floorAt=CedarRoad.height(q.pos)
+   q.eye=floorAt+clamp((seen-floorAt)*(seen<floorAt?.85:.5),-62-(P.h-540)*.1,34)
    spin+=distance/32
    crank+=distance*motion.power/64
    // A little forward space opens as the rider picks up speed. The
    // camera stays level. On a reversal he crosses the frame before the
    // view follows. No movement is tied to pedal phase or screen width.
-   const lead=q.speed*(s.calm?.13:.24)
+   const reach=w*(w<700?.3:.25),lead=q.speed*(s.calm?.13:w<700?.34:.38)
    const targetCam=q.pos+lead
    if(w!==view){q.cam=q.pos;view=w}
    // A view can settle while slowing, but never slides backwards
    // during a forward stop. Keep a stopped rider's view perfectly still.
    const dx=q.pos-prior,offset=targetCam-q.cam
    if(dx*offset>0)q.cam+=Math.sign(dx)*min(abs(dx)*1.27,abs(offset)*(1-Math.exp(-dt*(s.calm?12:7.6))))
-   q.cam=clamp(q.cam,q.pos-w*.214,q.pos+w*.214)
+   q.cam=clamp(q.cam,q.pos-reach,q.pos+reach)
    q.cam=camera(w)
    q.x=SceneRaster.snap(w*.5+q.pos-q.cam)
    if(t>=echo&&echo>0){callBack(s);echo=-1}
@@ -1044,7 +1252,7 @@ function boardRide(s,api){
    if(abs(q.pos-lastBird)>1750){lastBird=q.pos;api.fx('chickadee',.44)}
    const wet=s.rain>.24
    if(!s.calm&&(!planks||wet)&&abs(q.speed)>110&&leaves.length<12&&pr(t*17)<distance*(wet?.038:.007)){
-    leaves.push({x:q.pos-q.dir*56,y:421,vy:-24-pr(t*3)*(wet?68:39),dx:-q.dir*44,phase:t*3,wet})
+    leaves.push({x:q.pos-q.dir*56,y:421,line:q.line,vy:-24-pr(t*3)*(wet?68:39),dx:-q.dir*44,phase:t*3,wet})
    }
    for(let j=leaves.length-1;j>=0;j--){
     let a=leaves[j]
@@ -1057,12 +1265,36 @@ function boardRide(s,api){
    g.save();g.translate(0,q.upper)
    const lamp=night(s)||s.bikeLight
    landscape(g,q,s,t,w)
+   const level=x=>422+q.drop(x),bikeY=q.drop(q.x)+q.line*38
+   q.bikeY=422+bikeY
+   const tilt=motion.steer*.07-Math.atan(CedarRoad.slope(q.pos)*q.dir)
    for(const a of leaves){
-    const x=round(q.x+a.x-q.pos)
-    if(a.wet)rect(g,x,a.y,2,1.5,night(s)?'#899cbe':'#b8d4e8')
-    else oval(g,x,a.y,1+abs(sin(t*10+a.phase))*2,1.8,a.phase%2>1?'#d39436':'#7c402a')
+    const x=round(q.x+a.x-q.pos),y=a.y+q.drop(x)+a.line*38
+    if(a.wet)rect(g,x,y,2,1.5+(a.dx?1:0),night(s)?'#899cbe':'#b8d4e8')
+    else oval(g,x,y,1+abs(sin(t*10+a.phase))*2,1.8,a.phase%2>1?'#d39436':'#7c402a')
    }
-   g.save();g.translate(q.x,422)
+   // Whoever is nearer the far verge is painted first.
+   const walkers=[]
+   if(doe)walkers.push([doe.y,()=>{
+    const x=q.x+doe.x-q.pos,age=doe.run?t-doe.run:0
+    if(x<-160||x>w+160)return
+    const lower=doe.run?0:(1-doe.alert)*clamp(.5+.9*sin(t*.6))
+    window.CedarDeer?.draw(g,'doe',x,doe.y+q.drop(x),106,doe.dir,s.calm?1:t,lower,doe.run?age*1.75:0,
+     doe.run?min(235,age*900):0,doe.alert,night(s)?.35:0,s.rain)
+   }])
+   if(pup)walkers.push([422+pup.line*38,()=>{
+    const hop=pup.mode==='down'||pup.mode==='up',u=clamp(pup.t/.35),k=pup.mode==='up'?1-u:u
+    const place=pup.mode==='up'?seat()+(pup.from||0)*(1-u):pup.x
+    const x=q.x+place-q.pos,ground=level(x)+pup.line*38
+    const y=hop?(q.bikeY-86)*(1-k)+ground*k-46*sin(PI*k):ground
+    oval(g,x,ground+1,21,3.4,'#28152d55')
+    const face=pup.mode==='wait'?-pup.dir:hop?pup.dir:pup.face||pup.dir
+    Sprites.dog(g,x,y,{pose:pup.mode==='wait'?'sit':'walk',dir:face>0?'right':'left',t:s.calm?0:t,
+     stride:hop?.25:pup.stride%1,gait:2})
+   }])
+   walkers.sort((a,b)=>a[0]-b[0])
+   for(const [y,draw] of walkers)if(y<=q.bikeY-bikeY+q.line*38)draw()
+   g.save();g.translate(q.x,q.bikeY);g.rotate(tilt*q.dir)
    const z=CedarRoad.shade(q.pos)
    if(s.rain<.6&&!night(s)){
     g.globalAlpha=(1-z)*(1-s.rain/.6)
@@ -1072,23 +1304,27 @@ function boardRide(s,api){
    g.globalAlpha=1
    oval(g,0,1,87,5,'#28152d50')
    for(const x of [-47,48])oval(g,x,0,16,2,'#190f2485')
-   ink.save();ink.clearRect(0,0,272,240);ink.translate(136,222);ink.scale(4/3,4/3)
+   g.restore()
+   g.save();g.translate(q.x,SceneRaster.snap(q.bikeY))
+   ink.save();ink.clearRect(0,0,300,264);ink.translate(150,236);ink.scale(4/3,4/3)
    motion.bellAge=s.calm?Infinity:t-ding
+   ink.rotate(tilt)
    rider(ink,s,s.calm?0:t,crank,spin,false,t-ding<1.38,false,motion)
    if(z>.01){
     ink.globalCompositeOperation='source-atop';ink.globalAlpha=z*.20*(1-.72*s.rain)
-    rect(ink,-102,-167,204,180,'#121737')
+    rect(ink,-112,-177,225,198,'#121737')
    }
    ink.restore()
    g.scale(q.dir,1)
-   g.drawImage(buffer,-102,-166.5,204,180)
+   g.drawImage(buffer,-112.5,-177,225,198)
    g.restore()
+   for(const [y,draw] of walkers)if(y>q.bikeY-bikeY+q.line*38)draw()
    CedarRoad.foreground(g,q,w,false)
    weather(g,w,s,t,q)
-   if(night(s)){g.save();g.translate(q.x,422);g.scale(q.dir,1);g.globalAlpha=.42;g.drawImage(buffer,-102,-166.5,204,180);g.restore()}
+   if(night(s)){g.save();g.translate(q.x,SceneRaster.snap(q.bikeY));g.scale(q.dir,1);g.globalAlpha=.42;g.drawImage(buffer,-112.5,-177,225,198);g.restore()}
    CedarRoad.glowNight(g,w,s,q)
    if(lamp){
-    g.save();g.translate(q.x,422);g.scale(q.dir,1)
+    g.save();g.translate(q.x,q.bikeY);g.scale(q.dir,1);g.rotate(tilt)
     headlamp(g,s.rain>.24)
     g.restore()
    }
@@ -1114,7 +1350,7 @@ function boardRide(s,api){
   return {destroy(){P.destroy();Sound.cycle?.()},key(e){
    const k=e.key.toLowerCase(),id=controls[k]
    if(id){
-    if(!e.repeat){press(k,id,true);id==='brake'?brake():pedal(id==='left'?-1:1)}
+    if(!e.repeat){press(k,id,true);if(id==='brake')brake();else if(id==='left'||id==='right')pedal(id==='left'?-1:1)}
     return true
    }
    if(k==='b'||k==='enter'||k==='arrowup'||k===bindings.use){

@@ -673,6 +673,10 @@ window.Journal=(()=>{
     note(page,e.note)
     const best={pizza:s.pizza.best,coffee:d.bestBrew}[e.id]
     if(Number.isFinite(best))sub(page,'Personal best · '+rating({score:best}))
+    if(e.id==='bike'&&d.coast){
+     const rolls=[['to the halt',d.coast.east],['towards home',d.coast.west]].filter(r=>r[1])
+     if(rolls.length)sub(page,'Farthest roll · '+rolls.map(([way,far])=>Math.round(far/10)+' m '+way).join(' · '))
+    }
     if(e.id==='bikestand'&&d.bikeStand?.jobs){
      sub(page,'Best tune-up · '+d.bikeStand.best.toFixed(1)+' / 10')
     }

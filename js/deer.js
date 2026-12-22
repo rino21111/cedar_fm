@@ -230,5 +230,5 @@
     young?44:64,-1,at,graze(at,0),walk.travel,walk.stride,0)
   }
  }
- window.CedarDeer={enter,update,items,trail,garden}
+ window.CedarDeer={enter,update,items,trail,garden,draw}
 })()

@@ -47,7 +47,7 @@ window.FieldActivities=(()=>{
  add('fireflies','Fireflies','Pinpricks of light blinking in and out of the grass.','A jar of stars')
  add('gates','Sluice gates','The water finds its own level between the gates.','West gates')
  add('organ','Water organ','Air and water through the old pipes. The stone carries the sound.','Water organ')
- add('bike','Cycling','Pedal through the shade and coast into the clearings.','Old forest road')
+ add('bike','Cycling','Pedal to the lookout, let go, and see how far I roll.','Old forest road')
  add('bikestand','Bicycle repair','Turning the cranks with one hand, watching each little link roll over the teeth.')
  add('sportkite','Stunt kite flying','Two lines, a little wind and the whole sky above the bluebells.')
  add('swing','Meadow swing','At the top of the arc everything holds still for a second.')

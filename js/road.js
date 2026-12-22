@@ -5,10 +5,45 @@ window.CedarRoad=(()=>{
 'use strict'
 const {abs,sin,cos,max,min,floor,round,PI}=Math, {snap}=SceneRaster
 const assets=['roadlake','roadtrees','roadgrove','roadflora','roadstops','roaddirt','roadbridge','roadcanopy']
-const stops={yard:0,shed:3580,meadow:6260,halt:9200}
+const stops={yard:0,shed:3580,meadow:9260,halt:12200}
 const names={yard:'Home',shed:'Signal Works',meadow:'Bluebell Meadow',halt:'Hollow Halt'}
-const bridge=[6976,8136]
+const bridge=[9976,11136]
 const crossing=x=>x>=bridge[0]&&x<=bridge[1]
+// The road climbs from the signal works to a lookout, then falls away in
+// both directions. Each pair is a survey position and its height. Stops
+// and the bridge are level, so parking there stays easy.
+const crest=5900
+const survey=[0,0, 420,0, 900,10, 1370,2, 1800,36, 2430,36, 2760,18, 3160,60, 4000,60, 4680,160,
+ 4900,166, 5640,300, 6110,300, 6900,190, 7150,202, 7900,80, 8150,94, 8800,0, 12200,0]
+function height(x){
+ for(let i=2;i<survey.length;i+=2){
+  if(x>survey[i])continue
+  const a=survey[i-2],u=max(0,(x-a)/(survey[i]-a))
+  return survey[i-1]+(survey[i+1]-survey[i-1])*(1-cos(PI*u))*.5
+ }
+ return survey.at(-1)
+}
+const slope=x=>(height(x+2)-height(x-2))*.25
+// Standing water stays put for a day, so a second run can use what the
+// first one taught. Rain leaves more of it. Every patch leaves one side
+// of the road dry, and none lie across a stop, the crest or the bridge.
+const pools=new Map()
+function puddles(s){
+ const wet=s.rain>.24,key=(s.day||0)*2+Number(wet)
+ if(!pools.has(key)){
+  pools.clear()
+  const list=[]
+  for(let i=0,x=560;x<stops.halt-330;i++){
+   const a=(s.day||0)*41+i*7,length=88+pr(a+2)*62
+   const level=crossing(x)||crossing(x+length)||abs(x-crest)<330||Object.values(stops).some(u=>abs(x-u)<350)
+   if(!level&&(wet||pr(a+5)<.86))list.push({x,length,line:pr(a+3)<.5?-.46:.46,seed:a})
+   x+=(wet?300:350)+pr(a+4)*230
+  }
+  pools.set(key,list)
+ }
+ return pools.get(key)
+}
+const inPuddle=(s,x,line)=>puddles(s).find(p=>abs(x-p.x)<p.length*.5&&abs(line-p.line)<.54)
 const clamp=n=>max(0,min(1,n)),pr=i=>{const z=sin(i*33.626+73)*87843.972;return z-floor(z)}
 const rect=(g,x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
 function line(g,x,y,x2,y2,r,c){
@@ -68,7 +103,8 @@ function build(){
  const canopy=stamp('roadcanopy',[0,0,2172,600],756,214,'#071e3663')
  const banks=[
   cedarBank(1824,[[0,300,-2],[143,298,1],[285,299,-1],[441,301,-2],[589,297,2]]),
-  cedarBank(6378,[[0,302,1],[136,300,-2],[283,299,-1]])
+  cedarBank(5600,[[0,300,1],[139,298,-1],[301,301,2],[455,299,-2],[606,300,1]]),
+  cedarBank(9378,[[0,302,1],[136,300,-2],[283,299,-1]])
  ]
  return {banks,lake,mountains,trees,plants,houses,dirt,shadow,planks,canopy}
 
@@ -100,9 +136,11 @@ const tall=[
  [-905,0,557],[-613,2,484],[-412,1,430],[-266,0,537],[411,2,417],[496,0,505],
  [813,1,447],[911,1,533],[1308,0,609],[1490,2,428],[1600,2,525],[1769,1,457],
  [2670,0,470],[2773,2,555],[2831,2,434],[3015,0,584],[3121,1,457],
- [4048,0,556],[4221,0,462],[4462,2,493],[4710,1,440],[4820,1,533],[4990,0,642],
- [5232,2,506],[5510,0,540],[5702,1,439],[5780,1,449],[6680,1,453],[6808,0,503],
- [8300,0,604],[8410,2,455],[8708,1,494],[9653,0,490],[9861,2,585],[10080,1,551]
+ [4048,0,556],[4221,0,462],[4462,2,493],[4644,1,452],[4781,0,588],[5013,2,470],
+ [5190,0,531],[5297,1,446],[5468,2,418],[6418,2,431],[6574,0,512],[6690,1,470],
+ [6985,0,604],[7228,2,488],[7352,1,461],[7541,0,566],[7710,1,440],[7820,1,533],
+ [7990,0,642],[8232,2,506],[8510,0,540],[8702,1,439],[8780,1,449],[9680,1,453],[9808,0,503],
+ [11300,0,604],[11410,2,455],[11708,1,494],[12653,0,490],[12861,2,585],[13080,1,551]
 ]
 function shade(x){
  let a=0
@@ -112,19 +150,20 @@ function shade(x){
  }
  return a
 }
-function slopes(g,w,c,hand){
+function slopes(g,w,c,hand,drop){
  for(let row=0;row<3;row++){
   const speed=[.135,.266,.475][row],shift=snap(c*speed),step=[240,312,360][row]
   const y=[332,357,372][row],x0=w*.5-shift
   for(let j=floor((-x0-500)/step);j*step+x0<w+500;j++){
    const n=row*121+j,x=x0+j*step+pr(n+6)*45
-   const valley=clamp((abs(j*step/speed-7530)-490)/970)
+   const valley=clamp((abs(j*step/speed-10530)-490)/970)
    const cut=clamp((abs(j*step/speed-2210)-200)/1020)
-   const gap=hand?.45:max(.015,min(cut,valley))
+   const view=clamp((abs(j*step/speed-crest)-300)/900)
+   const gap=hand?.45:max(.015,min(cut,valley,view))
    const h=(44+[115,151,194][row]*(.21+pr(n+71)*.74))*gap+6
    const b=step*1.54
    if(x+b/2<0||x-b/2>w)continue
-   stamp(g,art.mountains[row],x,y+max(0,b*.394-h),b,max(b*.394,h),pr(n)>.5)
+   stamp(g,art.mountains[row],x,y+snap(drop(x)*[.3,.62,1][row])+max(0,b*.394-h),b,max(b*.394,h),pr(n)>.5)
   }
  }
 }
@@ -395,6 +434,59 @@ function chime(g,q,x,t){
 }
 // Marker and building positions are absolute. Tapping an arrow rides to the
 // named stop. Once there, the rider has a distinct spot to park.
+// Lower or raise a finished piece to the road beneath it, along with
+// whatever it added to the list of touch targets.
+function raised(g,q,x,paint){
+ const y=q.drop?.(x)||0,from=q.hits.length
+ g.save();g.translate(0,y);paint();g.restore()
+ for(let i=from;i<q.hits.length;i++)q.hits[i][1]+=y
+}
+// The board at the top of the hill says what the hill is for.
+function motto(g,x,lit){
+ if(!lit)timber(g,x,232,361)
+ const cel=fixture('motto',240,51,c=>{
+  c.save();finger(c,'',0,84);c.restore();c.translate(119,2)
+  rect(c,-82,1.1,166,1.5,'#f0a248')
+  text(c,'Let it roll',0,28,20,'#170f1c');text(c,'Let it roll',0,26.5,20,'#fff1bc')
+ })
+ if(lit){text(g,'Let it roll',x,258.5,20,'#ffeec3');return}
+ g.drawImage(cel,x-119,230,240,51)
+}
+// Whoever built this road raced each other down it. Their faded ribbons
+// are still tied to stakes. The bright one is as far as you have rolled.
+const elders={1:[[2400,'1974'],[3800,'1976'],[5450,'1981']],'-1':[[1500,'1974'],[2900,'1976'],[4700,'1981']]}
+function ribbons(g,q,s,t,w,X,lit){
+ const best=s.discover.coast||{}
+ const stake=(p,color,edge,year,fresh)=>{
+  const x=X(p)
+  if(x<-50||x>w+50)return
+  raised(g,q,x,()=>{
+   if(!lit){
+    rect(g,x-4,301,8,58,'#24161c');rect(g,x-3,302,6,56,'#7c4626')
+    rect(g,x-3,302,2,56,'#c9803f');rect(g,x-4,300,8,3,'#efb765')
+    rect(g,x-11,356,22,3,'#1b2a18')
+    if(year){
+     rect(g,x-18,325,36,15,'#24161c');rect(g,x-17,326,34,13,'#d8a95c');rect(g,x-17,326,34,1.5,'#ffe3a0')
+     text(g,year,x,336.5,10,'#3a1d18')
+    }
+   }
+   if(lit&&!fresh)return
+   const gust=s.calm?0:sin(t*3.1+p),near=q.passed===p&&!s.calm?sin(t*19)*3:0
+   for(const [dy,len,sway] of [[0,31,1],[5,24,1.7]]){
+    for(let i=0;i<len;i+=1.5){
+     const v=304+dy+i*.34+sin(i*.22-t*(s.calm?0:5)+dy)*(1+i*.07)*sway+gust*i*.05+near*i/len
+     rect(g,snap(x+3+i),snap(v),1.5,4.5,edge);rect(g,snap(x+3+i),snap(v+.75),1.5,2.25,color)
+    }
+   }
+   rect(g,x-5,303,10,6,edge);rect(g,x-4,304,8,3,color)
+  })
+ }
+ for(const dir of [1,-1]){
+  for(const [far,year] of elders[dir])stake(crest+dir*far,'#9db4b4','#4d5f68',year)
+  const far=best[dir===1?'east':'west']
+  if(far>120)stake(crest+dir*min(far,dir===1?stops.halt-crest-60:crest-60),'#ff5a3a','#8c1c20','',true)
+ }
+}
 const stopForHalt=w=>stops.halt-min(316,w*.397)
 function signs(g,q,s,t,w,X,lit=false){
  const day=s.minute>=325&&s.minute<1110
@@ -402,24 +494,28 @@ function signs(g,q,s,t,w,X,lit=false){
   [min(316,w*.397),[['shed',1]]],
   [2084,[['yard',-1],['shed',1]]],
   [5034,[['shed',-1],['halt',1]]],
+  [7030,[['shed',-1],['halt',1]]],
   [stopForHalt(w),[[s.discover.bellPath?'meadow':'shed',-1]]]
  ]
- if(s.discover.bellPath)rows[2][1][1][0]='meadow'
+ if(s.discover.bellPath)rows[2][1][1][0]=rows[3][1][1][0]='meadow'
  for(const [p,order] of rows){
-  const x=X(p);if(x>-128&&x<w+128)post(g,q,x,order,false,day,lit)
+  const x=X(p);if(x>-128&&x<w+128)raised(g,q,x,()=>post(g,q,x,order,false,day,lit))
  }
+ const top=X(crest)
+ if(top>-140&&top<w+140)raised(g,q,top,()=>motto(g,top,lit))
+ ribbons(g,q,s,t,w,X,lit)
  for(const [id,u] of Object.entries(stops)){
   const x=X(u)
   if(x< -455||x>w+455)continue
   if(id==='meadow'){
-   if(!lit)chime(g,q,x-(s.discover.bellPath?138:77),s.calm?0:t)
+   if(!lit)raised(g,q,x,()=>chime(g,q,x-(s.discover.bellPath?138:77),s.calm?0:t))
    if(!s.discover.bellPath)continue
   }
   const a=id==='yard'?-min(133,w*.137):id==='halt'?(s.haltArt==='refined'?min(179,max(0,w*.315-96)):min(133,w*.073)):id==='meadow'?min(186,w*.184):-min(241,w*.211)
   const directions=[[id,0]]
   if(id==='shed')directions.push(['yard',-1],[s.discover.bellPath?'meadow':'halt',1])
   if(id==='meadow')directions.push(['shed',-1],['halt',1])
-  post(g,q,x+a,directions,true,day,lit)
+  raised(g,q,x,()=>post(g,q,x+a,directions,true,day,lit))
  }
 }
 function wayside(g,q,w,s,t,X,hand){
@@ -427,7 +523,7 @@ function wayside(g,q,w,s,t,X,hand){
   if(hand)continue
   const x=X(stops[key],.84)+offset
   if(x< -width||x>w+width)continue
-  const y=345,left=x-width*.5,top=y-height
+  const y=345+q.drop(X(stops[key])),left=x-width*.5,top=y-height
   stamp(g,art.houses[j],x,y,width,height)
   q.hits.push([left,top+34,width,height-30,key,'door'])
   if(j===2){
@@ -520,7 +616,7 @@ function water(g,w,c,t,top,light){
   }
   g.restore()
  }
- const bx=snap(w*.5+.076*(5073-c)+t*2.4),by=height(253+sin(t*1.2))
+ const bx=snap(w*.5+.076*(6473-c)+t*2.4),by=height(253+sin(t*1.2))
  if(bx> -20&&bx<w+45){
   // The sail and its reflection split into short strips in the swell.
   for(let j=0;j<6;j++){
@@ -551,20 +647,33 @@ function scenery(g,q,s,t,w,hand,extras){
  const c=hand?q.pos+3580+(w/2-q.x):q.cam
  const X=(p,k=1)=>snap(w/2+(p-c)*k)
  q.hits=[]
- const top=q.upper||0
+ const top=q.upper||0,bottom=540+(q.lower||0)
+ // How far the road at this point on the screen sits below the level
+ // the view was painted for. Negative on the way up. Everything rooted
+ // beside the road uses it, so trunks, posts and flowers stay planted.
+ const eye=hand?0:q.eye||0
+ const drop=q.drop=hand?()=>0:x=>snap(eye-height(c+x-w/2))
+ // From higher up the far shore sinks a little, and more sky opens.
+ const far=snap(min(58,eye*.19))
+ g.save();g.translate(0,far)
  g.drawImage(art.lake,snap(w/2-703-c*.035),-68-top,1788,443+top*1.54)
- if(q.lower>0)rect(g,0,539,w,q.lower+1,'#182d28')
+ rect(g,0,374,w,bottom-374,'#182d28')
  water(g,w,c,s.calm?0:t,top,s.minute>=1110||s.minute<325?0:clamp(1-1.6*s.rain))
- slopes(g,w,c,hand)
  extras.trestle?.(c)
+ g.restore()
+ if(!hand)hillside(g,w,c,drop,bottom)
+ slopes(g,w,c,hand,drop)
  if(!hand){
   const pstep=1050
   const o=snap(c*.63-w/2)
-  for(let n=floor((o-539)/pstep)-1;n<(o+w+360)/pstep;n++)extras.pole(g,snap(539+n*pstep-o),352,n,pstep)
+  for(let n=floor((o-539)/pstep)-1;n<(o+w+360)/pstep;n++){
+   const x=snap(539+n*pstep-o)
+   extras.pole(g,x,352+drop(x),n,pstep,drop(x+pstep)-drop(x))
+  }
   for(const [p,j,h] of tall){
    const x=X(p,.81)
    if(x< -300||x>w+300)continue
-   tree(g,x,j,h,359,p%3===0,q.upper)
+   tree(g,x,j,h,359+drop(x),p%3===0,q.upper)
   }
  }else{
   for(let n=-1;n<9;n++){
@@ -576,9 +685,9 @@ function scenery(g,q,s,t,w,hand,extras){
  // sight lines into each real building and over the bridge parapet.
  for(let j=floor((c-(w/2+160)/.895)/90);j<(c+(w/2+160)/.895)/90;j++){
   const p=j*90+pr(j)*27,u=X(p,.895)
-  if(!hand&&(crossing(p)||abs(p-2180)<330||abs(p-6250)<295))continue
+  if(!hand&&(crossing(p)||abs(p-2180)<330||abs(p-stops.meadow)<295))continue
   const species=[1,3,6,2,2,0,0,6,5][floor(pr(j+744)*9)]
-  field(g,u,363+pr(j+3)*11,species,114+pr(j+19)*79,pr(j+10)<.5)
+  field(g,u,363+drop(u)+pr(j+3)*11,species,114+pr(j+19)*79,pr(j+10)<.5)
  }
  if(!s.calm&&s.rain<.24&&(s.minute>=1110||s.minute<325)){
   // Small pools of fireflies belong to the undergrowth. They pass
@@ -586,7 +695,7 @@ function scenery(g,q,s,t,w,hand,extras){
   for(let j=floor((c-w*.65)/86);j*86<c+w*.65;j++){
    const p=86*j+pr(j+81)*37,a=sin(j*3+t*1.5)
    if(a<=0||crossing(p))continue
-   const x=snap(X(p,.91)+11*sin(t+j)),y=snap(278+pr(j*4)*74+13*cos(t+j))
+   const x=snap(X(p,.91)+11*sin(t+j)),y=snap(278+pr(j*4)*74+13*cos(t+j)+drop(x))
    g.save();g.globalAlpha=a*(1-s.rain/.24)
    halo(g,x,y,12,'#ffdb5bb4');rect(g,x,y,3,2,'#fff7ab')
    g.restore()
@@ -594,25 +703,8 @@ function scenery(g,q,s,t,w,hand,extras){
  }
  wayside(g,q,w,s,t,X,hand)
  const o=snap(c-w/2)
- if(!hand&&X(bridge[0])<w&&X(bridge[1])>0){
-  g.save();g.beginPath();g.rect(0,328,w,216);g.rect(X(bridge[0])+1,328,bridge[1]-bridge[0]-2,30)
-  g.clip('evenodd')
- }
- for(let i=floor(o/837);i*837<o+w;i++)stamp(g,art.dirt,i*837+418.5-o,540,837,196,i%2!==0)
- if(!hand&&X(bridge[0])<w&&X(bridge[1])>0)g.restore()
- for(const [p] of tall){
-  const x=X(p)
-  if(!hand&&x> -300&&x<w+300&&!crossing(p)){
-   // The trunk stands behind the verge. Project its shadow forward
-   // to road speed, keeping the far end rooted as the camera pans.
-   const root=X(p,.81)
-   g.save()
-   g.globalAlpha=(s.minute>=1110||s.minute<325?.14:.52)*(1-.78*s.rain)
-   g.transform(1,0,(x-root)/182,1,root-202,353)
-   g.drawImage(art.shadow,0,0,404,182)
-   g.restore()
-  }
- }
+ if(hand)for(let i=floor(o/837);i*837<o+w;i++)stamp(g,art.dirt,i*837+418.5-o,540,837,196,i%2!==0)
+ else road(g,q,s,t,w,o,X,drop)
  // Anchor to the dirt tile origin, ahead of the slower woodland row.
  // Only the flowers rooted in this same verge can cover the rail feet.
  if(!hand)for(const {cel,left,top} of art.banks){
@@ -620,7 +712,7 @@ function scenery(g,q,s,t,w,hand,extras){
   // native width even there: scaling a single post by a pixel reads as a jump.
   const scale=round(w*SceneRaster.scale)/w
   const x=round((left-o)*scale)/scale,width=cel.width/scale
-  if(x<w&&x+width>0)g.drawImage(cel,x,top,width,cel.height/SceneRaster.scale)
+  if(x<w&&x+width>0)g.drawImage(cel,x,top+drop(x+width/2),width,cel.height/SceneRaster.scale)
  }
  // Bluebells at the break in the rail are the cue to ring the bell.
  for(let j=floor((o-170)/79);j<(o+w+170)/79;j++){
@@ -628,13 +720,109 @@ function scenery(g,q,s,t,w,hand,extras){
   if(!hand&&crossing(p))continue
   const entrance=abs(p)<90||abs(p-stops.shed)<105||abs(p-stops.meadow)<41||abs(p-stops.halt)<70
   if(entrance&&!hand)continue
-  field(g,X(p),367+pr(j+8)*10,blue?4:[0,1,2,5,6,0,5][floor(pr(j+13)*7)],blue?107+pr(j)*24:58+pr(j+8)*54,j%2===0)
+  field(g,X(p),367+drop(X(p))+pr(j+8)*10,blue?4:[0,1,2,5,6,0,5][floor(pr(j+13)*7)],blue?107+pr(j)*24:58+pr(j+8)*54,j%2===0)
  }
  if(!hand){
   const x=X(bridge[0])
-  if(x<=w+22&&X(bridge[1])>=-22)deck(g,x)
-  for(const edge of bridge)for(const k of [1,2])field(g,X(edge)+(edge===bridge[0]?-1:1)*43*k,371,k===1?1:0,120,false)
+  if(x<=w+22&&X(bridge[1])>=-22)raised(g,q,X(bridge[0]+580),()=>deck(g,x))
+  for(const edge of bridge)for(const k of [1,2])field(g,X(edge)+(edge===bridge[0]?-1:1)*43*k,371+drop(X(edge)),k===1?1:0,120,false)
   signs(g,q,s,t,w,X)
+ }
+}
+// The wooded bank between the lake and the road. It shows where the road
+// dips below the far shore.
+function hillside(g,w,c,drop,bottom){
+ g.fillStyle='#16302a'
+ g.beginPath();g.moveTo(0,bottom)
+ for(let x=0;x<=w+12;x+=12)g.lineTo(x,min(bottom,362+drop(x)*.92))
+ g.lineTo(w+12,bottom);g.closePath();g.fill()
+}
+// Lay the dirt, shadows and water flat, then set each column down on the
+// hill. A run of columns moves by whole pixels, so the painting keeps its
+// grain and nothing shimmers as the grade changes.
+let flat
+function road(g,q,s,t,w,o,X,drop){
+ const W=g.canvas.width,k=W/w,H=round(196*k)
+ if(!flat)flat=document.createElement('canvas')
+ if(flat.width!==W||flat.height!==H){flat.width=W;flat.height=H}
+ const b=flat.getContext('2d')
+ b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,W,H)
+ b.setTransform(k,0,0,k,0,-344*k);b.imageSmoothingEnabled=false
+ for(let i=floor(o/837);i*837<o+w;i++)stamp(b,art.dirt,i*837+418.5-o,540,837,196,i%2!==0)
+ const dark=s.minute>=1110||s.minute<325
+ b.save();b.globalCompositeOperation='source-atop'
+ for(const [p] of tall){
+  const x=X(p)
+  if(x<=-300||x>=w+300||crossing(p))continue
+  // The trunk stands behind the verge. Project its shadow forward
+  // to road speed, keeping the far end rooted as the camera pans.
+  const root=X(p,.81)
+  b.save()
+  b.globalAlpha=(dark?.14:.52)*(1-.78*s.rain)
+  b.transform(1,0,(x-root)/182,1,root-202,353)
+  b.drawImage(art.shadow,0,0,404,182)
+  b.restore()
+ }
+ for(const p of puddles(s)){
+  const x=X(p.x)
+  if(x>-p.length&&x<w+p.length)puddle(b,p,x,s,t,dark)
+ }
+ b.restore()
+ const from=X(bridge[0]),to=X(bridge[1]),span=from<w&&to>0
+ if(span){
+  const y=drop(X(bridge[0]+580))
+  g.save();g.beginPath();g.rect(0,-1200,w,3000);g.rect(from+1,328+y,to-from-2,30)
+  g.clip('evenodd')
+ }
+ const bottom=540+(q.lower||0)
+ const at=x=>round(drop(x/k)*k)
+ for(let x=0;x<W;){
+  const y=at(x);let end=x+1
+  while(end<W&&at(end)===y)end++
+  g.drawImage(flat,x,0,end-x,H,x/k,344+y/k,(end-x)/k,H/k)
+  if(540+y/k<bottom)rect(g,x/k,539+y/k,(end-x)/k,bottom-539-y/k,'#142820')
+  x=end
+ }
+ if(span)g.restore()
+}
+function puddle(g,p,x,s,t,dark){
+ let cel=fixture('pool'+(dark?'n':s.rain>.24?'r':'d')+p.seed%4,176,54,c=>{
+  // Built a row at a time on the room's grid: wet clay around the rim, a
+  // brown shallow, then the sky with a few cedar trunks standing in it.
+  const step=.75,n=p.seed%4,noise=(x,y)=>pr(floor(x)*3.1+floor(y)*17+n*5)
+  const sky=dark?['#5f8ad0','#93b8ee','#e6f0ff','#26365c']:s.rain>.24?['#46667c','#648799','#a9c4cc','#2c4350']:['#2260a8','#3f86cc','#d3e6ec','#1f3f5e']
+  const [deep,mid,pale,trunk]=sky,shallow=dark?'#7c7c9c':'#6d5a5c',clay=dark?'#2a1a26':'#3f1d20'
+  for(let y=-23;y<23;y+=step){
+   const v=y/20
+   for(let x=-84;x<84;x+=step){
+    const a=Math.atan2(v,x/78),edge=1+.09*sin(a*3+n*2)+.06*sin(a*5+n)+.05*sin(a*9+n*3)
+    const d=Math.hypot(x/78,v)/edge+(noise(x/2,y)-.5)*.05
+    if(d>1.03)continue
+    let color
+    if(d>.93)color=(noise(x,y*2)>.45)?clay:'#5b2c25'
+    else if(d>.84)color=y<0?clay:shallow
+    else if(d>.76)color=noise(x/3,y)>.5?shallow:deep
+    else{
+     const ripple=noise(x/11+sin(y)*2,y/1.5),cloud=sin(x*.055+n*2+sin(y*.3))+sin(x*.021+n)
+     color=cloud>1.05&&ripple>.3?pale:ripple>.62?mid:deep
+     const stem=(x+n*23+168)%61
+     if(stem<9+n&&ripple>.22&&y<9)color=trunk
+    }
+    rect(c,88+x,27+y,step,step,color)
+   }
+  }
+  for(let i=0;i<9;i++){
+   const a=pr(i+n)*PI*2,x=88+cos(a)*77,y=27+sin(a)*20,w=1.5+pr(i+3)*3
+   rect(c,x,y+.75,w+.75,2.25,'#2c161c');rect(c,x,y,w,1.5,dark?'#4b4a63':'#a8785a')
+  }
+ })
+ const y=422+p.line*38
+ g.drawImage(cel,snap(x-p.length*.58),snap(y-26),snap(p.length*1.16),snap(54))
+ if(s.calm||s.rain<=.05)return
+ for(let i=0;i<4;i++){
+  const a=(t*1.3+i*.27)%1,u=x+(pr(i+p.seed+floor(t*1.3+i*.27))-.5)*p.length*.7
+  g.save();g.globalAlpha=(1-a)*s.rain;g.strokeStyle='#e4f6ff';g.lineWidth=1
+  g.beginPath();g.ellipse(u,y+(i%3-1)*5,2+9*a,1+3*a,0,0,PI*2);g.stroke();g.restore()
  }
 }
 function support(g){
@@ -675,16 +863,20 @@ function foreground(g,q,w,hand){
   if(!hand&&p>bridge[0]+92&&p<bridge[1]-92)continue
   const n=blue?4:[0,2,6,0,6,5,0,1,2,3][floor(pr(j+38)*10)]
   const size=136+pr(j+8)*87
-  field(g,x,551+size*.203,n,size,pr(j+28)<.5)
+  const y=551+size*.203+q.drop(x)
+  field(g,x,y,n,size,pr(j+28)<.5)
+  // Where the road climbs ahead, the near bank fills the gap below it.
+  for(let k=1;!hand&&y+k*62<560+size*.7&&k<5;k++)field(g,x+(k%2?37:-9),y+k*62,[0,2,6,0,5][(abs(j)+k)%5],size*1.12,(j+k)%2===0)
  }
  if(!hand){
   if(q.lower>0){
+   const under=q.drop(snap(w/2+bridge[0]+580-c))
    // Portrait sees under the bridge and into the close, shaded verge.
    const x=snap(w/2+bridge[0]-c),length=bridge[1]-bridge[0]
    if(x<w&&x+length>0){
-    g.save();g.beginPath();g.rect(x,540,length,q.lower);g.clip()
-    rect(g,x,540,length,q.lower,'#264962')
-    g.drawImage(art.lake,round(454-(c-7556)*.063),447,1280,140,0,540,w,q.lower)
+    g.save();g.translate(0,under);g.beginPath();g.rect(x,540,length,q.lower+200);g.clip()
+    rect(g,x,540,length,q.lower+200,'#264962')
+    g.drawImage(art.lake,round(454-(c-10556)*.063),447,1280,140,0,540,w,q.lower)
     rect(g,x,540,length,q.lower,'#142137b8')
     const pier=fixture('pier',472,225,support)
     for(let n=0;n<6;n++){
@@ -703,13 +895,13 @@ function foreground(g,q,w,hand){
    for(let j=floor((c-(w/2+258)/1.39)/115);j<(c+(w/2+258)/1.39)/115;j++){
     const p=j*115+23*pr(j+17),u=snap(w*.5+(p-c)*1.39)
     if(p>bridge[0]+128&&p<bridge[1]-128)continue
-    for(let n=0;n<3;n++)field(g,u+n*28,621+77*n,[0,2,6,3,2,1][floor(pr(j+n+43)*6)],233+54*pr(j+n+44),j%2===0)
+    for(let n=0;n<5;n++)field(g,u+n*28,621+77*n+q.drop(u),[0,2,6,3,2,1][floor(pr(j+n+43)*6)],233+54*pr(j+n+44),j%2===0)
    }
    const haze=g.createLinearGradient(0,508,0,540+q.lower)
    haze.addColorStop(0,'#071a2600');haze.addColorStop(1,'#001226ba')
    rect(g,0,508,w,32+q.lower,haze)
   }
-  for(const p of [600,1223,1694,2742,3120,4153,5048,5492,6651,8540]){
+  for(const p of [600,1223,1694,2742,3120,4153,4702,5304,6702,7392,8048,8492,9651,11540]){
    const u=snap(w/2+(p-c)*1.26)
    if(u< -405||u>w+405)continue
    const size=575+pr(p+2)*216
@@ -717,5 +909,5 @@ function foreground(g,q,w,hand){
   }
  }
 }
-return {assets,ready,load,stops,names,scenery,foreground,glowNight,shade,crossing}
+return {assets,ready,load,stops,names,scenery,foreground,glowNight,shade,crossing,crest,height,slope,puddles,inPuddle,elders}
 })()

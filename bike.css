@@ -47,3 +47,11 @@
 .signal-case canvas{display:block;image-rendering:pixelated;width:min(90cqw,147cqh,920px);height:auto}
 .signal-case button{padding:.6em .95em;color:#ffefbf;background:#213c42;border:2px solid #854420;box-shadow:inset 0 0 0 2px #e7b36e,0 .2em .45em #290904c1;font:700 clamp(16px,min(4.7cqw,4.8cqh),25px)/1.1 var(--pixel);min-height:44px}
 .signal-case button:hover{background:#315456}
+.cedarCycle .cc-note {
+ position:absolute;margin:0;top:max(16px,calc(env(safe-area-inset-top) + 10px));left:50%;transform:translate(-50%,-6px);
+ max-width:min(74%,520px);padding:8px 15px;text-align:center;text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;
+ background:linear-gradient(157deg,#ffedbf,#f6d39e);color:#44251e;border:1px solid #784624;border-radius:3px 5px 2px 6px;
+ box-shadow:inset 1px 1px #fff7dc,0 2px #cc8743,0 3px #543025;font:bold 17px/1.25 Cedar,monospace
+}
+.cedarCycle .cc-note.on {opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.cedarCycle .cc-note{transition:none;transform:translate(-50%,0)}}
