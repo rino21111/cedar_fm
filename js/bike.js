@@ -727,14 +727,14 @@ function landscape(g,q,s,t,w,hand=false){
   }
  }
 }
-function callBack(s){
+function callBack(s,volume=1){
  const c=Sound.ctx,bus=Sound.effectsBus
  if(!c||!bus||s.muted||!s.fx||document.hidden)return
  const at=c.currentTime+.025
  for(const [wait,duration,hz] of [[0,.25,585],[.36,.56,440],[.89,.38,437]]){
   for(const [ratio,gain] of [[1,1],[1.19,.41],[2,.09]]){
    const v=c.createGain(),o=c.createOscillator(),start=at+wait
-   const level=.038*gain*(wait>.8?.19:1)
+   const level=.038*volume*gain*(wait>.8?.19:1)
    o.frequency.setValueAtTime(hz*ratio*.978,start)
    o.frequency.linearRampToValueAtTime(hz*ratio,start+.06)
    o.frequency.linearRampToValueAtTime(hz*ratio*.973,start+duration)
@@ -1625,7 +1625,8 @@ const angle=n=>-PI*.75+1.5*PI*n/8
 const gaugeX=i=>127+168*i
 const handleX=i=>89+103*i
 const detentY=i=>370-i*45
-function cabinet(){
+const turnNames=['Go  →','←  Go','Cross','Mill','Quay']
+function cabinet(service=false){
  const cv=canvas(1180,956),g=cv.getContext('2d');g.scale(2,2)
  box(g,4,9,582,465,22,'#241719')
  box(g,4,4,582,458,22,grad(g,0,467,'#f3cc80','#3d2722','#7a482c','#3c271e'))
@@ -1635,25 +1636,31 @@ function cabinet(){
  rect(g,19,245,552,4,'#162a25');rect(g,19,249,552,2,'#769375')
  for(let x of [27,563])for(let y of [29,234,260,432])rivet(g,x,y,4)
  g.save();g.beginPath();g.rect(18,18,554,420);g.clip();grit(g,590,460,4800);g.restore()
- for(let i=0;i<3;i++){
-  const x=gaugeX(i),y=101
-  for(const [r,c] of [[78,'#1c2d24'],[76,'#291c19'],[74,grad(g,y-76,152,'#fff1ad','#ae7646','#513420','#efb858')],[68,'#251914'],[65,grad(g,y-65,130,'#997146','#f7d899','#eab672','#bd733b')]])oval(g,x,y,r,r,c)
-  ring(g,x,y,58,1.7,'#704125',PI*.75,PI*2.25)
-  for(let j=0;j<=16;j++){
-   const a=angle(j*.5),dx=sin(a),dy=-cos(a),size=j%2?53:50
-   line(g,x+dx*size,y+dy*size,x+dx*58,y+dy*58,j%2?1:2.1,ink)
-   if(j%2===0)text(g,String(j/2),x+dx*40,y+dy*40+7,20,'#422018')
+ if(service){
+  // The dial plate slides away from the glass behind it.
+  box(g,17,14,560,204,5,'#1c1118');box(g,18,14,558,203,4,grad(g,14,203,'#e8b765','#8b4e2b','#5c3224','#c98a48'))
+  box(g,20,15.5,554,200,3,'#1c1118')
+ }else{
+  for(let i=0;i<3;i++){
+   const x=gaugeX(i),y=101
+   for(const [r,c] of [[78,'#1c2d24'],[76,'#291c19'],[74,grad(g,y-76,152,'#fff1ad','#ae7646','#513420','#efb858')],[68,'#251914'],[65,grad(g,y-65,130,'#997146','#f7d899','#eab672','#bd733b')]])oval(g,x,y,r,r,c)
+   ring(g,x,y,58,1.7,'#704125',PI*.75,PI*2.25)
+   for(let j=0;j<=16;j++){
+    const a=angle(j*.5),dx=sin(a),dy=-cos(a),size=j%2?53:50
+    line(g,x+dx*size,y+dy*size,x+dx*58,y+dy*58,j%2?1:2.1,ink)
+    if(j%2===0)text(g,String(j/2),x+dx*40,y+dy*40+7,20,'#422018')
+   }
+   ring(g,x,y,63,2,'#fff8c45c',4.35,5.34)
+   box(g,x-15,y+19,30,31,3,'#784123');box(g,x-14,y+19,28,27,3,'#e8c287')
+   text(g,'ABC'[i],x,y+40,21,'#482820')
+   oval(g,x,169,12,11,'#2e1816');ring(g,x,169,9,.9,'#dea550')
   }
-  ring(g,x,y,63,2,'#fff8c45c',4.35,5.34)
-  box(g,x-15,y+19,30,31,3,'#784123');box(g,x-14,y+19,28,27,3,'#e8c287')
-  text(g,'ABC'[i],x,y+40,21,'#482820')
-  oval(g,x,169,12,11,'#2e1816');ring(g,x,169,9,.9,'#dea550')
+  box(g,40,187,510,47,5,ink);box(g,42,189,506,43,4,grad(g,192,39,'#684123','#b5783d','#805229'))
+  text(g,'LOOP  07',115,207,16)
+  text(g,'INSPECTION',115,226,16)
+  text(g,'POINTS',478,207,15);text(g,'& SIGNALS',478,226,16)
+  for(let k of [52,538])rivet(g,k,211)
  }
- box(g,40,187,510,47,5,ink);box(g,42,189,506,43,4,grad(g,192,39,'#684123','#b5783d','#805229'))
- text(g,'LOOP  07',115,207,16)
- text(g,'INSPECTION',115,226,16)
- text(g,'POINTS',478,207,15);text(g,'& SIGNALS',478,226,16)
- for(let k of [52,538])rivet(g,k,211)
  for(let i=0;i<5;i++){
   const x=handleX(i)
   box(g,x-36,260,70,132,9,'#172621');box(g,x-34,258,66,132,7,grad(g,259,132,'#78764c','#43472e','#8a7342','#4b3d2b'))
@@ -1661,15 +1668,25 @@ function cabinet(){
   rect(g,x-9,269,16,111,'#160e13');rect(g,x-9,269,3,111,'#705842')
   for(let j=0;j<3;j++){
    const y=detentY(j)
-   text(g,String(j),x-22,y+6,16,'#fff1c4')
+   if(service&&j===1)continue
+   if(!service)text(g,String(j),x-22,y+6,16,'#fff1c4')
    rect(g,x+12,y-3,15,6,'#23171a');rect(g,x+13,y+3,13,1,'#d7a669')
   }
   box(g,x-44,402,88,33,5,'#24181a');box(g,x-43,401,86,31,4,grad(g,401,32,'#ffde8d','#c39359','#a56b38'))
   const spec=ratio[i].map((v,j)=>v?'ABC'[j]+v:'').filter(Boolean).join(' ')
-  text(g,spec,x,423,19,'#361916')
+  text(g,service?turnNames[i]:spec,x,423,service?17:19,'#361916')
   rivet(g,x-38,415,2);rivet(g,x+38,415,2)
  }
  return cv
+}
+function handle(g,i,x,y){
+ const colors=leverInk[i]
+ tube(g,x,325,x,y,9,'#766857','#c4af8a')
+ oval(g,x+4,y+9,24,14,'#1e161c78')
+ box(g,x-24,y-12,48,29,7,'#21171c')
+ box(g,x-22,y-11,44,24,6,grad(g,y-13,25,colors[2],colors[1],colors[1],colors[0]))
+ rect(g,x-18,y-9,36,2,colors[2])
+ for(let j=-14;j<=15;j+=7)rect(g,x+j,y-3,2,12,colors[0]+'9c')
 }
 function switchbox(s,api){
  api.show('Points and signals',host=>{
@@ -1753,13 +1770,8 @@ function switchbox(s,api){
    for(let i=0;i<5;i++){
     const x=handleX(i)
     shown[i]+=(detents[i]-shown[i])*smooth
-    const y=detentY(shown[i]),colors=leverInk[i]
-    tube(g,x,325,x,y,9,'#766857','#c4af8a')
-    oval(g,x+4,y+9,24,14,'#1e161c78')
-    box(g,x-24,y-12,48,29,7,'#21171c')
-    box(g,x-22,y-11,44,24,6,grad(g,y-13,25,colors[2],colors[1],colors[1],colors[0]))
-    rect(g,x-18,y-9,36,2,colors[2])
-    for(let j=-14;j<=15;j+=7)rect(g,x+j,y-3,2,12,colors[0]+'9c')
+    const y=detentY(shown[i])
+    handle(g,i,x,y)
     if(focus===i&&!solved)poly(g,ivory,x+37,y-6,x+37,y+6,x+30,y)
    }
    if(solved){
@@ -1796,6 +1808,166 @@ function switchbox(s,api){
  })
 }
 
+// With the doors open the frame is back in service. Trains ring in from
+// both ends and each one shows where it wants to go.
+let junctionView
+function signalTurn(s,api){
+ const d=s.discover,kit={rect,box,line,poly,oval,ring,glow,grad,text,rivet,canvas,pr}
+ junctionView??=JunctionView.make(kit,leverInk)
+ FieldActivities.start(s,'signals')
+ api.show('Signal box',host=>{
+  const P=stage(host,'Work the junction. Red levers clear the signals. Orange, cream and blue set the points. Press 1 to 5 to throw a lever.')
+  const {cv,g}=P,board=cabinet(true)
+  const resize=()=>P.resize(594,478)
+  resize();P.listen(window,'resize',resize);P.root.classList.add('signalWorks')
+  let q=Junction.sound(d.signalTurn)?d.signalTurn:Junction.begin(d.signalTurns||0,s.day||1)
+  if(q.done)q=Junction.begin(d.signalTurns||0,s.day||1)
+  d.signalTurn=q
+  const shown=q.levers.slice(),jolt=[-9,-9,-9,-9,-9]
+  let t=0,focus=-1,drag,flash=-1,flashAt=-9,note='',noteTill=0,rumble=-9,hop=-9,look='left',finish=null
+  const say=(words,secs=4)=>{note=words;noteTill=t+secs}
+  const ring=(train)=>{
+   const song={express:[1,1,1],local:[2],timber:[3,3],boat:[1,3]}[train.kind]
+   song.forEach((n,i)=>chimes.push([t+i*.24,n,train.dir]))
+  }
+  const chimes=[]
+  const calls={
+   express:'No. 8 is running straight through.',local:'The local stops at the platform.',
+   timber:'A load of logs for the mill.',boat:'Boats for the quay.'
+  }
+  const strays={
+   express:'No. 8 took the wrong road. It’ll be round again.',local:'They missed their stop. The local will be round again.',
+   timber:'The logs rolled right past the mill. They’ll be back.',boat:'The boats missed the quay. They’ll be back.'
+  }
+  function heard(name,train,clean){
+   if(name==='bell'){ring(train);say(calls[train.kind],4.5);look=train.dir===1?'left':'right'}
+   else if(name==='held'){api.fx('slide',.34)}
+   else if(name==='waiting'){callBack(s,.55);if(!q.turn)point(needed(train))}
+   else if(name==='pass'){
+    api.fx('clack',.5);if(t-rumble>5){api.fx('train',.42);rumble=t}
+    look=train.dir===1?'right':'left'
+   }else if(name==='stray'){callBack(s,.7);say(strays[train.kind],4.5)}
+   else if(name==='served'){
+    if(train.kind==='timber'||train.kind==='boat')(q.loads??={})[train.kind]=(q.loads[train.kind]||0)+1
+    if(clean){callBack(s,.32);hop=t}
+    api.fx({timber:'drop',boat:'splash',local:'door'}[train.kind]||'chime',.4)
+    api.save()
+   }else if(name==='quiet'){
+    const best=d.signalBest,all=q.clean===q.total
+    d.signalTurns=(d.signalTurns||0)+1
+    const result={clean:q.clean,total:q.total}
+    finish={...result,at:t}
+    if(!best||q.clean/q.total>best.clean/best.total||q.clean/q.total===best.clean/best.total&&q.total>best.total)d.signalBest=result
+    Journal.remember(s,'signal-turn',all?'Every train ran through the junction without touching its brakes.':'Worked the levers until the line went quiet. The logs are at the mill and the boats are in.')
+    delete d.signalTurn
+    api.fx('chime',.65);api.save()
+   }
+  }
+  // On the first turn only, a train left standing points out one lever.
+  function needed(train){
+   const road=Junction.kinds[train.kind].home[train.dir],v=q.levers
+   if(train.dir===1){
+    if(!!v[2]!==(road!=='east'))return 2
+    if(road!=='east'&&!!v[3]!==(road==='mill'))return 3
+    return 0
+   }
+   return !!v[4]!==(road==='quay')?4:1
+  }
+  function point(i){flash=i;flashAt=t;focus=i}
+  function again(){
+   // A pull meant for the last train shouldn't wipe the result.
+   if(t-finish.at<1)return
+   q=d.signalTurn=Junction.begin(d.signalTurns||0,s.day||1);finish=null;note='';api.fx('bell',.5);api.save()
+  }
+  function throwLever(i,on){
+   if(finish){again();return true}
+   focus=i
+   const before=q.levers[i],held=Junction.pullLever(q,i,on)
+   if(held){
+    // It gives a little, then drops back against the lock.
+    if(t-jolt[i]>.4){jolt[i]=t;api.fx('drop',.34);if(held.lever!==undefined)point(held.lever)}
+    return false
+   }
+   if(q.levers[i]!==before){api.fx('disc',.7);api.fx(i<2?'peg':'clack',.62)}
+   return true
+  }
+  cv.onpointerdown=e=>{
+   if(drag)return
+   const [x,y]=P.point(e)
+   if(finish){again();return}
+   if(y<246){
+    const i=junctionView.hit(x-18,y-16)
+    if(i>=0){point(i);api.fx('click',.4)}
+    return
+   }
+   const i=clamp(round((x-89)/103),0,4)
+   drag={id:e.pointerId,i,y,from:q.levers[i],moved:false,stuck:false};focus=i
+   cv.setPointerCapture?.(e.pointerId)
+  }
+  cv.onpointermove=e=>{
+   if(!drag||e.pointerId!==drag.id)return
+   const dy=P.point(e)[1]-drag.y
+   if(abs(dy)>11)drag.moved=true
+   if(!drag.moved||drag.stuck||finish)return
+   const on=dy<-24?1:dy>24?0:q.levers[drag.i]
+   if(on!==q.levers[drag.i]){if(!throwLever(drag.i,on))drag.stuck=true;drag.y=P.point(e)[1]}
+  }
+  cv.onpointerup=e=>{
+   if(!drag||e.pointerId!==drag.id)return
+   const {i,moved}=drag
+   drag=null
+   if(!moved)throwLever(i)
+  }
+  cv.onpointercancel=cv.onlostpointercapture=()=>{drag=null}
+  function draw(dt){
+   t+=dt
+   if(!finish)for(let left=dt;left>0;left-=.03)Junction.step(q,min(left,.03),heard)
+   for(let i=chimes.length-1;i>=0;i--)if(t>=chimes[i][0]){
+    const [,n,dir]=chimes.splice(i,1)[0];strike(api,n,.5,dir===1?'shed':'halt')
+   }
+   g.clearRect(0,0,594,478);g.drawImage(board,0,0,590,478)
+   const smooth=s.calm?1:min(1,dt*15)
+   for(let i=0;i<5;i++)shown[i]+=(q.levers[i]-shown[i])*smooth
+   const lit=t-flashAt<1.8&&(s.calm||sin((t-flashAt)*11)>-.2)?flash:-1
+   const y=!s.calm&&t-hop<.5?200-abs(sin((t-hop)*12.6))*5:200
+   g.save();g.translate(18,16)
+   junctionView.draw(g,s,q,{t,dark:night(s),gold:s.minute<510||s.minute>1020,arms:shown,flash:lit,dog:{x:512,y,dir:look}})
+   g.restore()
+   for(let i=0;i<5;i++){
+    const x=handleX(i),age=t-jolt[i]
+    const shake=age<.32?sin(age/.32*PI)*(s.calm?5:8)*(q.levers[i]?1:-1):0
+    const y=detentY(shown[i]*2)+shake
+    if(lit===i)box(g,x-38,254,76,140,11,'#ffe27a66')
+    handle(g,i,x,y)
+    if(focus===i&&!finish)poly(g,ivory,x+37,y-6,x+37,y+6,x+30,y)
+   }
+   const words=finish?finish.clean===finish.total?'All '+finish.total+' ran through without a stop':finish.clean+' of '+finish.total+' never had to stop':t<noteTill?note:''
+   if(words){
+    const w=finish?430:440
+    box(g,297-w/2-2,218,w+4,33,4,'#271b19');box(g,297-w/2,219,w,30,3,'#784624');box(g,297-w/2,219,w,27,3,'#fae0b0')
+    text(g,words,297,238,17,'#44251e')
+   }
+   if(finish){
+    box(g,214,172,166,34,5,'#271b19');box(g,216,173,162,29,4,grad(g,173,29,'#38645a','#1c432e'))
+    text(g,'Ring in more trains',297,193,16,'#ffedb0')
+   }
+  }
+  P.run(draw)
+  return {destroy(){P.destroy();if(!finish)api.save()},key(e){
+   const k=e.key.toLowerCase()
+   if(!['arrowleft','arrowright','arrowup','arrowdown','a','d','w','s',' ','enter','1','2','3','4','5'].includes(k))return false
+   if(e.repeat)return true
+   if(finish){again();return true}
+   if(k==='a'||k==='arrowleft')focus=focus<0?4:(focus+4)%5
+   else if(k==='d'||k==='arrowright')focus=(focus+1)%5
+   else if(/^[1-5]$/.test(k))throwLever(Number(k)-1)
+   else if(k===' '||k==='enter')throwLever(max(0,focus))
+   else throwLever(max(0,focus),k==='arrowup'||k==='w'?1:0)
+   return true
+  }}
+ })
+}
+
 // Short paths at the left edge all lead back to the parked bike.
 const rooms={
  shed:{title:'Signal works',art:'shed',outside:true,needs:[...CedarRoad.assets,'workshop'],bounds:[27,381,934,505,[0,0,184,402],[752,0,960,398]],arrival:[210,446,'right']},
@@ -1816,7 +1988,7 @@ function items(s,A){
  A('rideExit','To the forest road',0,126,107,184,55,422,'left')
  if(r==='shed'){
   A('worksCrossing','Look at crossing',118,163,90,126,187,408)
-  A('worksPanel',d.worksOpen?'Inspect the points':'Match the inspection slip',211,165,140,179,279,402)
+  A('worksPanel',d.railSignal?'Work the signal box':d.worksOpen?'Inspect the points':'Match the inspection slip',211,165,140,179,279,402)
   A('worksDoors',d.railSignal?'Line bells':'Open signal shed',368,184,173,182,450,401)
   A('worksLedger','Check the tools',544,189,172,170,630,401)
   A('pumpCar',d.railTrack?'Practice precision stops':'Inspect the line by handcar',754,258,200,132,838,416)
@@ -1854,12 +2026,13 @@ function use(id,s,api){
   case 'worksCrossing':
    api.hold('reach',.4);api.fx('peg',.64)
    api.toast(d.bellPath?'Through the bluebells, an old oak.':'Someone carved a bell into the post. Blue petals in the cracks.',3400);break
-  case 'worksPanel':switchbox(s,api);break
+  case 'worksPanel':d.railSignal?signalTurn(s,api):switchbox(s,api);break
   case 'worksLedger':
    api.fx('cloth');api.hold()
    if(!d.railTrack)api.toast('“Brake the handcar at A, B and C. Return the readings to the green cabinet.”',4200)
    else if(!d.worksOpen)api.toast('“Each notch adds the numbers on its plate. Match all three dials.”',4200)
    else if(!d.railSignal)api.toast('The doors are unbolted.')
+   else if(!d.signalTurns)api.toast('“Doors open, line open. Trains will ring in at the green cabinet.”',4200)
    else if(!d.calls?.shed)api.toast('A copper pair runs from the brass key inside to Hollow Halt.',3900)
    else if(d.loopBest==null)api.toast('On the back of the card, “Second pass. Center the pin on the red stripe.”',4500)
    else api.toast('My best run. Off by '+d.loopBest+' cm across all three stops.',3700)
