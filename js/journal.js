@@ -321,6 +321,9 @@ window.Journal=(()=>{
      const stamp=first?.day?first:b.finds?.['found-flute']
      shelves.days.push({...stamp,id:'a-flute',title:'Panpipes',archivedActivity:'flute',note:''})
     }
+    if(b.notes['a-photoPuzzle']){
+     shelves.days.push({...b.activities?.photoPuzzle,id:'a-photoPuzzle',title:'Photo puzzle',archivedActivity:'photoPuzzle',note:''})
+    }
     shelves.days.sort((a,c)=>(c.day||0)-(a.day||0))
    }
    function target(p){

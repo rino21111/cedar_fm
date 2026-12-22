@@ -1,14 +1,6 @@
 .night-paper{position:relative;width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(#28120d24,#1c100d83),var(--timber) center/cover #552814;color:#482a22;container-type:size;font-family:var(--pixel);overflow:auto;touch-action:pan-y}
 .night-paper h2,.night-paper p{margin:0}
-.nl-album section,.nl-ticket{box-shadow:.3em .5em .3em #1b0a1099,inset 0 0 1em #a664394d;background:#f8deb0}
-.nl-album section{width:min(84cqw,117cqh);padding:1em;font-size:clamp(14px,min(3.2cqw,4.8cqh),30px);transform:rotate(-1deg)}
-.nl-picture{display:flex;aspect-ratio:16/9;background:#563223}
-.nl-picture button{width:16.66667%;height:100%;background-size:600% 100%;box-shadow:inset 2px 0 #ffeaca99,inset -2px 0 #1c1818db;image-rendering:pixelated}
-.nl-picture button[aria-pressed=true]{transform:translateY(-.4em);outline:solid 3px #ffc060;z-index:1}
-.nl-picture.whole button{box-shadow:none}
-.nl-album section p{margin:.66em 0 0;text-align:center}
-.nl-album section small{color:#7a4635;font-size:max(.75em,14px)}
-.nl-ticket{width:min(90cqw,120cqh,660px);margin:1em auto;padding:1.1em 1.6em;font-size:clamp(16px,min(5cqw,5.5cqh),27px);outline:2px solid #955434;outline-offset:-.51em}
+.nl-ticket{box-shadow:.3em .5em .3em #1b0a1099,inset 0 0 1em #a664394d;background:#f8deb0;width:min(90cqw,120cqh,660px);margin:1em auto;padding:1.1em 1.6em;font-size:clamp(16px,min(5cqw,5.5cqh),27px);outline:2px solid #955434;outline-offset:-.51em}
 .nl-ticket div,.nl-survey small{letter-spacing:.14em;font-size:.7em}
 .nl-ticket h2{color:#762719;margin:.25em 0;font-size:1.4em}
 .nl-ticket b{float:right}
@@ -32,7 +24,6 @@
  .nl-survey section{flex-direction:column;margin:50px auto 14px;font-size:clamp(15px,4.3cqw,21px);padding:.86em;max-width:480px}
  .nl-survey canvas{width:min(100%,46cqh)}
  .nl-survey aside{width:100%;padding:0}
- .nl-album section{width:96cqw;padding:.54em}
 }
 @media(max-aspect-ratio:1/1) and (max-height:740px){
  .nl-survey section{width:91cqw;padding:.62em;gap:.45em;margin:45px auto 12px;font-size:clamp(14.5px,min(4.2cqw,2.6cqh),18px)}

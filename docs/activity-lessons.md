@@ -107,6 +107,8 @@ If almost every first try earns top marks, compare actual outcomes before tighte
 
 **Hide the secret. Make the revealed mechanism legible.** A key can be tucked away. A dog revisiting a bush can reward curiosity. Once the basement lever is exposed, the player should see what moved and where to reach, even at night. The railway earns its challenge through fitting parts and reading the timetable. Overlapping modes made the rules harder to discover.
 
+**Let a find be a find.** The camp photo used to be six strips to swap before it gave up the timetable. It was solved once, by eye, with nothing to learn or come back for. Now the photo hangs whole and the timetable is on the back. Open an old save with a half-mended photo, turn it over and fit the timetable to the railway at home.
+
 **Name what is in plain sight.** Nothing used to answer the pointer at the swing, the honey stand or the kite. A small tag now names an object under the pointer or within reach. Buried, tucked away and unclaimed finds stay silent. Add a new secret to the quiet list in `js/reach.js`.
 
 Keep undiscovered places blank. Let the player sense how much remains without revealing locations, secret items or locked plane art. A first attempt, a find and a completion are different events. For locked plane patterns, keep the goal available and the reward concealed. A quiet notice can acknowledge a discovery after the view settles. Skip obvious confirmations, repeated visits and bursts of backfilled notices.

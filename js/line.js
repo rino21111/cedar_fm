@@ -17,7 +17,7 @@ function lamp(g,x,y,r,col){
  rect(g,x-r,y-r,r*2,r*2,q)
 }
 function items(s,A){
- if(s.room==='lodge')A('photoPile',s.discover.railTimetable?'Read the timetable':'Mend the camp photo',756,117,81,62,791,385,'up')
+ if(s.room==='lodge')A('photoPile',s.discover.railTimetable?'Read the timetable':'Turn over the camp photo',756,117,81,62,791,385,'up')
  if(s.room==='summit')A('survey','Open the survey folio',892,181,56,86,916,333,'up')
  if(s.room!=='carriage')return
  A('coachBack','Hollow Halt',2,119,93,210,60,338,'up')
@@ -37,50 +37,14 @@ function ticket(root,d){
  root.innerHTML='<article class="nl-ticket"><div>CEDAR VALLEY RAILWAY</div><h2>NIGHT LINE <b>No. 8</b></h2><strong><span>20:10</span><span>20:18</span><span>20:25</span><span>20:32</span></strong><p>Call at Camp, Lake and Cedar once each. Leave eight minutes between Cedar and Camp, in that order. Save the last call for the mountain.</p><footer>Clip this timetable to the little railway at home, behind the hi-fi.</footer></article>'
  if(d.railFitted&8||d.nightLine)root.querySelector('footer').textContent='A copy hangs by the model railway at home.'
 }
+// The timetable is on the back of the camp photo. An older save may
+// still hold a half-mended print, so let go of its strips here.
 function photograph(s,api){
- api.show(s.discover.railTimetable?'No. 8 timetable':'A photograph in six pieces',host=>{
-  const root=setDesk(host,'nl-album'),d=s.discover
-  if(d.railTimetable){ticket(root,d);return}
-  const order=d.campStrips??=[3,0,5,1,4,2]
-  root.innerHTML='<section><div class="nl-picture" role="group" aria-label="Swap two pieces of the photograph"></div><p>Camp Sundown &nbsp; / &nbsp; last crossing<br><small>Pick two strips to trade places.</small></p></section>'
-  const frame=root.querySelector('.nl-picture')
-  const strips=order.map((n,i)=>{
-   const b=document.createElement('button')
-   b.style.backgroundImage='url("'+asset('fernbridge.png')+'")'
-   b.onfocus=()=>{cursor=i};b.onclick=()=>pick(i);frame.append(b);return b
-  })
-  let held=-1,cursor=0,timer
-  function paint(){
-   strips.forEach((b,i)=>{
-    b.style.backgroundPosition=order[i]*20+'% center'
-    b.setAttribute('aria-pressed',String(i===held))
-    b.setAttribute('aria-label','Strip '+(i+1)+' · '+['Tree trunk','Left pier','Last carriage','Engine','Right pier','Pines'][order[i]])
-   })
-  }
-  function pick(i){
-   if(d.railTimetable)return
-   cursor=i;api.fx('page',.52)
-   if(held<0){held=i;paint();return}
-   ;[order[i],order[held]]=[order[held],order[i]]
-   held=-1;paint()
-   if(!order.every((n,k)=>n===k)){api.save();return}
-   d.railTimetable=true;delete d.campStrips;api.save()
-   frame.classList.add('whole')
-   root.querySelector('p').textContent='There’s a timetable on the back.'
-   api.fx('train',.93)
-   timer=setTimeout(()=>{ticket(root,d);api.fx('page')},api.reduced?250:1750)
-  }
-  paint()
-  return {key(e){
-   if(d.railTimetable)return false
-   if(['ArrowLeft','ArrowRight'].includes(e.key)){
-    cursor=(cursor+(e.key==='ArrowRight'?1:5))%6;strips[cursor].focus()
-   }else if(/^[1-6]$/.test(e.key))pick(+e.key-1)
-   else if(['Enter',' ','e'].includes(e.key))pick(cursor)
-   else return false
-   return true
-  },destroy(){clearTimeout(timer)}}
- })
+ const d=s.discover
+ if(!d.railTimetable||d.campStrips){
+  d.railTimetable=true;delete d.campStrips;api.save()
+ }
+ api.show('No. 8 timetable',host=>ticket(setDesk(host,'nl-timetable'),d))
 }
 // Bearings are true bearings, measured clockwise from the top of the sheet.
 // Three independent rays must actually pass through the same survey point.
@@ -182,7 +146,6 @@ const run=6300,seconds=32,ramp=5,pace=run/(seconds-ramp)
 const snap=x=>SceneRaster.snap(x)
 const unit=x=>min(1,max(0,x))
 const ridges=[],stands=[]
-let postcard
 let clock=0,ride=0,dir=1,bar=0,hot=0,nextNote=0
 function position(t){
  // Integrate a linear acceleration away from either platform.
@@ -423,17 +386,14 @@ function plate(g,x,text){
  print(g,text,x,126.75,'#122020',9)
  print(g,text,x,126,'#ffe6aa',9)
 }
-// Crop the actual camp crossing into the same six shuffled strips as
-// the photograph puzzle. The clip stays on the print as it is mended.
-const stripCache=new Map()
-function pinnedPhoto(g,d,dark){
- const order=d.campStrips||[3,0,5,1,4,2]
+// A small print of the actual camp crossing, clipped to the mountain
+// picture above the piano.
+const prints=[]
+function pinnedPhoto(g,dark){
  const pic=Discover.art('fernbridge')
  if(!pic)return
- const key=(dark?'d':'l')+(d.railTimetable?'fixed':order.join(''))
- let sheet=stripCache.get(key)
+ let sheet=prints[+dark]
  if(!sheet){
-  if(stripCache.size>5)stripCache.clear()
   sheet=document.createElement('canvas')
   sheet.width=102;sheet.height=72
   const b=sheet.getContext('2d'),{box,dot}=SceneRaster.pens(b)
@@ -441,15 +401,7 @@ function pinnedPhoto(g,d,dark){
   const cream=dark?'#b89972':'#ffe6b1',edge=dark?'#66412a':'#bd7e43'
   box(3,3,84,51,'#34152276');box(1,1,86,51,'#1b0f1a84')
   box(0,0,84,51,edge);box(0,0,83,50,cream)
-  postcard??=SceneRaster.prepare(pic,78,42)
-  for(let j=0;j<6;j++){
-   const x=3+13*j,y=d.railTimetable?3:[4,3,6,2,5,3][j],pos=d.railTimetable?j:order[j]
-   b.drawImage(postcard,13*pos,0,13,42,x,y,13,42)
-   if(j&&!d.railTimetable){
-    box(x-1,0,1,50,'#4d271d')
-    box(x,1,1,48,'#fff0c894')
-   }
-  }
+  b.drawImage(SceneRaster.prepare(pic,78,42),3,3)
   box(0,0,84,50,dark?'#0d133773':'#b4521c25')
   box(32,-1,22,10,'#36182494')
   box(32,-5,19,10,'#531922')
@@ -457,7 +409,7 @@ function pinnedPhoto(g,d,dark){
   dot(32,-5,dark?'#bb6639':'#ffbc5e',18)
   dot(32,-2,'#662012',18)
   dot(34,1,dark?'#d66b3e':'#ff944b',14)
-  stripCache.set(key,SceneRaster.settle(sheet,.24))
+  sheet=prints[+dark]=SceneRaster.settle(sheet,.24)
  }
  SceneRaster.stamp(g,sheet,797,146,52,32)
 }
@@ -506,7 +458,7 @@ function under(g,s,v,t,night){
   rect(g,x+3,y+16.5,.75,.75,'#8c2613')
   g.restore()
  }
- if(s.room==='lodge')pinnedPhoto(g,s.discover,!!(night||v.projecting))
+ if(s.room==='lodge')pinnedPhoto(g,!!(night||v.projecting))
  if(s.room!=='carriage')return
  view(g,s)
  plate(g,57,'HOLLOW HALT');plate(g,906,'GLASSHOUSE')
