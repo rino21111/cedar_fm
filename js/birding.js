@@ -687,6 +687,11 @@
     sky.refinedFalls=true;sky.calm??=!!s.calm
    }
    if(id==='summit')Object.assign(sky,{lights:Aurora.active(s,true),lamps:{...s.lamps}})
+   // The same lit cabins through the glasses, for anyone who has answered.
+   if(id==='summit'||look){
+    const answers=window.Neighbors?.known(s).map(who=>({who}))
+    if(answers?.length)sky.answers=answers
+   }
    if(look)Object.assign(sky,{pass:true,deckArt:sky.refined?'refined':s.deckArt,liftPower:!!s.discover.liftPower,railTime:sceneTime,calm:sky.calm??!!s.calm,
     echo:!!look.echo,lights:Aurora.active(s,true),seed:state.seedDay===s.day&&s.elapsed<state.seedUntil})
    return sky
