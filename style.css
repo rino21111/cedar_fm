@@ -67,6 +67,34 @@ body:has(#modal[open]) #hud [data-act]{visibility:hidden}
  width:max-content;max-width:90vw;font:15px/1.25 var(--pixel);pointer-events:none;
  text-shadow:0 1px 1px #100a12,0 1px 4px #100a12
 }
+/* Names the thing in reach. The stage pans under a phone's edge, so the
+   tag stays inside it and is sized by the screen. */
+#reach{
+ position:absolute;transform:translate(-50%,-100%);z-index:6;pointer-events:none;opacity:0;
+ display:flex;align-items:center;gap:.45em;width:max-content;max-width:240px;padding:.3em .62em .36em;
+ color:#44251e;background:#ffedbf;border:1px solid #784624;border-radius:3px 5px 2px 6px;
+ box-shadow:inset 1px 1px #fff7dc,0 2px #a85f33,0 4px 7px #1c0d1659;
+ font:clamp(14px,1.2vw,19px)/1.15 var(--pixel);transition:opacity .11s
+}
+#reach.on{opacity:1}
+#reach b{font-weight:500}
+#reach kbd{font:inherit;line-height:1;min-width:1.25em;padding:.14em .2em .18em;text-align:center;color:#fff1cc;background:#79401f;border-radius:2px}
+#game.zooming #reach,#game:has(#discovery:not(:empty)) #reach{opacity:0}
+#reach kbd[hidden]{display:none}
+#supper{
+ position:absolute;left:50%;transform:translateX(-50%);z-index:9;bottom:calc(var(--quick-edge) + var(--tool) + 12px);
+ display:flex;flex-wrap:wrap;justify-content:center;gap:9px;width:max-content;max-width:96%
+}
+#supper[hidden]{display:none}
+#supper button{
+ display:flex;align-items:center;gap:.5em;min-height:40px;padding:.4em .85em;color:#44251e;background:linear-gradient(157deg,#ffedbf,#f6d39e);
+ border:1px solid #784624;border-radius:3px 5px 2px 6px;box-shadow:inset 1px 1px #fff7dc,0 2px #cc8743,0 3px #543025,0 6px 9px #1c0d1666;
+ font:clamp(15px,1.3vw,20px)/1.15 var(--pixel);cursor:pointer
+}
+#supper button[hidden]{display:none}
+#supper button:hover{filter:brightness(1.07)}
+#supper kbd{font:inherit;line-height:1;min-width:1.25em;padding:.14em .2em .18em;text-align:center;color:#fff1cc;background:#79401f;border-radius:2px}
+@media(pointer:coarse){#supper kbd{display:none}#supper button{min-height:44px}}
 #feedback{
  position:absolute;bottom:calc(var(--quick-edge) + var(--tool) + 5px);left:0;right:0;z-index:18;
  display:grid;justify-items:center;gap:4px;pointer-events:none;

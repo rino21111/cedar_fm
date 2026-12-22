@@ -408,7 +408,9 @@ const field=api({
   change(room,'discovery',Number.isFinite(x)?[x,y,dir||'up']:undefined)
  },
  show(title,fn){
+  const fromRoom=!modal.open
   dialog(title,'sun',fn,'','discover')
+  if(fromRoom)focusView()
   FieldActivities.panel(s,title)
  },
  sit(x,y,dir='down'){
@@ -448,13 +450,25 @@ const onShore=()=>s.room==='lake'||s.room==='island'
 // Optical push-in from the object on the floor plan. The close view takes
 // over during the last part of the move, so the hardware is immediately live.
 let viewMotion,reveal
+let used=null
+function approach(){
+ if(!used||used.room!==s.room||v.t-used.t>1||used.o.l==null)return null
+ const b=modal.getBoundingClientRect()
+ if(b.width<window.innerWidth*.9||b.height<window.innerHeight*.75)return null
+ const {l,t,w,h}=used.o
+ return [l+w/2,t+h/2-(Discover.rooms[s.room]?.viewY?.(s,v)||0),limit(Math.min(700/w,400/h),1.7,4.6)]
+}
 function focusView(which){
  const center={
   bikestand:[286,178,4.3],sportkite:[859,348,4],
   paperfold:s.room==='deck'?[165,190,4.5]:[200,415,4.5],
   stones:[400,406,3.95],grill:[825,385,5.25],fishing:[278,224,4.3],birding:[784,267,5.2],pizza:[831,231,5.25],turntable:[739,174,6],patch:[219,178,5.6],guitar:[276,431,6.6],board:[747,385,5.1]}[which]
- if(!center||s.calm||!canvas.animate)return
- const [x,y,z]=center,rect=canvas.getBoundingClientRect()
+ if(s.calm||!canvas.animate)return
+ // Everything else moves in on the object that was just used. Small
+ // cards open over the room and leave the camera where it is.
+ const place=center||approach()
+ if(!place)return
+ const [x,y,z]=place,rect=canvas.getBoundingClientRect()
  const sx=x*rect.width/roomWidth(),sy=y*rect.height/540
  const scale=Math.min(z,window.innerWidth/(.18*rect.width*960/roomWidth()))
  const dx=window.innerWidth/2-rect.left-sx*scale
@@ -1378,6 +1392,7 @@ function applyUse(o,grasping=false){
  // The hand already has a motion. Let the room run all of its usual
  // inventory, sound and journal logic without starting a second reach.
  const controls=grasping?{...field,hold(){}}:field
+ used={o,room:s.room,t:v.t}
  if(window.Discover?.handle('use',o.id,s,controls,o))return
  switch(o.id){
  case 'side':change(s.room==='music'?'yard':'music','side');return
@@ -1449,6 +1464,7 @@ function applyUse(o,grasping=false){
    if(fish)field.tableBite('fish',()=>{
     fx.shoreDish=fish
     ShoreMeal.bite(s.fishing,fish)
+    if(!s.fishing.shore)Supper.done(s,fish,'ate')
    })
   }
   break
@@ -1662,7 +1678,28 @@ function interact(){
  else if(s.duck.room==='hand')toss()
  else if(s.cup==='hand')sip()
 }
+let hovering=null,byKeys=false
+function reachTag(){
+ let pick=null
+ if(ready&&!busy&&!target&&!modal.open&&!shore.active()&&menu.hidden&&!v.dance&&!Supper.asking()&&!Discover.rooms[s.room]?.traverse){
+  const pt=hovering?at(hovering):null
+  const o=pt&&hit(pt.x,pt.y),still=v.t-Math.max(lastWalk,motionTo)
+  pick=Reach.choose({hover:o,near:o?null:current(),still,idle:still})
+  const way=pt&&!o&&exitAt(pt)
+  const cursor=way||pick?.pointed?'pointer':''
+  if(canvas.style.cursor!==cursor)canvas.style.cursor=cursor
+  if(pick){
+   const width=roomWidth(),left=v.viewLeft||0,right=v.viewCenter?v.viewCenter*2-left:width
+   const viewY=Discover.rooms[s.room]?.viewY?.(s,v)||0
+   const place=Reach.anchor(pick.o,pt,width,viewY,left,right)
+   if(!pick.pointed)Reach.clear(place,{x:p.x,y:p.y-viewY})
+   Reach.draw(stage,pick,{...place,width},byKeys?s.keys.use.toUpperCase():'');return
+  }
+ }else if(canvas.style.cursor)canvas.style.cursor=''
+ Reach.draw(stage,null)
+}
 function updateUI(){
+ reachTag()
  game.classList.toggle('resting',menu.hidden&&v.t-lastInput>2.8)
  // Convey only the action within reach to assistive technology.
  const label=[names[s.room],current()?.label].filter(Boolean).join('. ')
@@ -1716,6 +1753,21 @@ function danceStep(dt){
  // returns control at that point and the normal dog path picks up there.
  d.x=p.x+pair.x;d.y=p.y+pair.y;d.dir=pair.dog.dir
  v.pet=pair.dog
+}
+// Nobody stands perfectly still. This changes only what is drawn. The
+// direction that decides what is in reach stays where the player left it.
+let restDir='',restFrom=0
+function standing(){
+ const o=v.player
+ if(restDir!==p.dir+s.room){restDir=p.dir+s.room;restFrom=v.t}
+ if(o.pose!=='stand'||o.playing||s.calm||target||modal.open)return
+ const idle=v.t-Math.max(lastWalk,motionTo,restFrom)
+ o.breath=idle>.7&&idle%3.6>1.7
+ // Every so often look over at the dog, then back at whatever it was.
+ const turn=(idle-7)%19
+ if(idle<7||turn>2.6||o.listening||d.room!==s.room||shore.active()||Math.abs(d.x-p.x)<14||dist(d,p)>330)return
+ o.dir=d.x>p.x?'right':'left'
+ if(turn<.1&&!dogRoute.length&&!d.bed&&!d.couch)d.dir=d.x>p.x?'left':'right'
 }
 function updatePlayer(dt){
  if(Discover.rooms[s.room]?.traverse?.(s,v,field,modal.open?0:dt,held))return
@@ -1839,6 +1891,7 @@ function updatePlayer(dt){
   carryingTea:target?.carryingTea,
   plate:atBeachChair()?s.fishing.shore||fx.shoreDish:target?.plate,
   sipLeft:supper||motion==='breakfast'&&p.seat==='kitchen'?Math.max(0,motionTo-v.t):sipLeft,t:v.t,stride,record:!playing&&s.recordHand,mug:!playing&&(s.cup==='hand'||!!target?.carryingTea),duck:!playing&&s.duck.room==='hand'}
+ standing()
  if(v.player.pose==='dress'){
   if(fx.clothes==='wardrobe'){
    v.player.pose='reach'
@@ -2077,7 +2130,10 @@ canvas.onpointerdown=e=>{
  const pick=s.room==='lake'&&(item?.id==='ball'||item?.id==='stone')?item:null
  tap={point:pt,rods:item?.id==='chime'&&s.room==='deck'&&Math.abs(p.x-100)<122,linen:item?.id==='drape',id:e.pointerId,drag:false,last:0,client:e.clientX,clientY:e.clientY,camera:cameraX,pick,cast:shore.aiming(),start:performance.now()}
 }
+canvas.onpointerleave=()=>{hovering=null}
 canvas.onpointermove=e=>{
+ byKeys=false
+ hovering=e.pointerType==='mouse'&&!e.buttons?{clientX:e.clientX,clientY:e.clientY}:null
  if(!ready||busy||modal.open)return
  if(shore.dogBusy()&&!shore.aiming()){tap=null;return}
  const pt=at(e)
@@ -2158,7 +2214,7 @@ document.addEventListener('keydown',e=>{
  unlock()
  if(!ready||busy)return
  const key=e.key.toLowerCase()
- lastInput=v.t
+ lastInput=v.t;byKeys=true;hovering=null
  if(!menu.hidden){
   if(key==='escape'){toggleMenu(false);e.preventDefault();return}
   if(['tab','enter',' '].includes(key))return

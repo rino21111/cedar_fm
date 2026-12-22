@@ -217,6 +217,15 @@
    head(base)
    ctx.restore()
   }else{
+   if(opt.breath&&!calm&&pose==='stand'){
+    // The chest rises one native pixel over planted legs. Anything in
+    // the hands is drawn after this and rises with them.
+    ctx.save();ctx.beginPath();ctx.rect(-80,-39*px-px,160,80);ctx.clip()
+    draw(n)
+    ctx.restore()
+    ctx.translate(0,-px)
+    ctx.beginPath();ctx.rect(-80,-150,160,150-39*px);ctx.clip()
+   }
    draw(n)
    if(n===0&&pose==='stand'&&!calm&&t%4.32>4.18){
     // The blink drawing is taller than the rest pose. Borrow only its lid.

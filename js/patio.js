@@ -364,7 +364,7 @@
    if(id==='supper'&&dish)api.tableBite('fish',()=>{
     if(fish(s)!==dish)return
     dish.bites=(dish.bites||0)+1
-    if(dish.bites===3)delete s.discover.takeHome
+    if(dish.bites===3){delete s.discover.takeHome;globalThis.Supper?.done(s,dish,'ate')}
    })
    if(id==='pizzaSlice'&&pizza(s)){
     const pie=s.pizza

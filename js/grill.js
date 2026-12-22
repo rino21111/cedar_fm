@@ -382,7 +382,7 @@
     return
    }
    book.keeper=null
-   api.state.discover.takeHome={id:fish.id,name:fish.name,cm:fish.cm,cook:fish.cook}
+   api.state.discover.takeHome={id:fish.id,name:fish.name,cm:fish.cm,cook:fish.cook,...(fish.live&&{live:fish.live})}
    api.fx('cloth',.76);save();api.close()
    api.toast('My fish is on the long table on the deck.')
   }

@@ -172,11 +172,11 @@ function fight(id,mode,fps=60,deep=true){
  let held=true,alarm=0,result,maxLoad=0,leaps=0
  for(let i=0;i<fps*55&&!result;i++){
   if(i%Math.round(fps*.15)===0){
-   if(mode==='give'||mode==='turn')held=b.load<(held?.74:.34)
+   if(mode!=='hold'&&mode!=='loose')held=b.load<(held?.74:.34)
    if(mode==='loose')held=false
   }
   const jump=b.jump
-  result=playLine(b,1/fps,held,mode==='turn'?-b.dir:0)
+  result=playLine(b,1/fps,held,mode==='turn'?-b.dir:mode==='late'&&b.wrap>.12?-b.dir:0)
   if(!jump&&b.jump)leaps++
   if(!alarm&&b.load>.66)alarm=b.elapsed
   maxLoad=Math.max(maxLoad,b.load)
@@ -195,17 +195,35 @@ test('a panfish tolerates a steady crank, larger fish telegraph the break and sl
  }
 })
 
-test('giving line works on every species at phone and desktop frame rates, and steering helps',()=>{
- for(const {id} of model().fish){
-  const a=fight(id,'give',30),b=fight(id,'give',90)
+test('turning a run lands every species at phone and desktop frame rates, even when the angler reacts late',()=>{
+ for(const {id} of model().fish)for(const deep of [false,true]){
+  const a=fight(id,'turn',30,deep),b=fight(id,'turn',90,deep)
   assert.equal(a.result,'land',id)
   assert.equal(b.result,'land',id)
-  assert.ok(Math.abs(a.time-b.time)<5,id)
+  assert.ok(Math.abs(a.time-b.time)<6,id)
+  const late=fight(id,'late',60,deep)
+  assert.equal(late.result,'land',id)
+  assert.ok(late.time>=b.time-.5,id)
  }
- const steer=fight('ghost','turn')
- assert.equal(steer.result,'land')
- assert.ok(steer.time<fight('ghost','give').time)
- assert.ok(fight('kokanee','give').leaps>=2)
+ assert.ok(fight('kokanee','late').leaps>=2)
+})
+
+test('small fish forgive a still rod, strong fish use the reeds, the log or the pier against one',()=>{
+ for(const id of ['bluegill','pumpkinseed'])assert.equal(fight(id,'give').result,'land',id)
+ for(const id of ['pike','catfish','tiger'])assert.match(fight(id,'give',60,false).result,/cover|under/,id)
+ assert.equal(fight('sturgeon','give').result,'under')
+})
+
+test('leaning against a run turns the fish, and open water has nothing to wrap',()=>{
+ const {fish,hooked,playLine}=model(.5),f=fish.find(f=>f.id==='pike')
+ const run=deep=>Object.assign(hooked({f,cm:100,quality:.6},.5,.8,deep,f.d),{sprint:true,force:.8,dir:-1,turn:9,x:.14,dive:false})
+ const turned=run(false)
+ for(let i=0;i<90&&turned.dir<0;i++)playLine(turned,1/60,false,1)
+ assert.equal(turned.dir,1)
+ const wrapped=run(false),open=run(true)
+ let result
+ for(let i=0;i<90&&!result;i++){result=playLine(wrapped,1/60,false);assert.notEqual(playLine(open,1/60,false),'cover')}
+ assert.equal(result,'cover')
 })
 
 test('a dawn rise stays the same fish across sunrise and through the cast',()=>{
