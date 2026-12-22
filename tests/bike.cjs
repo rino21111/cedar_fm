@@ -5,7 +5,7 @@ const {readFileSync}=require('node:fs')
 const {join}=require('node:path')
 
 function setup(room,width=960,tune,extra={}){
- const heard=[],notes=[]
+ const heard=[]
  const s={room,minute:720,rain:0,discover:{...extra},keys:{left:'j',right:'l',up:'i',down:'k',use:'u'}}
  let plugin,controls,frame,q,angle,cv,now=0
  const events={addEventListener(k,f){this[k]=f},removeEventListener(k){delete this[k]}}
@@ -17,7 +17,7 @@ function setup(room,width=960,tune,extra={}){
  })
  const world={
   ...events,SceneRaster:{snap:x=>Math.round(x*4/3)*.75},Scene:{art:()=>true},
-  Discover:{add(p){plugin=p}},RailPostcards:{},Sound:{note(midi){notes.push(midi)}},
+  Discover:{add(p){plugin=p}},RailPostcards:{},Sound:{},
   document:{...events,createElement:element,createTextNode:t=>t},
   performance:{now:()=>now},requestAnimationFrame(f){frame=f},cancelAnimationFrame(){},
   capture(state,tilt){q=state;angle=tilt}
@@ -26,10 +26,6 @@ function setup(room,width=960,tune,extra={}){
  world.window=world
  const read=name=>readFileSync(join(__dirname,'../js/'+name+'.js'),'utf8')
  runInNewContext(read('road'),world)
- runInNewContext(read('leafride'),world)
- const create=world.LeafRide.create
- let air=[]
- world.LeafRide.create=(...a)=>{const gust=create(...a);air=gust.air;return gust}
  // Observe each simulation at the paint boundary, without a canvas renderer.
  const source=read('bike')
   .replace('function paint(w){','function paint(w){capture(q);return;')
@@ -43,7 +39,7 @@ function setup(room,width=960,tune,extra={}){
  const key=key=>assert.ok(controls.key({key}))
  const tick=(count=1)=>{for(let n=0;n<count;n++)frame(now+=20)}
  plugin.use(actions[room],s,api)
- return {s,q,heard,notes,leaves:world.LeafRide,get air(){return air},key,tick,road:world.CedarRoad,stops:world.CedarRoad.stops,get angle(){return angle},
+ return {s,q,heard,key,tick,road:world.CedarRoad,stops:world.CedarRoad.stops,get angle(){return angle},
   release:key=>world.document.keyup({key}),
   pointer(type,x,y){cv['onpointer'+type]({pointerId:1,clientX:q.x+x,clientY:y})}}
 }
@@ -241,69 +237,25 @@ test('ringing in time saves the speed that a startled doe costs',()=>{
  assert.ok(meet(true)>meet(false)+50)
 })
 
-// Follow each leaf across the road once it is well on its way down, a
-// quarter of a second late. With leaves out of reach, only dodge water.
-function rollForLeaves(dir,follow,{day=1,songs=0,coast={east:6000}}={}){
- const ride=setup(dir>0?'yard':'halt',960,undefined,{bellPath:true,coast,rides:2})
- const {q,s,key,release,tick,road,leaves,notes}=ride,go=dir>0?'l':'j',from=s.room
- const tune=leaves.tunes[songs]
- s.discover.leafTunes=Object.fromEntries(leaves.tunes.slice(0,songs).map(a=>[a.id,a.notes.flat().length]))
- s.day=day
- assert.ok(!q.doe)
- Object.assign(q,{pos:road.crest-dir*700,dir,look:dir,speed:dir*150});q.cam=q.pos
- key(go)
- while((q.pos-road.crest)*dir<20)tick()
- release(go);notes.length=0
- let held='';const plan=[]
- for(let n=0;n<2400&&s.room===from&&(Math.abs(q.speed)>2||n<50);n++){
-  const pool=road.puddles(s).find(p=>{const gap=(p.x-q.pos)*dir;return gap>-70&&gap<330})
-  const leaf=follow&&ride.air.filter(a=>!a.state&&a.u>0).sort((a,b)=>b.u-a.u)[0]
-  let goal=pool?-Math.sign(pool.line)*.45:null
-  if(leaf&&(!pool||leaf.u>.62||leaf.now*pool.line<0))goal=leaf.now
-  plan.push(goal);goal=plan[Math.max(0,n-12)]
-  const want=goal===null||Math.abs(goal-q.line)<.14?'':goal<q.line?'i':'k'
-  if(want!==held){if(held)release(held);if(want)key(want);held=want}
-  tick()
+test('letting go of a held steering key holds the line, a tap still crosses half a lane',()=>{
+ function steer(ticks){
+  const {q,key,release,tick}=setup('yard')
+  Object.assign(q,{pos:700,speed:300,line:-.8});key('l');tick(30)
+  const from=q.line
+  key('k');tick(ticks);release('k')
+  const at=q.line;tick(60)
+  return {after:q.line-at,moved:q.line-from}
  }
- if(s.room===from)tick(700)
- return {...ride,tune,total:tune.notes.flat().length,caught:s.discover.leafTunes[tune.id]||0}
-}
-
-test('every song can be caught in both directions on an untuned bicycle',()=>{
- for(const songs of [0,1,2])for(const dir of [1,-1]){
-  const rolls=[1,2,3].map(day=>rollForLeaves(dir,true,{day,songs}))
-  assert.ok(rolls.some(r=>r.caught===r.total),`song ${songs} heading ${dir}: ${rolls.map(r=>r.caught)}`)
-  const whole=rolls.find(r=>r.caught===r.total),melody=whole.tune.notes.flat()
-  assert.deepEqual([...whole.notes.slice(0,whole.total)],[...melody])
-  assert.ok(whole.notes.length>=whole.total*2,'the finished song plays through, even when the ride ends at a stop')
-  assert.equal(whole.leaves.finished(whole.s.discover).length,songs+1)
- }
+ assert.ok(steer(15).after<.2)
+ assert.ok(steer(2).moved>.4)
 })
 
-test('dodging water alone leaves gaps in the tune',()=>{
- for(const songs of [0,1,2]){
-  const caught=[1,2,3,4].map(day=>{const r=rollForLeaves(1,false,{day,songs});return r.caught/r.total})
-  const mean=caught.reduce((a,b)=>a+b)/4
-  assert.ok(mean>.2&&mean<.8,`song ${songs}: ${mean}`)
- }
-})
-
-test('the songs wait until a roll has passed every old ribbon, and a worse try keeps the best',()=>{
- const early=rollForLeaves(1,true,{coast:{east:4000,west:3000}})
- assert.equal(early.caught,0)
- assert.equal(early.notes.length,0)
- const {leaves}=early,d={leafTunes:{clementine:9}},tune=leaves.tunes[0]
- assert.equal(leaves.keep(d,{tune,caught:6}),false)
- assert.equal(d.leafTunes.clementine,9)
- assert.equal(leaves.keep(d,{tune,caught:11}),true)
-})
-
-test('the first leaf on the way out falls right over the basket',()=>{
- const {q,key,tick,notes}=setup('yard')
- key('l')
- for(let n=0;n<500&&!notes.length;n++)tick()
- assert.equal(notes.length,1)
- assert.ok(q.pos<2000)
+test('a finger held on the road during a roll steers without pedalling',()=>{
+ const {q,s,tick,road,pointer}=setup('yard')
+ Object.assign(q,{pos:road.crest-30,speed:250});tick(100)
+ pointer('down',120,422+38+(q.drop?.(0)||0));tick(100)
+ assert.ok(q.line>.5)
+ assert.ok(!s.discover.coast,'the roll is still going')
 })
 
 test('the dog runs up the big hill and is back in the basket for the descent',()=>{
