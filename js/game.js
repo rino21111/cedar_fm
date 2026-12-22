@@ -1016,6 +1016,7 @@ function leaveSofa(){
  if(d.room==='deck')hop(d.x<160?141:193,330)
  else if(d.room==='sauna')hop(d.x,364)
  else if(d.room==='carriage')hop(d.x,356)
+ else if(d.room==='kitchen')hop(...Breakfast.floor)
  else hop(598,405)
 }
 function takeDogOff(){
@@ -1132,6 +1133,13 @@ function updateDog(dt,walking,pace,velocity){
     if(dist(s.duck,d)<25){s.duck.room='dog';sound('duck',.5);dogDestination(p.x,p.y)}
     else if(!dogRoute.length)dogDestination(s.duck.x,s.duck.y)
    }
+  }else if(p.seat==='kitchen'&&s.pancakes?.phase==='served'&&!modal.open){
+   // Pancakes are worth getting up on the bench for.
+   if(!dogRoute.length&&!eating()){
+    const [x,y]=Breakfast.floor
+    if(dist(d,{x,y})>12)dogDestination(x,y)
+    else{d.couch=true;hop(...Breakfast.bench);d.dir='left';nextDog=v.t+22}
+   }
   }else if((v.t>moodEnd||pace>.5&&distance>165||hiking&&walking&&distance>97)&&target?.id!=='pet'){
    if(p.seat&&p.seat!=='bed'&&v.t-lastWalk>5){
     if(!dogRoute.length){
@@ -1227,8 +1235,9 @@ function updateDog(dt,walking,pace,velocity){
    dogMood=fx.watch.pose||'tilt';moodEnd=Math.max(moodEnd,v.t+.19)
   }else if((v.t-lastTrot>.65&&!following||fetching||v.t<moodEnd)&&Math.abs(p.x-d.x)>25)d.dir=p.x>d.x?'right':'left'
  }
- const sleep=(d.bed||d.couch)&&moodEnd<=v.t
- let pose=moving?'walk':sleep?'sleep':v.t<moodEnd?dogMood:following||v.t-lastTrot<.65?'stand':p.seat&&p.seat!=='bed'&&v.t-lastWalk>12?'sleep':'sit'
+ const guest=d.couch&&d.room==='kitchen'
+ const sleep=(d.bed||d.couch)&&!guest&&moodEnd<=v.t
+ let pose=moving?'walk':sleep?'sleep':guest?Breakfast.pose(v.t<moodEnd?dogMood:'sit'):v.t<moodEnd?dogMood:following||v.t-lastTrot<.65?'stand':p.seat&&p.seat!=='bed'&&v.t-lastWalk>12?'sleep':'sit'
  // The far chair is the same place the poodle shoots from in close-up.
  if(fx.tableVisit){
   if(s.room!=='kitchen'||fetching||(!modal.open&&v.t>moodEnd&&dist(d,{x:742,y:315})>5))fx.tableVisit=false
@@ -1237,7 +1246,7 @@ function updateDog(dt,walking,pace,velocity){
  // Start his response with the actual stroke. The happy profile has
  // a steady head under the hand, then he looks up as the hand lifts.
  const responding=pose==='happy'&&v.t-fx.pat<2.6
- v.pet={t:moving?dogTime:responding?v.t-fx.pat:v.t,stride:moving?(dogTime/.42)%1:undefined,poised:following||v.t-lastTrot<.65,dir:d.dir,pose,duck:s.duck.room==='dog'}
+ v.pet={t:moving?dogTime:responding?v.t-fx.pat:guest&&pose==='happy'?v.t%1.6:v.t,stride:moving?(dogTime/.42)%1:undefined,poised:following||v.t-lastTrot<.65,dir:d.dir,pose,duck:s.duck.room==='dog'}
  if(jump<1&&!s.calm){
   v.pet.x=fx.hop.x+(d.x-fx.hop.x)*jump
   v.pet.y=fx.hop.y+(d.y-fx.hop.y)*jump-Math.sin(jump*Math.PI)*34
@@ -1264,7 +1273,7 @@ function request(o){
   if(!eating())use(o)
   return
  }
- if(s.room==='kitchen'&&p.seat&&['dispatch','breakfast','stack','juice'].includes(o.id)){use(o);return}
+ if(s.room==='kitchen'&&p.seat&&['dispatch','breakfast','stack','share','juice'].includes(o.id)){use(o);return}
  if(atBeachChair()&&o.id==='seat'&&(s.fishing.shore||eating())){
   if(!eating())use(o)
   return
@@ -1336,6 +1345,15 @@ function finishSip(){
   if(!s.discover.serving)delete s.discover.brewName
   s.cup=null;s.sips=0;delete s.cupFilled;TeaLife.finished(s);caption(cup&&!cup.hot?'Last cool sip':'Last sip')
  }
+}
+// The page is written with the last bite. The score can wait its turn.
+function finishStack(meal,wait=0){
+ const score=meal.score.toFixed(1)+' / 10'
+ const had=meal.shared?meal.shared===meal.count?' He ate the lot.':meal.shared>1?' He had two.':' He had one.':''
+ Journal.remember(s,'pancakes-'+meal.day,'Pancakes at the nook · '+score+'. '+meal.note+had)
+ const tell=()=>toast(score+'  ·  '+meal.note,4800)
+ if(wait)runTimer(tell,wait)
+ else tell()
 }
 function setCup(){
  s.cup=s.room;sound('mug')
@@ -1509,9 +1527,27 @@ function applyUse(o,grasping=false){
    break
   }
   s.kettleUntil=s.elapsed+7;holdAction();sound('click');break
+ case 'share':
+  if(!Breakfast.waiting(s)||eating())break
+  if(s.cup==='hand')setCup()
+  fx.breakfast='share'
+  holdAction('breakfast',1.45)
+  Breakfast.toss(s,v)
+  atContact(Breakfast.landing(s),()=>{
+   s.breakfastDay=s.day
+   const cake=Pancakes.top(s.pancakes),fruit=s.pancakes.fruit,meal=Pancakes.bite(s,true)
+   const {line,mood}=Breakfast.verdict(cake,fruit,s)
+   Breakfast.caught(cake,v,mood)
+   Sound.fx('iceBite',.6);dogMood=mood;moodEnd=v.t+3.4
+   if(mood==='happy')fx.heart=v.t+1.6
+   toast(line,meal?3200:3800)
+   if(meal)finishStack(meal,3300)
+  })
+  break
  case 'stack':{
   if(s.pancakes?.phase!=='served'||eating())break
-  if(!p.seat)sit('seat')
+  // Settle in first. Who gets the top one is a choice for the table.
+  if(!p.seat){sit('seat');break}
   if(s.cup==='hand')setCup()
   fx.breakfast='pancake'
   holdAction('breakfast',1.45)
@@ -1519,11 +1555,7 @@ function applyUse(o,grasping=false){
    s.breakfastDay=s.day
    const meal=Pancakes.bite(s)
    Sound.fx('iceBite',.48);caption('A bite of pancake');react('food')
-   if(meal){
-    const score=meal.score.toFixed(1)+' / 10'
-    Journal.remember(s,'pancakes-'+s.day,'Pancakes at the nook · '+score+'. '+meal.note)
-    toast(score+'  ·  '+meal.note,4800)
-   }
+   if(meal)finishStack(meal)
   })
   break
  }
@@ -1681,7 +1713,7 @@ function interact(){
 let hovering=null,byKeys=false
 function reachTag(){
  let pick=null
- if(ready&&!busy&&!target&&!modal.open&&!shore.active()&&menu.hidden&&!v.dance&&!Supper.asking()&&!Discover.rooms[s.room]?.traverse){
+ if(ready&&!busy&&!target&&!modal.open&&!shore.active()&&menu.hidden&&!v.dance&&!Supper.asking()&&!Breakfast.asking(s)&&!Discover.rooms[s.room]?.traverse){
   const pt=hovering?at(hovering):null
   const o=pt&&hit(pt.x,pt.y),still=v.t-Math.max(lastWalk,motionTo)
   pick=Reach.choose({hover:o,near:o?null:current(),still,idle:still})

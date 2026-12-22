@@ -360,7 +360,7 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 - **Reuse.** Keep the bike stop, workshop cutout, cabinet and signal logic. Borrow pier joinery for the sill and a dark outline for working controls.
 - **By hand.** Hold the five lever slots vertical. Separate the red and green signal from the tree behind it. Follow each sliding door into a real track. Quiet the ballast at foot level.
-- **Play check.** Brake the handcar at A, B and C. Match the readings with the five levers, check the green signal, then open the doors and try the line bells.
+- **Play check.** Brake the handcar at A, B and C. Match the readings with the five levers, check the green signal, then open the doors and try the line bells. Go back to the cabinet and work a turn by day and after dark. Check that each lever, disc and set of blades moves together.
 - **Source.** [`rail-art.js`](../js/rail-art.js), [`bike.js`](../js/bike.js), [`road.js`](../js/road.js)
 
 <a id="room-meadow"></a>
@@ -408,8 +408,8 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 - **Reuse.** Keep the pump, mist, floats, koi and growth states. Borrow grouped leaves, wet highlights and the kitchen's hanging plant anchors.
 - **By hand.** Let cool iron ribs frame the moon. Leave a dark patch behind the wheel and three floats. Draw the flower heads distinctly, then let the smaller foliage merge into quiet banks.
-- **Play check.** Restore flow and grow three blooms. Sit by the pool for six seconds for the Moon kite. Match a chime sequence with a pebble and feed the koi. Check the kitchen cutting.
-- **Source.** [`rail-glass.js`](../js/rail-glass.js), [`glasshouse.js`](../js/glasshouse.js), [`kitchen-herbs.js`](../js/kitchen-herbs.js)
+- **Play check.** Restore flow, then tend the cloche over a few nights until three plants bloom. Check its small copy on the bench. Sit by the pool for six seconds for the Moon kite. Match a chime sequence with a pebble and feed the koi. Check the kitchen cutting.
+- **Source.** [`rail-glass.js`](../js/rail-glass.js), [`glasshouse.js`](../js/glasshouse.js), [`nursery.js`](../js/nursery.js), [`kitchen-herbs.js`](../js/kitchen-herbs.js)
 
 <a id="room-station"></a>
 
