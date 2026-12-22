@@ -7,6 +7,10 @@ window.Breakfast=(()=>{
  const clamp=v=>max(0,min(1,v))
  const seated=s=>s.dog?.room==='kitchen'&&s.room==='kitchen'&&!!s.dog.couch
  const waiting=s=>seated(s)&&s.p.seat==='kitchen'&&s.pancakes?.phase==='served'
+ // Whatever stands on the table behind the dish would frame his head like
+ // a portrait. It steps aside once he has landed and returns when he hops off.
+ let landed=false
+ const settled=s=>landed&&seated(s)
  const flight={start:.3,length:.62}
  let now=0,calm=false,air=null,chin=null,hat=null,study=null,hiding=0
  // A picture gets looked at before it gets eaten.
@@ -91,6 +95,7 @@ window.Breakfast=(()=>{
   if(air&&now-air.at>2)air=null
   if(hat&&now>=hat.until)hat=null
   if(!seated(s))chin=null
+  landed=seated(s)&&v.pet?.x==null
   const open=s.room==='kitchen'&&s.p.seat==='kitchen'&&s.pancakes?.phase==='served'&&!air&&!document.querySelector('#modal[open]')&&v.player?.breakfast==null&&
    !document.querySelector('#flash')?.textContent
   ready=open?ready+dt:0
@@ -102,5 +107,5 @@ window.Breakfast=(()=>{
   if(pass.hidden!==away)pass.hidden=away
  }
  window.Discover?.add({tick,clip,over})
- return {bench,floor,waiting,toss,lifted,landing,caught,pose,verdict,asking}
+ return {bench,floor,settled,waiting,toss,lifted,landing,caught,pose,verdict,asking}
 })()

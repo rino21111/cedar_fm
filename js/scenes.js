@@ -750,6 +750,7 @@
     if(r==='bed'&&refined&&img.key!=='bed-night'&&(Linen.shade()||s.rain)){
      BedroomFinish.shade(g,img.key,Linen.shade(),s.discover,true,s.rain)
     }
+    if(r==='kitchen'&&window.Breakfast?.settled(s))KitchenNook.bare(g,plate)
     if(r==='kitchen'&&player.breakfast==='juice'){
      // The glass is in his hand. Continue the wood grain and seat seam
      // from beside it on this light plate, including during a crossfade.
