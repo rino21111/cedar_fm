@@ -17,6 +17,9 @@ i[data-i] svg{width:1em;height:1em;fill:currentColor;display:block}
 #stage.teastudio{width:168.75%;aspect-ratio:3/1}
 #stage.trail{width:150%;aspect-ratio:24/9}
 #stage canvas{display:block;height:100%;width:100%;touch-action:none;image-rendering:crisp-edges;image-rendering:pixelated}
+#even{position:absolute;inset:0 auto auto 0;pointer-events:none;display:block}
+#game.zooming #even{visibility:hidden}
+#stage:has(canvas:focus-visible)+#even{outline:2px solid var(--aqua);outline-offset:-2px}
 #stage canvas:focus-visible{outline:2px solid var(--aqua);outline-offset:-2px}
 #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;background:#191825;color:var(--ivory);font:700 30px var(--pixel);z-index:52}
 #loading i,#loading b{color:#ffa35e}
@@ -29,7 +32,8 @@ i[data-i] svg{width:1em;height:1em;fill:currentColor;display:block}
 #hud{position:absolute;top:max(4px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));display:flex;align-items:center;pointer-events:none;z-index:8}
 #game::after{content:"";position:absolute;pointer-events:none;inset:0 0 auto 0;height:80px;background:linear-gradient(#0f0c1a65,transparent)}
 :is(#hud,#quick) button{color:#fff3d5;font:500 clamp(15px,1.28cqw,21px)/1 var(--pixel);text-shadow:0 1px 1px #160e11,0 1px 4px #160d12;display:flex;align-items:center;justify-content:center;gap:.38em;pointer-events:auto;transition:opacity .26s;white-space:nowrap}
-#hud button{min-width:44px;min-height:44px;padding:0 9px;opacity:.8}
+/* A soft shade keeps the small marks legible over bark, birch and bright cloud. */
+#hud button{min-width:44px;min-height:44px;padding:0 9px;opacity:.88;background:radial-gradient(closest-side,#120c169c 30%,#120c1600)}
 #hud button i{filter:drop-shadow(0 1px 2px #0e0612c9)}
 #sky i{color:#ffcb70}
 #sky i:is([data-i=rain],[data-i=mist],[data-i=storm]){color:#ade6fc}
@@ -119,7 +123,8 @@ body:has(#modal[open]) #hud [data-act]{visibility:hidden}
 #modal header{display:flex;align-items:center;justify-content:space-between;gap:5px;background:#202e40;height:clamp(38px,6.8dvh,55px);padding:0 16px 0 21px;border-bottom:1px solid #465364;font:600 21px var(--pixel)}
 #modalTitle{display:flex;align-items:center;gap:.55em}
 #modalTitle i{color:var(--orange)}
-#back{font:500 16px var(--pixel);color:#ede0c4;display:flex;align-items:center;gap:.6em;height:100%;padding:0 4px}
+#back{font:500 16px var(--pixel);color:#ede0c4;display:flex;align-items:center;gap:.6em;height:100%;padding:0 9px;margin-right:-5px}
+#back:focus-visible{outline-offset:-3px}
 #back:hover{color:var(--orange)}
 #back i{font-size:15px}
 #host{height:min(80dvh,680px);position:relative;overflow:auto;overscroll-behavior:contain}

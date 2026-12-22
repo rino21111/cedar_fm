@@ -4,14 +4,14 @@ window.BrewStation=(()=>{
  'use strict'
  // The plate cache keys on this function. Suppress the painted pieces
  // only where a fitted ceramic will take their place in the live pass.
- const variations=Array.from({length:8},(_,i)=>art=>plate(art,i&1,i&2,i&4))
+ const variations=Array.from({length:16},(_,i)=>art=>plate(art,i&1,i&2,i&4,i&8))
  function select(s){
   const away=s?.discover&&Mementos.kitchenCup(s)!=='white'
   const dish=!!s&&!!window.Ceramics?.fitted?.(s,'dog')
   const cone=!!s&&!!window.Ceramics?.fitted?.(s,'dripper')
-  return variations[(away?1:0)+(dish?2:0)+(cone?4:0)]
+  return variations[(away?1:0)+(dish?2:0)+(cone?4:0)+(s?.kitchenArt==='refined'?8:0)]
  }
- function plate(art,clear,ownDish,ownCone){
+ function plate(art,clear,ownDish,ownCone,tiled){
   const c=document.createElement('canvas'),g=c.getContext('2d')
   c.width=art.naturalWidth;c.height=art.naturalHeight;g.drawImage(art,0,0)
   SpringPortrait.nook(g,art,ownDish)
@@ -32,6 +32,16 @@ window.BrewStation=(()=>{
    g.fillStyle=shadow;g.fillRect(666,276,26,27)
   }
   g.scale(c.width/960,c.height/540)
+  if(tiled){
+   // Refined tiles sit behind the coffee things, right up to their outlines.
+   g.save();g.scale(.75,.75);KitchenCounter.paint(g,art.key,null,'tile');g.restore()
+   if(night){
+    // The window's blue fades before the lamplit stone beside the toaster.
+    const lamp=g.createLinearGradient(308,0,376,0)
+    lamp.addColorStop(0,'#a8583c00');lamp.addColorStop(1,'#a8583cd8')
+    g.fillStyle=lamp;g.fillRect(308,158,68,19)
+   }
+  }
   const ink=night?'#1e111c':'#401a12'
   const hot=night?'#ffae44':'#fff1ab',light=night?'#ffd990':'#fff9dd'
   function line(points,fill,stroke,w=.95){

@@ -42,6 +42,30 @@ window.KitchenCounter=(()=>{
    r(4,0,len-12,1,cream);r(len-6,0,2,1,cream)
    g.restore()
   }
+  // One run of glazed tile. The coffee corner paints it behind the grinder,
+  // kettle and carafe. The rest of the wall goes on over the finished plate.
+  function backsplash(){
+   for(let j=0;j<3;j++){
+    for(let x=387+j%2*14;x<1194;x+=29){
+     const y=171+14*j
+     r(x,y,29,14,c('#b58b6b','#673a38'))
+     r(x+1,y+1,28,13,c('#e2c69f','#916658'))
+     edge(x+1,y+1,28,13,c('#ffe9c3','#c68e61'),c('#cba681','#70443f'))
+     if(j===1&&[517,575,662,778,894,1126,1184].includes(x)){
+      const leaf=c('#4d7459','#493433')
+      line(x+10,y+5,x+14,y+9,leaf,2);line(x+17,y+4,x+15,y+7,leaf,2)
+      r(x+14,y+2,2,3,wood)
+     }
+    }
+   }
+   r(398,171,796,6,'#43141e3f');r(398,207,796,4,'#6b2b285c')
+   if(night)r(402,170,490,40,bands(0,170,0,40,'#15336a75','#3163b026'))
+  }
+  if(topOnly==='tile'){
+   g.save();g.beginPath();g.rect(401,171,100,39);g.clip()
+   backsplash();g.restore()
+   return
+  }
   if(topOnly)return stove()
   // Narrow cedar boards continue through from the bedroom. The round
   // pools of light belong to the sconces, not to individual boards.
@@ -193,24 +217,10 @@ window.KitchenCounter=(()=>{
   g.save()
   // The stock red cone is painted on the kitchen plate. Once its
   // replacement is live, carry the tiles down to the glass instead.
-  const gap=s&&window.Ceramics?.fitted?.(s,'dripper')?'H487V201H465V205H461V184H454L439 178':'H502V178'
-  g.clip(new Path2D(`M401 171H920V197L928 202V210H596V207L584 190H540L531 205${gap}H435V192H421L409 204H401Z
-    M962 171H977V210H962Z M1081 177H1192V210H1081Z`))
-  for(let j=0;j<3;j++){
-   for(let x=387+j%2*14;x<1194;x+=29){
-    const y=171+14*j
-    r(x,y,29,14,c('#b58b6b','#673a38'))
-    r(x+1,y+1,28,13,c('#e2c69f','#916658'))
-    edge(x+1,y+1,28,13,c('#ffe9c3','#c68e61'),c('#cba681','#70443f'))
-    if(j===1&&[517,575,662,778,894,1126,1184].includes(x)){
-     const leaf=c('#4d7459','#493433')
-     line(x+10,y+5,x+14,y+9,leaf,2);line(x+17,y+4,x+15,y+7,leaf,2)
-     r(x+14,y+2,2,3,wood)
-    }
-   }
-  }
-  r(398,171,796,6,'#43141e3f');r(398,207,796,4,'#6b2b285c')
-  if(night)r(402,170,490,40,bands(0,170,0,40,'#15336a75','#3163b026'))
+  const gap=s&&window.Ceramics?.fitted?.(s,'dripper')?'H487V201H465V205H461V184H454L439 178':'H501V178'
+  g.clip(new Path2D(`M401 171H920V197L928 202V210H592V207L590 197L584 190H540L535 197L533 205H531${gap}H435V192H421L409 204H401Z
+    M523 204H534V209H523Z M962 171H977V210H962Z M1081 177H1192V210H1081Z`))
+  backsplash()
   g.restore()
   // Continuous stone nosing and the exposed section of worktop.
   for(const [x,w] of [[400,574],[1085,111]]){
