@@ -10,14 +10,15 @@
   {name:'Starfall iris',visitor:'Blue crescent',tone:74,goal:[4,1],colour:['#412167','#6351c8','#ac8aff','#f0b5fc','#fff6cd']},
   {name:'Mirror lotus',visitor:'Moon kite',tone:76,goal:[5,4],colour:['#1d4263','#298cba','#58eccc','#d6ffdc','#fffed7']}
  ]
+ const Nursery=window.Nursery
  const cuts=d=>field.map((_,i)=>i).filter(i=>d.blooms&(1<<i))
  const has=(d,i)=>Number.isInteger(i)&&!!(d.blooms&(1<<i))
  const rooms={glasshouse:{title:'The Glasshouse',art:'glasshouse',needs:['cloche','seedlings','fishwater'],arrival:[74,404,'right'],bounds:[29,384,929,510,[0,460,71,540],[878,472,960,540]]}}
- let now=0,mist=-20,watch=0,arrive=-20,water=-20,drip=0
+ let now=0,mist=-20,watch=0,arrive=-20,water=-20,drip=0,looked=false
  function item(s,A){
   const d=s.discover
   if(s.room==='kitchen'){
-   const count=cuts(d).length
+   const count=Nursery.shelf(d).length
    if(count)A('glassPot',count>1?'Change the flower':'Look at the flower',825,99,67,100,858,278,'up')
    return
   }
@@ -80,9 +81,10 @@
     break
    }
    case 'glassPot':{
-    const list=cuts(d)
+    const list=Nursery.shelf(d)
     if(!list.length)return false
-    const i=d.glassPot=list[(list.indexOf(d.glassPot)+1)%list.length]
+    d.glassPot=((d.glassPot||0)+1)%list.length
+    const {i}=list[d.glassPot]
     api.hold('reach',.45);api.fx('mug',.5)
     signal([field[i].tone],.04);arrive=now
     api.toast(field[i].name+'  ·  A flower from the Glasshouse.');break
@@ -101,6 +103,10 @@
   if(s.room!=='glasshouse')return
   if(UI.modal.open)return
   const d=s.discover
+  if(!looked&&v.t>drip-1.5){
+   looked=true
+   if(Nursery.stirring(d,s.day))api.toast('Something has grown under the glass.',3400)
+  }
   if(now>drip){
    drip=now+3.5+sin(now)*1.8
    if(d.glassFlow)Sound.fx?.('water',.15)
@@ -171,31 +177,7 @@
   }
   g.restore()
  }
- // The sprout and bloom are separate painted cels. Cache at the intended
- // raster size so thin stems and petal edges hold up in the distant beds.
  const nurseryCels=new Map()
- function plant(g,i,x,y,height,bloom=1){
-  const atlas=Discover.art('seedlings')
-  if(!atlas?.ok)return
-  const pick=(row,scale,alpha)=>{
-   if(alpha<.005)return
-   const j=i+row*3
-   const cropY=row?524:2,feet=row?986:498
-   const sourceX=[246,742,1287,250,750,1265][j]
-   const k=scale*height/(feet-cropY)
-   const width=round(510*k),h=round((feet-cropY)*k)
-   const id=j+'_'+h
-   if(!nurseryCels.has(id)){
-    const rect=[i*512,cropY,510,feet+6-cropY]
-    nurseryCels.set(id,SceneRaster.prepare(atlas,round(width*1.4),round(h*1.4),rect,true))
-   }
-   const tile=nurseryCels.get(id)
-   g.save();g.globalAlpha*=alpha
-   g.drawImage(tile,round(x-(sourceX-i*512)*k),round(y-h+1),width,h);g.restore()
-  }
-  if(bloom<1)pick(1,.66,1-bloom)
-  if(bloom>0)pick(0,1,bloom)
- }
  function sproutShadow(g,x,y,w){
   ring(g,x,y,w,'#05152497',0,w*.16)
   ring(g,x,y,w*.62,'#02081abb',0,w*.14)
@@ -333,14 +315,48 @@
   }
   g.restore()
  }
+ // The player's own plant, one source pixel to each pixel of the room.
+ function potted(g,plant,x,y,cell){
+  const pic=Nursery.portrait(plant,cell),k=SceneRaster.scale
+  if(!pic)return
+  g.save();g.imageSmoothingEnabled=false
+  g.drawImage(pic,SceneRaster.snap(x)-round(pic.width/2)/k,SceneRaster.snap(y)-(pic.height-4)/k,pic.width/k,pic.height/k)
+  g.restore()
+ }
+ // The cloche stands at the near end of the bench with the last pot tended.
+ // Count in room pixels from its foot so every edge lands on the grid.
+ function cloche(g,s,t){
+  const d=s.discover,i=clamp(d.glassSeed??0,0,2),p=Nursery.book(d,s.day).pots[i],k=SceneRaster.scale
+  const x=SceneRaster.snap(690),y=SceneRaster.snap(286)
+  const px=(a,b,w,h,c)=>{g.fillStyle=c;g.fillRect(x+a/k,y+b/k,w/k,h/k)}
+  const row=(dy,w,c)=>px(-w,-dy,w*2,1,c)
+  px(-27,1,54,2,'#0a0f1eb0');px(-22,3,44,1,'#0a0f1e70')
+  for(let j=4;j<66;j++){
+   const u=clamp((j-36)/32),w=round(24*Math.sqrt(1-u*u))
+   row(j,w,'#0d2833');px(-w,-j,1,1,'#86c5cc');px(w-1,-j,1,1,'#5d9aa8')
+   if(j>12&&j<56&&j%9)px(-w+4,-j,1,1,'#d9fbff80')
+  }
+  halo(g,x+clamp(p.lamp[0]/8,-13,13),y-31,17,'#ffb354',.6)
+  for(let j=0;j<9;j++)row(11-j,8-floor(j/3),j%2?'#af4621':'#9c3d20')
+  row(13,10,'#f0984d');row(12,10,'#be5224')
+  potted(g,{...p,i},x,y-9.75,4.2)
+  const cap=[[0,27,'#402127'],[1,27,'#9d5333'],[2,26,'#ffd98d'],[3,25,'#ce7744'],[60,18,'#402127'],[61,17,'#9d5333'],[62,16,'#ce7744'],[63,13,'#ffd98d'],[64,9,'#ce7744'],[65,6,'#402127'],[66,3,'#ce7744'],[67,4,'#4f8d7d'],[68,5,'#77b49a'],[69,5,'#4f8d7d'],[70,4,'#77b49a'],[71,2,'#ce7744']]
+  for(const [dy,w,c] of cap)row(dy,w,c)
+  if(Nursery.stirring(d,s.day))for(let j=0;j<5;j++){
+   const u=s.calm?.5:(t*.35+j*.2)%1
+   g.globalAlpha=sin(u*PI);px(round(sin(j*2.4+t)*18),-round(18+u*42),2,2,'#ffe9a0');g.globalAlpha=1
+  }
+ }
  function world(g,s,v,t,night){
   const d=s.discover
-  if(s.room==='kitchen'&&has(d,d.glassPot)){
-   const i=d.glassPot
+  if(s.room==='kitchen'){
+   const list=Nursery.shelf(d),home=list[d.glassPot]||list[list.length-1]
+   if(!home)return
+   const i=Nursery.colour(home,home.i)
    ring(g,849,168,23,'#56201862',0,4)
    if(night)halo(g,859,105,39,field[i].colour[2],.42)
    pot(g,859,168,.91)
-   cutting(g,i,859,146,63,true)
+   potted(g,home,859,147,2)
    if(night)halo(g,859,98,24,field[i].colour[2],.13)
    if((d.glassRoost&&night)||now-arrive<4)butterfly(g,i,880+sin(t)*5,107+cos(t*2.4)*5,.82,t)
    return
@@ -351,6 +367,7 @@
    g.save();g.resetTransform();RailGlass.pressure(g,d.glassFlow,u,s.calm);g.restore()
   }
   dew(g,s,t,u)
+  cloche(g,s,t)
   feeding(g,d,t,s.calm)
   for(let j=0;j<64;j++){
    const x=j%2?334+sin(7*j+2)*49:620+sin(7*j)*45,y=311+(j*17)%54
@@ -467,10 +484,16 @@
    panel.onpointerdown=e=>{
     if(!e.isPrimary&&e.isPrimary!==undefined)return
     e.preventDefault();panel.focus({preventScroll:true})
+    // Capture keeps a drag or a held valve when a finger slides off the glass.
+    if(screen.release)try{panel.setPointerCapture(e.pointerId)}catch{}
     screen.tap(...touch(e),e.button===2||e.shiftKey)
     paint(performance.now())
    }
+   const letGo=()=>{if(active&&screen.release)screen.release()}
+   panel.onpointerup=panel.onpointercancel=letGo
+   root.onkeyup=letGo;panel.onblur=letGo
    panel.onpointermove=e=>{
+    if(e.buttons&&screen.drag){screen.drag(...touch(e));return}
     panel.style.cursor=screen.hover(...touch(e))?'pointer':'default'
    }
    panel.onpointerleave=()=>screen.hover(-1000,-1000)
@@ -800,89 +823,88 @@
     }}
   })
  }
- const tools=[
-  {name:'Mist',key:'m',tone:'#64f3ff',delta:[2,-1],fx:'water'},
-  {name:'Heat',key:'h',tone:'#ffaf5f',delta:[-1,2],fx:'onMark'},
-  {name:'Vent',key:'v',tone:'#f2f6cb',delta:[-1,-1],fx:'cloth'}
- ]
- function glassTube(g,x,y,c,level,target,name){
-  const h=125
-  bezel(g,x-32,y-72,64,235,brass,grad(g,x-27,y,x+28,y,['#123037','#315951','#192e35']),4)
-  label(g,name,x,y-51,17,'#ffefba')
-  label(g,round(level),x,y-25,24,c,700)
-  rect(g,x-10,y-7,20,h+15,'#110f24')
-  rect(g,x-8,y-5,16,h+11,'#2a3749')
-  rect(g,x-7,y+h-level*h/5,14,level*h/5+5,grad(g,x-7,0,x+7,0,[c,'#ffffff',c,c]))
-  rect(g,x-7,y+h-level*h/5-2,14,3,'#fffad7')
-  rect(g,x-6,y-4,1,h+8,'#c4fcfb8b')
-  for(let n=0;n<=5;n++){
-   const Y=y+h-n*h/5
-   if(n===target){
-    const match=Math.abs(level-target)<.05
-    for(const dir of [-1,1])shape(g,[x+dir*23,Y-7,x+dir*14,Y,x+dir*23,Y+7],match?'#aaffbe':'#ffd261')
-    if(match)halo(g,x,Y,26,c,.55)
-   }else rect(g,x-21,Y,7,2,'#b1bc9f')
-  }
-  label(g,target,x,y+h+22,18,'#ffe186',700)
- }
- function keeperKey(g,x,y,w,which,pressed,focus,live){
-  const {name,delta,tone}=tools[which]
-  rect(g,x-w/2-4,y-28,w+8,59,'#21131c')
-  const o=y+(pressed?4:0)
-  rect(g,x-w/2,y-19,w,47,'#714335')
-  rect(g,x-w/2,o-24,w,47,grad(g,x,o-24,x,o+23,['#f0cd90','#946842','#6c3e34']))
-  rect(g,x-w/2+2,o-21,w-4,41,grad(g,x,o-18,x,o+20,pressed?['#142839','#294652']:['#385a5d','#162738']))
-  if(focus)rect(g,x-w/2+5,o-24,w-10,3,'#ffeea5')
-  label(g,name,x,o-10,19,live?tone:'#a29e92',700)
-  if(live){
-   label(g,(delta[0]>0?'+':'')+delta[0],x-17,o+9,18,tools[0].tone)
-   label(g,(delta[1]>0?'+':'')+delta[1],x+17,o+9,18,tools[1].tone)
-  }else for(const dir of [-1,1])rect(g,x+dir*11-5,o+8,10,2,'#948478')
+ // One lamp to move and one valve to hold. The leaves answer both at once,
+ // and the night does the rest. Growth since the last visit plays back first.
+ const kindred=['bells','iris','lotus']
+ const night={
+  scorch:['The lamp sat too close.','It singed the new leaves.'],
+  stretch:['The lamp was far off.','It grew thin, reaching.'],
+  soaked:['Too wet for this one.','Its leaves are yellowing.'],
+  thirsty:['It wanted more water.','A shorter night’s growth.']
  }
  function nursery(s,api){
-  const d=s.discover
-  d.cloche??=[[0,0],[0,0],[0,0]]
+  const d=s.discover,N=Nursery,n=N.book(d,s.day)
+  N.settle(d,s.day);api.save()
   bench(s,api,'Night nursery',say=>{
-   let page=d.glassSeed??0,pos=-1,pointer=-1,slots=[],knobs=[],cx,R,tall,W,H
-   let worked=-5,winner=-5,tool=-1,from=d.cloche[page].slice()
+   let page=clamp(d.glassSeed??0,0,2),focus=-1,pointer=-1,slots=[],cx,R,k,soil,tall,W,H
+   let misting=false,mistAt=-9,last=0,held=null,shown=0,begun=0,lean=0,wilt=0,gone=-9,bloomAt=-9,tended=false
    const clock=()=>performance.now()*.001
-   function granted(){return has(d,page)}
-   function announce(){
-    const f=field[page]
-    say(f.name+'. '+(!d.glassFlow?'The pipe to the nursery is dry. Inspect the cabinet by the train door.':granted()?'Flowering. A '+f.visitor+' feeds here.':
-     'Moisture '+d.cloche[page][0]+' of '+f.goal[0]+'. Heat '+d.cloche[page][1]+' of '+f.goal[1]+'. Mist adds two moisture and takes one heat. Heat adds two heat and takes one moisture. Vent lowers both.'))
-   }
-   function pageAt(i){
-    api.fx('page',.72)
-    d.glassSeed=page=i;worked=winner=-5
-    from=d.cloche[i].slice()
-    announce();api.save()
-   }
-   function tend(i){
-    if(!d.glassFlow){
-     // The page beside the cloche already says where the feed runs.
-     api.fx('peg',.72);return
+   // The plant has its own grid of whole pixels, two to a pixel of the panel.
+   const small=document.createElement('canvas'),q=small.getContext('2d'),cell=4/3,Z=1.22,unit=cell/Z
+   small.width=300;small.height=212
+   const pot=()=>n.pots[page],view=()=>({...pot(),i:page})
+   const playing=()=>shown<pot().stems.length
+   const ripe=()=>N.flowering(pot())&&!playing()
+   function note(){
+    const p=pot(),f=p.stems[p.stems.length-1],t=clock()
+    if(!d.glassFlow)return ['The copper pipe is dry.','It runs to the red wheel','by the door.']
+    if(t-gone<9&&!p.stems.length)return ['It’s on the kitchen','counter now. One seed','stayed in the pot.']
+    if(playing())return ['While I was away…']
+    if(ripe()){
+     const j=N.suitor(d,page)
+     return j<0?['In flower. It will keep','until I take it home.']:['Pollen from the '+kindred[j]+'.','Its seed may take after','that colour.']
     }
-    if(granted())return
-    const f=field[page]
-    tool=i;worked=clock();from=d.cloche[page].slice()
-    const q=d.cloche[page]=from.map((a,j)=>clamp(a+tools[i].delta[j],0,5))
-    api.fx(tools[i].fx,.74);api.fx('click',.46)
-    if(q.every((v,j)=>v===f.goal[j])){
-     d.blooms=(d.blooms||0)|(1<<page)
-     d.glassPot=page;winner=worked
-     signal([f.tone-12,f.tone-5,f.tone,f.tone+4,f.tone+7])
-    }else if(q.some((v,j)=>v===f.goal[j]&&v!==from[j]))signal([f.tone],.04)
-    announce();api.save()
+    if(p.wet<.12)return p.fed?['Dry, so it waited for me.','Hold Mist for a drink.']:['Drag the lamp. Hold Mist.','Then give it a night.']
+    if(tended)return p.wet>N.kinds[page].wet[1]?['Plenty of water.','The rest happens','overnight.']:['The rest happens','overnight.']
+    if(!p.stems.length)return ['A fresh seed.','Set the lamp and','give it a night.']
+    if(night[f.f])return night[f.f]
+    const before=p.stems.length>1?p.stems[p.stems.length-2].a:0
+    if(Math.abs(f.a-before)>.14)return page===2?['It turned its back','on the lamp.']:['It grew toward','the lamp.']
+    return ['A good, sturdy night.']
+   }
+   function announce(){
+    const p=pot(),x=p.lamp[0]
+    say(field[page].name+', '+p.stems.length+' of '+N.NIGHTS+' nights grown. '+note().join(' ')+
+     ' The lamp is '+(Math.abs(x)<18?'overhead':x<0?'to the left':'to the right')+'. Soil '+(p.wet<.12?'dry':p.wet>.75?'soaked':'damp')+
+     '. Arrows move the lamp. Hold Space for mist. 1 to 3 change pots.'+(ripe()?' Enter takes the flower home.':''))
+   }
+   function open(i){
+    page=d.glassSeed=i;shown=min(pot().seen,pot().stems.length);begun=clock()+.55;lean=0
+    if(s.calm)shown=pot().stems.length
+    wilt=pot().wet<.12&&!N.flowering(pot())?1:0;misting=false;held=null;bloomAt=-9;tended=false
+    if(!playing())pot().seen=shown
+    announce()
+   }
+   function turnTo(i){if(i===page)return;stop();api.fx('page',.6);open(i);api.save()}
+   function mistOn(){
+    if(misting)return
+    if(!d.glassFlow){api.fx('peg',.72);return}
+    if(ripe())return
+    misting=true;tended=true;mistAt=clock();pot().fed=true;api.fx('water',.7)
+   }
+   function stop(){
+    if(misting){misting=false;announce();api.save()}
+    if(held){held=null;announce();api.save()}
+   }
+   function home(){
+    if(!ripe())return
+    const flower=N.takeHome(d,page,s.day)
+    if(!flower)return
+    gone=clock();api.fx('mug',.7);signal([field[page].tone,field[page].tone+7],.05)
+    window.Journal?.remember(s,'bloom-'+s.day+'-'+page,field[page].name+' from the night nursery.')
+    open(page);api.save()
+   }
+   function aim(x,y){
+    const p=pot()
+    p.lamp=[round(clamp(x,-112,112)),round(clamp(y,-172+max(0,Math.abs(x)-40)*.5,-30))]
+    tended=true
    }
    function layout(g,w,h,v){
     tall=v;W=w;H=h
     const img=api.art('cloche')
-    R=v?480:504;cx=v?W*.5:R*.5
+    R=v?480:504;cx=v?W*.5:R*.5;k=R/504*Z;soil=.652*R
     rect(g,0,0,W,H,grad(g,0,0,W,0,['#401f27','#8d442b','#582327','#713322','#341729']))
-    for(let j=0;j<96;j++){
-     rect(g,(j*273.53)%W,0,1,80+(j*27.73)%H,j%3?'#3b1e3042':'#e2904542')
-    }
+    for(let j=0;j<96;j++)rect(g,(j*273.53)%W,0,1,80+(j*27.73)%H,j%3?'#3b1e3042':'#e2904542')
     if(v)bezel(g,cx-R*.5-10,0,R+20,R+7,brass)
     if(img)g.drawImage(img,cx-R*.5,0,R,R)
     // The seed notebook is laid below the cloche on a narrow screen.
@@ -895,124 +917,183 @@
      const y=Y+11+round(j*30)
      ring(g,X+9,y,4.5,'#854f2d');rect(g,X-8,y-1,18,2,'#ffd489')
     }
-    if(v)rect(g,249,Y+20,2,ph-40,'#9d552f78')
+    if(v)rect(g,284,Y+20,2,ph-40,'#9d552f78')
+    else{rect(g,553,215,210,2,'#9d552f78');rect(g,553,221,210,1,'#9d552f78')}
     grain(g,W,H)
-    const tx=v?137:W-156,ty=v?Y+78:Y+92
-    label(g,'NIGHT NURSERY',tx,v?Y+26:Y+36,v?19:23,'#764132',700)
-    slots=[0,1,2].map(i=>[tx+(i-1)*(tall?65:76),ty])
-    knobs=[0,1,2].map(i=>[cx+(i-1)*143,R-35])
+    const tx=v?155:W-156
+    label(g,'NIGHT NURSERY',tx,v?Y+26:Y+34,v?19:23,'#764132',700)
+    slots=[0,1,2].map(i=>[tx+(i-1)*(v?79:80),v?Y+90:Y+98])
     announce()
    }
-   function journal(g,t,on){
-    const f=field[page],ink='#522f2a',rust='#97452a',green='#235342',note='#594235'
-    for(const [i,[x,y]] of slots.entries()){
-     const chosen=i===page
-     const k=tall?56:62
-     rect(g,x-k*.5,y-30,k,61,chosen?'#87422d':'#bd8949')
-     rect(g,x-k*.5+2,y-28,k-4,56,chosen?'#14423d':'#ede6bd')
-     if(chosen)halo(g,x,y,29,f.colour[2],.25)
-     blossom(g,i,x,y+(i===2?10:0),i===0?1.32:1.08)
-     if(has(d,i)){
-      ring(g,x+k*.5-4,y-24,9,'#174d41')
-      line(g,x+k*.5-8,y-25,x+k*.5-5,y-21,'#effc9e',2)
-      line(g,x+k*.5-5,y-21,x+k*.5+1,y-29,'#effc9e',2)
-     }
-     if(pos===i||pointer===i)rect(g,x-k*.5,y+33,k,4,'#315b41')
+   function lampAt(){const [x,y]=pot().lamp;return [cx+x*k,soil+y*k]}
+   function lantern(g,t,on){
+    const [x,y]=lampAt(),c=cell,X=round(x/c)*c,Y=round(y/c)*c,top=.2*R+Math.abs(x-cx)**2*.00125
+    // Alternate links hang from the brass cap to the hook.
+    for(let j=0,v=top;v<Y-15;j++,v+=c*3){
+     rect(g,X-c,v,c*2,c*3,'#160f1c');rect(g,X-(j%2?c:0),v,c,c*2,'#b9733d')
     }
-    const tx=tall?137:W-156,ty=tall?625:179
-    label(g,f.name,tx,ty,tall?21:24,ink,700)
-    label(g,'Mist '+f.goal[0]+'    Heat '+f.goal[1],tx,ty+29,20,green,700)
-    if(tall)label(g,'Nº 0'+(page+1),tx,ty+57,17,rust)
-    else {
-     rect(g,553,233,210,2,'#9d552f78')
-     rect(g,553,239,210,1,'#9d552f78')
-    }
-    const x=tall?403:tx,y=tall?535:279
-    const lines=(a,offset=0,col=note)=>{
-     a.forEach((str,i)=>label(g,str,x,y+offset+i*25,19,col))
-    }
-    if(!d.glassFlow){
-     label(g,'Dry line',x,y,23,rust,700)
-     lines(['The copper feed runs','to the red wheel by','the door.'],37)
-     lines(['I miss the butterflies.'],129,green)
-    }else if(on){
-     label(g,'Pollinator',x,y,18,rust)
-     butterfly(g,page,x,y+42,3.2,s.calm?2:t,true)
-     label(g,f.visitor,x,y+87,22,green,700)
-     lines(['A kitchen bloom.','Chimes at the falls.'],119)
-    }else{
-     lines(['Meet both brass marks.','The lamp dries the air.','Mist cools the glass.','Venting lowers both.'])
-     lines(['Each tube stops','at zero and five.'],118,green)
+    const row=(dy,w,col)=>rect(g,X-w*c,Y+dy*c,w*2*c,c,col)
+    const rows=[[2,'#160f1c'],[3,'#ce7744'],[5,'#160f1c'],[6,'#843f25'],[8,'#ce7744'],[11,'#ffd98d'],[12,'#9d5333'],[12,'#402127']]
+    rows.forEach(([w,col],j)=>row(j-11,w,col))
+    const glow=['#ffd36a','#fff3b4','#fffbe0','#fff3b4','#ffc95c','#ef9a3a']
+    glow.forEach((col,j)=>row(j-3,[7,7,7,6,5,3][j],col))
+    row(3,2,'#843f25')
+    for(const f of [-8,7])rect(g,X+f*c,Y-3*c,c,4*c,'#9d5333')
+    if(on)ring(g,X,Y-3*c,24,'#fff2b9b8',1.5)
+   }
+   function sketch(g,p,x,y){
+    // One ink drawing for each night on the page.
+    for(let j=1;j<=N.NIGHTS;j++){
+     const X=x+(j-2.5)*(tall?60:57),done=j<=min(shown,p.stems.length)
+     rect(g,X-22,y+2,44,1,'#6b45327a')
+     label(g,String(j),X,y+15,15,done?'#764132':'#a98253')
+     if(!done)continue
+     let a=X,b=y
+     p.stems.slice(0,j).forEach((v,m)=>{
+      const A=a+sin(v.a)*v.l*.5,B=b-cos(v.a)*v.l*.5
+      const col=v.f==='good'?'#235342':v.f==='scorch'?'#97452a':'#7d7a35'
+      line(g,a,b,A,B,col,2)
+      const f=m%2?-1:1;line(g,A,B,A+f*7*v.v,B-2,col,2)
+      a=A;b=B
+     })
+     if(j===N.NIGHTS)ring(g,a,b-2,4.5,field[N.colour(p,page)].colour[2])
     }
    }
-   function draw(g,t){
-    const f=field[page],on=granted(),age=t-worked,open=s.calm?1:clamp((t-winner-.2)*.96)
-    const v=d.cloche[page].map((a,j)=>mix(from[j],a,s.calm?1:clamp(age*5)))
-    const cx0=cx,soil=.656*R,base=soil-3,dy=base-112
-    const p=clamp(1-(Math.abs(v[0]-f.goal[0])+Math.abs(v[1]-f.goal[1]))/(f.goal[0]+f.goal[1]+1))
-    const size=[180,191,172][page]*(R/504)
-
-    if(v[1])halo(g,cx,base-44,166,'#e58431',.04*v[1])
-    if(v[0])halo(g,cx,base-104,158,'#279be5',.043*v[0])
-    if(on)halo(g,cx,dy-22,116,f.colour[2],.43*open)
-    if(d.glassFlow){
-     sproutShadow(g,cx0,base,33)
-     plant(g,page,cx0,base,on?size:size*(.39+.61*p),on?open:0)
-    }
-    if(!s.calm&&age<1){
-     g.save();g.globalAlpha=clamp((1-age)*1.65)
-     if(tool===0){
-      for(let j=0;j<37;j++){
-       const u=(j*.18+age)%1,x=cx+92*sin(j*13.6)*u,y=R*.23+u*(R*.42)
-       rect(g,x,y,2,6,'#abf8ff');rect(g,x,y,2,3,'#fff8ee')
-      }
-     }else if(tool===1)halo(g,cx,R*.24,163,'#ffcc60',.49)
-     else for(let j=0;j<23;j++){
-      const u=(j*.189+age)%1
-      rect(g,cx-100+200*u,R*.33+(j*39.6)%114+4*cos(TAU*u),12,1,'#99dcda')
-     }
+   function journal(g,t){
+    for(const [i,[x,y]] of slots.entries()){
+     const w=tall?70:72
+     rect(g,x-w/2,y-38,w,76,i===page?'#87422d':'#bd8949')
+     rect(g,x-w/2+2,y-36,w-4,72,'#122f38')
+     g.save();g.beginPath();g.rect(x-w/2+3,y-35,w-6,70);g.clip()
+     if(n.pots[i].seen>=N.NIGHTS)halo(g,x,y-8,36,field[N.colour(n.pots[i],i)].colour[2],.4)
+     const pic=N.portrait({...n.pots[i],i},3.7)
+     g.imageSmoothingEnabled=false
+     if(pic)g.drawImage(pic,round(x-pic.width*c1/2),round(y+27-pic.height*c1+4),pic.width*c1,pic.height*c1)
+     shape(g,[x-14,y+24,x+14,y+24,x+11,y+36,x-11,y+36],'#af4621');rect(g,x-16,y+22,32,4,'#e17c38')
      g.restore()
+     if(focus===i||pointer===i)rect(g,x-w/2,y+41,w,4,'#315b41')
     }
-    if(on){
-     const a=s.calm?.72:t
-     butterfly(g,page,cx+92*cos(a),base-119+43*sin(a*1.34),1.94*max(.1,open),a)
+    const p=pot(),tx=tall?155:W-156
+    label(g,field[page].name,tx,tall?slots[0][1]+63:180,tall?22:24,'#522f2a',700)
+    const x=tall?422:tx
+    sketch(g,p,x,tall?R+98:312)
+    note().forEach((v,i)=>label(g,v,x,(tall?R+148:366)+i*25,19,i===0?'#235342':'#594235',i===0?700:500))
+   }
+   const c1=4/3
+   function draw(g,t){
+    const p=pot(),dt=clamp(t-last,0,.1);last=t
+    // Each missed night takes a little over a second.
+    if(playing()&&t>begun){
+     const was=floor(shown);shown=min(p.stems.length,shown+dt*.8)
+     if(floor(shown)>was)signal([field[page].tone-12+floor(shown)*3],.03)
+     if(!playing()){
+      p.seen=p.stems.length
+      if(N.flowering(p)){bloomAt=t;const a=field[page].tone;signal([a-12,a-5,a,a+4,a+7])}
+      announce();api.save()
+     }
     }
-    const q=R*.408
-    glassTube(g,cx-q,R*.43,tools[0].tone,v[0],f.goal[0],'Mist')
-    glassTube(g,cx+q,R*.43,tools[1].tone,v[1],f.goal[1],'Heat')
-    if(on){
-     const Y=R-34
-     bezel(g,cx-162,Y-22,324,47,brass,'#183738',4)
-     label(g,'In bloom    ·    '+cuts(d).length+' of 3',cx,Y+2,22,'#ffdc93',700)
-    }else {
-     for(const [i,[x,y]] of knobs.entries())keeperKey(g,x,y,124,i,age<.19&&tool===i,pos===i+3||pointer===i+3,d.glassFlow)
+    if(misting){
+     p.wet=min(1,p.wet+dt*.42)
+     if(t-mistAt>.8){mistAt=t;api.fx('water',.4)}
     }
-    journal(g,t,on)
+    const flower=N.flowering(p),aimed=N.tonight({...p,wet:max(p.wet,.2)},page)
+    const bend=flower||playing()?0:clamp(aimed.a-N.tip(p.stems)[2],-.6,.6)
+    const dry=p.wet<.12&&!flower&&!playing()?1:0,ease=s.calm?1:1-Math.exp(-dt*1.7)
+    lean+=(bend-lean)*ease;wilt+=(dry-wilt)*ease
+    const [lx,ly]=lampAt(),live=playing()&&t>begun
+    g.save();g.beginPath();g.ellipse(cx,.52*R,.352*R,.335*R,0,PI,TAU);g.lineTo(cx+.352*R,.83*R);g.lineTo(cx-.352*R,.83*R);g.clip()
+    if(live){
+     // The moon crosses once for each night being remembered.
+     const u=shown%1,mx=cx-150+300*u,my=.31*R-34*sin(u*PI)
+     halo(g,mx,my,46,'#a9c8ff',.6*sin(u*PI));g.globalAlpha=sin(u*PI)
+     ring(g,mx,my,9,'#e9f1ff');ring(g,mx-3,my-2,2,'#b9c8e6');g.globalAlpha=1
+    }
+    g.globalCompositeOperation='lighter';halo(g,lx,ly+6,150,'#8a4212',.8);halo(g,lx,ly+3,58,'#c97a2c',.62);g.globalCompositeOperation='source-over'
+    if(p.wet>.72)rect(g,cx-R*.36,soil-70,R*.72,150,grad(g,0,soil-70,0,soil+80,['#9fd8e800','#9fd8e826','#9fd8e812']))
+    g.restore()
+    // Soil goes pale as it dries.
+    g.save();g.beginPath();g.ellipse(cx,.652*R,.136*R,.0205*R,0,0,TAU);g.clip()
+    if(p.wet<.4)for(let j=0;j<90;j++){
+     const u=j*.6180339%1,v=j*.7548776%1
+     g.globalAlpha=clamp((.4-p.wet)*2.4)
+     rect(g,round((cx-.136*R+u*.272*R)/cell)*cell,round((.632*R+v*.041*R)/cell)*cell,cell*(2+j%4),cell,j%3?'#8d6040':'#b98a5a')
+    }else if(p.wet>.7)for(let j=0;j<22;j++)rect(g,cx-.12*R+j*.6180339%1*.24*R,.637*R+j*.7548%1*.03*R,cell*3,cell,'#7fb4c0b0')
+    g.restore()
+    sproutShadow(g,cx,soil+2,20)
+    lantern(g,t,held||pointer===9)
+    q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,300,212);q.globalCompositeOperation='source-over';q.translate(150,202)
+    const sway=s.calm?0:.014*sin(t*1.1)+(misting?.02*sin(t*7):0)
+    N.draw(q,view(),{cell:unit,grow:shown,lean,sway,wilt,lamp:p.lamp,open:s.calm||bloomAt<0?1:clamp((t-bloomAt)/1.1)})
+    // Light falls off from the lamp over leaves and petals alike.
+    q.globalCompositeOperation='source-atop'
+    const lit=q.createRadialGradient(p.lamp[0]/unit,p.lamp[1]/unit,4,p.lamp[0]/unit,p.lamp[1]/unit,190)
+    lit.addColorStop(0,'#ffd27a6b');lit.addColorStop(.35,'#ffb85318');lit.addColorStop(.62,'#07183326');lit.addColorStop(1,'#07183378')
+    q.fillStyle=lit;q.fillRect(-150,-202,300,212)
+    g.imageSmoothingEnabled=false
+    const left=round((cx-150*cell*k/Z)*1.5)/1.5,over=round((soil-202*cell*k/Z)*1.5)/1.5
+    g.drawImage(small,left,over,300*cell*k/Z,212*cell*k/Z)
+    // Beads gather on the glass and run when there is plenty of water.
+    for(let j=0;j<floor(p.wet*64);j++){
+     const f=j%2?-1:1,u=j*.6180339%1,edge=.342*R*Math.sqrt(1-max(0,.5-u*.62)**2*2.6)-6-j*.7548%1*26
+     const slide=!s.calm&&p.wet>.45&&j%7===0?(t*9+j*13)%34:0
+     const x=round((cx+f*edge)/cell)*cell,y=round((.27*R+u*.5*R+slide)/cell)*cell
+     rect(g,x,y,cell,cell*2,'#a8dcf2b8');rect(g,x,y,cell,cell,'#f1fdffd8')
+    }
+    if(misting&&!s.calm)for(let j=0;j<44;j++){
+     const u=(Math.abs(sin(j*91.7)*437.5)+t*1.35)%1,x=cx+(Math.abs(sin(j*37.3)*911.3)%1-.5)*R*.52*(.45+.55*u)
+     rect(g,x,R*.22+u*R*.42,2,6,'#abf8ffb8');rect(g,x,R*.22+u*R*.42,2,2,'#fff8ee')
+    }
+    if(ripe()&&t-bloomAt>.8){
+     const j=N.suitor(d,page),a=s.calm?.72:t,all=[N.colour(p,page)]
+     if(j>=0)all.push(N.colour(n.pots[j],j))
+     const [x,y]=N.tip(p.stems)
+     for(const [m,i] of all.entries())butterfly(g,i,cx+(x+70*cos(a*.8+m*2.6))*k,soil+max(-186,y-22+34*sin(a*1.15+m*2))*k,1.7,a+m)
+    }
+    // A single wide key sits in the plinth.
+    const ready=ripe(),by=R-35,on=d.glassFlow&&!playing(),down=misting?4:0,hot=pointer===3||focus===3
+    rect(g,cx-104,by-28,208,59,'#21131c');rect(g,cx-100,by-19,200,47,'#714335')
+    rect(g,cx-100,by+down-24,200,47,grad(g,0,by-24,0,by+23,['#f0cd90','#946842','#6c3e34']))
+    rect(g,cx-98,by+down-21,196,41,grad(g,0,by-18,0,by+20,misting?['#1b5a66','#2f8290']:ready?['#6b3c25','#3f2220']:['#385a5d','#162738']))
+    if(hot)rect(g,cx-94,by+down-24,188,3,'#ffeea5')
+    label(g,ready?'Take home':misting?'Misting…':'Hold for mist',cx,by+down,21,ready?'#ffe2a0':on?'#8df3ff':'#a29e92',700)
+    journal(g,t)
    }
    function locate(x,y){
-    const tab=slots.findIndex(([a,b])=>Math.abs(x-a)<(tall?32:38)&&Math.abs(y-b)<39)
+    const tab=slots.findIndex(([a,b])=>Math.abs(x-a)<38&&Math.abs(y-b)<42)
     if(tab>=0)return tab
-    if(granted())return -1
-    const button=knobs.findIndex(([a,b])=>Math.abs(x-a)<70&&Math.abs(y-b)<36)
-    return button>=0?button+3:-1
+    if(Math.abs(x-cx)<108&&Math.abs(y-R+35)<34)return 3
+    const [a,b]=lampAt()
+    if(Math.hypot(x-a,y-b)<42)return 9
+    // Tapping open glass brings the lamp along, so a thumb need not cover it.
+    return Math.abs(x-cx)<.33*R&&y>.23*R&&y<.62*R?8:-1
    }
-   function choose(i){if(i>=3)tend(i-3);else if(i>=0)pageAt(i)}
+   open(page)
    return {layout,draw,
     hover(x,y){pointer=locate(x,y);return pointer>=0},
-    tap(x,y){pos=-1;choose(locate(x,y))},
-    key(k,shift,repeat){
-     const op=tools.findIndex(a=>a.key===k)
-     if(op>=0){if(!repeat)tend(op);return true}
-     if(['1','2','3'].includes(k)){if(!repeat)pageAt(+k-1);return true}
-     if(!['arrowup','arrowdown','arrowleft','arrowright',' ','enter'].includes(k))return false
-     if(pos===-1)pos=granted()?page:3
-     else if(k==='arrowleft'||k==='arrowright'){
-      pos=floor(pos/3)*3+(pos%3+(k==='arrowright'?1:2))%3
-     }else if(k==='arrowup'||k==='arrowdown')pos=granted()?page:(pos+3)%6
-     else if(!repeat)choose(pos)
-     if(pos>=3&&granted())pos=page
+    tap(x,y){
+     focus=-1
+     const i=locate(x,y)
+     if(i>=0&&i<3)turnTo(i)
+     else if(i===3)ripe()?home():mistOn()
+     else if(i>=8){
+      const [a,b]=lampAt()
+      held=i===9?[a-x,b-y]:[0,0]
+      api.fx('peg',.4)
+      if(i===8)aim((x-cx)/k,(y-soil)/k)
+     }
+    },
+    drag(x,y){if(held)aim((x+held[0]-cx)/k,(y+held[1]-soil)/k)},
+    release(){stop();pointer=-1},
+    key(key,shift,repeat){
+     if(['1','2','3'].includes(key)){if(!repeat)turnTo(+key-1);return true}
+     if(key===' '||key==='m'){if(!repeat){focus=3;mistOn()}return true}
+     if(key==='enter'||key==='h'){if(!repeat&&ripe())home();return true}
+     if(!key.startsWith('arrow'))return false
+     const [x,y]=pot().lamp,step=shift?3:9;held=[0,0]
+     aim(x+(key==='arrowright')*step-(key==='arrowleft')*step,y+(key==='arrowdown')*step-(key==='arrowup')*step)
      return true
-    }}
+    },
+    end(){stop();api.save()}}
   })
  }
  // The three fish move on a flexible spine. Paint their cels just once
@@ -1425,8 +1506,8 @@
  }
  Discover.add({rooms,items:item,use,edge,tick,
   enter(s){
-   watch=0;water=-20;drip=now+2.8
-   if(s.room==='kitchen'&&cuts(s.discover).length)Scene.load('seedlings')
+   watch=0;water=-20;drip=now+2.8;looked=false
+   if(s.room==='kitchen'&&Nursery.shelf(s.discover).length)Scene.load('seedlings')
   },
   under:world,over:visitors
  })
