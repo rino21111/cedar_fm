@@ -237,6 +237,95 @@
   oval(1726,468,5,5,'#fcb84d');oval(1726,468,4,4,'#673722');oval(1726,469,3,3,'#242335')
   box(1724,467,2,1,'#ffe99b')
  }
+ // Looking in from the snow, past the writing table to the back wall.
+ // The bunks fall on the left and the stove on the right, reversed from
+ // inside. Paint only the six panes and leave the joinery in the picture.
+ const panes=[332,375,417].flatMap(x=>[361,400].map(y=>[x,y,36,34]))
+ const glazed={}
+ function indoors(g,mode){
+  const fire=mode!=='day',burning=mode==='fire'
+  const {box,dot,line,oval,noise}=SceneRaster.pens(g)
+  const p=SceneRaster.shape(g)(0,0)
+  const tone=(day,glow)=>fire?glow:day
+  // Cedar boards in shade by day, warm after dark or beside a fire.
+  box(330,359,126,78,tone('#3a2028','#8c4220'))
+  for(let i=0;i<13;i++){
+   const x=330+i*10,near=i/12
+   box(x,359,9,78,fire?['#7d391f','#96481f','#b25a20','#cf7424'][Math.floor(near*3.9)]:i%3?'#432530':'#4a2a2f')
+   box(x+9,359,1,78,tone('#271621','#552619'))
+   for(let j=0;j<3;j++)box(x+2+noise(i*7+j)*5,372+noise(i+j*19)*44,1,5+noise(i+j)*8,tone('#5a3431','#e08a3266'))
+  }
+  // One tie beam and the ends of the rafters under the roof.
+  box(330,359,126,8,tone('#22131f','#4d2219'))
+  box(330,366,126,1,tone('#6b3f34','#dc8432'))
+  for(const x of [345,384,427])p(tone('#2c1925','#5f2b1b'),x,359,x+8,359,x+5,372,x+1,372)
+  // Two bunks with the same striped wool as the room.
+  for(const y of [385,415]){
+   oval(334,y-3,6,3,tone('#8f8494','#ffd79a'))
+   box(330,y,28,7,tone('#6d2230','#c33a24'))
+   box(330,y,28,1,tone('#96404a','#ff7a3c'))
+   for(const x of [338,346,353])box(x,y+1,2,6,tone('#a3767a','#ffc169'))
+   box(330,y+7,30,4,tone('#5b3529','#a8581f'));box(330,y+7,30,1,tone('#8d5a3b','#f7a340'))
+  }
+  box(359,374,4,62,tone('#6d4230','#bd6822'));box(362,374,1,62,tone('#93603f','#ffb74c'))
+  // Iron stove, its pipe and the copper kettle.
+  box(436,359,7,48,tone('#17141e','#2b1a1f'));box(437,359,1,48,tone('#4e4c62','#8d5138'))
+  box(435,378,9,2,tone('#393748','#6b3c2e'))
+  p(tone('#8c4a2c','#d96a22'),426,416,425,412,427,408,430,406,434,406,437,408,439,412,438,416)
+  p(tone('#5c3026','#8f3d1d'),426,416,426,414,438,414,438,416)
+  line(422,409,425,413,tone('#8c4a2c','#d96a22'),2);box(427,409,4,2,tone('#d18a55','#ffd382'))
+  box(429,403,6,1,tone('#7d4630','#c4602a'));box(428,404,1,3,tone('#7d4630','#c4602a'));box(435,404,1,3,tone('#7d4630','#c4602a'))
+  box(423,416,30,3,tone('#33313f','#59352c'));box(423,416,30,1,tone('#66647a','#e39149'))
+  box(426,419,25,18,tone('#1b1822','#2d1a1e'))
+  box(431,423,15,11,burning?'#ff8a1e':'#0e0c14')
+  if(burning){
+   p('#ffc53d',431,434,434,426,436,430,439,424,442,430,445,427,446,434)
+   p('#fff3a8',435,434,438,428,441,434)
+  }
+  for(const x of [435,441])box(x,423,1,11,tone('#2f2c39','#4a2119'))
+  // The table meets the glass. Its book, mug and tin stand against it.
+  box(364,428,54,2,tone('#8a5a39','#ffb551'));box(364,430,54,8,tone('#4b2a26','#7a3a1d'))
+  p(tone('#a89a94','#ffe3a6'),376,427,378,424,385,425,392,423,394,427)
+  box(385,424,1,4,tone('#5e474a','#a4602c'))
+  box(399,421,6,7,tone('#28508c','#2f4c7c'));box(399,421,6,1,tone('#a9c8ec','#ffe0a4'))
+  box(397,423,2,3,tone('#28508c','#2f4c7c'))
+  box(407,418,4,10,tone('#77717c','#b98a5c'));box(407,418,4,1,tone('#bdb9c6','#ffe2a6'))
+  // Open sky catches on the outside of the panes. Keep it plain, so
+  // the reflection never reads as a view through the other wall.
+  const ink=fire?'#a9d3ff1c':'#7fb9f036'
+  for(const [x,y,w,h] of panes){
+   p(ink,x,y,x+w*.62,y,x+w*.2,y+h,x,y+h)
+   p(ink,x+w*.74,y,x+w*.86,y,x+w*.44,y+h,x+w*.32,y+h)
+   box(x,y,w,1,'#160d1a70');box(x,y,1,h,'#160d1a55')
+   dot(x+2,y+2,fire?'#ffe7b0':'#d8efff',4)
+  }
+ }
+ // The stove only burns in 'fire'. 'dusk' is the same room with it cold.
+ function windowpane(mode){
+  if(glazed[mode])return glazed[mode]
+  const c=document.createElement('canvas')
+  c.width=126;c.height=78
+  const g=c.getContext('2d')
+  g.translate(-330,-359)
+  g.beginPath()
+  for(const pane of panes)g.rect(...pane)
+  g.clip()
+  indoors(g,mode)
+  return glazed[mode]=c
+ }
+ // After dark both openings carry the room light. The frames stay
+ // in silhouette. Coordinates here are the 960 by 540 world.
+ function lamplight(g,burning){
+  g.save()
+  g.scale(.75,.75);g.imageSmoothingEnabled=false
+  g.drawImage(windowpane(burning?'fire':'dusk'),330,359)
+  const {box}=SceneRaster.pens(g)
+  for(const x of [581,599])for(const y of [383,398]){
+   box(x,y,16,13,'#c56a22');box(x,y+5,16,8,'#e88c2c')
+   box(x+9,y+1,6,11,'#f7ab43');box(x,y,16,1,'#6b2f1d')
+  }
+  g.restore()
+ }
  function crest(g){
   const p=SceneRaster.shape(g)(0,0),{noise}=SceneRaster.pens(g)
   // Snow shelves crossing the walking path. Broad connected colors
@@ -269,6 +358,7 @@
    q(i%3?'#ffffffba':'#839ed967',-62,5,4,-2,31,-2,10,0,-21,2,-11,3)
   }
   roof(g);entry(g);cairn(g)
+  g.drawImage(windowpane('day'),330,359)
  }
  function glint(g,s,v,t,night){
   if(night||s.rain>.32||s.calm)return
@@ -279,7 +369,7 @@
   box(1714-6*u,457,2+12*u,2,'#fff9c3')
   box(1714,457-5*u,2,2+10*u,'#ffffff')
  }
- RoomArt.add('crest',{paint:crest,animate:glint})
+ RoomArt.add('crest',{paint:crest,animate:glint,lamplight})
 
  // Horizontal cedar courses widen below the desk. The old varnish
  // catches broken fragments of the window along the bevel of a board.
