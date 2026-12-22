@@ -152,52 +152,96 @@ test('motoring to a late rise preserves its species and only lets you fish that 
  assert.equal(rise(s,true),null)
 })
 
-function fight(id,mode,fps=60,deep=true){
- const {fish,hooked,playLine}=model(.5),f=fish.find(f=>f.id===id)
- const b=hooked({f,cm:f.cm[1]*.93,quality:.89},.79,.87,deep)
- let held=true,alarm=0,result,maxLoad=0,leaps=0
- for(let i=0;i<fps*55&&!result;i++){
-  if(i%Math.round(fps*.15)===0){
-   if(mode!=='hold'&&mode!=='loose')held=b.load<(held?.74:.34)
-   if(mode==='loose')held=false
-  }
+// An angler sees the fight a quarter of a second late, winds until the rod
+// bends and gives line until it straightens. The answers are what they know.
+function fight(id,answers='',{fps=60,deep=true,size=.93,react=.25}={}){
+ const {fish,hooked,playLine}=model(.5),f=fish.find(f=>f.id===id),knows=a=>answers.split(' ').includes(a)
+ const b=hooked({f,cm:f.cm[1]*size,quality:size>.9?.89:.4},.79,.87,deep)
+ const past=[]
+ let held=true,alarm=0,result,leaps=0,roused=0
+ for(let i=0;i<fps*90&&!result;i++){
+  past.push({load:b.load,run:b.sprint&&b.run>.3,dir:b.sprint?b.dir:0,aloft:b.rising>0||b.jump>0,lying:b.lying>0})
+  const v=past[Math.max(0,i-Math.round(fps*react))]
+  held=!knows('loose')&&(knows('hold')||v.load<(held?.74:.36))
+  let steer=knows('turn')?-v.dir:0
+  if(b.way==='heavy'&&(knows('run')||knows('follow'))&&v.run){held=false;steer=knows('follow')?v.dir:0}
+  if(knows('slack')&&v.aloft||knows('wait')&&v.lying)held=false
   const jump=b.jump
-  result=playLine(b,1/fps,held,mode==='turn'?-b.dir:mode==='late'&&b.wrap>.12?-b.dir:0)
+  result=playLine(b,1/fps,held,steer)
   if(!jump&&b.jump)leaps++
+  if(b.note==='roused')roused++
   if(!alarm&&b.load>.66)alarm=b.elapsed
-  maxLoad=Math.max(maxLoad,b.load)
   assert.ok(b.x>=.115&&b.x<=.875&&Number.isFinite(b.meters))
  }
- return {result,time:b.elapsed,alarm,maxLoad,leaps}
+ return {result,time:b.elapsed,alarm,leaps,roused}
 }
+const every='turn slack wait run'
+const by=way=>model().fish.filter(f=>model().wayOf(f.id)===way).map(f=>f.id)
 
 test('a panfish tolerates a steady crank, larger fish telegraph the break and slack costs the catch',()=>{
  assert.equal(fight('bluegill','hold').result,'land')
- for(const id of ['pike','lake','ghost','sturgeon','kokanee','mirror']){
+ for(const id of ['pike','lake','ghost','sturgeon','mirror']){
   const hard=fight(id,'hold')
   assert.equal(hard.result,'snap',id)
   assert.ok(hard.alarm>0&&hard.time-hard.alarm>.42,id)
-  assert.equal(fight(id,'loose').result,'slack',id)
  }
+ for(const id of ['pike','lake','ghost','sturgeon','kokanee','mirror'])assert.equal(fight(id,'loose').result,'slack',id)
 })
 
-test('turning a run lands every species at phone and desktop frame rates, even when the angler reacts late',()=>{
+test('the right answers land every species at phone and desktop frame rates',()=>{
  for(const {id} of model().fish)for(const deep of [false,true]){
-  const a=fight(id,'turn',30,deep),b=fight(id,'turn',90,deep)
+  const a=fight(id,every,{fps:30,deep}),b=fight(id,every,{fps:90,deep})
   assert.equal(a.result,'land',id)
   assert.equal(b.result,'land',id)
   assert.ok(Math.abs(a.time-b.time)<6,id)
-  const late=fight(id,'late',60,deep)
-  assert.equal(late.result,'land',id)
-  assert.ok(late.time>=b.time-.5,id)
+  assert.ok(b.time<32,`${id} took ${b.time}`)
  }
- assert.ok(fight('kokanee','late').leaps>=2)
+})
+
+test('there are four ways to fight, and leaning against every run only answers one',()=>{
+ for(const id of by('turn'))assert.equal(fight(id,'turn').result,'land',id)
+ for(const id of ['rainbow','bass','kokanee','tiger','lantern'])assert.equal(fight(id,'turn').result,'thrown',id)
+ for(const id of by('still'))assert.equal(fight(id,'turn').result,'bitten',id)
+ for(const id of by('heavy')){
+  const against=fight(id,'turn'),run=fight(id,'run'),follow=fight(id,'follow')
+  assert.ok(against.result!=='land'||against.time>run.time*2,id)
+  assert.equal(run.result,'land',id)
+  assert.equal(follow.result,'land',id)
+  assert.ok(follow.time<=run.time,`${id}: going with it is no slower`)
+ }
+})
+
+test('a leap gives warning, and one mistake is never the end of it',()=>{
+ const {fish,hooked,playLine}=model(.5),f=fish.find(f=>f.id==='rainbow')
+ const b=hooked({f,cm:64,quality:.9},.5,.8,false)
+ // Hold through the first leap, then give slack to the second.
+ let warned=0,first,result
+ for(let i=0;i<60*40&&!result;i++){
+  if(b.rising&&!warned)warned=b.elapsed
+  if(b.jump&&!first)first=b.elapsed
+  const aloft=b.rising||b.jump
+  result=playLine(b,1/60,aloft?b.slips===0:b.load<.6,b.sprint?-b.dir:0)
+ }
+ assert.ok(first-warned>.6)
+ assert.equal(b.slips,1)
+ assert.equal(result,'land')
+ // The little ones are too light to throw it.
+ for(const id of ['brook','rainbow','bass'])assert.equal(fight(id,'turn',{size:.5}).result==='thrown',false,id)
+})
+
+test('a pike left alone swims in, and one pulled while it lies still charges',()=>{
+ const patient=fight('pike','turn wait')
+ assert.equal(patient.result,'land')
+ assert.equal(patient.roused,0)
+ assert.equal(fight('pike','turn').roused,3)
+ // Slow hands still count as patient.
+ assert.equal(fight('pike','turn wait',{react:.5}).roused,0)
 })
 
 test('small fish forgive a still rod, strong fish use the reeds, the log or the pier against one',()=>{
- for(const id of ['bluegill','pumpkinseed'])assert.equal(fight(id,'give').result,'land',id)
- for(const id of ['pike','catfish','tiger'])assert.match(fight(id,'give',60,false).result,/cover|under/,id)
- assert.equal(fight('sturgeon','give').result,'under')
+ for(const id of ['bluegill','pumpkinseed'])assert.equal(fight(id).result,'land',id)
+ for(const id of ['pike','tiger'])assert.match(fight(id,'slack wait',{deep:false}).result,/cover|under/,id)
+ assert.equal(fight('walleye').result,'under')
 })
 
 test('leaning against a run turns the fish, and open water has nothing to wrap',()=>{
@@ -331,4 +375,21 @@ test('two fish crossing at the same depth pass above and below each other',()=>{
   }
   assert.ok(apart>30,`${apart} px apart as they cross`)
  }
+})
+
+test('a plain bait has to be put in front of a fish, and live bait does not',()=>{
+ const W=1280,H=720
+ const bites=(aim,live)=>{
+  let n=0
+  for(let i=0;i<40;i++){
+   const p=pond(views.desktop,{pace:36})
+   // Well above its line, or straight ahead of it.
+   const lure={x:p.a.x+130/W,y:p.a.y+(aim?0:110/H)*(i%2?1:-1),plop:true,twitch:false,live}
+   if(p.run(6,lure).includes('take'))n++
+  }
+  return n
+ }
+ assert.equal(bites(true,false),40)
+ assert.equal(bites(false,false),0)
+ assert.equal(bites(false,true),40)
 })

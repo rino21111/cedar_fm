@@ -10,20 +10,20 @@
  const fish=[
   {id:'bluegill',name:'Bluegill',cm:[11,28],k:2.05,d:0,pace:[.74,.33,2.15],note:'Drop a short cast beside the dock in daylight. Look for quick little tugs.'},
   {id:'perch',name:'Yellow perch',cm:[14,39],k:1.25,d:1,pace:[.55,.65,1.55],note:'Try either bank. Perch peck several times before they pull the float under.'},
-  {id:'rainbow',name:'Rainbow trout',cm:[24,69],k:1.08,d:0,pace:[1.16,.92,1.75],note:'Look for a rise on a still morning or after a cold snap. Expect a leap on the first run.'},
-  {id:'bass',name:'Smallmouth bass',cm:[23,54],k:1.55,d:1,pace:[1.14,.83,1.64],note:'Fish warm edges by day. In a heat wave, try a shaded bank. Ease off on each jump.'},
-  {id:'lake',name:'Lake trout',cm:[39,98],k:1.1,d:2,pace:[2.18,.839,1.52],note:'Cast well past the dock. They feed deep in hot weather. Reel in the pauses.'},
+  {id:'rainbow',name:'Rainbow trout',cm:[24,69],k:1.08,d:0,pace:[1.16,.92,1.75],note:'Look for a rise on a still morning or after a cold snap. It comes up before it leaps. Drop the rod for it.'},
+  {id:'bass',name:'Smallmouth bass',cm:[23,54],k:1.55,d:1,pace:[1.14,.83,1.64],note:'Fish warm edges by day. In a heat wave, try a shaded bank. A tight line in the air throws the hook.'},
+  {id:'lake',name:'Lake trout',cm:[39,98],k:1.1,d:2,pace:[2.18,.839,1.52],note:'Cast well past the dock. They feed deep in hot weather. Let it run, then reel while it’s blown.'},
   {id:'walleye',name:'Walleye',cm:[33,77],k:1.03,d:1,pace:[1.11,.84,1.53],note:'Try the fading light, fog or a passing shower. A hard pull often follows a quiet bite.'},
-  {id:'catfish',name:'Channel catfish',cm:[36,90],k:1.08,d:2,pace:[1.84,.793,1.65],note:'After dark or in the rain, fish the bottom close to shore. Expect a long, steady pull.'},
-  {id:'pike',name:'Northern pike',cm:[55,118],k:.69,d:0,pace:[1.32,1.09,1.37],note:'Cast tight to either bank. Pike strike without a nibble, so be ready to set the hook.'},
+  {id:'catfish',name:'Channel catfish',cm:[36,90],k:1.08,d:2,pace:[1.84,.793,1.65],note:'After dark or in the rain, fish the bottom close to shore. Too heavy to turn, but it can be led.'},
+  {id:'pike',name:'Northern pike',cm:[55,118],k:.69,d:0,pace:[1.32,1.09,1.37],note:'Cast tight to either bank. They strike without a nibble. When one lies still, leave it be.'},
   {id:'pumpkinseed',name:'Pumpkinseed',cm:[10,28],k:2.2,d:0,pace:[.44,.54,1.17],note:'Under the flies near the dock, listen for the double plip. A small, spirited fighter.'},
   {id:'brook',name:'Brook trout',cm:[18,51],k:1.19,d:1,pace:[.76,.84,1.22],note:'In cool weather look along the banks for a copper back rolling under the flies. Expect a short leap.'},
-  {id:'kokanee',name:'Kokanee salmon',cm:[26,58],k:1.16,d:1,pace:[.92,.91,1.28],note:'Look for the red backs of a school in open water. They’ll jump again as you bring them in.'},
-  {id:'sturgeon',protected:true,name:'White sturgeon',cm:[142,246],k:.85,d:2,pace:[2.05,.98,1.12],note:'Cast far at dusk or in rain. Give it line on long runs. Sturgeon are catch and release.'},
-  {id:'mirror',name:'Mirror carp',clue:'Gold in the silt',protected:true,cm:[54,107],k:1.75,d:2,pace:[2.46,.92,1.62],note:'By day, look down from the pier for glints of gold among the bubbles. Try a still day. Let it run.'},
-  {id:'tiger',name:'Tiger trout',clue:'Twin rises',protected:true,cm:[34,73],k:1.18,d:1,pace:[1.28,1.03,1.37],note:'At dawn or in fog, watch for two rolls in quick succession halfway out. It turns in midair.'},
-  {id:'ghost',name:'Ghost muskie',clue:'A silver wake',protected:true,cm:[94,151],k:.76,d:0,pace:[1.31,1.19,1.28],note:'From the boat in rain or at dusk, look far out for a pale fin. The pause after its first run is a feint.'},
-  {id:'lantern',name:'Lantern trout',clue:'A blue glimmer',cm:[38,74],k:1.09,d:0,pace:[1.24,1.03,1.53],note:'On a clear night, cast into the glowing rings. It leaps, then doubles back. Leave a little line for the turn.'}
+  {id:'kokanee',name:'Kokanee salmon',cm:[26,58],k:1.16,d:1,pace:[.92,.91,1.28],note:'Look for the red backs of a school in open water. They leap again and again, so be ready to give slack.'},
+  {id:'sturgeon',protected:true,name:'White sturgeon',cm:[142,246],k:.85,d:2,pace:[2.05,.98,1.12],note:'Cast far at dusk or in rain. Swing the rod the way it runs. Catch and release.'},
+  {id:'mirror',name:'Mirror carp',clue:'Gold in the silt',protected:true,cm:[54,107],k:1.75,d:2,pace:[2.46,.92,1.62],note:'By day, look down from the pier for glints of gold among the bubbles. Try a still day. Give it all the line it wants.'},
+  {id:'tiger',name:'Tiger trout',clue:'Twin rises',protected:true,cm:[34,73],k:1.18,d:1,pace:[1.28,1.03,1.37],note:'At dawn or in fog, watch for two rolls in quick succession halfway out. It leaps and turns in midair.'},
+  {id:'ghost',name:'Ghost muskie',clue:'A silver wake',protected:true,cm:[94,151],k:.76,d:0,pace:[1.31,1.19,1.28],note:'From the boat in rain or at dusk, look far out for a pale fin. Don’t trust its first rest, and don’t disturb the others.'},
+  {id:'lantern',name:'Lantern trout',clue:'A blue glimmer',cm:[38,74],k:1.09,d:0,pace:[1.24,1.03,1.53],note:'On a clear night, cast into the glowing rings. Give it slack to leap, then watch it double back.'}
  ]
  const sizeText=n=>n.toFixed(1)+' cm'
  const massText=(n,f)=>{
@@ -40,7 +40,7 @@
  const offshoreNotes={
   lake:'Look past the feeding schools for a long, slow shadow. Watch for a second dive on the way in.',
   walleye:'Follow the wind lines at dusk. It’ll shadow the bait before it commits.',
-  rainbow:'Look for a rise beyond the bow at first light. Set the hook before the leap.',
+  rainbow:'Look for a rise beyond the bow at first light. Drop the rod when it leaps.',
   sturgeon:'They pass right under the boat. Cast short and give it line when it dives. Catch and release.',
   catfish:'The biggest catfish cruise near the boat after dark.'
  }
@@ -303,6 +303,7 @@
  function shoal(c,s,deep,dt,sx,sy,lure){
   let event=null
   const flee=a=>{a.mood='flee';a.t=0;if(lure)a.dir=a.x<lure.x?-1:1}
+  if(lure)lure.age??=0
   let suitor=c.fish.find(a=>a.mood==='come'||a.mood==='doubt'||a.mood==='nose')
   for(const a of c.fish){
    a.age+=dt;a.t+=dt;a.calm=max(0,a.calm-dt)
@@ -326,8 +327,14 @@
     // A splash on its back is a fright. The same splash in front is supper.
     if(lure.plop&&d<52&&!lure.live){flee(a);event={type:'spook',a};continue}
     const ahead=dx*a.dir>-8
-    const sight=(ahead?225:95)*(lure.live?1.7:1)+(lure.twitch?110:0)
-    if(!suitor&&d<sight&&a.x>.03&&a.x<.97){
+    // The splash carries. After that a plain bait is only a small thing in
+    // a big lake, so it has to be in the way. Live bait never stops moving.
+    const quiet=lure.live?0:clamp((lure.age-.6)/1.6)
+    const sight=(ahead?mix(min(225,sx*.45),86,quiet):mix(70,40,quiet))*(lure.live?1.7:1)+(lure.twitch&&ahead?30:0)
+    // It looks where it is going. What lands well above or below its line
+    // is easy to miss.
+    const view=lure.live?d:hypot(dx,dy*2.4)
+    if(!suitor&&view<sight&&a.x>.03&&a.x<.97){
      suitor=a;a.mood='come';a.t=0;event={type:'notice',a}
     }
    }else if(a.mood==='come'){
@@ -357,7 +364,7 @@
   c.fish=c.fish.filter(a=>!(a.mood==='flee'&&a.t>1.3)&&!(a.mood==='cruise'&&a.age>a.life&&(a.x<-.12||a.x>1.12)))
   c.next-=dt
   if(c.fish.length<4&&c.next<=0){c.fish.push(hatch(s,deep,false,c.fish));c.next=rand(2.5,5)}
-  if(lure)lure.plop=lure.twitch=false
+  if(lure){lure.plop=lure.twitch=false;lure.age=(lure.age||0)+dt}
   return event
  }
  // A cast counts at release, even if the last ring fades in flight.
@@ -601,22 +608,30 @@
  // Beside the pier, these fish know where the cover is. The reeds are on
  // the left bank and the sunken log is on the right. Sideways pressure
  // turns a fish before it gets there. Open water has nothing to wrap.
- const cover=new Set(['bass','pike','brook','tiger','catfish','lantern'])
+ const cover=new Set(['bass','pike','brook','tiger','lantern'])
  const reeds=.175,log=.805
+ // Four ways to fight. Panfish and walleye turn when the rod leans against
+ // them. The others each want something else from the same two hands.
+ const leapers={rainbow:2,brook:1,bass:2,kokanee:3,tiger:3,lantern:3}
+ const ways={pike:'still',ghost:'still',lake:'heavy',catfish:'heavy',sturgeon:'heavy',mirror:'heavy'}
+ const wayOf=id=>leapers[id]?'leap':ways[id]||'turn'
  function hooked(pick,x,reach,deep){
   const power=clamp(.31+pick.cm*.006+pick.quality*.23,.36,1.75)
-  const length=hypot(4.7+reach*11,deep?[1,6,13][pick.f.d]:0)
+  const length=hypot(4.7+reach*11,deep?[1,6,13][pick.f.d]:0),way=wayOf(pick.f.id)
   return {f:pick.f,deep,power,x,y:posY(reach),dir:x>.5?-1:1,face:x>.5?-1:1,vx:0,elapsed:0,
    load:.26,slack:0,fray:0,run:0,force:0,jump:0,turn:clamp(pick.f.pace[2]*.58,.68,1.2),coil:0,
-   meters:length,stamina:1,spool:0,steer:0,sprint:false,runs:0,dive:false,
+   meters:length,line:length+11,stamina:1,spool:0,steer:0,sprint:false,runs:0,dive:false,
+   way,note:'',leaps:leapers[pick.f.id]||0,rising:0,shake:0,slips:0,
+   lying:0,rouse:0,nicks:0,easy:0,given:0,pulled:0,
    // A strong fish sees the shallows and bolts before it can be landed.
    bolts:power>1.15?2:power>.72?1:0,bolting:0,tack:0,wrap:0,refuge:!deep&&cover.has(pick.f.id)}
  }
  function fishRun(b){
   const f=b.f,[duration,pull,rest]=f.pace
   b.sprint=!b.sprint
+  b.easy=0
   if(b.sprint){
-   b.runs++;b.tack=0
+   b.runs++;b.tack=b.given=b.pulled=0
    // A fish with cover in reach heads for the nearer bank. The rest
    // cross in front of the angler and turn before the edge.
    b.dir=b.refuge?(b.x<.5?-1:1):b.x>.68?-1:b.x<.32?1:-b.dir
@@ -624,43 +639,88 @@
    b.dive=(b.deep||f.id==='mirror')&&f.d===2&&b.stamina>.16&&(b.runs%2===1||f.id==='lake'&&b.runs===2)
    b.force=pull*rand(.97,1.04)*(.48+b.stamina*.58)
    if(b.dive)b.force*=1.13
-   if(['bass','kokanee','tiger'].includes(f.id)||['rainbow','brook'].includes(f.id)&&b.runs===1||
-     f.id==='lantern'&&b.runs%2===1)b.jump=.78
   }else{
-   b.turn=b.elapsed+(f.id==='ghost'&&b.runs===1?.58:rest*rand(.86,1.11))
+   b.turn=b.elapsed+rest*rand(.86,1.11)
    b.force=0;b.dive=false
+   if(b.way==='leap'&&b.leaps>0&&!b.bolting){
+    // It stops pulling and comes up under the line. Then it leaps.
+    b.leaps--;b.rising=.72;b.shake=0
+    b.turn=b.elapsed+1.5+rest*rand(.86,1.11)
+   }else if(b.way==='still'&&!b.bolting){
+    // It lies like a sunken log. A muskie's first pause is a feint.
+    b.lying=f.id==='ghost'&&b.runs===1?.95:rand(1.7,2.5);b.rouse=0
+    b.turn=b.elapsed+b.lying+.05
+   }else if(b.way==='heavy'&&b.given>b.pulled*2){
+    // Line given freely comes back. The fish is blown for a while.
+    b.easy=2.7;b.turn=b.elapsed+2.7
+   }
   }
  }
  function playLine(b,dt,held,steering=0,wind=0){
-  b.elapsed+=dt
+  b.elapsed+=dt;b.note=''
   if(b.elapsed>=b.turn)fishRun(b)
   // Within sight of the pier it turns and goes once more, however tired.
-  if(b.bolts&&b.meters<2.5&&!b.bolting){
+  if(b.bolts&&b.meters<2.5&&!b.bolting&&!b.rising&&!b.jump){
    b.bolts--;b.bolting=1.9
    b.stamina=max(b.stamina,.42)
-   b.sprint=false;fishRun(b)
+   b.sprint=false;b.lying=0;fishRun(b)
    b.force=max(b.force,.7);b.dive=false;b.turn=b.elapsed+1.9
   }
-  b.bolting=max(0,b.bolting-dt)
-  b.coil=b.sprint?0:ease(1-(b.turn-b.elapsed)/.46)
-  if(b.jump>0){
-   const before=b.jump
-   b.jump=max(0,b.jump-dt*(b.f.id==='brook'?1.4:1))
-   if(before>.5&&b.jump<=.5&&b.f.id==='tiger')b.dir*=-1
-   if(!b.jump&&(b.f.id==='bass'||b.f.id==='lantern')){
-    b.dir*=-1
-    b.turn=max(b.turn,b.elapsed+.44)
-    b.force*=.78
+  b.bolting=max(0,b.bolting-dt);b.easy=max(0,b.easy-dt)
+  if(b.lying){
+   b.lying=max(0,b.lying-dt)
+   // Allow a moment to notice that it has stopped. Then any pull wakes it.
+   b.rouse=max(0,b.rouse+(held?dt:-2*dt))
+   if(b.rouse>.85){
+    b.lying=0;b.nicks++;b.note='roused'
+    b.sprint=false;fishRun(b)
+    b.force=max(b.force*1.2,1.05);b.stamina=min(1,b.stamina+.14)
+    if(b.nicks>2)return 'bitten'
+   }else if(!b.lying&&!(b.f.id==='ghost'&&b.runs===1)){
+    // Left alone, it lifts its head and swims in.
+    b.easy=2.9;b.turn=b.elapsed+2.9;b.stamina=max(0,b.stamina-.2);b.note='settled'
    }
   }
-  const leap=sin(PI*b.jump/.78)
-  b.run=mix(b.run,b.force,1-Math.exp(-dt*(b.f.id==='pike'||b.f.id==='ghost'?13:8)))
+  b.coil=b.sprint||b.rising||b.jump||b.lying?0:ease(1-(b.turn-b.elapsed)/.46)
+  if(b.rising>0){
+   b.rising=max(0,b.rising-dt)
+   if(!b.rising)b.jump=.78
+  }else if(b.jump>0){
+   const before=b.jump
+   b.jump=max(0,b.jump-dt)
+   // It shakes its head in the air. A tight line gives it something to
+   // throw the hook against. A dropped rod gives it nothing.
+   if(held)b.shake+=dt
+   if(before>.39&&b.jump<=.39&&b.f.id==='tiger')b.dir*=-1
+   if(!b.jump){
+    if(b.shake>.36){
+     b.slips++;b.note='slipped'
+     // Little ones have less weight to throw it with.
+     if(b.slips>(b.power>.72?1:2))return 'thrown'
+    }else{
+     b.stamina=max(0,b.stamina-.24);b.easy=1.6;b.note='bowed'
+    }
+    if(b.f.id==='bass'||b.f.id==='lantern')b.dir*=-1
+   }
+  }
+  const leap=sin(PI*b.jump/.78),aloft=b.rising>0||b.jump>0
+  b.run=mix(b.run,b.force,1-Math.exp(-dt*(b.way==='still'?13:8)))
   b.steer=mix(b.steer,steering,1-Math.exp(-dt*8))
   // Leaning away can turn a lateral run. A diving fish still needs line.
-  const counter=-b.dir*b.steer*(b.dive?.25:1)
-  const drive=b.run*(1-.33*counter)+leap*.13
-  // Hold the rod over against a run and the head comes round.
-  if(b.sprint&&!b.dive&&counter>.3){
+  const counter=-b.dir*b.steer*(b.dive&&b.way!=='heavy'?.25:1)
+  const heavy=b.way==='heavy'&&b.sprint
+  const drive=b.run*(1-(heavy?0:.33*counter))+leap*.13
+  if(heavy){
+   // Too much fish to turn. Pull against it and it digs in. Give it line,
+   // or swing the rod the way it is going, and the run burns itself out.
+   const against=max(0,counter),along=max(0,-counter)
+   b.turn+=dt*.7*against
+   if(!held&&against<.3)b.given+=dt*(1+along)
+   else b.pulled+=dt
+   if(along>.3)b.turn-=dt*.45*along
+   if(held&&against>.5&&b.run>.4)b.note='dug'
+  }else if(b.sprint&&!b.dive&&counter>.3){
+   // Hold the rod over against a run and the head comes round.
    b.tack+=dt*counter
    if(b.tack>.62){
     b.tack=0;b.dir*=-1
@@ -668,44 +728,53 @@
    }
   }
   const crank=held?1+wind*.26:0
-  const goal=held?.32+.056*b.power+.12*b.coil+.83*drive+.09*wind:.055+.21*drive
+  const strain=heavy?max(0,counter)*(held?.42:.12):0
+  const goal=(held?.32+.056*b.power+.12*b.coil+.83*drive+.09*wind:.055+.21*drive)+strain
   b.load=mix(b.load,min(goal,1.25),1-Math.exp(-dt*(held?3.25:3.92)))
   // The line recovers when the pressure comes off, not on a
   // momentary dip through the red while the rod is still loaded.
   b.fray=clamp(b.fray+dt*(b.load>.9?1:b.load>.55?0:-1.6))
   // A fish pulling away tightens loose line, but cannot retrieve it
   // all for us. Successive stalls still cost a completely untended hook.
+  // Slack given to a leap or to a fish lying still is never a mistake.
   const loose=b.load<.175&&drive<.45
-  b.slack=clamp(b.slack+dt*(held?-2:loose?1:-.16),0,3)
-  const pressure=b.load>.24
-  // Winding alone tires a fish slowly. Side pressure does most of the work.
-  const work=(pressure?.052+.115*max(0,counter)*(b.sprint?1:.55):.012)+b.run*.036
+  b.slack=clamp(b.slack+dt*(held?-2:aloft||b.lying?-.16:loose?1:-.16),0,3)
+  const pressure=b.load>.24&&!b.lying
+  // Winding alone tires a fish slowly. The right answer does most of the work.
+  const side=heavy?0:max(0,counter)*(b.sprint?1:.55)
+  const spent=heavy&&!held&&counter<.3?.17+.13*max(0,-counter):0
+  const work=(pressure?(heavy?.02:.052)+.115*side:.012)+b.run*.036+spent*(b.power+.32)*.62
   b.stamina=clamp(b.stamina-dt*work/(b.power+.32))
   const resistance=(1+b.power*.55)*(1+drive*1.6)*(.5+b.stamina*(.55+.62*b.power))
-  const gain=crank*(2.4+max(0,counter)*.6)/resistance
+  const gain=b.lying||b.jump?0:(crank*(2.4+max(0,counter)*.6)*(b.easy?2.1:1)+(b.easy?.3:0))/resistance
   const spill=max(0,drive-(held?.54:.12))*(1.15+b.stamina)
-  b.spool=crank*7-4*spill
-  b.meters=clamp(b.meters+dt*(spill-gain),.15,26)
-  const speed=b.dive?.014:(.05+drive*.207)*(1-b.coil*.87)
-  b.vx=mix(b.vx,b.dir*speed+(.49-b.x)*.32+b.steer*.058,1-Math.exp(-dt*5))
+  b.spool=crank*(b.lying?0:7)-4*spill
+  b.meters=clamp(b.meters+dt*(spill-gain),.15,b.line)
+  if(b.lying)b.vx*=Math.exp(-dt*6)
+  else{
+   const speed=b.dive?.014:(.05+drive*.207)*(1-b.coil*.87)
+   b.vx=mix(b.vx,b.dir*speed+(.49-b.x)*.32+b.steer*.058,1-Math.exp(-dt*5))
+  }
   if(abs(b.vx)>.012)b.face=mix(b.face,Math.sign(b.vx),1-Math.exp(-dt*9))
   b.x=clamp(b.x+b.vx*dt,.115,.875)
   // The last run goes for the posts of the pier, or under the boat.
-  const tucked=b.refuge&&b.jump<=0&&(b.x<reeds&&b.dir<0||b.x>log&&b.dir>0)
-  const under=b.bolting>0&&b.sprint
+  // The heavy ones only want more line.
+  const tucked=b.refuge&&!aloft&&!b.lying&&(b.x<reeds&&b.dir<0||b.x>log&&b.dir>0)
+  const under=b.bolting>0&&b.sprint&&b.way!=='heavy'
   b.wrap=clamp(b.wrap+dt*((tucked||under)&&counter<.3?1:-1.4),0,2)
   if(!b.refuge){
    if(b.x<.15)b.dir=1
    if(b.x>.84)b.dir=-1
   }
-  const y=clamp(.79-(b.deep?.017:.024)*b.meters+.012*sin(b.elapsed*3.5)+(b.dive?.095:0),far,.806)
+  const y=clamp(.79-(b.deep?.017:.024)*b.meters+.012*sin(b.elapsed*3.5)*(b.lying?0:1)+(b.dive?.095:0),far,.806)
   b.y=mix(b.y,y,1-Math.exp(-dt*2.8))
   if(b.fray>.5)return 'snap'
   if(b.slack>1.64)return 'slack'
+  if(b.meters>=b.line)return 'spooled'
   if(b.wrap>1.2)return under?'under':'cover'
-  if(b.meters<.76&&held&&b.jump<=0&&b.run<.59)return 'land'
+  if(b.meters<.76&&held&&!aloft&&!b.lying&&b.run<.59)return 'land'
  }
- window.CedarFish={hooked,playLine,catchCounts,bestDay,lakeView,fish,sizeText,massText,rise,surface,puddle,present,schoolOf,shoal,posY}
+ window.CedarFish={hooked,playLine,wayOf,catchCounts,bestDay,lakeView,fish,sizeText,massText,rise,surface,puddle,present,schoolOf,shoal,posY}
  window.openFishing=function(host,book,api,location){
   const deep=location==='deep',discover=api.state?.discover
   if(!book.best)book.best={}
@@ -786,6 +855,10 @@
      text(msg,accent&&!!msg)
     }
     if(f.wrap>.12){called='';text((f.dir<0?'Pull right':'Pull left')+' · '+(f.bolting>0?deep?'it’s going under the boat':'it’s going under the pier':tall?'it’s in the cover':f.dir<0?'it’s in the reeds':'it’s in the log'),true)}
+    else if(f.lesson&&time<f.lessonUntil)say(f.lesson,true)
+    else if(still&&(f.rising||f.jump)&&held)say('It’s leaping · let go',true)
+    else if(still&&f.lying&&held)say('It’s lying still · let go',true)
+    else if(f.rising||f.jump||f.lying)say('')
     else if(!seen&&(held?f.load>.68:f.run>.67))say('Ease off',true)
     else if(!seen&&!held&&f.slack>.4)say('Reel in the slack',true)
     else if(!seen&&!held&&f.load<.38&&f.run<.32)say(keys?'Hold Space to reel':'Hold to reel')
@@ -923,8 +996,17 @@
    held=false
    set('miss');announce(message,2.28)
   }
+  // Say what went wrong while there is still a fish on, and only until
+  // the player has landed one of these without a slip.
+  const lessons={slipped:'It nearly threw the hook. Let go when it leaps.',roused:'It felt that. Let go when it lies still.',dug:'Too heavy to turn. Let it run.'}
+  function felt(b){
+   if(b.note==='slipped'){splash(b.x,b.y,.5);fx('drag',.6,b.x)}
+   else if(b.note==='roused'){splash(b.x,b.y,.72);fx('drag',.85,b.x)}
+   if(b.note==='dug'&&b.lesson===lessons.dug)return
+   if(lessons[b.note]&&!book.ways?.[b.way]){b.lesson=lessons[b.note];b.lessonUntil=time+2.4}
+  }
   function fight(dt){
-   const b=fighting,run=b.runs,jump=b.jump,bolting=b.bolting
+   const b=fighting,run=b.runs,jump=b.jump,bolting=b.bolting,rising=b.rising,lying=b.lying,easy=b.easy
    if(!held&&!pressed.size)steering*=Math.exp(-dt/1.1)
    // Avoid integrating a whole tail beat on a slow frame.
    let result
@@ -932,18 +1014,24 @@
     const step=min(left,1/90)
     result=playLine(b,step,held,steering,wind)
     spool+=step*b.spool
+    if(b.note)felt(b)
    }
+   // The tail tells its mood. It stops dead when a pike lies still.
+   b.swim=(b.swim||0)+dt*(b.lying?.12+b.rouse*2.6:b.rising?3.4:b.easy?.9:1.75)
    steer=b.steer
    wind=max(0,wind-2.8*dt)
    if(b.runs!==run){
     put(b.x,b.y,48,.9,.65)
-    if(b.jump)fx('splash',.67,b.x)
    }
+   if(b.rising&&!rising){put(b.x,b.y,30,.7,.9);fx('nibble',.62,b.x)}
+   if(b.jump&&!jump)fx('splash',.67,b.x)
+   if(b.lying&&!lying)put(b.x,b.y,58,1.5,.5)
+   if(b.easy&&!easy)put(b.x,b.y,40,1.1,.7)
    if(jump&&!b.jump)splash(b.x,b.y,.78)
    if(b.bolting>bolting){splash(b.x,b.y,.62);fx('drag',.8,b.x)}
    if(time>=nextTick){
     put(b.x,b.y,17+30*b.run+21*b.coil,.96,.44+b.run*.4+.32*b.coil)
-    nextTick=time+.24-.14*max(b.coil,b.run*.7)
+    nextTick=time+(b.lying?.9:b.rising?.1:.24-.14*max(b.coil,b.run*.7))
    }
    if(b.wrap>.05&&time>=(b.rustle||0)){
     b.rustle=time+.24
@@ -951,9 +1039,14 @@
    }
    if(time>=lastClick){
     if(b.load>.68||b.run>.62&&!held){fx('drag',min(.85,.27+.61*b.load),b.x);lastClick=time+.39}
-    else if(held){fx('reel',.4,b.x);lastClick=time+.139/(1+wind*.3)}
+    // A fish lying still is dead weight. The handle barely moves.
+    else if(held&&b.lying){fx('drag',.2,b.x);lastClick=time+.32}
+    else if(held){fx('reel',.4,b.x);lastClick=time+.139/(1+wind*.3)/(b.easy?1.5:1)}
    }
-   if(result==='snap')return lost('The line snapped. Ease off as the rod bends.')
+   if(result==='snap')return lost(b.way==='heavy'&&b.pulled>.4?'The line snapped. It’s too heavy to stop. Let it run.':'The line snapped. Ease off as the rod bends.')
+   if(result==='thrown')return lost('It threw the hook. Let go while it’s in the air.')
+   if(result==='bitten')return lost('It bit through the line. Leave it be when it lies still.')
+   if(result==='spooled')return lost('It took all the line. Go with a heavy fish, not against it.')
    if(result==='cover')return lost(tall?'It wrapped the line around a sunken branch.':b.x<.5?'It wrapped the line around the reeds.':'It wrapped the line around the log.')
    if(result==='under')return lost(deep?'It ran the line under the boat.':'It ran the line under the pier.')
    if(result==='slack')return lost('Too much slack. Reel sooner next time.')
@@ -972,6 +1065,7 @@
    window.Journal?.catchFish(api.state,{id:f.id,cm,live:selected.live,deep,bird:selected.bird,pb:!!selected.pb,first:selected.first})
    if(selected.bird)api.state.birding.diveUntil=0
    if(deep)book.offshore=(book.offshore||0)+1
+   if(fighting.way!=='turn'&&!fighting.lesson)book.ways={...book.ways,[fighting.way]:true}
    book.last=f.id;book.total=(book.total||0)+1;seen=true
    page=fish.indexOf(f)
    api.save()
@@ -1489,7 +1583,7 @@
    const full=82+min(182,selected.cm*1.37)
    const span=full*(1-.53*clamp(b.meters/19))
    const size=S*mix(b.startWidth,span,ease(b.elapsed/.42))
-   const tilt=b.face*(jump*clamp((.39-b.jump)*2.2,-.65,.65)+.068*sin(t*8)-.27*land)
+   const tilt=b.face*(jump*clamp((.39-b.jump)*2.2,-.65,.65)+(b.lying?0:.068*sin(t*8))-.27*land)
    const w=size*(.32+.68*abs(b.face)),offset=.47*size*b.face
    // Keep a broadside fish on screen near the ends of a phone display.
    const x=clamp(px(b.x)-offset*cos(tilt),w*.5,W-w*.5)
@@ -1504,13 +1598,15 @@
    g.fillStyle='rgba(1,17,37,'+(b.dive?.22:.39+.28*clamp(1-b.meters/6))+')'
    if(n==='lantern')phosphor(x,py(b.y),size*.86,t,flip,.65+.38*b.run)
    g.save();g.translate(x,py(b.y)+7*S);g.scale(w/size,1)
-   FishArt.shadow(g,n,0,0,size,t*1.75,flip)
+   const beat=still?0:b.swim||0
+   FishArt.shadow(g,n,0,0,size,beat,flip)
    g.restore()
    if(!b.dive){
     g.save();g.translate(x,y);g.rotate(tilt);g.scale(w/size,1)
     const surface=max(ease((b.run-.16)/.45),ease((3.6-b.meters)/1.2))
-    g.globalAlpha=clamp(surface*(.12+b.run*.32+max(0,3-b.meters)*.13)+jump*4+land)
-    if(g.globalAlpha>.01)FishArt.draw(g,n,0,0,size,t*1.75,flip)
+    const shown=b.lying?.62:b.rising?.25+.75*ease(1-b.rising/.72):b.easy?.3:0
+    g.globalAlpha=clamp(max(shown,surface*(.12+b.run*.32+max(0,3-b.meters)*.13))+jump*4+land)
+    if(g.globalAlpha>.01)FishArt.draw(g,n,0,0,size,beat,flip)
     g.restore()
    }
    if(!still&&!b.dive&&jump<.06){
@@ -1614,6 +1710,13 @@
     // The float slides up the taut line on a jump.
     const d=clamp(56*S/max(1,hypot(x-X,y-Y)),.14,.48)
     float(mix(X,x,d),mix(Y,y,d)+2*sag*d*(1-d),.59*S,0,false)
+    // Each charge leaves a tooth mark. The third goes through.
+    for(let i=0;i<b.nicks;i++){
+     const u=.045+i*.035,X0=mix(X,x,u),Y0=mix(Y,y,u)+2*sag*u*(1-u)
+     stroke(g,'#13132291',4*S,X0-9*S,Y0-6*S,X0,Y0,X0+9*S,Y0-7*S)
+     stroke(g,'#fff9d5',2*S,X0-9*S,Y0-6*S,X0,Y0,X0+9*S,Y0-7*S)
+     stroke(g,'#fff9d5',2*S,X0-7*S,Y0+7*S,X0,Y0,X0+8*S,Y0+6*S)
+    }
    }else{
     const u=cast?ease(age()/(.54+.35*reach)):phase==='retrieve'?1-ease(age()/.45):1
     const X=mix(x+12*S,px(spot),u),Y=mix(y+88*S,py(bobY)+bob,u)-sin(u*PI)*H*.28
