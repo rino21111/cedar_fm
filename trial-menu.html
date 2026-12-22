@@ -1,0 +1,62 @@
+<style>
+#trial{position:fixed;inset:0;z-index:99;overflow-y:auto;background:#241318;color:#ffeed0;font:17px/1.4 Cedar,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#trial div{max-width:760px;margin:auto;padding:0 max(16px,env(safe-area-inset-left)) 40px}
+#trial figure{margin:0;height:34vh;min-height:150px;background:url("assets/voyage.png") 12% 30%/auto 150% no-repeat;image-rendering:pixelated}
+#trial h1{font-size:30px;line-height:1.1;margin:18px 0 6px}
+#trial p{margin:0 0 16px;color:#e6c9a4}
+#trial ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px}
+#trial button{display:block;width:100%;min-height:64px;text-align:left;font:inherit;color:#3d211c;background:#f6dfaf;border:0;border-bottom:4px solid #b9793f;border-radius:5px;padding:10px 14px;cursor:pointer}
+#trial button b{display:block;font-size:19px}
+#trial button:active{transform:translateY(2px);border-bottom-width:2px}
+#trial button:focus-visible{outline:3px solid #ffb756;outline-offset:2px}
+#trial nav{display:flex;gap:10px;margin-top:10px}
+#trial nav button{background:#7a3420;color:#ffeed0;border-color:#4a1d16;min-height:48px;text-align:center}
+</style>
+<section id="trial" aria-label="Choose where to start"><figure></figure><div>
+<h1>Try the new updates</h1>
+<p>Pick one to start right beside it. To come back here, open the … menu and choose Trial menu. This copy keeps its own save, so your real game is untouched.</p>
+<ul></ul><nav><button data-start="resume" hidden>Carry on</button><button data-start="fresh">New game</button></nav></div></section>
+<script>
+{
+ const key='cedarFM.house.1',root=document.getElementById('trial')
+ const starts={
+  pancakes:['Pancakes','Tap the skillet. Draw in the pan first, then hold to pour over it.',['kitchen',760,381],{minute:520}],
+  record:['Scratch a record','Tap the turntable. Drag the needle, or drag the record back and forth.',['music',690,403],{minute:640,recordLoaded:'cup'}],
+  clock:['Mend the clock','Tap the cuckoo clock and open the dial. You already have the key.',['music',200,403],{minute:640},{clockKey:true}],
+  boat:['Take the boat out','Tap the boat. Ease up to anything floating.',['boathouse',404,438],{minute:560},{boatKey:true,boatOpen:true}],
+  lamps:['Night boating','Tap the boat. Pull up slowly to light the paper lanterns.',['boathouse',404,438],{minute:1195},{boatKey:true,boatOpen:true}],
+  nursery:['Night nursery','Tap the potting bench. Set the lamp, hold for mist, then sleep until dawn from the clock.',['glasshouse',640,430],{minute:1190},{nightLine:true,glassFlow:true}],
+  radio:['The radio answers','Tap the transmitter and put Blue Harp on the air. Wait, then look out.',['summit',466,327],{minute:1200,source:'fm'},{skyNotes:{lyra:true}}],
+  signals:['Signal box','Tap the green cabinet. Easier with the phone sideways.',['shed',330,430],{minute:700},{railSignal:true,worksOpen:true}]
+ }
+ let memory=null
+ const read=()=>{try{const v=JSON.parse(localStorage.getItem(key));return v?.p&&v.dog?v:null}catch{return null}}
+ root.querySelector('ul').innerHTML=Object.entries(starts).map(([id,[name,tip]])=>'<li><button data-start="'+id+'"><b>'+name+'</b>'+tip+'</button></li>').join('')
+ root.querySelector('[data-start=resume]').hidden=!read()
+ function prepare(id){
+  if(id==='resume')return
+  if(id==='fresh'){localStorage.removeItem(key);localStorage.removeItem(key+'.prev');return}
+  const [,,[room,x,y],now,found={}]=starts[id],old=read()||{day:2,discover:{recorder:true,camera:true,binoculars:true}}
+  const save={...old,...now,room,alarm:false,hold:false,rain:0,cup:null,recordHand:null,p:{x,y,dir:'right',seat:null},
+   dog:{room,x:x-64,y:y+14,dir:'right'},discover:{...old.discover,...found}}
+  if(found.skyNotes)save.discover.skyNotes={...old.discover?.skyNotes,...found.skyNotes}
+  delete save.discover.anchored
+  localStorage.setItem(key,JSON.stringify(save))
+ }
+ root.onclick=e=>{
+  const b=e.target.closest('[data-start]')
+  if(!b)return
+  try{prepare(b.dataset.start)}catch(error){console.warn('Trial save',error)}
+  root.remove()
+  for(const held of [...document.querySelectorAll('script[type="text/cedar"]')]){
+   const run=document.createElement('script')
+   run.textContent=held.textContent
+   held.replaceWith(run)
+  }
+  const back=document.createElement('button')
+  back.innerHTML='<i data-i="home"></i>Trial menu'
+  back.onclick=()=>location.reload()
+  document.getElementById('pocket').append(back)
+ }
+}
+</script>
