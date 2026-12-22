@@ -1044,7 +1044,7 @@ function arm(refined){
   rect(8,128,3,3,'#491d24');rect(8,128,2,1,'#fee5ac')
   rect(1,138,8,3,'#332330');rect(4,140,3,2,'#feeeb8')
  }
- c.className='lp-arm';return c
+ return c
 }
 function press(id){
  const c=disc(id),g=c.getContext('2d')
@@ -1071,7 +1071,10 @@ window.openTurntable=function(host,s,api,from){
  const platter=stage.querySelector('.lp-platter'),toggle=stage.querySelector('.lp-switch'),eject=stage.querySelector('.lp-eject')
  const notes=inserts(s,api,root,stage),casing=sleeve.parentElement
  const refined=s.musicArt==='refined'
- const needle=arm(refined),rim=refined&&strobe()
+ const needle=document.createElement('div'),rim=refined&&strobe()
+ needle.className='lp-arm'
+ needle.innerHTML='<i></i>'
+ needle.prepend(arm(refined))
  if(rim)shell.prepend(rim)
  shell.prepend(player(refined));shell.append(needle)
  // Triangle formed by spindle, pivot and diamond, in deck pixels.
@@ -1081,16 +1084,27 @@ window.openTurntable=function(host,s,api,from){
   const radius=103-45*side
   return (Math.acos((radius*radius-distance*distance-reach*reach)/(2*distance*reach))+offset)*180/Math.PI
  }
- let drag,suppress=false,frame
+ // Where the arm sits for a point on the side, and the reverse.
+ const rest=side=>refined?groove(side):20+33*side
+ const edge=refined?groove(-.12):17.5,inner=rest(1)
+ function under(angle){
+  if(!refined)return (angle-20)/33
+  const a=angle*Math.PI/180-offset
+  const radius=Math.sqrt(distance*distance+reach*reach+2*distance*reach*Math.cos(a))
+  return (103-radius)/45
+ }
+ let drag,hand,suppress=false,frame
  function motion(){
   const playing=s.recordLoaded&&s.source==='vinyl'
   const head=Sound.platterHead(s.recordLoaded)
   const label=platter.querySelector('.lp-label')
-  if(label&&!api.reduced)label.style.transform='rotate('+head.angle+'rad)'
-  if(rim&&label&&!api.reduced)rim.style.transform=label.style.transform
-  const angle=playing?(api.reduced?25:refined?groove(head.side):20+33*head.side):0
+  // A record under the hand still follows it with reduced motion on.
+  const still=api.reduced&&!hand
+  if(label&&!still)label.style.transform='rotate('+head.angle+'rad)'
+  if(rim&&label&&!still)rim.style.transform=label.style.transform
+  const angle=hand?.arm?hand.angle:playing?rest(head.side):0
   needle.style.transform='rotate('+angle+'deg)'
-  if(playing&&!api.reduced)frame=requestAnimationFrame(motion)
+  if(hand||playing&&!api.reduced)frame=requestAnimationFrame(motion)
  }
  function redraw(){
   const a=s.recordHand,b=s.recordLoaded,playing=!!b&&s.source==='vinyl'
@@ -1157,6 +1171,83 @@ window.openTurntable=function(host,s,api,from){
   else if(s.recordLoaded)power()
   else needRecord()
  }
+ // Set the needle down on the record, or back on its rest.
+ function cue(angle){
+  const down=angle>=edge
+  Sound.setNeedle(down?under(angle):null)
+  s.source=down?'vinyl':s.source==='vinyl'?'off':s.source
+  if(down)s.lastInput='vinyl'
+  else api.fx('click',.5)
+  api.save();redraw()
+ }
+ // Arrow keys nudge the needle a few grooves at a time.
+ function nudge(way){
+  if(!s.recordLoaded||s.source!=='vinyl')return false
+  const side=Sound.platterHead(s.recordLoaded).side
+  Sound.setNeedle(Math.max(0,Math.min(.995,side+way*.06)))
+  api.save();redraw()
+  return true
+ }
+ function spot(e,x,y){
+  const b=shell.getBoundingClientRect(),k=b.width/332
+  return [(e.clientX-b.x)/k-x,(e.clientY-b.y)/k-y]
+ }
+ function grip(target,e,arm){
+  if(!s.recordLoaded||s.recordHand||e.button!==0||hand||drag)return
+  const at=arm?spot(e,278,60):spot(e,126,116)
+  hand={arm,at,id:e.pointerId,x:e.clientX,y:e.clientY,since:e.timeStamp,moved:false,target}
+  target.setPointerCapture(e.pointerId)
+  if(arm){
+   const head=Sound.platterHead(s.recordLoaded)
+   hand.angle=s.source==='vinyl'?rest(head.side):0
+  }else{
+   if(s.source==='vinyl')Sound.holdRecord()
+   shell.classList.add('lp-touch')
+  }
+  cancelAnimationFrame(frame);motion()
+ }
+ function drift(e){
+  if(e.pointerId!==hand?.id)return
+  const start=!hand.moved&&Math.hypot(e.clientX-hand.x,e.clientY-hand.y)>5
+  if(hand.arm&&!hand.moved&&!start)return
+  if(start){
+   hand.moved=true
+   if(hand.arm){Sound.liftNeedle();shell.classList.add('lp-lifted');api.fx('click',.3)}
+  }
+  const [x,y]=hand.arm?spot(e,278,60):spot(e,126,116),[a,b]=hand.at
+  if(hand.arm)hand.angle=Math.max(0,Math.min(inner,hand.angle+Math.atan2(a*y-b*x,a*x+b*y)*180/Math.PI))
+  else Sound.turnRecord(Scratch.sweep(a,b,x,y,109))
+  hand.at=[x,y]
+ }
+ function letGo(e,cancelled){
+  if(!hand||e&&e.pointerId!==hand.id)return
+  const h=hand;hand=null
+  shell.classList.remove('lp-touch','lp-lifted')
+  if(h.arm){
+   if(h.moved){
+    // An interrupted move puts the needle back where it was.
+    if(cancelled){
+     const head=Sound.platterHead(s.recordLoaded)
+     Sound.setNeedle(s.source==='vinyl'?head.side:null)
+     api.save()
+    }else cue(h.angle)
+   }
+  }else Sound.releaseRecord()
+  // A quick tap still works as Play and Stop. A held or turned record doesn't.
+  suppress=!cancelled&&(h.moved||!h.arm&&e.timeStamp-h.since>280)
+  cancelAnimationFrame(frame);motion()
+ }
+ for(const [target,arm] of [[platter,false],[needle,true]]){
+  target.onpointerdown=e=>{suppress=false;grip(target,e,arm)}
+  target.onpointermove=drift
+  target.onpointerup=e=>letGo(e)
+  target.onpointercancel=target.onlostpointercapture=e=>letGo(e,true)
+  target.addEventListener('click',e=>{
+   if(suppress&&e.detail){e.stopImmediatePropagation();e.preventDefault()}
+   suppress=false
+  },true)
+ }
+ needle.onclick=action
  platter.onclick=action
  toggle.onclick=action
  eject.onclick=lift
@@ -1209,7 +1300,9 @@ window.openTurntable=function(host,s,api,from){
   if(e.repeat)return false
   if(notes.page)return notes.page.key(e)
   if(e.key==='Escape'&&drag){suppress=true;endDrag();return true}
-  if(drag)return true
+  if(hand&&e.key==='Escape'){letGo(null,true);return true}
+  if(drag||hand)return true
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight')return nudge(e.key==='ArrowLeft'?-1:1)
   if(e.key.toLowerCase()==='n')casing.querySelector('.lp-insert')?.click()
   else if(e.key===' '||e.key.toLowerCase()==='e'){
    if(document.activeElement?.matches('.lp-insert'))document.activeElement.click()
@@ -1222,6 +1315,6 @@ window.openTurntable=function(host,s,api,from){
  redraw()
  if(from==='pressing'&&s.recordHand)load(sleeve.getBoundingClientRect())
  if(!s.recordHand&&!s.recordLoaded)needRecord()
- return {key,destroy(){cancelAnimationFrame(frame);endDrag();notes.page?.destroy();dispose()}}
+ return {key,destroy(){letGo(null,true);cancelAnimationFrame(frame);endDrag();notes.page?.destroy();dispose()}}
 }
 })()
