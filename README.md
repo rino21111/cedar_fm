@@ -168,6 +168,23 @@ Try the end of the pier, a damp meadow at dusk or a quiet spot near the dog as h
 * A **Live slot** follows the working cassette if you record over it. Choose a kept tape or sample for a sound you want to keep playing. Removing that copy from the case silences pads and patches that use it. Recorded takes, four-track transfers and finished records keep their audio.
 * A whole tape goes straight to the record lathe. Mixing is optional.
 
+### The cuckoo clock
+
+Tap the clock on the music room wall, then tap its dial to see the works behind it.
+
+* **Wheels** — Drag a wheel from the drawer onto each empty post. Its teeth should just reach the little gear on the next post. Drag it off to try another.
+* **Key and pendulum** — Turn the key clockwise to wind the spring. Swing the pendulum to one side and let go.
+* **Setting it** — With the dial closed, drag the long hand. The bird calls as it passes the hour. The clock starts out slow. Slide the bob up or down the pendulum, then see how it did by morning. Each result is pencilled on the scale beside it.
+
+On a keyboard, **Enter** opens and closes the dial. Pick a wheel with **← →** and use **1–3** for the posts. **W** winds, **Space** swings the pendulum and **↑ ↓** move the bob. With the dial closed, the arrows set the hands.
+
+<details>
+<summary>If the key is missing</summary>
+
+Red curls are caught on the chain. Look behind the cushion on the sofa in the music room.
+
+</details>
+
 ### The bicycle workstand
 
 In the driveway, tap the tools on the siding or the floor pump. You can still hop straight on the bike. Each job has different pressures, dirty links and a wheel to straighten. Work in any order.

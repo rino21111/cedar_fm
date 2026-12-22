@@ -109,6 +109,8 @@ If almost every first try earns top marks, compare actual outcomes before tighte
 
 **Hide the secret. Make the revealed mechanism legible.** A key can be tucked away. A dog revisiting a bush can reward curiosity. Once the basement lever is exposed, the player should see what moved and where to reach, even at night. The railway earns its challenge through fitting parts and reading the timetable. Overlapping modes made the rules harder to discover.
 
+**Give a machine to the hands, not to arithmetic.** The cuckoo clock used to ask which pulls of two chains added up to twelve o’clock. Now the works are in view, with three empty posts and five wheels. A wheel that is too big rides up on the next post. One that is too small sits there while its neighbour stands still. The damaged twin runs for a few ticks and stops with its missing teeth at the catch. Wind an unfinished train and watch how far the turning gets. The room is silent until the clock ticks. Afterwards it keeps its own time, so a small move of the bob has an answer in the morning. Leave it slow and nothing is lost. The bird just calls late. Check that an older mended clock is still running and right.
+
 **Let a find be a find.** The camp photo used to be six strips to swap before it gave up the timetable. It was solved once, by eye, with nothing to learn or come back for. Now the photo hangs whole and the timetable is on the back. Open an old save with a half-mended photo, turn it over and fit the timetable to the railway at home.
 
 **Name what is in plain sight.** Nothing used to answer the pointer at the swing, the honey stand or the kite. A small tag now names an object under the pointer or within reach. Buried, tucked away and unclaimed finds stay silent. Add a new secret to the quiet list in `js/reach.js`.
@@ -117,7 +119,7 @@ Keep undiscovered places blank. Let the player sense how much remains without re
 
 Keep the journal and overflow menu in the corner. Offer small, muted actions low in the center when ownership, place and proximity make them meaningful. A ball on the shore should invite discovery through the ball itself. The dog already beside you needs no summon button.
 
-[Journal](../tests/journal.cjs) · [Activity registry](../js/activities.js)
+[Clock](../tests/clockwork.cjs) · [Journal](../tests/journal.cjs) · [Activity registry](../js/activities.js)
 
 ## Home
 
