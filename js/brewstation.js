@@ -237,7 +237,7 @@ window.BrewStation=(()=>{
   g.restore()
   return true
  }
- function fruit(g,s,night){
+ function fruit(g,s,night,inHand=false){
   if(!window.Ceramics?.fitted?.(s,'fruit'))return
   g.save()
   g.beginPath();g.ellipse(676,171,18,3.3,0,0,Math.PI*2)
@@ -248,7 +248,7 @@ window.BrewStation=(()=>{
   g.beginPath();g.ellipse(0,0,rim.rx,rim.ry,0,0,Math.PI)
   g.lineTo(-23,0);g.lineTo(-23,-24);g.lineTo(23,-24);g.lineTo(23,0);g.closePath();g.clip()
   // A lone apple can rest on the mouth of a narrow bowl.
-  const n=apples(s),w=n===1?1:Math.max(.8,Math.min(1,rim.rx/13.5))
+  const n=apples(s)-Number(inHand),w=n===1?1:Math.max(.8,Math.min(1,rim.rx/13.5))
   g.scale(w,w)
   function apple(x,y,shaded){
    g.save();g.translate(x,y)

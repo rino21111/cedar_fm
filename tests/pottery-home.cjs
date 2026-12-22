@@ -94,3 +94,43 @@ test('fruit follows the volume of the fitted bowl without restocking on reload o
  seat(p,1,blank('fruit'))
  assert.equal(BrewStation.apples(s),3)
 })
+test('a drink keeps its original shape, glaze and capacity while choosing the next cup',()=>{
+ const s=start(),p=s.discover.pottery
+ seat(p,0,pot('mug',{depth:45,glaze:1}))
+ s.cup='hand'
+ home.pour(s)
+ const level=home.drink(s).remaining
+ seat(p,1,pot('mug',{depth:135,glaze:3}))
+ s.cup='deck'
+ const saved=reload(s)
+ assert.equal(Ceramics.selected(saved).glaze,3)
+ assert.equal(Ceramics.held(saved).glaze,1)
+ assert.equal(home.drink(saved).remaining,level)
+ assert.equal(Ceramics.inUse(saved,0),true)
+ assert.equal(Ceramics.inUse(saved,1),false)
+ saved.cup=null
+ assert.equal(Ceramics.inUse(saved,0),false)
+ saved.cup='hand'
+ home.pour(saved)
+ assert.equal(Ceramics.held(saved).glaze,3)
+})
+test('the kettle does not replace a drink and restores stored coffee from old saves',()=>{
+ game.Blends={assets:[]}
+ game.House={names:{deck:'Deck'}}
+ vm.runInContext(readFileSync(join(__dirname,'../js/tealife.js'),'utf8'),game)
+ const s=start(),api={toast:()=>{},fx:()=>{},hold:()=>{}}
+ s.room='sauna';s.p={dir:'up'}
+ assert.equal(game.TeaLife.canBrew(s,api),true)
+ game.TeaLife.served(s,api,{name:'Meadow'})
+ assert.equal(s.p.dir,'left')
+ assert.equal(game.TeaLife.canBrew(s,api),false)
+ s.cup='deck'
+ assert.equal(game.TeaLife.canBrew(s,api),false)
+ s.discover.savedMug={place:'deck',sips:2,filled:8}
+ s.cup=null
+ game.TeaLife.finished(s)
+ assert.equal(s.cup,'deck')
+ assert.equal(s.sips,2)
+ assert.equal(s.cupFilled,8)
+ assert.equal(s.discover.savedMug,undefined)
+})

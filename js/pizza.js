@@ -150,7 +150,7 @@
    const scale=size/100*crustScale(pie)
    c.save();c.translate(w/2,h/2);c.scale(scale,scale)
    const saved=pie.grate!=null?{...pie,shreds:A.restore(unpackShreds(pie.grate),pie.grateOrder)}:pie
-   P.slices(c,saved,null,0,1)
+   P.slices(c,saved)
    c.restore()
   }
  }
@@ -192,7 +192,7 @@
   let honeyMode=false
   const root=document.createElement('div')
   root.className='pizza-stage'
-  root.innerHTML='<canvas aria-label="Pizza oven. Space lights the fire. Use Enter for the next step, O for the oven, and Z to undo. Shape with arrows and Space. Choose S for sauce, C for cheese or a numbered bowl. Hold Space and move to spread or sprinkle. During baking, Space turns, Shift and left or right slide on the stone, Up checks the base, Enter takes out."></canvas>'+
+  root.innerHTML='<canvas aria-label="Pizza oven. Space lights the fire. Use Enter for the next step, O for the oven, and Z to undo. Shape with arrows and Space. Choose S for sauce, C for cheese or a numbered bowl. Hold Space and move to spread or sprinkle. During baking, Space turns, Shift and left or right slide on the stone, Up checks the base, Enter takes out. Tap a slice or press Enter to take it to the deck table."></canvas>'+
    '<div class="pz-bowls"></div><div class="pz-bar"><div role="status" class="pz-note"></div></div>'
   const stove=document.createElement('button')
   stove.type='button';stove.className='pz-stove';stove.hidden=true
@@ -213,7 +213,7 @@
   const still=api.reduced,tempo=still?.62:1,fx=(n,l=1)=>api.fx(n,l)
   const night=api.sky().minute>=1110||api.sky().minute<325
   let tall,cx,cy,raf,last=0,time=0,stopped=false,keyboard=false,tabbing=false
-  let drag,spin,slide,chip,rolled,test,match,keyStroke,lastToolSound=-1
+  let drag,spin,slide,rolled,test,match,keyStroke,lastToolSound=-1
   let checking=false,lift=0,fromTime=0,fireButton
   const strokes={dough:[]}
   const prepPhase=()=>p.phase==='dough'||dressing()
@@ -614,18 +614,16 @@
    fx(p.result.score>=88?'bakeGreat':p.result.score>=65?'bakeGood':'bakeLow')
    phase('result')
   }
-  function eat(i){
-   if(i<0||p.eaten===63||time-afterRating<.35)return
-   if(i==null){i=0;while(p.eaten&(1<<i))i++}
-   if(i<0||p.eaten&(1<<i))return
-   p.eaten|=1<<i;chip=still?null:{at:time,n:i}
-   fx('crunch',.68);api.save()
-   if(p.eaten===63)ui()
+  // Selecting a wedge only starts the walk. The table owns the bite.
+  function toTable(i){
+   if(time-afterRating<.35)return
+   if(i!=null&&(i<0||p.eaten&(1<<i)))return
+   api.toTable(i)
   }
   function again(){
    reset()
    cancel()
-   chip=slide=rolled=spin=flash=test=match=null
+   slide=rolled=spin=flash=test=match=null
    strokes.dough.length=0
    lift=0
    cursor={x:0,y:-51};aim=0
@@ -634,7 +632,7 @@
   }
   // The oven, the journal photo and the table all use this same pie.
   // Only "Again" or finishing the last slice clears the board.
-  const actions={tend,board:toBoard,oven:visitFire,next,back,undoPrep,bake,turn,pull,again,undo,honey:toggleHoney,undoHoney,done:()=>p.eaten===63?api.close():api.toTable()}
+  const actions={tend,board:toBoard,oven:visitFire,next,back,undoPrep,bake,turn,pull,again,undo,honey:toggleHoney,undoHoney,done:()=>p.eaten===63?api.close():toTable()}
   function point(e){
    const b=canvas.getBoundingClientRect()
    const scale=size*crustSize()
@@ -733,7 +731,10 @@
     if(e.clientY-d.y>Math.min(56,root.clientHeight*.115))pull()
     else turn(e.clientX<d.x-30?-1:1)
    }else if(p.phase==='cut')cut(d.start,q)
-   else if(p.phase==='result')eat(P.bite(p,q))
+   else if(p.phase==='result'&&!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<=7){
+    const slice=P.bite(p,d.start)
+    if(slice===P.bite(p,q))toTable(slice)
+   }
   }
   function key(e){
    const k=e.key.toLowerCase()
@@ -801,7 +802,7 @@
    }else if(p.phase==='result'){
     if(k==='r')again()
     else if(k==='enter')actions.done()
-    else if(use)eat()
+    else if(use)toTable()
    }
    return true
   }
@@ -913,7 +914,7 @@
      }
     }else P.cutter(c,p,trace,keyboard?aim:null,finish)
    }
-   if(result)P.slices(c,p,chip,time,still?1:ease(limit((time-afterRating)/.37)))
+   if(result)P.slices(c,p,still?1:ease(limit((time-afterRating)/.37)))
    c.restore()
    if((p.phase==='cut'||result)&&p.eaten!==63)steam(0,-39,1.35)
    c.restore()

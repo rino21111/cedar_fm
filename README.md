@@ -69,7 +69,7 @@ The log keeps 120 recent moments and 60 recent catches. The collections and your
 * Tap the freezer door with the photo for an ice cream sandwich, or open the lower door for an apple.
 * Sit down for breakfast. Try the folded newspaper. The three puzzles in each issue grow from five squares across to seven. Visit each square once and take the numbered stops in order. Use the arrows or draw the route. Back up over a line to erase it. Page Up and Page Down move between puzzles. You can leave your pencil marks and come back later.
 * The chimes at the kitchen end of the deck play with a tap or keys 1–5. Put seed out at the far end. Come back to see which birds visit.
-* The long deck table has a coffee flask. Tap a dish to sit down and eat, or sit on the stool and press E or Space for each bite. The table holds both pizza and fish. Leftovers stay there when you leave.
+* The long deck table has a coffee flask. Tap a dish to sit down and eat, or sit on the stool and press E or Space for each bite. The table holds both pizza and fish. Tap a slice at the oven to sit down and eat that slice. Walking away before the bite leaves it on the table. Leftovers stay there when you leave.
 * The basement photo album remembers your page. You can read it from either end of the sofa.
 
 ### Paper airplanes

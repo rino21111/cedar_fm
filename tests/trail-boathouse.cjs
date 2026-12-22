@@ -35,7 +35,7 @@ async function boot(store,search=''){
  await new Promise((finish,reject)=>{
   world.CedarStart={stage:noop,finish,fail:(msg,err)=>reject(err||Error(msg))}
   load(world,'discover','boathouse','tealife','spring','lowwater','waterorgan','intake-stone','passage','farshore',
-   'home','deck','valleyday','raster','bedroom-style','shore','game')
+   'home','deck','valleyday','raster','bedroom-style','shore','hands','game')
  })
  const key=(key,extra)=>events.keydown({key,target:{},preventDefault:noop,...extra})
  function select(id){
@@ -185,9 +185,12 @@ test('Intake and One Pine comparisons leave their puzzles intact and the return 
    assert.ok(item('boardAgain')&&item('pondYacht'))
    assert.equal(s.discover.westOpen,undefined)
    const {x,y,dir}=item('islandDig')
+   const hull=item('canoe')
+   assert.deepEqual([hull.x,hull.y,hull.dir],[x,y,dir])
    Object.assign(s.p,{x,y,dir})
    key('e')
    assert.equal(s.discover.sunKey,true)
+   assert.equal(item('islandDig'),undefined)
   }
   key('h')
   const {s:resumed}=await boot(store,'?'+room)

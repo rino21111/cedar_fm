@@ -28,6 +28,7 @@ window.TeaLife=(()=>{
  let visitTime=0,glass=0,still=0,visitor=0,watch='',water=-10,waterPlant=-10
  function enter(s,api,from){
   const d=s.discover
+  if(s.cup&&s.cupSlot==null)s.cupSlot=d.pottery?.cups?.indexOf(Ceramics.held(s))??-1
   if(!d.fernStudio){
    if(s.dog.couch&&s.dog.room==='sauna')Object.assign(s.dog,{x:seat[0]+81,y:296})
    if(s.p.seat)Object.assign(s.p,{seat:'resting',x:seat[0],y:seat[1],dir:'right'})
@@ -86,12 +87,17 @@ window.TeaLife=(()=>{
   api.save();return true
  }
  function canBrew(s,api){
+  if(s.cup==='hand'){api.toast('I’ll finish my drink first.');return false}
+  if(s.cup){
+   api.toast('My cup is still in the '+House.names[s.cup].toLowerCase()+'.')
+   return false
+  }
   if(s.recordHand||s.duck?.room==='hand'){api.toast('I need both hands for the kettle.');return false}
   return true
  }
  function served(s,api,tea){
   const d=s.discover
-  if(s.cup&&!d.serving)d.savedMug={place:s.cup==='hand'?'kitchen':s.cup,sips:s.sips||0,filled:s.cupFilled}
+  if(s.room==='sauna')s.p.dir='left'
   d.serving=tea;s.cup='hand';s.sips=0;PotteryHome.pour(s)
   d.lastBlend={...tea,until:s.elapsed+240}
   if(tea.tea===2&&tea.good)d.stagTea=s.elapsed+240
@@ -103,10 +109,13 @@ window.TeaLife=(()=>{
  }
  function finished(s){
   const d=s.discover
+  delete s.cupSlot
+  // Older saves could have coffee tucked away during tea.
   if(d.savedMug){s.cup=d.savedMug.place;s.sips=d.savedMug.sips;s.cupFilled=d.savedMug.filled;delete d.savedMug}
   delete d.serving
  }
  function cup(g,s,x,y,w,h){
+  if(s.empty)return Ceramics.draw(g,s,x,y,w,h,{angle:.26})
   return Ceramics.draw(g,s,x,y,w,h,{color:s.discover.serving?.color||'#602810',level:PotteryHome.drink(s)?.level??1-(s.sips||0)*.28})
  }
  function tick(s,v,api,dt){
@@ -655,6 +664,7 @@ window.TeaLife=(()=>{
   // behind them visible instead of replacing the whole shelf.
   if(d.pottery?.cups?.length){
    for(let i=0;i<d.pottery.cups.length;i++){
+    if(Ceramics.inUse(s,i)||v.player?.carryingTea&&i===d.pottery.pick)continue
     const x=178+25*i
     ellipse(g,x,258,12.5,2.5,'#2e1912b7')
     Ceramics.drawAt(g,s,i,x,258,24,21)

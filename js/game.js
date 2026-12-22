@@ -387,18 +387,18 @@ const field=api({
   else use(byId('found-'+k))
  },
  caption,art:name=>Scene.art(name),device,stand,hold:holdAction,skyMenu:sky,sip,
- tableBite(kind){
-  if(motion==='supper'&&motionTo>v.t)return false
+ tableBite(kind,finish,slice){
+  if(eating())return false
   fx.supper=kind
+  fx.slice=slice
   holdAction('supper',1.45)
-  if(atBeachChair())fx.shoreBite=s.fishing.shore
-  else runTimer(()=>{
-   if(p.seat!=='resting'||s.room!=='deck'||motion!=='supper'||motionTo<=v.t)return
+  atContact(.61,()=>{
+   finish()
    const fish=kind==='fish'
    Sound.fx(fish?'iceBite':'crunch',fish?.43:.62)
    caption(fish?'A forkful of fish':'Crust crunches')
-  },410)
-  react('food')
+   react('food')
+  })
   return true
  },
  through(room,x,y,dir){if(!busy)change(room,'edge',[x,y,dir])},
@@ -416,7 +416,7 @@ const field=api({
   Object.assign(p,{x,y,dir,seat:'resting'})
   motionTo=0;lastWalk=v.t;sound('cloth',.42)
  },
- act(id){held.clear();request(byId(id))},
+ act(id,props){held.clear();const o=byId(id);if(o)request({...o,...props})},
  // A scent can briefly take priority over ordinary following. It never
  // takes the lead away from a whistle, fetch or the player's hand.
  scent(x,y){
@@ -561,9 +561,10 @@ function device(which,spot){
   close()
   if(s.room==='kitchen')request(byId('stack'))
  }
- if(which==='pizza')actions.toTable=()=>{
+ if(which==='pizza')actions.toTable=slice=>{
   close()
-  if(s.room==='deck')request(byId('pizzaSlice'))
+  const dish=byId('pizzaSlice')
+  if(s.room==='deck'&&dish)request({...dish,slice})
  }
  if(which==='look')actions.lights=northernLights
  if(which==='guitar')actions.relay=s.look
@@ -962,7 +963,7 @@ function arrive(from){
 }
 function stand(){
  if(!p.seat)return
- if(atBeachChair())fx.shoreDish=fx.shoreBite=null
+ if(atBeachChair())fx.shoreDish=null
  if(p.seat==='bed'&&d.bed){
   const quiet=s.slow&&!held.has('shift')
   dogDelay=quiet?14:2.2
@@ -1230,6 +1231,10 @@ function updateDog(dt,walking,pace,velocity){
 }
 const playingDoors=new Set(['go','side','out','shut','brass','upstairs','westHall','westRug','eastHall','eastRug'])
 function request(o){
+ // Ignore a second press before it can turn the actor away from the
+ // toaster, reverse the clothing change or restart the reach.
+ if(motionTo>v.t&&o&&(motion==='pickup'&&fx.grip.id===o.id||
+    motion==='toast'&&o.id==='toast'||motion==='dress'&&fx.clothes===o.id))return
  if(!o||busy||modal.open&&!(window.RoomMusic?.carrying()&&playingDoors.has(o.id)))return
  looking=false
  interrupt()
@@ -1266,11 +1271,31 @@ function request(o){
   dogRoute=d.bed?[House.quiltEdge]:[]
   dogMood='tilt';moodEnd=v.t+3
  }
- const goal=nearest(s.room,o.x,o.y)
+ const hand=FieldHands.plan(o,s)
+ const point=FieldHands.approach(o,hand,s.room)
+ const goal=nearest(s.room,point.x,point.y)
  if(dist(goal,p)<(['lamp','out','shut','go','side','path','fridge','freezer','bowl','sink','kettle','teaSink','toast','brew','stone','ball','fishing','grill','birding','pet','drape','flask','stormLight','supper','summerTable','seat','seatLeft','mug','feeder','chime','peakBell','pantry-basil'].includes(o.id)?2:12)){use(o);return}
  travel=route(s.room,p,goal)
  target=o
  if(!travel.length)interrupt()
+}
+// Save a bite, drink or pickup at contact. Interrupted gestures never
+// run in the next room, in a menu or after reloading a save.
+let contact
+function atContact(delay,finish){
+ contact={room:s.room,seat:p.seat,pose:motion,end:motionTo,at:v.t+delay,finish}
+}
+function resolveContact(){
+ if(!contact)return
+ const c=contact
+ if(c.room!==s.room||c.seat!==p.seat||c.pose!==motion||c.end!==motionTo||travel.length||modal.open){
+  contact=null
+  if(c.pose===motion&&c.end===motionTo)motionTo=0
+ }else if(v.t>=c.at){
+  contact=null
+  c.finish()
+  save()
+ }
 }
 function holdAction(pose='reach',dur=.6){motion=pose;motionTo=v.t+dur}
 // A seat and its side table are a single reachable place. Leave the
@@ -1282,7 +1307,15 @@ function atBeachChair(){return s.room==='lake'&&p.seat==='lake'}
 function eating(){return motionTo>v.t&&['breakfast','drink','supper'].includes(motion)}
 function sip(){
  if(s.cup!=='hand'||eating())return
- holdAction('drink',1.45);sound('sip');s.sips=(s.sips||0)+1
+ // Finish lowering the same cup even if the last sip frees its shelf slot.
+ fx.drink={cup:'hand',cupSlot:s.cupSlot,minute:s.minute,sips:s.sips,elapsed:s.elapsed,cupFilled:s.cupFilled,
+  discover:{pottery:s.discover.pottery,serving:s.discover.serving,keeps:s.discover.keeps}}
+ holdAction('drink',1.45)
+ atContact(.6,finishSip)
+}
+function finishSip(){
+ if(s.cup!=='hand')return
+ sound('sip');s.sips=(s.sips||0)+1
  const cup=PotteryHome.drink(s)
  if(cup&&!cup.hot)caption('A cool sip')
  if(cup?cup.remaining<=0:s.sips>=3){
@@ -1291,7 +1324,7 @@ function sip(){
  }
 }
 function setCup(){
- s.cup=s.room;sound('mug');holdAction()
+ s.cup=s.room;sound('mug')
 }
 function sit(id){
  const key=id==='seatLeft'?'deckLeft':id==='rest'?'pier':id==='look'||s.room==='bed'?'window':s.room
@@ -1312,6 +1345,21 @@ function door(open){
  if(!open)caption('Door closes')
 
 }
+function beginPickup(o){
+ const hand=FieldHands.plan(o,s)
+ if(!hand||p.seat&&!atCupSeat())return false
+ FieldHands.start(hand,o,p,v.t)
+ fx.grip=hand
+ holdAction('pickup',hand.duration)
+ atContact(hand.contact,()=>{
+  // A dog can get there first. Never take an item that has moved.
+  const current=byId(o.id)
+  if(!current||!FieldHands.plan(current,s))return
+  applyUse(current,true)
+  hand.taken=true
+ })
+ return true
+}
 function use(o){
  if(!o)return
  interrupt()
@@ -1324,7 +1372,13 @@ function use(o){
     !field.canThrow()){
   toast(fetching?'He’s fetching the duck.':'Your hands are full.');return
  }
- if(window.Discover?.handle('use',o.id,s,field,o))return
+ if(!beginPickup(o))applyUse(o)
+}
+function applyUse(o,grasping=false){
+ // The hand already has a motion. Let the room run all of its usual
+ // inventory, sound and journal logic without starting a second reach.
+ const controls=grasping?{...field,hold(){}}:field
+ if(window.Discover?.handle('use',o.id,s,controls,o))return
  switch(o.id){
  case 'side':change(s.room==='music'?'yard':'music','side');return
  case 'path':change(s.room==='trail'?(o.dir==='right'?'lake':'yard'):'trail','edge');return
@@ -1340,10 +1394,19 @@ function use(o){
   holdAction();sound('bikeBell',.86);react('note');fx.bellAt=v.t;break
  case 'bikeLight':
   holdAction();s.bikeLight=!s.bikeLight;sound('click');break
- case 'hikers':
-  s.boots=!s.boots;holdAction('kneel',.62);sound('cloth');toast(s.boots?'Boots for the walk.':'I’ll leave my boots here.',1500);break
- case 'logs':
-  p.dir='left';s.boots=!s.boots;holdAction('kneel',.62);sound('cloth',.65);break
+ case 'wardrobe':case 'hikers':case 'logs':{
+  const coat=o.id==='wardrobe'
+  if(o.id==='logs')p.dir='left'
+  fx.clothes=o.id
+  holdAction('dress',coat ? .81:.95)
+  atContact(coat ? .35:.46,()=>{
+   if(coat)s.jacket=!s.jacket
+   else s.boots=!s.boots
+   sound('cloth',o.id==='logs' ? .65:1)
+   if(o.id==='hikers')toast(s.boots?'Boots for the walk.':'I’ll leave my boots here.',1500)
+  })
+  break
+ }
  case 'rest':sit('rest');break
  case 'stone':device('stones',o.throwTo);break
  case 'ball':
@@ -1361,6 +1424,8 @@ function use(o){
   break
  case 'pet':s.duck.room==='hand'?toss():doPet();break
  case 'duck':pickDuck();break
+ case 'takeBinoculars':s.discover.binoculars=true;sound('cloth');break
+ case 'takeRecorder':s.discover.recorder=true;sound('tape');break
  case 'fan':s.fan=!s.fan;holdAction();sound('click')
   if(s.fan&&fx.swallows>v.t)fx.swallows=Math.min(fx.swallows,v.t+1.51)
   if(!s.fan&&s.minute>=325&&s.minute<1110&&s.rain<.58){
@@ -1369,10 +1434,6 @@ function use(o){
   break
  case 'out':actionDoor();break
  case 'shut':door(false);break
- case 'takeBinoculars':
-  s.discover.binoculars=true;holdAction('reach',.45);sound('cloth');break
- case 'takeRecorder':
-  s.discover.recorder=true;holdAction('reach',.45);sound('tape');break
  case 'guitar':case 'patch':
   if(Spools.recording||o.closeup)device(o.id)
   else playHere(o.id==='patch'?'keys':'guitar')
@@ -1384,7 +1445,11 @@ function use(o){
   if(!atBeachChair())sit(o.id)
   if(atBeachChair()){
    if(o.plate)ShoreMeal.seat(s.fishing,o.plate)
-   if(s.fishing.shore)field.tableBite('fish')
+   const fish=s.fishing.shore
+   if(fish)field.tableBite('fish',()=>{
+    fx.shoreDish=fish
+    ShoreMeal.bite(s.fishing,fish)
+   })
   }
   break
  case 'table':
@@ -1432,17 +1497,18 @@ function use(o){
   if(s.pancakes?.phase!=='served'||eating())break
   if(!p.seat)sit('seat')
   if(s.cup==='hand')setCup()
-  s.breakfastDay=s.day
   fx.breakfast='pancake'
   holdAction('breakfast',1.45)
-  const meal=Pancakes.bite(s)
-  runTimer(()=>{if(p.seat==='kitchen')sound('iceBite',.48)},420)
-  react('food')
-  if(meal){
-   const score=meal.score.toFixed(1)+' / 10'
-   Journal.remember(s,'pancakes-'+s.day,'Pancakes at the nook · '+score+'. '+meal.note)
-   runTimer(()=>toast(score+'  ·  '+meal.note,4800),830)
-  }
+  atContact(.76,()=>{
+   s.breakfastDay=s.day
+   const meal=Pancakes.bite(s)
+   Sound.fx('iceBite',.48);caption('A bite of pancake');react('food')
+   if(meal){
+    const score=meal.score.toFixed(1)+' / 10'
+    Journal.remember(s,'pancakes-'+s.day,'Pancakes at the nook · '+score+'. '+meal.note)
+    toast(score+'  ·  '+meal.note,4800)
+   }
+  })
   break
  }
  case 'breakfast':case 'juice':{
@@ -1450,24 +1516,33 @@ function use(o){
   if(!p.seat)sit('seat')
   if(eating())break
   if(s.cup==='hand')setCup()
-  s[o.id+'Day']=s.day
   fx.breakfast=juice?'juice':'toast'
   holdAction('breakfast',1.45)
-  runTimer(()=>{if(p.seat==='kitchen')sound(juice?'sip':'crunch',.77)},375)
-  react('food')
+  atContact(.76,()=>{
+   s[o.id+'Day']=s.day
+   sound(juice?'sip':'crunch',.77);react('food')
+  })
   break
  }
  case 'toast':
-  if(s.toastReady){s.toastReady=false;p.dir='right';sound('crunch');holdAction('eat',1);react('food');break}
+  if(s.toastReady){
+   if(motion==='toast'&&motionTo>v.t)break
+   p.dir='right';holdAction('toast',1.48)
+   atContact(.86,()=>{s.toastReady=false;sound('crunch');react('food')})
+   break
+  }
   if(s.toasting){toast('A little longer.');break}
   holdAction();sound('click');s.toasting=s.elapsed+4.2;break
  case 'lamp':s.lamps[s.room]=!s.lamps[s.room];sound('click');holdAction();break
- case 'wardrobe':sound('cloth');s.jacket=!s.jacket;holdAction('reach',.48);break
  case 'books':sound('page');sit('seat');CedarLibrary.open(s,field);break
  case 'fruit':
   if(fx.snack&&v.t<motionTo&&motion==='snack')break
   fx.snack={fruit:true,at:v.t}
   holdAction('snack',2.31)
+  atContact(1.34,()=>{
+   s.discover.fruitDish={day:s.day,count:Math.max(0,BrewStation.apples(s)-1)}
+   fx.snack.picked=true
+  })
   break
  case 'freezer':case 'fridge':
   if(fx.snack&&v.t<motionTo&&motion==='snack')break
@@ -1480,7 +1555,8 @@ function use(o){
   holdAction();sound('cloth')
   FieldActivities.start(s,'feeder');Perch.scatter(s,v,true);break
  }
- save();updateMix()
+ if(!grasping)save()
+ updateMix()
 }
 const byId=id=>items(s).find(o=>o.id===id)
 // When shrinking, sample every source row so a moving eye or paw
@@ -1660,6 +1736,10 @@ function updatePlayer(dt){
  if(l>.1&&!turning&&free&&!busy){
   interrupt();stand();stopAlarm();motionTo=0
   dx/=l;dy/=l
+  // Holding Up after a pickup walks around the end of the cabinet.
+  if(s.room==='bed'&&!dx&&dy<0&&p.y>=498&&(p.x>=618||p.x<=272)){
+   dx=p.x>=618?-1:1;dy=0
+  }
   p.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up'
   // Short sweeps catch narrow thresholds even on a slow frame. Keep
   // the attempted endpoint so an outward step still opens the door.
@@ -1747,16 +1827,7 @@ function updatePlayer(dt){
  const playing=window.RoomMusic?.pose()
  const sipLeft=p.seat&&motion==='drink'&&motionTo>v.t?motionTo-v.t:0
  const supper=(atBeachChair()||p.seat==='resting'&&s.room==='deck')&&motion==='supper'&&motionTo>v.t
- // Commit the forkful at the mouth, never on the click or a wall-clock timer.
- if(fx.shoreBite){
-  if(!atBeachChair()||!supper)fx.shoreBite=null
-  else if(motionTo-v.t<=.84){
-   fx.shoreDish=fx.shoreBite
-   ShoreMeal.bite(s.fishing,fx.shoreBite)
-   fx.shoreBite=null
-   Sound.fx('iceBite',.43);caption('A forkful of fish');save()
-  }
- }
+ resolveContact()
  const hike=!!Discover.rooms[s.room]?.trail||s.room==='refuge'
  const alpine=hike&&s.room!=='ravine'
  v.player={dir:p.dir,playing,alpine,patTime:motion==='pet'&&motionTo>v.t&&v.t-fx.pat<1.48?v.t-fx.pat:null,jacket:s.jacket||alpine,boots:outdoors&&s.boots||hike,calm:s.calm,bed:p.seat==='bed',
@@ -1765,8 +1836,25 @@ function updatePlayer(dt){
   pose:p.seat?(sipLeft&&!atCupSeat()&&!outdoors&&s.room!=='sauna'&&s.room!=='deck'?'drink':'sit'):walk&&!action?'walk':motionTo>v.t?motion:'stand',
   breakfast:p.seat==='kitchen'&&motion==='breakfast'&&motionTo>v.t?fx.breakfast:null,
   supper:supper?fx.supper:null,
+  carryingTea:target?.carryingTea,
   plate:atBeachChair()?s.fishing.shore||fx.shoreDish:target?.plate,
-  sipLeft:supper||motion==='breakfast'&&p.seat==='kitchen'?Math.max(0,motionTo-v.t):sipLeft,t:v.t,stride,record:!playing&&s.recordHand,mug:!playing&&s.cup==='hand',duck:!playing&&s.duck.room==='hand'}
+  sipLeft:supper||motion==='breakfast'&&p.seat==='kitchen'?Math.max(0,motionTo-v.t):sipLeft,t:v.t,stride,record:!playing&&s.recordHand,mug:!playing&&(s.cup==='hand'||!!target?.carryingTea),duck:!playing&&s.duck.room==='hand'}
+ if(v.player.pose==='dress'){
+  if(fx.clothes==='wardrobe'){
+   v.player.pose='reach'
+   v.player.grip={angle:s.calm ? .97 : .95*limit(Math.min(.81-motionTo+v.t,motionTo-v.t)*4)}
+  }else v.player.pose='kneel'
+ }
+ if(motion==='pickup'&&motionTo>v.t){
+  if(p.seat)v.player.handoff=FieldHands.seated(fx.grip,v.t,s.calm)
+  else if(!walk||action)Object.assign(v.player,FieldHands.pose(fx.grip,v.t,s.calm))
+ }
+ if(motion==='drink'&&motionTo>v.t&&s.cup!=='hand')v.player.cupState=fx.drink
+ if(v.player.pose==='toast'){
+  const u=1.48-(motionTo-v.t)
+  Object.assign(v.player,{pose:u<.72?'reach':'eat',snack:'toast',inHand:u>=.33,
+   liftSnack:s.calm?.88:Math.min(1,u/.29)*(.97-.31*limit((u-.35)/.37)),bitten:u>=.86})
+ }
  updateDog(dt,walk&&!p.seat,walk&&!s.slow&&!fetching&&!p.seat?jog:0,travelDistance/dt)
  if(v.dance)danceStep(dt)
  if(shore.dogBusy())v.pet={...v.pet,x:d.x,y:d.y}

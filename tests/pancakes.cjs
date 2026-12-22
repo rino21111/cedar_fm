@@ -78,3 +78,30 @@ test('bites survive a reload, finish exactly once and keep the best score',()=>{
  assert.equal(bite(s),s.discover.lastPancakes)
  assert.equal(s.discover.bestPancakes,best)
 })
+
+test('a tap plates the cake intact, while a swipe, reversal or canceled lift leaves it on the skillet',()=>{
+ const noop=()=>{}
+ const events={addEventListener:noop,removeEventListener:noop}
+ const nodes={}
+ const root={...events,style:{setProperty:noop},dataset:{},
+  querySelector:k=>nodes[k]??={getContext:noop,setAttribute:noop,focus:noop,setPointerCapture:noop,
+   getBoundingClientRect:()=>({x:0,y:0,width:480,height:400})}}
+ const ctx={window:{...events},document:{...events,createElement:()=>root},asset:noop,
+  requestAnimationFrame:noop,cancelAnimationFrame:noop,Pantry:{has:()=>false}}
+ runInNewContext(readFileSync(join(__dirname,'../js/pancakes.js'),'utf8'),ctx)
+ const q=bake()
+ q.pan=q.stack.splice(0)
+ const [c]=q.pan
+ const tool=ctx.window.Pancakes.open({appendChild:noop},{pancakes:q},{fx:noop,save:noop})
+ const pointer=(type,dx=0)=>nodes['.v60-board']['onpointer'+type]({
+  type:'pointer'+type,button:0,pointerId:4,clientX:c.x+dx,clientY:c.y,preventDefault:noop})
+ pointer('down');pointer('up',32)
+ pointer('down');pointer('move',36);pointer('up')
+ pointer('down');pointer('cancel')
+ assert.equal(q.pan.length,3)
+ assert.equal(q.stack.length,0)
+ pointer('down');pointer('up',2)
+ assert.equal(q.pan.length,2)
+ assert.equal(q.stack[0],c)
+ tool.destroy()
+})

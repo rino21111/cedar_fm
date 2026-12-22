@@ -16,7 +16,7 @@
   const room=s.room,d=s.discover
   if(room==='camp'||room==='island')A('boardAgain','Take the boat',0,235,180,137,76,391,'up')
   if(room==='island'){
-   A('canoe','Look under the canoe',149,324,233,87,249,421,'up')
+   A('canoe','Look under the canoe',149,324,233,87,...(d.sunKey?[249,421,'up']:[416,419,'left']))
    A('cairn','Touch the stones',450,295,93,92,493,400,'up')
    A('pine','Sit under the pine',581,180,230,214,717,409,'up')
    if(!d.sunKey)A('islandDig','Look in the sand',365,387,71,45,416,419,'left')
@@ -417,7 +417,7 @@
    case 'boardAgain':Voyage.open(s,api,s.room);break
    case 'pine':api.sit(716,390,'left');api.dog(647,412);break
    case 'canoe':case 'islandDig':
-    api.dog(389,414);api.hold('pet',.78)
+    api.dog(342,421);api.hold(d.sunKey?'reach':'kneel',d.sunKey?.6:1.95)
     if(!d.sunKey){
      d.sunKey=true;dug=now;api.fx('yip');api.fx('tag',.71)
      api.toast('He dug up a little sun-shaped key. “Rec hall” is stamped on the back.',4700)
@@ -741,7 +741,7 @@
   '       i       '
  ]
  const spareKeys=[]
- function sunKey(g,t,night,found,u){
+ function sunKey(g,t,night,hand){
   const ix=+night
   if(!spareKeys[ix]){
    const c=document.createElement('canvas');c.width=30;c.height=30
@@ -766,11 +766,11 @@
   }
   const k=spareKeys[ix]
   g.save()
-  const lift=found?max(0,sin(u))*9:0
-  g.translate(found?396:375,found?375:390);g.scale(.75,.75)
+  const found=!!hand
+  g.translate(hand?.x??375,hand?.y??390);g.scale(.75,.75)
   if(found){
-   pool(g,-3,17,21,4,'#572120',.65-lift*.03)
-   g.translate(-13,-13-round(lift*4/3))
+   // The punched eye is hooked over a fingertip, in front of the cuff.
+   g.translate(-7,-7)
    g.drawImage(k,0,0)
   }else{
    g.translate(-7,-4)
@@ -804,8 +804,7 @@
   if(!island&&d.campFinale)finale(g,s.calm?9:now-answer,t,night)
   Voyage.moored(g,-16,331+(s.calm?0:.94*sin(t*1.4)),s.calm?0:t,night,338,1)
   if(island){
-   const u=now-dug
-   if(!d.sunKey||u<3)sunKey(g,t,night,d.sunKey,u)
+   if(!d.sunKey)sunKey(g,t,night)
    for(let i=0;i<5;i++){
     const age=now-cairn-i*.42
     if(age>0&&age<.88){g.globalAlpha=1-age/.88;light(g,496,[374,354,339,325,317][i],25,'#ffe783');g.globalAlpha=1}
@@ -1113,12 +1112,23 @@
     homeMovies=reel.length>0&&!!s.discover.homeMovies
     if(reel.length)CedarFilm.image(reel[0])
    }
-   if(s.room==='island'&&!s.discover.sunKey)api.dog(387,421)
+   dug=-10
+   if(s.room==='island'&&!s.discover.sunKey)api.dog(342,421)
   },
   tick(s,v,api){
    const paused=UI.modal.open&&!livePiano
    if(s.room==='lodge'&&started!=null&&paused)started+=v.t-now
    now=v.t
+   if(s.room==='island'&&now-dug<1.95){
+    if(v.player.pose!=='kneel')dug=-10
+    else{
+     if(now-dug>.64)v.player.pose='reach'
+     if(s.dog.room==='island'&&abs(s.dog.x-342)<2&&abs(s.dog.y-421)<2){
+      v.pet.pose=now-dug<.68?'sniff':'tilt'
+      v.pet.dir='right'
+     }
+    }
+   }
    if(s.room!=='lodge'||started==null||paused){
     stopMotor?.();stopMotor=null;return
    }
@@ -1145,7 +1155,13 @@
    v.projecting=s.room==='lodge'&&started!=null
    if(s.room==='lodge')hall(g,s,t,night)
   },
-  over(g,s){if(s.room==='lodge')reels(g,s)},
+  over(g,s,v,t,night){
+   if(s.room==='lodge')reels(g,s)
+   if(s.room!=='island'||!s.discover.sunKey||now-dug>=1.95)return
+   // Draw the brass after both actors so the dog can't hide the discovery.
+   const raised=v.player.pose==='reach'
+   sunKey(g,t,night,{x:s.p.x-(raised?40:53),y:s.p.y-(raised?78:31)})
+  },
   clip(g,s,x,y,pet){
    if(s.room!=='lodge'||x<145||x>776)return
    const bench=y<434&&(pet||!s.p.seat)?cushion:''

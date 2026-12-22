@@ -100,7 +100,7 @@
   const bob=walk&&!calm?Math.round(Math.cos(stride*Math.PI*4))*px:0
   const sleeve=!opt.plate&&record&&window.Records?.cover(record)
   const plate=side&&!sit&&opt.plate
-  const held=!opt.snack&&!opt.pouring&&(plate||duck||mug||sleeve)&&['stand','walk','reach'].includes(pose)
+  const held=!opt.grip&&!opt.snack&&!opt.pouring&&(plate||duck||mug||sleeve)&&['stand','walk','reach'].includes(pose)
   let n=walk?legs:base
   if(pose==='pet')n=!calm&&(opt.patTime==null?t%1>.4:opt.patTime%.74<.35)?29:12
   else if(pose==='kneel')n=29
@@ -232,16 +232,25 @@
    ShoreMeal.draw(ctx,plate,0,0)
    ctx.restore()
   }
-  const raise=opt.liftSnack
+  const raise=opt.grip?.angle??opt.liftSnack
   if(raise&&n===13){
    // Hinge the reaching arm at the sleeve as the snack is lifted.
    const k=.335,arm=atlases[+!!jacket]
    ctx.save()
    ctx.clearRect(9,-67,33,17)
    ctx.translate(8,-61)
+   if(opt.grip?.reach)ctx.scale(opt.grip.reach,1)
    ctx.rotate(-raise)
    ctx.imageSmoothingEnabled=true
    ctx.drawImage(arm,425,1207,88,42,-.7,-6.67,88*k,42*k)
+   ctx.restore()
+  }
+  if(opt.grip?.visible&&n===13){
+   // Keep the prop upright while it follows the very same wrist arc.
+   ctx.save()
+   ctx.translate(8+24*Math.cos(raise)*opt.grip.reach,-61-24*Math.sin(raise))
+   ctx.scale(1/scale,1/scale)
+   FieldHands.draw(ctx,opt.grip.id)
    ctx.restore()
   }
   if(opt.snack&&opt.inHand&&(n===13||n===30)){
@@ -256,7 +265,13 @@
     ctx.translate(jacket?17.4:17.9,jacket?-74.4:-75.1)
     ctx.clearRect(-5.6,-5.9,12,10)
    }
-   if(cream){
+   if(opt.snack==='toast'){
+    const edge=opt.bitten?-1:-6
+    box(-6,edge,12,7-edge,dark);box(-7,edge+1,14,3,dark)
+    box(-5,edge+1,10,5-edge,'#984217');box(-6,edge+2,12,2,'#d57c34')
+    box(-4,edge+2,8,3-edge,'#fac062');box(-3,edge+2,5,2,'#ffdf8c')
+    box(1,3,2,1,'#a45322')
+   }else if(cream){
     box(-6,-6,13,11,dark)
     box(-5,-5,11,9,'#7b3825')
     box(-5,-5,11,1,'#c87c45')

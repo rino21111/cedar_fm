@@ -92,25 +92,23 @@ window.PizzaPeel=(()=>{
    dot(c,x-Math.sin(a)*side*.74,y+Math.cos(a)*side*.74,.41,i%2?'#ffe89d':'#8d3e21')
   }
  }
- function slices(c,p,chip,t,part){
+ function slices(c,p,part=1){
   const edges=T.edges(p),q=p.pivot||center,shape=shapeOf(p)
   const tips=shape?edges.map(a=>T.tip(p,a)):null
   for(let i=0;i<6;i++){
    const a=edges[i],b=edges[i+1],mid=(a+b)/2
    const gone=(p.eaten&(1<<i))!==0
-   const lift=gone&&chip?.n===i?Math.min(1,(t-chip.at)*3)**2:gone?1:0
    if(gone){
     for(let j=0;j<14;j++){
      const {x,y}=T.tip(p,a+(b-a)*(j+.5)/14)
      const r=.21+.73*Math.abs(Math.sin(j*11+i))
      dot(c,q.x+(x-q.x)*r,q.y+(y-q.y)*r,j%3*.32+.45,j%3?'#a54020':'#ffd870')
     }
+    continue
    }
-   if(lift===1)continue
-   const d=part*3+lift*80
+   const d=part*3
    c.save()
-   c.translate(Math.cos(mid)*d,Math.sin(mid)*d-lift*27)
-   c.globalAlpha*=1-lift
+   c.translate(Math.cos(mid)*d,Math.sin(mid)*d)
    // Only the two radial edges cut the image. The arc is centered at
    // the junction and clears the farthest blister, even on a wide pie.
    c.beginPath();c.moveTo(q.x,q.y)

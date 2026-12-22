@@ -5,6 +5,9 @@ window.Pancakes=(()=>{
  const {sin,cos,abs,atan2,hypot,max,min,round,floor,sqrt,PI,exp}=Math,T=PI*2
  const clamp=(x,a=0,b=1)=>max(a,min(x,b)),mix=(a,b,t)=>a+(b-a)*t
  const panX=232,panY=192,panR=147
+ // Fit the whole side plate alongside the hob. Keep stored batter
+ // positions, touch targets and keyboard pours in skillet coordinates.
+ const panLeft=59,panScale=.9,plateX=28,plateY=355
  const fresh=()=>({phase:'mix',flour:0,milk:0,egg:false,whisk:0,
   heat:5,temp:25,fat:0,burn:0,left:3.15,pan:[],stack:[],toppings:[]})
  const consistency=q=>clamp((q.milk+42)/(q.flour+1)*91/152,.45,1.6)
@@ -594,7 +597,28 @@ window.Pancakes=(()=>{
    })
    g.restore()
   }
-  function panView(q,t,act,flip,keyboard){
+  // The plate sits beside the skillet. Ladle size, edge and crust are
+  // the very same ones that leave the pan and arrive at the table.
+  function plating(q,t,moving){
+   position(plateX,plateY,0,.79,1.09)
+   tile('plate',238,166,()=>willow(102,62),7)
+   g.restore()
+   for(const [i,c] of q.stack.entries()){
+    const at=moving.get(c)
+    const progress=at==null?1:clamp((t-at)/.52)
+    const u=progress*progress*(3-2*progress),lift=sin(PI*progress)
+    const x=mix(c.x,plateX+4*cos(c.seed),u),y=mix(c.y,plateY-6-i*11,u)
+    const k=c.r/65
+    shadow(x+3,y+5,c.r+15,c.r+13,1-.52*lift)
+    const top=y-lift*53
+    if(progress<1)spatula(x+13+max(0,u-.84)*180,top+12,k*.93)
+    position(x,top,0,k*(1+.08*lift),k*(1-.13*u-.22*lift))
+    cake(c,false,9+6*clamp(c.heat)+6*lift)
+    g.restore()
+   }
+  }
+  function panView(q,t,act,flip,keyboard,moving){
+   position(panLeft,0,0,panScale)
    position(panX,panY)
    tile('hob',450,410,hob,9)
    if(q.heat){
@@ -674,6 +698,7 @@ window.Pancakes=(()=>{
      g.restore();g.restore();g.restore()
     }
    }
+   plating(q,t,moving)
    if(keyboard){
     g.save()
     g.font='bold 16px monospace';g.textAlign='center'
@@ -684,6 +709,7 @@ window.Pancakes=(()=>{
     })
     g.restore()
    }
+   g.restore()
   }
   return {mixView,panView,finished,stack}
  }
@@ -729,6 +755,7 @@ window.Pancakes=(()=>{
   const fx=(name,n=.5)=>api.fx(name,n)
   const focus=()=>board.focus({preventScroll:true})
   let hand,flip,frame,t=0,last=0,sizzled=0,saved=0,confirm=false
+  const moving=new Map()
   let keys=false,msg='',until=0
   const explain=(text,delay=2.4)=>{msg=text;until=t+delay}
   function button(id,text,label=text){
@@ -746,7 +773,7 @@ window.Pancakes=(()=>{
    if(q.phase==='pan'){
     if(hand?.cake)return hand.cake.turned?'Underside. Release, then tap to plate.':'Underside. Swipe up to flip or let go to keep cooking.'
     if(keys)return '± heat · B butter · Hold Space to pour. 1–3 to flip or plate. Hold to peek.'
-    if(!q.pan.length)return canPour(q)?'Hold an open spot to pour. Let go at the size you want.':'Move the stack to the plate.'
+    if(!q.pan.length)return canPour(q)?'Hold an open spot to pour. Let go at the size you want.':'Choose Finish stack to add toppings.'
     return q.pan.every(c=>c.turned)?'Hold to peek underneath. Tap a flipped pancake to plate.':
      'Hold to peek. Swipe up to flip, then tap to plate. Watch for open bubbles.'
    }
@@ -828,7 +855,7 @@ window.Pancakes=(()=>{
     if(api.toTable)api.toTable();else api.close()
     return
    }
-   until=0;hand=flip=null
+   until=0;hand=flip=null;moving.clear()
    fx('cloth');card();api.save();focus()
   }
   function action(id){
@@ -887,7 +914,9 @@ window.Pancakes=(()=>{
    if(flip?.cake===c&&t-flip.start<.39)return
    if(c.turned){
     q.pan.splice(q.pan.indexOf(c),1)
-    q.stack.push(c);fx('mug')
+    q.stack.push(c)
+    if(api.reduced)fx('mug')
+    else{moving.set(c,t);fx('turn',.38)}
    }else{
     turn(c,stroke)
     flip={cake:c,start:t};fx('turn');fx('sizzle',.49)
@@ -896,7 +925,8 @@ window.Pancakes=(()=>{
   }
   function point(e){
    const b=canvas.getBoundingClientRect()
-   return [(e.clientX-b.x)/b.width*480,(e.clientY-b.y)/b.height*400]
+   const x=(e.clientX-b.x)/b.width*480,y=(e.clientY-b.y)/b.height*400
+   return q.phase==='pan'?[(x-panLeft)/panScale,y/panScale]:[x,y]
   }
   function down(e){
    if(e.button!==0||hand||confirm||!['mix','pan'].includes(q.phase))return
@@ -910,7 +940,7 @@ window.Pancakes=(()=>{
     const c=q.pan.find(c=>hypot(c.x-x,c.y-y)<=c.r+9)
     if(c){
      if(flip?.cake===c&&t-flip.start<.39)return
-     hand={id:'lift',cake:c,start:t,x,y};until=0;refresh()
+     hand={id:'lift',cake:c,start:t,x,y,px:e.clientX,py:e.clientY};until=0;refresh()
     }else if(hypot(x-398,y-61)<40){
      start('dial',x,y);setDial(x,y)
     }else if(hypot(x-panX,y-panY)<panR+8)start('pour',x,y)
@@ -935,10 +965,11 @@ window.Pancakes=(()=>{
     hand.y=195+(y-195)*min(1,98/max(.1,d))
     refresh()
    }else if(hand.id==='dial')setDial(x,y)
+   else if(hand.id==='lift'&&hypot(e.clientX-hand.px,e.clientY-hand.py)>=12)hand.moved=true
   }
   function release(e){
    if(!hand||hand.pointer!==e.pointerId)return
-   const {id,x,y,size,start,cake}=hand
+   const {id,x,y,size,start,cake,px,py,moved}=hand
    hand=null
    if(e.type==='pointerup'||e.type==='keyup'){
     const age=t-start
@@ -949,7 +980,7 @@ window.Pancakes=(()=>{
      if(e.type==='keyup'){
       if(age<.36)handleCake(cake,1)
      }else if(cake.turned){
-      if(age<.36)handleCake(cake,1)
+      if(age<.36&&!moved&&hypot(e.clientX-px,e.clientY-py)<12)handleCake(cake,1)
       else explain('Tap briefly to plate this one.')
      }else{
       const rise=y-point(e)[1]
@@ -1011,6 +1042,9 @@ window.Pancakes=(()=>{
     }
    }
    if(flip&&t-flip.start>=.39)flip=null
+   for(const [cake,start] of moving)if(t-start>=.52){
+    moving.delete(cake);fx('mug',.42)
+   }
    if((hand||q.phase==='pan')&&t-saved>2.4){saved=t;api.save()}
    if((hand&&q.phase==='mix')||msg&&t>=until){if(t>=until)msg='';refresh()}
   }
@@ -1020,7 +1054,7 @@ window.Pancakes=(()=>{
    if(repaint||q.phase==='pan'||q.phase==='mix'){
     g.clearRect(0,0,480,400)
     if(q.phase==='mix')art.mixView(q,t,hand)
-    else if(q.phase==='pan')art.panView(q,t,hand,flip,keys)
+    else if(q.phase==='pan')art.panView(q,t,hand,flip,keys,moving)
     else art.finished(q)
     repaint=false
    }

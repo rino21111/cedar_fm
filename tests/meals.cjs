@@ -4,7 +4,7 @@ const vm=require('node:vm')
 const {readFileSync}=require('node:fs')
 const {join}=require('node:path')
 
-function table(save){
+function table(save,onBite){
  let patio
  vm.runInNewContext(readFileSync(join(__dirname,'../js/patio.js'),'utf8'),{
   Discover:{add(plugin){patio=plugin}}
@@ -18,7 +18,13 @@ function table(save){
  const api={
   sit(x,y,dir){Object.assign(s.p,{x,y,dir,seat:'resting'})},
   stand(){s.p.seat=null},dog(){},save(){},
-  tableBite(kind){assert.equal(s.p.seat,'resting');bites.push(kind);return true}
+  tableBite(kind,finish,slice){
+   assert.equal(s.p.seat,'resting')
+   bites.push(kind)
+   if(onBite)onBite(finish,slice)
+   else finish()
+   return true
+  }
  }
  function hit(x,y){
   const hits=[]
@@ -27,15 +33,15 @@ function table(save){
   })
   return hits.at(-1)
  }
- function tap(x,y=247){
+ function tap(x,y=247,slice){
   const id=hit(x,y)
   assert.ok(id)
-  assert.ok(patio.use(id,s,api))
+  assert.ok(patio.use(id,s,api,{slice}))
  }
  return {s,bites,tap,hit}
 }
 
-test('the long table serves both dishes independently, including slices already eaten at the oven',()=>{
+test('the long table serves both dishes independently, including partially eaten pizzas from older saves',()=>{
  const {s,bites,tap,hit}=table()
  s.pizza.eaten=0b100101
  assert.equal(hit(1242,241),'flask')
@@ -83,4 +89,25 @@ test('only finished pizza is served and leftovers stay available from the stool'
  tap(1103,283)
  assert.deepEqual(bites,Array(6).fill('pizza'))
  assert.equal(s.p.seat,null)
+})
+
+test('walking away leaves the selected slice or last forkful available',()=>{
+ let contact,selected
+ const {tap,s}=table(null,(finish,i)=>{contact=finish;selected=i})
+ tap(1163,247,4)
+ assert.equal(selected,4)
+ assert.equal(s.pizza.eaten,0)
+ // Leave before the hand reaches the mouth and try a different slice.
+ s.p.seat=null
+ tap(1163,247,2)
+ assert.equal(selected,2)
+ assert.equal(s.pizza.eaten,0)
+ contact()
+ assert.equal(s.pizza.eaten,4)
+ s.discover.takeHome.bites=2
+ tap(1205)
+ assert.equal(s.discover.takeHome.bites,2)
+ contact()
+ assert.equal(s.discover.takeHome,undefined)
+ assert.equal(s.pizza.eaten,4)
 })

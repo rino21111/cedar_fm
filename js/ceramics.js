@@ -13,7 +13,11 @@ window.Ceramics=(()=>{
  const selected=s=>{const p=s.discover?.pottery;return p?.cups?.[p.pick]||null}
  // Brews at the hideaway always use the cup from the shelf. Back
  // home, putting the handmade cup away restores the white coffee mug.
- const held=s=>s.discover?.serving||s.discover?.keeps?.coffeeCup!==false?selected(s):null
+ // A filled cup stays the same shape and size until the last sip, even
+ // if the player changes the selection for tomorrow's coffee.
+ const held=s=>s.cup&&Number.isInteger(s.cupSlot)?s.discover?.pottery?.cups?.[s.cupSlot]||null:
+  s.discover?.serving||s.discover?.keeps?.coffeeCup!==false?selected(s):null
+ const inUse=(s,i)=>!!s.cup&&s.discover?.pottery?.cups?.[i]===held(s)
  const name=c=>c.name||c.coatNames||glazes[c.glaze]+' · '+kilns[c.fire]
  // The old cup rack remains exclusively drinkware. A second plank keeps
  // household pieces. A fitted piece always points at a shelf slot, never a
@@ -1092,6 +1096,7 @@ window.Ceramics=(()=>{
   let hint='',hide=0,range,menuWidth=0,menuHeight=0,mode,active=null
   const onShelf=()=>page==='shelf'||page==='replace'
   const currentSlot=()=>rack()[highlight]
+  const away=i=>!homeShelf&&inUse(s,i)
   const save=()=>api.save()
   const notes=c=>window.PotteryHome?.profile(c)?.note||patterns[c.kind]?.use||'Tea and coffee'
   const nickname=c=>c.name||title(c)
@@ -1185,8 +1190,10 @@ window.Ceramics=(()=>{
     else{inspect=true;cup=c;go('done')}
     return
    }
+   const brew=drink(c)&&s.room==='sauna'
+   if(brew&&!TeaLife.canBrew(s,{toast:message=>say(message,2.5)}))return
    install(c);api.close()
-   if(drink(c)&&s.room==='sauna')api.act('teaKettle')
+   if(brew)api.act('teaKettle',{carryingTea:true})
    else api.toast(notes(c))
   }
   function reveal(){
@@ -1256,17 +1263,18 @@ window.Ceramics=(()=>{
    const replacing=page==='replace'
    let press
    function prompt(){
+    if(currentSlot()&&away(highlight))return nickname(currentSlot())+' · In use'
     if(replacing)return overwrite<0?'Choose a piece to retire to the journal.':'Retire '+nickname(currentSlot())+' to the journal?'
     if(!rack().length)return homeShelf?'A shelf for pieces you bring home.':'A shelf for tea and coffee cups.'
     const c=currentSlot()
-    return nickname(c)+' · '+notes(c)+(fitted(s,slot(c))===c?' · In use':'')
+    return nickname(c)+' · '+notes(c)+(fitted(s,slot(c))===c?(homeShelf?' · In use':' · Selected'):'')
    }
    function choose(i){
     if(!rack()[i])return
     highlight=i;hide=0;fx('mug',.5)
-    if(replacing)overwrite=i
-    else if(!homeShelf)install(currentSlot())
-    else state.lastHome=i
+    if(replacing)overwrite=away(i)?-1:i
+    else if(homeShelf)state.lastHome=i
+    else if(!away(i))install(currentSlot())
     controls()
    }
    function controls(){
@@ -1284,7 +1292,7 @@ window.Ceramics=(()=>{
      })
      b.setAttribute('aria-pressed',String(homeShelf===home))
     }
-    if(currentSlot()){
+    if(currentSlot()&&!away(highlight)){
      button(tray,'Look',()=>{inspect=true;cup=currentSlot();go('done')})
      if(currentSlot().kind!=='studio')button(tray,homeShelf?'Use at home':'Brew tea',()=>use(currentSlot()),'fire')
     }
@@ -1303,6 +1311,7 @@ window.Ceramics=(()=>{
      else if(k==='n'&&!replacing)resume()
      else if(k==='enter'&&!e.repeat){
       if(replacing){if(overwrite>=0)storePiece(overwrite);else choose(highlight)}
+      else if(away(highlight))return true
       else if(currentSlot())use(currentSlot())
       else resume()
      }else if(k.startsWith('arrow')){
@@ -1447,9 +1456,11 @@ window.Ceramics=(()=>{
      }
      glow(g,x,y-45,126,'#ffd46935')
     }
-    const h=155,w=190,b=still(c)
-    shadow(g,x+18,y-5,w*.53,.12)
-    place(g,b,x,y,w,h)
+    if(!away(i)){
+     const h=155,w=190,b=still(c)
+     shadow(g,x+18,y-5,w*.53,.12)
+     place(g,b,x,y,w,h)
+    }
     if(refined){
      rect(g,x-18,y+11,36,14,'#351513')
      rect(g,x-17,y+12,34,12,chosen?'#f3b950':'#af6938')
@@ -1549,5 +1560,5 @@ window.Ceramics=(()=>{
    painter.destroy();SceneRaster.release(...Object.values(plates),canvas)
   }}
  }
- return {assets,draw,drawAt,open,selected,held,name,home,fitted,slot,place,still,model:{blank,fit,seat,dimensions,surface,assemble}}
+ return {assets,draw,drawAt,open,selected,held,inUse,name,home,fitted,slot,place,still,model:{blank,fit,seat,dimensions,surface,assemble}}
 })()

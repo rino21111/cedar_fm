@@ -126,6 +126,7 @@ Follow physical objects through their whole life. Pocket the binoculars in the b
 
 - **Scale and support.** Match the room’s pixel grid, light and perspective. Feet need ground, a seated figure needs a surface, a rug stops at the jamb and a boat displaces water. Check the dog's paws against the table while a disc moves.
 - **View and distance.** Compare the bedroom, deck, binoculars and camera at the same time and in the same weather. Follow cables to a support. Watch near fences pass faster than distant ridges. Reusing a painted lake behind another lake breaks the geography.
+- **Follow the object.** Tap a specific pizza slice, walk away before the bite and reload. The same slice should still be there. Try again and double-tap. Check for one bite, one sound and one missing slice. With a pickup, watch the empty hand approach, the object leave its resting place and the hand lift it. Test with the dog nearby and watch again with reduced motion. A save check alone missed a reach toward the wall and a double tap that hid the bite.
 - **Motion and sound.** Watch pickup, grip, release, impact and rest. Check for flicker when walking, rain behind drapes, wildlife with somewhere to stand and an exit when startled. Let sound respond to distance, doors and the action that produced it.
 
 [Room comparisons](art-bible.md#room-index) · [Drawing tools](art-bible.md#what-to-reuse) · [Review sheet](art-bible.md#review-sheet)

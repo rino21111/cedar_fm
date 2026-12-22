@@ -380,6 +380,13 @@ window.Pantry=(()=>{
    const x=round(sin(j*5)*31),y=j%3?-5+sin(j)*3:-22
    oval(g,x,y,1+j%4,1+j%3,['#27301c','#635d1f','#495017','#999431'][j%4])
   }
+  caps(g)
+  for(let j=0;j<6;j++){
+   const x=30+j*2
+   line(g,j%2?'#424814':'#94a331',1.7,x,-1,x+sin(j)*6,-5-j%3*4)
+  }
+ }
+ function caps(g){
   for(const [x,y,r,k] of [[6,-24,15,-.1],[-7,-21,11,-.6],[21,-22,13,.4],[8,-18,13,.09],[25,-15,9,.4],[-7,-14,9,-.53],[9,-9,10,-.18]]){
    g.save();g.translate(x,y);g.rotate(k)
    oval(g,1,1,r,r*.39,'#331d20aa')
@@ -393,9 +400,27 @@ window.Pantry=(()=>{
    rect(g,-r*.68,-r*.83,r*.5,1,'#ffefb9')
    g.restore()
   }
-  for(let j=0;j<6;j++){
-   const x=30+j*2
-   line(g,j%2?'#424814':'#94a331',1.7,x,-1,x+sin(j)*6,-5-j%3*4)
+ }
+ function handful(g,k){
+  g.scale(.67,.67)
+  if(k==='mushroom'){g.translate(-6,6);caps(g)}
+  else if(k==='basil')basilLeaves(g)
+  else if(k==='garlic')garlic(g)
+  else if(k==='honey')jar(g,true)
+  else if(k==='chili')paper(g)
+  else if(k==='tomato'){
+   oval(g,0,-13,15,14,ink)
+   oval(g,0,-13,14,13,wash(g,-8,-23,14,19,'#fff688','#ecad26','#a35414'))
+   oval(g,-7,-19,3,1.7,cream,-.58)
+   shape(g,'#435320','M-10 -24L-2 -26L-1 -32L2 -26L9 -23L3 -23L2 -19L-2 -24Z')
+  }else if(k==='rosemary'){
+   for(const angle of [-.48,0,.44]){
+    g.save();g.rotate(angle)
+    line(g,'#513319',2,0,0,0,-30)
+    for(let j=0;j<6;j++)for(const sign of [-1,1])
+     line(g,sign>0?'#3f6129':'#9db94d',2.6,0,-4-j*4,sign*5,-13-j*4)
+    g.restore()
+   }
   }
  }
  function basilLeaves(g){
@@ -497,5 +522,5 @@ window.Pantry=(()=>{
   })
  }
  Discover.add({items,use,under,over,furnishings,keepsakes})
- return {has,keep,restore,variant,landscape,get ids(){return Object.keys(names)}}
+ return {handful,has,keep,restore,variant,landscape,get ids(){return Object.keys(names)}}
 })()

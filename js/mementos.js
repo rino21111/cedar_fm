@@ -838,5 +838,5 @@ window.Mementos=(()=>{
   }
  }
  Discover.add({items,use,tick,enter,under,terrain,keepsakes})
- return {stone,rockColors,kitchenCup,drawToy,toy,duckCel,printed,fired,frame,framed,discarded,displayPostcard,postcardOnShelf,keepsakes,open}
+ return {stone,coachTile:()=>tile('lit'),rockColors,kitchenCup,drawToy,toy,duckCel,printed,fired,frame,framed,discarded,displayPostcard,postcardOnShelf,keepsakes,open}
 })()

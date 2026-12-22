@@ -133,7 +133,7 @@ window.BedroomActors=(()=>{
   ctx.setTransform(left?-1:1,0,0,1,Math.round(a*x+e),Math.round(d*y+f))
  }
  function draw(ctx,x,y,o,pet){
-  if(o.snack||o.dance||o.boots||o.listening)return false
+  if(o.grip||o.snack||o.dance||o.boots||o.listening)return false
   const {pose,dir,t=0,stride=0,calm}=o
   const side=dir==='left'||dir==='right'
   const tick=pose!=='walk'?0:pet?paintPoodle.walkFrame(o):Sprites.walkFrame(side,stride,o.gait)

@@ -94,6 +94,8 @@ window.PotteryHome=(()=>{
   return installed.get(piece)
  }
  function pour(s){
+  delete s.cupSlot
+  if(s.cup)s.cupSlot=s.discover?.pottery?.cups?.indexOf(window.Ceramics?.held?.(s))??-1
   if(at(s,'mug'))s.cupFilled=s.elapsed
   else delete s.cupFilled
  }

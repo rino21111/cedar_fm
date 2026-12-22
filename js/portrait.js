@@ -251,11 +251,6 @@ window.SpringPortrait=(()=>{
   const swing=s.calm?1:ease((age-.32)/.29)
   v.player.liftSnack=(handle+(shelf-handle)*swing)*(s.calm?1:ease(age/.21))
   v.player.inHand=age>=.76
-  if(snack.fruit&&v.player.inHand&&!snack.picked){
-   snack.picked=true
-   s.discover.fruitDish={day:s.day,count:Math.max(0,BrewStation.apples(s)-1)}
-   api.save()
-  }
   if(age>=1.34&&!snack.tasted){
    snack.tasted=true;api.fx(snack.ice?'iceBite':'appleBite',.83)
   }

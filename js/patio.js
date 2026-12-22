@@ -217,7 +217,7 @@
  let lampOut=-Infinity
  // Leave room for both dishes. The near end holds a round maple board
  // and the enamel plate on the folded cloth holds the catch.
- function supper(g,s,n){
+ function supper(g,s,n,slice){
   const f=fish(s)
   if(f){
    g.save();g.translate(1205,247)
@@ -245,12 +245,12 @@
    oval(g,0,0,19,7,'#ffd595')
    oval(g,0,0,18,6,'#bc6c38')
    for(let i=0;i<22;i++)rect(g,-12+round(19*random(42+i)),round(9*random(i))-5,2+round(5*random(31+i)),.75,i%3?'#ffbe6778':'#61271560')
-   const next=s.pizza.result
-   if(!pie||key?.result!==next||key.eaten!==s.pizza.eaten){
+   const next=s.pizza.result,eaten=s.pizza.eaten|(slice==null?0:1<<slice)
+   if(!pie||key?.result!==next||key.eaten!==eaten){
     const pan=document.createElement('canvas');pan.width=pan.height=226
     const c=pan.getContext('2d');c.translate(113,113)
-    PizzaPeel.slices(c,s.pizza,null,0,1)
-    pie=SceneRaster.prepare(pan,64,24,null,true);key={result:next,eaten:s.pizza.eaten}
+    PizzaPeel.slices(c,{...s.pizza,eaten})
+    pie=SceneRaster.prepare(pan,64,24,null,true);key={result:next,eaten}
    }
    g.imageSmoothingEnabled=false;g.drawImage(pie,-19,-10,38,16)
    if(n)oval(g,0,1,20,9,light(s)?'#3e193a70':'#0c1c4daf')
@@ -300,7 +300,7 @@
   g.restore()
   g.save();g.imageSmoothingEnabled=false
   g.drawImage(prop(night,lit),1059,186,252,135)
-  supper(g,s,night)
+  supper(g,s,night,v.player?.supper==='pizza'?v.fx.slice:null)
   if(lit){
    const x=1277,y=232
    const flicker=s.calm?0:sin(t*11)+.52*sin(t*17)
@@ -343,7 +343,7 @@
   if(fish(s))A('supper','Eat '+fish(s).name,pizza(s)?1182:1138,226,pizza(s)?42:86,50,1103,321,'right')
   if(pizza(s))A('pizzaSlice','Take a slice',1138,226,fish(s)?44:86,50,1103,321,'right')
  }
- function use(id,s,api){
+ function use(id,s,api,o){
   if(id==='stormLight'){
    s.lamps.porch=!light(s);api.fx('click');api.hold()
    lampOut=s.lamps.porch?-Infinity:s.elapsed
@@ -360,13 +360,22 @@
     if(s.cup==='hand')api.sip()
     else api.stand()
    }
-   if(id==='supper'&&fish(s)&&api.tableBite('fish')){
-    const f=fish(s)
-    f.bites=(f.bites||0)+1
-    if(f.bites===3)delete s.discover.takeHome
-   }
-   if(id==='pizzaSlice'&&pizza(s)&&api.tableBite('pizza')){
-    for(let i=0;i<6;i++)if(!(s.pizza.eaten&(1<<i))){s.pizza.eaten|=1<<i;break}
+   const dish=fish(s)
+   if(id==='supper'&&dish)api.tableBite('fish',()=>{
+    if(fish(s)!==dish)return
+    dish.bites=(dish.bites||0)+1
+    if(dish.bites===3)delete s.discover.takeHome
+   })
+   if(id==='pizzaSlice'&&pizza(s)){
+    const pie=s.pizza
+    let i=o?.slice
+    if(!Number.isInteger(i)||i<0||i>=6){
+     i=0
+     while(i<6&&(pie.eaten&(1<<i)))i++
+    }
+    if(i<6&&!(pie.eaten&(1<<i)))api.tableBite('pizza',()=>{
+     if(s.pizza===pie)pie.eaten|=1<<i
+    },i)
    }
   }else return false
   api.save();return true

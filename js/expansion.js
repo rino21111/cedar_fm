@@ -139,7 +139,7 @@ window.Expansion=(()=>{
   field:[[139,55,519,495],37,36],radio:[[760,17,519,533],36,38],
   divider:[[154,601,507,421],35,29],spring:[[757,601,507,421],35,29]
  }
- function paint(g,id,x,y,night=0,glint=false){
+ function paint(g,id,x,y,night=0,glint=false,held=false){
   const art=Scene.art('fieldkits')
   if(!art)return
   const [area,w,h]=crop[id],key=id+'/'+night
@@ -159,6 +159,7 @@ window.Expansion=(()=>{
    casesAtScale.set(key,c)
   }
   const c=casesAtScale.get(key)
+  if(held){g.drawImage(c,-18,-24,36,24);return}
   g.save()
   const shade=g.createRadialGradient(0,0,1,0,0,w*.65)
   shade.addColorStop(0,'#170c16d6');shade.addColorStop(.72,'#27101d7d');shade.addColorStop(1,'#34112400')

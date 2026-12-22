@@ -250,7 +250,10 @@ function actor(ctx,s,x,y,o,pet=false,seat=null,v={}){
  body.clearRect(0,0,W,H)
  if(o.pose==='walk')o={...o,gait:s.gait}
  if(o.duck&&window.Mementos?.toy(s))o={...o,mallard:true}
- if(!pet&&(o.mug||o.pose==='drink')&&s.discover?.pottery?.cups?.length)o={...o,cupState:s}
+ if(!pet&&!o.cupState&&(o.mug||o.pose==='drink')&&s.discover?.pottery?.cups?.length){
+  const cupState=o.carryingTea?{discover:s.discover,cup:'hand',cupSlot:s.discover.pottery.pick,empty:true}:s
+  o={...o,cupState}
+ }
  const feetY=pet?Y-(o.lift||0):Y
  const styled=!o.playing&&!o.paperPose&&BedroomStyle.hybrid(s)&&BedroomActors.draw(body,X,feetY,o,pet)
  if(!styled){

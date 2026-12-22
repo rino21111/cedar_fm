@@ -7,14 +7,14 @@
    title:'Cedar 808',label:'Play the 808',room:'basement',size:[77,31],
    there:[345,253,380,314,'up'],home:[731,433,603,375,'right'],
    note:'I found the 808 under the model railway. The coffee table upstairs is just the right height to tap out a beat.',
-   receipt:'On the coffee table in the music room.'
+   receipt:'Taking the 808 upstairs to the coffee table.'
   },
   sax:{
    title:'Tenor saxophone',label:'Play the saxophone',room:'lodge',size:[47,99],
    // Stand on the open boards beside the cradle, clear of the piano.
    there:[675,261,641,380,'right'],home:[326,397,348,393,'down'],
    note:'A tenor from Camp Sundown, with a little wear on the pearls. It has a stand beside the guitar now.',
-   receipt:'On its stand beside the guitar.'
+   receipt:'Taking the sax home to the stand beside the guitar.'
   }
  }
  const ids=Object.keys(cases),key=k=>'found-'+k
@@ -33,7 +33,27 @@
    A(key(k),spec.label,left-5,top-4,w+10,h+(k==='beat'&&!inRoom?19:8),x,y,dir)
   }
  }
+ // Ownership changes immediately. Keep the actual instrument in hand
+ // until the player needs those hands or leaves the room.
+ let delivery=null,emptyCradle=false
+ function tick(s,v,api,dt){
+  const p=v.player
+  if(!p)return
+  if(p.playing?.kind==='beat'&&s.room==='basement'){
+   // Lift the 808 off its low shelf to play at waist height.
+   p.playing={...p.playing,box:()=>CedarSession.onLap(s)}
+  }
+  if(!delivery)return
+  const {kind}=delivery
+  if(s.room!==cases[kind].room||s.p.seat||p.playing||!['stand','walk'].includes(p.pose)){
+   delivery=null
+   return
+  }
+  const u=delivery.progress=s.calm?1:Math.min(1,delivery.progress+dt*2.2)
+  p.playing={kind,portable:true,pack:u*u*(3-2*u),box:kind==='beat'?()=>CedarSession.onLap(s):null}
+ }
  function use(id,s,api){
+  delivery=null
   const k=ids.find(k=>key(k)===id)
   return play(k,s,api,false)
  }
@@ -47,7 +67,10 @@
    found[k]={day:s.day,minute:Math.floor(s.minute)}
    Journal.remember(s,key(k),spec.note)
    api.close()
-   api.hold('reach',.46)
+   s.p.dir='down'
+   delivery={kind:k,progress:0}
+   // Leave the cradle on the lodge floor until the room changes.
+   emptyCradle=k==='sax'
    api.fx(k==='beat'?'clack':'cloth',.6)
    api.save()
    api.toast(spec.receipt,3200)
@@ -88,11 +111,13 @@
   return cache.get(id).c
  }
  function under(g,s,v,t,night){
-  for(const k of ids)if(present(s,k)){
+  for(const k of ids){
+   const empty=k==='sax'&&emptyCradle&&s.room==='lodge'
+   if(!empty&&!present(s,k))continue
    const home=s.room==='music', [x,y]=home?cases[k].home:cases[k].there
-   if(k==='beat'&&home&&v.player?.playing?.machine)continue
+   if(k==='beat'&&v.player?.playing?.kind==='beat')continue
    const dim=(s.room==='lodge'&&v.projecting||home&&night&&!s.lamps.music)?2:night||s.room==='basement'?1:0
-   const tile=sprite(k,!home&&k==='beat',dim,k==='beat'?CedarBeat.step():-1,RoomArt.refined(s),s.discover.beats)
+   const tile=sprite(k,!home&&k==='beat',dim,k==='beat'?CedarBeat.step():-1,RoomArt.refined(s),s.discover.beats,empty?'stand':'')
    SceneRaster.stamp(g,tile,x,y,8,8)
   }
  }
@@ -139,11 +164,13 @@
   })
  }
  function enter(s){
+  delivery=null
+  emptyCradle=false
   if(!window.RoomMusic?.carrying())CedarLoops.leave()
   House.saxStand(!!s.discover.instruments?.sax)
   if(ids.some(k=>present(s,k)))Scene.load('worktop')
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)CedarLoops.leave()})
  window.addEventListener('pagehide',()=>CedarLoops.leave())
- Discover.add({items,use,under,clip,keepsakes,enter})
+ Discover.add({items,use,under,clip,keepsakes,enter,tick})
 })()

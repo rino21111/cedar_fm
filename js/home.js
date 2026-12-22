@@ -36,8 +36,9 @@ const bounds={
  // The narrow center of the pier is the only walkable ground beyond the beach.
  lake:[22,227,938,510,[0,0,250,395],[316,0,785,394],[785,0,960,377],[245,0,273,267],[beachChair.x-51,376,beachChair.x+44,beachChair.y],[0,493,129,540],[830,481,960,540],[781,404,869,437]],
  // Keep a shoulder's width beside the dresser. The path to the hall
- // runs behind its mirror and the clothes rail.
- bed:[55,245,900,511,[0,0,262,351],[255,0,342,253],[724,0,902,253],[618,352,950,540],[782,304,948,540],[0,413,272,540]],
+ // runs behind its mirror and the clothes rail. The narrow strip at
+ // the foot of each cabinet lets both walkers come around to its front.
+ bed:[55,245,900,511,[0,0,262,351],[255,0,342,253],[724,0,902,253],[618,352,950,501],[782,304,948,501],[0,413,272,498],[0,498,118,540]],
  kitchen:[58,262,900,510,[bowl.x-26,246,bowl.drink.x-1,bowl.y+21],[0,342,277,540],[650,335,856,540],[715,318,791,339]],
  music:[58,251,900,510,[84,220,326,290],[103,260,173,308],[605,218,960,271],[886,0,960,284],[0,363,125,540],instrumentRack,[619,339,922,444],[652,444,867,506],[863,309,960,444]],
  // The potted mint shares the bench footprint. The narrow gaps beside
@@ -181,13 +182,13 @@ function items(s){
   A('bed','Rest',51,163,210,178,277,282,'left')
   A('fan',s.fan?'Turn fan off':'Turn fan on',725,145,69,104,751,274,'up')
   A('lamp',s.lamps.bed?'Lamp off':'Lamp on',72,94,89,67,277,256,'left')
-  if(!s.discover.recorder)A('takeRecorder','Pick up recorder',690,343,95,63,615,404,'right')
-  if(!s.discover.binoculars)A('takeBinoculars','Pick up binoculars',122,389,56,54,153,395,'down')
+  if(!s.discover.recorder)A('takeRecorder','Pick up recorder',690,343,95,63,689,506,'right')
+  if(!s.discover.binoculars)A('takeBinoculars','Pick up binoculars',122,389,56,54,191,505,'left')
   A('seat',relax,2,373,112,153,83,393,'down')
-  // Step toward the foot of the rack for the boots. Keyboard selection
-  // uses the nearest standing spot and previously always chose the coat.
-  A('wardrobe',s.jacket?'Hang up jacket':'Wear jacket',789,283,149,222,773,311,'right')
-  A('hikers',s.boots?'Leave boots at home':'Wear boots outside',800,421,63,60,773,347,'right')
+  // Reach the rack from the floor in front. Keep the two foot positions
+  // distinct so E can select the boots independently of the coat.
+  A('wardrobe',s.jacket?'Hang up jacket':'Wear jacket',789,283,149,222,853,506,'right')
+  A('hikers',s.boots?'Leave boots at home':'Wear boots outside',800,421,63,60,781,506,'right')
   if(CedarLibrary.hasBooks(s)){
    A('books','Browse the bookshelf',119,441,138,45,185,395,'down')
    A('books','Browse the bookshelf',59,18,117,91,185,395,'down')
@@ -266,12 +267,12 @@ function items(s){
  window.Discover?.each('items',s,A)
  if(s.cup==='hand'&&(r==='bed'||r==='kitchen')){
   const [x,y]=mugSpots[r]
-  if(r==='bed')A('table','Set mug down',x-15,y-21,39,36,233,390,'down')
+  if(r==='bed')A('table','Set mug down',x-15,y-21,39,36,278,505,'left')
   else A('table','Set mug down',x-19,y-22,35,37,294,415,'left')
  }
  if(s.cup===r&&mugSpots[r]){
   const [x,y]=mugSpots[r]
-  const reach=r==='bed'?{x,y:395,dir:'down'}:r==='music'?{x:629,y:464,dir:'right'}:
+  const reach=r==='bed'?{x:278,y:505,dir:'left'}:r==='music'?{x:629,y:464,dir:'right'}:
    points.find(o=>o.id===(r==='kitchen'?'seat':'table'))
   A('mug','Take mug',x-18,y-23,36,33,reach.x,reach.y,reach.dir)
  }

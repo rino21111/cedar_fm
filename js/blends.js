@@ -602,5 +602,5 @@ window.Blends=(()=>{
    }}
   }))
  }
- return {assets,book,sealMark,cover,infusion,taste,title,record,steepTime}
+ return {assets,specimen,book,sealMark,cover,infusion,taste,title,record,steepTime}
 })()

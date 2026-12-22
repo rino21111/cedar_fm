@@ -170,8 +170,9 @@ window.PlayerMusic=(()=>{
   const note=m.note??-1,pressure=m.breath||0
   // The left hand covers the top stack, the right thumb supports the
   // lower. Hold the reed against the lower lip even as the bell lifts.
-  const angle=.23+.023*round(pressure*3)
-  const point=(x,y)=>[round(7+x*cos(angle)-y*.78*sin(angle)),round(-109+y*.78*cos(angle)+x*sin(angle))]
+  const drop=round(14*(m.pack||0))
+  const angle=.23+.023*round(pressure*3)-drop*.013
+  const point=(x,y)=>[round(7+x*cos(angle)-y*.78*sin(angle)),round(-109+drop+y*.78*cos(angle)+x*sin(angle))]
   const [a,b]=point(7,20),[c,d]=point(-6,51)
   path(null,'M-10 -118Q-8 -104 5 -93Q12 -101 13 -116',ink,3.5)
   path(null,'M-10 -118Q-8 -104 5 -93Q12 -101 13 -116','#78462c',1.35)
@@ -182,6 +183,7 @@ window.PlayerMusic=(()=>{
   arm(g,29,-82,a,b)
   arm(g,-27,-78,c,d)
   path(skin,'M-32 -80L-24 -78L-23 -75L-29 -76Z')
+  g.save();g.translate(0,drop)
   path(null,'M7 -108Q11 -117 4 -122',ink,6.5)
   path(null,'M7 -108Q11 -117 4 -122','#cb6b1e',4)
   path(null,'M6 -108Q10 -117 3 -122','#ffdf88',1.5)
@@ -192,6 +194,7 @@ window.PlayerMusic=(()=>{
   path(ink,'M-2 -129L2 -129L8 -122L3 -118L-1 -124Z')
   line('#b48a6e',1,0,-127,4,-122)
   line('#ffdd85',1.6,2,-120,6,-124)
+  g.restore()
   hand(g,a,b,-1.32,1,note<0?3:[7,7,7,7,6,4,4,0][note])
   hand(g,c,d,-1.32,-1,note<0?1:[7,6,4,0,0,0,0,0][note])
  }
@@ -288,14 +291,16 @@ window.PlayerMusic=(()=>{
    hand(g,x+3,y,1.27,1,3)
    dot('#fcd18c',x+10,y,1.3)
   }else{
+   const drop=round(14*(m.pack||0))
    const angle=-.11-round(breath*3)*.038
-   const point=(x,y)=>[round(30+x*cos(angle)-y*.78*sin(angle)),round(-109+y*.78*cos(angle)+x*sin(angle))]
+   const point=(x,y)=>[round(30+x*cos(angle)-y*.78*sin(angle)),round(-109+drop+y*.78*cos(angle)+x*sin(angle))]
    const [a,b]=point(4,20),[c,d]=point(-3,51)
    line(ink,3,5,-115,34,-84)
    line('#985427',1,6,-114,34,-84)
    arm(g,12,-92,26,-79)
    arm(g,26,-79,a,b)
    sleeve(g,11,-105,26,-79,jacket)
+   g.save();g.translate(0,drop)
    path(null,'M19 -130Q30 -128 30 -109',ink,6.4)
    path(null,'M19 -130Q30 -128 30 -109','#bd601c',4.4)
    path(null,'M19 -131Q30 -129 30 -110','#ffc85e',1.5)
@@ -304,6 +309,7 @@ window.PlayerMusic=(()=>{
    g.save()
    g.translate(30,-109);g.rotate(angle);g.scale(.91,.78)
    g.drawImage(tenor??=horn(),-21,-15)
+   g.restore()
    g.restore()
    hand(g,a,b,1.58,1,note<0?3:[7,7,7,7,6,4,4,0][note])
    arm(g,-3,-98,6,-76)
@@ -466,10 +472,46 @@ window.PlayerMusic=(()=>{
    g.restore()
   }
  }
+ // The lower hand braces the case while the other plays a pad. On
+ // the way upstairs both hands curl around the maple cheeks.
+ function carryBeat(g,m,opt,side,back){
+  const {path,line,ramp}=paint(g),jacket=opt.jacket
+  const y=-78+round(11*(m.pack||0)),box=m.box()
+  if(side){
+   path(ramp(-12,0,13,0,...(jacket?['#322617','#555632','#34351d']:['#232334','#494962','#373749'])),
+    'M-14 -101L-3 -107L11 -100L12 -67H-14Z',ink)
+   path('#624527','M-11 -66H10V-51H-11Z')
+   arm(g,9,-95,24,y+6)
+   g.drawImage(box,10,y-17,53,37)
+   arm(g,-7,-101,7,y-2)
+   sleeve(g,-5,-105,7,y-2,jacket)
+   arm(g,7,y-2,36,y+11)
+   hand(g,36,y+11,.53,1,1)
+   return
+  }
+  if(back){
+   g.save();g.clip(new Path2D('M-60 -105H-14V-43H-60Z M14 -105H60V-43H14Z'))
+   g.drawImage(box,-59,y-28);g.restore()
+  }
+  for(const i of [-1,1]){
+   arm(g,18*i,-97,30*i,-77)
+   sleeve(g,17*i,-106,30*i,-77,jacket)
+   arm(g,30*i,-77,43*i,y+9)
+  }
+  if(!back)g.drawImage(box,-59,y-28)
+  const active=(m.note??-1)>=0&&m.attack>0
+  for(const i of [-1,1]){
+   const tap=active&&(m.note<4?1:-1)===i
+   const x=tap?round(35-m.note*10):i*44
+   const wrist=tap?y-5-round((1-m.attack)*5):y+7
+   if(tap)arm(g,30*i,-77,x,wrist)
+   hand(g,x,wrist,tap?0:-i*.5,1,tap?2:3)
+  }
+ }
  const torso=new Path2D('M-80 -195H80V-110H18L15 -98V-76L17 -69V-55L20 -50H80V8H-80V-50H-20L-17 -55V-69L-15 -76V-98L-18 -110H-80Z')
  function draw(g,m,opt,cel){
   const walk=m.portable&&opt.pose==='walk',side=m.portable&&(opt.dir==='left'||opt.dir==='right'),back=m.portable&&opt.dir==='up'
-  const front=m.kind==='guitar'||m.kind==='sax',piano=m.kind==='piano'
+  const front=m.kind==='guitar'||m.kind==='sax'||!!m.box,piano=m.kind==='piano'
   const {e,f}=g.getTransform()
   g.save()
   g.setTransform(side&&opt.dir==='left'?-1:1,0,0,1,round(e),round(f))
@@ -506,7 +548,8 @@ window.PlayerMusic=(()=>{
     line('#4a3422',1.5,i*14,-69,i*14,-52)
    }
   }
-  if(side||back)walkingArms(g,m,opt,side)
+  if(m.box)carryBeat(g,m,opt,side,back)
+  else if(side||back)walkingArms(g,m,opt,side)
   else if(m.kind==='guitar')strings(g,m,opt.jacket)
   else if(m.kind==='sax')wind(g,m,opt.jacket)
   g.restore()

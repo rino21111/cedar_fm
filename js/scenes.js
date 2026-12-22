@@ -345,8 +345,9 @@
  function breakfast(s,night,player){
   const served=s.pancakes?.phase==='served'
   if(served)Pancakes.plate(ctx,s,196,401,43)
-  if(s.breakfastDay!==s.day&&s.juiceDay!==s.day)return
-  if(!served&&s.breakfastDay===s.day){
+  const toast=s.breakfastDay===s.day||player.breakfast==='toast'
+  if(!toast&&s.juiceDay!==s.day)return
+  if(!served&&toast){
    const x=195.3,y=403.1
    oval(x,y,19.6,11.4,'#482526')
    oval(x,y-.6,19,11,night?'#edb666':'#dac09a')
@@ -491,7 +492,13 @@
   const a=night?'#372236':'#391d22',b=night?'#7c5244':'#af6340',c=night?'#ab7661':'#eba96b'
   ctx.save()
   ctx.translate(x,y);if(pose.dir==='left')ctx.scale(-1,1)
-  const cx=23-Math.round(q*2),cy=-42-lift
+  let cx=23-Math.round(q*2),cy=-42-lift
+  if(pose.handoff){
+   const [u,v]=House.mugSpots[s.room],part=pose.handoff.reach
+   // Reach toward the table only as far as the seated arm permits.
+   cx+=Math.round((clamp((u-x)*(pose.dir==='left'?-1:1),21,43)-cx)*part)
+   cy+=Math.round((clamp(v-y,-48,-27)-cy)*part)
+  }
   // The back arm reaches over the knee while the nearer hand braces on the seat.
   const elbow=17+Math.round(q*5),ey=-40-Math.round(q*7)
   ctx.lineCap='round'
@@ -503,6 +510,9 @@
   rect(7,-57,7,9,cuff);rect(9,-52,8,5,cuff)
   rect(9,-48,8,1.5,night?'#171621':'#292135')
   ctx.translate(cx,cy)
+  if(pose.handoff&&!pose.handoff.holding){
+   oval(-2,-4,5,4,a);oval(-2,-5,4,3,c);ctx.restore();return
+  }
   ctx.rotate(-q*.21)
   if(pose.breakfast==='pancake'){
    // The fork goes back to the plate empty.
@@ -520,7 +530,7 @@
    rect(-3,-13,6,pose.sipLeft<.7?9:4,'#9a654c');rect(-3,-13,1,11,'#ffe7c5')
    rect(-1,-14,5,1,'#fddb9b')
   }else{
-   ctx.save();ctx.scale(-.88,.88);mug(0,0,t,s,true);ctx.restore()
+   ctx.save();ctx.scale(-.88,.88);mug(0,0,t,pose.cupState||s,true);ctx.restore()
   }
   rect(-9,-8,6,6,a);rect(-9,-7,5,4,c);rect(-8,-5,5,1,b)
   if(!pose.breakfast&&lift<15)steam(0,-11,t)
@@ -624,9 +634,8 @@
    if(y<291)cut([916,91,931,91,931,291,916,291])
   }
   if(r==='bed'){
-   // Follow the vertical side down to the plinth. Walkers can go
-   // behind the mirror or beside the drawers, never in front of them.
-   if(x>568){
+   // Keep the cabinet in front until the walker's feet clear its plinth.
+   if(x>568&&y<=501){
     cut([640,357,667,357,667,339,669,339,669,309,672,303,678,300,719,300,725,304,728,310,728,357,...(inventory.recorder?[]:[741,357,748,352,756,350,767,353,772,357]),786,357,792,401,792,485,778,485,778,501,771,501,771,485,661,485,661,501,654,501,654,485,646,485,638.25,459,638.25,365,640,365])
     cut([793,292,801,292,801,296,927,296,927,292,935,292,935,497,927,497,927,483,801,483,801,497,793,497])
    }
@@ -814,8 +823,8 @@
    }
    if(s.bowlLeak)level*=clamp((s.bowlLeak-s.elapsed)/9)
    if(!BrewStation.dog?.(ctx,s,night,level,t,(fx.slop||0)-v.t,fx.lapTime))waterBowl(t,night,level)
-   BrewStation.fruit?.(ctx,s,night,t)
-   if(s.toastReady){
+   BrewStation.fruit?.(ctx,s,night,!!(fx.snack?.fruit&&player.inHand&&!fx.snack.picked))
+   if(s.toastReady&&!(player.snack==='toast'&&player.inHand)){
     const rise=s.calm?0:Math.sin(pi*clamp((v.t-(fx.pop||-1))/.42))*17
     toastSlice(rise,night)
    }else if(s.toasting){rect(409,145,26,2,'#ff6226');glow(422,145,20,'#fe662d55')}
@@ -918,7 +927,7 @@
     ShoreMeal.draw(ctx,pose.plate,x-20,y-44,night)
     if(!pose.supper&&pose.sipLeft>0)seatedCoffee(x,y,pose,t,night,s)
    }else if(pose.breakfast&&pose.pose==='sit')seatedCoffee(x,y,pose,t,night,s)
-   else if(p.seat&&!pose.playing&&!pose.supper&&(openAir||r==='deck'||r==='sauna'||p.seat==='window'||p.seat==='music'||p.seat==='kitchen')&&(s.cup==='hand'||pose.sipLeft>.43)&&pose.pose==='sit')seatedCoffee(x,y,pose,t,night,s)
+   else if(p.seat&&!pose.playing&&!pose.supper&&(openAir||r==='deck'||r==='sauna'||p.seat==='window'||p.seat==='music'||p.seat==='kitchen')&&(s.cup==='hand'||pose.handoff||pose.sipLeft>.43)&&pose.pose==='sit')seatedCoffee(x,y,pose,t,night,s)
    ctx.restore()
   }
   const pup=()=>{
