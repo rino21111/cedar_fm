@@ -19,7 +19,7 @@ function book(){
  return load({
   House:{names:{bed:'Bedroom',lake:'The lake'}},
   CedarBirds:{birds:[{id:'kingfisher'}]},
-  CedarFish:{fish:[{id:'rainbow',name:'Rainbow trout'}],bait:['Worm'],sizeText:String},
+  CedarFish:{fish:[{id:'rainbow',name:'Rainbow trout'}],sizeText:String},
   Expansion:{cases:{}},CedarLibrary:{ids:['garden']},Pantry:{ids:['garlic']},
   Records:{albums:{ridge:{title:'Ridgeline'},cup:{title:'Half a Cup'},home:{custom:true}},
    collection:s=>['ridge',...Object.keys(s.discover.sleeves||{}),'home'],owned:()=>false},
@@ -62,7 +62,7 @@ test('a pinned dive, its catch, and handwritten notes outlive both recent logs',
  j.bird(s,'kingfisher',shot)
  s.minute=434
  fish.rainbow={n:1,cm:42}
- j.catchFish(s,{id:'rainbow',cm:42,bait:0,first:true,bird:'kingfisher'})
+ j.catchFish(s,{id:'rainbow',cm:42,first:true,bird:'kingfisher'})
  const b=s.discover.journal
  b.notes['d-2']='He dived first.'
  birds.kingfisher.best={id:'kingfisher-2',day:8}
@@ -71,7 +71,7 @@ test('a pinned dive, its catch, and handwritten notes outlive both recent logs',
   s.day=i+2
   fish.rainbow.n++
   fish.rainbow.cm++
-  j.catchFish(s,{id:'rainbow',cm:fish.rainbow.cm,bait:0,pb:true})
+  j.catchFish(s,{id:'rainbow',cm:fish.rainbow.cm,pb:true})
  }
  const copy=JSON.parse(JSON.stringify(s))
  f.sync(copy)

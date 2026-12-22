@@ -141,8 +141,8 @@ window.Journal=(()=>{
   if(c.bird&&names[c.bird])h.link={id:c.bird,day:s.day,minute:Math.floor(s.minute),at:b.dive?.id===c.bird?b.dive.shot?.minute:undefined,shotId:b.dive?.id===c.bird?b.dive.shot?.id:undefined}
   const q=c.bird&&names[c.bird]
   const memory={mirror:'A flash of gold in the silt.',tiger:'Two quick rolls, then a turn in midair.',ghost:'A white fin cut across the lake.',lantern:'Blue light trailed behind the line.'}
-  const note=q?'I cast where the '+q+' went in. A '+c.cm+' cm '+f.name.toLowerCase()+' took the '+CedarFish.bait[c.bait].toLowerCase()+'.':
-   (c.pb?'My biggest yet. ':c.first&&memory[c.id]?memory[c.id]+' ':'')+CedarFish.sizeText(c.cm)+' on a '+CedarFish.bait[c.bait].toLowerCase()+(c.deep?', out on the boat.':', off the pier.')
+  const note=q?'I cast where the '+q+' went in. A '+c.cm+' cm '+f.name.toLowerCase()+' took the bait.':
+   (c.pb?'My biggest yet. ':c.first&&memory[c.id]?memory[c.id]+' ':'')+CedarFish.sizeText(c.cm)+(c.live?' on a '+c.live.toLowerCase():'')+(c.deep?', out on the boat.':', off the pier.')
   if(q||c.first||c.pb||!b.days.some(p=>p.day===s.day&&p.fish===c.id))
    remember(s,'f'+(s.fishing.total||0)+'-'+s.day,note,{fish:c.id,dive:q&&b.dive?.id===c.bird?b.dive:null})
  }
@@ -800,8 +800,8 @@ window.Journal=(()=>{
    function fishPage(page,e){
     fishArt(page,e.id)
     title(page,e.title)
-    const {bait,depth,massText,sizeText}=CedarFish
-    caption(page,sizeText(e.cm)+'  ·  '+massText(e.cm,e.f),[bait[e.bait],depth[e.depth]].filter(Boolean).join(' · '))
+    const {massText,sizeText}=CedarFish
+    caption(page,sizeText(e.cm)+'  ·  '+massText(e.cm,e.f),'')
     sub(page,['Best catch',e.day?'Day '+e.day:'',e.when].filter(Boolean).join('  ·  '))
     note(page,CedarFish.catchCounts(e))
     const bar=actions(page)
@@ -824,7 +824,7 @@ window.Journal=(()=>{
      const more=fold(page,bar,'Catch log')
      if(e.first)sub(more,'First catch  ·  '+date(e.first))
      if(joint)link(more,'That day','days',joint.id)
-     for(const c of recent)sub(more,[date(c),sizeText(c.cm),bait[c.bait],depth[c.depth],c.deep?'Boat':''].filter(Boolean).join('  ·  '))
+     for(const c of recent)sub(more,[date(c),sizeText(c.cm),c.live,c.deep?'Boat':''].filter(Boolean).join('  ·  '))
     }
    }
    function potteryArt(page,e){

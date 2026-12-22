@@ -11,7 +11,8 @@
 .fs-pill{position:absolute;display:flex;justify-content:center;align-items:center;gap:.44em;min-height:38px;padding:.44em .8em;background:repeating-linear-gradient(78deg,#7e431608 0 1px,transparent 1px 5px),linear-gradient(157deg,#ffedbf,#f6d39e);border:1px solid #784624;border-radius:3px 5px 2px 6px;box-shadow:inset 1px 1px #fff7dc,0 2px #cc8743,0 3px #543025,0 6px 9px #1c0d1666;color:#44251e}
 .fs-log{top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left))}
 .fs-kit,.fs-retrieve{bottom:max(2.9cqh,12px,env(safe-area-inset-bottom));left:max(2.3cqw,12px,env(safe-area-inset-left))}
-.fs-kit{max-width:calc(100% - 28px)}
+.fs-kit{max-width:calc(100% - 28px);pointer-events:none}
+.fish-stage .fs-none{display:none}
 .fish-stage:is([data-phase="ready"],[data-phase="wait"]) .fs-tip{bottom:max(11cqh,calc(62px + env(safe-area-inset-bottom)))}
 .fs-kit canvas{width:2.3em;height:auto;filter:drop-shadow(0 1px 0 #160d13)}
 .fs-bookicon{display:block;height:.92em;width:.75em;border:2px solid #9d3f23;border-left-width:3px;background:linear-gradient(#9d3f23,#9d3f23) center 35%/.28em .1em no-repeat;border-radius:2px;transform:rotate(-4deg)}
@@ -22,26 +23,6 @@
 .fs-done{color:#4a201b;background:#ffe0a2;border:1px solid #fff3c7;border-radius:5px;box-shadow:0 3px #ae562d,0 6px 5px #2c132549;padding:.56em .91em;min-height:37px;font-weight:700!important}
 .fish-stage button:active{transform:translateY(2px)}
 .fs-pill:hover,.fs-done:hover{filter:brightness(1.07)}
-/* Faded lake enamel set into a folded steel rim. */
-.fs-case{width:min(86cqw,94cqh,36em);color:#ffe2a3;filter:drop-shadow(0 12px 11px #1210258c)}
-.fs-lid,.fs-rack{border:4px solid #245050;box-shadow:inset 1px 2px 0 0 #98beb0,inset 0 -3px 0 0 #152d32,0 0 0 2px #15242d,0 4px #0f1822;background:#367774}
-.fs-lid{margin:0 1% 6px;position:relative;display:grid;grid-template-columns:1fr auto 1fr;justify-items:center;align-items:center;border-radius:15px 15px 7px 7px;padding:.72em;background:linear-gradient(159deg,#306968,#417e75 40%,#285757);text-shadow:1px 2px #1b3437}
-.fs-lid:before{content:"";position:absolute;inset:.53em;border:1.5px solid #f4dc9069;border-radius:6px}
-.fs-lid span{font:bold .78em var(--pixel);letter-spacing:.18em}
-.fs-lid h2{font:bold 1.53em var(--pixel);grid-column:1/-1;margin-bottom:.06em}
-.fs-crest canvas{width:6em;filter:drop-shadow(1px 2px #1a3936)}
-.fs-rack{padding:.73em;border-radius:7px 7px 14px 14px;position:relative}
-.fs-rack:before,.fs-rack:after{content:"";position:absolute;top:-.79em;width:15%;height:.74em;left:13%;border:2px solid #1f252c;border-radius:3px;background:linear-gradient(#d08a3b,#ffe2a2 23%,#d49440 42%,#7c462c 50%,#eab25b 61%,#985623)}
-.fs-rack:after{left:72%}
-.fs-bays,.fs-depth{display:grid;grid-template-columns:repeat(3,1fr);gap:.36em}
-.fs-bays button,.fs-depth button{color:#f5e8c3;min-height:40px;padding:.46em .25em .55em;background:linear-gradient(#243e41,#193439);border-radius:5px;box-shadow:inset 1px 3px 1px #15232b,0 2px #8eb5a1}
-.fs-bays canvas{width:82%;max-width:8em;margin:.27em auto .33em;filter:drop-shadow(2px 4px 1px #0619238f)}
-.fs-depth{margin-top:.66em;padding:.22em;background:#172931;border-radius:5px;gap:.14em}
-.fs-depth button{color:#ebd4a5;background:#375553;box-shadow:none;font-size:.93em}
-.fs-bays button[aria-pressed=true]{background:linear-gradient(#486454,#354131);box-shadow:inset 0 0 0 2px #ffce69,0 2px #443321;color:#ffdb90}
-.fs-depth button[aria-pressed=true]{background:#ffc776;color:#4f2514}
-.fs-choices{display:flex;gap:.92em;align-items:center;justify-content:space-between;padding:.66em .36em .25em;color:#fff0d1;min-height:4em;line-height:1.2}
-.fs-choices span{max-width:23em;text-wrap:pretty}
 /* Canvas binding, dog-eared index leaves and blue pencil ruling. */
 .fs-binding{width:min(89cqw,135cqh,43em);max-height:calc(100% - 14px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:.86em;border-radius:10px 13px 11px 8px;border:3px solid #331e25;background:#763a25;box-shadow:0 9px #3c1c1c,0 18px 26px #0d14278c,inset 0 3px #bb6c39}
 .fs-heading{display:flex;align-items:center;gap:1em;padding:.12em .58em .82em;color:#ffe2a9}
@@ -61,9 +42,6 @@
 .fs-species span{color:#6b442c;font-size:max(13px,.87em)}
 .fs-entry h3{font-weight:700;font-size:1.22em;color:#81341d}
 .fs-entry p{line-height:1.22;margin:.5em 0;min-height:3.66em;font-size:max(13px,.96em)}
-.fs-rig{display:flex;align-items:center;justify-content:center;gap:.48em;background:#245c56;color:#fff0c9;box-shadow:inset 0 2px #518274,0 2px #113738;padding:.3em .62em;border-radius:4px;min-height:40px;width:100%}
-.fs-rig canvas{width:2.1em}
-.fs-rig:hover,.fs-keep:hover{filter:brightness(1.12)}
 .fs-details{display:grid;align-content:center;gap:.18em;color:#34514e;font-size:max(13px,.88em);min-height:4.16em;border-top:1px dashed #74564773;padding-top:.54em;margin-top:.9em}
 .fs-details b{font-size:1.22em}
 .fs-catch{background:linear-gradient(#05152318,#07142680 66%,#16111aad)}
@@ -78,7 +56,6 @@
 .fs-prize:after{content:"";position:absolute;left:5%;right:5%;bottom:4.2%;height:6.5%;background:repeating-linear-gradient(90deg,#60311d 0 1px,transparent 1px 10%),repeating-linear-gradient(90deg,#60311d 0 1px,transparent 1px 1%) 0 100%/100% 50% no-repeat;border-bottom:1px solid #722715;transform:rotate(-1deg);opacity:.81;z-index:-1}
 .fs-prize canvas{width:100%;filter:drop-shadow(0 .29em .09em #66291b9c);transform:translateY(-3%)}
 @media(max-aspect-ratio:1/1){
- .fs-case,.fs-binding{width:min(94cqw,37em)}
  .fs-journal{padding-top:max(47px,env(safe-area-inset-top))}
  .fs-binding{padding:.64em}
  .fs-heading{gap:.64em;padding:.12em .25em .72em}
@@ -90,19 +67,14 @@
  .fs-entry>canvas{width:min(90%,38cqh,15em)}
  .fs-entry p{min-height:0}
  .fs-details{min-height:4.45em}
- .fs-tip{bottom:max(11cqh,env(safe-area-inset-bottom));max-width:93cqw}
+ .fs-tip{bottom:max(11cqh,env(safe-area-inset-bottom));left:37cqw;max-width:66cqw}
  .fs-sheet{font-size:clamp(15px,3.94cqw,22px)}
 }
 @media(max-height:505px){
- .fs-case{width:min(76cqw,132cqh,32em)}
- .fs-bays canvas{width:13cqh;margin:0 auto .2em}
- .fs-lid{display:none}
- .fs-rack:before,.fs-rack:after{display:none}
  .fs-binding{width:min(82cqw,163cqh,44em);padding:.56em}
  .fs-entry{padding:.62em;min-height:14em}
  .fs-entry>canvas{max-width:31cqh;margin-bottom:.2em}
  .fs-entry p{margin:.32em 0}
- .fs-rig{min-height:33px}
  .fs-details{padding-top:.38em;margin-top:.56em}
  .fs-index{gap:.19em;padding:.32em}
  .fs-index button{min-height:34px}

@@ -13,7 +13,7 @@ function load(){
   document:{querySelector:()=>null},addEventListener(){},
   ValleyDay:{at:()=>({cold:0,still:0,heat:0,fog:0,storm:0,dew:0})}}
  for(const f of ['forage','supper','reach','fishing'])runInNewContext(readFileSync(join(__dirname,'../js/'+f+'.js'),'utf8'),context)
- const s={room:'trail',day:2,elapsed:0,minute:750,rain:0,p:{x:700,y:420,seat:null},fishing:{bait:0,depth:0},discover:{},birding:{}}
+ const s={room:'trail',day:2,elapsed:0,minute:750,rain:0,p:{x:700,y:420,seat:null},fishing:{},discover:{},birding:{}}
  const said=[],api={hold(){},fx(){},react(){},save(){},toast:t=>said.push(t),dog(x,y){api.led=[x,y]},act(id){api.acted=id}}
  return {window,plugins,days,s,api,said,
   use:id=>plugins.some(p=>p.use?.(id,s,api)),tick:v=>plugins.forEach(p=>p.tick?.(s,v,api,.1)),
@@ -32,7 +32,7 @@ test('two baits are out each day, stay put on a return and all three come round'
  assert.equal(seen.size,3)
 })
 
-test('a pocket holds one bait and yesterday’s stays with you',()=>{
+test('both baits can come along and yesterday’s stays with you',()=>{
  const {s,use,items,window:{Forage}}=load()
  s.day=6
  const [a,b]=items()
@@ -43,9 +43,13 @@ test('a pocket holds one bait and yesterday’s stays with you',()=>{
  assert.equal('bait-'+Forage.carried(s).id,a.id)
  s.day=6
  s.discover.forage={day:6,taken:[a.id.slice(5)],kit:a.id.slice(5),left:1}
- use(b.id)
+ s.p.x=b.x;s.p.y=b.y;use(b.id)
+ if(b.id==='bait-hopper'&&!items().every(o=>o.id!==b.id)){const o=items()[0];s.p.x=o.x;s.p.y=o.y;use(b.id)}
  assert.equal('bait-'+Forage.carried(s).id,b.id)
+ assert.equal(Forage.carried(s).left,2)
  assert.equal(items().length,0)
+ Forage.spend(s);assert.ok(Forage.carried(s))
+ Forage.spend(s);assert.equal(Forage.carried(s),null)
 })
 
 test('a grasshopper jumps from the first approach and can be caught on the second',()=>{
@@ -61,18 +65,17 @@ test('a grasshopper jumps from the first approach and can be caught on the secon
  assert.equal(Forage.carried(s).id,'hopper')
 })
 
-test('live bait works at its own depth, brings a bigger fish and is gone after the bite',()=>{
+test('live bait works in any rings and is gone after the bite',()=>{
  const {s,window:{Forage,CedarFish:{rise,present}}}=load()
  s.discover.forage={day:2,taken:['grub'],kit:'grub',left:1}
  let a
- for(;!(a=rise(s,true))||a.fish!=='lake'&&a.fish!=='sturgeon'&&a.fish!=='catfish';s.elapsed+=1)assert.ok(s.elapsed<4000)
- const elapsed=s.elapsed
- s.fishing={bait:2,depth:2}
- const pick=present(s,true,a.x,a.r)
+ for(;!(a=rise(s,true));s.elapsed+=1)assert.ok(s.elapsed<4000)
+ const plain=structuredClone(s);delete plain.discover.forage
+ const pick=present(s,true,a.x,a.r),other=present(plain,true,a.x,a.r)
  assert.equal(pick.f.id,a.fish)
  assert.equal(pick.live,'Beetle grub')
- s.elapsed=elapsed;s.fishing={bait:2,depth:0}
- assert.equal(present(s,true,a.x,a.r)?.live||'','')
+ assert.equal(other.f.id,a.fish)
+ assert.equal(other.live,'')
  Forage.spend(s)
  assert.equal(Forage.carried(s),null)
  Forage.spend(s)

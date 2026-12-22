@@ -1,14 +1,14 @@
 /* Live bait from the walk down. Two of these turn up along the trail each
-   day. A pocket holds one, so choose the depth you mean to fish. */
+   day. Each is good for one bite, and fish come a long way for any of them. */
 window.Forage=(()=>{
  'use strict'
  const kinds={
-  hopper:{name:'Grasshopper',depth:0,label:'Catch the grasshopper',got:'Got it. A grasshopper kicks along just under the surface.',
-   note:'I caught a grasshopper on the way to the lake. Shallow fish can’t leave one alone.',spots:[[548,449],[1120,362],[806,452]]},
-  mayfly:{name:'Mayfly',depth:1,label:'Pick up the mayfly',got:'A mayfly. Fish in the middle water wait for these.',
-   note:'I found a mayfly resting on the fence. They rise through the middle of the lake.',spots:[[600,257],[418,257],[905,257]]},
-  grub:{name:'Beetle grub',depth:2,label:'Turn over the stone',got:'A fat beetle grub. It’ll sink right to the bottom.',
-   note:'I turned over a stone on the trail and found a grub for the deep fish.',spots:[[676,440],[210,436],[1064,446]]}
+  hopper:{name:'Grasshopper',label:'Catch the grasshopper',got:'Got it. Fish will cross the lake for a grasshopper.',
+   note:'I caught a grasshopper on the way to the lake. Fish can’t leave one alone.',spots:[[548,449],[1120,362],[806,452]]},
+  mayfly:{name:'Mayfly',label:'Pick up the mayfly',got:'A mayfly. Even the wary fish want these.',
+   note:'I found a mayfly resting on the fence. Even the wary fish want them.',spots:[[600,257],[418,257],[905,257]]},
+  grub:{name:'Beetle grub',label:'Turn over the stone',got:'A fat beetle grub. No fish will think twice.',
+   note:'I turned over a stone on the trail and found a fat grub for the hook.',spots:[[676,440],[210,436],[1064,446]]}
  }
  const order=Object.keys(kinds)
  // The day decides what is out and where. Coming back never rerolls it.
@@ -56,11 +56,11 @@ window.Forage=(()=>{
   const at=where(b)
   if(b.id==='hopper'&&Math.hypot(s.p.x-at.x,s.p.y-at.y)>66){api.toast('It hopped off.');return true}
   const f=book(s),k=kinds[b.id],nose=s.discover.treat==='ready'&&f.led===b.id
-  const old=f.kit&&f.kit!==b.id?kinds[f.kit].name.toLowerCase():''
-  f.taken.push(b.id);f.kit=b.id;f.left=nose?2:1
+  f.left=(f.kit?f.left||1:0)+(nose?2:1)
+  f.taken.push(b.id);f.kit=b.id
   if(nose){delete s.discover.treat;delete f.led}
   api.hold(b.id==='mayfly'?'reach':'pet',.67);api.fx('cloth',.62)
-  api.toast(nose?'He found two. '+k.got:old?'I let the '+old+' go. '+k.got:k.got,4300)
+  api.toast(nose?'He found two. '+k.got:k.got,4300)
   window.Journal?.remember(s,'livebait-'+b.id,k.note)
   api.save()
   return true
