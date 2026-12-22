@@ -360,7 +360,7 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 - **Reuse.** Keep the bike stop, workshop cutout, cabinet and signal logic. Borrow pier joinery for the sill and a dark outline for working controls.
 - **By hand.** Hold the five lever slots vertical. Separate the red and green signal from the tree behind it. Follow each sliding door into a real track. Quiet the ballast at foot level.
-- **Play check.** Brake the handcar at A, B and C. Match the readings with the five levers, check the green signal, then open the doors and try the line bells.
+- **Play check.** Brake the handcar at A, B and C. Match the readings with the five levers, check the green signal, then open the doors and try the line bells. Go back to the cabinet and work a turn by day and after dark. Check that each lever, disc and set of blades moves together.
 - **Source.** [`rail-art.js`](../js/rail-art.js), [`bike.js`](../js/bike.js), [`road.js`](../js/road.js)
 
 <a id="room-meadow"></a>
