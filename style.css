@@ -17,9 +17,6 @@ i[data-i] svg{width:1em;height:1em;fill:currentColor;display:block}
 #stage.teastudio{width:168.75%;aspect-ratio:3/1}
 #stage.trail{width:150%;aspect-ratio:24/9}
 #stage canvas{display:block;height:100%;width:100%;touch-action:none;image-rendering:crisp-edges;image-rendering:pixelated}
-#even{position:absolute;inset:0 auto auto 0;pointer-events:none;display:block}
-#game.zooming #even{visibility:hidden}
-#stage:has(canvas:focus-visible)+#even{outline:2px solid var(--aqua);outline-offset:-2px}
 #stage canvas:focus-visible{outline:2px solid var(--aqua);outline-offset:-2px}
 #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;background:#191825;color:var(--ivory);font:700 30px var(--pixel);z-index:52}
 #loading i,#loading b{color:#ffa35e}

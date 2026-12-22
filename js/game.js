@@ -227,7 +227,6 @@ if(s.duck.room==='dog')s.duck={room:d.room,x:d.x,y:d.y+6}
 const fx={heart:0,water:0},v={p,dog:d,player:{},pet:{},t:0,dt:0,time:0,fade:0,fx}
 const stage=$('#stage'),canvas=stage.querySelector('canvas')
 const held=new Set()
-let scrolled=0
 let opened=false,ready=false,busy=false,target=null,travel=[],dogRoute=[],tap=null
 let pendingEntry=false,displayLost=false,displayTimer
 let lastWalk=0,stride=0,jog=0,motion='stand',motionTo=0,dogMove=0,dogTime=0,dogMood='sit',moodEnd=0,dogDelay=1.2
@@ -1562,9 +1561,7 @@ function applyUse(o,grasping=false){
 const byId=id=>items(s).find(o=>o.id===id)
 // When shrinking, sample every source row so a moving eye or paw
 // cannot vanish between display pixels. Keep the original crisp enlargement.
-const even=window.EvenPixels?.mount(canvas,stage,$('#game'))
 function fitPixels(){
- even?.fit()
  const scale=stage.getBoundingClientRect().height*(window.devicePixelRatio||1)/canvas.height
  canvas.style.imageRendering=scale<.999?'auto':''
 }
@@ -1971,7 +1968,6 @@ function camera(dt,snap=false){
  const scroll=Math.min(stage.clientWidth-game.clientWidth,Math.round(SceneRaster.snap(cameraX)*scale*density)/density)
  v.viewLeft=scroll/scale
  v.viewCenter=v.viewLeft+extent*.5
- scrolled=scroll
  const tr='translateX('+(-scroll)+'px)'
  if(stage.style.transform!==tr)stage.style.transform=tr
 }
@@ -2261,7 +2257,6 @@ function paint(){
   canvas.width=canvas.width
   Scene.render(s,v)
  }
- even?.draw(scrolled)
  if(window.CedarFilm?.afterPaint){
   CedarFilm.afterPaint(Math.min(.1,v.t-lastFilmPaint))
   lastFilmPaint=v.t
