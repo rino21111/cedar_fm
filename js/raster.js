@@ -269,6 +269,45 @@ window.SceneRaster=(()=>{
  function bedroom(d,jacket){return bedrooms[(d?.binoculars?1:0)+(d?.recorder?2:0)+(jacket?4:0)]}
  // Dropping a reference can leave the backing store allocated until a
  // later collection on mobile WebKit. Retire only privately owned layers.
+ // How much of a painted pixel is open air: blue sky, a hazy far slope,
+ // or the pale face of a cloud. Bark, needles and yellow leaves score 0.
+ function air(r,g,b){
+  const blue=Math.min((b-92)/28,(b-r-42)/24,(b-g-2)/16)
+  const cloud=Math.min((Math.min(r,g)-158)/26,(b-r+26)/16)
+  return Math.max(0,Math.min(1,Math.max(blue,cloud)))
+ }
+ // A colour key leaves crumbs of the old view hanging in the gap, and
+ // they stay put while the mountains pan. Keep only what is joined to
+ // a tree or the ground. Pieces touching the edge of the frame survive.
+ function sweep(frame,least,inside=()=>true){
+  const {width:w,height:h,data:d}=frame,solid=72
+  const seen=new Uint8Array(w*h),keep=new Uint8Array(w*h)
+  const stack=[],piece=[]
+  for(let k=0;k<w*h;k++){
+   if(seen[k]||d[4*k+3]<solid)continue
+   let anchored=false
+   piece.length=0;stack.push(k);seen[k]=1
+   while(stack.length){
+    const n=stack.pop(),x=n%w,y=(n-x)/w
+    piece.push(n)
+    if(!x||!y||x===w-1||y===h-1)anchored=true
+    for(let j=Math.max(0,y-1);j<=Math.min(h-1,y+1);j++)
+     for(let i=Math.max(0,x-1);i<=Math.min(w-1,x+1);i++){
+      const m=j*w+i
+      if(!seen[m]&&d[4*m+3]>=solid){seen[m]=1;stack.push(m)}
+     }
+   }
+   if(anchored||piece.length>=least)for(const n of piece)keep[n]=1
+  }
+  for(let k=0;k<w*h;k++){
+   if(keep[k]||!d[4*k+3])continue
+   const x=k%w,y=(k-x)/w
+   if(!inside(x,y))continue
+   // Retain the soft edge next to a branch that stays.
+   if(d[4*k+3]<solid&&(x&&keep[k-1]||x<w-1&&keep[k+1]||y&&keep[k-w]||y<h-1&&keep[k+w]))continue
+   d[4*k+3]=0
+  }
+ }
  function release(...layers){
   for(const layer of layers)if(layer)layer.width=layer.height=0
  }
@@ -455,5 +494,5 @@ window.SceneRaster=(()=>{
   }
   g.restore()
  }
- return {loadImage,release,stageRaster,bedroom,cel,nativeCel,prepare,fernPool,pens,shape,dapple,stamp,illustration,settle,width,height,snap,scale}
+ return {loadImage,air,sweep,release,stageRaster,bedroom,cel,nativeCel,prepare,fernPool,pens,shape,dapple,stamp,illustration,settle,width,height,snap,scale}
 })()

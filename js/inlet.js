@@ -34,7 +34,7 @@ window.Inlet=(()=>{
      else if(x>433&&x<550||x>332&&x<688&&y>98||x>365&&x<678&&y>76)ink=0
      if(x>542&&x<689&&y>66&&y<179)ink=0
     }
-    if(x>618&&x<652&&y>46&&y<94)ink=0
+    if(x>618&&x<652&&y>46&&y<94||x>640&&x<728&&y>130&&y<236)ink=0
     if(y>236){
      const wood=clamp((R-G+9)/14)*clamp((R-B-6)/22)
      ink=Math.max(ink,wood,clamp((y-268)/34))
@@ -42,6 +42,8 @@ window.Inlet=(()=>{
     p[k+3]=Math.round(255*(1-edge*(1-ink)))
    }
   }
+  SceneRaster.sweep(frame,60,(i,j)=>i/scale>435&&i/scale<1038&&j/scale<272)
+  SceneRaster.sweep(frame,170,(i,j)=>i/scale>690&&i/scale<880&&j/scale>225&&j/scale<276)
   g.putImageData(frame,0,0)
  }
  // Extend the skyline to either side of the headland. Shore and reflected
@@ -109,9 +111,10 @@ window.Inlet=(()=>{
    const R=p[k],G=p[k+1],B=p[k+2]
    if(x>=152&&x<=164)continue
    const opening=clamp((y-105)/20)*clamp((248-y)/18)*clamp((x-29)/14)*clamp((177-x)/9)
-   const ink=clamp(Math.max((G-B+6)/22,(97-B)/24,(R-B)/15))
+   const ink=clamp(Math.max((G-B+6)/22,(97-B)/24,(R-B)/15))*(y<150?1-SceneRaster.air(R,G,B):1)
    p[k+3]=Math.round(255*(1-opening*(1-ink)))
   }
+  SceneRaster.sweep(frame,90,(i,j)=>j/scale>100&&j/scale<205)
   g.putImageData(frame,0,0)
  }
  function planes(refined){
@@ -131,7 +134,9 @@ window.Inlet=(()=>{
  const order=['sky','coast','back','near']
  function draw(g,s,v,t,night){
   const yard=s.room==='yard'
-  const camera=yard?((v.viewCenter??771)-771)*.86:(v.viewCenter??720)-720
+  // The redrawn driveway paints its hills on the plate. Hold the lake
+  // still against them, so it can't slide out from under its own shore.
+  const camera=yard?(s.yardArt==='refined'?0:((v.viewCenter??771)-771)*.86):(v.viewCenter??720)-720
   const m=s.minute,dusk=night?1:clamp(Math.max((m-1064)/46,(373-m)/48))
   const lights=Aurora.active(s,night)
   const refined=!yard&&s.trailArt==='refined'
