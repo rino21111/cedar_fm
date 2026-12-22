@@ -62,9 +62,11 @@ These notes contain spoilers. Each example records a decision and a way to chall
 
 **Try the shortest route to a record first.** Record a few seconds by the window and take that tape straight to the lathe. Leave to print a photo, then check that the sleeve remembers the tape and offers it only once. Record over the cassette and listen to both versions. The draft should still have the original. Then play a longer guitar part over a short tape on the four-track. Listen past the first repeat and check the last notes on the finished disc.
 
+**Let the record be a thing you can touch.** The needle and the platter answer the hand directly. There is no scratch mode, score or meter. A quick tap still plays and stops, so a slow press or a drag must never count as a tap. Hold the record still, wiggle it and let go. The motor should pull it back up to pitch from where the hand left it, with no jump or click. Set the needle down halfway in and check that the room view agrees.
+
 For music changes, listen through a loop boundary. Bring the 808, desk gates and another instrument in one by one. Change tempo, leave the instrument and return. Listen for drifting attacks, doubled notes and a lost phrase. A shared BPM label alone cannot establish sync.
 
-[Drafts and recordings](../tests/pressing.cjs) · [Studio controls](../README.md#a-session-at-home)
+[Drafts and recordings](../tests/pressing.cjs) · [Hands on the record](../tests/scratch.cjs) · [Studio controls](../README.md#a-session-at-home)
 
 ## Flight
 

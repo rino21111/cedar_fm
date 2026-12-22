@@ -238,11 +238,37 @@
   }
   // The label keeps spinning at 33⅓ rpm as a looping side starts over.
   // Both views read the same audio clock, including after a pause.
+  const wrap = (x, n) => (x % n + n) % n;
+  const turned = () => platter.turn + (platter.spin == null ? 0 : Math.max(0, c.currentTime-platter.spin));
   function platterHead(id) {
-    if (!c || !id || platter?.id !== id || !platter.buffer) return {angle:0, side:0};
-    const run = platter.src ? Math.max(0,c.currentTime-platter.at) : 0;
-    const duration = platter.buffer.duration;
-    return {angle:(platter.turn+run)%1.8*Math.PI/.9, side:(platter.offset+run)%duration/duration};
+    if (!c || !id || platter?.id !== id) return {angle:0, side:0};
+    const {hand, src, at, offset, seconds} = platter;
+    const turn = hand ? hand.turn : turned();
+    const pos = hand ? Math.max(0,hand.pos) : offset + (src ? Math.max(0,c.currentTime-at) : 0);
+    return {angle:wrap(turn,1.8)*Math.PI/.9, side:wrap(pos,seconds)/seconds};
+  }
+  // Take the needle out of the groove without losing its place.
+  function park() {
+    const {src, hand, fader, at, seconds} = platter;
+    platter.offset = wrap(hand ? Math.max(0,hand.pos) : platter.offset+(src ? Math.max(0,c.currentTime-at) : 0), seconds);
+    platter.turn = wrap(hand ? hand.turn : turned(), 1.8);
+    platter.spin = null;
+    if (fader) {
+      fader.gain.cancelScheduledValues(c.currentTime);
+      fader.gain.setTargetAtTime(0,c.currentTime,.012);
+    }
+    src?.stop(c.currentTime+.07);
+    if (hand) setTimeout(()=>fader.disconnect(),120);
+    platter.src = platter.hand = platter.fader = null;
+  }
+  function spin(at, offset, fader) {
+    const src = c.createBufferSource();
+    src.buffer = platter.buffer;
+    src.loop = true;
+    src.connect(fader);
+    src.onended = () => { src.disconnect(); if (platter?.fader !== fader) fader.disconnect(); };
+    src.start(at,offset);
+    Object.assign(platter,{src, fader, at, offset});
   }
   // Keep one decoded LP at a time. Lifting the arm holds its place, while
   // removing a record clears the cue. A late decode cannot start an old side.
@@ -250,20 +276,12 @@
     const album = window.Records?.albums[s.recordLoaded];
     const id = album?.seconds ? s.recordLoaded : null;
     const playing = s.source === 'vinyl' && id;
-    if (platter?.src && playing !== platter.id) {
-      const {src, fader, at, buffer} = platter;
-      const run = Math.max(0, c.currentTime-at);
-      platter.turn = (platter.turn+run) % 1.8;
-      platter.offset = (platter.offset+run) % buffer.duration;
-      fader.gain.cancelScheduledValues(c.currentTime);
-      fader.gain.setTargetAtTime(0,c.currentTime,.012);
-      src.stop(c.currentTime+.07);
-      platter.src = null;
-    }
+    if ((platter?.src || platter?.hand) && playing !== platter.id) park();
     if (!id) { platter = null; return; }
-    if (id !== platter?.id) platter = {id, offset:0, turn:0};
+    if (id !== platter?.id) platter = {id, offset:0, turn:0, spin:null, seconds:album.seconds};
+    if (platter.lifted) return;
     if (!playing) { platter.failed = false; return; }
-    if (platter.src || platter.loading || platter.failed) return;
+    if (platter.src || platter.hand || platter.loading || platter.failed) return;
     if (!platter.buffer) {
       const side = platter;
       side.loading = true;
@@ -271,7 +289,9 @@
       loaded.then(buffer => {
         if (!buffer) throw Error('Missing side');
         if (platter !== side) return;
+        side.offset *= buffer.duration/side.seconds;
         side.buffer = buffer;
+        side.seconds = buffer.duration;
         side.loading = false;
         turntable(roomState);
       }).catch(error => {
@@ -284,20 +304,94 @@
     }
     const fader = gain(0,tracks.vinyl);
     const at = c.currentTime + .115;
-    const src = c.createBufferSource();
-    src.buffer = platter.buffer;
-    src.loop = true;
-    src.connect(fader);
-    src.onended = () => { src.disconnect(); fader.disconnect(); };
-    Object.assign(platter,{src, fader, at});
     // A soft stylus thump and the first brush of surface noise, through the
     // same receiver as the music. Neither reaches the bus while browsing.
     hit(sample('stylus',.21,(t,w) =>
       .72*sin(91*t)*env(t,.0008,.023) + w*(.22*env(t,.002,.067)+env(t,.0001,.003))),
       .135,1,0,0,tracks.vinyl);
     fader.gain.setTargetAtTime(1,at,.016);
-    src.start(at,platter.offset);
+    platter.spin ??= at;
+    spin(at,platter.offset,fader);
   }
+  // Pick up the tonearm. The platter keeps turning underneath until the
+  // needle is set down in a groove or returned to its rest.
+  function liftNeedle() {
+    if (!c || !platter || platter.lifted) return;
+    const moving = platter.spin;
+    if (platter.src || platter.hand) park();
+    else platter.turn = turned();
+    platter.spin = moving == null ? c.currentTime+.05 : c.currentTime;
+    platter.lifted = true;
+  }
+  // The caller updates the music source next, which starts the side.
+  function setNeedle(side) {
+    if (!c || !platter) return;
+    if (platter.src || platter.hand) park();
+    if (side != null) platter.offset = clip(side,0,.995)*platter.seconds;
+    platter.turn = wrap(turned(),1.8);
+    platter.spin = side == null ? null : c.currentTime;
+    platter.lifted = false;
+  }
+  // Under a hand, short stretches of groove are queued just ahead of the
+  // listener. They meet the looped side on exact samples at either end.
+  function holdRecord() {
+    if (!c || c.state !== 'running' || !platter?.src || !window.Scratch) return;
+    const {src, at, buffer} = platter, rate = c.sampleRate;
+    // If the motor has only just taken over, let its queued start arrive.
+    const soon = c.currentTime+.012;
+    const next = Math.ceil((at > soon && at < soon+.05 ? at : soon)*rate), when = next/rate;
+    const early = when < at;
+    const hand = Scratch.grab(wrap(platter.offset+Math.max(0,when-at),platter.seconds),
+      turned()+(early ? 0 : when-c.currentTime), early ? 0 : 1);
+    const data = Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i));
+    src.stop(when);
+    Object.assign(platter,{src:null, spin:null, hand, next, side:{data, rate:buffer.sampleRate}});
+    platter.fader.gain.cancelScheduledValues(c.currentTime);
+    platter.fader.gain.setValueAtTime(1,c.currentTime);
+    pump(platter,hand);
+  }
+  function pump(deck, hand) {
+    if (platter !== deck || deck.hand !== hand) return;
+    const rate = c.sampleRate;
+    // Don't try to catch up after a dropped frame. Ease back into the groove.
+    if (deck.next < c.currentTime*rate) {
+      deck.next = Math.ceil((c.currentTime+.01)*rate);
+      hand.level = 0;
+    }
+    const n = Math.ceil((c.currentTime+.045)*rate) - deck.next;
+    if (n >= 128 && c.state === 'running') {
+      const buf = c.createBuffer(deck.side.data.length,n,rate);
+      Scratch.stroke(hand,deck.side,deck.side.data.map((_,i)=>buf.getChannelData(i)),rate);
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      src.connect(deck.fader);
+      src.onended = () => src.disconnect();
+      src.start(deck.next/rate);
+      deck.next += n;
+      if (Scratch.settled(hand)) {
+        const at = deck.next/rate;
+        deck.hand = null;
+        deck.turn = wrap(hand.turn,1.8);
+        deck.spin = at;
+        spin(at,wrap(hand.pos,deck.seconds),deck.fader);
+        return;
+      }
+    }
+    requestAnimationFrame(()=>pump(deck,hand));
+  }
+  function turnRecord(seconds) {
+    if (!platter) return;
+    if (platter.hand) platter.hand.want += seconds;
+    else platter.turn += seconds;
+  }
+  function regrip() {
+    const hand = platter?.hand;
+    if (!hand) { holdRecord(); return; }
+    // Catch it again before the motor is back up to speed.
+    hand.aim = hand.want = hand.turn;
+    hand.held = true;
+  }
+  function releaseRecord() { if (platter?.hand) platter.hand.held = false; }
   let fern=null, windGlassQueued=false;
   function windGlass(){
     return sample('windGlass',1.93,(t,w)=>
@@ -1982,6 +2076,7 @@
   window.Sound = { danceClock, guitarTone,
     start, update, fx, note, strum, palm, loopPluck, endPlucks, onLoopPluck, cycle, fieldCall, relayBuffer:(id='relay')=>buffers[id], relayOffset:()=>relayAt==null?0:Math.max(0,c.currentTime-relayAt)%24, phase:()=>rack?.phase()||0,
     get rack() { return rack; }, get fieldBus() { return ambience; }, get effectsBus() { return effects; }, platterHead,
+    liftNeedle, setNeedle, holdRecord:regrip, turnRecord, releaseRecord,
     get fieldInput() { return fieldInput; },
     get ctx() { return c; }, get bus() { return bus; }, get playbackBus() { return main; }, get musicBus() { return instrument; } };
 })();

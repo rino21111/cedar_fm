@@ -61,6 +61,14 @@
 .lp-platter .lp-label{position:absolute;width:32.727%;left:33.636%;top:33.636%}
 .lp-platter:has(.lp-label)::after{content:'';position:absolute;inset:48.8%;background:#ded2bb;border-radius:50%;box-shadow:1px 2px 0 #3e3032;border-top:1px solid white}
 .lp-deck .lp-arm{position:absolute;left:75.90%;top:9.68%;width:16.266%;transform-origin:48.148% 23.529%;transition:transform .36s linear;filter:drop-shadow(1px 6px 2px #180e1c6e)}
+/* Only the lower half of the arm can be picked up. The rest is left to the platter and buttons. */
+.lp-deck .lp-arm{pointer-events:none}
+.lp-arm i{position:absolute;left:-18%;right:24%;top:42%;bottom:10%;pointer-events:auto;cursor:grab;touch-action:none}
+.lp-platter{touch-action:none}
+.lp-on .lp-platter{cursor:grab}
+.lp-touch .lp-platter,.lp-lifted .lp-arm i{cursor:grabbing}
+.lp-deck.lp-lifted .lp-arm{transition:none;scale:1.03;filter:drop-shadow(5px 15px 4px #180e1c80)}
+.lp-empty .lp-arm i,.lp-carry .lp-arm i{display:none}
 .lp-still .lp-arm,.lp-still .lp-sleeve{transition:none}
 .lp-name{position:absolute;top:36%;left:74%;font:700 2.25cqw var(--pixel);text-transform:uppercase;color:#564044;writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.08em}
 .lp-refined .lp-name{left:auto;right:5.5%;top:38%;color:#613733;font-size:2.65cqw}
