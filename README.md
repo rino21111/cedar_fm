@@ -168,6 +168,23 @@ Try the end of the pier, a damp meadow at dusk or a quiet spot near the dog as h
 * A **Live slot** follows the working cassette if you record over it. Choose a kept tape or sample for a sound you want to keep playing. Removing that copy from the case silences pads and patches that use it. Recorded takes, four-track transfers and finished records keep their audio.
 * A whole tape goes straight to the record lathe. Mixing is optional.
 
+### The cuckoo clock
+
+Tap the clock on the music room wall, then tap its dial to see the works behind it.
+
+* **Wheels** — Drag a wheel from the drawer onto each empty post. Its teeth should just reach the little gear on the next post. Drag it off to try another.
+* **Key and pendulum** — Turn the key clockwise to wind the spring. Swing the pendulum to one side and let go.
+* **Setting it** — With the dial closed, drag the long hand. The bird calls as it passes the hour. The clock starts out slow. Slide the bob up or down the pendulum, then see how it did by morning. Each result is pencilled on the scale beside it.
+
+On a keyboard, **Enter** opens and closes the dial. Pick a wheel with **← →** and use **1–3** for the posts. **W** winds, **Space** swings the pendulum and **↑ ↓** move the bob. With the dial closed, the arrows set the hands.
+
+<details>
+<summary>If the key is missing</summary>
+
+Red curls are caught on the chain. Look behind the cushion on the sofa in the music room.
+
+</details>
+
 ### The bicycle workstand
 
 In the driveway, tap the tools on the siding or the floor pump. You can still hop straight on the bike. Each job has different pressures, dirty links and a wheel to straighten. Work in any order.
@@ -231,6 +248,8 @@ The **Controls** panel has tips for wherever you are standing. You can always co
 * Tap any two stars of the pattern in the sky. A good pair inks both on the chart. Fill in the rest in any order. Confirmed stars stay marked between visits. Pinch, scroll or tap **1×** for a closer look. **Hint** points out one star.
 * Each completed shape plays a tune. Tap its stars to play them yourself. Choose **To radio** to arrange or broadcast the melody on 94.7 FM. A copy goes into your patch book at home.
 * On keys, **Page Up** and **Page Down** turn the chart. Use the arrows to move between stars and **Space** to mark one. Use **+** and **−** for magnification and **H** for a hint. After a find, **Enter** takes you to the radio. There, **A** opens the arrangement, **Space** previews it and **Enter** saves it.
+* Three things are afloat on the lake each day. The dog looks toward the nearest one. Tap it to ease up to it, or steer over yourself and let go early so the boat coasts alongside. Come in fast and your bow wave pushes it away. Some finds go up in the boathouse, some are for the dog or the hook, and some have a note inside.
+* A loon and her chick keep to one part of the lake each day. If she calls, ease off the motor. Drift with it cut and she may come over. On dry nights, pull up slowly beside the camp’s paper lanterns to light them. A fast pass puts them out.
 * In the boat, tap a destination or steer with a drag or the arrows. Let go to coast. Tap feeding rings to ease up to that school and get the rod out. Tap the boat or press F to cut the motor and fish where you are. If you steer up to the rings yourself, you’ll have the same few seconds to cast. Press E to land at a jetty. Home sets a course back to the boathouse.
 * On the island, tap the little sailboat. Pick one of three courses with the flags or 1–3. Steer toward the red buoy with taps or arrows. Zigzag to sail into the wind. Tap the watch or press R to try again.
 * Play the rec hall upright with the letters on its keys, or touch nearer the front lip for a brighter attack. Hold **Pedal** or **Space** to let notes ring. Start the projector first to accompany a film live. Press **R** to arm a take, then press **R** again to keep it as a soundtrack. Switch views during the take to follow the sheet music.
@@ -238,6 +257,7 @@ The **Controls** panel has tips for wherever you are standing. You can always co
 * The road climbs to a lookout between the signal works and the meadow. Let go by the **Let it roll** board and see how far the bike carries you. A red ribbon marks your farthest roll in each direction. The faded ones were there first. Puddles slow you down and move each game day, and a doe sometimes stands in the road. Ring early and she’ll run beside you. At the handcar, alternate the left and right arrows or tap Enter to pump. Brake with Space. The signal levers take keys 1–5.
 * Once the shed doors are open, trains ring in at the green cabinet. A card in the corner of the glass shows what each one carries. Logs go to the mill, passengers to the platform and boats to the quay. No. 8 runs straight through. Set the road with the orange, cream and blue levers, then pull a red one to clear the signal. The points stay locked until the train is past. Two trains can’t cross the same track, so decide who goes first. Tap a signal or a colored disc in the view to see which lever works it. Later turns are busier. You can leave halfway and pick it up again.
 * In the meadow, tap the swing or use Space to push. Look for flowers. You can take a bunch home on the bike and rearrange it in the kitchen.
+* At the glasshouse potting bench, drag the lamp and hold the key for mist. Each plant grows overnight in the way you left it, so the bends in its stem are yours. Bells follow the lamp, irises lean a little and the lotus turns away. A lamp too close singes the leaves and one too far leaves them thin. Water lasts two or three nights. Dry plants wait for you. After four nights a plant flowers and you can take it to the kitchen counter. If two pots flower together, a butterfly carries colour to the next seed. On a keyboard, use 1–3 for the pots, the arrows for the lamp, hold Space for mist and press Enter to take a flower home.
 * Try the pool in the glasshouse. Pick a flower with 1–3 and drop a pebble with a tap. You can also aim with the arrows, use Shift to fine-tune the position and press Space to let go.
 * Downstairs, steer in Dusk Line by dragging or using the arrows. Launch a pinball by dragging down and releasing, or hold and release Space. Press each side of the table or use the left and right arrows to flip. Swipe or press Up to nudge. P pauses the table and opens the rules.
 * Open the basement railway and look at the bundle of photographs (P). The tray shows the five spaces for the missing parts. Tap a slot or press 1–5 to inspect it or fit a find. Each repair changes the layout. Try the whistle with W and turn the speed dial with Up and Down.
@@ -276,6 +296,8 @@ Press **?** for bench notes and a pause. Leaving the darkroom puts your unfinish
 2. Give it a title and pick a developed photograph for the sleeve. The liner note is optional. **Style sleeve** opens a proof. Pick a paper, zoom in and drag the photo under the border. Tap the percentage to reset the framing. If you need to go downstairs to develop film, your draft waits here.
 3. Press **Cut disc**. The needle travels across the blank as the record plays. **Finish** sleeves the full recording early. Choose **Play on turntable** to hear it immediately, or find your album on the shelf later. Open the paper tab for the liner and **WAV** download. The stereo file includes the cover where supported.
 4. Take the tram to the summit. Choose your sleeve at the transmitter and press **Broadcast**. Your song stays on 94.7 FM as you go about your day. Tune in at home, in the boathouse, in the mountain refuge or in the railway carriage. Look on the liner for the first broadcast stamp.
+   * Stay by a radio for a little while after a song goes out. Someone in the valley may join in. Choose **Look out** at the transmitter, or step onto the deck after dark, and watch for a light that moves with their part. Tap it from the summit window to hear them better.
+   * Leave 94.7 on the next morning. They’ve been practicing. Try a slow song, a quick one and a field recording. Star songs count too.
 5. With music playing, walk into the middle of the music room with empty hands. Tap the note or press Z to dance with your dog. Walk away to stop.
 
 **Bring your own music**
@@ -390,7 +412,7 @@ The house saves to local browser storage. Bannerfolk loads from its own website.
 
 For changes to how an activity feels, start with the [activity design guide](docs/activity-design.md) and [lessons from play](docs/activity-lessons.md). The examples include spoilers and suggested playtests.
 
-`js/valleyday.js` handles daily conditions and runoff. `js/weatherart.js` paints the moving weather. The shoreline in `js/lowwater.js` and the machinery in `js/passage.js` share the lake’s state. `js/waterorgan.js` voices the four ranks and the stereo reflections in the pump house. The counter in `js/brewstation.js` and the close-up in `js/coffeeart.js` reflect the brewing stages in `js/pourover.js`.
+`js/neighbors.js` listens to a finished record, or reads a star chart, and writes the part that a neighbor plays back. `js/summit.js` decides when they come in. `js/valleyday.js` handles daily conditions and runoff. `js/weatherart.js` paints the moving weather. The shoreline in `js/lowwater.js` and the machinery in `js/passage.js` share the lake’s state. `js/waterorgan.js` voices the four ranks and the stereo reflections in the pump house. The counter in `js/brewstation.js` and the close-up in `js/coffeeart.js` reflect the brewing stages in `js/pourover.js`.
 
 Vanilla JavaScript, Canvas, SVG, CSS and Web Audio. All game assets are in this folder. The interiors use separate painted lighting plates with dynamic scenery, props and animated sprites. Room geometry and object destinations live in `js/home.js`. The simulation is in `js/game.js` and the renderer in `js/scenes.js`. The renderer keeps a 960 × 540 coordinate system for movement and touch. Each room is drawn on a 1280 × 720 grid. The outdoor scene in `js/terrace.js` uses a double-width 2560 × 720 grid. The skyline, railway, forest and two nearest cedars in `js/valley.js` follow the camera at different speeds. The same landscape shows through every gap in the railing, even at the two ends of the porch. `js/raster.js` keeps the original colors of the paintings and character frames, sampling both on the same grid. The display scales the finished scene with nearest-neighbor sampling. The music room's two rows of modules, cables, book and sleeves are painted into the room before it is scaled. The LEDs follow the live synth. Its full controls and labels appear when you open it. The record catalog and illustrations live in `js/records.js`. Only one vinyl side is decoded at a time. The floor light and character shadows share the window geometry in `js/lighting.js`. In `js/windows.js`, the window frames stay fixed while the distant hills, trees, railing and deck respond to the camera pan. The train in `js/rail.js` follows a shared clock across the bedroom, deck and music room. The synth's live audio engine is in `js/voice.js`. The signal routing and original scores are in `js/patches.js` and `js/scores.js`. The rack, desk and book are in `js/rack.js`, `js/instruments.js` and `js/book.js`. Cedar Valley Sans adapts Pixelify Sans for small screens. Both faces are included under the SIL Open Font License in `assets/OFL.txt`. Short instrument labels and scales use the hand-drawn glyphs in `js/lettering.js`.
 
@@ -402,7 +424,7 @@ The pocket journal in `js/journal.js` reads permanent collections through `js/co
 
 The little objects in the house have separate scripts. The curtain lives in `js/linen.js`, the newspaper in `js/dispatch.js`, and the deck table and bird feeder in `js/patio.js` and `js/perch.js`.
 
-The rider and controls are in `js/bike.js`. The moving layers, road and signposts share a camera in `js/road.js`. The workbench, railway and pinball table use `js/basement.js`, `js/model.js` and `js/pinball.js`. The hideaway retains the original room key in `js/spring.js`. The window, bench and wildlife use `js/tealife.js`. The pottery studio uses `js/ceramics.js` and `js/clay-*.js`. Household use and the firing journal live in `js/pottery-home.js` and `js/potterybook.js`. Tea blends and recipes use `js/blends.js`. The railway discoveries, passenger car and nursery use `js/line.js` and `js/glasshouse.js`. The camera stores exposures separately from the house save in `js/film.js`.
+The rider and controls are in `js/bike.js`. The moving layers, road and signposts share a camera in `js/road.js`. The workbench, railway and pinball table use `js/basement.js`, `js/model.js` and `js/pinball.js`. The hideaway retains the original room key in `js/spring.js`. The window, bench and wildlife use `js/tealife.js`. The pottery studio uses `js/ceramics.js` and `js/clay-*.js`. Household use and the firing journal live in `js/pottery-home.js` and `js/potterybook.js`. Tea blends and recipes use `js/blends.js`. The railway discoveries, passenger car and nursery use `js/line.js`, `js/nursery.js` and `js/glasshouse.js`. The camera stores exposures separately from the house save in `js/film.js`.
 
 ### Keeping new art consistent
 

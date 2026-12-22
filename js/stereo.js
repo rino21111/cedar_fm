@@ -207,7 +207,9 @@
       ident.splice(0).forEach(clearTimeout)
     }
     function station(){
-      const r=state.look||{}
+      const r=state.look||{},caller=window.Summit?.guest?.(state)
+      // While a neighbor has the frequency to themselves, say who it is.
+      if(caller?.solo)return caller.label
       if(window.Records?.albums[state.discover?.broadcast]?.custom)return Records.title(state.discover.broadcast)
       if(state.discover?.broadcast&&window.Summit&&(!r.relay||r.echo))return window.Summit.title(state.discover.broadcast)
       if(r.lights)return 'Four stars · 33⅓'
@@ -300,7 +302,7 @@
       e.preventDefault();return true;
     }
     // The receiver cycles a pair of short radio-text bulletins between idents.
-    let lastBulletin=-1
+    let lastBulletin=-1,calling=false
     function update(t){
       if(t-lastTick>30){
         lastTick=t;
@@ -313,6 +315,8 @@
           if(bulletin===6)displayTitle(station())
         }
         lastBulletin=bulletin
+        const solo=!!(state.source==='fm'&&window.Summit?.guest?.(state)?.solo)
+        if(solo!==calling){calling=solo;if(state.source==='fm')displayTitle(station())}
         const live=!root.classList.contains('cr-idle')&&jack.hidden&&!state.muted&&!state.paused;
         const still=reduced.matches||document.body.classList.contains('calm');
         const phase=(api.phase?.()||0)*16;

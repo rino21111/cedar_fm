@@ -47,7 +47,7 @@ window.Voyage=(()=>{
  const bow=[[-108,34,35],[-103,37,35],[-90,39,35],[-42,40,35],[4,40,36],[39,39,37],[66,36,38],[91,30,39],[112,21,40],[130,11,41],[146,0,42]]
  // Project rib positions onto each strake. The keel lifts forward and
  // the side panels converge before the stem reaches the waterline.
- function launch(yaw,t,night,s,density=1){
+ function launch(yaw,t,night,s,density=1,crew=null){
   const c=abs(cos(yaw)), z=sin(yaw)
   const g=layer(Math.ceil(338*density),Math.ceil(225*density))
   g.scale(density,density)
@@ -133,7 +133,12 @@ window.Voyage=(()=>{
    const [x,y]=p(dog?-67:-3,dog?6:-6,dog?25:7)
    g.save();g.translate(x,y);g.scale(.77,.77)
    const straight=c<.53,dir=straight?(z>0?'down':'up'):'right'
-   if(dog)Sprites.dog(g,0,-4,{pose:!s.calm&&t%8>6?'tilt':'sit',dir,t})
+   if(dog){
+    // He turns to whatever is adrift and gets up as it comes near.
+    const way=!straight&&crew?.look<0?'left':dir
+    Sprites.dog(g,0,-4,{pose:crew?.keen&&!straight?'stand':!s.calm&&t%8>6?'tilt':'sit',dir:way,t})
+    if(crew&&!straight){g.translate(0,-4);Drift.dress(g,crew,way==='left'?-1:1,crew.keen)}
+   }
    else{
     g.save()
     if(straight){
@@ -1141,6 +1146,7 @@ window.Voyage=(()=>{
    let {x,y,throttle,a:yaw}=boat
    let target=null,touch=null,last=0,clock=0,waves=[],lastBubble=0
    let schoolNear=false,bellNear=false,swell=0
+   const trip=Drift.voyage(s,!!anchor)
    // View depth increases linearly from the shore to the viewer. Chart
    // locations remain fixed while the boat and near water pass faster.
    // Limit near-water magnification on wide screens so the bow stays
@@ -1247,10 +1253,20 @@ window.Voyage=(()=>{
     if(p.y<=467){
      return Object.keys(areas).find(id=>p.u>=areas[id].l&&p.u<=areas[id].r&&p.y>=areas[id].y-(id==='boathouse'?105:0))
     }
+    const find=trip.at(p.x,p.y)
+    if(find)return find
+    if(trip.loonAt(p.x,p.y))return 'loon'
     if(school&&hypot(p.x-school.x,(p.y-school.y)*1.45)<78)return 'fish'
    }
    function tap(p,id,school){
-    if(areas[id])land(id)
+    if(id?.home)target={find:id,x:id.x,y:id.y}
+    else if(id==='loon'){
+     // Stop well short and let her decide the rest.
+     const l=trip.loon
+     target={x:clip(l.x+(x<l.x?-300:300),201,W-201),y:clip(l.y-14,489,666)}
+     if(abs(x-l.x)<300)target=null
+    }
+    else if(areas[id])land(id)
     else if(id==='boat')cast()
     else if(id==='buoy')cast(buoy.x-76,buoy.y+25)
     else if(id==='fish')cast(p.x,p.y,school)
@@ -1306,9 +1322,18 @@ window.Voyage=(()=>{
    function move(dt){
     let ux=axis('right')-axis('left')
     let uy=axis('down')-axis('up')
+    if(target?.find){
+     // Follow it as it drifts. Bring the hull in just behind it.
+     const f=target.find
+     if(f.taken||f.lit)target=null
+     else Object.assign(target,{x:clip(f.x,201,W-201),y:clip(f.y-12,489,666)})
+    }
     if(target){
      const input=aim(boat,target,speed)
-     if(input)[ux,uy]=input
+     if(input){
+      const ease=target.find?trip.gentle(boat,target.find):1
+      ;[ux,uy]=input.map(v=>v*ease)
+     }
      else{
       const {id,school}=target
       target=null
@@ -1358,6 +1383,10 @@ window.Voyage=(()=>{
     const near=alongside(school)
     if(near&&!schoolNear)api.fx('splash',.17)
     schoolNear=near
+    for(const e of trip.tick(dt,boat,wind)){
+     Drift.tell(e,s,api,clip((e.f.x-x)/600,-.8,.8))
+     if(e.type==='take'||e.type==='light')target=null
+    }
    }
    // Reflection of the actual visible coast, including the adjusted
    // mountain perspective, water gauge and lights. Glass water has small
@@ -1501,20 +1530,25 @@ window.Voyage=(()=>{
      }
     }
     const marker=()=>fishFloat(g,project(buoy.x,buoy.y),buoy.y,t,night,reduced?0:weather.wind*.39+swell)
+    const afloatNow=Drift.scene(g,trip,project,boat,t,night,s)
+    for(const o of afloatNow)if(o.y<=y)o.draw()
     if(y>=buoy.y)marker()
     // Cache the same painted cel during a steady crossing. The profile
     // is mirrored in screen space and only the relative yaw is quantised.
     const angle=round(Math.asin(clip(sin(yaw),-1,1))*30)/30
-    const frameKey=[angle,night,round(t*3)%69].join('/')
+    const {look,keen,hat,ball}=trip.crew
+    const frameKey=[angle,night,round(t*3)%69,look,keen,hat,ball].join('/')
     if(!frames.has(frameKey)){
      if(frames.size>28)frames.delete(frames.keys().next().value)
-     frames.set(frameKey,launch(angle,t,night,s))
+     frames.set(frameKey,launch(angle,t,night,s,1,trip.crew))
     }
     const u=project(x,y),dir=cos(yaw)<0?-1:1
     const trim=reduced?0:abs(cos(yaw))*(.026*boat.headway+.058*(throttle-boat.headway))
     if(!reduced)bowWave(g,u,y,t,scale()/292,yaw,boat.headway,night)
     afloat(g,frames.get(frameKey),round(u),round(y),t,night,scale(),dir,-trim,sin(yaw))
     if(y<buoy.y)marker()
+    for(const o of afloatNow)if(o.y>y)o.draw()
+    Drift.aboard(g,trip,project,boat,night)
     if(!reduced&&s.rain>.04){
      for(let i=0;i<round(s.rain*129);i++){
       const X=cam+hash(i+113)*width,Y=(hash(i+54)*bottom+t*475)%bottom

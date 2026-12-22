@@ -101,7 +101,7 @@ window.FieldActivities=(()=>{
   credit('pizza',s.pizza?.phase||s.pizza?.best!=null||j.pizzas?.length,'deck')
   credit('feeder',s.birding.seedDay,'deck')
   credit('puzzles',Object.values(d.library||{}).some(p=>p.finished?.length||has(p.leaves)))
-  credit('clock',d.cuckoo||d.cuckooTime!=null,'music')
+  credit('clock',d.cuckoo||d.cuckooTime!=null||d.clockwork?.slots?.some(v=>v!=null),'music')
   credit('birds',has(s.birding.sightings))
   credit('film',d.frames?.length)
   credit('prints',d.frames?.some(p=>p.fixed)||d.denPrint,'basement')

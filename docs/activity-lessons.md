@@ -58,13 +58,17 @@ These notes contain spoilers. Each example records a decision and a way to chall
 
 **A clear reason to make something can carry a long journey.** Hearing your own side on the turntable or over 94.7 FM is the payoff. A first side can be a single field recording or a kept performance. Keep the four-track available for people who want to mix. Let dancing be something the player chooses in the music room.
 
+**Let somebody answer.** Broadcasting used to end at the ON AIR lamp. Now a neighbor listens to a few bars and joins in, and a window across the water moves with their part. The next morning they play the tune back alone. Their notes come from the song itself, so a careless prerecorded reply can't clash with it or give the trick away. The tempo and the presence of a tune choose who picks up. Leave that for the player to discover. There is no menu for it and nothing to answer in time.
+
+Send out a slow song, a quick one and a tape of rain, and listen for three different replies. Walk out of earshot during the morning tune, then come back. It should still have its ending. Change the program and check that the caller leaves with the song. Compare a quiet recording with a loud one, since the reply should sit just under both.
+
 **Keep the version the player heard.** Choosing a tape used to leave the sleeve vulnerable to a later recording. Audition A, title the draft, leave to develop a print, reuse the tape slot for B and reload. Cut the record and listen on the deck. A, the chosen crop and the liner note should still belong together. Check the receiving radio as well as the transmitter.
 
 **Try the shortest route to a record first.** Record a few seconds by the window and take that tape straight to the lathe. Leave to print a photo, then check that the sleeve remembers the tape and offers it only once. Record over the cassette and listen to both versions. The draft should still have the original. Then play a longer guitar part over a short tape on the four-track. Listen past the first repeat and check the last notes on the finished disc.
 
 For music changes, listen through a loop boundary. Bring the 808, desk gates and another instrument in one by one. Change tempo, leave the instrument and return. Listen for drifting attacks, doubled notes and a lost phrase. A shared BPM label alone cannot establish sync.
 
-[Drafts and recordings](../tests/pressing.cjs) · [Studio controls](../README.md#a-session-at-home)
+[Neighbors](../tests/neighbors.cjs) · [Drafts and recordings](../tests/pressing.cjs) · [Studio controls](../README.md#a-session-at-home)
 
 ## Flight
 
@@ -91,6 +95,7 @@ Sample the same gesture at different rates. A short coast, a pause to cancel and
 - **Give the levers something to move.** The signal box used to be one sum across three dials, solved once. The dials still open the shed. After that the same five levers work a junction, and each train carries the answer to where it should go. The decision is who goes first when two roads cross. Points lock under a cleared signal, so a mistake costs time and never a crash. Send the boats and the logs in together and both should roll through. Pull the wrong lever for a train and it should come round again. A quick hand can bring in every train on any turn without a stop. If that fails in [the test](../tests/junction.cjs), the timetable is unfair.
 - **Choose the fish, not the settings.** Fishing used to open with a tackle box: three lures at three depths. The choice came before anything had happened, and the lake never showed why it was right or wrong. Players found it confusing and it added nothing. Now the fish are in plain view and the cast is the choice. Land in front of one, on its back and behind it, and watch three different answers. When a menu asks for a decision the scene could show, take out the menu.
 - **Let the road ask the question.** Cycling used to be one held key on a flat road. Now a hill decides when to pedal and when to let go, a puddle decides which side to take and a deer decides when to ring. Compare a roll from the lookout down the middle of the road with one that stays dry. The dry one should end well past it. Any bicycle can roll all the way home. Reaching the halt also takes a good tune-up, so check both. Keep the marks on the road itself. A stake with a ribbon does the work of a score, and riding past it costs nothing.
+- **Something out there.** The crossing used to be a pretty gap between two landings. Now the throttle is the question. A find comes alongside a slow hull and is shoved off by a fast one. Hold full speed past a floating bottle, then let go a couple of boat lengths early on the next try. A tapped course should always bring it in. Pull away from a lantern you have just lit and check that it stays lit, then pass one fast and put it out. Run at the loon, listen for the call and lift your finger. She should stay. Nothing sinks, expires or counts down, and a straight run home is still a fine trip.
 - **The walk down.** Give a walk one thing to notice. Two live baits are out each day. Pick up either or both, then watch how much farther a fish comes for one. Nothing is lost by walking past.
 - **The last bite.** A meal can send you somewhere. Share it, and look for him nosing at the next bait on the trail. Toss it, and fish the pier while the rings last. Eating it all is a fine evening too.
 - **Grilling.** Compare a thin fish with a thick steak over the same coals. Move to the rim and watch for the stored heat to reach the center. Plating early commits the softer, covered finish. The tasting note belongs after plating. The catch you take home should still show how you cooked it. Play both choices through the last bite. Watch the plate travel to the beach chair, the fork meet the mouth and the portion shrink. An empty grill alone proves none of that.
@@ -99,7 +104,7 @@ Sample the same gesture at different rates. A short coast, a pause to cancel and
 
 If almost every first try earns top marks, compare actual outcomes before tightening scores. If good and poor technique produce the same thing, fix the response first.
 
-[Cycling](../tests/bike.cjs) · [Meals](../tests/meals.cjs) · [Stones](../tests/skipping.cjs) · [Fishing](../tests/fishing.cjs) · [Boat](../tests/boat-motion.cjs) · [Grill](../tests/grill-heat.cjs) · [Crokinole](../tests/crokinole.cjs)
+[Cycling](../tests/bike.cjs) · [Meals](../tests/meals.cjs) · [Stones](../tests/skipping.cjs) · [Fishing](../tests/fishing.cjs) · [Boat](../tests/boat-motion.cjs) · [Finds, loon and lanterns](../tests/drift.cjs) · [Grill](../tests/grill-heat.cjs) · [Crokinole](../tests/crokinole.cjs)
 
 ## Discovery
 
@@ -109,6 +114,8 @@ If almost every first try earns top marks, compare actual outcomes before tighte
 
 **Hide the secret. Make the revealed mechanism legible.** A key can be tucked away. A dog revisiting a bush can reward curiosity. Once the basement lever is exposed, the player should see what moved and where to reach, even at night. The railway earns its challenge through fitting parts and reading the timetable. Overlapping modes made the rules harder to discover.
 
+**Give a machine to the hands, not to arithmetic.** The cuckoo clock used to ask which pulls of two chains added up to twelve o’clock. Now the works are in view, with three empty posts and five wheels. A wheel that is too big rides up on the next post. One that is too small sits there while its neighbour stands still. The damaged twin runs for a few ticks and stops with its missing teeth at the catch. Wind an unfinished train and watch how far the turning gets. The room is silent until the clock ticks. Afterwards it keeps its own time, so a small move of the bob has an answer in the morning. Leave it slow and nothing is lost. The bird just calls late. Check that an older mended clock is still running and right.
+
 **Let a find be a find.** The camp photo used to be six strips to swap before it gave up the timetable. It was solved once, by eye, with nothing to learn or come back for. Now the photo hangs whole and the timetable is on the back. Open an old save with a half-mended photo, turn it over and fit the timetable to the railway at home.
 
 **Name what is in plain sight.** Nothing used to answer the pointer at the swing, the honey stand or the kite. A small tag now names an object under the pointer or within reach. Buried, tucked away and unclaimed finds stay silent. Add a new secret to the quiet list in `js/reach.js`.
@@ -117,13 +124,21 @@ Keep undiscovered places blank. Let the player sense how much remains without re
 
 Keep the journal and overflow menu in the corner. Offer small, muted actions low in the center when ownership, place and proximity make them meaningful. A ball on the shore should invite discovery through the ball itself. The dog already beside you needs no summon button.
 
-[Journal](../tests/journal.cjs) · [Activity registry](../js/activities.js)
+[Clock](../tests/clockwork.cjs) · [Journal](../tests/journal.cjs) · [Activity registry](../js/activities.js)
 
 ## Home
 
 **The return should be a pleasure.** Our earlier review recommended keeping plant care because basil fed the pizza oven. In play, propagation, watering and extra furniture cluttered the house. The good part was finding an ingredient and using it later.
 
 Keep the greenery. Picking basil once stocks the oven. Preserve the handmade planter, old ingredient discoveries and dates, and the independent Glasshouse puzzles. Check a player who owned a plant but had yet to harvest it. Check a new kitchen too.
+
+**Let the plant keep the record.** The night nursery used to print a number for mist and another for heat, and three buttons to reach them. Once matched, it was over. Now the player moves a lamp and holds a valve, and the night answers. Each stem bends where it was sent, so a finished plant shows four evenings of decisions. The bells follow the light, the iris only leans and the lotus turns its back. Say what happened after the night, never the target before it.
+
+Keep it free of chores. A dry plant waits, a flower keeps and nothing dies, whether the player is away for a day or a month. The first pot is one watered night from flowering, so the chimes open soon.
+
+**Try it.** Swing the lamp to the other side each evening and take home a zigzag. Leave it touching the leaves and compare the smaller, singed plant. Water once and stay away for thirty days. Let two pots flower together, take one home and see what colour its seed opens. Load a save that already had all three blooms and check the kitchen.
+
+[Night nursery](../tests/nursery.cjs)
 
 Follow physical objects through their whole life. Pocket the binoculars in the bedroom and check the empty spot. Find a record outdoors and look in the library. Walk out with a borrowed sleeve and make sure it stays home. Pack a meal, leave and come back to finish it. Keep ordinary eating and drinking simple.
 

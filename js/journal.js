@@ -677,8 +677,17 @@ window.Journal=(()=>{
      const rolls=[['to the halt',d.coast.east],['towards home',d.coast.west]].filter(r=>r[1])
      if(rolls.length)sub(page,'Farthest roll · '+rolls.map(([way,far])=>Math.round(far/10)+' m '+way).join(' · '))
     }
+    if(e.id==='boat'&&d.drift){
+     if(d.drift.kept?.length)sub(page,'Brought home from the water · '+d.drift.kept.length+' / '+Drift.keepsakes.length)
+     if(d.drift.letters)sub(page,'Notes in bottles · '+d.drift.letters)
+     if(d.drift.sits)sub(page,'Visits with the loon · '+d.drift.sits)
+    }
     if(e.id==='bikestand'&&d.bikeStand?.jobs){
      sub(page,'Best tune-up · '+d.bikeStand.best.toFixed(1)+' / 10')
+    }
+    if(e.id==='clock'&&d.clockwork?.kept){
+     const n=d.clockwork.kept
+     sub(page,'Kept perfect time · '+n+(n===1?' day':' days'))
     }
     if(e.id==='sportkite'&&d.kite){
      const k=d.kite

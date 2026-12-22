@@ -13,7 +13,7 @@ function load(){
   if(room.enter)game.visit=room.enter
  }}}
  game.window=game
- for(const file of ['scores','patches','summit','expansion'])runInNewContext(
+ for(const file of ['scores','patches','neighbors','summit','expansion'])runInNewContext(
   readFileSync(join(__dirname,'../js/'+file+'.js'),'utf8'),game,{filename:file+'.js'})
  return game
 }
