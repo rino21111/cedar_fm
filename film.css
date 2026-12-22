@@ -79,3 +79,8 @@
  #cf-films{padding:2px}
  .cf-spot{font-size:12px}
 }
+/* Notes belong in the picture, clear of the dials and shutter below it. */
+#modal:has(.cf-view) #flash.over:not(:empty){top:max(12dvh,calc(env(safe-area-inset-top) + 58px));bottom:auto}
+@media(max-height:520px) and (orientation:landscape){
+ #modal:has(.cf-view) #flash.over:not(:empty){top:24dvh;left:39%;max-width:56vw}
+}

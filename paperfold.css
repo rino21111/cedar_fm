@@ -130,3 +130,5 @@
  .pf-desk[data-phase=choose] .v60-title b{font-size:1.2em}
  .pf-desk .pf-plan .pf-lock{min-height:calc(2.72em + 2px)}
 }
+/* Recycling starts over, so it should not look like the next step. */
+.pf-desk[data-phase=fold] .v60-card nav button[data-pf=reset]{background:none;color:#843716;border-color:transparent;box-shadow:none;padding-inline:.1em}

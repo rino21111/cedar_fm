@@ -1151,10 +1151,11 @@ window.openTurntable=function(host,s,api,from){
   if(s.source==='vinyl')s.lastInput='vinyl'
   api.fx('click');api.save();redraw()
  }
+ const needRecord=()=>api.toast('No record on the turntable. Choose one from the shelf.',4200)
  function action(){
   if(s.recordHand)load(sleeve.getBoundingClientRect())
   else if(s.recordLoaded)power()
-  else api.toast('No record on the turntable.')
+  else needRecord()
  }
  platter.onclick=action
  toggle.onclick=action
@@ -1220,6 +1221,7 @@ window.openTurntable=function(host,s,api,from){
  }
  redraw()
  if(from==='pressing'&&s.recordHand)load(sleeve.getBoundingClientRect())
+ if(!s.recordHand&&!s.recordLoaded)needRecord()
  return {key,destroy(){cancelAnimationFrame(frame);endDrag();notes.page?.destroy();dispose()}}
 }
 })()
