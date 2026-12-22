@@ -539,6 +539,7 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 - **Reuse.** Use the cabin's amber wood and cool window contrast. Keep the stove, register, sleeping clock, bunks and seat mappings in the refuge renderer.
 - **By hand.** Let wool absorb light and varnish catch it. Break the hard floor reflection at the stove feet. Make the rungs reach their supports and pull the window blue back from the writing desk.
+- **Close view.** The window and bunk open `refugeview.png`, a separate painting of the same ridge with three pixels for each one in the room. Change both pictures together so the peak stays put when the player steps up to the glass. The sky is a plain ramp, so stars can sit on it. Original keeps the enlarged room picture.
 - **Play check.** Sign the register, light the stove, wait for the kettle, make cocoa and tune the radio. Sleep and wake in the bunk. Check the bedding and the rest menu clock.
 - **Source.** [`peak-art.js`](../js/peak-art.js), [`refuge.js`](../js/refuge.js), [`alpineseat.js`](../js/alpineseat.js), [`receivers.js`](../js/receivers.js)
 

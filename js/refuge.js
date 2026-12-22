@@ -72,8 +72,10 @@
  const panes=new Path2D('M258 98 H729 V252 H417 V248 Q402 241 390 247 V252 H258 Z')
  for(let i=0;i<3;i++)for(let j=0;j<2;j++)panes.rect(57.5+i*19.1,138+j*22.4,16.3,19.25)
  const fireglass=new Path2D('M187 271 V254 Q187 248 194 244 V271 Z M196 271 V243 Q201 241 206 243 V271 Z M208 271 V244 Q216 247 216 254 V271 Z')
- function air(g,s,t){
+ // Stars and flakes stay fine at the glass, and drift by their own width.
+ function air(g,s,t,grain=1){
   const a=ValleyDay.at(s),night=1-a.daylight
+  const snap=v=>round(v/grain)*grain
   const twilight=sin(PI*night),mist=clamp(a.fog*.72+s.rain*.5)
   g.save();g.clip(panes)
   if(twilight>.005){
@@ -85,9 +87,10 @@
    box(g,56,98,680,155,down(g,94,254,'#070f30d9','#101a5074','#23366f5f'))
    for(let i=0;i<63;i++){
     const x=258+floor(472*rand(5+i)),y=99+floor(45*rand(i*2+23))
-    if(y>(x>519&&x<605?113:135))continue
+    // Keep them behind the summit and the tall cloud at the left.
+    if(y>(x>519&&x<605?113:x>279&&x<329?116:135))continue
     g.globalAlpha=night*(.63+.31*sin(t*.95+i))*(1-mist)
-    box(g,x,y,i%5?1:1.5,1,'#f9f6ff')
+    box(g,x,y,(i%5?1:1.5)*grain,grain,'#f9f6ff')
    }
   }
   g.globalAlpha=1
@@ -106,8 +109,8 @@
   for(let i=0;i<100*s.rain;i++){
    g.globalAlpha=.27+.52*rand(i)
    const f=rand(i+47)
-   box(g,round(54+(rand(i*61)*681+t*(14+f*21)*a.wind)%681),
-    round(97+(rand(i*25+23)*158+t*(12+f*25))%158),1+f*.8,1+f*.8,'#effaff')
+   box(g,snap(54+(rand(i*61)*681+t*(14+f*21)*a.wind)%681),
+    snap(97+(rand(i*25+23)*158+t*(12+f*25))%158),(1+f*.8)*grain,(1+f*.8)*grain,'#effaff')
   }
   g.restore()
  }
@@ -309,7 +312,13 @@
   const g=canvas(root,828,426,'bh-scenery'),c=g.canvas
   c.tabIndex=0;c.setAttribute('aria-label','The view from the shelter. Drag or use the arrow keys to look along the ridge.')
   let x=551,drag,raf,last=0,t=0,asleep=0
-  const pic=api.art('refuge')
+  // The close view has its own painting. Three of its pixels cover one of
+  // the room's, over exactly the same ridge, so stepping up to the glass
+  // brings the peak nearer without enlarging the picture on the wall.
+  const near=s.refugeArt==='original'?null:api.art('refugeview')
+  const pic=near||api.art('refuge')
+  const unit=960/1672/3
+  const pane=near?{x:451*3*unit,y:173*3*unit,w:near.width*unit,h:near.height*unit}:{x:260,y:98,w:467,h:148}
   function wait(target){
    if(asleep)return
    if(target>=1440){ValleyDay.nextDay(s);target-=1440}
@@ -328,7 +337,10 @@
   }
   function resize(){
    const r=c.getBoundingClientRect(),a=r.width/max(1,r.height)
-   c.width=round(clamp(a*272,384,845));c.height=round(c.width/a)
+   if(near){
+    // One canvas pixel for each painted one, except on a very wide window.
+    c.height=min(near.height,round(near.width/a));c.width=round(c.height*a)
+   }else{c.width=round(clamp(a*272,384,845));c.height=round(c.width/a)}
    PanelType.fit(c,r.width)
   }
   function frame(now){
@@ -336,16 +348,17 @@
    raf=requestAnimationFrame(frame)
    if(now-last<34||document.hidden)return
    t+=min(.09,(now-last)/1000);last=now
-   const scale=max(c.width/466,c.height/148)
+   const scale=near?1/unit:max(c.width/466,c.height/148)
    const w=c.width/scale
-   x=clamp(x,260+w/2,727-w/2)
-   const y=172-c.height/scale/2
-   g.setTransform(scale,0,0,scale,(w/2-x)*scale,-y*scale)
-   g.drawImage(pic,0,0,960,540)
+   x=clamp(x,pane.x+w/2,pane.x+pane.w-w/2)
+   const y=pane.y+(pane.h-c.height/scale)/2
+   g.setTransform(scale,0,0,scale,round((w/2-x)*scale),round(-y*scale))
+   if(near)g.drawImage(near,pane.x,pane.y,pane.w,pane.h)
+   else g.drawImage(pic,0,0,960,540)
    g.globalAlpha=shade(s)
    box(g,0,0,960,540,'#091633')
    g.globalAlpha=1
-   air(g,s,s.calm?0:t)
+   air(g,s,s.calm?0:t,near?unit*2:1)
   }
   c.onpointerdown=e=>{if(!asleep&&e.button===0){drag={x,start:e.clientX};c.setPointerCapture(e.pointerId)}}
   c.onpointermove=e=>{if(drag)x=drag.x+(drag.start-e.clientX)*148/c.clientHeight}
@@ -861,7 +874,7 @@
   return true
  }
  window.Refuge={lit}
- Discover.add({rooms:{refuge:{title:'Mountain refuge',art:'refuge',furnish:lowerBunk,bounds:[37,338,930,510,[145,305,261,344],[742,301,961,349]],arrival:[86,368,'right']}},
+ Discover.add({rooms:{refuge:{title:'Mountain refuge',art:'refuge',needs:['refugeview'],furnish:lowerBunk,bounds:[37,338,930,510,[145,305,261,344],[742,301,961,349]],arrival:[86,368,'right']}},
   items,use,under,tick,keepsakes,
   edge(s,api,dx,dy){
    if(s.room==='refuge'&&dy<-.65&&s.p.y<344&&s.p.x>36&&s.p.x<137){api.act('refugeDoor');return true}
