@@ -58,6 +58,10 @@ These notes contain spoilers. Each example records a decision and a way to chall
 
 **A clear reason to make something can carry a long journey.** Hearing your own side on the turntable or over 94.7 FM is the payoff. A first side can be a single field recording or a kept performance. Keep the four-track available for people who want to mix. Let dancing be something the player chooses in the music room.
 
+**Let somebody answer.** Broadcasting used to end at the ON AIR lamp. Now a neighbor listens to a few bars and joins in, and a window across the water moves with their part. The next morning they play the tune back alone. Their notes come from the song itself, so a careless prerecorded reply can't clash with it or give the trick away. The tempo and the presence of a tune choose who picks up. Leave that for the player to discover. There is no menu for it and nothing to answer in time.
+
+Send out a slow song, a quick one and a tape of rain, and listen for three different replies. Walk out of earshot during the morning tune, then come back. It should still have its ending. Change the program and check that the caller leaves with the song. Compare a quiet recording with a loud one, since the reply should sit just under both.
+
 **Keep the version the player heard.** Choosing a tape used to leave the sleeve vulnerable to a later recording. Audition A, title the draft, leave to develop a print, reuse the tape slot for B and reload. Cut the record and listen on the deck. A, the chosen crop and the liner note should still belong together. Check the receiving radio as well as the transmitter.
 
 **Try the shortest route to a record first.** Record a few seconds by the window and take that tape straight to the lathe. Leave to print a photo, then check that the sleeve remembers the tape and offers it only once. Record over the cassette and listen to both versions. The draft should still have the original. Then play a longer guitar part over a short tape on the four-track. Listen past the first repeat and check the last notes on the finished disc.
@@ -66,7 +70,7 @@ These notes contain spoilers. Each example records a decision and a way to chall
 
 For music changes, listen through a loop boundary. Bring the 808, desk gates and another instrument in one by one. Change tempo, leave the instrument and return. Listen for drifting attacks, doubled notes and a lost phrase. A shared BPM label alone cannot establish sync.
 
-[Drafts and recordings](../tests/pressing.cjs) · [Hands on the record](../tests/scratch.cjs) · [Studio controls](../README.md#a-session-at-home)
+[Neighbors](../tests/neighbors.cjs) · [Drafts and recordings](../tests/pressing.cjs) · [Hands on the record](../tests/scratch.cjs) · [Studio controls](../README.md#a-session-at-home)
 
 ## Flight
 

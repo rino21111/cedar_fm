@@ -181,11 +181,12 @@
  }
  function stopStation(c){
   if(!live)return
-  const {source,gain,filter,monitor}=live
+  const {source,gain,filter,monitor,song,guest}=live
+  guest?.stop();Neighbors.playing(null,0)
   gain.gain.cancelScheduledValues(c.currentTime)
   gain.gain.setTargetAtTime(0,c.currentTime,.025)
   source.stop(c.currentTime+.16)
-  source.onended=()=>{source.disconnect();filter.disconnect();monitor.disconnect();gain.disconnect()}
+  source.onended=()=>{source.disconnect();filter.disconnect();monitor.disconnect();song.disconnect();gain.disconnect()}
   live=null
  }
  function remote(s){
@@ -195,7 +196,7 @@
   if(s.room==='refuge')return !!d.refugeFM
   return false
  }
- function broadcast(s,v){
+ function broadcast(s,v,api){
   if(v)valleyClock=v.t
   const c=window.Sound?.ctx,bus=window.Sound?.musicBus
   if(!c||!bus)return
@@ -210,15 +211,17 @@
    if(!sound?.buffer)return
    const {buffer,offset}=sound
    const source=c.createBufferSource(),gain=c.createGain(),filter=c.createBiquadFilter()
-   const monitor=c.createAnalyser()
+   // The song can step back while someone else has the frequency.
+   const monitor=c.createAnalyser(),song=c.createGain()
    monitor.fftSize=512
    gain.gain.value=0
    filter.type='lowpass';filter.frequency.value=portable?3600:19600;filter.Q.value=-.45
    source.buffer=buffer;source.loop=true
-   source.connect(monitor);monitor.connect(filter);filter.connect(gain);gain.connect(bus)
+   song.gain.value=1
+   source.connect(monitor);monitor.connect(song);song.connect(filter);filter.connect(gain);gain.connect(bus)
    const start=c.currentTime
    source.start(start,offset)
-   live={source,gain,filter,monitor,chart:station,take,volume:0,portable,start,cue:offset}
+   live={source,gain,filter,monitor,song,heard:0,seen:start,chart:station,take,volume:0,portable,start,cue:offset}
   }
   if(live.portable!==portable){
    live.portable=portable
@@ -230,6 +233,96 @@
    live.gain.gain.setTargetAtTime(volume,c.currentTime,.10)
    live.volume=volume
   }
+  if(selection&&!cued)company(c,s,api)
+  else if(live.guest)dismiss()
+ }
+ // Leaning toward a lamp brings its owner a little nearer than the song.
+ let leaning=false
+ function lean(close){
+  leaning=close
+  if(!live?.guest||live.guest.solo)return
+  live.song.gain.setTargetAtTime(close?.4:1,Sound.ctx.currentTime,.3)
+  live.guest.near(close)
+ }
+ function dismiss(){
+  live.guest.stop();live.guest=null
+  live.song.gain.setTargetAtTime(1,Sound.ctx.currentTime,.2)
+  Neighbors.playing(null,0)
+ }
+ // Someone hears the song, listens for a little, then joins in. The first
+ // time waits until the player is by a radio to hear it. Later broadcasts
+ // of the same song find them ready to play from the first turn.
+ function company(c,s,api){
+  const id=live.chart.id,d=s.discover
+  let answer=d.answers?.[id]
+  const audible=live.volume>0&&!s.muted&&s.music!==0&&s.volume!==0&&!s.alarm
+  const now=c.currentTime,passed=max(0,now-live.seen)
+  if(audible)live.heard+=min(.5,passed)
+  // Walk out of earshot and they save the rest of it for you.
+  else if(live.guest?.solo)live.soloAt+=passed
+  live.seen=now
+  const due=answer&&!answer.learned&&s.day>answer.day&&s.minute>=300
+  if(due&&audible&&live.guest&&!live.guest.solo)dismiss()
+  if(!live.guest){
+   if(!audible||!answer&&live.heard<Neighbors.LISTEN)return
+   const plan=partFor(live.chart,live.take,live.source.buffer)
+   if(!plan)return
+   // The next morning they send it back alone, once.
+   live.guest=Neighbors.join(c,live.filter,plan,due)
+   if(due){
+    live.soloAt=now+1.6
+    live.song.gain.setTargetAtTime(0,now,.3)
+   }else{live.entry=live.guest.enter(position(c));if(leaning)lean(true)}
+  }
+  const guest=live.guest,at=guest.solo?now-live.soloAt:position(c)
+  guest.tick(at,audible)
+  Neighbors.playing(guest.plan.who,audible?guest.pulse(at):0)
+  const say=text=>{if(!UI.modal.open)api?.toast?.(text,4200)}
+  if(guest.solo){
+   if(!live.told&&at>0&&audible){
+    live.told=true
+    say(Neighbors.label(answer.who)+(guest.plan.tune?' is playing “'+live.chart.title+'”':' is ringing for “'+live.chart.title+'”'))
+   }
+   if(at>guest.seconds){
+    answer.learned=s.day
+    Journal.remember(s,'learned-'+id,Neighbors.label(answer.who)+(guest.plan.tune?' learned “'+live.chart.title+'” and played it back to me over the radio.':' rang back over the radio this morning, for “'+live.chart.title+'”.'))
+    dismiss();api?.save?.()
+   }
+   return
+  }
+  if(!answer&&audible&&at>=live.entry){
+   answer=(d.answers??={})[id]={who:guest.plan.who,day:s.day,minute:floor(s.minute)}
+   say(Neighbors.label(answer.who)+' '+doing(guest.plan))
+   Journal.remember(s,'answer-'+id,Neighbors.label(answer.who)+' answered “'+live.chart.title+'”. Someone out there has 94.7 on.')
+   api?.save?.()
+  }
+ }
+ // Listening to a finished record takes a moment, so do it once.
+ const parts=new Map()
+ function partFor(chart,take,buffer){
+  const known=parts.get(chart.id)
+  if(known&&known.take===take&&known.buffer===buffer)return known.plan
+  const bpm=chart.photo?chart.bpm||80:tempo(chart)
+  let steps,level=1
+  if(chart.photo){
+   const a=buffer.getChannelData(0),b=buffer.getChannelData(buffer.numberOfChannels-1)
+   const mix=new Float32Array(a.length)
+   let power=0
+   for(let i=0;i<a.length;i++){mix[i]=(a[i]+b[i])/2;power+=mix[i]**2}
+   // Play up to a loud band and down to a quiet window.
+   level=max(.7,min(2.4,Math.sqrt(power/a.length)/.05))
+   steps=Neighbors.listen(mix,buffer.sampleRate,bpm)
+  }else steps=take||melody(chart)
+  const plan=Neighbors.meet({steps,bpm,level,duration:chart.photo?buffer.duration:buffer.duration*steps.length/128})
+  parts.set(chart.id,{take,buffer,plan})
+  return plan
+ }
+ const doing=plan=>plan.tune?'is playing along':'is ringing back'
+ // What the transmitter, the liner and the receiver can say about it.
+ function guest(s){
+  const on=live?.guest,answer=s.discover.answers?.[s.discover.broadcast]
+  if(!on||!answer||live.chart.id!==s.discover.broadcast||!live.volume)return null
+  return {...answer,solo:on.solo,doing:doing(on.plan),label:Neighbors.label(answer.who),level:on.pulse(on.solo?Sound.ctx.currentTime-live.soloAt:position(Sound.ctx))}
  }
  function transmit(record,s,api){
   const c=Sound.ctx
@@ -251,7 +344,7 @@
   api.save()
  }
  function replyLevel(s){
-  if(!live||live.chart!==Pressing.find(s.discover.broadcast))return 0
+  if(!live||live.guest?.solo||live.chart!==Pressing.find(s.discover.broadcast))return 0
   if(s.calm)return .32
   const beat=position(Sound.ctx)*(live.chart.bpm||80)/60
   // Two answering beats, then let the light settle back in the room.
@@ -502,6 +595,7 @@
    rect(g,x,y,round(7*twinkle),1,dark?'#8ac8f997':'#fffbcdc2')
   }
   const train=crossing(g,s,t,dark)
+  Neighbors.lamps(g,s,dark,'summit')
   hillside(g,s,t,dark,pulse)
   if(!dark){
    const gold=clamp(max((510-s.minute)/185,(s.minute-1020)/90))*(1-s.rain)
@@ -703,7 +797,10 @@
    cueSide()
    api.fx('click',.59);announce()
   }
+  // Once somebody answers, the next thing to do is go and see who.
+  const company=()=>{const q=onAir()&&guest(s);return q&&!q.solo?q:null}
   function action(){
+   if(company()){api.close();api.act('summitView');return}
    if(chart?.photo){
     if(!loading){transmit(chart,s,api);announce()}
     return
@@ -821,7 +918,7 @@
    roundBox(g,-141,-34,282,159,18,grad(g,0,-34,0,125,'#081811','#183e29','#071710'))
    const mint='#acff8a'
    label(g,-117,-7,'94.7 FM',mint,17,'left')
-   label(g,117,-7,tx?'TX':'STANDBY',mint,18,'right')
+   label(g,117,-7,tx?guest(s)?'TX + RX':'TX':'STANDBY',mint,18,'right')
    if(chart&&d.skyTakes?.[chart.id])label(g,0,111,'CUSTOM TAKE',mint,11)
    for(let j=0;j<5;j++)rect(g,-118,16+11*j,236,1,'#92ffb124')
    const wave=[]
@@ -834,6 +931,12 @@
     wave.push([i-118,round(38+delta)])
    }
    path(g,wave,mint,2)
+   // The other end of the conversation comes in on its own trace.
+   const caller=tx&&guest(s)
+   if(caller){
+    const swing=caller.level*13
+    path(g,Array.from({length:236},(_,i)=>[i-118,round(38+swing*sin(i*.21+sweep*9)*sin(i/235*PI))]),'#ffc06a',2)
+   }
    const title=chart?.title||'Relay'
    const n=Array.from(title)
    label(g,0,90,n.length>21?n.slice(0,20).join('')+'…':title,mint,n.length>15?14:n.length>11?19:26)
@@ -992,7 +1095,8 @@
     }else transmitter(ox,oy)
     g.save();g.translate(x,y);g.scale(k,k)
     if(chart?.photo){
-     label(g,0,-150,'HOME CUT   /   '+String(chart.number).padStart(2,'0'),'#e8b879',15)
+     // Upright, the case of the transmitter comes down to this line.
+     if(!portrait)label(g,0,-150,'HOME CUT   /   '+String(chart.number).padStart(2,'0'),'#e8b879',15)
      const jacket=Records.cover(chart.id)
      g.save();g.rotate(-.034)
      rect(g,-57,-125,124,123,'#0a0b12aa')
@@ -1010,13 +1114,16 @@
       label(g,0,16,name.slice(0,at).join('').trim(),'#fff2d3',size)
       label(g,0,36,name.slice(at).join('').trim(),'#fff2d3',size)
      }else label(g,0,16,chart.title,'#fff2d3',20)
-     label(g,0,name.length>18?60:47,loading?'Cueing the needle…':onAir()?'Live across the valley · 94.7 FM':'Send this side across the valley.','#f3dcb8',14)
+     const reply=company(),under=name.length>18?60:47
+     if(reply){
+      label(g,0,under-2,reply.label,'#ffc887',14);label(g,0,under+15,reply.doing,'#ffc887',14)
+     }else label(g,0,under,loading?'Cueing the needle…':onAir()?'Live across the valley · 94.7 FM':'Send this side across the valley.','#f3dcb8',14)
     }else{
     const offset=chart?36:0
     label(g,0,-84-offset,edit?'ARRANGE   /   94.7 FM':'RADIO   /   SUMMIT','#e2ac6e',14)
     label(g,0,-46-offset,chart?.name||'Cedar FM','#fff1d6',26)
     const lines=single?'Find a constellation at the telescope to make a song for the valley.':
-     !chart?relayLog(s):onAir()?'Playing on 94.7 FM at home.':chart?.id==='northlight'?'Broadcast the northern lights across the valley.':'Send this song to the receiver at home.'
+     !chart?relayLog(s):company()?company().label+' '+company().doing+'.':onAir()?'Playing on 94.7 FM at home.':chart?.id==='northlight'?'Broadcast the northern lights across the valley.':'Send this song to the receiver at home.'
     if(edit){
      paragraph(g,0,-47,'Tap or draw a melody. Tap a star again to lift it.',29,'#f3dcb8')
      button(-71,11,126,'Bar '+(edit.bar+1)+' of 2',changeBar)
@@ -1037,7 +1144,7 @@
      button(-110,102,50,'‹',()=>select(-1))
      button(110,102,50,'›',()=>select(1))
     }
-    if(!edit)button(0,102,148,single?'Telescope':chart?.photo?(onAir()?'Replay':'Broadcast'):onAir()?'On air':'Broadcast',action,true)
+    if(!edit)button(0,102,148,single?'Telescope':company()?'Look out':chart?.photo?(onAir()?'Replay':'Broadcast'):onAir()?'On air':'Broadcast',action,true)
     g.restore()
    }
    raf=requestAnimationFrame(draw)
@@ -1180,6 +1287,9 @@
   canvas.style.cssText='width:100%;height:100%;display:block;touch-action:none;image-rendering:pixelated'
   canvas.setAttribute('aria-label','Mirror Lake. Tap or Enter to zoom, drag or use arrows to pan. H calls home. Ring the stars at night with 1 to 9 or a swipe.')
   host.appendChild(canvas)
+  // A narrow screen can't hold both shores. Face whoever is playing.
+  const first=guest(s)
+  if(first&&!first.solo)center=Neighbors.people[first.who].x
   function resize(){
    const r=host.getBoundingClientRect(),ratio=max(.28,min(3.3,r.width/max(1,r.height)))
    w=canvas.width=round(720*ratio);h=canvas.height=720
@@ -1211,6 +1321,8 @@
   }
   function look(x,y){
    const nearHome=abs(x-home.x)<100&&abs(y-home.y)<45
+   const caller=Neighbors.people[guest(s)?.who]
+   lean(!!caller&&goal<=1&&hypot(x-caller.x,y-caller.y)<60)
    if(nearHome){
     const call=s.discover.lineCall||'H'
     replies=window.CedarLift.signature(call)
@@ -1312,7 +1424,7 @@
   }
   const observer=new ResizeObserver(resize)
   resize();observer.observe(host);canvas.focus({preventScroll:true});draw(performance.now()+34)
-  return {key,destroy(){cancelAnimationFrame(raf);observer.disconnect()}}
+  return {key,destroy(){lean(false);cancelAnimationFrame(raf);observer.disconnect()}}
  }
  function relayLog(s){
   const r=s.look||{}
@@ -1363,7 +1475,7 @@
   }
   return true
  }
- window.Summit={title,onAir,transcribe,horizon,home,reply,clock,remote}
+ window.Summit={title,onAir,guest,transcribe,horizon,home,reply,clock,remote}
  Discover.add({
   rooms:{summit:{title:'Summit observatory',art:'summit',lights:['summit','summit','summit-night'],
    needs:['summit','summit-night','summit-stars','valley','station','inlet-sky','deck'],outside:false,

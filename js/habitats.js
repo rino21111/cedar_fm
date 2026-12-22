@@ -365,7 +365,7 @@ window.CedarHabitat=(()=>{
   if(id==='summit'){
    g.save();g.scale(width/960,height/540)
    const dark=sky.minute<325||sky.minute>=1110
-   const discover={broadcast:sky.lights?'northlight':''}
+   const discover={broadcast:sky.lights?'northlight':'',answers:sky.answers}
    Summit.horizon(g,{minute:sky.minute,calm:true,rain:sky.rain,lamps:sky.lamps,discover},t,dark)
    g.restore()
   }else if(visits){
