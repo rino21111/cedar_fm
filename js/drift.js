@@ -6,7 +6,7 @@ window.Drift=(()=>{
  const {PI,abs,sin,cos,sign,round,floor,min,max,hypot,exp}=Math
  const clip=(v,a=0,b=1)=>max(a,min(b,v))
  const REACH=.44 // the same foreshortening as a course across the lake
- const EASY=.5 // slower than this, a find comes alongside
+ const EASY=.3 // slower than this, a find comes alongside
  const kept={
   float:'A glass fishing float, still in its net.',
   hat:'A straw hat. It fits him better than me.',
@@ -71,6 +71,7 @@ window.Drift=(()=>{
  let worn=null
  function voyage(s,resumed){
   const b=book(s),map=chart(s.day)
+  const canoe=window.Canoe?.voyage(s,b,[...b.out.map((id,i)=>map.finds[i]),map.loon])
   const finds=b.out.map((id,i)=>({id,...map.finds[i]})).filter(f=>!b.taken.includes(f.id))
    .map(f=>({...f,home:f.x,vx:0,vy:0,knock:0}))
   let lanterns=null,clock=0,spotted=null
@@ -79,7 +80,7 @@ window.Drift=(()=>{
   if(!resumed||!worn)worn={hat:false,ball:false}
   const crew={...worn,look:0,keen:false}
   const from=(m,f)=>hypot(f.x-m.x,(f.y-m.y)/REACH)
-  const adrift=()=>[...finds.filter(f=>!f.taken),...(lanterns||[]).filter(f=>!f.lit)]
+  const adrift=()=>[...finds.filter(f=>!f.taken),...(lanterns||[]).filter(f=>!f.lit),...(canoe?.mode==='loose'?[canoe]:[])]
   // The hull is long and narrow. Anything beside it is within reach.
   // The bow wave needs to be a little closer before it shoves.
   function alongside(m,f,k=1){
@@ -122,7 +123,7 @@ window.Drift=(()=>{
    }
    const d=from(m,l)
    // She minds the motor more than the boat. Distance softens it.
-   const noise=m.throttle*clip((520-d)/260)
+   const noise=m.throttle*clip((600-d)/260)
    l.alarm=clip(l.alarm+dt*(noise>.28?.4+.6*noise:-.6),0,2)
    if(l.alarm>.28&&!l.warned){l.warned=true;out.push({type:'warn',f:l})}
    else if(!l.alarm)l.warned=false
@@ -167,33 +168,36 @@ window.Drift=(()=>{
     out.push({type:'light',f,all:b.lit.length===3})
    }
    swim(m,dt,out)
+   canoe?.tick(dt,m,out)
    // He notices before you do. On a small screen he is the lookout.
    let near=null,d=Infinity
    for(const f of adrift()){const u=from(m,f);if(u<d){near=f;d=u}}
    crew.look=near&&d<820?(sign(near.x-m.x)||1)*(cos(m.a)<0?-1:1):0
    crew.keen=!!near&&d<360
-   if(crew.keen&&spotted!==near){spotted=near;out.push({type:'spot',f:near})}
+   // With a tow on he watches the passenger instead.
+   if(canoe?.mode==='tow'){crew.look=-1;crew.keen=canoe.fear>.5}
+   if(crew.keen&&near&&spotted!==near){spotted=near;out.push({type:'spot',f:near})}
    else if(near===spotted&&d>520)spotted=null
    return out
   }
-  // Ease in for the last stretch so a tapped course never swamps it.
-  const gentle=(m,f)=>clip(from(m,f)/230,.17,1)
   function at(x,y){
+   if(canoe?.mode==='loose'&&abs(canoe.x-x)<68&&abs(canoe.y-14-y)<30)return canoe
    let best=null,d=36
    for(const f of adrift()){const u=hypot(f.x-x,(f.y-8-y)*1.1);if(u<d){best=f;d=u}}
    return best
   }
   // Until she has been over today, a tap on her means keep a distance.
   const loonAt=(x,y)=>!loon.met&&loon.mode==='swim'&&hypot(loon.x-x,(loon.y-14-y)*1.2)<44
-  return {finds,loon,crew,tick,gentle,at,loonAt,from,get lanterns(){return lanterns},dark:()=>dark(s)}
+  return {finds,loon,canoe,crew,tick,at,loonAt,from,get lanterns(){return lanterns},dark:()=>dark(s)}
  }
  // Sound, a line at most, and the page it leaves in the journal.
  function tell(e,s,api,pan=0){
+  if(window.Canoe?.tell(e,s,api,pan))return
   const b=s.discover.drift,note=(id,text)=>window.Journal?.remember(s,id,text)
   switch(e.type){
    case 'spot':
     api.fx('yip',.5)
-    if(!b.shown&&!b.taken.length){b.shown=true;api.toast('He’s spotted something. Ease off and let it come alongside.',4300)}
+    if(!b.shown&&!b.taken.length){b.shown=true;api.toast('He’s spotted something. Cut the motor early and glide up to it.',4300)}
     break
    case 'knock':case 'snuff':
     api.fx('splash',.3)
@@ -413,14 +417,14 @@ window.Drift=(()=>{
  // Twice the size on the same grid. Corners are rounded off where two
  // neighbours agree, so the larger drawing keeps single-pixel edges.
  const large=new Map()
- function big(id,tone){
+ function big(id,tone,art=rows[id],inks=ink){
   const key=id+tone
   if(large.has(key))return large.get(key)
-  const src=cel(id,tone),art=rows[id],w=src.width,h=src.height
+  const w=max(...art.map(r=>r.length)),h=art.length
   const c=document.createElement('canvas'),g=c.getContext('2d')
   c.width=w*2;c.height=h*2
   const at=(x,y)=>art[y]?.[x]||'.'
-  const put=(x,y,k)=>{if(k!=='.'){g.fillStyle=ink[k];g.fillRect(x,y,1,1)}}
+  const put=(x,y,k)=>{if(k!=='.'){g.fillStyle=inks[k];g.fillRect(x,y,1,1)}}
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
    const p=at(x,y),a=at(x,y-1),b=at(x+1,y),d=at(x-1,y),e=at(x,y+1)
    put(2*x,2*y,d===a&&d!==e&&a!==b?a:p);put(2*x+1,2*y,a===b&&a!==d&&b!==e?b:p)
@@ -576,5 +580,5 @@ window.Drift=(()=>{
   }
  }
  window.Discover?.add({under(g,s,v,t,night){if(s.room==='boathouse')hang(g,s,t,night>.4||night===true)}})
- return {voyage,tell,scene,aboard,dress,book,chart,keepsakes,letters,visits,rows,cel}
+ return {voyage,tell,scene,aboard,dress,book,chart,keepsakes,letters,visits,rows,cel,big}
 })()
