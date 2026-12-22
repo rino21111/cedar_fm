@@ -676,6 +676,7 @@ window.Journal=(()=>{
     if(e.id==='bike'&&d.coast){
      const rolls=[['to the halt',d.coast.east],['towards home',d.coast.west]].filter(r=>r[1])
      if(rolls.length)sub(page,'Farthest roll · '+rolls.map(([way,far])=>Math.round(far/10)+' m '+way).join(' · '))
+     if(d.leafTunes)sub(page,'Songs from the leaves · '+LeafRide.finished(d).length+' / '+LeafRide.tunes.length)
     }
     if(e.id==='boat'&&d.drift){
      if(d.drift.kept?.length)sub(page,'Brought home from the water · '+d.drift.kept.length+' / '+Drift.keepsakes.length)

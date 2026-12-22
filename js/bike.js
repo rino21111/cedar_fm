@@ -4,7 +4,7 @@
  */
 (()=>{
 'use strict'
-const {min,max,round,floor,sin,cos,PI,abs,hypot}=Math, tau=PI*2
+const {min,max,round,floor,ceil,sin,cos,PI,abs,hypot}=Math, tau=PI*2
 const clamp=(n,a=0,b=1)=>min(b,max(a,n))
 const pr=n=>abs(sin(n*97.731+17)*7714.387)%1
 const night=s=>s.minute>=1110||s.minute<325
@@ -401,7 +401,7 @@ function basketFront(g){
  }
  tube(g,38,-88,81,-88,2.7,'#945020','#f7b754')
 }
-function wicker(g,t,signal,empty,lift,wind,age){
+function wicker(g,t,signal,empty,lift,wind,age,snatch=0){
  if(!empty){
   // Hear the bell, face it, cock an ear and blink before looking ahead.
   const listen=age<.08?0:age<.21?4:age<.98?3:age<1.1?4:age<1.23?5:age<1.38?4:3
@@ -412,7 +412,7 @@ function wicker(g,t,signal,empty,lift,wind,age){
    Sprites.dog(ctx,0,0,{pose:pose===3?'tilt':'sit',dir:pose>=3?'down':'right',t:[0,2.4,5.45,0,0,5.7][pose]})
   }
   g.save();g.beginPath();g.rect(33,-135,58,48);g.clip()
-  g.translate(pose>=3?60:55,-75+lift);g.rotate(wind)
+  g.translate((pose>=3?60:55)+4*snatch,-75+lift-9*snatch);g.rotate(wind-.1*snatch)
   g.imageSmoothingEnabled=true
   g.drawImage(pets[pose],-29,-49,64,52.8);g.restore()
  }
@@ -501,7 +501,8 @@ function rider(g,s,t,phase,spin,light,ding,park=false,motion={}){
  oval(g,31,-87,4,3.3,ink);oval(g,31,-87.5,3,2.3,'#dea040')
  rect(g,30,-89,2,1.4,'#ffed9e')
  const perk=age<.42?sin(PI*age/.42):0
- wicker(g,t,ding||motion.alert,park||motion.dogOut,lift-1.65*perk,s.calm?0:.018*sin(spin*.61)*pace-.06*pace+.084*brake,motion.alert?.5:age)
+ wicker(g,t,ding||motion.alert,park||motion.dogOut,lift-1.65*perk,s.calm?0:.018*sin(spin*.61)*pace-.06*pace+.084*brake,motion.alert?.5:age,motion.snatch||0)
+ trimmings(g,s,motion)
  if(s.discover.coast?.full)streamer(g,s.calm||park?0:t,park?0:pace)
  if(light){
   glow(g,80,-75,29,'#ffc652a1');poly(g,'#ffdd7231',82,-75,240,-40,287,11,180,9)
@@ -883,7 +884,7 @@ function boardRide(s,api){
   const q={x:0,pos:stopAt[origin],dir:initial,speed:0,cam:stopAt[origin],hits:[],line:0,look:initial,eye:CedarRoad.height(stopAt[origin])}
   const motion={power:0,idle:1,velocity:0,turn:0,brake:0,tuck:0,dogOut:false,alert:false}
   const records=disc.coast||{},crest=CedarRoad.crest
-  let want=0,steering=0,run=null,arrived=false,splashed=null,grade=0
+  let want=0,steering=0,steerFor=0,run=null,arrived=false,splashed=null,grade=0
   let parkAt=q.pos
   // Keep the bike's direction keys in step with the player's walking
   // preferences. Physical arrows and the space bar always work.
@@ -905,6 +906,7 @@ function boardRide(s,api){
   function finish(k){
    if(locked||!k)return
    endRun(k)
+   watchLeaves(0,true)
    locked=true;api.fx('slide',.5)
    disc.roadDir=q.dir
    if(k===origin)api.close()
@@ -928,8 +930,11 @@ function boardRide(s,api){
   // A caption for the moment, not a panel to read. It never takes a tap.
   const note=document.createElement('p')
   note.className='cc-note';note.setAttribute('role','status');P.root.append(note)
-  let noteUntil=0,tip=''
-  function say(words,time=3.2,id=''){
+  // Good news keeps its place. Whatever comes up meanwhile follows it.
+  let noteUntil=0,tip='',kept=0,after=null
+  function say(words,time=3.2,id='',keep=false){
+   if(t<kept){after=[words,time,id];return}
+   if(keep)kept=t+time
    note.textContent=words;note.classList.add('on');noteUntil=t+time;tip=id
   }
   // Each control is explained once, at the moment it first helps.
@@ -982,6 +987,7 @@ function boardRide(s,api){
   // bounds along the verge beside you. Surprise her and you both swerve.
   const spots=[1560,2620,4790,6760,7640,8420,11500]
   const trip=disc.rides=(disc.rides||0)+1
+  const gust=window.LeafRide?.create(s,CedarRoad,trip)
   let doe=null
   if(trip>1&&trip%3){
    const ahead=spots.filter(x=>(x-q.pos)*initial>900)
@@ -1012,6 +1018,34 @@ function boardRide(s,api){
    doe.alert=1
    if(age>.12){doe.x+=doe.dir*dt*min(430,age*900);doe.y+=(350-doe.y)*(1-Math.exp(-dt*3.2))}
    if(age>7)q.doe=doe=null
+  }
+  // Leaves come down the road with the wind. Bring the basket under one
+  // and he does the rest.
+  let snapped=-9,mouthful=-9
+  function watchLeaves(dt,parked=false){
+   if(!gust)return
+   for(const e of gust.step(dt,q,{run,aim,out:!!pup,w:P.w})){
+    if(e.kind==='bell')Sound.note?.(e.midi,e.force,'fieldBell')
+    else if(e.kind==='first')teach('catch','Steer under the leaves and he’ll catch them')
+    else if(e.kind==='start')say(disc.leafTunes?'The wind has a tune for you.':'The wind is up. Catch a leaf for every note.',3)
+    else if(e.kind==='catch'){
+     snapped=mouthful=t;learn('catch')
+     Sound.note?.(e.midi,.7,'fieldBell')
+    }else if(e.kind==='end'){
+     const all=e.caught===e.total,more=LeafRide.keep(disc,e)
+     if(all){say('Every leaf! That was “'+e.tune.name+'”.',5,'',true);api.fx('yip',.6)}
+     else if(e.caught){
+      const words='He caught '+e.caught+' of '+e.total+' leaves'+(more?', your most yet.':'.')
+      if(parked)api.toast?.(words,3600)
+      else say(words,3,'',true)
+     }
+     if(more)api.save()
+    }
+   }
+   const age=t-snapped
+   motion.snatch=max(s.calm?0:.45*gust.eager(q),age<.34?sin(PI*age/.34):0)
+   motion.mouth=t-mouthful<.42?1:0
+   motion.leaves=gust.caught;motion.tune=gust.tune
   }
   // He would rather run the big hill than be carried up it. At the top he
   // sits by the board until you arrive, then jumps back into the basket.
@@ -1120,7 +1154,8 @@ function boardRide(s,api){
    steering=1;steerTo(e)
    if(abs(want-q.line)>.3)learn('steer')
    if(abs(q.speed)<40){press(e.pointerId,way===1?'right':'left',true);pedal(way)}
-   else holding={id:e.pointerId,way,at:t+.2}
+   // In the middle of a roll a finger on the road only ever steers.
+   else if(!run)holding={id:e.pointerId,way,at:t+.2}
   }
   cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=e=>{steering=0;holding=null;press(e.pointerId,null,false)}
   function advance(dt,w){
@@ -1187,7 +1222,8 @@ function boardRide(s,api){
    }
    if(aim&&q.pos===goal||atEnd){
     if(!parkTime)parkTime=t
-    if(t-parkTime>.33){finish(aim||(q.pos===0?'yard':'halt'));return}
+    // Rolling up to the door mid-song, wait for the last note.
+    if(t-parkTime>.33&&!(atEnd&&gust?.playing)){finish(aim||(q.pos===0?'yard':'halt'));return}
    }else if(!aim)parkTime=0
    const effort=!braking&&!reversing&&k!==0&&abs(q.speed)>.5&&abs(q.speed)>=abs(prev)-.05
    motion.power=towards(motion.power,effort?1:0,dt*6)
@@ -1198,6 +1234,9 @@ function boardRide(s,api){
    motion.tuck=towards(motion.tuck,!k&&!braking&&abs(q.speed)>330?1:0,dt*2.6)
    // Steer across the road. The bike needs to be rolling to change its line.
    const turnKey=Number(active('down'))-Number(active('up'))
+   // A tap moves half a lane. Letting go of a longer press holds the line.
+   if(turnKey)steerFor+=dt
+   else if(steerFor){if(steerFor>.16)want=clamp(q.line+Math.sign(want-q.line)*min(abs(want-q.line),.12),-1,1);steerFor=0}
    if(turnKey){want=clamp(q.line+turnKey*.5,-1,1);if(abs(q.line)>.3)learn('steer')}
    if(aim){
     const pool=CedarRoad.puddles(s).find(p=>{const gap=(p.x-q.pos)*q.dir;return gap>-p.length*.6&&gap<260})
@@ -1217,12 +1256,15 @@ function boardRide(s,api){
      leaves.push({x:q.pos+q.dir*(i%2?48:-40)+(a-.5)*26,y:420,line:q.line,vy:-(50+b*150)*(.4+force),dx:q.dir*(a-.35)*190*force,phase:i,wet:true})
     }
    }else if(!pool&&splashed&&abs(q.pos-splashed.x)>splashed.length)splashed=null
-   roll();watchDeer(dt);dogWork(dt)
+   roll();watchDeer(dt);dogWork(dt);watchLeaves(dt)
    if(t>1.1&&motion.velocity<5&&abs(q.pos-stopAt[origin])<4)teach('pedal',touch?'Hold an arrow to pedal':'Hold → or ← to pedal')
    const next=CedarRoad.puddles(s).find(p=>{const gap=(p.x-q.pos)*q.dir;return gap>90&&gap<560})
    if(next&&abs(q.line-next.line)<.54&&abs(q.speed)>120)teach('steer',touch?'Tap the dry side of the road to steer':'Steer around with ↑ and ↓')
    if((q.pos-crest)*q.dir>-40&&(q.pos-crest)*q.dir<200&&k&&!aim)teach('roll','Let go and see how far you roll')
-   if(noteUntil&&t>noteUntil){noteUntil=0;note.classList.remove('on')}
+   if(noteUntil&&t>noteUntil){
+    noteUntil=0;note.classList.remove('on')
+    if(after){const next=after;after=null;say(...next)}
+   }
    // Look down the hill before the road gets there.
    q.look=towards(q.look,dir,dt*clamp(abs(q.speed)/200)*2.4)
    const seen=CedarRoad.height(clamp(q.pos+q.look*w*.3,0,limit)),floorAt=CedarRoad.height(q.pos)
@@ -1292,6 +1334,7 @@ function boardRide(s,api){
     Sprites.dog(g,x,y,{pose:pup.mode==='wait'?'sit':'walk',dir:face>0?'right':'left',t:s.calm?0:t,
      stride:hop?.25:pup.stride%1,gait:2})
    }])
+   for(const a of gust?.air||[])if(a.x&&!a.state||a.state==='missed')walkers.push([422+a.now*38,()=>LeafRide.draw(g,a,gust,s,q,t,level,night(s))])
    walkers.sort((a,b)=>a[0]-b[0])
    for(const [y,draw] of walkers)if(y<=q.bikeY-bikeY+q.line*38)draw()
    g.save();g.translate(q.x,q.bikeY);g.rotate(tilt*q.dir)
@@ -1322,6 +1365,7 @@ function boardRide(s,api){
    CedarRoad.foreground(g,q,w,false)
    weather(g,w,s,t,q)
    if(night(s)){g.save();g.translate(q.x,SceneRaster.snap(q.bikeY));g.scale(q.dir,1);g.globalAlpha=.42;g.drawImage(buffer,-112.5,-177,225,198);g.restore()}
+   if(night(s))for(const a of gust?.air||[])if(!a.state)LeafRide.draw(g,a,gust,s,q,t,level,true,true)
    CedarRoad.glowNight(g,w,s,q)
    if(lamp){
     g.save();g.translate(q.x,q.bikeY);g.scale(q.dir,1);g.rotate(tilt)
@@ -2082,6 +2126,15 @@ function edge(s,api,dx,dy){
 }
 // A little paper cone is tied to the rear rack, leaving the basket to
 // the passenger. The bunch stays with the bike on all the stops home.
+// The leaves he has caught on this roll sit along the rim. A tune played
+// all the way through leaves a bigger one pinned to the front for good.
+function trimmings(g,s,motion){
+ if(!window.LeafRide)return
+ const n=min(9,ceil((motion.leaves||0)/2))
+ for(let i=0;i<n;i++)LeafRide.leaf(g,motion.tune,41+i*4.8,-90+(i%2)*2,i*2.3,1,12,false)
+ LeafRide.finished(s.discover).forEach((tune,i)=>LeafRide.leaf(g,tune,48+i*12,-77+(i%2)*2,-.5+i*.5,1,15,false))
+ if(motion.mouth>0)LeafRide.leaf(g,motion.tune,79,-106,1,1,24)
+}
 function packet(g,s,lift){
  g.save();g.translate(-52,-69);g.rotate(-.58+.022*lift)
  poly(g,'#3e2724',-6,3,-14,-15,6,-17,9,1)
