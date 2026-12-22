@@ -680,7 +680,6 @@ window.Journal=(()=>{
     if(e.id==='boat'&&d.drift){
      if(d.drift.kept?.length)sub(page,'Brought home from the water · '+d.drift.kept.length+' / '+Drift.keepsakes.length)
      if(d.drift.letters)sub(page,'Notes in bottles · '+d.drift.letters)
-     if(d.drift.rode?.length)sub(page,'Passengers towed to camp · '+d.drift.rode.length+' / '+Canoe.kinds.length)
      if(d.drift.sits)sub(page,'Visits with the loon · '+d.drift.sits)
     }
     if(e.id==='bikestand'&&d.bikeStand?.jobs){
