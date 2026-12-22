@@ -35,7 +35,7 @@ async function boot(store,search=''){
  await new Promise((finish,reject)=>{
   world.CedarStart={stage:noop,finish,fail:(msg,err)=>reject(err||Error(msg))}
   load(world,'discover','boathouse','tealife','spring','lowwater','waterorgan','intake-stone','passage','farshore',
-   'home','deck','valleyday','raster','bedroom-style','shore','hands','forage','supper','reach','game')
+   'home','deck','valleyday','raster','bedroom-style','shore','hands','forage','supper','breakfast','reach','game')
  })
  const key=(key,extra)=>events.keydown({key,target:{},preventDefault:noop,...extra})
  function select(id){

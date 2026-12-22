@@ -488,11 +488,13 @@
  }
  function seatedCoffee(x,y,pose,t,night,s){
   const q=clamp(Math.min(1.45-pose.sipLeft,pose.sipLeft)*2.58)
-  const lift=Math.round(24*q*q*(3-2*q))
+  // Passing one over is a flick of the fork toward the far bench.
+  const share=pose.breakfast==='share'
+  const lift=Math.round((share?11:24)*q*q*(3-2*q))
   const a=night?'#372236':'#391d22',b=night?'#7c5244':'#af6340',c=night?'#ab7661':'#eba96b'
   ctx.save()
   ctx.translate(x,y);if(pose.dir==='left')ctx.scale(-1,1)
-  let cx=23-Math.round(q*2),cy=-42-lift
+  let cx=23+Math.round(q*(share?13:-2)),cy=-42-lift
   if(pose.handoff){
    const [u,v]=House.mugSpots[s.room],part=pose.handoff.reach
    // Reach toward the table only as far as the seated arm permits.
@@ -513,12 +515,12 @@
   if(pose.handoff&&!pose.handoff.holding){
    oval(-2,-4,5,4,a);oval(-2,-5,4,3,c);ctx.restore();return
   }
-  ctx.rotate(-q*.21)
-  if(pose.breakfast==='pancake'){
+  ctx.rotate(q*(share?.7:-.21))
+  if(pose.breakfast==='pancake'||share){
    // The fork goes back to the plate empty.
    rect(-3,-12,2,14,'#41211f');rect(-3,-11,.9,13,'#f5dfb2')
    for(let i=0;i<3;i++)rect(-5+i*2,-15,1,5,'#ecd4b5')
-   if(pose.sipLeft>.69){
+   if(pose.sipLeft>.69&&!share){
     oval(-3,-14,6,3.8,'#51241a');oval(-3,-14,5,3,'#ffc374')
     oval(-3,-15.5,5,2,'#be561f');rect(-5,-16,3,1.5,'#ffde7c')
    }
@@ -748,6 +750,7 @@
     if(r==='bed'&&refined&&img.key!=='bed-night'&&(Linen.shade()||s.rain)){
      BedroomFinish.shade(g,img.key,Linen.shade(),s.discover,true,s.rain)
     }
+    if(r==='kitchen'&&window.Breakfast?.settled(s))KitchenNook.bare(g,plate)
     if(r==='kitchen'&&player.breakfast==='juice'){
      // The glass is in his hand. Continue the wood grain and seat seam
      // from beside it on this light plate, including during a crossfade.

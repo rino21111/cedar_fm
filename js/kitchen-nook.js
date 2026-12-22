@@ -13,6 +13,11 @@ window.KitchenNook=(()=>{
    g.fillRect(x,y,round(r+(b-r)*t)-x+1,1)
   }
  }
+ const bench=new WeakMap()
+ function bare(g,plate){
+  const seat=bench.get(plate)
+  if(seat)g.drawImage(seat,210,353.25,36.75,37.5)
+ }
  function paint(g,key){
   const night=key==='kitchen-night'
   const {box:r,line:l,oval:o}=SceneRaster.pens(g)
@@ -159,6 +164,11 @@ window.KitchenNook=(()=>{
   l(157,518,136,602,'#ffad48',2)
   pool(218,532,124,85,night?'#ffad04c4':'#ffc94f59')
 
+  // Keep the padding behind the postcard for when someone sits in front of it.
+  const seat=document.createElement('canvas');seat.width=49;seat.height=50
+  const m=g.getTransform()
+  seat.getContext('2d').drawImage(g.canvas,280*m.a+m.e,471*m.d+m.f,49*m.a,50*m.d,0,0,49,50)
+  bench.set(g.canvas,seat)
   // Small postcard tucked behind the dish. Leave the vase and mug spots clear.
   cut(282,473,45,47,wood);r(285,475,40,41,'#ebac61')
   r(288,478,34,27,'#9edbcc');o(314,485,5,5,'#fff1a3')
@@ -307,5 +317,5 @@ window.KitchenNook=(()=>{
   }
   g.restore()
  }
- return {paint,animate}
+ return {paint,bare,animate}
 })()

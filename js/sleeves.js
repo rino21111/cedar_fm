@@ -591,9 +591,11 @@ function movingPrint(g,s,t,night){
  g.imageSmoothingEnabled=false
  g.globalAlpha=night?.84:.97;g.drawImage(film,786,59)
 }
+// The dog sits right in front of the kitchen sleeve at breakfast.
+const behindGuest=s=>s.room==='kitchen'&&!!window.Breakfast?.settled(s)
 function items(s,A){
  const id=place(s.room)
- if(id&&!found(s,id)){
+ if(id&&!found(s,id)&&!behindGuest(s)){
   const n=notes[id]
   A(stamp(id),insertOnly(s,id)?'Unfold the note':'Examine the sleeve',n.x-floor(n.w/2)-6,n.y-n.h-6,n.w+12,n.h+10,...n.reach)
  }
@@ -618,7 +620,7 @@ const patches={}
 function under(g,s,v,t,night,dawn){
  const id=place(s.room)
  if(id==='afterhours'&&v.projecting)night=true
- if(id&&(!found(s,id)||id==='switchback')){
+ if(id&&(!found(s,id)||id==='switchback')&&!behindGuest(s)){
   const {x,y}=notes[id]
   const key=[id,insertOnly(s,id),found(s,id),!!night,!!dawn,!!s.discover.shedDark,s.lamps.kitchen,s.lamps.fern,!!s.discover.floorDark].join('/')
   const scale=SceneRaster.scale
