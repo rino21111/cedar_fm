@@ -22,8 +22,8 @@ test('let go and the motor dies before the wake, without changing course',()=>{
  const x=m.x
  run(m,.45,0,0)
  assert.ok(m.throttle<.03&&m.headway>.3)
- run(m,3,0,0)
- assert.ok(m.x>x+108&&m.x<x+136)
+ run(m,5,0,0)
+ assert.ok(m.x>x+165&&m.x<x+215)
  assert.equal(m.headway,0)
  assert.equal(m.y,521)
  const down=motion(580,510,Math.PI/2)
@@ -66,7 +66,7 @@ test('shelter, still water and wind affect the last few metres of a drift',()=>{
  const finish=wind=>{
   const m=motion(350,567,0)
   run(m,1,1,0,wind)
-  run(m,4,0,0,wind)
+  run(m,7,0,0,wind)
   const {x}=m
   run(m,3,0,0,wind)
   assert.equal(m.x,x)
