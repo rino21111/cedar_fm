@@ -263,7 +263,7 @@
   }
   return tile
  }
- function transport(g,pos,calm){
+ function transport(g,pos,calm,small=false){
   machine??=recorder();spool??=disc()
   g.drawImage(machine,0,0)
   for(const x of [103,311]){
@@ -279,7 +279,7 @@
    soft(g,x-44,50,66,'#ffe19c40')
   }
   g.textAlign='center';g.font='bold 20px Cedar, monospace';g.fillStyle='#ffbf58'
-  PanelType.draw(g,'0:'+String(floor(pos)).padStart(2,'0')+'.'+floor(pos*10)%10,208,205,20)
+  if(!small)PanelType.draw(g,'0:'+String(floor(pos)).padStart(2,'0')+'.'+floor(pos*10)%10,208,205,20)
   px(g,195,215,26,3,tape.playing?'#bdf190':'#37191b')
   for(const x of [163,253]){
    const a=tape.playing&&!calm?.4*sin(pos*5+x)+.17*sin(19*pos)+.12:-.67
@@ -287,6 +287,19 @@
    oval(g,x,275,4,2,'#451a14')
   }
   if(tape.playing)soft(g,210,201,52,'#ec842329')
+ }
+ // The shelf copy is a fifth of the size. Set its counter in tiny digits
+ // that fit the glass, straight on the pixel grid.
+ const figures=['75557','26227','71747','71717','55711','74717','74757','71122','75757','75717']
+ function counter(c,seconds){
+  c.save();c.setTransform(1,0,0,1,0,0);c.fillStyle='#ffbf58'
+  let x=35
+  for(const k of '0:'+String(seconds).padStart(2,'0')){
+   if(k===':'){c.fillRect(x,38,1,1);c.fillRect(x,40,1,1);x+=2;continue}
+   for(let y=0;y<5;y++)for(let i=0;i<3;i++)if(+figures[k][y]&4>>i)c.fillRect(x+i,37+y,1,1)
+   x+=4
+  }
+  c.restore()
  }
  // Upstairs, the open reel now sits on the low shelf next to the guitar.
  // The same silhouette clips both walking sprites and the wooden cheeks.
@@ -311,7 +324,8 @@
    const c=tabletop.getContext('2d')
    c.setTransform(83/416,0,0,67/340,0,0)
    c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high'
-   transport(c,pos,s.calm)
+   transport(c,pos,s.calm,true)
+   counter(c,floor(pos))
   }
   g.save()
   g.translate(-6.75,0)

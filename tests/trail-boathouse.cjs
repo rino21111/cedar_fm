@@ -250,19 +250,25 @@ test('the tea house keeps the historical room and the window state across art ch
  assert.equal(resumed.p.y,y)
 })
 
-test('a regular save upgrades missing or stale styles, retains both choices and respects a rebound H',async()=>{
+test('a regular save upgrades missing or stale styles, retains both choices and ignores the comparison keys',async()=>{
  const data={room:'trail',p:{x:612,y:419},dog:{room:'trail',x:508,y:421},boathouseArt:'retired',yardArt:'original'}
  const store=new Map([[regular,JSON.stringify(data)]])
- const {s,key}=await boot(store)
+ const {s,key,select}=await boot(store)
  assert.equal(s.trailArt,'refined')
  assert.equal(s.boathouseArt,'refined')
- key('h')
+ const gait=s.gait
+ key('h');key('g')
+ assert.equal(s.trailArt,'refined')
+ assert.equal(s.gait,gait)
+ select('original')
  assert.equal(s.trailArt,'original')
  assert.equal(s.boathouseArt,'refined')
  const resumed=await boot(store)
  assert.equal(resumed.s.trailArt,'original')
  resumed.s.room='boathouse'
  resumed.key('h')
+ assert.equal(resumed.s.boathouseArt,'refined')
+ resumed.select('original')
  assert.equal(resumed.s.boathouseArt,'original')
  assert.ok(!resumed.s.discover.boatOpen)
  resumed.s.keys.left='h'

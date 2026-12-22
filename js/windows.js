@@ -405,6 +405,19 @@ window.Windows=(()=>{
   const r=s.room,d=specs[r]
   if(!d)return
   const lights=details&&Aurora.active(s,night)
+  // The refined kitchen looks out on the same cut-out hills and cedars as
+  // the deck. The strip in the painting is too soft beside its new frame.
+  if(r==='kitchen'&&window.InteriorArt?.active(s)){
+   const porch=Scene.art(img.key==='kitchen-night'?'deck-night':'deck')
+   if(porch){
+    c.save();c.imageSmoothingEnabled=false;c.clip(d.mask)
+    Terrace.outlook(c,porch,s,eye,t,night,dawn)
+    if(rain)rain()
+    WeatherArt.glass(c,s,t,night,0)
+    c.restore()
+    return
+   }
+  }
   // Separate the trees from the ridge even with a still camera when the sky is lit.
   // Always rebuild the bedroom glass, even when the camera is still.
   if(!eye.pan&&r!=='bed'&&!lights&&!s.discover){

@@ -10,7 +10,13 @@
 .cf-glass aside span{display:flex;gap:3px}
 .cf-glass em{width:.4em;height:.66em;box-shadow:1px 1px 2px #211716ac;border:1px solid}
 .cf-glass .filled{background:currentColor}
-.cf-glass i{position:absolute;inset:42% 42%;border-inline:2px solid #f9f4daab;pointer-events:none}
+.cf-glass i{
+ --mark:linear-gradient(#f9f4dacc,#f9f4dacc);position:absolute;inset:42%;pointer-events:none;filter:drop-shadow(0 1px 1px #17101bb0);
+ background:
+  var(--mark) 0 0/14px 2px,var(--mark) 0 0/2px 14px,var(--mark) 100% 0/14px 2px,var(--mark) 100% 0/2px 14px,
+  var(--mark) 0 100%/14px 2px,var(--mark) 0 100%/2px 14px,var(--mark) 100% 100%/14px 2px,var(--mark) 100% 100%/2px 14px;
+ background-repeat:no-repeat
+}
 .cf-glass:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 40px #05071c78}
 .cf-grid{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#fff7 1px,transparent 1px) 0 0/33.3333% 100%,linear-gradient(#fff7 1px,transparent 1px) 0 0/100% 33.3333%}
 .cf-body nav,.cf-knob{display:flex;align-items:center;justify-content:center;gap:clamp(6px,.8cqw,14px)}

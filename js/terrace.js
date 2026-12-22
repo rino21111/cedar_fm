@@ -250,6 +250,15 @@ window.Terrace=(()=>{
   }
   ctx.restore()
  }
+ // The long window over the sink frames the valley between the cedars.
+ // Keep it at its own size, so its pixels match the frame around it.
+ function outlook(ctx,img,s,eye,t,night,dawn){
+  const x=400,y=62
+  ctx.save()
+  ctx.translate(308-x,46-y)
+  DeckValley.draw(ctx,layers(img,null,true).view,s,{viewCenter:x+181+eye.offset*.15},t,night,dawn,false)
+  ctx.restore()
+ }
  function paint(ctx,img,coffee,s,v,t,night,dawn,details=true,flight,rain){
   const refined=s.deckArt==='refined',art=layers(img,coffee,refined)
   DeckValley.draw(ctx,art.view,s,v,t,night,dawn,details,flight)
@@ -265,5 +274,5 @@ window.Terrace=(()=>{
   window.Perch?.tubes(ctx,s,v,t,img)
   Hearth.patio(ctx,t,night,s.rain,s.pizza?.fire||PizzaFire.cold(),s.deckArt==='refined')
  }
- return {paint,through}
+ return {paint,through,outlook}
 })()

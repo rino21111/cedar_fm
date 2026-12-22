@@ -292,8 +292,37 @@ window.Pantry=(()=>{
   }
   p.putImageData(data,0,0)
  }
+ // The refined driveway is drawn in flat pixels. Settle the painted
+ // bush into the inks of the ferns around it: solid edges, a short ramp
+ // of greens for the leaves, one of oranges for the fruit and one for the stake.
+ const leafInk=['#14292f','#1f4a40','#32764a','#639e46','#92a54c','#dbce55']
+ const fruitInk=['#4a1c26','#8f3320','#cf5120','#f5822b','#ffc65a']
+ const woodInk=['#38182b','#6b3a2c','#9a5f3a','#cf9355']
+ function flatten(c){
+  const g=c.getContext('2d'),w=c.width,h=c.height
+  let image
+  try{image=g.getImageData(0,0,w,h)}
+  catch(e){if(e.name==='SecurityError')return;throw e}
+  const d=image.data,rgb=ramp=>ramp.map(k=>[1,3,5].map(i=>parseInt(k.slice(i,i+2),16)))
+  const greens=rgb(leafInk),browns=rgb(woodInk),reds=rgb(fruitInk)
+  const solid=Uint8Array.from({length:w*h},(_,i)=>d[i*4+3]>118)
+  const tone=(v,cuts)=>{let n=0;while(n<cuts.length&&v>cuts[n])n++;return n}
+  for(let i=0;i<w*h;i++){
+   const j=i*4
+   if(!solid[i]){d[j+3]=0;continue}
+   const x=i%w,red=d[j],green=d[j+1],light=red*.3+green*.59+d[j+2]*.11
+   const wood=red>green*1.2&&red>58&&red-d[j+2]<92
+   const warm=!wood&&(red>green*1.34&&red>74||red>176&&red>green*1.07)
+   const edge=!x||x===w-1||i<w||i>=w*(h-1)||!solid[i-1]||!solid[i+1]||!solid[i-w]||!solid[i+w]
+   let k=wood?browns[tone(light,[52,82,120])]:warm?reds[tone(light,[44,72,108,164])]:greens[tone(light,[34,60,88,122,168])]
+   if(edge)k=warm?reds[0]:light>110?greens[2]:greens[0]
+   d[j]=k[0];d[j+1]=k[1];d[j+2]=k[2];d[j+3]=255
+  }
+  g.putImageData(image,0,0)
+ }
  function rooted(r,s){
-  const tag=r+variant(r,s)
+  const flat=r==='yard'&&s.yardArt==='refined'
+  const tag=r+variant(r,s)+(flat?'-flat':'')
   if(garden.has(tag))return garden.get(tag)
   const [k,x,y,w,h,area]=wild[r]
   const c=SceneRaster.illustration(Scene.art('harvest'),area,w,h,has(s,k)?p=>harvest(p,k):null)
@@ -306,6 +335,7 @@ window.Pantry=(()=>{
   light.addColorStop(.46,stand?'#94412217':'#1025060e')
   light.addColorStop(1,stand?'#211f383e':'#101b1462')
   rect(g,0,0,c.width,c.height,light)
+  if(flat)flatten(c)
   // Let painted leaves and flowers break the silhouette. These masks
   // follow the actual front edges of the fern, log and moss in world space.
   g.globalCompositeOperation='destination-out'

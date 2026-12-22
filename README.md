@@ -12,7 +12,7 @@ Refined is the default for new games. Open the [art trials](https://rino21111.gi
 
 Each location has a save separate from [the regular game](https://rino21111.github.io/cedar_fm/). Activity links use their location's save and direct the player to the object when present. Choose a location in the index to return to it with your trial inventory. Refresh the game to resume where you left off. A fresh [Camp Sundown](https://rino21111.github.io/cedar_fm/?camp=refined) trial has the boat and key. The [Night Line](https://rino21111.github.io/cedar_fm/?carriage=refined) and [Glasshouse](https://rino21111.github.io/cedar_fm/?glasshouse=refined) start after sunset. Try **N** on [Rattleback Bridge](https://rino21111.github.io/cedar_fm/?highwire=refined) for the binoculars. Press **P** after picking up the camera at the [hobby bench](https://rino21111.github.io/cedar_fm/?basement=refined).
 
-Press **H** to compare while walking. To compare a close-up, close it, switch styles and open it again. **Shift + H** goes back. On a phone, open **… → Settings** and choose the artwork for the room you're in. Rooms remember their choices independently.
+In an art trial, press **H** to compare while walking. To compare a close-up, close it, switch styles and open it again. **Shift + H** goes back. On a phone, open **… → Settings** and choose the artwork for the room you're in. Rooms remember their choices independently.
 
 Press **G** while walking, or open **Settings → Walk cycle**, to switch between **Original** and **2× frames**. The player and dog keep their original pace. Each step has one extra drawing between every pair of original poses. The choice is saved with that game or trial.
 
@@ -26,13 +26,13 @@ On **Cedar Trail**, walk in either direction and compare **Original** with **Ref
 
 In the **boathouse**, compare the door hardware, the reflected light on the boards and the ropes as the boat rises and falls. Pull the lamp chain, tune the red radio or launch the boat. Only the direct boathouse trial starts with the door unlocked so you can step onto the beach and come back. The regular game keeps its key puzzle.
 
-The deck and yard each have **Original** and **Refined** views. Walk right across both bays of the deck to see the lake through the cedars. The distant train crosses the ravine a few seconds after you arrive. Pan with the wheel or trackpad and press **H** to compare from that spot. In the yard, unplug the wagon, turn on the bicycle light and watch the wind move the branches above the path. Press **T** to try evening light.
+The deck and yard each have **Original** and **Refined** views. Walk right across both bays of the deck to see the lake through the cedars. The distant train crosses the ravine a few seconds after you arrive. Pan with the wheel or trackpad and press **H** in the trial to compare from that spot. In the yard, unplug the wagon, turn on the bicycle light and watch the wind move the branches above the path. Press **T** to try evening light.
 
 The kitchen and music room switch between **Original** and **Refined**. In the kitchen, cook pancakes, make toast and run the tap. Open the deck door and watch the herbs and tea towel. In the music room, slide the glass door and watch its reflection on the floor. Start a record or play the synth with sound enabled to see the speakers and meters respond.
 
 At the lake, **H** cycles through **Original → 80/20 → Clean → Refined**. Look along the wooded banks and at the boathouse steps. Hold **→** to follow the footprints in the sand. Swipe from the ball toward the lake to play fetch across the moving waterline. The trial starts with the clock held on a clear morning. Press **T** to change the time or resume the clock.
 
-In the bedroom, **H** cycles through **Original → Clean → Refined**. Drag the curtain and follow the light across the boards and rug. Switch off the fan and watch the curtain edge and nearby leaves settle. The earlier **Hybrid** bedroom is still in Settings and keeps its two-way comparison with Original.
+In the bedroom trial, **H** cycles through **Original → Clean → Refined**. Drag the curtain and follow the light across the boards and rug. Switch off the fan and watch the curtain edge and nearby leaves settle. The earlier **Hybrid** bedroom is still in Settings and keeps its two-way comparison with Original.
 
 ## Start here
 

@@ -171,8 +171,10 @@ window.DeckBoards=(()=>{
   g.save();g.scale(.75,.75)
   g.drawImage(floor,0,374)
   if(!night){
-   g.globalAlpha*=1-.92*s.rain
-   g.drawImage(sunlight,0,374)
+   // No sun reaches the boards once the rain has settled in.
+   const sun=max(0,1-1.6*s.rain)
+   g.globalAlpha*=sun
+   if(sun)g.drawImage(sunlight,0,374)
    animate(g,s,t)
   }
   g.restore()
@@ -183,7 +185,7 @@ window.DeckBoards=(()=>{
   for(const [x,y,w,a] of flecks){
    const v=sin(phase*1.4+a+y*.07)+.48*sin(phase*3.6-x*.025)
    if(v<.15)continue
-   g.globalAlpha=.19*v*(1-s.rain)
+   g.globalAlpha=.19*v*max(0,1-1.6*s.rain)
    g.fillStyle='#ffdb7b';g.fillRect(x+round(3*v),y,w,2)
   }
  }

@@ -640,7 +640,7 @@ function sky(){
 function controls(){
  const keys=[s.keys.up,s.keys.left,s.keys.down,s.keys.right].join('').toUpperCase()
  const outdoor={
-  bed:'Fold a paper airplane on the low shelf by the cushion. Drag the curtain across the window. Compare bedroom art in Settings'+(Object.values(s.keys).includes('h')?'.':' or press H.'),
+  bed:'Fold a paper airplane on the low shelf by the cushion. Drag the curtain across the window. Compare bedroom art in Settings'+(!trial||Object.values(s.keys).includes('h')?'.':' or press H.'),
   music:'Tap the floor or use the arrows to walk while playing the guitar'+(s.discover.instruments?.sax?' or sax. Shift with the arrows changes breath or bends a sax note.':'.')+' Choose a record from the shelf to the right of the turntable, then tap the platter. The paper tabs open liner notes. At the lathe beside the guitar, choose a recording and a photo you developed downstairs. The four-track is there if you want to mix several parts.',
   kitchen:'Tap the stove to make pancakes. Once you mark a favorite tea, use the copper kettle beside the coffee dripper to make it. Pick basil at the window for the pizza oven. The freezer holds ice cream. Open the lower door for an apple. Use the cone by the toaster for pour-over coffee. At the newspaper, drag between squares or use the arrows. Backspace retraces a step. Page Up and Page Down turn the page.',
   deck:(window.PaperFold?.latest(s)?'Tap the plane on the rail above the chair to fly it again. ':'')+'Tap the chimes from left to right or use 1–5. At the table, tap a plate to eat or the flask to pour coffee.',
@@ -678,8 +678,8 @@ function controls(){
    '<kbd>Walk</kbd><span>Tap the floor, use the arrows or press '+keys+'. Hold Shift to jog. In portrait, swipe to pan.</span>')+
   '<kbd>Use</kbd><span>Tap an object or press '+s.keys.use.toUpperCase()+' near it. Hover or hold a tool to see its name.</span>'+
   (outdoor?'<kbd>Here</kbd><span>'+outdoor+'</span>':'')+
-  (artRooms[s.room]&&!Object.values(s.keys).includes('h')?'<kbd>H</kbd><span>Compare art styles. Shift + H goes back.</span>':'')+
-  (!Object.values(s.keys).includes('g')?'<kbd>G</kbd><span>Compare the original walk with twice the frames.</span>':'')+
+  (trial&&artRooms[s.room]&&!Object.values(s.keys).includes('h')?'<kbd>H</kbd><span>Compare art styles. Shift + H goes back.</span>':'')+
+  (trial&&!Object.values(s.keys).includes('g')?'<kbd>G</kbd><span>Compare the original walk with twice the frames.</span>':'')+
   '<kbd>Esc</kbd><span>Go back or open settings</span>'+
   '<kbd>T</kbd><span>Time and weather</span>'+
   '<kbd>J</kbd><span>Journal</span>'+
@@ -2180,9 +2180,11 @@ document.addEventListener('keydown',e=>{
  if(s.room==='meadow'&&p.seat&&key===' '){e.preventDefault();request(byId('meadowSwing'));return}
  if(e.target.closest?.('#quick')&&(key.startsWith('arrow')||[s.keys.left,s.keys.right,s.keys.up,s.keys.down].includes(key)))e.target.blur()
  if(shore.active()&&shore.key(key,e)){e.preventDefault();return}
+ // Art comparison keys belong to the trials. In the regular game a stray
+ // H or G would swap the look of the room. Settings has the same choices.
  // Keep a panned view in place when comparing the same part of a room.
- const compare=key==='h'&&artRooms[s.room]&&!Object.values(s.keys).includes(key)
- const compareWalk=key==='g'&&!Object.values(s.keys).includes(key)
+ const compare=trial&&key==='h'&&artRooms[s.room]&&!Object.values(s.keys).includes(key)
+ const compareWalk=trial&&key==='g'&&!Object.values(s.keys).includes(key)
  if(!compare&&!compareWalk&&!(artRooms[s.room]&&(key==='shift'||key==='escape')))looking=false
  if(Discover.rooms[s.room]?.key?.(key,e,s,v,field)){e.preventDefault();return}
  if(key==='escape'){

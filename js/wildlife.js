@@ -237,6 +237,12 @@
     g.fillStyle='#211727';g.fillRect(round(80+toe)-2,117,8,2)
    }
   }
+  if(night){
+   // White feathers sit in the same moonlight as the player and the pier.
+   g.save();g.globalCompositeOperation='source-atop'
+   g.globalAlpha=.44*sky.night;g.fillStyle='#17295c';g.fillRect(0,0,160,128)
+   g.restore()
+  }
   c.save();c.imageSmoothingEnabled=false
   if(f.water){
    // A broken, foreshortened reflection begins exactly at the ankles.
