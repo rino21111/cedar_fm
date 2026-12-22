@@ -468,7 +468,7 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 - **Reuse.** Borrow the lake's color intervals and distant planes. Keep the tarn's own surface, the seat and the alpine bell.
 - **By hand.** Give the shore an icy turquoise edge against pale granite. Use loose larch groups to show the wind. Keep the resting rock broad enough for a seated figure and the dog.
 - **Play check.** Pan across the tarn. Sit, call the dog, then stand and walk both ways. Check the seat edge, the reflection beneath it and access to the bell.
-- **Source.** [`ascent-trail.js`](../js/ascent-trail.js), [`upper-valley.js`](../js/upper-valley.js), [`alpine.js`](../js/alpine.js), [`alpineseat.js`](../js/alpineseat.js)
+- **Source.** [`ascent-trail.js`](../js/ascent-trail.js), [`alpine.js`](../js/alpine.js), [`alpineseat.js`](../js/alpineseat.js)
 
 ### Exposed crossings
 
@@ -492,7 +492,7 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 - **Reuse.** Keep cloud inversion, wind tracks and the shared eagle flight. Use the lake's receding bands as a contrast guide for the cold valley.
 - **By hand.** Let wind scour the ridge into long pale streaks. Separate boot grit from snow and save deep blue for the leeward face. Leave open sky around the eagle and a clear final bell.
 - **Play check.** Wait through a thermal, cross the crest of the path and ring the bell. Inspect tracks in the wind. Check the eagle in the climbing view for a duplicate silhouette.
-- **Source.** [`peak-art.js`](../js/peak-art.js), [`upper-valley.js`](../js/upper-valley.js), [`alpine.js`](../js/alpine.js), [`alpineair.js`](../js/alpineair.js), [`crag.js`](../js/crag.js)
+- **Source.** [`peak-art.js`](../js/peak-art.js), [`alpine.js`](../js/alpine.js), [`alpineair.js`](../js/alpineair.js), [`crag.js`](../js/crag.js)
 
 ### Ice and rock
 
@@ -516,7 +516,7 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 - **Reuse.** Keep the vertical camera, hold coordinates, handline and existing climb poses. Use the shared eagle once. Group stone into planes behind the route.
 - **By hand.** Light the usable flakes from one side. Preserve extra holds 5, 13 and 17. Keep cracks behind hands a value darker than their fingers. Let the packed dog clear the rock face.
 - **Play check.** Climb, backtrack and rappel. Reload on the route. Inspect hand and boot contact at every added hold and check the dog and rope at the top and bottom.
-- **Source.** [`upper-valley.js`](../js/upper-valley.js), [`crag.js`](../js/crag.js), [`scrambler.js`](../js/scrambler.js), [`alpineair.js`](../js/alpineair.js)
+- **Source.** [`crag.js`](../js/crag.js), [`scrambler.js`](../js/scrambler.js), [`alpineair.js`](../js/alpineair.js)
 
 ### At the top
 
@@ -529,7 +529,7 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 - **Reuse.** Keep the summit panorama, sight and refuge lighting state. Carry the ridge color sequence into snow shadow and use the existing warm window lights.
 - **By hand.** Reserve red for the door and a small warm flash for the brass sight. Group snow into broad wind shelves. Separate the cairn from the cloud line and keep the chimney rooted to the roof.
 - **Play check.** Focus the sight on Home until the postcard saves. Light the stove inside and check the windows and chimney on returning. Pan back to the cairn in fading light.
-- **Source.** [`peak-art.js`](../js/peak-art.js), [`upper-valley.js`](../js/upper-valley.js), [`peakview.js`](../js/peakview.js), [`alpine.js`](../js/alpine.js), [`refuge.js`](../js/refuge.js)
+- **Source.** [`peak-art.js`](../js/peak-art.js), [`peakview.js`](../js/peakview.js), [`alpine.js`](../js/alpine.js), [`refuge.js`](../js/refuge.js)
 
 <a id="room-refuge"></a>
 

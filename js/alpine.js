@@ -135,12 +135,12 @@ window.Alpine=(()=>{
  }
  function enter(s,api,from){
   if(cache&&cache.r!==s.room){
-   SceneRaster.release(cache.foreground,cache.back,cache.refinedFront,cache.refinedBack,nightLayer)
+   SceneRaster.release(cache.foreground,cache.back,cache.refinedFront,nightLayer)
    cache=nightLayer=null
   }
-  if(s.room!=='saddle'&&(passSky||tread)){
-   SceneRaster.release(passSky,tread)
-   passSky=tread=null
+  if(s.room!=='saddle'&&tread){
+   SceneRaster.release(tread)
+   tread=null
   }
   if(!order.includes(s.room))return
   const next=order[order.indexOf(s.room)+1]
@@ -162,15 +162,11 @@ window.Alpine=(()=>{
  let cache=null
  // Reuse the source painting for both planes of the pass. Only the
  // eagle's small patch of sky needs replacing for live bird visits.
- let passSky,tread
- function ridge(g,img,w,h,refined){
+ let tread
+ function ridge(g,img,w,h){
   const sx=img.naturalWidth/2160,sy=img.naturalHeight/720
   g.drawImage(img,0,0,w,h)
   g.drawImage(img,655*sx,63*sy,94*sx,58*sy,557*w/2160,63*h/720,94*w/2160,58*h/720)
-  if(refined){
-   passSky??=UpperValley.saddleSky()
-   if(passSky)g.drawImage(passSky,0,0,w,h*3*passSky.height/passSky.width)
-  }
  }
  function eagleCel(img){
   const bird=document.createElement('canvas')
@@ -276,8 +272,8 @@ window.Alpine=(()=>{
   }
   g.clip(skyline)
   g.save();g.translate(dx,0)
-  ridge(g,img,W,540,refined)
-  if(dx){g.scale(-1,1);ridge(g,img,W,540,refined)}
+  ridge(g,img,W,540)
+  if(dx){g.scale(-1,1);ridge(g,img,W,540)}
   g.restore()
   g.imageSmoothingEnabled=false
   soar(g,dx,s)
@@ -423,8 +419,7 @@ window.Alpine=(()=>{
   if(r==='saddle')return pass(g,tile,s,v,t,blue,night,dawn)
   if(!cache||cache.r!==r)cache=prepare(tile,r)
   const refined=RoomArt.refined(s)
-  const back=refined?(cache.refinedBack??=UpperValley.finish(cache.back,r)):cache.back
-  const dx=horizon(g,r,back,eye)
+  const dx=horizon(g,r,cache.back,eye)
   // Use the finished crowns and roof for both the foreground and its
   // night mask. Keep references to retire the variants on room exit.
   const foreground=refined?(cache.refinedFront??=RoomArt.plate(cache.foreground,s,r)):cache.foreground

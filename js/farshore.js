@@ -449,7 +449,7 @@
    case 'towerView':
     // Center the same fire lookout the player touched across the inlet.
     // Keep the normal zoom, relay identification and night clues intact.
-    Object.assign(s.look,{x:-261,y:-27,zoom:1});api.device('look');break
+    Object.assign(s.look,{...CedarOverlook.lookout,zoom:1,pass:true,window:s.room});api.device('look');break
    case 'hallDoor':
     if(!d.sunKey){api.fx('clack');api.toast('Locked. A red canoe is scratched into the brass.',3400)}
     else {api.fx('door');d.hallOpen=true;api.go('lodge')}

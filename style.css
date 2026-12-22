@@ -53,9 +53,9 @@ body:has(#modal[open]) #hud [data-act]{visibility:hidden}
  display:flex;align-items:center;justify-content:center;pointer-events:none;
  width:max-content;max-width:calc(100% - 8px)
 }
-#quick button{touch-action:none;width:var(--tool);height:var(--tool);outline-offset:-5px;opacity:.76}
+#quick button{touch-action:none;width:var(--tool);height:var(--tool);outline-offset:-5px;opacity:.86;background:radial-gradient(closest-side,#120c169c 30%,#120c1600)}
 #quick i{pointer-events:none}
-#game.resting #quick button{opacity:.64}
+#game.resting #quick button{opacity:.74}
 #quick button[data-ready] i::after{content:"";position:absolute;top:calc(100% + 4px);width:7px;height:1px;background:currentColor}
 #game #quick button:disabled:not([data-ready]){opacity:.32}
 #game.zooming #quick,body:has(#modal[open]) #quick,#game:has(#more[aria-expanded=true]) #quick{visibility:hidden}

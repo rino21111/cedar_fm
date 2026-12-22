@@ -636,10 +636,12 @@
   label(g,x,y+i*20,line,color,15)
  }
  function keycap(g,x,y,w,text,amber=false){
-  roundBox(g,x-w/2-3,y-19,w+6,45,5,'#120f0c')
-  roundBox(g,x-w/2,y-16,w,39,3,amber?'#9b3c1c':'#70614f')
-  roundBox(g,x-w/2,y-16,w,33,3,grad(g,x,y-17,x,y+17,...(amber?['#ffcb71','#f78b38','#e05c25']:['#fff4cb','#e5d2ab','#b8a17d'])))
-  label(g,x,y+1,text,'#221c1e',text.length===1?23:17)
+  // The same cut card as the page controls, with rust for the main one.
+  roundBox(g,x-w/2-1,y-17,w+2,39,3,amber?'#65291d':'#784624')
+  roundBox(g,x-w/2,y-16,w,36,2,amber?'#6a291d':'#cc8743')
+  roundBox(g,x-w/2,y-16,w,33,2,amber?'#9d3f23':grad(g,x-w/2,y-17,x+w/2,y+17,'#ffedbf','#f6d39e'))
+  rect(g,x-w/2+1,y-16,w-2,1,amber?'#c5714c':'#fff7dc')
+  label(g,x,y+1,text,amber?'#ffedc9':'#44251e',text.length===1?23:17)
  }
  function telescope(host,s,api){
   const d=s.discover
@@ -655,6 +657,7 @@
  }
  function radioDesk(host,s,api){
   const canvas=document.createElement('canvas'),g=canvas.getContext('2d')
+  Scene.load('worktop')
   const d=s.discover
   d.skyNotes=d.skyNotes||{}
   let portrait,w,h,ox,oy,raf,t=0,last=0,down=null
@@ -975,7 +978,14 @@
     const k=portrait?.95:1
     const single=deck().length===1
     buttons.length=0
-    rect(g,0,0,w,h,grad(g,0,0,w,h,'#222731','#0b1018','#161b23'))
+    // The set stands on the same lamplit bench as the other close-ups.
+    const wood=Scene.art('worktop')
+    rect(g,0,0,w,h,'#341a16')
+    if(wood){
+     const q=max(w/wood.width,h/wood.height)
+     g.drawImage(wood,(w-wood.width*q)/2,(h-wood.height*q)/2,wood.width*q,wood.height*q)
+     rect(g,0,0,w,h,'#210d0f9c')
+    }
     if(edit){
      tickCue(now)
      arrangePad(ox,oy)
@@ -1000,7 +1010,7 @@
       label(g,0,16,name.slice(0,at).join('').trim(),'#fff2d3',size)
       label(g,0,36,name.slice(at).join('').trim(),'#fff2d3',size)
      }else label(g,0,16,chart.title,'#fff2d3',20)
-     label(g,0,name.length>18?60:47,loading?'Cueing the needle…':onAir()?'Live across the valley · 94.7 FM':'Send this side across the valley.','#c3d9dc',14)
+     label(g,0,name.length>18?60:47,loading?'Cueing the needle…':onAir()?'Live across the valley · 94.7 FM':'Send this side across the valley.','#f3dcb8',14)
     }else{
     const offset=chart?36:0
     label(g,0,-84-offset,edit?'ARRANGE   /   94.7 FM':'RADIO   /   SUMMIT','#e2ac6e',14)
@@ -1008,14 +1018,14 @@
     const lines=single?'Find a constellation at the telescope to make a song for the valley.':
      !chart?relayLog(s):onAir()?'Playing on 94.7 FM at home.':chart?.id==='northlight'?'Broadcast the northern lights across the valley.':'Send this song to the receiver at home.'
     if(edit){
-     paragraph(g,0,-47,'Tap or draw a melody. Tap a star again to lift it.',29,'#bed0d7')
+     paragraph(g,0,-47,'Tap or draw a melody. Tap a star again to lift it.',29,'#f3dcb8')
      button(-71,11,126,'Bar '+(edit.bar+1)+' of 2',changeBar)
      button(71,11,126,edit.playing?'Stop':'Preview',preview)
      button(-71,66,126,'Original',original)
      button(71,66,126,'Save',()=>stopEdit(true),true)
      button(0,121,126,'Cancel',()=>stopEdit(false))
     }else{
-     paragraph(g,0,-4-offset,lines,31,'#bed0d7')
+     paragraph(g,0,-4-offset,lines,31,'#f3dcb8')
      if(chart)button(0,43,214,d.skyTakes?.[chart.id]?'Edit your take':'Arrange',arrange)
     }
     }
@@ -1082,12 +1092,12 @@
   const resize=()=>{
    const r=host.getBoundingClientRect()
    if(!r.width||!r.height)return
-   const k=min(r.width/368,r.height/270)
+   const k=min(r.width/368,r.height/270,1.5),fine=min(2,max(1,floor(k*(window.devicePixelRatio||1))))
    // Keep the controls in the same physical positions, but let the
    // enlarged scene use the detail in the room art and the dog's cel.
    w=round(r.width/k);h=round(r.height/k)
-   canvas.width=w*2;canvas.height=h*2
-   g.setTransform(2,0,0,2,0,0);g.imageSmoothingEnabled=false
+   canvas.width=w*fine;canvas.height=h*fine
+   g.setTransform(fine,0,0,fine,0,0);g.imageSmoothingEnabled=false
    PanelType.fit(canvas,r.width)
   }
   function advance(dusk){

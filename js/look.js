@@ -970,7 +970,7 @@
     }
     return {paint,match,inscription,fit,origin};
   }
-  window.CedarOverlook={create,perch,west,phoneLine};
+  window.CedarOverlook={create,perch,west,phoneLine,lookout:angle(sights[1][0],sights[1][1])};
   window.openLook=function(host,state,api){
     return CedarBirds.watch(host,api.state.birding,api,'home',state);
   };

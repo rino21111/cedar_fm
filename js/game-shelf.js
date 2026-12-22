@@ -95,9 +95,9 @@
  const vines=new WeakMap()
  function ivy(img){
   if(!vines.has(img)){
-   const leaf=make(54,122),g=leaf.getContext('2d')
-   g.drawImage(img,134,303,54,122,0,0,54,122)
-   const patch=g.getImageData(0,0,54,122),a=patch.data
+   const leaf=make(64,122),g=leaf.getContext('2d')
+   g.drawImage(img,134,303,64,122,0,0,64,122)
+   const patch=g.getImageData(0,0,64,122),a=patch.data
    for(let i=0;i<a.length;i+=4){
     if(a[i+1]<a[i]*.81||a[i+1]<a[i+2]*1.7)a[i+3]=0
    }
@@ -151,7 +151,7 @@
     g.restore()
     const display=hand?.next||rows
     paint(g,night,games,display,hand?.move?rows[index].id:null)
-    g.drawImage(ivy(img),0,0,108,244)
+    g.drawImage(ivy(img),0,0,128,244)
     if(inspect){
      g.fillStyle='#190e15c7';g.fillRect(-left,-top,w,h)
      g.fillStyle='#130b15';g.fillRect(142,2,320,320)

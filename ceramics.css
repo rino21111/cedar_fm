@@ -12,16 +12,16 @@
 .clay-bench .clay-link,.clay-bench .clay-swatches,.clay-bench footer {position:absolute;display:flex}
 .clay-bench .clay-link {top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left))}
 .clay-bench button {
- appearance:none;font:inherit;line-height:1.08;border-radius:6px;border:1px solid #efb36399;
- color:#ffe5b6;background:linear-gradient(#4c2d21,#2b1d1b);padding:.5em .88em;
- box-shadow:inset 0 1px #fff5b22c,0 3px #150c0dba;text-shadow:0 .1em #1a110d;
+ appearance:none;font:inherit;line-height:1.08;color:#44251e;padding:.5em .88em;
+ background:repeating-linear-gradient(78deg,#7e431608 0 1px,transparent 1px 5px),linear-gradient(157deg,#ffedbf,#f6d39e);border:1px solid #784624;border-radius:3px 5px 2px 6px;
+ box-shadow:inset 1px 1px #fff7dc,0 2px #cc8743,0 3px #543025,0 6px 9px #1c0d1666;
  min-height:40px;cursor:pointer;touch-action:manipulation;white-space:nowrap
 }
-.clay-bench button:hover {border-color:#ffe9a4;color:#fff7c7}
-.clay-bench button[aria-pressed=true] {background:linear-gradient(#336862,#173c38);border-color:#ffda8f}
-.clay-bench button.fire {color:#311807;background:linear-gradient(#ffe298,#e5a356);border-color:#fce9b4;text-shadow:none}
+.clay-bench button:hover {filter:brightness(1.07)}
+.clay-bench button[aria-pressed=true] {color:#ffe5af;background:#344d45;border-color:#262925;box-shadow:0 2px #1c2b28,inset 1px 1px #f6f6c338,0 6px 9px #1c0d1666}
+.clay-bench button.fire {color:#ffedc9;background:#9d3f23;border-color:#65291d;box-shadow:0 2px #6a291d,inset 1px 1px #f6be874a,0 6px 9px #1c0d1666}
 .clay-bench button:active {transform:translateY(2px)}
-.clay-bench button:focus-visible {outline:2px solid #fff4b6;outline-offset:3px}
+.clay-bench button:focus-visible {outline:2px solid #ffae36;outline-offset:3px}
 .clay-bench .pigment::before {content:'';display:inline-block;width:.78em;height:.78em;border:1px solid #c69353;border-radius:50%;vertical-align:middle;margin-right:.32em;background:var(--ink)}
 .clay-bench .clay-swatches {gap:clamp(9px,1.4cqw,20px);top:max(4.3%,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}
 .clay-bench .clay-swatches button {
@@ -58,20 +58,22 @@
 
 .clay-bench button:disabled {opacity:.54;cursor:default;transform:none}
 .clay-bench .clay-name {
- font:inherit;line-height:1.3;text-align:center;color:#ffeabc;pointer-events:auto;
- border-radius:6px;border:1px solid #f8ce8b87;background:#281817dd;
+ font:inherit;line-height:1.3;text-align:center;color:#44251e;pointer-events:auto;
+ background:repeating-linear-gradient(78deg,#7e431608 0 1px,transparent 1px 5px),linear-gradient(157deg,#ffedbf,#f6d39e);border:1px solid #784624;border-radius:3px 5px 2px 6px;
+ box-shadow:inset 0 1px 3px #78462466,0 3px #543025;
  max-width:60vw;min-height:40px;width:17em;box-sizing:border-box
 }
-.clay-bench .clay-name::placeholder {color:#f3d3a7}
+.clay-bench .clay-name::placeholder {color:#7b5138}
 .clay-bench .clay-name:focus {outline:2px solid #ffd68a}
 .clay-bench .clay-pedal {
  display:flex;align-items:center;gap:.48em;min-height:40px;
- padding:0 .62em 0 0;border-radius:6px;color:#ffd493;background:#26191aeb;
- box-shadow:inset 0 0 0 1px #efb36399,0 3px #150c0dba
+ padding:0 .62em 0 0;color:#44251e;
+ background:repeating-linear-gradient(78deg,#7e431608 0 1px,transparent 1px 5px),linear-gradient(157deg,#ffedbf,#f6d39e);border:1px solid #784624;border-radius:3px 5px 2px 6px;
+ box-shadow:inset 1px 1px #fff7dc,0 2px #cc8743,0 3px #543025,0 6px 9px #1c0d1666;
 }
 .clay-bench[data-page="shape"] .clay-pedal .clay-motor {
  font:inherit;padding:.38em .62em;min-height:40px;min-width:4.3em;
- border-radius:6px 0 0 6px;box-shadow:none
+ background:none;border-width:0 1px 0 0;border-radius:0;box-shadow:none
 }
 .clay-pedal input {
  display:block;touch-action:none;appearance:none;cursor:ew-resize;background:none;accent-color:#ffbc65;
@@ -110,7 +112,7 @@
  .clay-bench[data-page="shape"] button {padding:.4em .6em}
  .clay-bench[data-page="shape"] .clay-link button {font-size:clamp(13px,3.6cqw,16px);padding:.4em 1.5cqw}
  .clay-bench .clay-pedal {font-size:14px;flex-direction:column;gap:0;min-height:0;padding:0 0 .1em}
- .clay-bench[data-page="shape"] .clay-pedal .clay-motor {min-height:30px;padding:.1em .35em;width:100%;border-radius:6px 6px 0 0}
+ .clay-bench[data-page="shape"] .clay-pedal .clay-motor {min-height:30px;padding:.1em .35em;width:100%;border-width:0 0 1px}
  .clay-pedal input {width:24cqw;margin:0 4px;height:32px}
  .clay-pedal input::-webkit-slider-thumb {height:20px;margin-top:-6px}
 }

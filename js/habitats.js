@@ -375,7 +375,7 @@ window.CedarHabitat=(()=>{
    else g.drawImage(img,0,0,width,height)
    g.restore()
   }else if(id==='saddle'){
-   Alpine.ridge(g,img,width,height,sky.refined)
+   Alpine.ridge(g,img,width,height)
   }else if(id==='island'){
    const distant=Scene.art('offshore'),pine=distant&&plates(id,img)
    if(!pine){g.drawImage(img,0,0);return}

@@ -7,15 +7,16 @@
 .cedarCycle .cycleHand:first-of-type {left:max(12px,env(safe-area-inset-left))}
 .cedarCycle .cycleHand:last-of-type {right:max(12px,env(safe-area-inset-right))}
 .cedarCycle button {
- background:linear-gradient(#263536d9,#192426df);border:1px solid #ffe8b691;border-radius:8px;color:#ffebbd;
- letter-spacing:.02em;box-shadow:0 2px 0 #191820b8,inset 0 1px #ffebbb3d;text-shadow:1px 1px #1e1215;
+ background:repeating-linear-gradient(78deg,#7e431608 0 1px,transparent 1px 5px),linear-gradient(157deg,#ffedbf,#f6d39e);border:1px solid #784624;border-radius:3px 5px 2px 6px;color:#44251e;
+ letter-spacing:.02em;box-shadow:inset 1px 1px #fff7dc,0 2px #cc8743,0 3px #543025,0 6px 9px #1c0d1666;
  padding:6px clamp(8px,1.65vw,20px);font:bold clamp(14px,min(2.4vw,4.5vh),19px) Cedar,monospace;
  min-height:43px;line-height:1;white-space:nowrap;min-width:48px;touch-action:none;
 }
-.cedarCycle button[aria-pressed=true],.cedarCycle button:active {color:#251d17;background:#f3ba68;text-shadow:none;transform:translateY(2px);box-shadow:none}
-.cedarCycle button:focus-visible {outline:2px solid #fffcc6}
+.cedarCycle button[aria-pressed=true],.cedarCycle button:active {color:#ffedc9;background:#9d3f23;transform:translateY(2px);box-shadow:none}
+.cedarCycle button:hover {filter:brightness(1.07)}
+.cedarCycle button:focus-visible {outline:2px solid #ffae36;outline-offset:3px}
 .cedarCycle kbd{margin:0 6px 0 0;font:inherit;opacity:.7;color:inherit;background:none;box-shadow:none;border:0;padding:0}
-.cedarCycle .cc-stop {position:absolute;left:50%;bottom:max(77px,calc(env(safe-area-inset-bottom) + 65px));transform:translateX(-50%);background:#63361ffc}
+.cedarCycle .cc-stop {position:absolute;left:50%;bottom:max(77px,calc(env(safe-area-inset-bottom) + 65px));transform:translateX(-50%);color:#ffedc9;background:#9d3f23}
 .cedarCycle .cc-stop:active {transform:translate(-50%,2px)}
 @media (pointer:coarse),(max-width:650px) {.cedarCycle kbd{display:none}}
 @media(max-width:350px){.cedarCycle button{padding-inline:6px;min-width:39px}.cedarCycle .cycleHand{gap:4px}}
@@ -24,7 +25,7 @@
 /* The road stays visible right down to the pedals. */
 .cedarCycle.riding .cycleHand button {
  background:#14192494;border-color:#fff5c239;box-shadow:0 2px 4px #0d0e182e;
- border-radius:13px;min-width:54px;min-height:45px;
+ text-shadow:1px 1px #1e1215;border-radius:13px;min-width:54px;min-height:45px;
  padding:6px 14px;font-size:16px;color:#fff7db
 }
 .cedarCycle.riding .cycleHand:last-of-type button {font:500 30px/1 system-ui;padding:0 19px 4px}
@@ -40,7 +41,7 @@
  .cedarCycle.riding .cycleHand button{min-width:47px;padding-inline:10px}
 }
 @media(hover:hover) and (pointer:fine) {
- .cedarCycle.riding .cycleHand{opacity:.38;transition:opacity .22s}
+ .cedarCycle.riding .cycleHand{opacity:.8;transition:opacity .22s}
  .cedarCycle.riding .cycleHand:hover,.cedarCycle.riding .cycleHand:focus-within{opacity:1}
 }
 @media(max-height:495px) and (min-width:560px){

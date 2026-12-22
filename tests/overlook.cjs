@@ -8,7 +8,7 @@ function setup(){
  const world={CedarBirds:{},BirdVisits:{locations:{}},Discover:{add(){}},Linen:{covers:x=>x>=555}}
  world.window=world
  for(const file of ['look','habitats'])vm.runInNewContext(readFileSync(join(__dirname,'../js/'+file+'.js'),'utf8'),world)
- return {lens:world.CedarOverlook.create(),...world.CedarHabitat}
+ return {CedarOverlook:world.CedarOverlook,lens:world.CedarOverlook.create(),...world.CedarHabitat}
 }
 
 test('the binocular shortcut and the action button share a clear sight line',()=>{
@@ -31,6 +31,11 @@ test('new shots use the deck art while earlier journal prints keep their landsca
   assert.deepEqual([...layers('home',options)],['deck','deck-night'])
  for(const options of [{x:0},{x:125,sky:{minute:730}}])
   assert.deepEqual([...layers('home',options)],['roadlake','roadtrees'])
+})
+
+test('looking across from camp opens on the fire lookout',()=>{
+ const {CedarOverlook,lens}=setup()
+ assert.equal(lens.match(CedarOverlook.lookout)?.name,'Fire lookout')
 })
 
 test('the relay and lookout remain reachable in either orientation and keep the night puzzle',()=>{

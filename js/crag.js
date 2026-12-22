@@ -417,11 +417,6 @@ window.Crag=(()=>{
   refinedFace=refined
   eagle=Alpine.eagleCel(Scene.art('saddle'))
   far=SceneRaster.prepare(Scene.art('bluepeaks'),2700,900)
-  if(refined){
-   const base=far
-   far=UpperValley.finish(base,'crest')
-   if(far!==base)SceneRaster.release(base)
-  }
   face=document.createElement('canvas');face.width=tile.width;face.height=tile.height
   const g=face.getContext('2d')
   g.scale(SceneRaster.scale,SceneRaster.scale)
