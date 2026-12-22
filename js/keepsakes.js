@@ -45,10 +45,16 @@
  // Trace the very same woodwork and brass weights that the player sees
  // in close-up. Hands, hatch, winders and pendulum remain independent.
  let caseCel,caseKey,housing
- function clockMinutes(s){
-  const d=s.discover
-  return d.cuckoo?(now-solvedAt<2.25?0:s.minute):(d.cuckooTime??510)
+ const clockMinutes=s=>Clockwork.minutes(s)
+ // The bird leans out for each call, then goes back into the dark.
+ let called=-99,calls=0
+ const gap=1.15
+ function out(){
+  const u=now-called
+  if(u<0||u>calls*gap)return 0
+  return min(1,u*7,(calls*gap-u)*5)
  }
+ const nod=()=>out()&&sin(min(1,(now-called)%gap/.8)*tau)
  function clockCase(){
   const image=Discover.art('cuckoo')
   if(!image)return null
@@ -63,10 +69,11 @@
  function wallClock(g,s,t,night,dawn){
   housing??=clockCase()
   if(!housing)return
-  const d=s.discover,minutes=floor(clockMinutes(s)),live=!!d.cuckoo
+  const d=s.discover,minutes=floor(clockMinutes(s)),live=Clockwork.going(s)
   const swing=live?round(sin(t*3)*5):0
   const light=night?2:dawn?1:0,rain=round(s.rain*4)
-  const key=[live,minutes,d.clockKey,swing,light,rain,s.lamps.music].join('/')
+  const bow=round(nod()*2),seen=out()>.4
+  const key=[live,minutes,d.clockKey,swing,light,rain,s.lamps.music,seen,bow].join('/')
   if(!caseCel){
    caseCel=document.createElement('canvas')
    caseCel.width=92;caseCel.height=90
@@ -98,8 +105,8 @@
     line(c,46-sin(a),40+cos(a),46+sin(a)*len,40-cos(a)*len,'#291920',w)
    }
    disk(c,46,40,1.72,1.72,'#693714');disk(c,46,40,.75,.75,'#f7b347')
-   if(live)bird(c,41,18,.78)
-   if(live||d.clockKey){
+   if(seen)bird(c,41,18+bow*.6,.78)
+   if(d.cuckoo||d.clockKey){
     line(c,63,46,67,45,'#f6b757',1.4)
     disk(c,67,45.5,1.4,1.6,'#7b3516');disk(c,67,45,1,1,'#ffc469')
    }
@@ -117,10 +124,10 @@
  function clock(g,s,t){
   const d=s.discover,img=Discover.art('cuckoo')
   if(!img)return
-  const running=d.cuckoo,minutes=clockMinutes(s)
+  const mended=d.cuckoo,running=Clockwork.going(s),minutes=clockMinutes(s)
   g.save()
   g.drawImage(img,0,0,960,540);marks(g,floor(minutes/60)%12,minutes%60)
-  if(running||d.clockKey){
+  if(mended||d.clockKey){
    line(g,596,310,618,307,'#70371b',7);line(g,596,308,618,305,'#e2a53b',4)
    for(const y of [299,312]){
     disk(g,620,y,9,8,'#642b17');disk(g,620,y,7,6,'#f0bc4e');disk(g,620,y,5,4,'#83411e')
@@ -130,8 +137,12 @@
   line(g,480,427,480+slide,491,'#3c1a20',6);line(g,479,427,479+slide,491,'#ffc360',2)
   disk(g,480+slide,493,18,20,'#502516');disk(g,480+slide,492,15,17,'#be7321')
   disk(g,478+slide,488,12,13,'#ffd062')
-  if(running){
-   bird(g,454,108+round(sin(4*t)),3.7)
+  const peep=out()
+  if(peep){
+   g.save();g.beginPath();g.rect(440,70,96,87);g.clip()
+   bird(g,454,round(108+(1-peep)*50+nod()*5),3.7);g.restore()
+  }
+  if(mended){
    box(g,382,372,194,42,'#271318')
    box(g,397,377,164,32,'#60351c')
    // The notebook lies flat behind the drawer front, with the folded
@@ -155,57 +166,103 @@
   }
   g.restore()
  }
+ function sing(s,api,n,loud){
+  called=now;calls=n;due=0;volume=loud
+ }
+ // One call at each beat, however many are owed.
+ let due=9,volume=0
+ function chorus(api){
+  if(due<calls&&now>=called+due*gap){due++;api.fx('cuckoo',volume)}
+ }
  function inspect(s,api){
   const d=s.discover
   api.show('The clockmaker’s drawer',host=>{
-   host.innerHTML='<div class="ck-room"><canvas width="1168" height="657" role="img" aria-label="Cuckoo clock"></canvas><section><p></p><nav><button>Pull left</button><button>Pull right</button></nav></section></div>'
-   const el=host.querySelector('canvas'),c=el.getContext('2d'),note=host.querySelector('p')
-   const unwatch=PanelType.watch(el)
-   c.scale(1168/960,1168/960)
-   let raf,pressed=-1,then=0
-   const [left,right]=host.querySelectorAll('button')
-   function text(){
-    const solved=d.cuckoo
-    left.hidden=!d.clockKey||solved;right.hidden=!d.clockKey||solved
-    note.textContent=solved?'Inside, a folded note. “On the old road, ring your bell when the flowers turn blue.”':!d.clockKey?
-     'The winding key is gone. Red curls caught on the chain. He’s been nosing around the sofa again.':
-     'Both hands point to the bird. Left adds 1 h 15. Right adds 10 min.'
-    if(solved)window.CedarLibrary?.drawer(s,api,note)
+   let view
+   function front(){
+    view?.destroy()
+    view=face(host,s,api,()=>{
+     view.destroy();api.fx('slider',.4)
+     view=Clockwork.inside(host,s,api,()=>{
+      const first=d.cuckoo&&!d.clockShown
+      api.fx('slider',.4);front()
+      if(first){d.clockShown=true;sing(s,api,3,.9);api.dog(196,372);api.save()}
+     })
+    })
    }
-   function pull(i){
-    if(!d.clockKey||d.cuckoo){api.fx(d.cuckoo?'bird':'click',.7);return}
-    d.cuckooTime=((d.cuckooTime??510)+(i?10:75))%720
-    api.fx('clack',.59);pressed=i;then=performance.now()
-    if(!d.cuckooTime){
-     solvedAt=now;d.cuckoo=true;api.fx('bird');api.fx('slider',.64);api.fx('chime',.47)
-     text()
-    }
-    api.save()
-   }
-   function loop(ms){
-    const t=s.calm?0:ms/1000
-    clock(c,s,t)
-    if(pressed>=0&&ms-then<310&&!s.calm){
-     const u=pressed===0?389:544
-     c.drawImage(Discover.art('cuckoo'),u*1.742,777,49,161,u,446+sin((ms-then)*PI/310)*8,28,92)
-    }
-    raf=requestAnimationFrame(loop)
-   }
-   left.onclick=()=>pull(0);right.onclick=()=>pull(1)
-   el.onpointerdown=e=>{
-    const u=el.getBoundingClientRect(),x=(e.clientX-u.left)*960/u.width,y=(e.clientY-u.top)*540/u.height
-    if(d.cuckoo&&x>=375&&x<=585&&y>=355&&y<=442){host.querySelector('.cl-drawer')?.click();return}
-    pull(x>480?1:0)
-   }
-   text();loop(0)
-   return {key(e){
-    if(!['ArrowLeft','ArrowRight','a','d','1','2'].includes(e.key))return false
-    if(!e.repeat)pull(['ArrowLeft','a','1'].includes(e.key)?0:1)
-    return true
-   },destroy(){unwatch();cancelAnimationFrame(raf)}}
+   front()
+   return {key:e=>view.key(e),destroy(){view.destroy()}}
   })
  }
- let solvedAt=-9,croaked=-7,now=0,opened=-10,day=-1
+ function face(host,s,api,open){
+  const d=s.discover
+  host.innerHTML='<div class="ck-room"><canvas width="1168" height="657" tabindex="0" role="application" aria-label="Cuckoo clock. Enter opens the dial. Once it runs, the arrows set the hands."></canvas><section><p></p><small></small><nav><button>Open the dial</button></nav></section></div>'
+  const el=host.querySelector('canvas'),c=el.getContext('2d'),note=host.querySelector('p'),small=host.querySelector('small')
+  const unwatch=PanelType.watch(el)
+  c.scale(1168/960,1168/960)
+  let raf,hand=null
+  Clockwork.follow(s)
+  note.textContent=d.cuckoo?'Inside, a folded note. “On the old road, ring your bell when the flowers turn blue.”':
+   'It stopped at half past eight. Something rattles behind the dial.'
+  if(d.cuckoo)window.CedarLibrary?.drawer(s,api,note)
+  function text(){
+   const say=!Clockwork.going(s)?'':'The radio says '+UI.clock(s.minute)+'.'+(Math.abs(d.clockwork.off)<1?'':' Drag the long hand to set the clock.')
+   if(small.textContent!==say)small.textContent=say
+  }
+  function loop(ms){
+   text();clock(c,s,s.calm?0:ms/1000)
+   raf=requestAnimationFrame(loop)
+  }
+  const point=e=>{
+   const u=el.getBoundingClientRect()
+   return [(e.clientX-u.left)*960/u.width,(e.clientY-u.top)*540/u.height]
+  }
+  // The long hand carries the short one, an hour to the turn. The bird
+  // answers each time it passes twelve.
+  function turn(by){
+   const was=clockMinutes(s)
+   Clockwork.setHands(s,by)
+   const is=was+by
+   if(floor(is/60)!==floor(was/60)){sing(s,api,1,.7);api.fx('click',.4)}
+  }
+  host.querySelector('button').onclick=open
+  el.onpointerdown=e=>{
+   if(e.button||hand)return
+   const [x,y]=point(e)
+   if(d.cuckoo&&x>=375&&x<=585&&y>=355&&y<=442){host.querySelector('.cl-drawer')?.click();return}
+   if(Math.hypot(x-480,y-264)<104){
+    hand={id:e.pointerId,a:Math.atan2(y-264,x-480),x,y,moved:false}
+    el.setPointerCapture(e.pointerId)
+   }
+  }
+  el.onpointermove=e=>{
+   if(!hand||hand.id!==e.pointerId)return
+   const [x,y]=point(e)
+   if(!hand.moved&&Math.hypot(x-hand.x,y-hand.y)<8)return
+   hand.moved=true
+   if(!Clockwork.going(s)||Math.hypot(x-480,y-264)<12)return
+   const a=Math.atan2(y-264,x-480),q=Math.atan2(sin(a-hand.a),cos(a-hand.a))
+   hand.a=a;turn(q*60/tau)
+  }
+  el.onpointerup=el.onpointercancel=e=>{
+   if(!hand||hand.id!==e.pointerId)return
+   const {moved}=hand;hand=null
+   if(moved){Clockwork.settle(s);api.fx('click',.4);api.save()}
+   else if(e.type==='pointerup')open()
+  }
+  loop(0);el.focus({preventScroll:true})
+  return {key(e){
+   if(e.key==='Enter'||e.key===' '){
+    if(e.target instanceof HTMLButtonElement)return false
+    if(!e.repeat)open()
+    return true
+   }
+   const by={ArrowLeft:-1,ArrowRight:1,ArrowDown:-10,ArrowUp:10}[e.key]
+   if(!by)return false
+   if(Clockwork.going(s)){turn(by);api.save()}
+   return true
+  },destroy(){unwatch();cancelAnimationFrame(raf)}}
+ }
+ let croaked=-7,now=0,opened=-10,hour=null
  const details=new Map()
  function detail(key,w,h,night,draw){
   const name=key+night
@@ -464,8 +521,12 @@
   now=v.t;const d=s.discover
   if(s.rain>.66)d.rainFrog=true
   if(s.minute>=500&&s.minute<1030)d.jarUntil=0
-  if(s.room==='music'&&day!==s.day&&d.cuckoo&&s.minute>=720&&s.minute<721){
-   day=s.day;api.fx('bird');api.fx('chime',.5)
-  }
+  // It calls the hour by its own hands, right or wrong, and sleeps at night.
+  const at=Clockwork.going(s)?floor(clockMinutes(s)/60):null
+  Clockwork.follow(s)
+  if(hour!==null&&at===hour+1&&s.room==='music'&&!UI.modal.open&&s.minute>=420&&s.minute<1320&&!window.RoomMusic?.carrying())
+   sing(s,api,at===12?3:1,s.source==='off'?.6:.3)
+  hour=at
+  chorus(api)
  }})
 })()

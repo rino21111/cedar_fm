@@ -1257,7 +1257,7 @@
         break
       }
       case 'gameroom':case 'basement':case 'music':{
-        if(s.room==='music'&&s.source!=='off')break
+        if(!s.clock||s.room==='music'&&s.source!=='off')break
         // The movement in the clock, softer still on the floor below.
         const x=s.room==='music'?165:295
         const escapement=knock('escapement',607,.009)
@@ -1757,6 +1757,23 @@
         play(wood(),.087,1.22,.104);
         play(rustle(),.073,.68,.051);
         break;
+      case 'tick': case 'tock':
+        play(knock('escapement',607,.009),.2,name==='tick'?1.06:.86);
+        play(sharp(),.05,name==='tick'?1.4:1.1);
+        break;
+      case 'ratchet':
+        play(ratchet(),.12,rnd(.94,1.07));
+        play(wood(),.03,1.5,.004);
+        break;
+      case 'cuckoo': {
+        // Two stopped wooden pipes, a falling third apart, each with a puff
+        // of air from the little bellows.
+        const pipe=(key,f)=>sample(key,.42,(t,w)=>(sin(TAU*f*t)+.16*sin(TAU*3*f*t)+.09*w)*Math.min(1,t/.025)*Math.min(1,Math.max(0,(.36-t)/.13)));
+        play(pipe('cuckooHigh',784),.1);
+        play(pipe('cuckooLow',622),.115,1,.36);
+        play(wood(),.03,.8,.76);
+        break;
+      }
       case 'peg':
         play(knock('brass',968,.021),.191,rnd(.926,1.074));
         break;
