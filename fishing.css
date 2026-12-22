@@ -8,20 +8,20 @@
 .fs-view{width:100%;height:100%;outline:none;cursor:crosshair}
 .fish-stage[data-phase="fight"] .fs-view{cursor:grab}
 .fish-stage[data-phase="fight"] .fs-view:active{cursor:grabbing}
-.fs-pill{position:absolute;display:flex;justify-content:center;align-items:center;gap:.44em;min-height:38px;padding:.44em .8em;border-radius:99px;background:#13252cc4;border:1px solid #fff1be69;box-shadow:0 2px 4px #12203057;color:#fff2cf;text-shadow:0 1px 3px #120d15}
+.fs-pill{position:absolute;display:flex;justify-content:center;align-items:center;gap:.44em;min-height:38px;padding:.44em .8em;background:repeating-linear-gradient(78deg,#7e431608 0 1px,transparent 1px 5px),linear-gradient(157deg,#ffedbf,#f6d39e);border:1px solid #784624;border-radius:3px 5px 2px 6px;box-shadow:inset 1px 1px #fff7dc,0 2px #cc8743,0 3px #543025,0 6px 9px #1c0d1666;color:#44251e}
 .fs-log{top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left))}
 .fs-kit,.fs-retrieve{bottom:max(2.9cqh,12px,env(safe-area-inset-bottom));left:max(2.3cqw,12px,env(safe-area-inset-left))}
 .fs-kit{max-width:calc(100% - 28px)}
 .fish-stage:is([data-phase="ready"],[data-phase="wait"]) .fs-tip{bottom:max(11cqh,calc(62px + env(safe-area-inset-bottom)))}
 .fs-kit canvas{width:2.3em;height:auto;filter:drop-shadow(0 1px 0 #160d13)}
-.fs-bookicon{display:block;height:.92em;width:.75em;border:2px solid #ffedbb;border-left-width:3px;background:linear-gradient(#ffe4b4,#ffe4b4) center 35%/.28em .1em no-repeat;border-radius:2px;transform:rotate(-4deg)}
+.fs-bookicon{display:block;height:.92em;width:.75em;border:2px solid #9d3f23;border-left-width:3px;background:linear-gradient(#9d3f23,#9d3f23) center 35%/.28em .1em no-repeat;border-radius:2px;transform:rotate(-4deg)}
 .fs-tip{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:65cqw;bottom:max(4.6cqh,21px,env(safe-area-inset-bottom));text-align:center;text-wrap:balance;pointer-events:none;line-height:1.16;text-shadow:-1px -1px 1px #082132,1px 1px 1px #082132,0 1px 4px #0d0c11,0 1px 8px #0d0c11;filter:drop-shadow(0 1px 4px #0b232b)}
 .fs-tip:not(:empty):after{content:"";position:absolute;inset:-.8em -2.8em;z-index:-1;background:radial-gradient(ellipse,#08192482,transparent 72%)}
 .fs-tip.fs-warn{font-weight:700;color:#ffe292;font-size:1.13em}
 .fs-sheet{position:absolute;inset:0;display:grid;place-items:center;isolation:isolate;background:#0a14285e;padding:max(1cqh,env(safe-area-inset-top)) max(1cqw,env(safe-area-inset-right)) max(1cqh,env(safe-area-inset-bottom)) max(1cqw,env(safe-area-inset-left));font:500 clamp(16px,2.65cqmin,24px)/1.14 var(--pixel)}
 .fs-done{color:#4a201b;background:#ffe0a2;border:1px solid #fff3c7;border-radius:5px;box-shadow:0 3px #ae562d,0 6px 5px #2c132549;padding:.56em .91em;min-height:37px;font-weight:700!important}
 .fish-stage button:active{transform:translateY(2px)}
-.fs-pill:hover,.fs-done:hover{filter:brightness(1.15)}
+.fs-pill:hover,.fs-done:hover{filter:brightness(1.07)}
 /* Faded lake enamel set into a folded steel rim. */
 .fs-case{width:min(86cqw,94cqh,36em);color:#ffe2a3;filter:drop-shadow(0 12px 11px #1210258c)}
 .fs-lid,.fs-rack{border:4px solid #245050;box-shadow:inset 1px 2px 0 0 #98beb0,inset 0 -3px 0 0 #152d32,0 0 0 2px #15242d,0 4px #0f1822;background:#367774}

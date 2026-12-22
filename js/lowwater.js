@@ -265,7 +265,14 @@ window.LowWater=(()=>{
     for(let i=0;i<308;i++){
      const x=i*.75
      if(s.discover.sluiceOpen&&x>116-(y-300)*.075&&x<219+(y-300)*.073)continue
-     const f=y<=301?1:clamp(.27+.1*sin(row*.38)+.058*sin(i*.62+row*1.3)+.11*sin(i*.121),.11,.49)
+     let f=y<=301?1:clamp(.27+.1*sin(row*.38)+.058*sin(i*.62+row*1.3)+.11*sin(i*.121),.11,.49)
+     // Silt and weed have crept over the old wall beyond the post. Lose its
+     // ruled top and side in stepped patches, so it reads as stonework.
+     if(i>166){
+      const a=floor(i/4),b=floor(row/2)
+      const drift=sin(a*.41+b*.23)+.8*sin(a*.17-b*.47+2)+.55*sin(a*1.13+b*.71)
+      f*=clamp(.62+.42*drift,.08,1)*clamp((row-47+9*drift)/20)*clamp((294-i+16*drift)/42)
+     }
      const k=(row*308+i)*4,p=(row*308+clamp(i+shift,0,307))*4
      const diff=abs(data[p]-water[p])+abs(data[p+1]-water[p+1])+abs(data[p+2]-water[p+2])
      if(diff<4)continue

@@ -8,8 +8,9 @@
 .skim .skim-sum{top:23%;font-size:1.28em}
 .skim[data-phase=inspect] .skim-note{top:12%}
 .skim-pocket:not([hidden]){position:absolute;bottom:max(4cqh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:.5em;pointer-events:none}
-.skim-pocket button{color:inherit;font:inherit;white-space:nowrap;padding:.39em .93em;min-height:40px;background:#101b24ba;text-shadow:0 1px 2px #101221;border-radius:2em;border:1px solid #fff9dd61;pointer-events:auto}
-.skim-pocket button:hover,.skim-pocket button:focus-visible{background:#101b24ea;border-color:#fff9ddba}
+.skim-pocket button{font:inherit;white-space:nowrap;padding:.39em .93em;min-height:40px;background:repeating-linear-gradient(78deg,#7e431608 0 1px,transparent 1px 5px),linear-gradient(157deg,#ffedbf,#f6d39e);border:1px solid #784624;border-radius:3px 5px 2px 6px;box-shadow:inset 1px 1px #fff7dc,0 2px #cc8743,0 3px #543025,0 6px 9px #1c0d1666;color:#44251e;pointer-events:auto}
+.skim-pocket button:hover{filter:brightness(1.07)}
+.skim-pocket button:focus-visible{outline:2px solid #ffae36;outline-offset:3px}
 @container (width < 550px){
  .skim .skim-note{max-width:83%}
  .skim-pocket button{min-height:44px}
