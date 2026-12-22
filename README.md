@@ -97,10 +97,13 @@ Tap the skillet on the kitchen stove. Closing it pauses your batch, even with pa
 
 1. Hold the flour bag and milk jug to measure. Crack the egg and whisk in circles. Watch how the batter moves. A few little lumps are fine.
 2. Adjust the flame and give the iron time to warm. Add butter and hold an open spot in the pan to pour. The longer you hold, the bigger the pool. Cook one at a time or juggle three.
-3. Watch for bubbles to open and the edges to set. Hold to peek underneath, swipe up to flip, then tap to plate the second side. Give a thick pancake time to cook through.
-4. Finish with butter, berries, maple syrup or any meadow honey you’ve found. Choose **To table**. Tap the plate or press E for each remaining pancake. After the last bite, the journal keeps a tasting note. Go back to the skillet for scores and another batch.
+3. To draw, press and drag before you pour. Give the thin lines a few seconds to brown, then hold to pour a pancake over them. The picture shows when you flip it, back to front. Lines that reach just past the edge become ears and whiskers. A quick tap leaves a dot. **Butter** wipes away burnt scraps.
+4. The dish beside the stove holds something different each morning. Tap a wet pancake to drop a piece in, or drag one over. Early fruit sinks through and shows on the finished side.
+5. Watch for bubbles to open and the edges to set. Hold to peek underneath, swipe up to flip, then tap to plate the second side. Give a thick pancake time to cook through.
+6. Finish with butter, fruit, maple syrup or any meadow honey you’ve found. Choose **To table**.
+7. He climbs up across from you. **Take a bite** or **Give him one**, with a tap on the plate or on him, or keys 1 and 2. What he does with it depends on how you cooked it. After the last bite, the journal keeps a tasting note. Go back to the skillet for scores and another batch.
 
-On a keyboard, hold F for flour, M for milk and Space to whisk. E cracks the egg. At the stove use the arrows for heat, B for butter and Space to pour. Hold a number from 1 to 3 to peek or tap it to flip or plate that pancake. Enter moves to the next step.
+On a keyboard, hold F for flour, M for milk and Space to whisk. E cracks the egg. At the stove use the arrows for heat, B for butter, Space to pour and F to add fruit. Drawing needs a mouse or a finger. Hold a number from 1 to 3 to peek or tap it to flip or plate that pancake. Enter moves to the next step.
 
 ### Stocking the pizza oven
 

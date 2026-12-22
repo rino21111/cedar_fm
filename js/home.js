@@ -282,7 +282,9 @@ function items(s){
   const offset=[32*side,-32*side].find(dx=>coords(r,x+dx,y+10))||0
   A('duck','Pick up duck',x-27,y-28,54,39,x+offset,y+(offset?10:0),offset>0?'left':'right')
  }
- if(s.dog.room===r){
+ const guest=window.Breakfast?.waiting(s)
+ if(guest)A('share','Give him one',s.dog.x-17,s.dog.y-56,42,44,294,398,'left')
+ if(s.dog.room===r&&!guest){
   const d=s.dog
   // Choose a side with room to kneel. Try the opposite shoulder
   // before settling for an approach from behind a chair or a wall.

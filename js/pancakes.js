@@ -7,7 +7,7 @@ window.Pancakes=(()=>{
  const panX=232,panY=192,panR=147
  // Fit the whole side plate alongside the hob. Keep stored batter
  // positions, touch targets and keyboard pours in skillet coordinates.
- const panLeft=59,panScale=.9,plateX=28,plateY=355
+ const panLeft=59,panScale=.9,plateX=28,plateY=355,dishX=-22,dishY=59
  const fresh=()=>({phase:'mix',flour:0,milk:0,egg:false,whisk:0,
   heat:5,temp:25,fat:0,burn:0,left:3.15,pan:[],stack:[],toppings:[]})
  const consistency=q=>clamp((q.milk+42)/(q.flour+1)*91/152,.45,1.6)
@@ -15,9 +15,13 @@ window.Pancakes=(()=>{
  const ready=q=>q.flour>=35&&q.egg&&q.milk>=40&&q.whisk>=1.2
  const batterVolume=q=>3.15*(q.flour+q.milk+50)/250
  const portion=q=>q.pan.length+q.stack.length
+ // A little dish beside the stove, something different each morning.
+ const fruits={blueberry:'Blueberries',banana:'Banana slices',raspberry:'Raspberries'}
+ const fruitOn=day=>Object.keys(fruits)[((day||1)-1)%3]
+ const batch=s=>({...fresh(),fruit:fruitOn(s.day)})
  const canPour=q=>q.left>=.29&&portion(q)<3
  const thickness=(q,dose)=>clamp(dose**.32/consistency(q)**.65,.62,1.6)
- const radius=(q,dose)=>clamp(57*sqrt(dose/thickness(q,dose)),29,68)
+ const radius=(q,dose)=>clamp(57*sqrt(dose/thickness(q,dose)),29,82)
  function place(q,x,y,r){
   // Pull the stream onto the flat part of the griddle, away from an
   // earlier pool. Leave the last few pixels of spread to the batter.
@@ -35,15 +39,62 @@ window.Pancakes=(()=>{
   if(q.pan.some(c=>hypot(c.x-x,c.y-y)<c.r+r-3))return null
   return {x,y}
  }
+ // Thin batter laid down first. It browns on its own until a ladleful
+ // covers it, so the lines come out darker than the pancake around them.
+ const reserve=.45
+ function draw(q,line,x,y){
+  const d=hypot(x-panX,y-panY),k=min(1,(panR-7)/max(1,d))
+  x=round(panX+(x-panX)*k);y=round(panY+(y-panY)*k)
+  if(q.left<reserve||line.p.length>=320||q.pan.some(c=>hypot(c.x-x,c.y-y)<c.r+7))return false
+  const n=line.p.length,run=n?hypot(x-line.p[n-2],y-line.p[n-1]):12
+  if(n&&run<4)return true
+  q.left-=run*.0006
+  line.p.push(x,y)
+  return true
+ }
+ function begin(q){
+  const line={p:[],crust:0};(q.marks??=[]).push(line)
+  return line
+ }
+ // Batter reaching a little past the pool stays on as an ear or a whisker.
+ function absorb(q,c){
+  const loose=[],kept=[]
+  for(const m of q.marks||[]){
+   const near=[]
+   for(let i=0;i<m.p.length;i+=2)near.push(hypot(m.p[i]-c.x,m.p[i+1]-c.y)/c.r)
+   if(!near.some(d=>d<1.04)){loose.push(m);continue}
+   let run
+   near.forEach((d,i)=>{
+    const joins=d<1.42
+    if(!run||run.joins!==joins){run={p:[],crust:m.crust,joins};(joins?kept:loose).push(run)}
+    const x=m.p[i*2],y=m.p[i*2+1]
+    if(joins)run.p.push(round((x-c.x)/c.r*65),round((y-c.y)/c.r*65))
+    else run.p.push(x,y)
+   })
+  }
+  const plain=({p,crust})=>({p,crust})
+  q.marks=loose.map(plain)
+  if(kept.length)c.marks=kept.map(plain)
+ }
+ // Early fruit sinks through to the iron and shows on the good side.
+ function drop(c,x,y){
+  if(c.turned||c.heat>.72||c.fruit?.length>=9)return false
+  let u=(x-c.x)/c.r*65,v=(y-c.y)/c.r*65
+  const k=min(1,54/max(1,hypot(u,v)))
+  ;(c.fruit??=[]).push([round(u*k),round(v*k),round(100*clamp(1.15-c.heat*1.7))/100])
+  return true
+ }
+ const pictured=c=>!!c.marks?.some(m=>m.p.length>6&&m.crust-c.crust[0]>.22)
  function pour(q,x,y,size){
   if(!canPour(q))return
-  const dose=min(q.left,clamp(size,.29,1.46)),r=radius(q,dose)
+  const dose=min(q.left,clamp(size,.29,2.6)),r=radius(q,dose)
   const spot=place(q,x,y,r)
   if(!spot)return
   q.left-=dose
   q.temp=max(22,q.temp-7*dose)
   q.pan.push({...spot,dose,r,slot:portion(q)+1,seed:portion(q)*83+round(x+y),heat:0,crust:[0,0],
     butter:q.fat,scorch:clamp(q.burn),turned:false})
+  absorb(q,q.pan.at(-1))
   q.fat*=.86
   return true
  }
@@ -54,6 +105,11 @@ window.Pancakes=(()=>{
   q.temp+=(watts-q.temp)*(1-exp(-dt/(q.heat?4.6:10)))
   q.fat*=exp(-dt*.013)
   q.burn+=q.fat*dt*clamp((q.temp-190)/47)*.18
+  const brown=(heat,depth)=>max(0,(heat-92)/83)**1.72*dt*.073/sqrt(depth)
+  for(const m of q.marks||[])if(m.p.length){
+   const edge=hypot(m.p[0]-panX,m.p[1]-panY)/panR
+   m.crust=min(3,m.crust+brown(q.temp*(1-.11*edge**2),.62))
+  }
   for(const c of q.pan){
    const edge=hypot(c.x-panX,c.y-panY)/panR
    const heat=q.temp*(1-.11*edge**2)
@@ -61,6 +117,7 @@ window.Pancakes=(()=>{
    const side=+c.turned
    c.heat=min(4,c.heat+max(0,heat-54)*dt/(2120*depth))
    c.crust[side]=min(3,c.crust[side]+max(0,(heat-92)/83)**1.72*dt*(.073+side*.032)/sqrt(depth))
+   if(!side)for(const m of c.marks||[])m.crust=min(3,m.crust+brown(heat,depth))
   }
  }
  function turn(c,stroke){
@@ -75,7 +132,7 @@ window.Pancakes=(()=>{
   const batter=clamp(1-abs(ratio-1)*1.82-max(0,4.1-q.whisk)*.17-max(0,q.whisk-6)*.094)
   const color=avg(c=>clamp(1-abs(c.crust[0]-1)*.81-abs(c.crust[1]-.82)*.56-c.scorch*.27))
   const crumb=avg(c=>clamp(1-max(0,1-c.heat)*1.7-max(0,c.heat-1.22)*.82-.42*c.fold))
-  const finish=avg(c=>clamp(1-c.fold*.8-max(0,.35-c.butter)*.59-abs(1-c.dose)*.36))
+  const finish=avg(c=>clamp(1-c.fold*.8-max(0,.35-c.butter)*.59-max(1-c.dose,(c.dose-1)/2)*.36))
   // A raw centre or burnt crust cannot be rescued by good measuring.
   const cooked=avg(c=>clamp(c.heat/.87)*clamp((2.32-max(...c.crust))/.78))
   const score=round(100*(batter*.28+color*.32+crumb*.25+finish*.15)*(.42+.58*cooked))/10
@@ -94,12 +151,16 @@ window.Pancakes=(()=>{
    dark?'Toasted a shade too far. The iron stays hot between pours.':'Pale in patches. Give the iron time to warm between pours.'
   return {score,note,grades:[batter,color,crumb,finish].map(n=>round(n*100)/10),count:batch.length}
  }
- function bite(s){
+ // Whoever is at the table takes the top one.
+ const top=q=>q?.phase==='served'?q.stack[q.stack.length-1-(q.eaten||0)]:null
+ function bite(s,guest){
   const q=s.pancakes
   if(q?.phase!=='served')return null
+  if(guest)q.shared=(q.shared||0)+1
   if(++q.eaten<q.stack.length)return null
   q.phase='result'
   const result=q.result={...quality(q),day:s.day}
+  if(q.shared)result.shared=q.shared
   s.discover.lastPancakes=result
   if(!(s.discover.bestPancakes?.score>=result.score))s.discover.bestPancakes=result
   return result
@@ -437,10 +498,89 @@ window.Pancakes=(()=>{
    ['#37151a','#652217','#a03c1a'],['#21131a','#431921','#822d1b'],
    ['#180e19','#2f1820','#672b21'],['#120d14','#21131f','#4a2020']
   ]
-  function cake(c,raw,depth){
+  const shade=n=>crusts[min(crusts.length-1,floor(n*3.5))]
+  function trail(p,w,c,dy=0){
+   g.beginPath();g.moveTo(p[0],p[1]+dy)
+   if(p.length<4)g.lineTo(p[0]+.1,p[1]+dy)
+   for(let i=2;i<p.length;i+=2){
+    const last=i+2>=p.length
+    g.quadraticCurveTo(p[i-2],p[i-1]+dy,last?p[i]:(p[i-2]+p[i])/2,(last?p[i+1]:(p[i-1]+p[i+1])/2)+dy)
+   }
+   g.lineCap=g.lineJoin='round';paint(c,p.length<4?w*1.45:w)
+   g.lineCap='butt';g.lineJoin='miter'
+  }
+  // The edge of a thin line browns before the wet batter on top.
+  function wetLine(m,w=10){
+   const edge=shade(m.crust)[0],set=clamp((m.crust-.9)/.8)
+   trail(m.p,w+4,'#2c161c',1.5)
+   trail(m.p,w+1.5,m.crust<.3?'#e0a558':edge)
+   trail(m.p,w-1.5,'#fbe0a0')
+   if(set){g.save();g.globalAlpha=set;trail(m.p,w-1,shade(m.crust*.8)[1]);g.restore()}
+   trail(m.p,w*.34,set>.6?'#ffd98a88':'#fff8d6',-1.5)
+  }
+  function toastLine(m,w=11){
+   const [dark,mid]=shade(m.crust)
+   trail(m.p,w,dark);trail(m.p,w-3.5,mid);trail(m.p,w-5.5,dark+'b0')
+   seed=m.p.length*31+7
+   for(let i=0;i<m.p.length;i+=2)for(let j=0;j<2;j++){
+    const x=m.p[i]+(rand()-.5)*w*.8,y=m.p[i+1]+(rand()-.5)*w*.8
+    oval(x,y,rand()+.5,rand()+.4,j?mid:dark)
+   }
+  }
+  function piece(kind,x,y,k=1){
+   position(x,y,0,k)
+   if(kind==='banana'){
+    oval(0,1.8,8.6,7.6,'#8f5520');oval(0,0,8.4,7.3,'#f7d67d');oval(0,0,7,6,'#fff3c4')
+    for(let i=0;i<3;i++)oval(2.2*cos(i*T/3+.4),2*sin(i*T/3+.4),1.2,.8,'#a8793c',0,i*T/3)
+    arc(0,0,7.6,6.6,3.4,4.8,'#fffbe2',1)
+   }else if(kind==='raspberry'){
+    oval(0,1.6,6.9,6.6,'#4a0f1d')
+    for(const [u,v] of [[-4,-2],[0,-4],[4,-2],[-4,2],[4,2],[0,4],[0,0]]){
+     oval(u,v,2.7,2.5,'#a8182f');oval(u-.4,v-.5,1.9,1.7,'#e2404c');dot(u-1,v-1.5,1,1,'#ffc0ae')
+    }
+   }else{
+    oval(0,1.4,6.5,6.1,'#1b1233')
+    oval(0,0,6.3,5.7,light(-2,-3,9,'#a9bdea','#5065a2','#27295c'))
+    oval(-.5,-1.2,2,1.3,'#2b2752');dot(-3,-3,2,1,'#d2e2f7')
+   }
+   g.restore()
+  }
+  // Where one sank to the iron, it burst and caramelised into the crust.
+  function burst(kind,x,y,sink){
+   if(sink<.3)return
+   const w=5+4*sink
+   if(kind==='banana'){
+    oval(x,y,w+1.5,w+.8,'#6d2a1b');oval(x,y,w+.3,w-.4,'#d98a2e');oval(x,y,w-2,w-2.6,'#ffd37c')
+    for(let i=0;i<3;i++)oval(x+2.2*cos(i*T/3),y+2*sin(i*T/3),1.1,.8,'#7a421c')
+    return
+   }
+   const red=kind==='raspberry'
+   g.save();g.globalAlpha=.55
+   oval(x+1,y+1,w+4,w+3,red?'#a52a30':'#5c2a63')
+   g.restore()
+   oval(x,y,w,w-.8,red?'#6d1020':'#241238')
+   oval(x-.6,y-.8,w-2,w-3,red?'#c22a3b':'#4b3a86')
+   dot(x-w*.45,y-w*.45,2,1,red?'#ffb09c':'#b9c4ee')
+  }
+  function dish(kind){
+   shadow(4,6,42,34);willow(38,32)
+   seed=12
+   for(let i=0;i<13;i++){
+    const a=i*2.4,d=i<9?17:8
+    piece(kind,d*cos(a)*(i%3?1:.6),d*.72*sin(a)-(i<9?0:3),kind==='banana'?.95:1.05)
+   }
+  }
+  function cake(c,raw,depth,fruit){
    const grain=c.seed%4
    const toast=min(crusts.length-1,floor(c.crust[0]*3.5))
    const colors=crusts[toast]
+   if(c.marks){
+    g.save();if(!raw)g.scale(-1,1)
+    for(const m of c.marks)trail(m.p,14,ink,depth*.3)
+    for(const m of c.marks)if(raw)wetLine(m)
+     else{trail(m.p,12,shade(m.crust)[0],2);toastLine(m)}
+    g.restore()
+   }
    position(0,depth*.48)
    rim(grain,65);paint(ink,2.3)
    rim(grain,65);paint(grad(-64,0,64,0,'#cd7e31','#fbbe50','#df7e26','#9b461d','#6c2918'))
@@ -472,6 +612,16 @@ window.Pancakes=(()=>{
      oval(x,y,z,z,age>.92?'#9b572b':'#f1b467')
      if(age<.92)oval(x-.36,y-.5,z*.81,z*.72,white)
     }
+    // The top shows a faint ridge where the drawing is.
+    if(c.marks){
+     g.save();g.globalAlpha=.5
+     for(const m of c.marks){trail(m.p,10,'#e9b768',1);trail(m.p,8,'#ffeeb9')}
+     g.restore()
+    }
+    for(const [x,y,sink] of c.fruit||[]){
+     oval(x,y+1,10,9,'#d9a45e99');piece(fruit,x,y+sink,1-sink*.12)
+     g.save();g.globalAlpha=.45*sink;oval(x+1,y+3,8,5,'#fbe3ab');g.restore()
+    }
     arc(-2,-1,48,48,3.48,4.55,'#fffdefa8',3)
     g.restore()
    }else{
@@ -491,6 +641,13 @@ window.Pancakes=(()=>{
      arc(-1,1,65,65,3.1,4.5,'#fff9b877',2)
      g.restore()
     },23)
+    if(c.marks||c.fruit){
+     g.save();rim(grain,64);g.clip();g.scale(-1,1)
+     for(const m of c.marks||[])toastLine(m)
+     g.scale(-1,1)
+     for(const [x,y,sink] of c.fruit||[])burst(fruit,-x,y,sink)
+     g.restore()
+    }
    }
    if(c.fold>.12){
     const f=clamp(c.fold)
@@ -508,10 +665,16 @@ window.Pancakes=(()=>{
    edge(light(-11,-9,30,'#fff7ab','#ffe86b','#ffb136'),[-19,-7,2,-15,19,-8,0,3,-19,-7],1,'#fff3ad')
    g.restore()
   }
-  function fruit(x,y){
+  function fruit(x,y,kind){
    position(x,y)
    seed=103
-   for(let i=0;i<9;i++){
+   if(kind&&kind!=='blueberry'){
+    for(let i=0;i<8;i++){
+     const a=i*1.52,r=i*2.4
+     shadow(r*cos(a)+1,r*sin(a)*.78+5,11,6)
+     piece(kind,r*cos(a),r*sin(a)*.78,1.15)
+    }
+   }else for(let i=0;i<9;i++){
     const a=i*1.52,r=i*2.14
     const u=r*cos(a),v=r*sin(a)*.78
     shadow(u+1,v+5,11,6)
@@ -532,7 +695,7 @@ window.Pancakes=(()=>{
     const shift=cos(c.seed)*4
     shadow(shift+5,6,78*u,53*u)
     position(shift,0,0,u,.61*u)
-    cake(c,false,h*3.3)
+    cake(c,false,h*3.3,q.fruit)
     const syrupColor=honey?'#e5900acf':'#943306cb'
     if(syrup&&full){
      // Pool over the lip and drip onto the layers below.
@@ -560,7 +723,7 @@ window.Pancakes=(()=>{
       g.restore()
      }
      if(items.includes('butter'))knob(-11,-8,1.05)
-     if(items.includes('berries'))fruit(22,8)
+     if(items.includes('berries'))fruit(22,8,q.fruit)
     }
     g.restore()
     g.translate(0,-h)
@@ -608,14 +771,25 @@ window.Pancakes=(()=>{
     const progress=at==null?1:clamp((t-at)/.52)
     const u=progress*progress*(3-2*progress),lift=sin(PI*progress)
     const x=mix(c.x,plateX+4*cos(c.seed),u),y=mix(c.y,plateY-6-i*11,u)
-    const k=c.r/65
+    const k=mix(c.r,min(c.r,70),u)/65
     shadow(x+3,y+5,c.r+15,c.r+13,1-.52*lift)
     const top=y-lift*53
     if(progress<1)spatula(x+13+max(0,u-.84)*180,top+12,k*.93)
     position(x,top,0,k*(1+.08*lift),k*(1-.13*u-.22*lift))
-    cake(c,false,9+6*clamp(c.heat)+6*lift)
+    cake(c,false,9+6*clamp(c.heat)+6*lift,q.fruit)
     g.restore()
    }
+  }
+  function ladle(x,y,d,k=1){
+   position(x,y,0,d*k,k)
+   path('#ffdc86',[0,0,'q',6,-27,39,-47],9)
+   path(cream,[-3,0,'q',2,-26,36,-49],3)
+   position(58,-57,1.08)
+   edge(grad(-5,0,6,0,...steel),[-4,0,-7,-121,7,-122,4,0],1.7)
+   oval(0,0,34,27,ink);oval(0,-2,33,26,grad(-31,-23,31,14,...steel))
+   oval(0,1,29,20,'#ffdb89')
+   arc(0,1,28,20,-2.5,-1.15,white,1.8)
+   g.restore();g.restore()
   }
   function panView(q,t,act,flip,keyboard,moving){
    position(panLeft,0,0,panScale)
@@ -651,6 +825,7 @@ window.Pancakes=(()=>{
     g.restore()
    }
    g.restore()
+   for(const m of q.marks||[])if(m.p.length)wetLine(m,9)
    const raised=act?.cake||flip?.cake
    const cakes=raised?q.pan.filter(c=>c!==raised).concat(raised):q.pan
    for(const c of cakes){
@@ -660,9 +835,11 @@ window.Pancakes=(()=>{
     const k=c.r/65
     shadow(c.x+5,c.y+5,c.r+17,c.r+17,1-.6*amount)
     if(lift||air<1)spatula(c.x+14,c.y+9+amount*29,k*.9)
-    position(c.x,c.y-43*amount-10*lift,0,k*(1+.17*amount),k*max(.08,abs(cos(PI*air)))*(1-.19*lift))
-    const face=c.turned&&lift?{...c,crust:[c.crust[1]]}:c
-    cake(face,(!c.turned||air<.5)&&!lift,9+6*clamp(c.heat))
+    // A drawing rolls over sideways, so it lands the right way up.
+    const swing=max(.08,abs(cos(PI*air))),side=!!c.marks
+    position(c.x,c.y-43*amount-10*lift,0,k*(1+.17*amount)*(side?swing:1),k*(side?1+.1*amount:swing)*(1-.19*lift))
+    const face=c.turned&&lift?{...c,crust:[c.crust[1]],marks:null,fruit:null}:c
+    cake(face,(!c.turned||air<.5)&&!lift,9+6*clamp(c.heat),q.fruit)
     if(c.turned&&!lift&&air>=1&&c.crust[1]>.48){
      arc(0,3,65,67,.34,2.79,crusts[min(9,floor(c.crust[1]*4))][0],3)
     }
@@ -678,6 +855,10 @@ window.Pancakes=(()=>{
      }
     }
    }
+   if(act?.id==='line'&&act.line.p.length>1){
+    const [x,y]=act.line.p.slice(-2),d=x>258?-1:1
+    ladle(x,y,d,.72)
+   }
    if(act?.id==='pour'){
     const r=radius(q,act.size),spot=place(q,act.x,act.y,r)
     if(spot){
@@ -686,19 +867,17 @@ window.Pancakes=(()=>{
      oval(2,3,r,r,'#5d2d1e')
      oval(0,0,r,r,light(-r*.42,-r*.3,r*1.3,'#fff4be','#f9d68d','#eaa45a'))
      for(let i=0;i<3;i++)arc(0,0,r*(.3+i*.25),r*(.3+i*.25),t*7+i,t*7+i+2,'#ffedb7',2)
-     const d=x>258?-1:1
-     position(0,0,0,d,1)
-     path('#ffdc86',[0,0,'q',6,-27,39,-47],9)
-     path(cream,[-3,0,'q',2,-26,36,-49],3)
-     position(58,-57,1.08)
-     edge(grad(-5,0,6,0,...steel),[-4,0,-7,-121,7,-122,4,0],1.7)
-     oval(0,0,34,27,ink);oval(0,-2,33,26,grad(-31,-23,31,14,...steel))
-     oval(0,1,29,20,'#ffdb89')
-     arc(0,1,28,20,-2.5,-1.15,white,1.8)
-     g.restore();g.restore();g.restore()
+     ladle(0,0,x>258?-1:1)
+     g.restore()
     }
    }
    plating(q,t,moving)
+   position(dishX,dishY)
+   tile('dish-'+q.fruit,112,104,()=>dish(q.fruit),7)
+   g.restore()
+   if(act?.id==='berry'){
+    shadow(act.x+3,act.y+9,15,9,.7);piece(q.fruit,act.x,act.y-4,1.2)
+   }
    if(keyboard){
     g.save()
     g.font='bold 16px monospace';g.textAlign='center'
@@ -711,7 +890,7 @@ window.Pancakes=(()=>{
    }
    g.restore()
   }
-  return {mixView,panView,finished,stack}
+  return {mixView,panView,finished,stack,single(c,kind){cake(c,false,14,kind)}}
  }
  // Choose an open part of the iron for keyboard users. Mouse and touch
  // pour directly where the ladle lands.
@@ -727,19 +906,35 @@ window.Pancakes=(()=>{
  function plate(g,s,x,y,width){
   const q=s.pancakes
   if(q?.phase!=='served')return
-  if(roomPlate?.batch!==q||roomPlate.eaten!==q.eaten){
+  const eaten=(q.eaten||0)+(window.Breakfast?.lifted()?1:0)
+  if(roomPlate?.batch!==q||roomPlate.eaten!==eaten){
    const el=document.createElement('canvas')
    el.width=240;el.height=210
    const ctx=el.getContext('2d')
    ctx.translate(120,123)
-   drawing(ctx).stack(q)
-   roomPlate={el,batch:q,eaten:q.eaten}
+   drawing(ctx).stack({...q,eaten})
+   roomPlate={el,batch:q,eaten}
   }
   const u=width/206
   g.drawImage(roomPlate.el,x-120*u,y-123*u,240*u,210*u)
  }
+ // One pancake on its own, small enough to throw across the table.
+ let loose
+ function single(g,c,kind,x,y,width,angle=0,tilt=1){
+  if(loose?.c!==c){
+   const el=document.createElement('canvas');el.width=el.height=190
+   const ctx=el.getContext('2d');ctx.translate(95,92)
+   drawing(ctx).single(c,kind)
+   loose={el,c}
+  }
+  const u=width/132
+  g.save();g.translate(x,y);g.rotate(angle);g.scale(u,u*tilt)
+  g.drawImage(loose.el,-95,-92);g.restore()
+ }
  function open(host,s,api){
-  let q=s.pancakes??=fresh()
+  let q=s.pancakes??=batch(s)
+  // A clean bowl left from another morning gets today's dish.
+  if(q.phase==='mix'||!q.fruit)q.fruit=fruitOn(s.day)
   const root=document.createElement('section')
   root.className='v60 pancakes'
   root.style.setProperty('--bench','url("'+asset('worktop.png')+'")')
@@ -772,9 +967,12 @@ window.Pancakes=(()=>{
    }
    if(q.phase==='pan'){
     if(hand?.cake)return hand.cake.turned?'Underside. Release, then tap to plate.':'Underside. Swipe up to flip or let go to keep cooking.'
-    if(keys)return '± heat · B butter · Hold Space to pour. 1–3 to flip or plate. Hold to peek.'
-    if(!q.pan.length)return canPour(q)?'Hold an open spot to pour. Let go at the size you want.':'Choose Finish stack to add toppings.'
+    if(keys)return '± heat · B butter · Hold Space to pour. F adds fruit. 1–3 to flip or plate. Hold to peek.'
+    if(hand?.id==='line')return 'Draw with the batter. It comes out mirrored.'
+    if(!q.pan.length&&q.marks?.length&&canPour(q))return 'The lines brown first. Hold to pour over them.'
+    if(!q.pan.length)return canPour(q)?(q.stack.length?'Hold an open spot to pour the next one.':'Hold an open spot to pour. Or drag to draw something first.'):'Choose Finish stack to add toppings.'
     return q.pan.every(c=>c.turned)?'Hold to peek underneath. Tap a flipped pancake to plate.':
+     q.pan.some(c=>!c.turned&&c.heat<.45&&!c.fruit)?'Tap the wet top to drop fruit in. Swipe up to flip once the bubbles open.':
      'Hold to peek. Swipe up to flip, then tap to plate. Watch for open bubbles.'
    }
    if(q.phase==='dress')return keys?'Use 1–'+(honey?4:3)+' for toppings. Enter takes your stack to the table.':'Add any finishing touches, then take the plate to the breakfast nook.'
@@ -815,7 +1013,7 @@ window.Pancakes=(()=>{
    }else if(phase==='dress'){
     overline.textContent='Breakfast  ·  3 / 3'
     title.textContent='The good plate'
-    body='<div class="flap-options">'+button('pat','Butter')+button('berries','Blueberries')+
+    body='<div class="flap-options">'+button('pat','Butter')+button('berries',fruits[q.fruit])+
      button('maple','Maple syrup')+(honey?button('honey','Meadow honey'):'')+'</div>'
     next='To table'
    }else if(phase==='served'){
@@ -839,16 +1037,16 @@ window.Pancakes=(()=>{
    nav.innerHTML=(reset?button('reset',confirm?'Keep cooking':'Restart'):button('close','Close'))+
     button('next',confirm?'Start over':next)
    refresh()
-   board.setAttribute('aria-label','Pancakes. '+help()+' F flour, M milk, E egg, Space whisk or pour. B butter, arrows heat. 1 to 3 flip or plate. Enter continues.')
+   board.setAttribute('aria-label','Pancakes. '+help()+' F flour, M milk, E egg, Space whisk or pour. B butter, arrows heat, F fruit on the wet pancake. 1 to 3 flip or plate. Enter continues.')
   }
   function proceed(){
-   if(confirm||q.phase==='result'){q=s.pancakes=fresh();confirm=false}
+   if(confirm||q.phase==='result'){q=s.pancakes=batch(s);confirm=false}
    else if(q.phase==='mix'){
     if(!ready(q)){explain('Mix the flour, milk and egg together first.');return}
     q.phase='pan';q.left=batterVolume(q)
    }else if(q.phase==='pan'){
     if(q.pan.length||!q.stack.length)return
-    q.phase='dress'
+    q.phase='dress';q.marks=[]
    }else{
     if(q.phase==='dress'){q.phase='served';q.eaten=0}
     api.save();fx('mug')
@@ -867,6 +1065,8 @@ window.Pancakes=(()=>{
    }else if(q.phase==='pan'){
     if(id==='butter'){
      q.fat=1;q.burn*=.41
+     // Burnt scraps come away with the cloth.
+     q.marks=q.marks?.filter(m=>m.crust<2)
      fx(q.temp>96?'sizzle':'drop',.71)
     }else{
      q.heat=clamp(q.heat+(id==='up'?1:-1),0,9)
@@ -910,6 +1110,10 @@ window.Pancakes=(()=>{
    q.whisk+=turns
    if(floor(q.whisk*2)>n)fx('sauce',.39)
   }
+  function addFruit(c,x,y){
+   if(drop(c,x,y)){fx('drop',.55);until=0}
+   else explain(c.turned||c.heat>.72?'The top has set. Try the next one while it’s wet.':'That’s plenty for one pancake.')
+  }
   function handleCake(c,stroke){
    if(flip?.cake===c&&t-flip.start<.39)return
    if(c.turned){
@@ -938,7 +1142,8 @@ window.Pancakes=(()=>{
     start(id,x,y)
    }else{
     const c=q.pan.find(c=>hypot(c.x-x,c.y-y)<=c.r+9)
-    if(c){
+    if(hypot(x-dishX,y-dishY)<43)hand={id:'berry',start:t,x,y}
+    else if(c){
      if(flip?.cake===c&&t-flip.start<.39)return
      hand={id:'lift',cake:c,start:t,x,y,px:e.clientX,py:e.clientY};until=0;refresh()
     }else if(hypot(x-398,y-61)<40){
@@ -965,6 +1170,25 @@ window.Pancakes=(()=>{
     hand.y=195+(y-195)*min(1,98/max(.1,d))
     refresh()
    }else if(hand.id==='dial')setDial(x,y)
+   else if(hand.id==='berry'){hand.x=x;hand.y=y}
+   else if(hand.id==='line'){
+    // Fill in fast strokes so a flick across the pan stays unbroken.
+    const [u,v]=hand.last,n=max(1,floor(hypot(x-u,y-v)/5))
+    if(hypot(x-u,y-v)<4)return
+    for(let i=1;i<=n;i++){
+     const ok=draw(q,hand.line,mix(u,x,i/n),mix(v,y,i/n))
+     if(!ok&&hand.line.p.length)hand.line=begin(q)
+    }
+    hand.last=[x,y]
+    if(q.left<reserve)explain('Keep the rest to pour over it.')
+    refresh()
+   }else if(hand.id==='pour'&&t-hand.start<.45&&hypot(x-hand.x,y-hand.y)>11&&q.left>reserve){
+    // A hand on the move draws. One that settles first pours a pool.
+    const line=begin(q)
+    draw(q,line,hand.x,hand.y);draw(q,line,x,y)
+    Object.assign(hand,{id:'line',line,last:[x,y]})
+    refresh()
+   }
    else if(hand.id==='lift'&&hypot(e.clientX-hand.px,e.clientY-hand.py)>=12)hand.moved=true
   }
   function release(e){
@@ -974,7 +1198,10 @@ window.Pancakes=(()=>{
    if(e.type==='pointerup'||e.type==='keyup'){
     const age=t-start
     if(id==='pour'){
-     if(!pour(q,x,y,age<.21?.72:size))explain('No space for that ladleful. Try a smaller pool.')
+     if(e.type==='pointerup'&&age<.21&&q.left>reserve){
+      draw(q,begin(q),x,y);tidy()
+      explain('A drop of batter. Hold to pour a pancake.')
+     }else if(!pour(q,x,y,age<.21?.72:size))explain('No space for that ladleful. Try a smaller pool.')
      else if(q.temp>110)fx('sizzle',.8)
     }else if(id==='lift'){
      if(e.type==='keyup'){
@@ -985,12 +1212,19 @@ window.Pancakes=(()=>{
      }else{
       const rise=y-point(e)[1]
       if(rise>14)handleCake(cake,rise/(cake.r*.85))
+      else if(age<.36&&!moved)addFruit(cake,x,y)
       else explain('Swipe up to flip it over.')
      }
+    }else if(id==='berry'){
+     const c=q.pan.find(c=>hypot(c.x-x,c.y-y)<c.r)
+     if(c)addFruit(c,x,y)
+     else explain(q.pan.length?'Tap a wet pancake to drop one in.':'These go in once there’s a pancake on the heat.')
     }
    }
+   if(id==='line')tidy()
    refresh();api.save()
   }
+  function tidy(){if(q.marks)q.marks=q.marks.filter(m=>m.p.length)}
   function key(e){
    const k=e.key.toLowerCase()
    if(k==='escape'||k==='tab')return false
@@ -1005,6 +1239,12 @@ window.Pancakes=(()=>{
     if(id){start(id,278,214);if(hand)hand.key=k}
    }else if(q.phase==='pan'){
     if(k==='b')action('butter')
+    if(k==='f'){
+     // Work out from the middle of the newest pancake.
+     const c=q.pan.findLast(c=>!c.turned),n=c?.fruit?.length||0
+     if(c)addFruit(c,c.x+c.r*.27*sqrt(n)*cos(n*2.4),c.y+c.r*.27*sqrt(n)*sin(n*2.4))
+     refresh();api.save()
+    }
     if(['-','arrowdown','arrowleft'].includes(k))action('down')
     if(['+','=','arrowup','arrowright'].includes(k))action('up')
     if(k===' '){start('pour',...nextSpot(q));if(hand)hand.key=k}
@@ -1019,7 +1259,7 @@ window.Pancakes=(()=>{
    return true
   }
   function up(e){if(hand?.key===e.key.toLowerCase())release(e)}
-  function cancel(){hand=null;last=0}
+  function cancel(){hand=null;last=0;tidy()}
   function tick(dt){
    t+=dt
    if(hand){
@@ -1078,5 +1318,5 @@ window.Pancakes=(()=>{
    cache.clear();api.save()
   }}
  }
- return {open,plate,bite,recipe:{fresh,ready,step,pour,turn,quality,nextSpot}}
+ return {open,plate,single,bite,top,pictured,recipe:{fresh,ready,step,pour,turn,quality,nextSpot,begin,draw,drop,fruitOn}}
 })()
