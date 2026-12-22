@@ -33,6 +33,11 @@ window.Forage=(()=>{
   f.left=(f.left||1)-1
   if(f.left<1){delete f.kit;delete f.left}
  }
+ // Bait picked up somewhere other than the trail.
+ function give(s,id,n=1){
+  const f=book(s)
+  f.left=(f.kit?f.left||1:0)+n;f.kit=id
+ }
  const around=s=>today(s.day).filter(b=>!book(s).taken.includes(b.id))
  // Grasshoppers jump once as someone comes close, then sit tight.
  let hop=null,led=0
@@ -174,7 +179,7 @@ window.Forage=(()=>{
   g.clearRect(0,0,w,h)
   rows.forEach((row,j)=>[...row].forEach((k,i)=>{if(k!=='.'){g.fillStyle=ink[k];g.fillRect(left+i*u,top+j*u,u,u)}}))
  }
- const api={kinds,today,around,carried,spend,onHook,cels,ink}
+ const api={kinds,today,around,carried,spend,give,onHook,cels,ink}
  window.Discover?.add({items,use,tick,under})
  return api
 })()
