@@ -680,6 +680,10 @@ window.Journal=(()=>{
     if(e.id==='bikestand'&&d.bikeStand?.jobs){
      sub(page,'Best tune-up · '+d.bikeStand.best.toFixed(1)+' / 10')
     }
+    if(e.id==='clock'&&d.clockwork?.kept){
+     const n=d.clockwork.kept
+     sub(page,'Kept perfect time · '+n+(n===1?' day':' days'))
+    }
     if(e.id==='sportkite'&&d.kite){
      const k=d.kite
      if(k.best)sub(page,'Most tricks in one flight · '+k.best)
