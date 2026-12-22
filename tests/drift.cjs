@@ -12,7 +12,6 @@ function load(){
  const context={window,Discover:{add(){}},ValleyDay:{at:s=>s}}
  const read=f=>readFileSync(join(__dirname,'../js/'+f+'.js'),'utf8')
  runInNewContext(read('drift'),context)
- runInNewContext(read('canoe'),context)
  runInNewContext(read('voyage').replace('return {open,moored','return {motion,steer,course,open,moored'),context)
  runInNewContext(read('forage'),context)
  const api={fx:n=>heard.push(n),toast:t=>said.push(t),save(){}}
@@ -68,7 +67,6 @@ test('a tapped find needs the motor cut. The right moment lasts long enough to h
    const s=fresh({day}),trip=g.Drift.voyage(s),f=trip.finds[n]
    if(!f)continue
    trip.finds.splice(0,3,f);trip.loon.x=trip.loon.hx=f.x>1000?450:1750
-   s.discover.drift.canoe.x=0;trip.canoe.x=f.x>1000?300:1900
    const from=f.x>1000?f.x-600:f.x+600,e=drive(g,trip,g.motion(from,f.y-20,f.x>from?0:Math.PI),14,{find:f,at})
    const k=kinds(e).filter(k=>k==='take'||k==='knock')[0]
    if(at===60)assert.equal(k,'knock','day '+day+' '+f.id)
@@ -176,7 +174,7 @@ test('lanterns come out on dry nights, take a light slowly and lose it to a wake
 
 test('the dog looks toward the nearest find from either heading',()=>{
  const g=load(),trip=g.Drift.voyage(fresh()),f=trip.finds[1]
- trip.finds.splice(0,3,f);trip.canoe.x=5000
+ trip.finds.splice(0,3,f)
  for(const [x,a,look] of [[f.x-200,0,1],[f.x-200,Math.PI,-1],[f.x+200,0,-1],[f.x+200,Math.PI,1]]){
   trip.tick(dt,g.motion(x,600,a),0)
   assert.equal(trip.crew.look,look)
@@ -184,80 +182,11 @@ test('the dog looks toward the nearest find from either heading',()=>{
  }
 })
 
-// Cabin 4's canoe. A tow behind the real helm, all the way to camp.
-function hitch(g,s=fresh()){
- const trip=g.Drift.voyage(s),c=trip.canoe
- trip.finds.length=0;trip.loon.y=5000
- const boat=g.motion(c.x,c.y-14,0)
- const [e]=drive(g,trip,boat,1,[0,0],'hitch')
- assert.equal(e?.type,'hitch')
- return {s,trip,c,boat}
-}
-const camp=k=>{
- let on=0
- return (boat,c)=>{
-  on=Math.min(k,on+dt*(k<.5?.4:9))
-  const dx=1840-boat.x,dy=(505-boat.y)/.44,d=Math.hypot(dx,dy)
-  return d<60?[0,0]:[dx/d*on,dy/d*on]
- }
-}
-function haul(g,{trip,c,boat},input,seconds=60){
- const events=[]
- for(let i=0;i<seconds/dt&&c.mode!=='home';i++){
-  const [x,y]=input(boat,c,i*dt)
-  g.steer(boat,dt,x*.8,y*.8,245,0)
-  events.push(...trip.tick(dt,boat,0))
-  assert.ok(Number.isFinite(c.x+c.y+c.a+boat.x+boat.y))
- }
- return events
-}
-
-test('a patient tow delivers the passenger, and a yank loses them',()=>{
- for(const [k,stays] of [[.4,true],['yank',false]]){
-  const g=load(),run=hitch(g)
-  const who=run.c.rider,go=camp(k==='yank'?1:k)
-  // Back and forth at full power. The slack goes out with a bang.
-  const events=haul(g,run,k==='yank'?(b,c,t)=>t<1.2?go(b,c):t<2.2?[-1,0]:t<3.4?[1,0]:t<4.4?[-1,0]:go(b,c):go)
-  assert.equal(run.c.mode,'home')
-  assert.equal(events.at(-1).id,stays?who:null)
-  assert.equal(kinds(events).includes('leap'),!stays)
-  if(!stays)assert.ok(kinds(events).indexOf('uneasy')>=0&&kinds(events).indexOf('uneasy')<kinds(events).indexOf('leap'))
-  assert.equal(run.s.discover.drift.canoe,null)
-  assert.deepEqual([...run.s.discover.drift.rode],stays?[who]:[])
- }
-})
-
-test('a rush at the canoe shoves it off, and a loose one stays where it was left',()=>{
- const g=load(),s=fresh(),trip=g.Drift.voyage(s),c=trip.canoe
- trip.finds.length=0;trip.loon.y=5000
- const e=drive(g,trip,g.motion(c.x-300,c.y-10,0),2,[1,0])
- assert.ok(kinds(e).includes('shove')&&!kinds(e).includes('hitch'))
- s.day=9
- const later=g.Drift.voyage(s).canoe
- assert.deepEqual([later.x,later.y,later.rider],[c.x,c.y,c.rider])
-})
-
-test('stop to fish with a tow on and it is still there afterwards',()=>{
- const g=load(),{s,boat,c}=hitch(g)
- const saved=JSON.parse(JSON.stringify(s)),again=g.Drift.voyage(saved,true),e=[]
- again.finds.length=0
- for(let i=0;i<200;i++)e.push(...again.tick(dt,g.motion(boat.x,boat.y,0),0))
- assert.equal(again.canoe.mode,'tow')
- assert.equal(again.canoe.rider,c.rider)
- assert.ok(!kinds(e).includes('uneasy'))
-})
-
-test('she works loose again within days, and everyone gets a turn before anyone repeats',()=>{
- const g=load(),s=fresh(),seen=[],notes=[]
- for(let trips=0;trips<8;trips++){
-  const {trip,c}=hitch(g,s),out=[]
-  seen.push(c.rider)
-  g.Drift.tell({type:'hitch',f:c,n:s.discover.drift.towed},s,g.api)
-  c.deliver(out);out.forEach(e=>g.Drift.tell(e,s,g.api))
-  assert.equal(s.discover.drift.ashore.day,s.day)
-  assert.equal(g.Drift.voyage(s).canoe,null)
-  s.day+=2
- }
- assert.equal(new Set(seen.slice(0,5)).size,5)
- assert.equal(g.days.filter(d=>d.id.startsWith('canoe-note-')).length,g.window.Canoe.notes.length)
+test('a save from the release with a loose canoe loads clean and keeps its finds',()=>{
+ const g=load(),drift={kept:['mug'],letters:2,sits:1,towed:3,rode:['otter'],canoeDue:4,
+  canoe:{x:900,y:610,a:0,hitched:true,rider:'egret'},ashore:{day:1,rider:'otter'},tug:true}
+ const s=fresh({discover:{drift}}),trip=g.Drift.voyage(s)
+ assert.equal(trip.finds.length,3)
+ assert.ok(!['canoe','canoeDue','towed','rode','ashore','tug'].some(k=>k in drift))
+ assert.deepEqual([drift.kept,drift.letters,drift.sits],[['mug'],2,1])
 })
