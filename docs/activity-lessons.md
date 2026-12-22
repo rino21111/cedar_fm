@@ -128,6 +128,14 @@ Keep the journal and overflow menu in the corner. Offer small, muted actions low
 
 Keep the greenery. Picking basil once stocks the oven. Preserve the handmade planter, old ingredient discoveries and dates, and the independent Glasshouse puzzles. Check a player who owned a plant but had yet to harvest it. Check a new kitchen too.
 
+**Let the plant keep the record.** The night nursery used to print a number for mist and another for heat, and three buttons to reach them. Once matched, it was over. Now the player moves a lamp and holds a valve, and the night answers. Each stem bends where it was sent, so a finished plant shows four evenings of decisions. The bells follow the light, the iris only leans and the lotus turns its back. Say what happened after the night, never the target before it.
+
+Keep it free of chores. A dry plant waits, a flower keeps and nothing dies, whether the player is away for a day or a month. The first pot is one watered night from flowering, so the chimes open soon.
+
+**Try it.** Swing the lamp to the other side each evening and take home a zigzag. Leave it touching the leaves and compare the smaller, singed plant. Water once and stay away for thirty days. Let two pots flower together, take one home and see what colour its seed opens. Load a save that already had all three blooms and check the kitchen.
+
+[Night nursery](../tests/nursery.cjs)
+
 Follow physical objects through their whole life. Pocket the binoculars in the bedroom and check the empty spot. Find a record outdoors and look in the library. Walk out with a borrowed sleeve and make sure it stays home. Pack a meal, leave and come back to finish it. Keep ordinary eating and drinking simple.
 
 [Kitchen migration](../tests/kitchen.cjs) · [Journal recovery](../tests/journal.cjs)
