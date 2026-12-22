@@ -332,6 +332,13 @@ function spread(root,id,api,options){
   const stamp=line('em','94.7 FM · Day '+sent.day+at)
   stamp.className='lp-air'
   stamp.title='First broadcast from the summit'
+  const answer=d.answers?.[id]
+  if(answer&&window.Neighbors?.people[answer.who]){
+   const {name}=Neighbors.people[answer.who]
+   const reply=line('em',name+' · Day '+answer.day)
+   reply.title='Answered by '+Neighbors.label(answer.who).toLowerCase()
+   reply.className='lp-air lp-answer'
+  }
  }else line('em',a.description+(a.custom?'   ·   CF '+n.serial:''))
  if(a.custom){
   const wav=line('button','Save WAV')

@@ -905,7 +905,7 @@
       if(!img)return;
       const clock=sky.railTime??second;
       const s={room:'deck',minute,rain,elapsed:second,calm:sky.calm??reduced,look:{echo},
-        discover:{liftPower,broadcast:lights?'northlight':null}};
+        discover:{liftPower,broadcast:lights?'northlight':null,answers:sky.answers}};
       const v={optics:true,print,t:clock,time:second,viewCenter:960,air};
       const ox=round(W/2-cam.x*z),oy=round(H/2-cam.y*z);
       c.save();c.imageSmoothingEnabled=false;

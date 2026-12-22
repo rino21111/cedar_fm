@@ -173,6 +173,7 @@
  border-radius:.38cqw;font-style:normal;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
  mix-blend-mode:multiply;box-shadow:inset 0 0 1px #bb664b90
 }
+.lp-page.lp-original .lp-air.lp-answer{left:58%;transform:rotate(1.1deg);color:#365f63}
 .lp-page.lp-original button{left:61%;width:29%;font-size:max(12px,4.3cqw)}
 .lp-page.lp-original button.lp-export{left:25%;width:31%;background:#f4dab3;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
 .lp-page.lp-original button.lp-export:hover{background:#fff2d6}

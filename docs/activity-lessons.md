@@ -58,13 +58,17 @@ These notes contain spoilers. Each example records a decision and a way to chall
 
 **A clear reason to make something can carry a long journey.** Hearing your own side on the turntable or over 94.7 FM is the payoff. A first side can be a single field recording or a kept performance. Keep the four-track available for people who want to mix. Let dancing be something the player chooses in the music room.
 
+**Let somebody answer.** Broadcasting used to end at the ON AIR lamp. Now a neighbor listens to a few bars and joins in, and a window across the water moves with their part. The next morning they play the tune back alone. Their notes come from the song itself, so a careless prerecorded reply can't clash with it or give the trick away. The tempo and the presence of a tune choose who picks up. Leave that for the player to discover. There is no menu for it and nothing to answer in time.
+
+Send out a slow song, a quick one and a tape of rain, and listen for three different replies. Walk out of earshot during the morning tune, then come back. It should still have its ending. Change the program and check that the caller leaves with the song. Compare a quiet recording with a loud one, since the reply should sit just under both.
+
 **Keep the version the player heard.** Choosing a tape used to leave the sleeve vulnerable to a later recording. Audition A, title the draft, leave to develop a print, reuse the tape slot for B and reload. Cut the record and listen on the deck. A, the chosen crop and the liner note should still belong together. Check the receiving radio as well as the transmitter.
 
 **Try the shortest route to a record first.** Record a few seconds by the window and take that tape straight to the lathe. Leave to print a photo, then check that the sleeve remembers the tape and offers it only once. Record over the cassette and listen to both versions. The draft should still have the original. Then play a longer guitar part over a short tape on the four-track. Listen past the first repeat and check the last notes on the finished disc.
 
 For music changes, listen through a loop boundary. Bring the 808, desk gates and another instrument in one by one. Change tempo, leave the instrument and return. Listen for drifting attacks, doubled notes and a lost phrase. A shared BPM label alone cannot establish sync.
 
-[Drafts and recordings](../tests/pressing.cjs) · [Studio controls](../README.md#a-session-at-home)
+[Neighbors](../tests/neighbors.cjs) · [Drafts and recordings](../tests/pressing.cjs) · [Studio controls](../README.md#a-session-at-home)
 
 ## Flight
 
@@ -92,6 +96,7 @@ Sample the same gesture at different rates. A short coast, a pause to cancel and
 - **From boat to grill.** Follow a specific rise by boat. The fish, its side of the boat and the length of the cast should survive the approach. Try a steady crank on a panfish and on a pike. A hard run should be visible and audible in time to give line. Leave the rod alone and make sure even a fish with short pauses eventually gets away. A single rule, reel and let go when the rod bends, used to land most species. Now a strong fish also has to be turned. Try that old rule on a pike and lose it to the reeds, then lean against each run and land it. A small bluegill should still forgive a beginner.
 - **Choose the fish, not the settings.** Fishing used to open with a tackle box: three lures at three depths. The choice came before anything had happened, and the lake never showed why it was right or wrong. Players found it confusing and it added nothing. Now the fish are in plain view and the cast is the choice. Land in front of one, on its back and behind it, and watch three different answers. When a menu asks for a decision the scene could show, take out the menu.
 - **Let the road ask the question.** Cycling used to be one held key on a flat road. Now a hill decides when to pedal and when to let go, a puddle decides which side to take and a deer decides when to ring. Compare a roll from the lookout down the middle of the road with one that stays dry. The dry one should end well past it. Any bicycle can roll all the way home. Reaching the halt also takes a good tune-up, so check both. Keep the marks on the road itself. A stake with a ribbon does the work of a score, and riding past it costs nothing.
+- **Something out there.** The crossing used to be a pretty gap between two landings. Now the throttle is the question. A find comes alongside a slow hull and is shoved off by a fast one. Hold full speed past a floating bottle, then let go a couple of boat lengths early on the next try. A tapped course should always bring it in. Pull away from a lantern you have just lit and check that it stays lit, then pass one fast and put it out. Run at the loon, listen for the call and lift your finger. She should stay. Nothing sinks, expires or counts down, and a straight run home is still a fine trip.
 - **The walk down.** Give a walk one thing to notice. Two live baits are out each day. Pick up either or both, then watch how much farther a fish comes for one. Nothing is lost by walking past.
 - **The last bite.** A meal can send you somewhere. Share it, and look for him nosing at the next bait on the trail. Toss it, and fish the pier while the rings last. Eating it all is a fine evening too.
 - **Grilling.** Compare a thin fish with a thick steak over the same coals. Move to the rim and watch for the stored heat to reach the center. Plating early commits the softer, covered finish. The tasting note belongs after plating. The catch you take home should still show how you cooked it. Play both choices through the last bite. Watch the plate travel to the beach chair, the fork meet the mouth and the portion shrink. An empty grill alone proves none of that.
@@ -100,7 +105,7 @@ Sample the same gesture at different rates. A short coast, a pause to cancel and
 
 If almost every first try earns top marks, compare actual outcomes before tightening scores. If good and poor technique produce the same thing, fix the response first.
 
-[Cycling](../tests/bike.cjs) · [Pancakes](../tests/pancakes.cjs) · [Meals](../tests/meals.cjs) · [Stones](../tests/skipping.cjs) · [Fishing](../tests/fishing.cjs) · [Boat](../tests/boat-motion.cjs) · [Grill](../tests/grill-heat.cjs) · [Crokinole](../tests/crokinole.cjs)
+[Cycling](../tests/bike.cjs) · [Pancakes](../tests/pancakes.cjs) · [Meals](../tests/meals.cjs) · [Stones](../tests/skipping.cjs) · [Fishing](../tests/fishing.cjs) · [Boat](../tests/boat-motion.cjs) · [Finds, loon and lanterns](../tests/drift.cjs) · [Grill](../tests/grill-heat.cjs) · [Crokinole](../tests/crokinole.cjs)
 
 ## Discovery
 
