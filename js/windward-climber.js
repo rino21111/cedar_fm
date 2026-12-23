@@ -185,7 +185,7 @@ window.WindwardClimber=(()=>{
   b.save();b.translate(h.x-12.4,h.y+9.4+low);b.rotate(now.lean*.7)
   b.beginPath();b.roundRect(-4.6,-4,10,10.4,3.2);b.lineWidth=2.2;b.strokeStyle=INK;b.stroke();b.fillStyle='#7c4a2b';b.fill()
   b.fillStyle='#a2673a';b.fillRect(-4,-3.4,9,3);line(b,1.1,'#4b2a1c',[-4,2.4],[5,2.4])
-  b.translate(-2.4,-1.4-f*.8);b.rotate(f*.1);b.scale(-1,1);put(b,'pup',.142);b.restore()
+  b.translate(-2.4,-1.4-f*.8);b.rotate(f*.1);b.scale(-1,1);if(!a.pup?.out)put(b,'pup',.142);b.restore()
  }
  function head(b,h,night){
   const k=.214,[,,,,jx,jy]=PART.head
