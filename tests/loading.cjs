@@ -42,7 +42,7 @@ function resume(saved,returning=true){
  const writes=[]
  const state=runInNewContext(init+'\ns',{
   URLSearchParams,location:{search:''},window:{},BedroomStyle:{labels:{original:'Original',refined:'Refined'}},
-  CedarStart,names:{saddle:'High saddle',icefall:'Glasswater Grotto'},House:{beachChair:{x:0,y:0}},
+  CedarStart,names:{saddle:'High saddle',icefall:'Glasswater Grotto'},House:{beachChair:{x:0,y:0},homecoming:{p:{x:284,y:281},dog:{x:322,y:326}}},
   matchMedia:()=>({matches:false}),localStorage:{
    getItem:k=>saved[k],setItem:(...a)=>writes.push(a)
   }

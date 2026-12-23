@@ -196,8 +196,8 @@ if(chooseArt||chooseWalk){
 }
 const p=s.p,d=s.dog
 function placeAtHome(){
- Object.assign(p,{x:284,y:281,dir:'right',seat:null})
- Object.assign(d,{room:'bed',x:210,y:314,dir:'right',bed:false,couch:false})
+ Object.assign(p,{...House.homecoming.p,seat:null})
+ Object.assign(d,{...House.homecoming.dog,room:'bed',bed:false,couch:false})
 }
 if(CedarStart.returning&&!CedarStart.failed){
  // Move before loading any scene assets or invoking its entry hooks.

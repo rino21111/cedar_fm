@@ -66,3 +66,21 @@ test('the bowl has its own place clear of the doors, the toy and both snack posi
   if(i)assert(h.route('kitchen',route[i-1],pt).length)
  }
 })
+
+test('teleporting home leaves the dog on the floor, able to follow',()=>{
+ const h=room(),{p,dog}=h.homecoming
+ for(const o of [p,dog])assert(h.coords('bed',o.x,o.y))
+ assert(h.dist(p,dog)>45)
+ assert(h.route('bed',dog,{x:535,y:281}).length)
+})
+
+test('a walker caught inside furniture steps out onto the floor and carries on',()=>{
+ const h=room()
+ for(const [r,x,y,u,v] of [['bed',210,314,535,281],['bed',850,400,400,330],['kitchen',750,420,400,300],['music',780,400,400,300]]){
+  assert(!h.coords(r,x,y),r)
+  const path=h.route(r,{x,y},{x:u,y:v})
+  assert(path.length>0,r)
+  assert(path.every(q=>h.coords(r,q.x,q.y)),r)
+  assert(h.dist(path.at(-1),{x:u,y:v})<12,r)
+ }
+})

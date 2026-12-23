@@ -27,6 +27,8 @@ const mugSpots={bed:[236,423],music:[709,446],kitchen:[132,411],deck:[239,274]}
 // When called to the edge of the quilt he moves over to the hand.
 // Keep his standing spot and the player's approach together.
 const quiltEdge={x:216,y:261}
+// Coming straight home, both land on the open floor beside the bed.
+const homecoming={p:{x:284,y:281,dir:'right'},dog:{x:322,y:326,dir:'left'}}
 // One anchor for the rim of the dish, the pour and the dog's nose.
 const bowl={x:191,y:260,drink:{x:212,y:265}}
 const instrumentRack=[0,404,316,540]
@@ -129,6 +131,12 @@ function route(r,origin,target){
  if(trail)return trail.route(origin,target)
  const end=nearest(r,target.x,target.y)
  if(visible(r,origin,end))return [end]
+ // Anyone who ends up inside a piece of furniture first steps out to the
+ // nearest floor. No path would ever start from in there.
+ if(!coords(r,origin.x,origin.y)){
+  const floor=nearest(r,origin.x,origin.y)
+  return [floor,...route(r,floor,end)]
+ }
  if(!graphs[r]){
   const corners=[]
   for(const [l,t,b,d] of bounds[r].slice(4))for(const x of [l-4,b+4])for(const y of [t-4,d+4])if(coords(r,x,y))corners.push({x,y})
@@ -304,5 +312,5 @@ function passage(dest,dir,x){
  const right=dir==='right'
  return {id:'go',dest,dir,x:dir==='down'?x:right?896:64,y:dir==='down'?494:right?299:304}
 }
-window.House={bowl,quiltEdge,saxStand,toyClear,toySpot,beachChair,chairFront,skippingStones,mugSpots,outdoors,width,passage,coords,nearest,dist,route,items,pickupAt,nearbyThrow,names,exits,yardPath}
+window.House={bowl,quiltEdge,homecoming,saxStand,toyClear,toySpot,beachChair,chairFront,skippingStones,mugSpots,outdoors,width,passage,coords,nearest,dist,route,items,pickupAt,nearbyThrow,names,exits,yardPath}
 })()
