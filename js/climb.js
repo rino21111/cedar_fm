@@ -1,0 +1,261 @@
+/* The body of the long climb. How he runs, jumps, kicks off a wall, falls and
+   is brought back is the same in every place on the mountain. What a place
+   adds is what the button does in the air, and it adds it through `on`.
+   A place describes its walks as curves he can come up through, its walls as
+   boxes he can kick off, and its lanterns in the order he reaches them. */
+window.Climb=(()=>{
+ 'use strict'
+ const {abs,min,max,sin,PI,floor,sign,exp}=Math
+ const clamp=(x,a=0,b=1)=>min(b,max(a,x)),mix=(a,b,u)=>a+(b-a)*u
+ const ease=u=>{u=clamp(u);return u*u*(3-2*u)}
+ const VIEW=540,HALF=11,TALL=54,HAND=60,STEP=1/120,G=1650,RUN=285,JUMP=590
+ // Height of a walk at x
+ function at(p,x){
+  const c=p.path
+  if(x<=c[0][0])return c[0][1]
+  for(let i=1;i<c.length;i++)if(x<=c[i][0])return mix(c[i-1][1],c[i][1],(x-c[i-1][0])/(c[i][0]-c[i-1][0]))
+  return c[c.length-1][1]
+ }
+ const walk=(path,more)=>({path,l:path[0][0],r:path[path.length-1][0],...more})
+ // ---- one slow chord for the whole mountain, each place on its own notes
+ const bells={bus:null,quiet:true}
+ function listen(s){
+  const a=window.Sound?.ctx
+  bells.quiet=s.muted||!s.volume||!a||!Sound.fieldBus||document.hidden
+  if(bells.quiet||bells.bus)return
+  const bus=bells.bus=a.createGain(),echo=a.createDelay(1),back=a.createGain(),soft=a.createBiquadFilter()
+  bus.gain.value=.5;echo.delayTime.value=.37;back.gain.value=.42;soft.type='lowpass';soft.frequency.value=2100
+  bus.connect(Sound.fieldBus);bus.connect(echo);echo.connect(soft);soft.connect(back);back.connect(echo);soft.connect(Sound.fieldBus)
+ }
+ function chime(f,power,long=1,late=0){
+  if(bells.quiet||!bells.bus)return
+  const a=Sound.ctx,t=a.currentTime+late
+  for(const [m,g,d] of [[1,.16,1.9],[2.01,.05,1.1],[3.98,.018,.45]]){
+   const o=a.createOscillator(),e=a.createGain()
+   o.frequency.value=f*m;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g*power,t+.012);e.gain.exponentialRampToValueAtTime(.0001,t+d*long)
+   o.connect(e);e.connect(bells.bus);o.start(t);o.stop(t+d*long+.05)
+  }
+ }
+ // Water, as near and as bright as the place says it is
+ let river=null
+ function rush(level,bright=900){
+  const a=window.Sound?.ctx
+  if(bells.quiet||!bells.bus)level=0
+  if(!river){
+   if(!level)return
+   const n=a.createBuffer(1,a.sampleRate*3,a.sampleRate),d=n.getChannelData(0),src=a.createBufferSource(),soft=a.createBiquadFilter(),gain=a.createGain(),o=a.sampleRate/4
+   let low=0
+   for(let i=0;i<d.length;i++){low+=(Math.random()*2-1-low)*.16;d[i]=low}
+   // The end runs into the beginning, so the loop has no seam.
+   for(let i=0;i<o;i++){const u=i/o,j=d.length-o+i;d[j]=d[j]*(1-u)+d[i]*u}
+   src.buffer=n;src.loop=true;src.loopStart=.25;soft.type='lowpass';gain.gain.value=0
+   src.connect(soft);soft.connect(gain);gain.connect(Sound.fieldBus);src.start();river={soft,gain}
+  }
+  const t=a.currentTime
+  river.gain.gain.setTargetAtTime(level,t,level?.18:.08);river.soft.frequency.setTargetAtTime(bright,t,.2)
+ }
+ function place(def){
+  const {id,W,H,paths,walls,on}=def,summit=def.camps.length-1,deep=def.deep??470
+  // `a` is him, and everything the painter needs to know about him.
+  const a={x:0,y:0,vx:0,vy:0,mode:'ground',face:1,clock:0,air:0,coyote:9,pressed:9,holding:false,cut:false,lock:0,on:null,wall:0,wallTime:0,wallOf:null,mantle:null,tug:null,
+   stride:0,landed:9,impact:0,spin:0,home:0,best:0,falls:0,shake:0,arrived:0,camp:null,wind:.5,rim:'#ffdca0',dir:0}
+  let S,A,want=0,steps=0,carry=0,cam=0,pad=null,touch=0,events=[],told={},keys=null
+  const emit=(type,x,y,more)=>events.push({type,x,y,...more})
+  const extra=()=>on.walks?.()??[]
+  function surface(x,y0,y1){
+   let best=null
+   for(const p of [...paths,...extra()])if(x>=p.l&&x<=p.r){const y=at(p,x);if(y>=y0&&y<=y1&&(best==null||y<best))best=y}
+   return best
+  }
+  const camps=def.camps.map(([x,y,face])=>({x,y:surface(x,y-80,y+80),face}))
+  const under=camps.map(c=>paths.find(p=>c.x>=p.l&&c.x<=p.r&&abs(at(p,c.x)-c.y)<1))
+  const height=()=>clamp((camps[0].y-a.y)/(camps[0].y-camps[summit].y))
+  const goal=()=>clamp(a.y-(on.eye?.()??325)+clamp(a.vy*.16,-46,120),0,H-VIEW)
+  function sync(s){
+   s.p.x=a.x;s.p.y=a.y;s.p.dir=a.face<0?'left':'right';s.p.seat=null
+   // He rides in the pack, with his chin on the lid.
+   Object.assign(s.dog,{room:id,x:a.x-a.face*8,y:a.y-4,bed:false,couch:false,dir:s.p.dir})
+  }
+  function settle(){
+   const c=a.camp=camps[a.home]
+   Object.assign(a,{mode:'ground',on:under[a.home],x:c.x,y:c.y,vx:0,vy:0,face:c.face,spin:0,landed:9,mantle:null,tug:null,wall:0,shake:0})
+  }
+  function enter(s,api,from){
+   pad?.remove();pad=null
+   rush(0)
+  if(s.room!==id)return
+   S=s;A=api
+   const saved=s.discover[id]
+   a.home=!from&&camps[saved?.home]?saved.home:0
+   Object.assign(a,{clock:0,falls:0,holding:false,pressed:9,arrived:a.home===summit?20:0});events=[];told={};touch=0
+   on.reset?.(true);settle();a.best=height();sync(s);cam=goal()
+   pad=window.Windward?.pad({press,release,turn:d=>{touch=d}},def.button)
+   on.scene()?.begin?.()
+  }
+  function press(){a.pressed=0;a.holding=true}
+  function release(){a.holding=false}
+  const jumpKey=(k,s)=>k===' '||k==='arrowup'||k===s.keys.up||k==='enter'||k===s.keys.use
+  function key(k,e,s){
+   keys=s.keys
+   if(jumpKey(k,s)){if(!e.repeat)press();return true}
+   return k===s.keys.call
+  }
+  window.addEventListener?.('keyup',e=>{if(keys&&jumpKey(e.key.toLowerCase(),{keys}))release()})
+  window.addEventListener?.('blur',()=>{release();touch=0})
+  function keep(more){S.discover[id]={...S.discover[id],...more}}
+  function leave(power){Object.assign(a,{mode:'air',on:null,vy:-power,air:0,coyote:9,pressed:9,cut:false,landed:9,spin:0});A.fx('cloth',.3)}
+  function drop(){Object.assign(a,{mode:'air',on:null,vy:0,air:.2,cut:true})}
+  function land(p){
+   a.impact=clamp((a.vy-120)/620)
+   Object.assign(a,{mode:'ground',on:p,vy:0,landed:0,wall:0,spin:0,y:at(p,a.x)})
+   emit('land',a.x,a.y,{force:a.impact});A.fx('step',.3+a.impact*.35)
+   on.land?.(p)
+   for(let i=a.home+1;i<camps.length;i++)if(p===under[i]&&(on.reaches?.(i)??true)){
+    a.home=i;a.camp=camps[i];keep({home:i});emit('camp',a.camp.x,a.camp.y,{i});A.fx('peg',.3)
+    if(i===summit){
+     a.arrived=.001
+     if(!S.discover[id].topped){keep({topped:true});Journal.remember?.(S,id,def.memory)}
+    }
+    A.save();break
+   }
+  }
+  function fall(){
+   a.falls++;Object.assign(a,{tug:{x:a.x,y:a.y,q:0},mode:'tug',vx:0,vy:0,spin:0,on:null})
+   on.fall?.();emit('fall',a.x,a.y);A.fx('cloth',.5)
+  }
+  function below(ox,oy,x,y){
+   let pick=null,top=1e9
+   for(const p of [...paths,...extra()]){
+    if(x+6<p.l||x-6>p.r)continue
+    const v=at(p,x);if(oy<=at(p,ox)+(p.rise??0)+2&&y>=v&&v<top){top=v;pick=p}
+   }
+   return pick
+  }
+  function catchEdge(w,q){
+   if(!w.ledge)return false
+   const over=a.y-w.t
+   if(over>58||over<4||a.vy<-430)return false
+   Object.assign(a,{mantle:{a:w,side:q,q:0,x:a.x,y:a.y,time:.16+.17*over/58},mode:'mantle',face:q,vx:0,vy:0,wall:0,spin:0})
+   emit('grab',q>0?w.l:w.r,w.t,{side:q});A.fx('cloth',.4)
+   return true
+  }
+  // Out of whatever wall he has met, and which it was
+  function side(){
+   a.x=clamp(a.x,14,W-14)
+   if(a.mode==='ground'&&a.on?.ground)return null
+   const w=walls.find(w=>a.x+HALF>w.l&&a.x-HALF<w.r&&a.y-3>w.t&&a.y-TALL+3<w.b)
+   if(!w)return null
+   const l=a.x+HALF-w.l,r=w.r-a.x+HALF
+   if(min(l,r)>34)return null
+   if(l<r){a.x=w.l-HALF;a.vx=min(a.vx,0)}else{a.x=w.r+HALF;a.vx=max(a.vx,0)}
+   return w
+  }
+  function bump(oy){
+   const w=walls.find(w=>a.x+HALF-1>w.l&&a.x-HALF+1<w.r&&oy-TALL>=w.b-1&&a.y-TALL<w.b)
+   if(!w)return false
+   const out=a.x>w.r-9?w.r+HALF:a.x<w.l+9?w.l-HALF:null
+   if(out!=null){a.x=out;return false}
+   a.y=w.b+TALL;a.vy=30;return true
+  }
+  function step(dt,dir,down){
+   for(const k of ['clock','air','coyote','pressed','landed','wallTime'])a[k]+=dt
+   a.lock=max(0,a.lock-dt);a.shake=max(0,a.shake-dt*1.6);a.dir=dir
+   if(a.arrived)a.arrived+=dt
+   on.tick?.(dt)
+   if(a.mode==='tug'){
+    const c=a.camp,g=a.tug;g.q+=dt/.85
+    const u=ease(g.q);a.x=mix(g.x,c.x,u);a.y=mix(g.y,c.y,u)-sin(u*PI)*70
+    if(g.q>=1){on.reset?.(false);settle();a.landed=0;a.impact=.3;emit('land',a.x,a.y,{force:.3})}
+    return
+   }
+   if(a.mode==='mantle'){
+    const m=a.mantle;m.q+=dt/m.time
+    const u=clamp(m.q);a.y=mix(m.y,m.a.t,ease(u*1.3));a.x=mix(m.x,m.x+m.side*27,ease((u-.38)/.62))
+    if(u>=1){a.mantle=null;a.vy=140;a.vx=dir*RUN*.75;land(m.a.top);a.impact=.1}
+    return
+   }
+   if(dir&&!a.lock&&a.mode!=='wall')a.face=dir
+   if(on.modes?.[a.mode]){on.modes[a.mode](dt,dir,down);return}
+   if(a.mode==='wall'){
+    const w=a.wallOf
+    if(a.y-TALL*.35>w.b||a.y<w.t+2){a.mode='air';a.wall=0;return}
+    a.face=a.wall
+    if(a.pressed<.14){
+     const q=a.wall;a.vx=-q*345;a.face=-q;a.lock=.17
+     emit('kick',a.x+q*HALF,a.y-16,{side:q});leave(585);a.wall=0;A.fx('step',.4);return
+    }
+    if(dir===-a.wall||down){want+=dt;if(want>.13||down){a.mode='air';a.vx=-a.wall*90;a.wall=0;want=0;a.lock=.12;return}}else want=0
+    a.vy+=((a.wallTime<.22?6:dir===a.wall?46:92)-a.vy)*(1-exp(-dt*11))
+    if(catchEdge(w,a.wall))return
+    const was=a.y;a.y+=a.vy*dt
+    const f=below(a.x,was,a.x,a.y);if(f)land(f)
+    return
+   }
+   const ground=a.mode==='ground',top=dir*RUN,push=ground?(dir&&sign(a.vx)!==dir?4200:2500):a.lock?500:abs(a.vx)>RUN&&sign(a.vx)===dir?0:1750
+   if(dir)a.vx+=clamp(top-a.vx,-push*dt,push*dt)
+   else{const k=(ground?2700:110)*dt;a.vx-=clamp(a.vx,-k,k)}
+   if(ground){
+    if(a.pressed<.13){leave(JUMP);emit('jump',a.x,a.y);return}
+    if(on.ground?.(dt))return
+    a.stride+=abs(a.vx)*dt/118
+    if(floor(a.stride*2)!==steps){steps=floor(a.stride*2);if(abs(a.vx)>70){A.fx('step',.18);emit('step',a.x,a.y)}}
+    a.x+=a.vx*dt;side()
+    if(a.x<a.on.l-5||a.x>a.on.r+5){drop();a.air=0;a.coyote=0;return}
+    a.y=at(a.on,a.x);return
+   }
+   if(a.coyote<.1&&a.pressed<.13){leave(JUMP);emit('jump',a.x,a.y);return}
+   if(!a.holding&&!a.cut&&a.vy<-220){a.vy*=.48;a.cut=true}
+   if(!on.lift?.(dt))a.vy=min(790,a.vy+G*(abs(a.vy)<85&&a.holding?.62:a.vy>0?1.12:1)*dt)
+   if(a.spin)a.spin=min(1,a.spin+dt/.52)
+   if(a.spin===1)a.spin=0
+   if(on.air?.(dt,dir))return
+   const ox=a.x,oy=a.y
+   a.x+=a.vx*dt
+   const w=side()
+   a.y+=a.vy*dt
+   if(a.vy>=0){
+    if(on.meet?.(ox,oy))return
+    const f=below(ox,oy,a.x,a.y);if(f){land(f);return}
+   }else bump(oy)
+   if(w){
+    const q=w.l>a.x?1:-1
+    if(catchEdge(w,q))return
+    if(a.vy>-300&&a.y-TALL*.35<w.b&&a.y-14>w.t&&dir!==-q&&!a.arrived&&!w.slick){
+     Object.assign(a,{mode:'wall',wall:q,wallOf:w,wallTime:0,vy:min(a.vy,60)*.3,vx:0,cut:true,spin:0});want=0
+     emit('wall',a.x+q*HALF,a.y-34,{side:q});A.fx('step',.3)
+    }
+   }
+   if(a.y>min(H-60,a.camp.y+deep))fall()
+  }
+  function hint(name,text,ms=5200){
+   if(told[name]||S.discover[id]?.told?.[name])return
+   told[name]=true;keep({told:{...S.discover[id]?.told,[name]:true}});A.toast(text,ms)
+  }
+  function traverse(s,v,api,dt,held){
+   if(!dt)return true
+   S=s;A=api;a.x=s.p.x;a.y=s.p.y
+   const axis=d=>held.has('arrow'+d)||held.has(s.keys[d])
+   const dir=clamp(+axis('right')-+axis('left')+touch,-1,1),down=axis('down')
+   carry=min(carry+dt,.07)
+   while(carry>=STEP){carry-=STEP;step(STEP,dir,down)}
+   sync(s);a.best=max(a.best,height())
+   cam+=(goal()-cam)*(s.calm?1:1-exp(-dt*(a.vy>450?9:on.haste?.()??5)))
+   const finger=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches
+   if(on.after?.(finger?'▲':'Space',dir))return true
+   v.player={t:v.t,jacket:true,alpine:true,boots:true,pose:'stand',dir:s.p.dir,calm:s.calm}
+   v.pet={t:v.t,pose:'stand',dir:s.dog.dir}
+   listen(s)
+   on.scene()?.advance?.(dt,s,on.look(),events);events=[]
+   return true
+  }
+  const c0=camps[0],room={title:def.title,art:'icefall',outside:true,width:W,height:H,
+   needs:[],arrival:[c0.x,c0.y,'right'],bounds:[14,200,W-14,H],
+   trail:{point:(x,y)=>({x:clamp(x,14,W-14),y:clamp(y??c0.y,200,H)}),contains:()=>true,route:(p,q)=>[q],cross:()=>[c0.y,10],pace:()=>1},
+   describe:on.describe,key,traverse,viewY:()=>SceneRaster.snap(cam),viewpoint:()=>false,touch:()=>true,
+   landscape:(g,art,s,v)=>on.scene()?.landscape(g,s,v,on.look(),cam),
+   actors:(g,s,v)=>{on.scene()?.actors(g,s,v,on.look(),cam);return true}}
+  Discover.add({rooms:{[id]:room},enter})
+  return {a,camps,surface,emit,press,release,enter,leave,drop,land,fall,side,bump,below,hint,go:(...x)=>A.go(...x),fx:(...x)=>A.fx(...x),summit}
+ }
+ return {place,at,walk,chime,rush,clamp,mix,ease,HALF,TALL,HAND,G,RUN,JUMP}
+})()

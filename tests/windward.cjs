@@ -85,3 +85,11 @@ test('every painting it asks for is in the folder',()=>{
  const src=readFileSync(join(__dirname,'../js/windward-scene.js'),'utf8')
  for(const [,f] of src.match(/files=\[(.*?)\]/)[1].matchAll(/'(.*?)'/g))assert.ok(existsSync(join(__dirname,`../assets/windward-${f}.webp`)),f)
 })
+test('he stays on his feet when the frames come slowly',()=>{
+ const window={};runInNewContext(readFileSync(join(__dirname,'../js/windward-climber.js'),'utf8'),{window,document:{}})
+ const C=window.WindwardClimber,a={mode:'air',x:0,y:0,vx:0,vy:790,face:1,clock:0,stride:0,landed:9,impact:1,spin:0}
+ for(const dt of [1/60,.05,.1,.25]){
+  C.begin();Object.assign(a,{mode:'air',landed:9});C.advance(dt,{},a)
+  for(let i=0;i<40;i++){a.clock+=dt;a.mode='ground';a.vy=0;a.landed=i*dt;C.advance(dt,{},a);const y=C.neck(a).y;assert.ok(y<-15&&y>-60,`${dt} ${y}`)}
+ }
+})

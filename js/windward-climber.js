@@ -12,7 +12,7 @@ window.WindwardClimber=(()=>{
  // hx hy lean head | near foot x y tilt | far foot | near hand x y | far hand
  // Hands are measured from the shoulders, feet from the ground under him.
  const REST={hx:0,hy:-24.6,lean:.03,head:0,ax:4,ay:0,at:0,bx:-4,by:0,bt:0,cx:3,cy:15,dx:-3,dy:15,turn:0,crouch:0}
- let now={...REST},turn=1,scarf=[],ears=[0,0],still=0,dip=0,dipV=0,blink=0
+ let now={...REST},turn=1,scarf=[],ears=[0,0],still=0,dip=0,dipV=0,hit=false,blink=0
  function begin(){now={...REST};scarf=[];dip=dipV=0}
  const foot=(phase)=>{
   // One boot of the run. A short, hard stance, then heel up and through.
@@ -50,6 +50,13 @@ window.WindwardClimber=(()=>{
    o.hy=-26.5;o.hx=-lean*3;o.lean=-.05-lean*.1;o.head=-.38
    o.cx=3.6;o.cy=-20.6;o.dx=.4;o.dy=-19
    o.ax=3-lean*7+sway*1.6;o.ay=-4-abs(lean)*4;o.at=.35+lean*.3;o.bx=-3-lean*10-sway*1.8;o.by=-1-lean*6;o.bt=.7+lean*.25
+  }else if(a.mode==='ride'){
+   // Stood up in the water with his arms out, leaning on it.
+   const lean=clamp(a.vx/235,-1,1)*a.face,sway=sin(t*5.2),up=(a.fall?.flow??-1)<0?1:-.5
+   o.turn=lean*.26*a.face
+   o.hy=-24;o.hx=-1-lean*2;o.lean=.06+lean*.12;o.head=-.42*up
+   o.cx=13;o.cy=-7*up+sway*1.8;o.dx=-12;o.dy=-5*up-sway*1.8
+   o.ax=8+sway;o.ay=-5-up*2;o.at=.42;o.bx=-8;o.by=-1+sway;o.bt=.72
   }else if(a.mode==='wall'){
    o.hx=-5.5;o.hy=-25;o.lean=.13;o.head=-.35
    const slide=clamp(a.vy/90)
@@ -81,7 +88,7 @@ window.WindwardClimber=(()=>{
   const t=a.clock,o=target(a,t)
   still=a.mode==='ground'&&abs(a.vx)<10?still+dt:0
   turn+=(a.face-turn)*(1-exp(-dt*(a.mode==='ground'?20:26)))
-  const rate=a.mode==='ground'?(abs(a.vx)>40?34:15):a.mode==='swing'||a.mode==='drift'?11:a.mode==='mantle'?24:a.spin?24:15
+  const rate=a.mode==='ground'?(abs(a.vx)>40?34:15):a.mode==='swing'||a.mode==='drift'||a.mode==='ride'?11:a.mode==='mantle'?24:a.spin?24:15
   const k=1-exp(-dt*rate)
   for(const n in o)if(n!=='turn')now[n]+=(o[n]-now[n])*k
   if(a.spin)now.turn=o.turn
@@ -90,8 +97,15 @@ window.WindwardClimber=(()=>{
    now.turn+=(o.turn-now.turn)*(1-exp(-dt*14))
   }
   // Knees take the landing, then give it back.
-  if(a.landed<dt*1.5&&a.mode==='ground')dipV+=34+a.impact*92
-  dipV+=(-dip*330-dipV*24)*dt;dip+=dipV*dt
+  const down=a.mode==='ground'&&a.landed<.2
+  if(down&&!hit)dipV+=34+a.impact*92
+  hit=down
+  // Small steps, so a slow frame cannot wind the springs up
+  const n0=max(1,Math.ceil(min(dt,.1)*120)),h=min(dt,.1)/n0
+  for(let i=0;i<n0;i++){
+   dipV+=(-dip*330-dipV*24)*h;dip+=dipV*h
+   ears[1]+=(-ears[0]*190-ears[1]*9+clamp(a.vy*2.1+abs(a.vx)*.25,-900,1500)*.05)*h*3;ears[0]=clamp(ears[0]+ears[1]*h*3,-1.5,1)
+  }
   // The scarf, from the back of the neck
   const n=neck(a),wind=s.calm?0:(-46-34*sin(t*1.9)-22*sin(t*5.3))*(a.wind??1)
   if(!scarf.length)for(let i=0;i<13;i++)scarf.push({x:n.x-i*2*a.face,y:n.y+i*2,px:n.x-i*2*a.face,py:n.y+i*2})
@@ -107,8 +121,6 @@ window.WindwardClimber=(()=>{
    const p=scarf[i-1],q=scarf[i],dx=q.x-p.x,dy=q.y-p.y,d=hypot(dx,dy)||1,e=(d-3.3)/d
    if(i===1){q.x-=dx*e;q.y-=dy*e}else{p.x+=dx*e*.5;p.y+=dy*e*.5;q.x-=dx*e*.5;q.y-=dy*e*.5}
   }
-  ears[1]+=(-ears[0]*190-ears[1]*9+clamp(a.vy*2.1+abs(a.vx)*.25,-900,1500)*.05)*dt*3
-  ears[0]=clamp(ears[0]+ears[1]*dt*3,-1.5,1)
   blink=(blink+dt)%3.7
  }
  // From his own frame out to the room

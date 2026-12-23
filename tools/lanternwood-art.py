@@ -16,8 +16,8 @@ from scipy import ndimage as nd
 ROOT = Path(__file__).resolve().parent.parent
 A = ROOT / 'assets'
 F = 4 / 3
-JS = """const noop=()=>{},w={};const D={add(){}};require('vm').runInNewContext(require('fs').readFileSync(%s,'utf8'),{window:w,Discover:D,Windward:{},document:{}});const L=w.Lanternwood;console.log(JSON.stringify({W:L.W,H:L.H,BOUGH:L.BOUGH,boughs:L.boughs,ground:L.ground,trunks:L.trunks,caps:L.caps,grown:L.grown.map(g=>({l:g.l,r:g.r,y:g.y,root:g.root}))}))"""
-G = json.loads(subprocess.check_output(['node', '-e', JS % json.dumps(str(ROOT / 'js/lanternwood.js'))]))
+JS = """const noop=()=>{},w={};const D={add(){}};const c={window:w,Discover:D,document:{}};for(const f of %s){require('vm').runInNewContext(require('fs').readFileSync(f,'utf8'),c);c.Climb=w.Climb}const L=w.Lanternwood;console.log(JSON.stringify({W:L.W,H:L.H,BOUGH:L.BOUGH,boughs:L.boughs,ground:L.ground,trunks:L.trunks,caps:L.caps,grown:L.grown.map(g=>({l:g.l,r:g.r,y:g.y,root:g.root}))}))"""
+G = json.loads(subprocess.check_output(['node', '-e', JS % json.dumps([str(ROOT / 'js/climb.js'), str(ROOT / 'js/lanternwood.js')])]))
 W, H = round(G['W'] * F), round(G['H'] * F)
 
 # ---- pieces, as outlines on the paintings they come from

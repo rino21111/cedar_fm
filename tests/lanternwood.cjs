@@ -9,8 +9,10 @@ function visit(saved){
  const noop=()=>{},held=new Set(),window={},Discover={add(p){Object.assign(this,p)}}
  const s={room:'lanternwood',p:{x:170,y:3017},dog:{},keys:{use:'e',up:'w',left:'a',right:'d',down:'s',call:'c'},discover:saved?{lanternwood:saved}:{},calm:false,muted:true}
  const v={t:0},exits=[],api={fx:noop,save:noop,toast:noop,go(i){exits.push(i);s.room=i}}
- runInNewContext(readFileSync(join(__dirname,'../js/lanternwood.js'),'utf8'),{window,Discover,Windward:{pad:()=>null},Journal:{remember:noop},SceneRaster:{snap:n=>n,scale:4/3},matchMedia:()=>({matches:false}),document:{hidden:false}})
- const room=Discover.rooms.lanternwood,W=window.Lanternwood;Discover.enter(s,api,null)
+ const world={window,Discover,Windward:{pad:()=>null},Journal:{remember:noop},SceneRaster:{snap:n=>n,scale:4/3},matchMedia:()=>({matches:false}),document:{hidden:false}}
+ world.window.Windward=world.Windward
+ for(const f of ['climb','lanternwood']){runInNewContext(readFileSync(join(__dirname,`../js/${f}.js`),'utf8'),world);world.Climb=window.Climb}
+ const room=Discover.rooms.lanternwood,W=window.Lanternwood;W.enter(s,api,null)
  const dirs=d=>{held.delete('arrowleft');held.delete('arrowright');if(d)held.add(d<0?'arrowleft':'arrowright')}
  const tick=()=>{v.t+=1/60;room.traverse(s,v,api,1/60,held)}
  return {s,W,dirs,tick,exits,look:()=>W.look(s),press:W.press,release:W.release}
@@ -45,7 +47,7 @@ test('the wood can be climbed in one go, after the hart',()=>{
  assert.equal(g.s.discover.lanternwood.topped,true)
  for(let i=0;i<360;i++)g.tick()
  g.dirs(1);for(let i=0;i<400&&!g.exits.length;i++)g.tick()
- assert.deepEqual(g.exits,['windward'])
+ assert.deepEqual(g.exits,['weepingstair'])
 })
 test('a fall brings him gently back to the last lantern, and the hart waits',()=>{
  const g=visit({home:5}),{look,tick,dirs}=g

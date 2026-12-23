@@ -39,7 +39,7 @@ window.LanternwoodScene=(()=>{
   g.save();g.globalCompositeOperation='color-dodge';shine(g,x,y,r,warm,power);g.restore()
  }
  const add=(x,y,vx,vy,life,size,kind,color,spin=0)=>{if(bits.length<560)bits.push({x,y,vx,vy,life,q:0,size,kind,color,spin,a:Math.random()*6})}
- function begin(){load();bits=[];trail=[];high=0;flash=0;WindwardClimber.begin()}
+ function begin(){load();window.WeepingstairScene?.drop();bits=[];trail=[];high=0;flash=0;WindwardClimber.begin()}
  const LEAFY=['#4fae5a','#2c7f58','#a7cf62','#e6c763']
  function advance(dt,s,a,events){
   load();WindwardClimber.advance(dt,s,a)
@@ -373,5 +373,5 @@ window.LanternwoodScene=(()=>{
   const e=g.createLinearGradient(x,0,x+w,0);e.addColorStop(0,'rgba(3,8,18,.5)');e.addColorStop(.17,'rgba(3,8,18,0)');e.addColorStop(.83,'rgba(3,8,18,0)');e.addColorStop(1,'rgba(3,8,18,.5)')
   g.fillStyle=e;g.fillRect(x,0,w,540);g.restore()
  }
- return {begin,advance,landscape,actors,ready:()=>files.every(f=>art[f])&&!!art.hart&&!!art.peaks}
+ return {begin,advance,landscape,actors,drop(){ready=false;for(const n in art)delete art[n]},ready:()=>files.every(f=>art[f])&&!!art.hart&&!!art.peaks}
 })()
