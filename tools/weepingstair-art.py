@@ -219,23 +219,23 @@ def layer_rock():
     cliff(s, -1, px(150), 11, stone, .8)
     cliff(s, 1, px(1770), 23, stone, .8, top=int(px(352)))
     # Shelves the moss has found on the way up the walls
-    for i, y in enumerate((3380, 3010, 2620, 2360, 1960, 1700, 1300, 1020, 700, 420, 160)):
+    for i, y in enumerate((5980, 5610, 5220, 4960, 4560, 4300, 3920, 3460, 3180, 2860, 2440, 2120, 1880, 1700, 1300, 1020, 700, 420, 160)):
         n = int(r.uniform(90, 190))
         e = np.arange(n)
         t = px(y) + 34 * (e / n) ** 2 + line(n, 20, i + 70, 3)
         turf(s, int(px(150) - n + 6), t, 200 + i, 1.5, .62)
         bed(s, px(150) - n * .5, px(y) + 12, ('fern', 'fir', 'lupin')[i % 3], r.uniform(.26, .4), i % 2 > 0, lambda c: moss(c, .62))
-    for i, y in enumerate((3300, 3050, 2520, 2200, 1840, 1560, 1290, 900, 640)):
+    for i, y in enumerate((5900, 5650, 5120, 4800, 4440, 4160, 3700, 3420, 3090, 2760, 2380, 2060, 1840, 1560, 1290, 900, 640)):
         n = int(r.uniform(90, 190))
         e = np.arange(n)
         t = px(y) + 34 * (1 - e / n) ** 2 + line(n, 20, i + 90, 3)
         turf(s, int(px(1770) - 6), t, 230 + i, 1.5, .62)
         bed(s, px(1770) + n * .5, px(y) + 12, ('fir', 'fern', 'lupin')[i % 3], r.uniform(.26, .4), i % 2 > 0, lambda c: moss(c, .62))
     # ---- the islands
-    depths = [250, 170, 230, 290, 200, 220, 330]
+    depths = [250, 170, 230, 250, 170, 210, 150, 160, 240, 200, 220, 330]
     for i, p in enumerate(G['islands']):
         q = scaled(p)
-        if i in (1, 6):
+        if i in (1, 4, 11):
             q = q + [(W + 20, q[-1][1])]
             island(s, q, depths[i] * F, 300 + i, gain=.88, ends=(True, False))
         else:
