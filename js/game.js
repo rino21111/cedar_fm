@@ -2014,7 +2014,7 @@ function houseTick(dt){
  }
 }
 const game=$('#game'),menu=$('#pocket'),more=$('#more'),narrow=matchMedia('(max-aspect-ratio:1/1)')
-let lastInput=0,cameraX=0,looking=false,lastRoom=''
+let lastInput=0,cameraX=0,looking=false,lastRoom='',ahead=0
 function camera(dt,snap=false){
  const width=roomWidth()
  if(lastRoom!==s.room){
@@ -2049,6 +2049,10 @@ function camera(dt,snap=false){
   if(shore.active())anchor=shore.focus(anchor)
   // Leave a sliver of the next bend visible on a portrait phone.
   if(s.room==='lake'&&!target&&p.x>690)anchor+=Math.min(73,(p.x-690)*.6)
+  // On an upright phone the long climb is wider than the glass, so look where he is going.
+  if(Discover.rooms[s.room]?.climb&&extent<700){
+   const lead=extent*.2*(p.dir==='left'?-1:1);ahead+=(lead-ahead)*(snap?1:1-Math.exp(-dt*2.4));anchor+=ahead
+  }
   const goal=limit(anchor-extent*.5,0,width-extent)
   cameraX+=(goal-cameraX)*(snap||s.calm?1:1-Math.exp(-dt*8))
  }

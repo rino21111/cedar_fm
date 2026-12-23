@@ -54,15 +54,24 @@ window.CrownScene=(()=>{
   const py=mix(70,190,clamp(1-cam/6360)),px=P.left-60-P.left*.12
   P.plate(g,P.art.peaks,px,py);const k=ease((dawn-.12)/.7);if(k>0){g.globalAlpha=k;P.plate(g,P.art.dawn,px,py);g.globalAlpha=1}
  }
+ // What runs off the right-hand end fades in over the left, so the row has no seam.
+ const ROW=1140
+ let over
+ function lap(i){
+  if(over)return over
+  over=canvas(160,265);const o=over.getContext('2d'),f=o.createLinearGradient(0,0,160,0);f.addColorStop(0,'#000');f.addColorStop(1,'#0000')
+  o.drawImage(i,ROW,305,160,265,0,0,160,265);o.globalCompositeOperation='destination-in';o.fillStyle=f;o.fillRect(0,0,160,265)
+  return over
+ }
  function bank(){
   const i=P.art.billows;if(!i)return heap=null
   if(heap&&abs(heap.d-dawn)<.06)return heap
-  const c=heap??canvas(1300,265),g=c.getContext('2d');g.globalCompositeOperation='copy';g.drawImage(i,0,305,1300,265,0,0,1300,265)
-  g.globalCompositeOperation='source-atop';g.globalAlpha=.2+.36*dawn;let q=g.createLinearGradient(0,0,0,265);q.addColorStop(0,blend('#7d78c8','#ffcf9e',dawn));q.addColorStop(1,blend('#2f2a68','#c2708f',dawn));g.fillStyle=q;g.fillRect(0,0,1300,265);g.globalAlpha=1
-  g.globalCompositeOperation='destination-out';for(let x=0;x<=1300;x+=26){const y=8+15*sin(x/1300*TAU*3)+16*seed(x%1300+3);q=g.createRadialGradient(x,-24,10,x,-24,54+y);q.addColorStop(0,'#000');q.addColorStop(.7,'#000');q.addColorStop(1,'#0000');g.fillStyle=q;g.fillRect(x-100,0,200,90)}
+  const c=heap??canvas(ROW,265),g=c.getContext('2d');g.globalCompositeOperation='copy';g.drawImage(i,0,305,ROW,265,0,0,ROW,265);g.globalCompositeOperation='source-over';g.drawImage(lap(i),0,0)
+  g.globalCompositeOperation='source-atop';g.globalAlpha=.2+.36*dawn;let q=g.createLinearGradient(0,0,0,265);q.addColorStop(0,blend('#7d78c8','#ffcf9e',dawn));q.addColorStop(1,blend('#2f2a68','#c2708f',dawn));g.fillStyle=q;g.fillRect(0,0,ROW,265);g.globalAlpha=1
+  g.globalCompositeOperation='destination-out';for(let x=0;x<=ROW;x+=30){const y=8+15*sin(x/ROW*TAU*3)+16*seed(x%ROW+3);q=g.createRadialGradient(x,-24,10,x,-24,54+y);q.addColorStop(0,'#000');q.addColorStop(.7,'#000');q.addColorStop(1,'#0000');g.fillStyle=q;g.fillRect(x-100,0,200,90)}
   c.d=dawn;return heap=c
  }
- function cloud(g,y,k,al,t){const i=bank();if(!i)return;const w=975,off=((t*(6+k*10)+P.left*(k-1))%w+w)%w;g.save();g.globalAlpha=al;for(let n=-1;n<3;n++)g.drawImage(i,0,0,1300,265,SceneRaster.snap(P.left-12-off+n*w),y,w+1,199);g.restore()}
+ function cloud(g,y,k,al,t){const i=bank();if(!i)return;const w=ROW*.75,off=((t*(6+k*10)+P.left*(k-1))%w+w)%w;g.save();g.globalAlpha=al;for(let n=-1;n<3;n++)g.drawImage(i,0,0,ROW,265,SceneRaster.snap(P.left-12-off+n*w),y,w+1,199);g.restore()}
  // ---- what the night has left behind
  function ribbon(g,q,a,t){
   const c=q.surface.path,l=q.surface.l,r=q.surface.r;if(r-l<8||q.live<.02&&!q.on)return

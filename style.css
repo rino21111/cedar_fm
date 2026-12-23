@@ -97,7 +97,7 @@ body:has(#modal[open]) #hud [data-act]{visibility:hidden}
 @media(pointer:coarse){:is(#supper,#breakfast) kbd{display:none}:is(#supper,#breakfast) button{min-height:44px}}
 #feedback{
  position:absolute;bottom:calc(var(--quick-edge) + var(--tool) + 5px);left:0;right:0;z-index:18;
- display:grid;justify-items:center;gap:4px;pointer-events:none;
+ display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:4px;pointer-events:none;
 }
 #game:has(#feedback :not(:empty)) #quick button::after{display:none}
 #game #feedback :is(#flash,#caption):not(:empty){position:static;transform:none;max-width:92%;animation:none}

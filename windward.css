@@ -8,7 +8,11 @@
 #windwardPad button.on{background:#a5431fc9;border-color:#ffe4b2}
 @media(pointer:coarse){#windwardPad{display:flex}#game:has(#windwardPad) #quick{display:none}}
 body:has(#modal[open]) #windwardPad{display:none}
-@media(max-aspect-ratio:1/1){#game.technical #stage.panorama{width:min(355.55556dvh,400vw)}}
+/* Upright, the picture sits above the thumbs, not under them. */
+@media(max-aspect-ratio:1/1){
+ #game.technical:has(#stage.panorama){height:100dvh;background:#080c18}
+ #game.technical #stage.panorama{--tall:min(100dvh,125vw);height:var(--tall);width:calc(var(--tall)*32/9);margin-top:max(0px,calc((100dvh - var(--tall) - 176px)/2))}
+}
 @media(pointer:coarse){#game:has(#windwardPad) #feedback{bottom:auto;top:max(58px,calc(env(safe-area-inset-top) + 58px))}}
 .upper-line{display:grid;gap:7px;width:min(360px,86vw);margin:auto;padding:16px 0;align-content:center;min-height:100%;box-sizing:border-box}
 .upper-line button{display:flex;justify-content:space-between;align-items:baseline;gap:18px;padding:11px 16px;border:1px solid #ffe4b22e;border-radius:9px;background:#20162acc;color:#fff1cf;font:inherit;text-align:left;cursor:pointer}
