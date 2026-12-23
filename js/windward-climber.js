@@ -1,6 +1,6 @@
 /* The climber: the same man as everywhere else in the game, drawn small
-   enough to read at a glance. Tousled brown hair, a green jacket with a
-   mustard hood, khaki shorts and brown boots, and the pup in his pack.
+   enough to read at a glance. His head, jacket and hands and the pup in his
+   pack are cut from the game's own paintings by tools/climber-art.py.
    There is a handful of poses and he snaps from one to the next. Weight is
    carried by the jacket and hood, always a moment behind him, and by how he
    squashes when he lands and stretches when he leaves the ground. */
@@ -9,7 +9,7 @@ window.WindwardClimber=(()=>{
  const {abs,min,max,sin,cos,PI,hypot,atan2,exp,sign,ceil}=Math
  const clamp=(x,a=0,b=1)=>min(b,max(a,x)),mix=(a,b,u)=>a+(b-a)*u
  const ease=u=>{u=clamp(u);return u*u*(3-2*u)}
- const TAU=PI*2,INK='#0b0d1e'
+ const TAU=PI*2,INK='#160d10'
  // y lifts all of him, lean tips him from the feet, hx hy move the head.
  // a and b are the boots, near and far, c and d the hands.
  const REST={y:0,lean:0,hx:0,hy:0,nod:0,ax:3.4,ay:0,bx:-3.4,by:0,cx:-.4,cy:-9.6,dx:5.4,dy:-10,wide:0,turn:0}
@@ -17,7 +17,7 @@ window.WindwardClimber=(()=>{
  // Springs: how squashed he is, where the hem has got to, the pup's ears
  const springs={dip:[0,0,420,26],hem:[0,0,150,13],rise:[0,0,170,13],ears:[0,0,210,12]}
  const at=n=>springs[n][0]
- function begin(){now={...REST};for(const n in springs)springs[n][0]=springs[n][1]=0;hit=false}
+ function begin(){now={...REST};for(const n in springs)springs[n][0]=springs[n][1]=0;hit=false;piece()}
  function target(a,t){
   const o={...REST},run=clamp(abs(a.vx)/250)
   if(a.mode==='ground'){
@@ -35,8 +35,8 @@ window.WindwardClimber=(()=>{
    // Hanging, he is all hands and dangling boots.
    const hang=a.mode==='swing',l=hang?a.line.a:a,ang=hang?atan2(a.x-l.x,a.y-60-l.y):0
    const v=hang?clamp((a.vx*cos(ang)-a.vy*sin(ang))*a.face/520,-1,1):clamp(a.vx/215,-1,1)*a.face
-   o.y=-17;o.turn=hang?-ang*.92*a.face:-v*.2;o.nod=-.16
-   o.cx=4;o.cy=-45;o.dx=-1;o.dy=-43
+   o.y=-13;o.turn=hang?-ang*.92*a.face:-v*.2;o.nod=-.16
+   o.cx=4;o.cy=-48;o.dx=-1;o.dy=-46
    o.ax=2+v*(hang?7:-5)+sin(t*3)*.8;o.ay=1-abs(v)*3;o.bx=-3+v*(hang?5:-6)-sin(t*3)*.8;o.by=2.4-abs(v)*2
   }else if(a.mode==='ride'){
    // The water has the parka, and he is standing on it.
@@ -45,7 +45,7 @@ window.WindwardClimber=(()=>{
    o.cx=-10;o.cy=-17-up*2+s*.8;o.dx=12;o.dy=-17-up*2-s*.8
    o.ax=5+s*.7;o.ay=-3;o.bx=-4;o.by=-1-s*.7
   }else if(a.mode==='wall'){
-   o.lean=-.1;o.hx=2.4;o.nod=-.22;o.cx=11;o.cy=-27+clamp(a.vy/90)*3;o.dx=11;o.dy=-19
+   o.lean=-.1;o.hx=2.4;o.nod=-.22;o.cx=11.5;o.cy=-22+clamp(a.vy/90)*3;o.dx=11.5;o.dy=-28
    o.ax=8.6;o.ay=-7;o.bx=7.4;o.by=-1
   }else if(a.mode==='mantle'){
    const q=a.mantle.q;o.cx=11;o.cy=-26+q*30;o.dx=12;o.dy=-24+q*28
@@ -89,9 +89,9 @@ window.WindwardClimber=(()=>{
   const r=now.turn*(turn<0?-1:1),dy=y-PIVOT-now.y
   return {x:a.x+x*cos(r)-dy*sin(r),y:a.y+PIVOT+now.y+x*sin(r)+dy*cos(r)}
  }
- const headAt=()=>({x:1.5+now.hx+sin(now.lean)*27,y:-30+now.hy+max(0,at('dip'))*22})
- const neck=a=>{const h=headAt();return world(a,h.x-3,h.y+8)}
- const lamp=a=>{const h=headAt();return {...world(a,h.x+8.6,h.y-7.4),angle:now.nod+now.lean*.4}}
+ const headAt=()=>({x:.6+now.hx+sin(now.lean)*15,y:-23+now.hy+max(0,at('dip'))*16})
+ const neck=a=>{const h=headAt();return world(a,h.x-2,h.y)}
+ const lamp=a=>{const h=headAt();return {...world(a,h.x+9.6,h.y-12.4),angle:now.nod+now.lean*.4}}
  const hand=a=>world(a,now.cx,now.cy)
  let sheet,pen,rim,rimPen
  const R=8/3,BOX=132
@@ -111,109 +111,91 @@ window.WindwardClimber=(()=>{
   e.globalCompositeOperation='destination-out';e.drawImage(sheet,2.4,3)
   e.globalCompositeOperation='source-in';e.fillStyle=a.rim??(night>.5?'#a9e6ff':'#ffd9a0');e.fillRect(0,0,rim.width,rim.height)
   b.setTransform(1,0,0,1,0,0)
-  b.globalAlpha=.55;b.globalCompositeOperation='source-atop';b.drawImage(rim,0,0)
+  b.globalAlpha=.4;b.globalCompositeOperation='source-atop';b.drawImage(rim,0,0)
   b.globalCompositeOperation='source-over';b.globalAlpha=1
   g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high'
   g.drawImage(sheet,a.x-BOX/2,a.y-BOX/2+PIVOT+now.y,BOX,BOX);g.restore()
  }
- const shape=(b,path,fill,w=2.6)=>{path();b.lineJoin='round';b.strokeStyle=INK;b.lineWidth=w;b.stroke();b.fillStyle=fill;b.fill()}
- const dot=(b,x,y,r,fill,ry=r,q=0)=>{b.fillStyle=fill;b.beginPath();b.ellipse(x,y,r,ry,q,0,TAU);b.fill()}
- function leg(b,x,y,hip,far){
-  const kx=mix(hip,x,.42)+1.3,ky=mix(-10,y-3,.42)
-  b.lineCap='round';b.lineJoin='round'
-  const run=(w,c,all)=>{b.strokeStyle=c;b.lineWidth=w;b.beginPath();b.moveTo(hip,-10.5);b.lineTo(kx,ky);if(all)b.lineTo(x,y-4.4);b.stroke()}
-  run(5.8,INK,true);run(3.4,far?'#29293a':'#3b3b4c',true)
-  run(8,INK);run(5.6,far?'#6d5c34':'#94804a')
-  // A turned-down sock and a big brown boot
-  shape(b,()=>{b.beginPath();b.moveTo(x-3,y-4.8);b.lineTo(x+2,y-4.8);b.quadraticCurveTo(x+6,y-3.8,x+5.8,y-.6);b.lineTo(x-3.2,y-.6);b.closePath()},far?'#74381f':'#b05c2a',2.2)
-  b.strokeStyle=far?'#a89c80':'#f3e3bd';b.lineWidth=1.7;b.beginPath();b.moveTo(x-2.4,y-5);b.lineTo(x+1.6,y-5);b.stroke()
-  if(!far){b.strokeStyle='#ec5b3a';b.lineWidth=1.1;b.beginPath();b.moveTo(x+1.2,y-3.4);b.lineTo(x+2.9,y-2.5);b.stroke()}
+ // ---- the pieces: where each is on the sheet, and where its joint is
+ const PART={head:[2,2,154,145,80.3,114.8],torso:[160,2,92,100,47.0,86.5],fist:[256,2,108,74,27,37],open:[368,2,120,74,27,37],boot:[492,2,86,76,30.6,62.4],pup:[582,2,131,124,71.4,96.6]}
+ let art=null
+ function piece(){
+  if(!art&&typeof Image!=='undefined'){art=new Image();art.src=window.asset?.('climber.webp')??'assets/climber.webp'}
+  return art?.complete&&art.naturalWidth?art:null
  }
+ const put=(b,n,sx,sy=sx)=>{const [x,y,w,h,jx,jy]=PART[n];b.drawImage(art,x,y,w,h,-jx*sx,-jy*sy,w*sx,h*sy)}
+ const line=(b,w,c,...p)=>{b.lineCap=b.lineJoin='round';b.strokeStyle=c;b.lineWidth=w;b.beginPath();p.forEach(([x,y],i)=>i?b.lineTo(x,y):b.moveTo(x,y));b.stroke()}
+ function leg(b,x,y,hip,far){
+  const k=[mix(hip,x,.5)+1.2,mix(-11,y-5,.45)],top=[hip,-11],foot=[x-.6,y-6]
+  line(b,6.6,INK,top,k,foot);line(b,4.6,far?'#c5825a':'#f5b27c',k,foot)
+  line(b,8.6,INK,top,k);line(b,6.6,far?'#6d5732':'#9a7e4b',top,k)
+  if(!far)line(b,1.6,'#b89a62',[hip+1,-10.5],[k[0]+1.2,k[1]])
+  // The heel comes up behind him and the toe comes up in front
+  b.save();b.translate(x,y);b.rotate(clamp(-(x-hip)*.055,-.4,.55)*clamp(-y/3+.15))
+  put(b,'boot',.15);if(far){b.globalAlpha=.32;dim(b,'boot',.15);b.globalAlpha=1}
+  b.restore()
+ }
+ // The far arm and boot are in his shade.
+ let shade
+ function dim(b,n,sx,sy){
+  if(!shade){shade=document.createElement('canvas');shade.width=art.naturalWidth;shade.height=art.naturalHeight;const q=shade.getContext('2d');q.drawImage(art,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#1b1230';q.fillRect(0,0,shade.width,shade.height)}
+  const keep=art;art=shade;put(b,n,sx,sy);art=keep
+ }
+ // Sleeve and hand keep their shape, and the forearm between them stretches.
  function arm(b,x,y,far){
-  const sx=far?4.6:-.6,sy=-18.4+max(0,at('dip'))*14,mx=mix(sx,x,.56),my=mix(sy,y,.56)
-  b.lineCap='round'
-  const l=(x0,y0,x1,y1,w,c)=>{b.strokeStyle=c;b.lineWidth=w;b.beginPath();b.moveTo(x0,y0);b.lineTo(x1,y1);b.stroke()}
-  l(sx,sy,x,y,5.4,INK);dot(b,x,y,3.5,INK);l(sx,sy,mx,my,7.6,INK)
-  l(mx,my,x,y,2.9,far?'#c57f52':'#f0ad78');dot(b,x,y,2.3,far?'#c57f52':'#f0ad78')
-  l(sx,sy,mx,my,5,far?'#3d5a30':'#62864a');
-  const q=atan2(my-sy,mx-sx),ux=-sin(q)*2.5,uy=cos(q)*2.5;l(mx-ux,my-uy,mx+ux,my+uy,2.2,far?'#4b6c39':'#8fb166')
+  const sx=far?3.6:-1.2,sy=-17.6+max(0,at('dip'))*12,len=hypot(x-sx,y-sy),open=y<-14||x>10||now.wide>.4
+  const n=open?'open':'fist',[X,Y,W,H,jx,jy]=PART[n],k=.19,hand0=open?W-50:W-54,cuff=open?52:50
+  const reach=len-(W-31-jx)*k,mid=max(.6,(hand0-cuff)*k+reach)
+  b.save();b.translate(sx,sy);b.rotate(atan2(y-sy,x-sx))
+  const go=im=>{
+   const from=-jx*k,cy=-jy*k,h=H*k
+   b.drawImage(im,X+cuff,Y,hand0-cuff,H,from+cuff*k-.1,cy,mid+.2,h)
+   b.drawImage(im,X+hand0,Y,W-hand0,H,from+cuff*k+mid,cy,(W-hand0)*k,h)
+   b.drawImage(im,X,Y,cuff,H,from,cy,cuff*k,h)
+  }
+  go(art);if(far){if(!shade)dim(b,n,0);b.globalAlpha=.32;go(shade);b.globalAlpha=1}
+  b.restore()
+ }
+ // The jacket hangs from his shoulders. Below them it follows late.
+ function jacket(b){
+  const [X,Y,W,H,jx,jy]=PART.torso,sq=clamp(1-at('dip')*.9,.6,1.16),hem=at('hem'),rise=max(-3,at('rise'))
+  const kx=.2,ky=.172*sq,N=12,spread=now.wide*.2+max(0,rise)*.014
+  b.save();b.translate(0,-9.6);b.transform(1,0,-now.lean,1,0,0)
+  for(let i=0;i<N;i++){
+   const u=(i+.5)/N,d=clamp((u-.3)/.7)**1.6,w=kx*(1+spread*d),y0=i*H/N,lift=1-max(0,rise)*.018
+   b.drawImage(art,X,Y+y0,W,min(H/N+1,H-y0),-jx*w+hem*.5*d,(y0-jy)*ky*lift-(1-lift)*8,W*w,(H/N+1)*ky*lift)
+  }
+  b.restore()
  }
  function figure(b,a,night){
-  const dip=at('dip'),sq=1-dip*.9,fat=1+dip*.7,hem=at('hem'),rise=at('rise'),h=headAt()
-  b.save();b.scale(clamp(fat,.86,1.3),1)
-  arm(b,now.dx,now.dy,true);leg(b,now.bx,now.by,-1.8,true);leg(b,now.ax,now.ay,2,false)
-  pack(b,h,a)
-  // ---- the jacket, open over a navy shirt. The hem swings after him.
-  b.save();b.transform(1,0,-now.lean,clamp(sq,.6,1.16),0,0)
-  const spread=now.wide*3+max(0,rise)*.2
-  const B={x:-7.6+hem*.6-spread,y:-10.4-max(-3.5,rise)*.5},E={x:7.6+hem*.16+spread*.6,y:-10.4-max(-3.5,rise)*.24}
-  const coat=()=>{b.beginPath();b.moveTo(4.6,-22);b.bezierCurveTo(8.4,-19.6,E.x+1,-13,E.x,E.y);b.quadraticCurveTo((B.x+E.x)/2,(B.y+E.y)/2+2.2,B.x,B.y);b.bezierCurveTo(B.x-1,-13,-7.8,-19.6,-4.6,-22);b.closePath()}
-  shape(b,coat,'#587a40',2.8);b.save();coat();b.clip()
-  b.fillStyle='#3d5830';b.beginPath();b.moveTo(-3.6,-24);b.quadraticCurveTo(-3.4,-14,B.x*.42,0);b.lineTo(-40,2);b.lineTo(-40,-26);b.closePath();b.fill()
-  b.fillStyle='#3a3d5c';b.beginPath();b.moveTo(4.4,-23);b.quadraticCurveTo(5.6,-15,E.x-2.2,0);b.lineTo(20,0);b.lineTo(14,-24);b.closePath();b.fill()
-  b.strokeStyle='#e0a63c';b.lineWidth=1.2;b.beginPath();b.moveTo(4.2,-22);b.quadraticCurveTo(5.2,-15,E.x-2.6,E.y+2);b.stroke()
-  b.restore()
-  b.restore()
-  const high=now.cy<-32
+  if(!piece())return
+  b.imageSmoothingEnabled=true;b.imageSmoothingQuality='high'
+  const h=headAt(),high=now.cy<-32
+  b.save();b.scale(clamp(1+at('dip')*.7,.86,1.3),1)
+  arm(b,now.dx,now.dy,true);leg(b,now.bx,now.by,-1.9,true);leg(b,now.ax,now.ay,2,false)
+  pup(b,h,a)
   if(high)arm(b,now.cx,now.cy,false)
-  pup(b,h,a);hood(b,h,hem,rise);head(b,h,night)
+  jacket(b);head(b,h,night)
   if(!high)arm(b,now.cx,now.cy,false)
   b.restore()
  }
- // The hood, down between his shoulders
- function hood(b,h,hem,rise){
-  const lag=hem*.3,lift=rise*.3
-  b.save();b.translate(h.x-1.5,h.y+30)
-  shape(b,()=>{b.beginPath();b.moveTo(7,-22);b.quadraticCurveTo(4,-17.6,-3+lag*.4,-16.6);b.quadraticCurveTo(-11.6+lag,-14.6-lift,-12+lag,-19.4-lift);b.quadraticCurveTo(-11,-23.6-lift*.5,-6,-24);b.lineTo(5,-25);b.closePath()},'#e3a63a',2.4)
-  b.strokeStyle='#ffd077';b.lineWidth=1.5;b.lineCap='round';b.beginPath();b.moveTo(3.4,-20.2);b.quadraticCurveTo(-1,-18.4,-8+lag*.8,-18.8-lift*.8);b.stroke();b.restore()
- }
- const settle=a=>a.mode==='ground'?max(0,at('dip'))*4:0
- function pack(b,h,a){
-  b.save();b.translate(h.x-13.2,h.y+13+settle(a));b.rotate(now.lean*.7)
-  shape(b,()=>{b.beginPath();b.roundRect(-5,-7,10,12,3.2)},'#8d5731',2.6)
-  b.fillStyle='#5f3724';b.fillRect(-5,.2,10,1.6);b.restore()
- }
- // A round apricot poodle in a green bandana, watching where they have been
+ // The pup rides in the pack, watching where they have been.
  function pup(b,h,a){
-  const f=at('ears')
-  b.save();b.translate(h.x-15.2,h.y+2.6+settle(a));b.rotate(now.lean*.4);b.scale(-1,1)
-  shape(b,()=>{b.beginPath();b.moveTo(-4,3.6);b.lineTo(5,3.6);b.lineTo(1.6,9);b.closePath()},'#4d7440',2.2);dot(b,1.4,5.6,1.1,'#f2852f')
-  const FUR='#d9703a',fluff=[[-2.6,-3.6,3.6],[1.6,-4.6,3.5],[-3.4,.6,3.7],[2,.2,4.4]]
-  b.fillStyle=INK;for(const [x,y,r] of fluff){b.beginPath();b.arc(x,y,r+1.3,0,TAU);b.fill()}
-  for(const [x,y,r] of fluff)dot(b,x,y,r,FUR)
-  b.strokeStyle='#f79a5c';b.lineWidth=1.2;b.lineCap='round';for(const [x,y] of [[-1.8,-4.6],[2.2,-5.6]]){b.beginPath();b.arc(x,y,1.7,-2.6,-.6);b.stroke()}
-  dot(b,4.6,1.9,2.9,'#ee9358',2.3);dot(b,6.6,.9,1.35,INK,1.1)
-  if(blink>.12)dot(b,3.1,-1.3,1.05,INK,1.3);else{b.fillStyle=INK;b.fillRect(2,-1.3,2.2,.8)}
-  b.save();b.translate(-2.4,-3);b.rotate(.12-f*.9);shape(b,()=>{b.beginPath();b.ellipse(-.4,4.2,2.7,4.8,.1,0,TAU)},'#b95428',2);b.restore()
-  b.restore()
+  const low=a.mode==='ground'?max(0,at('dip'))*4:0,f=at('ears')
+  b.save();b.translate(h.x-12.4,h.y+9.4+low);b.rotate(now.lean*.7)
+  b.beginPath();b.roundRect(-4.6,-4,10,10.4,3.2);b.lineWidth=2.2;b.strokeStyle=INK;b.stroke();b.fillStyle='#7c4a2b';b.fill()
+  b.fillStyle='#a2673a';b.fillRect(-4,-3.4,9,3);line(b,1.1,'#4b2a1c',[-4,2.4],[5,2.4])
+  b.translate(-2.4,-1.4-f*.8);b.rotate(f*.1);b.scale(-1,1);put(b,'pup',.142);b.restore()
  }
- // Hair that has never once lain flat: roots and tips by turns, from the nape
- const TUFTS=[[-6.4,5.8],[-9.8,6.6],[-9.4,3.2],[-12.6,2.2],[-10.8,-.8],[-13.2,-4.4],[-10.4,-5.4],[-10.8,-9.6],[-7,-9],[-4.6,-13],[-2.2,-11],[2.2,-13.4],[3.8,-11],[8.2,-11.8],[8.2,-8.8],[12,-7.2],[9.8,-5.4],[11.4,-3]]
  function head(b,h,night){
-  const blow=at('hem')*.16,puff=at('rise')*.1
+  const k=.214,[,,,,jx,jy]=PART.head
   b.save();b.translate(h.x,h.y);b.rotate(now.nod+now.lean*.25)
-  const hair=()=>{
-   b.beginPath();b.moveTo(-3,6.4)
-   // The outer points move with the wind, the roots do not.
-   TUFTS.forEach(([x,y],i)=>{const k=i%2?1:0;const X=x+k*blow*(y<0?1.3:.8),Y=y-k*puff,o=TUFTS[i-1]??[-3,6.4];k?b.quadraticCurveTo((o[0]+X)/2+(o[0]<-8?-1.6:.2),(o[1]+Y)/2-(o[0]<-8?0:1.6),X,Y):b.lineTo(X,Y)})
-   b.lineTo(8,-2);b.lineTo(2,4);b.closePath()
-  }
-  const face=()=>{b.beginPath();b.moveTo(-2.4,-5);b.lineTo(9.4,-5.4);b.quadraticCurveTo(10.4,-2.4,10.2,-.4);b.quadraticCurveTo(12.8,1.4,10.6,2.6);b.quadraticCurveTo(11,8.6,5.4,9);b.quadraticCurveTo(-.4,9.2,-3,5.6);b.closePath()}
-  shape(b,face,'#f0ad78',2.6)
-  shape(b,hair,'#6e3c26',2.6);face();b.fillStyle='#f0ad78';b.fill()
-  // A shadow along the jaw, no more than that
-  b.save();face();b.clip();b.fillStyle='#d98f60';b.beginPath();b.moveTo(-4,4.8);b.quadraticCurveTo(3,8.4,12,6.4);b.lineTo(12,12);b.lineTo(-4,12);b.closePath();b.fill();b.restore()
-  // Fringe and sideburn over the face
-  b.fillStyle='#6e3c26';b.beginPath();b.moveTo(-5,-9);b.lineTo(10.6,-8);b.lineTo(11.4,-3.8);b.lineTo(8.4,-5.4);b.lineTo(6.8,-3.4);b.lineTo(4,-5.4);b.lineTo(1.6,-3.2);b.lineTo(.6,1.2);b.lineTo(-.8,3.6);b.lineTo(-4.6,5);b.closePath();b.fill()
-  b.strokeStyle='#a9623a';b.lineWidth=1.5;b.lineCap='round'
-  for(const [x,y,u,v] of [[-9,-2.6,-6.4,-5.4],[-6.4,-8,-3,-9.4],[-.8,-10.2,2,-8.6],[4.6,-9.6,7,-7.6],[-7.6,2.6,-5.6,.4]]){b.beginPath();b.moveTo(x,y);b.quadraticCurveTo((x+u)/2-.6,(y+v)/2-.8,u,v);b.stroke()}
-  shape(b,()=>{b.beginPath();b.ellipse(-1.6,2.6,1.9,2.5,-.15,0,TAU)},'#e59d69',1.5)
-  // Eyes and good strong brows
-  if(blink>.12){dot(b,4.2,.6,1.35,INK,1.9);dot(b,8.8,.6,1.15,INK,1.8)}
-  else{b.fillStyle=INK;b.fillRect(2.9,.6,2.7,1);b.fillRect(7.7,.6,2.2,1)}
-  b.strokeStyle='#4c2618';b.lineWidth=1.5;b.beginPath();b.moveTo(2.5,-2);b.quadraticCurveTo(4,-3,5.7,-2.5);b.moveTo(7.7,-2.6);b.quadraticCurveTo(9,-2.9,10,-2);b.stroke()
+  // His hair gives a little with the wind.
+  b.transform(1,0,-at('hem')*.008,1+at('rise')*.003,0,0)
+  put(b,'head',k)
+  if(blink<.12){const x=27*k,y=-30*k;b.fillStyle='#f5b27c';b.fillRect(x-7*k,y-9*k,14*k,18*k);line(b,.9,INK,[x-5*k,y+3*k],[x+5*k,y+3*k])}
   // The lamp only comes out for the dark on the ice.
-  if(night>.35){b.globalAlpha=clamp((night-.35)*4);b.strokeStyle=INK;b.lineWidth=1.8;b.beginPath();b.moveTo(-10,-4.4);b.quadraticCurveTo(0,-8.4,8,-7);b.stroke();dot(b,8,-7.2,3.2,INK);dot(b,8.4,-7.2,2,'#fff3c0')}
+  if(night>.35){b.globalAlpha=clamp((night-.35)*4);line(b,2.4,INK,[-13,-11],[-2,-13.6],[9.2,-12.4]);line(b,1.1,'#d6493a',[-13,-11],[-2,-13.6],[9.2,-12.4]);for(const [r,c] of [[3.4,INK],[2.2,'#fff3c0']]){b.fillStyle=c;b.beginPath();b.arc(9.6,-12.4,r,0,TAU);b.fill()}}
   b.restore()
  }
  return {begin,advance,paint,lamp,hand,neck,get now(){return now}}
