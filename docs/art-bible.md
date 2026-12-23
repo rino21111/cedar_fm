@@ -528,6 +528,7 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 - **Reuse.** Keep the summit panorama, sight and refuge lighting state. Carry the ridge color sequence into snow shadow and use the existing warm window lights.
 - **By hand.** Reserve red for the door and a small warm flash for the brass sight. Group snow into broad wind shelves. Separate the cairn from the cloud line and keep the chimney rooted to the roof.
+- **Through the glass.** From the snow, the window looks into the hut. The bunks are on the left and the stove on the right, reversed from inside. Keep the ridge out of the panes and show flames only while the stove burns. Original keeps its painted window.
 - **Play check.** Focus the sight on Home until the postcard saves. Light the stove inside and check the windows and chimney on returning. Pan back to the cairn in fading light.
 - **Source.** [`peak-art.js`](../js/peak-art.js), [`peakview.js`](../js/peakview.js), [`alpine.js`](../js/alpine.js), [`refuge.js`](../js/refuge.js)
 

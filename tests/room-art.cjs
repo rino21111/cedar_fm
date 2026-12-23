@@ -94,6 +94,24 @@ test('the trial index includes both frames for every location in the art bible',
  assert.ok(scripts.indexOf('js/peak-art.js')>scripts.indexOf('js/room-art.js'))
 })
 
+test('the peak window shows a fire only while the stove is burning',()=>{
+ const flame='#ffc53d',inks=[]
+ const context=()=>new Proxy({},{get:(o,k)=>k in o?o[k]:()=>{},set:(o,k,v)=>{if(k==='fillStyle')inks.push(v);o[k]=v;return true}})
+ const world={document:{createElement:()=>({getContext:context})},Math}
+ world.window=world
+ for(const file of ['raster','room-art','peak-art'])runInNewContext(text('js/'+file+'.js'),world)
+ const pass=world.RoomArt.get({room:'crest',crestArt:'refined'})
+ pass.lamplight(context(),false)
+ assert.ok(inks.length>100)
+ assert.ok(!inks.includes(flame))
+ pass.lamplight(context(),true)
+ assert.ok(inks.includes(flame))
+ // The frame loop reuses both pictures and paints only the door.
+ inks.length=0
+ pass.lamplight(context(),true);pass.lamplight(context(),false)
+ assert.ok(inks.length<50)
+})
+
 test('the refuge close-up is painted at three times the scale of the picture in the room',()=>{
  const size=name=>{const b=readFileSync(path('assets/'+name));return [b.readUInt32BE(16),b.readUInt32BE(20)]}
  const [w,h]=size('refugeview.png')
