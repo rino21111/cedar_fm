@@ -473,16 +473,20 @@ window.Alpine=(()=>{
    g.restore()
   }
   if(r==='crest'){
-   // Re-light the four panes in the snow shelter after the night wash.
+   // Re-light the window and door of the snow shelter after the night wash.
    const lit=window.Refuge?.lit(s)
    if(blue||lit){
     g.save()
     const glow=g.createRadialGradient(290,305,8,290,305,112)
     glow.addColorStop(0,'#ffb43188');glow.addColorStop(1,'#ff903100')
     g.fillStyle=glow;g.globalAlpha=lit?.92:blue*.43;g.fillRect(171,181,235,245)
-    g.beginPath();g.rect(243,270,89,58);g.rect(431,287,31,26);g.clip()
-    g.globalAlpha=lit?.93:blue*.64;g.drawImage(tile,0,0,W,540)
-    g.fillStyle=lit?'#ffac364b':'#ffb96e21';g.fillRect(227,219,245,129)
+    g.globalAlpha=lit?.93:blue*.64
+    if(refined)RoomArt.get(s).lamplight(g,lit)
+    else{
+     g.beginPath();g.rect(243,270,89,58);g.rect(431,287,31,26);g.clip()
+     g.drawImage(tile,0,0,W,540)
+     g.fillStyle=lit?'#ffac364b':'#ffb96e21';g.fillRect(227,219,245,129)
+    }
     g.restore()
    }
   }
