@@ -10,7 +10,7 @@ window.StarhollowScene=(()=>{
   ramp:[[0,'#0a0d24'],[.25,'#1c2450'],[.46,'#39467f'],[.62,'#6478ad'],[.8,'#9db8dc'],[1,'#e8f6ff']],moss:null,dust:['150,176,220','120,140,200']})
  // Three families of crystal, bottom of the mountain to the top
  const HUES=[['#0d3a5c','#1b86a8','#7fe9f2','#effffd','120,232,244'],['#2a1a66','#6246c4','#b9a4ff','#f8f3ff','178,150,255'],['#4a164f','#b0418f','#ffa6d3','#fff3fa','255,150,214']]
- const hue=y=>HUES[y>5000?0:y>2400?1:2]
+ const hue=y=>HUES[y>5800?0:y>2400?1:2]
  let gems={},veil=null,echoes=[],bloom=0
  // A shelf of them, flat on top. Drawn once asleep and once awake.
  function gem(c){
@@ -38,6 +38,7 @@ window.StarhollowScene=(()=>{
    const c=e.i!=null&&(e.type==='lit'||e.type==='out')?Starhollow.crystals[e.i]:null
    if(e.type==='lit'){const rgb=hue(c.y)[4];for(let i=0;i<12;i++)P.add(rnd(c.l,c.r),c.y-2,rnd(-14,14),-rnd(10,70),rnd(.5,1.2),rnd(1.2,2.8),rgb)}
    if(e.type==='out')for(let i=0;i<10;i++)P.add(rnd(c.l,c.r),c.y+rnd(0,50),rnd(-16,16),rnd(10,60),rnd(.4,.9),rnd(1,2.2),hue(c.y)[4],'mote',60)
+   if(e.type==='hush'||e.type==='back'){const c=Starhollow.shades[e.i];for(let i=0;i<8;i++)P.add(rnd(c.l,c.r),c.y+rnd(0,30),rnd(-24,24),rnd(-30,24),rnd(.4,.9),rnd(1.2,2.6),'170,156,255','mote',20)}
    if(e.type==='raise')P.ring(a.x,a.y-30,40,'#dff4ff',.4,2)
    if(e.type==='leap'){P.burst(e.x,e.y,26,1.2);P.ring(e.x,e.y,86,'#dff4ff',.5)}
    if(e.type==='bend'){P.flash=max(P.flash,.25);P.ring(e.x,e.y,130,'#fff4ff',.6,5);for(const c of ['255,140,160','255,220,140','150,255,190','140,190,255','210,150,255'])P.burst(e.x,e.y,7,1.5,c)}
@@ -54,7 +55,7 @@ window.StarhollowScene=(()=>{
  }
  // ---- pieces of the cave
  function behind(g,x,w,cam,t){
-  const u=clamp(cam/6160),q=g.createLinearGradient(0,0,0,540),lo=u>.5
+  const u=clamp(cam/7460),q=g.createLinearGradient(0,0,0,540),lo=u>.5
   q.addColorStop(0,lo?'#0a1840':'#1a0f3c');q.addColorStop(1,lo?'#0f3358':'#3a1c5c');g.fillStyle=q;g.fillRect(x,0,w,540)
   const i=P.art.grotto
   if(i){
@@ -76,11 +77,36 @@ window.StarhollowScene=(()=>{
   }
   g.globalAlpha=1
  }
- const DEEP=[240,170,170,150,190,110,190,150,130,160,240,100]
+ const DEEP=[240,170,170,150,190,110,190,150,130,160,240,100,190,200,170]
  function ledge(g,q,i){
-  const c=P.cut('ledge'+i,q.r-q.l,DEEP[i],{round:.34,taper:i===0||i===2||i===4||i===6||i===10?.03:.3,k:50+i,deep:.75});P.lay(g,c,q.l,q.y+1)
+  const c=P.cut('ledge'+i,q.r-q.l,DEEP[i],{round:.34,taper:i===0||i===2||i===4||i===6||i===10||i>11?.03:.3,k:50+i,deep:.75});P.lay(g,c,q.l,q.y+1)
   // A few little ones that never went to sleep
   const h=hue(q.y);for(let k=0;k<(q.r-q.l)/90;k++){const x=mix(q.l+24,q.r-24,seed(k*5+i*11)),y=q.y+3;for(let n=0;n<3;n++)needle(g,x+n*6-6,y,PI+(n-1)*.42,9+12*seed(k+n+i),5,h,1)}
+ }
+ // The other kind. Black all through, with one eye along the front that shuts.
+ const slabs={}
+ function slab(c){
+  if(slabs[c.i])return slabs[c.i]
+  const w=c.r-c.l,k=canvas((w+20)*F,80*F),g=k.getContext('2d');g.scale(F,F);g.translate(10,6)
+  const pts=[[0,3],[w*.1,0],[w*.9,0],[w,4],[w*.94,18],[w*.8,30],[w*.62,44+10*seed(c.i)],[w*.42,58],[w*.26,40],[w*.08,22]]
+  g.lineJoin='round';g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle='#0b0820';g.fill();g.save();g.clip()
+  for(let i=0;i<7;i++){const x=w*seed(i*3+c.i),y=8+34*seed(i*5+c.i);facet(g,[[x,y],[x+16+18*seed(i),y+4],[x+6,y+18]],i%2?'#191338':'#221a4c',.8)}
+  g.fillStyle='#352a72';g.fillRect(0,0,w,6);g.fillStyle='#6d5fc4';g.fillRect(0,0,w,2);g.restore()
+  g.strokeStyle='#8c7df0';g.lineWidth=1.4;g.globalAlpha=.7;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.stroke()
+  return slabs[c.i]=k
+ }
+ function shade(g,c,t){
+  const w=c.r-c.l,u=c.on
+  if(u>.02){const k=slab(c);g.globalAlpha=u;g.drawImage(k,c.l-10,c.y-6+(1-u)*7,k.width/F,k.height/F)}
+  g.save();g.globalAlpha=1
+  // Where it was, while it is not
+  if(u<.98){g.globalAlpha=(1-u)*.6;g.strokeStyle='#a99cff';g.lineWidth=1.3;g.setLineDash([3,7]);g.lineDashOffset=-t*14;g.strokeRect(c.l+3,c.y+2,w-6,20);g.setLineDash([])}
+  g.globalAlpha=u;g.fillStyle='#d9d0ff';g.fillRect(c.l+3,c.y-.6,w-6,1.6)
+  // The eye: open in the dark, a line in the light
+  const x=c.x,y=c.y+17,h=6.4*u*(sin(t*.9+c.i*2)>.985?.15:1);g.globalAlpha=.4+.6*u;g.fillStyle='#e6deff';g.strokeStyle='#c3b6ff';g.lineWidth=1.4
+  g.beginPath();g.moveTo(x-13,y);g.quadraticCurveTo(x,y-h*2,x+13,y);g.quadraticCurveTo(x,y+h*2,x-13,y);g.fill();g.stroke()
+  if(u>.4){g.fillStyle='#0b0820';g.beginPath();g.arc(x+3*sin(t*.5+c.i),y,min(3.6,h*.62),0,TAU);g.fill()}
+  g.restore();g.globalAlpha=1
  }
  function prism(g,p,a,t){
   const on=a.lamp.aim===p||a.lamp.path.some(([x,y])=>x===p.x&&y===p.y),c=cos(p.out),s=-sin(p.out)
@@ -127,6 +153,7 @@ window.StarhollowScene=(()=>{
   }
   const S=Starhollow,on=y=>y>cam-160&&y<cam+700
   for(const c of S.crystals)if(c.on>.02&&on(c.y))hole(c.x,c.y+14,150,.62*c.on)
+  for(const c of S.shades)if(c.on>.02&&on(c.y))hole(c.x,c.y+16,96,.42*c.on)
   for(const m of S.motes)if(!m.gone&&on(m.y))hole(m.x,m.y,90,.4)
   for(const p of S.prisms)if(on(p.y))hole(p.x,p.y,100,.4)
   for(const c of S.camps)if(on(c.y))hole(c.x-c.face*28,c.y-26,c===a.camp&&!off?150:50,off?.2:.7)
@@ -194,6 +221,7 @@ window.StarhollowScene=(()=>{
   for(const e of echoes){const r=40+520*(1-(1-e.q)**2);g.globalAlpha=(1-e.q)**2*.55;g.strokeStyle='#bfe2ff';g.lineWidth=2.4;g.beginPath();g.arc(e.x,e.y,r,0,TAU);g.stroke()}
   g.restore();g.globalAlpha=1
   if(!p.out||a.arrived)for(const q of S.prisms)if(on(q.y))prism(g,q,a,t)
+  for(const c of S.shades)if(on(c.y))shade(g,c,t)
   for(const m of S.motes)if(on(m.y))mote(g,m,a,t)
   for(const b of S.bats)if(on(b.y))swarm(g,b,t)
   beam(g,a,t);if(p.out&&p.at>=0){g.save();g.globalCompositeOperation='lighter';shine(g,p.x,p.y-16,60+60*(p.bark/.32),'255,214,150',.34+.4*(p.bark/.32));g.restore()}

@@ -7,7 +7,7 @@ const {runInNewContext}=require('node:vm')
 
 function visit(saved){
  const noop=()=>{},held=new Set(),window={},Discover={add(p){Object.assign(this,p)}}
- const s={room:'starhollow',p:{x:170,y:6450},dog:{},keys:{use:'e',up:'w',left:'a',right:'d',down:'s',call:'c'},discover:saved?{starhollow:saved}:{},calm:false,muted:true}
+ const s={room:'starhollow',p:{x:170,y:7750},dog:{},keys:{use:'e',up:'w',left:'a',right:'d',down:'s',call:'c'},discover:saved?{starhollow:saved}:{},calm:false,muted:true}
  const v={t:0},exits=[],api={fx:noop,save:noop,toast:noop,go(i){exits.push(i);s.room=i}}
  const world={window,Discover,Journal:{remember:noop},SceneRaster:{snap:n=>n,scale:4/3},matchMedia:()=>({matches:false}),document:{hidden:false}}
  world.window.Windward={pad:()=>null}
@@ -35,22 +35,28 @@ function climb(g,log=()=>{}){
  jumpAt(1136,1);beam(0,at(W.crystals[5]));land(stone(5),1330)
  jumpAt(1284,-1);beam(-1);land(ledge(3),1000);until(()=>look().home===3);log('there and back')
  jumpAt(866,-1);beam(-1,at(W.motes[0]));until(()=>look().charge&&look().mode==='air');beam(-1,at(W.motes[1]));until(()=>look().charge&&look().mode==='air')
- beam(1,at(W.motes[2]));until(()=>look().charge&&look().mode==='air');beam(-1);land(ledge(4),250);until(()=>look().home===4);log('star to star')
+ beam(1,at(W.motes[2]));until(()=>look().charge&&look().mode==='air');beam(-1);land(ledge(12),250);until(()=>look().home===4);log('star to star')
+ // Off the edge at nothing. It is there by the time he comes down.
+ const shade=i=>W.shades[i].surface
+ jumpAt(436,1);land(shade(0),630);jumpAt(676,1);land(shade(1),870);jumpAt(916,1);land(shade(2),1115);jumpAt(1156,1);land(shade(3),1355);jumpAt(1396,1);land(ledge(13),1700);until(()=>look().home===5);log('black stones')
+ jumpAt(1546,-1);land(shade(4),1325);jumpAt(1284,-1);land(stone(16),1095);jumpAt(1136,1);land(shade(5),1300);jumpAt(1336,1);land(stone(17),1500);jumpAt(1536,1);land(ledge(14),1780);until(()=>look().home===6);log('both kinds')
+ jumpAt(1654,-1,()=>Math.cos(look().clock/3.4*Math.PI*2)>.3);for(const i of [5,6,7]){beam(-1,at(W.motes[i]));until(()=>look().charge&&look().mode==='air')}
+ beam(-1,at(W.motes[8]));until(()=>look().charge&&look().mode==='air');beam(-1);land(ledge(4),250);until(()=>look().home===7);log('wheels')
  jumpAt(434,1);beam(1,at(W.prisms[0]));land(ledge(5),1060);log('bent')
- jumpAt(1186,1,()=>{const q=W.prisms[1];return q.out<1.35&&q.out>1.2&&Math.cos(look().clock/5.4*Math.PI*2)<0});beam(1,l=>l.aim===W.prisms[1]&&W.prisms[1].out<.86);land(ledge(6),1700);until(()=>look().home===5);log('bent on purpose')
+ jumpAt(1186,1,()=>{const q=W.prisms[1];return q.out<1.35&&q.out>1.2&&Math.cos(look().clock/5.4*Math.PI*2)<0});beam(1,l=>l.aim===W.prisms[1]&&W.prisms[1].out<.86);land(ledge(6),1700);until(()=>look().home===8);log('bent on purpose')
  jumpAt(1576,-1);beam(-1,at(W.crystals[6]));land(stone(6),1330)
  jumpAt(1376,1);beam(1,at(W.crystals[7]));land(stone(7),1580)
  jumpAt(1534,-1);beam(-1,at(W.crystals[8]));land(stone(8),1270)
- jumpAt(1224,-1);beam(-1);land(ledge(7),980);until(()=>look().home===6);log('past the bats')
- jumpAt(776,-1);beam(-1,at(W.prisms[2]));land(ledge(8),1100);until(()=>look().home===7);log('round three corners')
- jumpAt(1226,1);beam(1,at(W.motes[3]));until(()=>look().charge&&look().mode==='air');beam(0,at(W.motes[4]));until(()=>look().charge&&look().mode==='air');beam(-1,at(ledge(11)));land(ledge(11),1510)
- jumpAt(1464,-1,()=>{const q=W.prisms[5];return q.out>2.25&&q.out<2.45&&Math.cos(look().clock/4.6*Math.PI*2)>0});beam(-1,l=>l.aim===W.prisms[5]&&W.prisms[5].out>2.6);land(ledge(9),930);until(()=>look().home===8);log('moving stars')
+ jumpAt(1224,-1);beam(-1);land(ledge(7),980);until(()=>look().home===9);log('past the bats')
+ jumpAt(776,-1);beam(-1,at(W.prisms[2]));land(ledge(8),1100);until(()=>look().home===10);log('round three corners')
+ jumpAt(1226,1);beam(1,at(W.motes[3]));until(()=>look().charge&&look().mode==='air');beam(0,at(W.motes[4]));until(()=>look().charge&&look().mode==='air');beam(p.x>1590?-1:0,at(ledge(11)));land(ledge(11),1510)
+ jumpAt(1464,-1,()=>{const q=W.prisms[5];return q.out>2.25&&q.out<2.45&&Math.cos(look().clock/4.6*Math.PI*2)>0});beam(-1,l=>l.aim===W.prisms[5]&&W.prisms[5].out>2.6);land(ledge(9),930);until(()=>look().home===11);log('moving stars')
  until(()=>look().pup.out,()=>steer(860));dirs(0);log('dark')
  for(let i=0;i<8;i++){
   const q=W.stones[i],on=look().on;until(()=>look().pup.at===i&&!look().pup.from);const d=q.x>p.x?1:-1
   jumpAt(d>0?on.r-10:on.l+10,d);land(q.last?ledge(10):q.surface,q.x)
  }
- until(()=>look().home===9,()=>steer(1740));log('stars');dirs(0)
+ until(()=>look().home===12,()=>steer(1740));log('stars');dirs(0)
 }
 test('the hollow can be crossed in one go',()=>{
  const g=visit();climb(g)
@@ -67,11 +73,17 @@ test('crystal holds him while it is lit, and not much longer',()=>{
  assert.ok(n>90&&n<130,n+' frames');assert.equal(look().falls,0)
 })
 test('light that rests on bats brings them out, and they take the lamp with them',()=>{
- const g=visit({home:5}),{look,tick,s,W}=g,b=W.bats[0]
+ const g=visit({home:8}),{look,tick,s,W}=g,b=W.bats[0]
  const hold=()=>{Object.assign(look(),{mode:'aim',x:b.hx-160,y:b.hy+127,face:1,vx:0,vy:0,charge:0});s.p.x=b.hx-160;s.p.y=b.hy+127}
  hold();W.press();for(let i=0;i<60&&!b.fly;i++)tick();assert.ok(b.fly>0)
  let out=false;for(let i=0;i<240&&!out;i++){tick();out=look().lamp.dead>0}
  assert.ok(out)
+})
+test('a black stone is gone while he looks at it, and back by the time he lands',()=>{
+ const g=visit({home:4}),{look,tick,s,W}=g,c=W.shades[0]
+ const face=(x,d)=>{Object.assign(s.p,{x,y:5700});Object.assign(look(),{x,y:5700,mode:'ground',on:W.ledges[12],face:d,vx:0,vy:0});for(let i=0;i<40;i++)tick()}
+ face(430,1);assert.ok(c.shut>0);assert.equal(W.surface(c.x,c.y-20,c.y+20),null)
+ face(430,-1);assert.equal(c.shut,0);assert.ok(W.surface(c.x,c.y-20,c.y+20)!=null)
 })
 if(process.argv.includes('--log'))climb(visit(),console.log)
 module.exports={visit,climb}
