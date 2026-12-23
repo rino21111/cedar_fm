@@ -38,6 +38,8 @@ window.Climb=(()=>{
  }
  // Water, as near and as bright as the place says it is
  let river=null
+ // He is told once that the phone can be turned.
+ let turned=false
  function rush(level,bright=900){
   const a=window.Sound?.ctx
   if(bells.quiet||!bells.bus)level=0
@@ -245,6 +247,7 @@ window.Climb=(()=>{
    sync(s);a.best=max(a.best,height())
    cam+=(goal()-cam)*(s.calm?1:1-exp(-dt*(a.vy>450?9:on.haste?.()??5)))
    const finger=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches
+   if(finger&&!turned&&a.clock>9&&a.mode==='ground'){turned=true;if(matchMedia('(orientation:portrait)').matches)A.toast('There is more to see with the phone on its side.',5200)}
    if(on.after?.(finger?'▲':'Space',dir))return true
    v.player={t:v.t,jacket:true,alpine:true,boots:true,pose:'stand',dir:s.p.dir,calm:s.calm}
    v.pet={t:v.t,pose:'stand',dir:s.dog.dir}
