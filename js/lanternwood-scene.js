@@ -9,10 +9,12 @@ window.LanternwoodScene=(()=>{
  const ease=u=>{u=clamp(u);return u*u*(3-2*u)}
  const spring=u=>u>=1?1:1-exp(-6*u)*cos(u*11)*(1-u)
  const seed=i=>abs(sin(i*531.7+77.1)*9713.3)%1,rnd=(a,b)=>a+Math.random()*(b-a)
- const F=4/3,W=1920,H=3250
- const art={},files=['far','mid','wood','bits']
+ const F=4/3,W=1920,H=7300,FLOOR=4050
+ const art={},files=['far','mid','wood','boughs','bits']
  const BITS={n0:[0,0,602,357],n1:[680,0,614,328],n2:[1300,0,509,370],n3:[0,420,682,567],n4:[700,420,539,260],limb:[0,1010,438,99],leafy:[1290,470,242,111],fern:[1290,640,170,87],daisy:[1480,640,177,83],turf:[1680,640,176,104],sprig:[1290,760,233,131]}
- let bits=[],trail=[],ready=false,high=0,flash=0
+ // Each kind of bough in the painting, its trunk end at 80, 150. Then the logs.
+ const LIMBS={long:[0,0],moss:[720,0],mid:[0,378],low:[720,378],thin:[0,756]},LOGS=[[1450,0,200,543],[1656,0,200,743],[1450,560,200,597]]
+ let bits=[],trail=[],rings=[],ready=false,high=0,flash=0
  const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}
  function load(){
   if(ready)return
@@ -39,7 +41,7 @@ window.LanternwoodScene=(()=>{
   g.save();g.globalCompositeOperation='color-dodge';shine(g,x,y,r,warm,power);g.restore()
  }
  const add=(x,y,vx,vy,life,size,kind,color,spin=0)=>{if(bits.length<560)bits.push({x,y,vx,vy,life,q:0,size,kind,color,spin,a:Math.random()*6})}
- function begin(){load();window.WeepingstairScene?.drop();bits=[];trail=[];high=0;flash=0;WindwardClimber.begin()}
+ function begin(){load();window.WeepingstairScene?.drop();bits=[];trail=[];rings=[];high=0;flash=0;WindwardClimber.begin()}
  const LEAFY=['#4fae5a','#2c7f58','#a7cf62','#e6c763']
  function advance(dt,s,a,events){
   load();WindwardClimber.advance(dt,s,a)
@@ -51,6 +53,10 @@ window.LanternwoodScene=(()=>{
    if(e.type==='kick'||e.type==='wall'||e.type==='grab')for(let i=0;i<(e.type==='kick'?12:5);i++)add(e.x,e.y+rnd(-8,8),-e.side*rnd(20,130),rnd(-90,60),rnd(.4,.8),rnd(1.2,3),'leaf',i%2?'#8b5a42':'#d99a62',rnd(-9,9))
    if(e.type==='catch')for(let i=0;i<18;i++){const q=i/18*TAU;add(e.x,e.y,cos(q)*rnd(30,120),sin(q)*rnd(30,120),rnd(.5,1),rnd(1.6,3),'spark','255,214,120')}
    if(e.type==='pop')for(let i=0;i<26;i++)add(e.x+rnd(-7,7),e.y+rnd(-10,8),rnd(-70,70),rnd(-90,30),rnd(.7,1.8),rnd(1.4,3),'spark',i%3?'255,190,95':'255,240,190')
+   if(e.type==='burst'){rings.push({x:e.x,y:e.y,q:0,woke:e.woke});if(e.woke)flash=max(flash,.3)}
+   if(e.type==='wake')for(let i=0;i<20;i++)add(rnd(e.g.l,e.g.r),e.y+rnd(-4,12),rnd(-40,40),-rnd(10,100),rnd(.6,1.5),rnd(1.4,3.2),i%3?'spark':'leaf',i%3?'200,255,190':LEAFY[i%4],rnd(-7,7))
+   if(e.type==='part')for(let i=0;i<20;i++){const p=e.b.pts[floor(rnd(0,e.b.pts.length))];add(p[0]+rnd(-60,60),p[1]+rnd(-12,12),rnd(-60,60),rnd(-60,60),rnd(.5,1.2),rnd(1.4,3),'spark','214,190,255')}
+   if(e.type==='prick')for(let i=0;i<16;i++)add(e.x+rnd(-8,8),e.y+rnd(-16,16),rnd(-120,120),rnd(-120,40),rnd(.4,.9),rnd(1.4,3),'spark','255,120,130')
    if(e.type==='bounce')for(let i=0;i<26;i++)add(e.x+rnd(-30,30),e.y+rnd(0,8),rnd(-110,110),-rnd(10,170),rnd(.6,1.5),rnd(1.4,3.2),'spark',i%2?'120,255,225':'255,215,150')
    if(e.type==='hoof'||e.type==='leap')for(let i=0;i<14;i++)add(e.x+rnd(-26,26),e.y-2,rnd(-60,60),-rnd(10,90),rnd(.6,1.5),rnd(1.4,3),'spark','214,236,255')
    if(e.type==='grow'){flash=max(flash,.35);for(let i=0;i<34;i++)add(rnd(e.g.l,e.g.r),e.y+rnd(-4,10),rnd(-60,60),-rnd(10,130),rnd(.6,1.7),rnd(1.4,3.4),i%3?'spark':'leaf',i%3?'190,255,190':LEAFY[i%4],rnd(-7,7))}
@@ -58,6 +64,8 @@ window.LanternwoodScene=(()=>{
    if(e.type==='camp')for(let i=0;i<18;i++)add(e.x+rnd(-5,5),e.y-26,rnd(-40,40),-rnd(20,120),rnd(.5,1.2),rnd(1.2,2.6),'spark','255,210,122')
    if(e.type==='fall')for(let i=0;i<30;i++)add(e.x+rnd(-14,14),e.y-rnd(0,54),rnd(-90,90),-rnd(0,90),rnd(.7,1.4),rnd(1.4,3),'spark','255,214,120')
   }
+  for(const q of rings)q.q+=dt/.7
+  rings=rings.filter(q=>q.q<1)
   const h=a.hart
   if(h.from&&Math.random()<dt*70)add(h.x+rnd(-34,34),h.y-rnd(0,60),rnd(-20,20),rnd(-20,40),rnd(.7,1.5),rnd(1.2,3),'spark','214,236,255')
   if(h.gone&&h.gone<1)for(let i=0;i<4;i++)if(Math.random()<dt*50)add(h.x+rnd(-40,40),h.y-rnd(0,105),rnd(-14,30),-rnd(40,130),rnd(1.6,3.4),rnd(1.6,3.4),'spark','226,240,255')
@@ -107,7 +115,7 @@ window.LanternwoodScene=(()=>{
   g.restore()
  }
  function sky(g,x,w,cam,t){
-  const q=g.createLinearGradient(0,0,0,540),lift=clamp(1-cam/900)
+  const q=g.createLinearGradient(0,0,0,540),lift=clamp(1-cam/1500)
   for(const [u,c] of [[0,'#1c1c50'],[.3,'#4a3277'],[.55,'#b0567f'],[.75,'#f0946f'],[1,'#ffd89a']])q.addColorStop(u,c)
   g.fillStyle=q;g.fillRect(x,0,w,540)
   if(!lift)return
@@ -118,18 +126,18 @@ window.LanternwoodScene=(()=>{
   }
   g.globalAlpha=1
   // First sight of the mountain
-  plate(g,art.peaks,left-90-left*.1,34-cam*.16)
+  plate(g,art.peaks,left-90-left*.1,34-cam*.1)
   g.save();g.globalCompositeOperation='lighter'
   shine(g,x+w*.7,400-cam*.1,430,'255,120,80',.4*lift);shine(g,x+w*.7,410-cam*.1,150,'255,200,120',.45*lift);g.restore()
  }
  function landscape(g,s,v,a,cam){
   load()
   left=v.viewLeft||0;wide=v.viewCenter?(v.viewCenter-left)*2:960
-  const x=left-12,w=wide+24,t=a.clock,deep=clamp(cam/2710)
+  const x=left-12,w=wide+24,t=a.clock,deep=clamp(cam/(H-540))
   g.save();g.beginPath();g.rect(x,0,w,540);g.clip()
   g.imageSmoothingEnabled=true;g.imageSmoothingQuality='medium'
   sky(g,x,w,cam,t)
-  plate(g,art.far,left*.5,-cam*.35)
+  plate(g,art.far,left*.5,-cam*.14)
   mist(g,x,w,mix(410,330,deep),220,'92,190,180',.2,t,0)
   shafts(g,x,w,cam,t,.9,0)
   // Seeds nobody will ever reach
@@ -139,26 +147,115 @@ window.LanternwoodScene=(()=>{
    shine(g,px,py,13+k*14,'255,176,84',.5*b);shine(g,px,py,3.4,'255,236,190',.9*b)
   }
   g.restore()
-  plate(g,art.mid,left*.38,-cam*.62)
+  plate(g,art.mid,left*.38,-cam*.248)
   mist(g,x,w,mix(470,400,deep),200,'60,150,150',.2,t,1)
   shafts(g,x,w,cam,t,.55,1)
   g.save();g.translate(0,-cam)
-  if(cam>2400)water(g,a,t)
+  if(cam>FLOOR+2400)water(g,a,t)
   wood(g,cam)
+  for(const b of Lanternwood.boughs)if(b.kind!=='elder'&&b.y<FLOOR+2700&&b.y>cam-200&&b.y<cam+700)bough(g,b)
+  Lanternwood.logs.forEach((l,i)=>{if(l.b>cam-40&&l.t<cam+940)log(g,l,i,t)})
+  for(const q of Lanternwood.sleepers)if(q.y>cam-120&&q.y<cam+660)sleeper(g,q,a,t)
+  for(const q of Lanternwood.brambles)if(q.pts.some(p=>p[1]>cam-80&&p[1]<cam+620))bramble(g,q,a,t)
   for(const q of Lanternwood.grown)if(q.on&&q.y>cam-120&&q.y<cam+660)limb(g,q,t)
   for(const c of Lanternwood.caps)if(c.y>cam-60&&c.y<cam+620)cap(g,c,t)
   for(const c of Lanternwood.camps)if(c.y>cam-60&&c.y<cam+620)camp(g,c,c===a.camp,t)
   if(a.bloom)canopy(g,a,t)
   for(const q of Lanternwood.seeds)if(q!==a.seed&&!q.out&&q.y>cam-90&&q.y<cam+620)lantern(g,q,t,1+min(0,q.q)*2,a.aim===q)
   hart(g,a,s)
+  for(const q of rings)ring(g,q)
   g.restore();g.restore();g.globalAlpha=1
  }
+ // The trees are one painting, and the middle of it comes round again.
+ const LOOP=[675,2700],SEAM=60
  function wood(g,cam){
   const i=art.wood;if(!i)return
-  const y=max(0,floor(cam/3)*3-15),h=min(H-y,573),l=max(0,floor(left/3)*3-15),w=min(W-l,floor(wide/3)*3+36)
-  g.imageSmoothingEnabled=false;g.drawImage(i,l*F,y*F,w*F,h*F,l,y,w,h);g.imageSmoothingEnabled=true
+  const l=max(0,floor(left/3)*3-15),w=min(W-l,floor(wide/3)*3+36),y0=max(0,floor(cam/3)*3-15),y1=min(H,y0+573),n=LOOP[1]-LOOP[0]
+  // from: room height, to: the row of the painting that belongs there
+  const strip=(y,h,row)=>{const a=max(y,y0),b=min(y+h,y1);if(b>a)g.drawImage(i,l*F,(row+a-y)*F,w*F,(b-a)*F,l,a,w,b-a)}
+  g.imageSmoothingEnabled=false
+  strip(0,LOOP[1],0)
+  for(let y=LOOP[1];y<H-550;y+=n){strip(y,n,LOOP[0]);strip(y-SEAM,SEAM,3250)}
+  strip(H-550,550,LOOP[1])
+  g.imageSmoothingEnabled=true
+ }
+ function bough(g,b){
+  const c=LIMBS[b.kind];if(!art.boughs)return
+  g.save();g.translate(SceneRaster.snap(b.x),SceneRaster.snap(b.y));g.scale(b.dir,1);g.imageSmoothingEnabled=false
+  g.drawImage(art.boughs,c[0],c[1],700,370,-80,-150,525,277.5);g.restore()
+ }
+ function log(g,l,i,t){
+  const [x,y,w,h]=LOGS[i],m=(l.l+l.r)/2;if(!art.boughs)return
+  // Old vines have it, from somewhere up in the leaves
+  const up=l.t-(i===2?300:210)
+  g.save();g.lineCap='round'
+  for(const [wd,c] of [[4.4,'#0a1020'],[2.6,'#3a3040'],[.8,'#8a6250']])for(const [u,v,k] of [[-42,-70,0],[-16,14,1],[20,-10,2],[44,64,3]]){
+   const q=g.createLinearGradient(0,up,0,up+150);q.addColorStop(0,c+'00');q.addColorStop(1,c);g.strokeStyle=q;g.lineWidth=wd*(k%2?.7:1)
+   g.beginPath();g.moveTo(m+u,l.t+6);g.bezierCurveTo(m+u-8,l.t-60,m+v+14,up+90,m+v,up);g.stroke()
+  }
+  g.imageSmoothingEnabled=false;g.drawImage(art.boughs,x,y,w,h,SceneRaster.snap(l.l-15),SceneRaster.snap(l.t-37.5),w/F,h/F);g.restore()
+ }
+ // How near the seed he is holding is to something the light would change
+ const near=(a,x,y)=>a.seed?clamp(1.4-hypot(a.seed.x-x,a.seed.y-y)/Lanternwood.REACH*1.1):0
+ // Asleep it is only the thought of a bough. The light makes it one.
+ function sleeper(g,z,a,t){
+  const m=(z.l+z.r)/2,k=near(a,clamp(a.seed?.x??0,z.l,z.r),z.y)
+  if(z.on<1){
+   g.save();g.globalCompositeOperation='lighter';g.lineCap='round'
+   const root=z.root<m?z.l-4:z.r+4,far=z.root<m?z.r:z.l,b=(1-z.on)*(.34+.1*sin(t*1.6+z.i)+.5*k)
+   for(const [w,al] of [[9,.16],[3,.4],[1.1,.9]]){
+    g.lineWidth=w;g.strokeStyle='#8fd8d2';g.globalAlpha=al*b;g.beginPath();g.moveTo(mix(z.root,root,.35),z.y+22);g.quadraticCurveTo(root,z.y+10,root,z.y+7)
+    g.quadraticCurveTo(m,z.y-9,far,z.y+7);g.stroke()
+   }
+   // Buds along it, shut tight
+   for(let i=0;i<5;i++){const u=(i+.6)/5,x=mix(z.l,z.r,u),y=z.y+7-9*sin(u*PI);shine(g,x,y,9+5*k,'160,240,225',(.5+.3*sin(t*2+i*2))*b);shine(g,x,y,2.4,'235,255,245',b*1.4)}
+   g.restore()
+  }
+  if(z.on)limb(g,z,t)
+ }
+ const HARD=['#0b0a18','#4b1f3a','#8d3350','#ff6f74'],PALE=['#14122a','#6c5f9c','#b7a5e6','#f4eaff']
+ function bramble(g,b,a,t){
+  if(!b.path){
+   // Walk along it once, and remember where the thorns are.
+   b.path=[];let d=0
+   for(let i=1;i<b.pts.length;i++){
+    const [x,y]=b.pts[i-1],[u,v]=b.pts[i],l=hypot(u-x,v-y)
+    for(let q=0;q<l;q+=4)b.path.push([mix(x,u,q/l),mix(y,v,q/l),-(v-y)/l,(u-x)/l,d+q]);d+=l
+   }
+   b.len=d
+  }
+  const col=b.shy?PALE:HARD,k=b.shy?near(a,clamp(a.seed?.x??0,min(...b.pts.map(p=>p[0])),max(...b.pts.map(p=>p[0]))),b.pts[0][1]):0
+  // It lets go in the middle and draws back to where it is rooted.
+  const both=b.shy,open=ease(b.open)*.94,shown=p=>both?abs(p[4]/b.len-.5)*2>open:true,shake=b.shy?k*1.6+(b.open?1:0):0
+  const at=(p,o)=>{const w=sin(p[4]*.055+o*2.1)*b.r*.62+sin(p[4]*.013+t*.7+o)*1.4+sin(t*31+p[4])*shake;return [p[0]+p[2]*w,p[1]+p[3]*w]}
+  g.save();g.lineCap='round';g.lineJoin='round'
+  const run=(o,w,c)=>{g.lineWidth=w;g.strokeStyle=c;g.beginPath();let pen=false;for(const p of b.path){if(!shown(p)){pen=false;continue}const q=at(p,o);pen?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);pen=true}g.stroke()}
+  for(let o=0;o<3;o++)run(o,8-o,col[0])
+  const thorn=(grow,c)=>{
+   g.fillStyle=c;g.beginPath()
+   for(let i=3;i<b.path.length;i+=4){
+    const p=b.path[i];if(!shown(p))continue
+    const o=(i>>2)%3,s=(i>>2)%2?1:-1,q=at(p,o),l=(b.r*.9+3*seed(i))*s,h=3+grow
+    const tx=-p[3],ty=p[2]
+    g.moveTo(q[0]+tx*h,q[1]+ty*h);g.lineTo(q[0]+p[2]*(l+grow*s*2)+tx*2,q[1]+p[3]*(l+grow*s*2)+ty*2);g.lineTo(q[0]-tx*h,q[1]-ty*h)
+   }
+   g.fill()
+  }
+  thorn(1.5,col[0]);for(let o=0;o<3;o++)run(o,4.6-o*.8,o===1?col[2]:col[1]);thorn(0,col[3])
+  run(1,1,col[3])
+  if(b.shy){
+   g.globalCompositeOperation='lighter'
+   for(let i=9;i<b.path.length;i+=19){const p=b.path[i];if(!shown(p))continue;const q=at(p,i%3),f=.55+.3*sin(t*2+i)+k*.6;shine(g,q[0],q[1],15,'190,160,255',f*.6);shine(g,q[0],q[1],3.4,'255,250,255',f)}
+  }
+  g.restore()
+ }
+ function ring(g,q){
+  const u=1-(1-q.q)**3,al=(1-q.q)**1.5*(q.woke?1:.55),R=Lanternwood.REACH*u
+  g.save();g.globalCompositeOperation='lighter';shine(g,q.x,q.y,R*1.1,'255,196,110',.42*al)
+  g.globalAlpha=.75*al;g.strokeStyle='#ffe9b4';g.lineWidth=1+4*(1-u);g.beginPath();g.arc(q.x,q.y,R,0,TAU);g.stroke();g.restore()
  }
  function water(g,a,t){
+  g.save();g.translate(0,FLOOR)
   const q=g.createLinearGradient(0,3074,0,3250);q.addColorStop(0,'#2d7f86');q.addColorStop(.2,'#145060');q.addColorStop(1,'#04141f')
   g.fillStyle=q;g.fillRect(600,3074,290,180)
   g.save();g.globalCompositeOperation='lighter'
@@ -166,7 +263,7 @@ window.LanternwoodScene=(()=>{
    const y=3077+(i/30)**1.6*150,x=740+sin(i*7.3+t*.5)*76,l=(10+seed(i)*34)*(.6+.4*sin(t*1.4+i*3))
    g.globalAlpha=.34*(1-i/34);g.fillStyle=i%3?'#79e0cf':'#ffd08a';g.fillRect(x-l/2,y,l,1.1)
   }
-  shine(g,740,3084,110,'120,230,210',.35,24);g.restore();g.globalAlpha=1
+  shine(g,740,3084,110,'120,230,210',.35,24);g.restore();g.restore();g.globalAlpha=1
  }
  function piece(g,name,x,y,z,flip,lift=1){
   const [u,v,w,h]=BITS[name]
@@ -225,6 +322,10 @@ window.LanternwoodScene=(()=>{
  function cap(g,c,t){
   const u=c.hit,k=u<1.1?exp(-u*5)*cos(u*24):0,b=.75+.25*sin(t*1.7+c.i)
   glow(g,c.x,c.y+18,120,'150,80,50',.6*b)
+  if(c.i&&c.i!==1){
+   const root=c.x<1240?1040:1745,d=sign(c.x-root)
+   g.save();g.lineCap='round';for(const [wd,cl] of [[13,'#0b1020'],[9,'#6e4152'],[3,'#c99a86']]){g.lineWidth=wd;g.strokeStyle=cl;g.beginPath();g.moveTo(root,c.y+96);g.bezierCurveTo(mix(root,c.x,.6),c.y+112,c.x-d*2,c.y+70,c.x,c.y+20);g.stroke()}g.restore()
+  }
   g.save();g.translate(c.x,c.y+(c.i?14:40));g.scale(1+k*.16,1-k*.3);g.translate(-c.x,-c.y-(c.i?14:40))
   const m=toadstool(c.r,!!c.i);g.drawImage(m,c.x-c.r*1.33,c.y-c.r*.62+2,m.width/3,m.height/3);g.restore()
   g.save();g.globalCompositeOperation='lighter';shine(g,c.x,c.y+13,c.r*1.5,'255,170,90',.4*b+max(0,1-u)*.5,20);g.restore()
@@ -347,7 +448,7 @@ window.LanternwoodScene=(()=>{
   air(g,s,a,t,cam)
  }
  // Leaves right up against the lens: which piece, x, y, size, flipped
- const NEAR=[['n3',120,3330,1,0],['n1',700,3345,1,1],['n3',1330,3350,1.1,1],['n1',1980,3330,1.2,0],['n1',2420,3340,1,0],['n4',-60,2700,1,0],['n0',1010,2380,1,0],['n2',2380,2560,1,1],['n4',2360,1960,1,1],['n0',-20,2050,1,0],['n2',-90,1560,1,0],['n0',2180,1420,1,1],['n4',-60,960,1,0],['n2',2420,900,1,1],['n0',1500,900,.9,0],['n4',2380,330,1,1],['n0',-40,440,1,0]]
+ const NEAR=[['n3',120,7380,1,0],['n1',700,7395,1,1],['n3',1330,7400,1.1,1],['n1',1980,7380,1.2,0],['n1',2420,7390,1,0],...[['n4',-60,2700,1,0],['n0',1010,2380,1,0],['n2',2380,2560,1,1],['n4',2360,1960,1,1],['n0',-20,2050,1,0],['n2',-90,1560,1,0],['n0',2180,1420,1,1],['n4',-60,960,1,0],['n2',2420,900,1,1],['n0',1500,900,.9,0],['n4',2380,330,1,1],['n0',-40,440,1,0]].flatMap(q=>[q,[q[0],q[1],q[2]+1950,q[3],q[4]],[q[0],q[1],q[2]+3950,q[3],q[4]]])]
  function air(g,s,a,t,cam){
   g.save();g.translate(0,cam)
   const x=left-12,w=wide+24,k=1.24
@@ -355,9 +456,9 @@ window.LanternwoodScene=(()=>{
    const [u,v,bw,bh]=BITS[n]
    const sy=(py-cam)+(py-cam-270)*(k-1);if(sy<-bh||sy>540+bh*.8||!art.bits)continue
    // Never in front of him
-   const nx=px-(left+wide/2-px)*(k-1)*.6,off=py>3200?1:clamp((hypot(nx-a.x,(sy-(a.y-cam-30))*1.3)-bw*z*.3)/110)
+   const nx=px-(left+wide/2-px)*(k-1)*.6,off=py>7200?1:clamp((hypot(nx-a.x,(sy-(a.y-cam-30))*1.3)-bw*z*.3)/110)
    if(!off)continue
-   g.save();g.globalAlpha=off;g.translate(nx,sy);g.rotate(s.calm?0:sin(t*.6+px)*.02);g.scale(f?-z:z,z);g.drawImage(art.bits,u,v,bw,bh,-bw*.375,-bh*(py>3200?.75:.375),bw*.75,bh*.75);g.restore()
+   g.save();g.globalAlpha=off;g.translate(nx,sy);g.rotate(s.calm?0:sin(t*.6+px)*.02);g.scale(f?-z:z,z);g.drawImage(art.bits,u,v,bw,bh,-bw*.375,-bh*(py>7200?.75:.375),bw*.75,bh*.75);g.restore()
   }
   // Fireflies, close and in no hurry
   g.globalCompositeOperation='lighter'

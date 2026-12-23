@@ -7,7 +7,7 @@ const {runInNewContext}=require('node:vm')
 
 function visit(saved){
  const noop=()=>{},held=new Set(),window={},Discover={add(p){Object.assign(this,p)}}
- const s={room:'lanternwood',p:{x:170,y:3017},dog:{},keys:{use:'e',up:'w',left:'a',right:'d',down:'s',call:'c'},discover:saved?{lanternwood:saved}:{},calm:false,muted:true}
+ const s={room:'lanternwood',p:{x:170,y:7067},dog:{},keys:{use:'e',up:'w',left:'a',right:'d',down:'s',call:'c'},discover:saved?{lanternwood:saved}:{},calm:false,muted:true}
  const v={t:0},exits=[],api={fx:noop,save:noop,toast:noop,go(i){exits.push(i);s.room=i}}
  const world={window,Discover,Windward:{pad:()=>null},Journal:{remember:noop},SceneRaster:{snap:n=>n,scale:4/3},matchMedia:()=>({matches:false}),document:{hidden:false}}
  world.window.Windward=world.Windward
@@ -25,20 +25,46 @@ function climb(g,log=()=>{}){
  const bough=i=>W.paths.find(q=>q.bough?.i===i),grown=i=>W.grown[i].surface
  const jumpAt=(x,d)=>{release();dirs(d);until(()=>look().mode==='ground'&&(d>0?p.x>x:p.x<x));press()}
  const steer=x=>dirs(p.x<x-7?1:p.x>x+7?-1:0)
- const ride=(i,x,top)=>{until(()=>look().seed?.i===i,()=>steer(W.seeds[i].x));until(()=>look().seed?.i!==i||p.y<top,()=>steer(x))}
+ const lit=i=>until(()=>W.seeds[i].q>=0&&!W.seeds[i].out,()=>dirs(0))
+ // Take hold of seed i, follow the bends, and let go at the last of them.
+ const ride=(i,...bends)=>{
+  until(()=>look().seed?.i===i,()=>{if(!look().holding&&!look().seed)press();steer(W.seeds[i].x)})
+  for(const [x,y] of bends)until(()=>look().seed?.i!==i||p.y<y,()=>steer(x))
+  release()
+ }
+ const land=(q,x)=>until(onto(q),()=>steer(x)),asleep=i=>W.sleepers[i].surface,log1=i=>W.logs[i].top
  jumpAt(612,1);until(()=>look().mode==='ground');log('pool')
- dirs(1);until(()=>p.x>1150);press();until(()=>p.y<2790,()=>steer(1440));release();until(onto(bough(0)),()=>steer(1440));log('bough')
- dirs(1);until(()=>look().home===1);jumpAt(1385,-1);ride(0,1100,2470);release();until(onto(bough(1)),()=>steer(1110));log('great tree')
+ dirs(1);until(()=>p.x>1150);press();until(()=>p.y<6840,()=>steer(1440));release();land(bough(0),1440);log('bough')
+ dirs(1);until(()=>look().home===1);jumpAt(1385,-1);ride(0,[1100,6520]);land(bough(1),1110);log('great tree')
  jumpAt(1052,-1);until(onto(bough(2)),()=>dirs(-1));release()
- jumpAt(494,-1);ride(1,262,0);ride(2,262,1950);release();until(onto(bough(3)),()=>steer(262));log('left tree')
- steer(240);until(()=>Math.abs(p.x-240)<20,()=>steer(240));dirs(-1);press();tick()
- until(()=>look().mode==='wall',()=>dirs(-1));until(()=>look().mode==='ground'&&p.y<1720,()=>{if(look().mode==='wall'){dirs(0);if(look().wallTime>.05){release();press()}}else dirs(p.y<1690?(p.x<390?1:-1):0)},900);log('snag')
- jumpAt(436,1);ride(3,860,1350);release();until(()=>look().vy<-600,()=>steer(856));until(onto(bough(4)),()=>steer(1110));log('high bough')
- jumpAt(1190,1);ride(4,1400,1060);release();until(onto(bough(5)),()=>steer(1450));log('hart')
- dirs(1);until(()=>look().home===5);dirs(-1)
- const hop=(i,x)=>{const q=W.grown[i],d=Math.sign((q.l+q.r)/2-p.x);until(()=>q.on>.6,()=>{const h=look().on;steer(d<0?Math.max(h.l+22,1360*(i===0)):h.r-22)});jumpAt(x,d);until(onto(q.surface),()=>steer((q.l+q.r)/2));release();log('grown '+i)}
- hop(0,1360);hop(1,1090);hop(2,796);hop(3,576);hop(4,464);hop(5,622);hop(6,858)
- until(()=>look().home===6,()=>steer(p.y>330?1230:1500),1500);log('top');dirs(0)
+ jumpAt(494,-1);ride(1,[262,0]);ride(2,[262,6000]);land(bough(3),262);log('left tree')
+ // Light
+ jumpAt(536,1);ride(3,[780,5750]);land(asleep(0),780);log('first sleeper')
+ jumpAt(850,1);ride(4,[1130,5480]);land(asleep(1),1150);jumpAt(1212,1);land(asleep(2),1390);jumpAt(1452,1);land(bough(4),1600);until(()=>look().home===4,()=>steer(1650));log('light')
+ // Thorns
+ jumpAt(1546,-1);ride(5,[1350,5190],[1350,5080],[1420,4960]);land(bough(5),1480);log('thorns')
+ until(()=>p.x>1560,()=>dirs(1));release();dirs(0);press();ride(6,[1560,4830]);land(bough(5),1480);jumpAt(1378,-1);ride(7,[1200,4600]);land(bough(6),1200);log('pale gate')
+ // Bark
+ until(()=>look().home===5,()=>steer(1100));jumpAt(1052,-1);until(onto(bough(7)),()=>dirs(-1));release()
+ jumpAt(490,-1);until(onto(bough(8)),()=>steer(300));release();log('under the log')
+ const kicks=(top,over,when=()=>true)=>until(()=>look().mode==='ground'&&p.y<top,()=>{const a=look();if(a.mode==='wall'){dirs(0);if(a.wallTime>.05&&when(a)){release();press()}}else if(p.y<top+40)dirs(over)},1500)
+ until(()=>Math.abs(p.x-250)<16,()=>steer(250));dirs(-1);press();tick();until(()=>look().mode==='wall',()=>dirs(-1))
+ kicks(4114,1);log('log one')
+ jumpAt(436,1);until(()=>look().mode==='wall',()=>dirs(1));kicks(3703,1,a=>a.wall<0||a.y<3800||a.y>3945);until(()=>look().home===6,()=>steer(700));log('bark')
+ // Toadstools
+ jumpAt(746,1);until(()=>look().vy<-600,()=>steer(880))
+ for(const c of [2,3]){tick();until(()=>look().vy<-600,()=>steer(W.caps[c].x))}
+ tick();land(bough(9),1640);log('toadstools')
+ until(()=>p.x>1600,()=>dirs(1));lit(8);jumpAt(1546,-1);ride(8,[1250,2985]);until(()=>look().vy<-600,()=>steer(1190));land(bough(10),1150);until(()=>look().home===7,()=>steer(1130));log('high toadstool')
+ // All of it
+ jumpAt(1052,-1);until(onto(bough(11)),()=>dirs(-1));release()
+ jumpAt(490,-1);ride(9,[420,2560],[420,2400]);ride(10,[360,2240],[440,2150]);land(asleep(3),500);jumpAt(575,1);land(asleep(4),790);jumpAt(864,1);land(bough(12),1120);until(()=>look().home===8,()=>steer(1130));log('relay')
+ jumpAt(1325,1);ride(11,[1480,1810],[1500,1690]);land(bough(13),1520);until(()=>look().home===9,()=>steer(1600));log('hart')
+ const hop=(i,x)=>{const q=W.grown[i],d=Math.sign((q.l+q.r)/2-p.x);until(()=>q.on>.6,()=>{const h=look().on;steer(d<0?Math.max(h.l+22,1360*(i===0||i===5)):h.r-22)});jumpAt(x,d);land(q.surface,(q.l+q.r)/2);release();log('grown '+i)}
+ hop(0,1372);hop(1,1338);hop(2,1492);hop(3,1348);hop(4,1502)
+ jumpAt(1335,1);ride(12,[1480,1080]);land(bough(14),1480);dirs(1);until(()=>look().home===10);log('second run')
+ hop(5,1360);hop(6,1090);hop(7,796);hop(8,576);hop(9,464);hop(10,622);hop(11,858)
+ until(()=>look().home===11,()=>steer(p.y>330?1230:1500),1500);log('top');dirs(0)
 }
 test('the wood can be climbed in one go, after the hart',()=>{
  const g=visit(),seen=[]
@@ -50,29 +76,47 @@ test('the wood can be climbed in one go, after the hart',()=>{
  assert.deepEqual(g.exits,['weepingstair'])
 })
 test('a fall brings him gently back to the last lantern, and the hart waits',()=>{
- const g=visit({home:5}),{look,tick,dirs}=g
+ const g=visit({home:10}),{look,tick,dirs}=g
  dirs(-1);for(let i=0;i<900&&!look().falls;i++)tick()
  assert.equal(look().falls,1);dirs(0);for(let i=0;i<90;i++)tick()
- assert.equal(look().mode,'ground');assert.equal(g.s.p.x,g.W.camps[5].x)
- assert.ok(g.W.grown.slice(2).every(q=>!q.on))
+ assert.equal(look().mode,'ground');assert.equal(g.s.p.x,g.W.camps[10].x)
+ assert.ok(g.W.grown.filter(q=>q.i>6).every(q=>!q.on))
 })
 test('a seed goes out, then lights again where it hung',()=>{
  const g=visit({home:1}),{look,tick,dirs,press,s,W}=g
  dirs(-1);for(let i=0;i<300&&s.p.x>1385;i++)tick()
  press();for(let i=0;i<90&&look().mode!=='drift';i++)tick()
  assert.equal(look().mode,'drift');dirs(0)
- for(let i=0;i<130;i++)tick()
+ for(let i=0;i<110;i++)tick()
  assert.notEqual(look().mode,'drift');assert.ok(W.seeds[0].out>0)
  for(let i=0;i<120;i++)tick()
  assert.equal(W.seeds[0].out,0)
 })
-test('what grows under the hart does not stay',()=>{
- const g=visit({home:5}),{look,tick,W}=g
- g.dirs(-1);for(let i=0;i<400&&g.s.p.x>1370;i++)tick()
- g.dirs(0);for(let i=0;i<90;i++)tick()
+test('the light of a seed wakes a bough, and it goes back to sleep',()=>{
+ const g=visit({home:3}),{look,tick,dirs,press,release,s,W}=g,z=W.sleepers[0]
+ assert.equal(z.on,0)
+ dirs(1);for(let i=0;i<300&&s.p.x<536;i++)tick()
+ press();for(let i=0;i<90&&look().mode!=='drift';i++)tick()
+ assert.equal(look().seed.i,3);for(let i=0;i<90&&s.p.y>5750;i++)tick()
+ assert.equal(z.on,0);release();for(let i=0;i<30;i++)tick()
+ assert.equal(z.on,1);assert.equal(W.sleepers[3].on,0,'only the ones nearby')
+ dirs(0);for(let i=0;i<300;i++)tick();assert.equal(z.on,0)
+})
+test('thorns send him back, and only the pale ones mind the light',()=>{
+ const g=visit({home:4}),{look,tick,s,W}=g,[hard,pale]=[W.brambles.find(b=>!b.shy),W.brambles.find(b=>b.shy)]
+ const into=b=>{const p=b.pts[1];Object.assign(look(),{mode:'air',on:null,x:p[0],y:p[1]+28,vx:0,vy:0,falls:0});s.p.x=p[0];s.p.y=p[1]+28;tick();const n=look().falls;for(let i=0;i<90;i++)tick();return n}
+ assert.equal(into(hard),1);assert.equal(into(pale),1)
+ pale.open=1;pale.lit=1;assert.equal(into(pale),0)
+})
+test('if he drops out of the branches the hart comes back for him',()=>{
+ const g=visit({home:9}),{look,tick,dirs,W}=g
+ dirs(-1);for(let i=0;i<400&&g.s.p.x>1370;i++)tick()
+ dirs(0);for(let i=0;i<90;i++)tick()
  assert.equal(W.grown[0].on,1)
  W.grown[0].touched=0;for(let i=0;i<240;i++)tick()
  assert.equal(W.grown[0].on,0)
+ for(let i=0;i<400&&W.grown[0].on<1;i++){dirs(g.s.p.x>1372?-1:0);tick()}
+ assert.equal(W.grown[0].on,1,'and the way up grows again')
 })
 test('an unknown saved lantern starts at the bottom',()=>{assert.equal(visit({home:44}).look().home,0)})
 test('every painting it asks for is in the folder',{skip:!existsSync(join(__dirname,'../js/lanternwood-scene.js'))},()=>{

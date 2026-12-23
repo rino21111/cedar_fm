@@ -16,9 +16,17 @@ from scipy import ndimage as nd
 ROOT = Path(__file__).resolve().parent.parent
 A = ROOT / 'assets'
 F = 4 / 3
-JS = """const noop=()=>{},w={};const D={add(){}};const c={window:w,Discover:D,document:{}};for(const f of %s){require('vm').runInNewContext(require('fs').readFileSync(f,'utf8'),c);c.Climb=w.Climb}const L=w.Lanternwood;console.log(JSON.stringify({W:L.W,H:L.H,BOUGH:L.BOUGH,boughs:L.boughs,ground:L.ground,trunks:L.trunks,caps:L.caps,grown:L.grown.map(g=>({l:g.l,r:g.r,y:g.y,root:g.root}))}))"""
+JS = """const noop=()=>{},w={};const D={add(){}};const c={window:w,Discover:D,document:{}};for(const f of %s){require('vm').runInNewContext(require('fs').readFileSync(f,'utf8'),c);c.Climb=w.Climb}const L=w.Lanternwood;console.log(JSON.stringify({W:L.W,H:L.H,BOUGH:L.BOUGH,boughs:L.boughs,ground:L.ground,logs:L.logs,floor:L.FLOOR,caps:L.caps,grown:L.grown.map(g=>({l:g.l,r:g.r,y:g.y,root:g.root}))}))"""
 G = json.loads(subprocess.check_output(['node', '-e', JS % json.dumps([str(ROOT / 'js/climb.js'), str(ROOT / 'js/lanternwood.js')])]))
-W, H = round(G['W'] * F), round(G['H'] * F)
+# The trees are painted once, crown to root, and the middle of them is used
+# again for as long as the climb is. LOOP is the stretch that repeats.
+TREES, LOOP, SEAM = 3250, (675, 2700), 60
+for g in G['ground']:
+    for p in g:
+        p[1] -= G['floor']
+BOUGHS = G['boughs']
+G['boughs'] = [dict(b, y=b['y'] - (G['floor'] if b['y'] > G['floor'] else 0)) for b in BOUGHS if b['kind'] == 'elder' or b['y'] > G['H'] - 550]
+W, H = round(G['W'] * F), round(TREES * F)
 
 # ---- pieces, as outlines on the paintings they come from
 def c1(*p): return [(x / 2 + 130, y / 2) for x, y in p]
@@ -363,34 +371,6 @@ def layer_wood():
         for u, n, sc in ((.3, 'hang', .75), (.62, 'sprayB', .8), (.86, 'sprayC', .75)):
             i = int(u * (len(c) - 1))
             spray(n, b['x'] + b['dir'] * c[i][0], b['y'] + c[i][1] - c[0][1] + (62 if n == 'hang' else 44) + r.uniform(0, 12), (b['dir'] > 0) != (n == 'hang'), sc, dark)
-    # ---- the log the wood caught and never let go of
-    l, top, rr, bot = [G['trunks'][2][k] for k in 'ltrb']
-    log = trunk(px(rr - l), px(bot - top) + 70, 33, 7)
-    n = log.shape[1]
-    ys, xs = np.mgrid[0:log.shape[0], 0:n]
-    spike = np.interp(np.arange(n), np.arange(0, n + 14, 14), np.random.default_rng(3).uniform(0, 1, len(np.arange(0, n + 14, 14))))
-    log[..., 3] = np.where((ys < 3 + spike * 9) | (ys > log.shape[0] - 70 + 62 * spike ** 1.6), 0, log[..., 3])
-    # It hangs in old vines from a dead limb of the tree beside it
-    for n_, x, y, sc in (('sprayB', 330, 1376, .9), ('hang', 250, 1400, .8), ('sprayC', 430, 1372, .7)):
-        spray(n_, x, y, True, sc, .42)
-    vines = []
-    for x0, x1, y1_, k in ((342, 300, 1338, 0), (437, 418, 1352, 1), (372, 392, 1350, 2), (404, 340, 1342, 3)):
-        q = np.linspace(0, 1, 60)
-        pts = np.stack([x0 + (x1 - x0) * q ** 1.6 + 9 * np.sin(q * 7 + k * 2) * (1 - q), 1704 + (y1_ - 1704) * q], 1) * F
-        vines.append((pts, 1 - .4 * (k > 1)))
-    lay = np.zeros((px(1720), px(520), 4), np.uint8)
-    for pts, z in vines:
-        for wd, col, o in ((8, (8, 14, 24), 0), (5, (44, 36, 50), 0), (1, (120, 86, 72), -1.2)):
-            cv2.polylines(lay, [((pts + [o, 0]) * 16).astype(np.int32)], False, (*col, 255), max(1, round(wd * z)), cv2.LINE_AA, 4)
-    y0 = px(1330)
-    s.put(lay[y0:], 0, y0)
-    bough(s, 'mid', 138, 1336, 1, lambda c: wood(c, .55), 1.0)
-    for k_, sc in ((350, .3), (420, .26)):
-        spray('hang', k_, bot + 4, k_ > 400, sc, .6)
-    s.put(log, px(l) - 20, px(top), shade=wood)
-    # moss cap on the log
-    for x in range(l + 10, rr - 4, 17):
-        bed(s, x * F, px(top) + 8, 'daisy' if x % 3 == 0 else 'fir', .12 + .06 * r.random(), r.random() < .5, sink=5)
     # ---- the boughs themselves
     for b in G['boughs']:
         if b['kind'] == 'elder':
@@ -480,8 +460,52 @@ def layer_wood():
         for u, n, sc in ((26, 'fern', .2), (52, 'fir', .13), (150, 'daisy', .17), (208, 'fern', .16)):
             v = np.interp(u, [p[0] for p in c], [p[1] for p in c]) - c[0][1]
             bed(s, (b['x'] + b['dir'] * u) * F, (b['y'] + v) * F, n, sc, r.random() < .5, sink=6)
-    save('wood', s.c)
+    # Where the stretch comes round to its beginning, one bark grows into the other
+    a, b = (px(v) for v in LOOP)
+    n = px(SEAM)
+    x, y = s.c[b - n:b].astype(np.float32), s.c[a - n:a].astype(np.float32)
+    k = np.clip((np.arange(n)[:, None] / n - value((n, W), 13, 5) * .5 - .25) * 5 + .5, 0, 1)[..., None]
+    save('wood', np.concatenate([s.c, (x * (1 - k) + y * k).astype(np.uint8)]))
     return s.c
+
+
+def layer_boughs():
+    """Every kind of bough with its leaves on, and the logs, each on its own."""
+    r = np.random.default_rng(8)
+    s, cells, y0 = Sheet(1980, 1130), {}, 0
+    at = 80, 150  # where the bough leaves the tree, in its cell
+    for i, kind in enumerate(('long', 'moss', 'mid', 'low', 'thin')):
+        c = Sheet(700, 370)
+        curve = G['BOUGH'][kind]
+        def spray(name, x, y, flip, sc, gain):
+            im = piece(name)
+            c.put(im, x * F - im.shape[1] * sc / 2, y * F - im.shape[0] * sc / 2, flip, (round(im.shape[1] * sc), round(im.shape[0] * sc)), lambda q: leaf(q, gain))
+        for u, n, sc in ((.3, 'hang', .75), (.62, 'sprayB', .8), (.86, 'sprayC', .75))[:2 if kind == 'thin' else 3]:
+            j = int(u * (len(curve) - 1))
+            spray(n, at[0] + curve[j][0], at[1] + curve[j][1] - curve[0][1] + (62 if n == 'hang' else 44) + r.uniform(0, 12), n != 'hang', sc * (.8 if kind == 'thin' else 1), .5)
+        bough(c, kind, *at, 1)
+        spray('sprayA' if i % 2 else 'sprayC', at[0] - 30, at[1] - 40, True, .6, .72)
+        for u, n, sc in ((26, 'fern', .2), (52, 'fir', .13), (150, 'daisy', .17), (208, 'fern', .16)):
+            v = np.interp(u, [p[0] for p in curve], [p[1] for p in curve]) - curve[0][1]
+            bed(c, (at[0] + u) * F, (at[1] + v) * F, n, sc, r.random() < .5, sink=6)
+        x, y = (i % 2) * 720, (i // 2) * 378
+        s.put(c.c, x, y)
+        cells[kind] = [x, y, 700, 370]
+    for i, g in enumerate(G['logs']):
+        w, h = round((g['r'] - g['l']) * F), round((g['b'] - g['t']) * F)
+        log = trunk(w, h + 70, 33 + i * 5, 7)
+        n = log.shape[1]
+        ys, xs = np.mgrid[0:log.shape[0], 0:n]
+        spike = np.interp(np.arange(n), np.arange(0, n + 14, 14), np.random.default_rng(3 + i).uniform(0, 1, len(np.arange(0, n + 14, 14))))
+        log[..., 3] = np.where((ys < 3 + spike * 9) | (ys > log.shape[0] - 70 + 62 * spike ** 1.6), 0, log[..., 3])
+        c = Sheet(n, h + 130)
+        c.put(log, 0, 50, shade=wood)
+        for x in range(10, g['r'] - g['l'] - 4, 17):
+            bed(c, 20 + x * F, 58, 'daisy' if x % 3 == 0 else 'fir', .12 + .06 * r.random(), r.random() < .5, sink=5)
+        s.put(c.c, 1450 + i * 206 if i < 2 else 1450, 0 if i < 2 else 560)
+        cells[f'log{i}'] = [1450 + i * 206 if i < 2 else 1450, 0 if i < 2 else 560, n, h + 130]
+    print(json.dumps(cells))
+    save('boughs', s.c)
 
 
 def layer_far():
@@ -598,5 +622,5 @@ def layer_bits():
 
 P = plants()
 if __name__ == '__main__':
-    for n in sys.argv[1:] or ['far', 'mid', 'wood', 'bits']:
+    for n in sys.argv[1:] or ['far', 'mid', 'wood', 'boughs', 'bits']:
         globals()['layer_' + n]()
