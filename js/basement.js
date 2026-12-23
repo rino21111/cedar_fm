@@ -895,7 +895,7 @@
   }
   if(s.room!=='basement')return
   // The pit table and open album sit between the player and the lens.
-  if(s.p.seat&&!pet&&y>400){
+  if((s.p.seat||x>330&&x<620)&&!pet&&y>400){
    g.beginPath();g.rect(0,0,960,540)
    g.moveTo(357,461);g.quadraticCurveTo(369,449,408,446);g.lineTo(430,444)
    g.lineTo(432,437);g.lineTo(548,434);g.lineTo(558,445);g.lineTo(604,460);g.lineTo(604,498);g.lineTo(357,498);g.closePath()

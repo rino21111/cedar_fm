@@ -427,7 +427,7 @@ window.MusicLounge=(()=>{
  const neckRests=new Map()
  function stand(g,plate,key){
   const night=key==='music'
-  if(window.RoomMusic?.pose()?.kind==='guitar'){
+  if(window.RoomMusic?.pose()?.kind==='guitar'||window.Acting?.held==='guitar'){
    const tile=emptySpots.get(plate)||remember(plate,night,true)
    SceneRaster.stamp(g,tile,left*.75,top*.75,0,0)
   }else{

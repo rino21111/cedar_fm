@@ -80,6 +80,10 @@ These are source colors in the lake renderer. They describe relationships betwee
 
 **Walk cycle.** Keep the original silhouettes and the length of each step. The 2× option adds a drawing halfway through each pose, giving the player twelve frames in profile and eight facing toward or away from the camera. The dog has eight in every direction. Press **G** mid-stride to compare against the originals.
 
+**Gestures.** `Figure` keeps the painted head, torso and shoes and inks only the arms, sleeves, bent legs and props, on whole pixels. `Acting` holds one entry per activity with the place to stand, the direction to face and the spot a hand should meet. Put the player beside the part that matters, in profile where possible, so the contact is visible. Start and finish on the ordinary standing cel. Keep the lead under 1.2 seconds, let a second press skip to contact and let walking away cancel it. Less motion and full hands skip it. Check that a prop drawn in the hand has left its place in the room.
+
+**Moving in and out.** The view drifts toward the object during the gesture and carries that speed into the close-up. On the way back the last frame of the close-up fades while the room pulls out and the player finishes the movement. Sitting starts from the floor in front of a seat and ends exactly on the seated cel. `front` in `Acting` holds that distance for each seat.
+
 **Water contact.** BeachShore.shoreHeight includes the low-water offset. Fetch, splash and return must meet the edge the player sees. Dry tracks expire after 2.8 seconds. Wet paw marks can last 11 seconds. Keep those timings local to sand.
 
 **Wind and rest.** A fern moves most at the tip. A towel turns about its top fold. Offset neighboring clusters in whole pixels and vary their response to weather. Keep a fixed root and a still reference beside each moving shape.
@@ -100,7 +104,7 @@ A room entry may borrow a visual idea or call existing code. Use this inventory 
 | Ground and leaves | `SceneRaster.dapple, LakeFerns.draw`<br>[`raster.js`](../js/raster.js), [`lake-ferns.js`](../js/lake-ferns.js), [`yard-gravel.js`](../js/yard-gravel.js) | Deck and yard use dapple. The lake and yard reuse fern corners. Use a fixed seed for stable marks. | Crown silhouette, root and direction of light. |
 | Weather and light | `ValleyDay.at, Daylight.actor`<br>[`valleyday.js`](../js/valleyday.js), [`lighting.js`](../js/lighting.js), [`weatherart.js`](../js/weatherart.js) | Read conditions once. Fit light to the opening and the foot position. Check the existing shadow before adding one. | Window shape, roof shelter and lamp reach. |
 | Room layers | `stageRaster, InteriorArt, BedroomFinish`<br>[`raster.js`](../js/raster.js), [`interior-art.js`](../js/interior-art.js), [`bedroom-finish.js`](../js/bedroom-finish.js), [`scenes.js`](../js/scenes.js) | Keep a cached copy of the furnished source. Change it when the prop state changes. Paint movement over it. | Day and night sources, masks and layer order. |
-| Actors and type | `Sprites, Boots, PanelType`<br>[`sprites.js`](../js/sprites.js), [`boots.js`](../js/boots.js), [`lettering.js`](../js/lettering.js) | Keep existing poses and the dog. Use the dial lettering for tiny clues. Check the same numbers at pickup scale. | Hand grip, seating, type size and label space. |
+| Actors and type | `Sprites, Figure, Acting, Boots, PanelType`<br>[`sprites.js`](../js/sprites.js), [`figure.js`](../js/figure.js), [`acting.js`](../js/acting.js), [`boots.js`](../js/boots.js), [`lettering.js`](../js/lettering.js) | Keep existing poses and the dog. Use the dial lettering for tiny clues. Check the same numbers at pickup scale. | Hand grip, seating, type size and label space. |
 
 ### Drawing and compositing
 

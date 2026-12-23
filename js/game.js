@@ -415,8 +415,10 @@ const field=api({
  },
  sit(x,y,dir='down'){
   interrupt()
+  const from=p.seat?null:{x:p.x,y:p.y}
   Object.assign(p,{x,y,dir,seat:'resting'})
   motionTo=0;lastWalk=v.t;sound('cloth',.42)
+  settle(from,true)
  },
  act(id,props){held.clear();const o=byId(id);if(o)request({...o,...props})},
  // A scent can briefly take priority over ordinary following. It never
@@ -449,7 +451,7 @@ const shore=Shore.setup(s,v,{sound,toast,save,holdAction,interrupt,returnDog(){
 const onShore=()=>s.room==='lake'||s.room==='island'
 // Optical push-in from the object on the floor plan. The close view takes
 // over during the last part of the move, so the hardware is immediately live.
-let viewMotion,reveal
+let viewMotion,viewDrift,reveal
 let used=null
 function approach(){
  if(!used||used.room!==s.room||v.t-used.t>1||used.o.l==null)return null
@@ -468,28 +470,74 @@ function focusView(which){
  // cards open over the room and leave the camera where it is.
  const place=center||approach()
  if(!place)return
- const [x,y,z]=place,rect=canvas.getBoundingClientRect()
+ const [x,y,z]=place,rect=canvasRect()
  const sx=x*rect.width/roomWidth(),sy=y*rect.height/540
  const scale=Math.min(z,window.innerWidth/(.18*rect.width*960/roomWidth()))
  const dx=window.innerWidth/2-rect.left-sx*scale
  const dy=window.innerHeight/2-rect.top-sy*scale
  const focus='translate('+dx+'px,'+dy+'px) scale('+scale+')'
  canvas.style.transformOrigin='0 0'
- const motion=[{transform:'none'},{transform:focus}]
- const start={duration:480,easing:'cubic-bezier(.53,0,.21,1)',fill:'forwards'}
+ // Carry on from the drift that began with the gesture.
+ const moving=viewDrift&&getComputedStyle(canvas).transform
+ const motion=[{transform:moving||'none'},{transform:focus}]
+ const start={duration:moving?540:480,easing:moving?'cubic-bezier(.36,.12,.2,1)':'cubic-bezier(.53,0,.21,1)',fill:'forwards'}
  modal.classList.add('push')
  game.classList.add('zooming')
  viewMotion?.cancel()
  viewMotion=canvas.animate(motion,start)
+ viewDrift?.cancel();viewDrift=null
  reveal=modal.animate([{opacity:0,offset:0},{opacity:0,offset:.30},{opacity:1,offset:.9},{opacity:1}],{duration:480})
 }
+// The canvas as laid out, before any push-in is applied to it.
+function canvasRect(){
+ const r=canvas.getBoundingClientRect(),transform=getComputedStyle(canvas).transform
+ if(!transform||transform==='none')return r
+ const m=new DOMMatrix(transform),k=m.a||1
+ return {left:r.left-m.e,top:r.top-m.f,width:r.width/k,height:r.height/k}
+}
+// Lean in with the player while a hand goes out to the object. Most of
+// the travel comes at the end, where the close view takes over.
+function drift(x,y,seconds){
+ if(s.calm||!canvas.animate)return
+ viewDrift?.cancel()
+ canvas.style.transformOrigin='0 0'
+ const r=canvasRect(),k=1.075,sx=x*r.width/roomWidth(),sy=y*r.height/540
+ viewDrift=canvas.animate([{transform:'none'},{transform:'translate('+sx*(1-k)+'px,'+sy*(1-k)+'px) scale('+k+')'}],
+  {duration:seconds*1000,easing:'cubic-bezier(.6,0,.8,.55)',fill:'forwards'})
+}
+function driftBack(){
+ if(!viewDrift)return
+ const transform=getComputedStyle(canvas).transform
+ viewDrift.cancel();viewDrift=null
+ if(!s.calm)canvas.animate([{transform},{transform:'none'}],{duration:260,easing:'ease-out'})
+}
+// Keep the last frame of a close view for the first part of the way back.
+UI.onleave=host=>{
+ if(!viewMotion||s.calm||!canvas.animate)return
+ const still=document.createElement('canvas'),g=still.getContext('2d')
+ still.width=window.innerWidth;still.height=window.innerHeight
+ let area=0
+ // Some views are one painting. Others stack several over each other.
+ for(const c of host.querySelectorAll('canvas,img')){
+  const r=c.getBoundingClientRect(),w=c.naturalWidth??c.width,h=c.naturalHeight??c.height
+  if(!w||!h||r.width<2||r.height<2||c.checkVisibility?.({opacityProperty:true,visibilityProperty:true})===false)continue
+  g.imageSmoothingEnabled=getComputedStyle(c).imageRendering!=='pixelated'
+  try{g.drawImage(c,r.left,r.top,r.width,r.height);area=Math.max(area,r.width*r.height)}catch{}
+ }
+ if(area<still.width*still.height*.35)return
+ still.className='leaving'
+ still.setAttribute('aria-hidden','true')
+ game.append(still)
+ const fade=still.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.93)'}],{duration:240,easing:'ease-out',fill:'forwards'})
+ fade.onfinish=fade.oncancel=()=>still.remove()
+}
 function pullBack(){
- if(!viewMotion)return
+ if(!viewMotion){driftBack();return}
  const transform=getComputedStyle(canvas).transform
  reveal?.cancel();viewMotion.cancel();viewMotion=null
  modal.classList.remove('push')
  game.classList.remove('zooming')
- if(!s.calm)canvas.animate([{transform},{transform:'none'}],{duration:300,easing:'cubic-bezier(.17,.74,.31,1)'})
+ if(!s.calm)canvas.animate([{transform},{transform:'none'}],{duration:520,easing:'cubic-bezier(.33,.02,.18,1)'})
 }
 // Ordinary visits start at playing distance. Four-track punch-ins and
 // the patch book still enter the exact controls they asked for.
@@ -987,8 +1035,10 @@ function stand(){
  if(d.couch&&d.room===s.room)leaveSofa()
  const spots={bed:[284,281],music:[598,407],kitchen:[296,419],deck:[193,324],deckLeft:[139,326],lake:House.chairFront,pier:[289,344],trail:[687,362],window:[84,392]}
  const [x,y]=s.room==='gameroom'?[p.x<480?254:706,424]:spots[p.seat]||[p.x,p.y]
+ const from={x:p.x,y:p.y,seat:p.seat}
  Object.assign(p,nearest(s.room,x,y),{seat:null});sound('cloth',.48)
  motionTo=0;stopAlarm()
+ settle(from,false)
 }
 function moveObj(o,path,speed,dt){
  let remaining=dt*speed
@@ -1254,6 +1304,8 @@ function updateDog(dt,walking,pace,velocity){
 }
 const playingDoors=new Set(['go','side','out','shut','brass','upstairs','westHall','westRug','eastHall','eastRug'])
 function request(o){
+ // Asking again for the thing already in hand goes straight to it.
+ if(o&&leading()&&acting.o.id===o.id){if(contact)contact.at=v.t;return}
  // Ignore a second press before it can turn the actor away from the
  // toaster, reverse the clothing change or restart the reach.
  if(motionTo>v.t&&o&&(motion==='pickup'&&fx.grip.id===o.id||
@@ -1295,7 +1347,7 @@ function request(o){
   dogMood='tilt';moodEnd=v.t+3
  }
  const hand=FieldHands.plan(o,s)
- const point=FieldHands.approach(o,hand,s.room)
+ const point=Acting.place(o,s,FieldHands.approach(o,hand,s.room))
  const goal=nearest(s.room,point.x,point.y)
  if(dist(goal,p)<(['lamp','out','shut','go','side','path','fridge','freezer','bowl','sink','kettle','teaSink','toast','brew','stone','ball','fishing','grill','birding','pet','drape','flask','stormLight','supper','summerTable','seat','seatLeft','mug','feeder','chime','peakBell','pantry-basil'].includes(o.id)?2:12)){use(o);return}
  travel=route(s.room,p,goal)
@@ -1320,7 +1372,107 @@ function resolveContact(){
   save()
  }
 }
-function holdAction(pose='reach',dur=.6){motion=pose;motionTo=v.t+dur}
+let motionFrom=0
+function holdAction(pose='reach',dur=.6){motion=pose;motionFrom=v.t;motionTo=v.t+dur}
+// A gesture on the way into a close view. The view opens at contact, and
+// the player finishes the movement once it has closed again.
+let acting=null,settling=null,staged=null
+const leading=()=>!!acting&&!acting.clip.tail&&!acting.waiting&&motion==='act'&&motionTo>v.t
+function beginLead(o){
+ if(o.closeup||modal.open||window.RoomMusic?.pose())return false
+ const clip=Acting.lead(o,s,p,v)
+ if(!clip)return false
+ perform(o,clip,()=>applyUse(byId(o.id)?{...byId(o.id),...o}:o))
+ return true
+}
+function perform(o,clip,open){
+ acting={o,clip,begin:v.t,room:s.room,x:p.x,y:p.y,dir:p.dir}
+ staged={id:o.id,room:s.room,x:p.x,y:p.y}
+ holdAction('act',clip.contact+.3)
+ if(clip.dog)attend(clip.dog)
+ const [x,y]=o.l==null?[p.x,p.y-70]:[o.l+o.w/2,o.t+o.h/2]
+ drift(x,y-(Discover.rooms[s.room]?.viewY?.(s,v)||0),clip.contact)
+ atContact(clip.contact,()=>{
+  const kept=acting
+  if(motion==='act')motionTo=0
+  open()
+  if(modal.open){if(kept)kept.waiting=true}
+  else if(motionTo<=v.t&&kept===acting&&acting)follow()
+  if(!viewMotion)driftBack()
+ })
+}
+// Things carried in a pocket come up to the eye from wherever he stands.
+function raise(name,open){
+ if(leading()&&acting.o.id===name){if(contact)contact.at=v.t;return}
+ const clip=!busy&&!modal.open&&!v.crossing&&!v.dance&&!shore.active()&&!fetching&&!window.RoomMusic?.pose()&&
+  !Discover.rooms[s.room]?.traverse&&Acting.named(name,s,p)
+ if(!clip){open();return}
+ interrupt()
+ perform({id:name},clip,open)
+}
+// Pick the movement up where the close view interrupted it.
+function follow(){
+ const a=acting
+ acting=null
+ if(!a||a.room!==s.room||p.seat||motionTo>v.t||s.calm||Math.hypot(p.x-a.x,p.y-a.y)>3||travel.length)return
+ const clip=Acting.tail(a.clip)
+ acting={...a,clip,begin:v.t,waiting:false}
+ p.dir=a.dir||p.dir
+ holdAction('act',clip.span)
+ if(a.clip.after)attend(a.clip.after)
+}
+// The dog comes over to see, or looks up from where he is.
+function attend(cue){
+ if(d.room!==s.room||fetching||d.bed||d.couch||shore.active()||v.dance||v.t<fx.called)return
+ const near=dist(d,p)
+ if(['come','beg','watch'].includes(cue)&&near>104){
+  const side=d.x<p.x?-1:1
+  dogDestination(p.x+side*67,p.y+21)
+ }
+ dogMood={sniff:'sniff',happy:'happy'}[cue]||'tilt'
+ moodEnd=v.t+(cue==='happy'?1.9:2.6)
+ nextDog=Math.max(nextDog,v.t+7)
+}
+function settle(from,down){
+ settling=null
+ if(!from||s.calm||busy||v.crossing||s.recordHand||s.duck.room==='hand'||s.cup==='hand'||from.seat==='bed'||from.room&&from.room!==s.room)return
+ const q=Acting.seat(from,p,down,s.room)
+ if(q.d>250)return
+ settling={q,begin:v.t,room:s.room,seat:from.seat||p.seat}
+}
+// Lay the gesture over the pose the room would have drawn.
+function gestures(walk){
+ const o=v.player
+ Acting.held=null
+ if(settling){
+  const {q,begin,room}=settling,t=v.t-begin
+  if(room!==s.room||t>Acting.sitSpan(q)||o.playing||q.down&&!p.seat||!q.down&&p.seat||modal.open)settling=null
+  else if(walk&&!q.down){
+   const k=Math.max(0,1-t/.16)
+   if(k)o.shift={x:q.dx*k,y:q.dy*k}
+   else settling=null
+  }else{
+   const r=Acting.seating(q,t)
+   o.shift={x:r.x,y:r.y,seat:r.walk&&s.room!=='kitchen'?null:settling.seat}
+   if(r.walk)Object.assign(o,{pose:'walk',dir:r.walk,stride:r.stride})
+   else Object.assign(o,{pose:'act',act:r.act,sipLeft:0})
+   return
+  }
+ }
+ if(acting&&!acting.waiting&&motion!=='act')acting=null
+ if(acting?.waiting&&!modal.open)follow()
+ if(viewDrift&&!modal.open&&!leading())driftBack()
+ if(acting?.clip.tail&&motionTo<=v.t)acting=null
+ if(o.pose==='act'&&!o.act)o.pose='stand'
+ if(walk||p.seat||s.calm||o.playing||o.act)return
+ const act=motion==='act'&&acting?Acting.pose(acting.clip,acting.waiting?acting.clip.contact:Math.max(0,v.t-acting.begin)):
+  motionTo>v.t&&o.pose==='reach'&&!o.pouring&&!o.grip&&used?.room===s.room&&Math.hypot(p.x-used.x,p.y-used.y)<2?
+   Acting.reach(used.o,s,p,v.t-motionFrom,motionTo-motionFrom):null
+ if(act){
+  Object.assign(o,{pose:'act',act})
+  Acting.held=act.holding||null
+ }
+}
 // A seat and its side table are a single reachable place. Leave the
 // cup in hand until the player sets it down or needs a hand for food.
 function atCupSeat(){
@@ -1360,7 +1512,9 @@ function setCup(){
 }
 function sit(id){
  const key=id==='seatLeft'?'deckLeft':id==='rest'?'pier':id==='look'||s.room==='bed'?'window':s.room
+ const from=p.seat?null:{x:p.x,y:p.y}
  Object.assign(p,{...seats[key],seat:key});sound('cloth');lastWalk=v.t;motionTo=0
+ settle(from,true)
  if(s.room===d.room&&!fetching){
   const spot={music:[585,404],kitchen:[302,422],deck:[141,330],deckLeft:[193,330],lake:[besideChair.x,besideChair.y],trail:[743,355],pier:[290,367],window:[93,386]}[key]
   dogDestination(...spot);nextDog=v.t+22
@@ -1404,13 +1558,13 @@ function use(o){
     !field.canThrow()){
   toast(fetching?'He’s fetching the duck.':'Your hands are full.');return
  }
- if(!beginPickup(o))applyUse(o)
+ if(!beginPickup(o)&&!beginLead(o))applyUse(o)
 }
 function applyUse(o,grasping=false){
  // The hand already has a motion. Let the room run all of its usual
  // inventory, sound and journal logic without starting a second reach.
  const controls=grasping?{...field,hold(){}}:field
- used={o,room:s.room,t:v.t}
+ used={o,room:s.room,t:v.t,x:p.x,y:p.y}
  if(window.Discover?.handle('use',o.id,s,controls,o))return
  switch(o.id){
  case 'side':change(s.room==='music'?'yard':'music','side');return
@@ -1676,7 +1830,13 @@ function current(){
   if(food)return food
  }
  if(p.seat)return {id:'stand',label:'Stand up'}
- if(v.t<motionTo)return null
+ if(v.t<motionTo&&!(motion==='act'&&acting?.clip.tail))return null
+ // A gesture can leave the player a step to the side of the object, and
+ // closer to its neighbour. Until they move, the key means the same thing.
+ if(staged&&staged.room===s.room&&Math.hypot(p.x-staged.x,p.y-staged.y)<1){
+  const same=byId(staged.id)
+  if(same)return same
+ }
  // The dog often stands just behind the player at the sign. Facing up
  // toward the trail should take it, even with the dog in petting range.
  if(s.room==='yard'&&p.dir==='up'&&p.x>=House.yardPath.left&&p.y<=House.yardPath.bottom)return byId('path')
@@ -1704,6 +1864,7 @@ function current(){
 function interact(){
  if(v.dance||target?.id==='dance'){interrupt();return}
  if(shore.active()){shore.key(' ');return}
+ if(leading()){request(acting.o);return}
  const o=current()
  if(o?.id==='stand'||!o&&p.seat){stand();return}
  if(o)request(o)
@@ -1795,6 +1956,8 @@ function standing(){
  if(o.pose!=='stand'||o.playing||s.calm||target||modal.open)return
  const idle=v.t-Math.max(lastWalk,motionTo,restFrom)
  o.breath=idle>.7&&idle%3.6>1.7
+ const habit=!o.listening&&!shore.active()&&!o.mug&&!o.duck&&!o.record&&!d.couch&&Acting.habit(idle,p.dir)
+ if(habit){Object.assign(o,{pose:'act',act:habit});return}
  // Every so often look over at the dog, then back at whatever it was.
  const turn=(idle-7)%19
  if(idle<7||turn>2.6||o.listening||d.room!==s.room||shore.active()||Math.abs(d.x-p.x)<14||dist(d,p)>330)return
@@ -1940,6 +2103,7 @@ function updatePlayer(dt){
   Object.assign(v.player,{pose:u<.72?'reach':'eat',snack:'toast',inHand:u>=.33,
    liftSnack:s.calm?.88:Math.min(1,u/.29)*(.97-.31*limit((u-.35)/.37)),bitten:u>=.86})
  }
+ gestures(walk&&!action)
  updateDog(dt,walk&&!p.seat,walk&&!s.slow&&!fetching&&!p.seat?jog:0,travelDistance/dt)
  if(v.dance)danceStep(dt)
  if(shore.dogBusy())v.pet={...v.pet,x:d.x,y:d.y}
@@ -2092,9 +2256,9 @@ const actions={
  journal:()=>Journal.open(s,field),
  binoculars:()=>{
   const site=window.CedarBirds?.homeOrHabitat(s)
-  if(site)device(site==='home'?'look':'birding')
+  if(site)raise('binoculars',()=>device(site==='home'?'look':'birding'))
  },
- settings,controls,camera:()=>CedarFilm.open(s,field),
+ settings,controls,camera:()=>raise('camera',()=>CedarFilm.open(s,field)),
  full:fullscreen,tape:()=>device('tape'),sky,sound:()=>{
   s.muted=!s.muted
   if(!s.muted&&s.volume===0)s.volume=.65

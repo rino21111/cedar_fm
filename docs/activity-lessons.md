@@ -170,6 +170,12 @@ Check storage limits, backgrounding and an interrupted handoff. Keep older disco
 
 [Room recovery](../tests/loading.cjs) · [Table loading](../tests/tableloader.cjs) · [Save boundaries](../README.md#saving)
 
+## Showing the hand before the close-up
+
+Activities used to begin with a still figure and a cut to the close view. The player now reaches for the actual handle, dial or tool, and the view follows the hand in. The dog comes over or looks up. This adds up to a second to the way in, so a second press goes straight there. Reduced motion skips it. After closing, the same key still means the same object even though the player may be standing nearer to its neighbor.
+
+[Gesture checks](../tests/acting.cjs)
+
 ## Trying the next idea
 
 Try the same reasoning for the timing of a tea pour or a scramble above the tarn. Name the cue and the player's decision. Preserve easy travel and quiet visits. These are ideas to test, with no commitment to build them.

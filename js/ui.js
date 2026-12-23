@@ -38,7 +38,7 @@ const $=s=>document.querySelector(s)
 for(const i of document.querySelectorAll('[data-i]'))i.innerHTML=glyph(i.dataset.i)
 const clock=m=>[Math.floor(m/60)%24,Math.floor(m%60)].map(n=>String(n).padStart(2,'0')).join(':')
 const modal=$('#modal'),host=$('#host'),flash=$('#flash')
-let toastTimer,current,quit,closeNotify
+let toastTimer,current,quit,leave,closeNotify
 function toast(text,time=2550){
  clearTimeout(toastTimer)
  ;(modal.open?modal:$('#feedback')).append(flash)
@@ -63,6 +63,8 @@ function page(title,i,fn,type){
 }
 function close(){
  if(!modal.open)return
+ // The room can hold on to the last frame while the camera pulls back.
+ if(!stack.length)leave?.(host)
  const handler=current;current=null
  handler?.destroy?.()
  if(stack.length){
@@ -96,5 +98,5 @@ modal.addEventListener('click',e=>{
 })
 $('#back').onclick=close
 function indicator(e,k){if(e.dataset.i!==k){e.dataset.i=k;e.innerHTML=glyph(k)}}
-window.UI={icon,indicator,$,modal,host,toast,clock,close,show,page,set onclose(cb){quit=cb},get current(){return current}}
+window.UI={icon,indicator,$,modal,host,toast,clock,close,show,page,set onclose(cb){quit=cb},set onleave(cb){leave=cb},get current(){return current}}
 })()

@@ -71,7 +71,8 @@ function surface(w,h){
 }
 // Work in unscaled actor coordinates. In particular, the two walkers
 // can occupy different depths of the same switchback in one frame.
-const W=144,H=165,X=72,Y=150
+// Wide enough for a rod at full stretch.
+const W=240,H=190,X=120,Y=175
 const body=surface(W,H),mask=surface(W,H),tone=surface(960,540)
 const grid=SceneRaster.scale
 for(const layer of [body,mask]){
@@ -255,9 +256,10 @@ function actor(ctx,s,x,y,o,pet=false,seat=null,v={}){
   o={...o,cupState}
  }
  const feetY=pet?Y-(o.lift||0):Y
- const styled=!o.playing&&!o.paperPose&&BedroomStyle.hybrid(s)&&BedroomActors.draw(body,X,feetY,o,pet)
+ const styled=!o.playing&&!o.paperPose&&!o.act&&BedroomStyle.hybrid(s)&&BedroomActors.draw(body,X,feetY,o,pet)
  if(!styled){
   if(pet)Sprites.dog(body,X,feetY,o)
+  else if(o.act)Figure.draw(body,X,Y-(o.act.rise||0)/grid,o,o.act)
   else if(o.paperPose)SkimThrow.paper(body,s,X,Y,o.paperPose,o.t)
   else if(o.dance)CedarDance.person(body,X,Y,o)
   else if(o.pose!=='reach'||!Discover.rooms[s.room]?.reach?.(body,s,X,Y,o))Sprites.person(body,X,Y,o)

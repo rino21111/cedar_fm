@@ -613,6 +613,8 @@
  }
  // Cut the foreground silhouettes out of the character layer. This keeps
  // paws and shoes behind the furniture while crossing a narrow doorway.
+ // The strap leaves its stand as soon as a hand closes on the neck.
+ const guitarOut=()=>window.RoomMusic?.pose()?.kind==='guitar'||window.Acting?.held==='guitar'
  function behind(r,x,y,seated,inventory){
   function cut(points){
    ctx.beginPath();ctx.rect(0,0,960,540);ctx.moveTo(points[0],points[1])
@@ -658,7 +660,7 @@
   if(r==='music'){
    if(x<362&&y<416){
     cut([264,415,266,405,270,405,276,408,282,405,286,405,288,415,284,415,282,409,278,411,278,416,274,416,274,411,270,409,268,415])
-    if(window.RoomMusic?.pose()?.kind!=='guitar')cut([266,377,274,369,282,375,282,391,280,391,280,425,292,429,292,448,300,470,292,482,255,482,255,459,262,447,259,431,272,425,272,392,267,390])
+    if(!guitarOut())cut([266,377,274,369,282,375,282,391,280,391,280,425,292,429,292,448,300,470,292,482,255,482,255,459,262,447,259,431,272,425,272,392,267,390])
     cut([119,393,145,392,146,379,188,379,192,392,204,392,210,387,227,387,232,393,246,393,240,506,120,506])
     if(x<190)cut([12,337,60,319,98,319,114,344,137,345,145,355,145,375,121,379,105,420,95,469,42,469,12,423])
    }
@@ -899,6 +901,9 @@
   const char=()=>{
    let {x,y}=p,pose=player
    if(r==='meadow'&&p.seat&&v.swing){x+=v.swing.x;y+=v.swing.y}
+   // Between the floor and a chair he is drawn on his way there.
+   const settling=pose.shift
+   if(settling){x+=settling.x;y+=settling.y}
    ctx.save()
    const path=v.crossing
    if(path){
@@ -914,7 +919,7 @@
     }
     if(path.enter&&q===1)v.crossing=null
    }
-   if(!place)behind(r,x,y,p.seat,s.discover)
+   if(!place)behind(r,x,y,settling?settling.seat:p.seat,s.discover)
    window.Discover?.each('clip',ctx,s,x,y,false)
    if(pose.supper&&pose.pose==='sit')seatedBite(x,y,pose,night)
    if(pose.playing?.machine){
@@ -923,7 +928,7 @@
     ctx.quadraticCurveTo(682,426,644,450);ctx.closePath();ctx.clip()
     y+=12
    }
-   Daylight.actor(ctx,s,x,y,pose,false,p.seat,v)
+   Daylight.actor(ctx,s,x,y,pose,false,settling?null:p.seat,v)
    if(!place?.landscape&&(openAir||r==='deck')&&!path)WeatherArt.breath(ctx,s,pose,x,y,t)
    if(r==='lake')v.shore.hand(ctx,night)
    if(pose.plate&&pose.pose==='sit'){

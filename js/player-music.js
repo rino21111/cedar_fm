@@ -31,12 +31,19 @@ window.PlayerMusic=(()=>{
  // The neck has a stronger diagonal in hand than on its stand.
  const slant=-.31
  let parlor,tenor
- function guitar(){
+ // On its way up from the stand it turns through a dozen painted angles.
+ const turned=new Map()
+ function turning(g,x,y,angle){
+  const key=round((angle-slant)*10)
+  if(!turned.has(key))turned.set(key,guitar(slant+key/10,190,190,95,95))
+  g.drawImage(turned.get(key),round(x)-95,round(y)-95)
+ }
+ function guitar(angle=slant,width=160,height=98,ox=58,oy=56){
   const c=document.createElement('canvas')
-  c.width=160;c.height=98
+  c.width=width;c.height=height
   const g=c.getContext('2d'),{path,dot,line,ramp}=paint(g)
-  g.translate(58,56)
-  g.rotate(slant)
+  g.translate(ox,oy)
+  g.rotate(angle)
   g.lineJoin='round'
   const outline='M-51 0C-51 -23 -37 -31 -20 -25C-11 -22 -8 -16 1 -19C16 -25 23 -15 23 0C23 15 16 25 1 19C-8 16 -11 22 -20 25C-37 31 -51 23 -51 0Z'
   g.save()
@@ -554,5 +561,5 @@ window.PlayerMusic=(()=>{
   else if(m.kind==='sax')wind(g,m,opt.jacket)
   g.restore()
  }
- return {draw}
+ return {draw,turning}
 })()

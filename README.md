@@ -38,7 +38,7 @@ In the bedroom trial, **H** cycles through **Original → Clean → Refined**. D
 
 Use the play link above or build and open **Cedar-FM.html** for offline play. Each hosting domain keeps its own local save. The optional Bannerfolk table needs a connection on first use. It keeps the last working version in browser storage when available. To run this source folder instead, use `python3 -m http.server 8000 --bind 127.0.0.1` in the folder and go to `http://127.0.0.1:8000/`. The source version loads its sound files over HTTP. It needs no package installation or accounts.
 
-Your first tap or keypress enables sound. Tap the bedside clock to snooze for six more minutes, or tap the floor to get up. Tap any object to walk over and use it. Point at something to see its name. When you stop beside it, a tag shows what E or a tap will do. Hidden things keep quiet.
+Your first tap or keypress enables sound. Tap the bedside clock to snooze for six more minutes, or tap the floor to get up. Tap any object to walk over and use it. Point at something to see its name. When you stop beside it, a tag shows what E or a tap will do. Hidden things keep quiet. Press or tap again while reaching for something to open it right away.
 
 Tap the small clock to wait or check the forecast. When you’re away from home, tap the house beside the clock and confirm **Teleport home** to return to the bedroom with your dog at the current time. The journal stays in the top-right corner as you explore. Open **…** for sound, fullscreen, controls or settings.
 
