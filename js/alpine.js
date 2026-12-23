@@ -81,6 +81,7 @@ window.Alpine=(()=>{
  function walk(r,dir,api){
   const to=order[order.indexOf(r)+dir]
   if(!to)return false
+  if(r==='saddle'&&dir===1&&window.Upperline&&!Upperline.open(api.state)){api.toast('Above here it is all ice. The long way up starts at the back of the observatory.',4600);return true}
   if(to==='fork'||to==='highwire'||to==='icefall'||to==='crag')Discover.rooms[to].arrive(dir,api)
   else if(to==='station')api.go(to,897,419,'left')
   else{

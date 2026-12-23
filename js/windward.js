@@ -52,7 +52,7 @@ window.Windward=(()=>{
   pad?.remove();pad=null
   if(s.room!=='windward')return
   const saved=s.discover.windward
-  home=from?0:camps[saved?.home]?saved.home:0
+  home=(!from||from==='summit'||from==='crest')&&camps[saved?.home]?saved.home:0
   events=[];told={};clock=0;falls=0;holding=false;pressed=9;touchDir=0;arrived=home===SUMMIT?20:0
   reset(s);settle(s)
   best=arrived?1:height(s)

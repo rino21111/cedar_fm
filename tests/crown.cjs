@@ -56,8 +56,8 @@ test('the sun puts out the last ribbons, and standing about is a fall',()=>{
  assert.ok(n>60&&n<240,n+' frames');for(let i=0;i<90;i++)tick()
  assert.equal(look().sun,0);assert.equal(W.ribbons[6].live,1);assert.equal(s.p.x,W.camps[6].x)
 })
-test('coming back over the top, he is at the top',()=>{
- const g=visit({home:2});g.W.enter(g.s,{fx(){},save(){},toast(){},go(){}},'crest');assert.equal(g.look().home,7)
+test('from the observatory or the peak he goes on at his last lantern, and from below he starts at the first',()=>{
+ for(const [from,home] of [['summit',2],['crest',2],['windward',0]]){const g=visit({home:2});g.W.enter(g.s,{fx(){},save(){},toast(){},go(){}},from);assert.equal(g.look().home,home)}
 })
 if(process.argv.includes('--log'))climb(visit(),console.log)
 module.exports={visit,climb}

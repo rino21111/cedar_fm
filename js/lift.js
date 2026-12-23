@@ -1010,9 +1010,9 @@
    fade.cancelScheduledValues(now);fade.setTargetAtTime(0,now,.035)
   }
  }
- function ride(s,api){
-  const up=s.room!=='summit',night=s.minute<325||s.minute>=1110
-  api.show(up?'Ascent to the observatory':'Descent to the forest',host=>{
+ function ride(s,api,trip={}){
+  const up=trip.up??s.room!=='summit',night=s.minute<325||s.minute>=1110
+  api.show(trip.title||(up?'Ascent to the observatory':'Descent to the forest'),host=>{
    const cv=canvasView(host,'Riding the aerial tram. Tap or press Enter to arrive.')
    const g=cv.getContext('2d')
    const d=ridge(api.art('station'),night)
@@ -1022,7 +1022,8 @@
    function arrive(){
     if(closed)return
     api.close()
-    if(up)api.go('summit')
+    if(trip.arrive)trip.arrive()
+    else if(up)api.go('summit')
     else api.go('station',718,412,'down')
    }
    function size(){

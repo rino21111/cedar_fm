@@ -1435,7 +1435,7 @@
  }
  function items(s,A){
   if(s.room!=='summit')return
-  A('summitRide','Ride down',0,49,111,246,60,307,'up')
+  A('summitRide',window.Upperline?.running(s)?'Ride the tram':'Ride down',0,49,111,246,60,307,'up')
   A('summitRadio','Transmitter',118,98,210,191,230,313,'up')
   A('summitView','Look down at home',335,46,279,216,469,301,'up')
   A('summitLog','Read station chart',166,52,97,57,164,304,'up')
@@ -1446,7 +1446,7 @@
  function use(id,s,api){
   if(s.room!=='summit')return false
   switch(id){
-   case 'summitRide':window.CedarLift.ride(s,api);break
+   case 'summitRide':if(!window.Upperline?.board(s,api,'summit'))window.CedarLift.ride(s,api);break
    case 'summitRadio':
     api.fx('click')
     api.show('Transmitter',host=>radioDesk(host,s,api));break
