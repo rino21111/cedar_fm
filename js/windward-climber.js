@@ -1,7 +1,7 @@
-/* The climber, small enough to read at a glance: a head of curls, two dark
-   eyes, a red cloak and boots, with the pup looking over his shoulder.
+/* The climber, small enough to read at a glance: a head of curls, a beard,
+   a big red parka and a long scarf, with the pup riding in his pack.
    There is a handful of poses and he snaps from one to the next. Weight is
-   carried by the cloak, which is always a moment behind him, and by how he
+   carried by the parka and scarf, always a moment behind him, and by how he
    squashes when he lands and stretches when he leaves the ground. */
 window.WindwardClimber=(()=>{
  'use strict'
@@ -38,7 +38,7 @@ window.WindwardClimber=(()=>{
    o.cx=4;o.cy=-45;o.dx=-1;o.dy=-43
    o.ax=2+v*(hang?7:-5)+sin(t*3)*.8;o.ay=1-abs(v)*3;o.bx=-3+v*(hang?5:-6)-sin(t*3)*.8;o.by=2.4-abs(v)*2
   }else if(a.mode==='ride'){
-   // The water has the cloak, and he is standing on it.
+   // The water has the parka, and he is standing on it.
    const up=(a.fall?.flow??-1)<0?1:-1,v=clamp(a.vx/235,-1,1)*a.face,s=sin(t*9)
    o.turn=v*.26*a.face;o.wide=1;o.nod=-.24*up;o.hy=-1*up;o.lean=.05
    o.ax=5+s*.7;o.ay=-3;o.bx=-4;o.by=-1-s*.7
@@ -60,7 +60,7 @@ window.WindwardClimber=(()=>{
  function advance(dt,s,a){
   const t=a.clock,o=target(a,t)
   still=a.mode==='ground'&&abs(a.vx)<10?still+dt:0
-  // He turns round in a frame or two. The cloak takes longer.
+  // He turns round in a frame or two. The scarf takes longer.
   turn+=(a.face-turn)*(1-exp(-dt*44))
   const k=1-exp(-dt*(a.mode==='ground'?46:a.mode==='swing'||a.mode==='drift'?16:32))
   for(const n in o)if(n!=='turn')now[n]+=(o[n]-now[n])*k
@@ -123,30 +123,28 @@ window.WindwardClimber=(()=>{
   if(now.grip<.08)return
   b.save();b.globalAlpha=clamp(now.grip*1.6);b.lineCap='round'
   const sx=far?4:1,sy=-19+max(0,at('dip'))*14
-  for(const [w,c] of [[6,INK],[3.4,far?'#7e2230':'#d44a30']]){b.strokeStyle=c;b.lineWidth=w;b.beginPath();b.moveTo(sx,sy);b.lineTo(x,y);b.stroke()}
-  dot(b,x,y,3.4,INK);dot(b,x,y,2.2,'#f8c795');b.restore()
+  for(const [w,c] of [[6,INK],[3.4,far?'#8a2a35':'#d8482f']]){b.strokeStyle=c;b.lineWidth=w;b.beginPath();b.moveTo(sx,sy);b.lineTo(x,y);b.stroke()}
+  dot(b,x,y,3.4,INK);dot(b,x,y,2.2,'#ffe9c4');b.restore()
  }
  function figure(b,a){
   const dip=at('dip'),sq=1-dip*.9,fat=1+dip*.7,hem=at('hem'),rise=at('rise'),wide=now.wide,h=headAt()
   b.save();b.scale(clamp(fat,.86,1.3),1)
   arm(b,now.dx,now.dy,true);boot(b,now.bx,now.by,-2,true)
   boot(b,now.ax,now.ay,2,false)
-  // ---- the cloak. Shoulders stay with him, the hem follows.
+  scarf(b,h,hem,rise)
+  // ---- the parka. Shoulders stay with him, the hem swings after.
   b.save();b.transform(1,0,-now.lean,clamp(sq,.6,1.16),0,0)
-  const spread=wide*6+max(0,rise)*.32,by=-5.5-rise*.95,fy=-5.5-rise*.55
-  const B={x:-9+hem-spread,y:min(-3.5,by)},E={x:8.5+hem*.3+spread*.7,y:min(-3.5,fy)}
-  const cloak=()=>{
-   b.beginPath();b.moveTo(4.6,-22);b.quadraticCurveTo(9.4+spread*.4,-15,E.x,E.y)
-   // Two bites out of the hem
-   const m=(u,d)=>[mix(E.x,B.x,u),mix(E.y,B.y,u)+d]
-   b.lineTo(...m(.2,-2.6));b.lineTo(...m(.42,1));b.lineTo(...m(.63,-2.8));b.lineTo(B.x,B.y)
-   b.quadraticCurveTo(-10+hem*.25-spread*.4,-14,-4.8,-22);b.closePath()
-  }
-  shape(b,cloak,'#d2432d',2.8);b.save();cloak();b.clip()
+  const spread=wide*3.5+max(0,rise)*.22,B={x:-9.4+hem*.85-spread,y:min(-6,-7.4-rise*.62)},E={x:9.4+hem*.24+spread*.7,y:min(-6,-7.4-rise*.36)}
+  const mx=(B.x+E.x)/2,my=(B.y+E.y)/2
+  const coat=()=>{b.beginPath();b.moveTo(4.8,-22);b.bezierCurveTo(9.4,-19,E.x+1.6,-12,E.x,E.y);b.quadraticCurveTo(mx,my+3.4,B.x,B.y);b.bezierCurveTo(B.x-1.6,-12,-9,-19,-4.8,-22);b.closePath()}
+  shape(b,coat,'#d8482f',2.8);b.save();coat();b.clip()
   // One shadow, one light
-  b.fillStyle='#94273a';b.beginPath();b.moveTo(-3,-24);b.quadraticCurveTo(-3.5+hem*.2,-14,B.x*.35,-1);b.lineTo(-40,2);b.lineTo(-40,-26);b.closePath();b.fill()
-  b.strokeStyle='#ff8a4c';b.lineWidth=1.7;b.beginPath();b.moveTo(4,-21);b.quadraticCurveTo(7.6+spread*.4,-15,E.x-1.7,E.y);b.stroke()
-  b.restore();b.restore()
+  b.fillStyle='#a22f38';b.beginPath();b.moveTo(-3,-24);b.quadraticCurveTo(-4+hem*.1,-14,mx-4,2);b.lineTo(-40,2);b.lineTo(-40,-26);b.closePath();b.fill()
+  b.strokeStyle='#ff8d52';b.lineWidth=1.7;b.beginPath();b.moveTo(5,-21);b.bezierCurveTo(8,-18,E.x-.4,-12,E.x-1.6,E.y);b.stroke()
+  b.restore()
+  // One bright band round the hem
+  b.lineCap='round';for(const [w,c] of [[5,INK],[2.5,'#f2a93f']]){b.strokeStyle=c;b.lineWidth=w;b.beginPath();b.moveTo(E.x-.6,E.y);b.quadraticCurveTo(mx,my+3.4,B.x+.6,B.y);b.stroke()}
+  b.restore()
   const high=now.cy<-32
   if(high)arm(b,now.cx,now.cy,false)
   pup(b,h,a)
@@ -157,6 +155,9 @@ window.WindwardClimber=(()=>{
  // Two ears and a nose, keeping an eye on where they have been
  function pup(b,h,a){
   const f=at('ears')
+  b.save();b.translate(h.x-13.4,h.y+12+max(0,at('dip'))*4);b.rotate(now.lean*.7)
+  shape(b,()=>{b.beginPath();b.roundRect(-4.6,-6,9.6,10.6,3.2)},'#3f7a5a',2.6)
+  b.fillStyle='#2b5747';b.fillRect(-4.6,.4,9.6,1.5);b.restore()
   b.save();b.translate(h.x-14,h.y+2.6+(a.mode==='ground'?max(0,at('dip'))*4:0));b.rotate(now.lean*.4);b.scale(-1,1)
   const ear=(x,far)=>{b.save();b.translate(x,-4.4);b.rotate((far?-.25:.2)-f*.8);shape(b,()=>{b.beginPath();b.ellipse(far?1:-1,3.4,2.3,4.4,far?-.2:.25,0,TAU)},far?'#a8622f':'#8a4a27',2);b.restore()}
   shape(b,()=>{b.beginPath();b.ellipse(0,0,6.2,5.7,0,0,TAU)},'#f0b56a',2.4)
@@ -165,22 +166,30 @@ window.WindwardClimber=(()=>{
   if(blink>.12)dot(b,1.7,-1.3,1,INK,1.35);else{b.fillStyle=INK;b.fillRect(.7,-1.2,2,.8)}
   b.restore()
  }
+ // The loose end of it, streaming out behind
+ function scarf(b,h,hem,rise){
+  const x=h.x-2,y=h.y+8.4,ex=x-14+hem*2,ey=y+11-rise*1.9-abs(hem)*.75,ripple=sin((blink+3.7)*9)*1.5
+  const cx=mix(x,ex,.5),cy=mix(y,ey,.3)-3
+  shape(b,()=>{b.beginPath();b.moveTo(x,y-2.4);b.quadraticCurveTo(cx,cy-2.4+ripple,ex,ey-3.4);b.lineTo(ex+3,ey);b.lineTo(ex+.6,ey+3.2);b.quadraticCurveTo(cx,cy+3.6+ripple,x,y+2.4);b.closePath()},'#f2a93f',2.4)
+ }
  const CURLS=[[-8.2,2.2,4],[-9.2,-3.4,4.2],[-6.4,-8.2,4.3],[-1,-10.4,4.5],[4.4,-9.2,4]]
  function head(b,h){
   b.save();b.translate(h.x,h.y);b.rotate(now.nod+now.lean*.25)
-  // Collar
+  // The scarf, twice round
   shape(b,()=>{b.beginPath();b.ellipse(-1.2,8.4,7.4,3,-.05,0,TAU)},'#f2a93f',2.4)
   b.fillStyle=INK;for(const [x,y,r] of CURLS){b.beginPath();b.arc(x,y,r+1.3,0,TAU);b.fill()}
   shape(b,()=>{b.beginPath();b.ellipse(0,-.6,10.6,9.8,0,0,TAU)},'#5f2f22',2.6)
   for(const [x,y,r] of CURLS)dot(b,x,y,r,'#5f2f22')
   b.strokeStyle='#a45c35';b.lineWidth=1.5;b.lineCap='round'
   for(const [x,y,r] of CURLS.slice(1)){b.beginPath();b.arc(x,y,r*.6,-2.5,-.9);b.stroke()}
-  // A plain pale face with a beard under it, and that is all
-  const face=()=>{b.beginPath();b.moveTo(-1.6,-4.6);b.quadraticCurveTo(4,-7,9.4,-4.8);b.quadraticCurveTo(11.6,0,10,4.2);b.quadraticCurveTo(6.6,9.4,1,8.2);b.quadraticCurveTo(-3.8,5.4,-1.6,-4.6);b.closePath()}
-  face();b.fillStyle='#fbd3a4';b.fill();b.save();face();b.clip()
-  b.fillStyle='#8c4a2c';b.beginPath();b.moveTo(-5,1.6);b.quadraticCurveTo(0,4.9,4.4,4.2);b.quadraticCurveTo(8,4.6,12,2.6);b.lineTo(12,12);b.lineTo(-5,12);b.closePath();b.fill();b.restore()
-  if(blink>.12){dot(b,3,-.4,1.65,INK,2.9);dot(b,8,-.4,1.45,INK,2.8)}
-  else{b.fillStyle=INK;b.fillRect(1.4,.3,3.3,1.1);b.fillRect(6.6,.3,2.8,1.1)}
+  // A round warm face with a nose, and a beard as curly as the rest of him
+  const face=()=>{b.beginPath();b.ellipse(4.6,.4,6.6,6.6,0,0,TAU)}
+  face();b.fillStyle='#f3b27d';b.fill()
+  b.fillStyle='#8c4a2c'
+  for(const [x,y,q] of [[-1.4,4.6,2.7],[1.8,7,3],[5.6,7.4,3],[9,5.4,2.4]]){b.beginPath();b.arc(x,y,q,0,TAU);b.fill()}
+  if(blink>.12){dot(b,3.4,-1.1,1.55,INK,1.9);dot(b,8.5,-1.1,1.4,INK,1.8)}
+  else{b.fillStyle=INK;b.fillRect(1.9,-1.2,3,1.1);b.fillRect(7.2,-1.2,2.6,1.1)}
+  shape(b,()=>{b.beginPath();b.ellipse(10.8,2.1,1.9,1.6,0,0,TAU)},'#f7bd88',1.3);dot(b,9.6,2,2.4,'#f3b27d',1.5)
   // Lamp
   b.strokeStyle=INK;b.lineWidth=1.8;b.beginPath();b.moveTo(-9.6,-4.4);b.quadraticCurveTo(0,-8.4,8,-7);b.stroke()
   dot(b,7.6,-7.4,3.3,INK);dot(b,8,-7.4,2.1,'#fff3c0')
