@@ -9,13 +9,16 @@ window.Windward=(()=>{
  const {abs,min,max,sin,cos,PI,hypot,floor,sign,atan2,exp,sqrt}=Math
  const clamp=(x,a=0,b=1)=>min(b,max(a,x)),mix=(a,b,u)=>a+(b-a)*u
  const ease=u=>{u=clamp(u);return u*u*(3-2*u)}
- const W=1920,H=2520,VIEW=540
+ const W=1920,H=4020,VIEW=540,FOOT=3880
  const HALF=11,TALL=54,HAND=60
  const STEP=1/120,PACE=1.12,G=1650,RUN=285,JUMP=590,REACH=285
  // The mountain. Everything he can touch is one of these.
  const rock=[
-  [-60,2380,430,2600],[540,2310,690,2600],[1090,2290,1660,2600],
-  [-60,1900,90,2380],[1620,1760,1990,2600],[800,1890,1180,2060],[1180,1890,1500,2160],
+  [-60,3880,430,4100],[540,3810,690,4100],[1090,3790,1660,4100],
+  [-60,3400,90,3880],[1620,3260,1990,4100],[800,3390,1180,3560],[1180,3390,1500,3660],
+  [-60,3200,330,3400],[-60,2750,190,3100],
+  [330,2830,640,2980],[596,2752,640,2830],[830,2800,1030,3020],[986,2722,1030,2800],[1230,2760,1430,2990],[1386,2682,1430,2760],
+  [1290,2180,1440,2560],[1600,2060,1990,2900],[800,2200,965,2290],[1490,1700,1650,1860],
   [-60,1700,330,1900],[-60,1250,190,1600],[1700,1330,1990,1760],
   [-60,640,250,1250],[1560,560,1990,1180],[1300,800,1430,1040]
  ].map(([l,t,r,b])=>({l,t,r,b}))
@@ -26,10 +29,16 @@ window.Windward=(()=>{
   [1230,1180,1400,1330,2.6],[1400,1180,1990,1330,3.4],
   [980,760,1130,900,1.05],[840,760,980,900,.85],[700,760,840,900,.85],[560,760,700,900,1.1]
  ].map(([l,t,r,b,delay],i)=>({l,t,r,b,delay,i,shelf:true}))
- const anchors=[[890,2086],[690,1506],[428,1506],[1062,926],[404,478]].map(([x,y],i)=>({x,y,i,load:0,gone:0,glow:0}))
+ // Blue ice, and how many seconds it holds. The pale ones are thin.
+ const anchors=[[890,3586],[690,3006],[428,3006],[1095,1822],[1300,1606],[1290,1470,1.25],[1040,1480,1.25],[790,1500,1.25],[440,1490,1.25],[1062,926],[404,478,9]].map(([x,y,hold=2.1],i)=>({x,y,i,hold,load:0,gone:0,glow:0}))
+ // Icicles. They hear him coming.
+ const spikes=[[210,2776,54],[1582,2430,74],[1458,2330,74],[1582,2240,74]].map(([x,y,len],i)=>({x,y,len,i,mode:'hang',q:0,drop:0,v:0}))
+ // Where the wind gets at him. It only ever blows from the right.
+ const gaps=[{l:330,r:1440,t:2560,b:3040,rough:true},{l:700,r:1440,t:2050,b:2320}]
+ const LULL=2.4,BLOW=1.9,WIND=230
  // Where the rope is tied. x, y, facing
- const camps=[[150,2380,1],[1210,2290,1],[1390,1890,-1],[120,1700,1],[395,1330,1],[1660,1180,-1],[150,640,-1]].map(([x,y,face])=>({x,y,face}))
- const SUMMIT=6,WAKE=4
+ const camps=[[150,3880,1],[1210,3790,1],[1390,3390,-1],[120,3200,1],[420,2830,1],[1290,2760,1],[1370,2180,-1],[1580,1700,-1],[120,1700,1],[395,1330,1],[1660,1180,-1],[150,640,-1]].map(([x,y,face])=>({x,y,face}))
+ const SUMMIT=11,WAKE=9
  let mode,home=0,vx=0,vy=0,face=1,clock=0,air=0,ground=9,pressed=9,holding=false,want=0,cut=false,lock=0
  let line=null,wall=0,wallTime=0,mantle=null,tug=null,stride=0,landed=9,impact=0,spin=0,last=null,since=0
  let fallen={},touched={},plume=9999,awake=false,quiet=0,shake=0,freeze=0,arrived=0,falls=0,best=0
@@ -41,6 +50,7 @@ window.Windward=(()=>{
  function reset(s){
   fallen={};touched={};solids=solid();awake=false;plume=9999;quiet=0
   for(const a of anchors)a.load=a.gone=0
+  for(const k of spikes)Object.assign(k,{mode:'hang',q:0,drop:0,v:0})
  }
  function settle(s){
   const c=camps[home]
@@ -60,7 +70,7 @@ window.Windward=(()=>{
   pad=controls({press,release:()=>{holding=false},turn:d=>{touchDir=d}},'Jump, or hold in the air to swing')
   window.WindwardScene?.begin?.()
  }
- const height=s=>clamp((2380-s.p.y)/(2380-640))
+ const height=s=>clamp((FOOT-s.p.y)/(FOOT-640))
  function place(s){
   s.p.dir=face<0?'left':'right';s.p.seat=null
   // He rides in the pack, with his chin on the lid.
@@ -152,6 +162,32 @@ window.Windward=(()=>{
   api.fx('iceBite',.4);api.fx('step',.7)
   if(line?.a===a)letGo(api,false)
  }
+ // Nothing, then a second of snow going by, then all of it
+ function gust(t=clock){
+  const u=t%(LULL+BLOW)-LULL
+  return u<0?0:min(ease(u/.4),ease((BLOW-u)/.35))
+ }
+ function blowing(p){
+  const z=gaps.find(z=>p.x>z.l&&p.x<z.r&&p.y>z.t&&p.y<z.b);if(!z)return null
+  // A stone on the windward side of him is as good as a door
+  const lee=solids.some(a=>a.l>=p.x&&a.l-p.x<(mode==='ground'?120:34)&&a.t<p.y-32&&a.b>p.y-32)
+  return lee?null:z
+ }
+ function icicles(dt,s,api){
+  const p=s.p
+  for(const k of spikes){
+   k.q+=dt
+   if(k.mode==='hang'){if(mode!=='tug'&&abs(p.x-k.x)<76&&p.y>k.y+30&&p.y<k.y+215){k.mode='shake';k.q=0;emit('rattle',k.x,k.y);api.fx('iceBite',.25)}}
+   else if(k.mode==='shake'){if(k.q>.5){k.mode='fall';k.q=0;api.fx('cloth',.3)}}
+   else if(k.mode==='fall'){
+    k.v=min(820,k.v+1500*dt);k.drop+=k.v*dt
+    const tip=k.y+k.drop+k.len
+    if(mode!=='tug'&&mode!=='mantle'&&abs(p.x-k.x)<HALF+9&&tip>p.y-TALL&&tip-k.len<p.y-8){emit('shatter',k.x,p.y-TALL);k.mode='gone';k.q=0;fall(s,api);api.fx('iceBite',.6);continue}
+    const floor=solids.find(a=>k.x>a.l&&k.x<a.r&&tip>=a.t&&tip-k.v*dt<=a.t+2)
+    if(floor||k.drop>900){if(floor)emit('shatter',k.x,floor.t-8);k.mode='gone';k.q=0}
+   }else if(k.q>2.6)Object.assign(k,{mode:'hang',q:0,drop:0,v:0})
+  }
+ }
  function leave(power,api){
   mode='air';kicked=false;vy=-power;air=0;ground=9;pressed=9;cut=false;landed=9;spin=0
   api.fx('cloth',.3)
@@ -201,9 +237,10 @@ window.Windward=(()=>{
   if(arrived)arrived+=dt
   for(const a of anchors){
    if(a.gone){a.gone=max(0,a.gone-dt);continue}
-   if(line?.a===a){a.load+=dt;if(a.load>(a.i===4?9:2.1))shatter(a,s,api)}
+   if(line?.a===a){a.load+=dt;if(a.load>a.hold)shatter(a,s,api)}
    else a.load=max(0,a.load-dt*.5)
   }
+  icicles(dt,s,api)
   if(awake){
    shake=max(shake,.1+.13*max(0,sin(clock*1.7)))
    for(const a of shelves){
@@ -252,9 +289,11 @@ window.Windward=(()=>{
    if(floor){land(floor,s,api);return}
    return
   }
-  const top=dir*RUN,push=mode==='ground'?(dir&&sign(vx)!==dir?9000:5200):lock?500:abs(vx)>RUN&&sign(vx)===dir?0:3400
+  const open=blowing(p),blow=open?gust()*WIND:0
+  const top=dir*RUN-blow,push=mode==='ground'?(dir&&sign(vx)!==dir?9000:5200):lock?500:abs(vx)>RUN&&sign(vx)===dir?0:3400
   if(dir&&!lock||mode==='ground')kicked=false
-  if(dir)vx+=clamp(top-vx,-push*dt,push*dt)
+  if(blow>4&&(mode==='air'||dir||open.rough)){const v=mode==='ground'&&!dir?-blow*.45:top;vx+=clamp(v-vx,-3400*dt,3400*dt)}
+  else if(dir)vx+=clamp(top-vx,-push*dt,push*dt)
   else{const k=(mode==='ground'?5600:kicked?0:abs(vx)>RUN?500:1900)*dt;vx-=clamp(vx,-k,k)}
   if(mode==='ground'){
    if(pressed<.13){leave(JUMP,api);emit('jump',p.x,p.y);return}
@@ -380,7 +419,11 @@ window.Windward=(()=>{
   const touch=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches
   if(clock>.8&&home===0)hint(s,api,'start',touch?'▲ to jump. Press and hold it again in the air to throw your line at the blue ice.':'Space to jump. Press and hold it again in the air to throw your line at the blue ice.',6500)
   if(mode==='swing'&&line.q>.25)hint(s,api,'swing','Lean with the swing. Let go to fly.')
-  if(home===1&&s.p.x>1500&&s.p.y>2200)hint(s,api,'wall','Jump at the ice and kick off it.')
+  if(home===1&&s.p.x>1500&&s.p.y>3700)hint(s,api,'wall','Jump at the ice and kick off it.')
+  if(home===4&&clock>1)hint(s,api,'gust','The wind comes in gusts. Wait beside a stone, and cross in the lull.',6500)
+  if(home===5)hint(s,api,'icicle','Icicles. When one shakes, be on the other wall.',6000)
+  if(home===6)hint(s,api,'tail','Too far to jump alone. Go when the wind does.',6000)
+  if(mode==='swing'&&line.a.hold<2)hint(s,api,'thin','Pale ice is thin. It will not hold for long.',4600)
   if(awake)hint(s,api,'run','It’s all coming down. Climb!',2600)
   if(arrived>1.2)hint(s,api,'sun','Left, along the ridge. There is one more, and it is mostly sky.')
   if(home===SUMMIT&&mode==='ground'&&dir<0&&s.p.x<=16){api.go('crown',170,5150,'right');return true}
@@ -409,13 +452,14 @@ window.Windward=(()=>{
   }
   const on=!s.muted&&s.volume&&!document.hidden&&s.room==='windward'
   const v=clamp(hypot(vx,vy)/700)*(mode==='air'||mode==='swing'?1:.15)
-  air_.wind.gain.gain.setTargetAtTime(on?.05+v*.3:0,a.currentTime,.1)
-  air_.wind.filter.frequency.setTargetAtTime(320+v*900,a.currentTime,.1)
+  const loud=gaps.some(z=>s.p.y>z.t-80&&s.p.y<z.b+80)?gust():0
+  air_.wind.gain.gain.setTargetAtTime(on?.05+v*.3+loud*.6:0,a.currentTime,.1)
+  air_.wind.filter.frequency.setTargetAtTime(320+v*900+loud*260,a.currentTime,.1)
   air_.slide.gain.gain.setTargetAtTime(on&&awake?.35+.65*clamp(1-(plume-s.p.y-60)/420):0,a.currentTime,.25)
  }
  function tick(s){if(air_&&s.room!=='windward')for(const k in air_)air_[k].gain.gain.value=0}
  function state(s){
-  return {mode,vx,vy,face,clock,air,landed,impact,stride,spin,wall,wallTime,mantle,tug,line,home,awake,plume,shake,arrived,best,fallen,touched,falls,
+  return {gust:gust(),lull:LULL-clock%(LULL+BLOW),mode,vx,vy,face,clock,air,landed,impact,stride,spin,wall,wallTime,mantle,tug,line,home,awake,plume,shake,arrived,best,fallen,touched,falls,
    x:s.p.x,y:s.p.y,camp:camps[home],aim:target(s)}
  }
  const viewY=()=>SceneRaster.snap(cam.y)
@@ -427,5 +471,5 @@ window.Windward=(()=>{
   landscape:(g,art,s,v,t)=>window.WindwardScene?.landscape(g,s,v,t,state(s),cam.y),
   actors:(g,s,v,t)=>{window.WindwardScene?.actors(g,s,v,t,state(s),cam.y);return true}}
  Discover.add({rooms:{windward:room},enter,tick})
- return {W,H,rock,shelves,anchors,camps,REACH,HAND,TALL,look:s=>state(s),press,release:()=>{holding=false},target,pad:controls}
+ return {W,H,rock,shelves,anchors,spikes,gaps,camps,REACH,HAND,TALL,look:s=>state(s),press,release:()=>{holding=false},target,pad:controls}
 })()

@@ -14,7 +14,7 @@ from scipy import ndimage as nd
 ROOT = Path(__file__).resolve().parent.parent
 A = ROOT / 'assets'
 F = 4 / 3
-W, H = 2560, 3360
+W, H = 2560, 5360
 rng = np.random.default_rng(12)
 src = (ROOT / 'js/windward.js').read_text()
 
@@ -364,16 +364,19 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1] in ('billows', 'canyon', 'grotto'):
         return globals()[sys.argv[1]]()
     solid = rock + shelves
-    faces = [(1485, 1900, 1500, 2150, 46), (1620, 1780, 1636, 2270, 60), (170, 1300, 190, 1590, 60), (330, 1345, 346, 1475, 40),
+    faces = [(1485, 3400, 1500, 3650, 46), (1620, 3280, 1636, 3770, 60), (170, 2800, 190, 3090, 60), (330, 2845, 346, 2975, 40),
+             (1600, 2080, 1620, 2880, 60), (1422, 2195, 1440, 2550, 60), (170, 1300, 190, 1590, 60), (330, 1345, 346, 1475, 40),
              (1560, 700, 1580, 1170, 70), (1412, 815, 1430, 1035, 44), (1300, 815, 1312, 1000, 26), (235, 660, 250, 900, 40)]
     c, a, b = paint(rock, solid, 100, faces)
-    spots = hang([q for q in rock if q[3] < 2300], b, 5)
+    spots = hang([q for q in rock if q[3] < 3800], b, 5)
     c, a = icicles(c, a, b, spots, 6)
     front = save(c, a, 'rock')
     c, a, b = paint(shelves, solid, 300, faces)
     # Hairline fractures along the lines where each shelf will part
     c, a = icicles(c, a, b, hang(shelves, b, 8, .62), 9)
     shelf = save(c, a, 'shelves', (0, 960, W, 2180))
+    if sys.argv[1:] == ['rock']:
+        return
     canyon()
     grotto()
     billows()

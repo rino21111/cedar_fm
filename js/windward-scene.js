@@ -7,7 +7,7 @@ window.WindwardScene=(()=>{
  const {abs,min,max,sin,cos,PI,hypot,floor,atan2,exp,sign}=Math
  const clamp=(x,a=0,b=1)=>min(b,max(a,x)),mix=(a,b,u)=>a+(b-a)*u
  const ease=u=>{u=clamp(u);return u*u*(3-2*u)},TAU=PI*2
- const seed=i=>abs(sin(i*531.7+77.1)*9713.3)%1,F=4/3,W=1920,H=2520
+ const seed=i=>abs(sin(i*531.7+77.1)*9713.3)%1,F=4/3,W=1920,H=4020
  const art={},files=['peaks','peaks-dawn','grotto','back','rock','shelves','billows']
  const SIZE={peaks:[1350,687],'peaks-dawn':[1350,687],back:[1812,1872],grotto:[1623,726]}
  let bits=[],falling=[],dawn=0,ready=false,lit=0
@@ -62,6 +62,7 @@ window.WindwardScene=(()=>{
    if(e.type==='jump')for(let i=0;i<9;i++)add(e.x+rnd(-7,7),e.y-1,rnd(-80,80),-rnd(0,55),rnd(.3,.6),rnd(1.2,3),'snow','#eaf8ff')
    if(e.type==='kick'||e.type==='wall'||e.type==='grab')for(let i=0;i<(e.type==='kick'?20:9);i++)add(e.x,e.y+rnd(-8,8),-e.side*rnd(20,190),rnd(-130,70),rnd(.35,.8),rnd(1.2,3.6),'ice',i%3?'#9ff0ff':'#fff',rnd(-9,9))
    if(e.type==='hook')for(let i=0;i<16;i++)add(e.x,e.y,rnd(-130,130),rnd(-60,150),rnd(.3,.8),rnd(1.2,3.4),'ice',i%3?'#8ff0ff':'#fff',rnd(-9,9))
+   if(e.type==='rattle')for(let i=0;i<10;i++)add(e.x+rnd(-14,14),e.y+rnd(0,16),rnd(-20,20),rnd(0,60),rnd(.5,1),rnd(1.2,2.8),'ice','#dffaff',rnd(-9,9))
    if(e.type==='shatter')for(let i=0;i<54;i++)add(e.x+rnd(-20,20),e.y+rnd(-14,22),rnd(-190,190),rnd(-170,120),rnd(.6,1.7),rnd(2,8),'ice',i%3?'#7fe6fb':'#e9feff',rnd(-9,9))
    if(e.type==='camp')for(let i=0;i<18;i++)add(e.x+rnd(-5,5),e.y-26,rnd(-40,40),-rnd(20,120),rnd(.5,1.2),rnd(1,2.4),'spark','#ffd27a')
    if(e.type==='crack')for(let i=0;i<70;i++)add(e.x+rnd(-220,420),e.y-rnd(230,400),rnd(-20,20),rnd(0,160),rnd(.8,1.8),rnd(1.5,6),i%3?'snow':'ice','#dff6ff',rnd(-8,8))
@@ -145,6 +146,7 @@ window.WindwardScene=(()=>{
   g.restore()
  }
  let left=0,wide=960,swell
+ const deep=cam=>cam<900?cam:900+(cam-900)*(1080/2580)
  function landscape(g,s,v,t,a,cam){
   load()
   left=v.viewLeft||0;wide=v.viewCenter?(v.viewCenter-left)*2:960
@@ -156,6 +158,8 @@ window.WindwardScene=(()=>{
   g.imageSmoothingEnabled=true;g.imageSmoothingQuality='medium'
   sky(g,x,w,cam,t);sun(g,x,w,a,t)
   // ---- the range
+  // Everything a long way off moves less while he is still down in the gully
+  const here=cam;cam=deep(cam)
   const px=left-60-left*.12,py=52-(cam-440)*.13
   const warm=ease((dawn-.12)/.78),low=cam>1840
   if(!low){
@@ -173,7 +177,7 @@ window.WindwardScene=(()=>{
   mist(g,x,w,mix(470,330,clamp((1900-cam)/900)),150,dawn>.6?'255,190,150':'90,150,215',.3,t,0)
   plate(g,'back',-70+left*.16,285-cam*.82)
   mist(g,x,w,420,260,dawn>.6?'255,176,140':'70,130,200',.22,t,1)
-  snowfall(g,x,w,cam,t,.5,70,.5,s)
+  cam=here;snowfall(g,x,w,cam,t,.5,70,.5,s)
   // ---- the rock itself
   g.save();g.translate(jx,-cam)
   cable(g,a,t)
@@ -191,6 +195,7 @@ window.WindwardScene=(()=>{
   }
   for(const c of Windward.camps)if(c.y>cam-60&&c.y<cam+620)camp(g,c,c===a.camp,t)
   for(const q of Windward.anchors)if(q.y>cam-90&&q.y<cam+600)crystal(g,q,a,t)
+  for(const k of Windward.spikes)if(k.mode!=='gone'&&k.y+k.drop>cam-90&&k.y+k.drop<cam+600)spike(g,k,t)
   g.restore()
   g.restore();g.globalAlpha=1
  }
@@ -208,6 +213,34 @@ window.WindwardScene=(()=>{
   const y=max(0,floor(cam/3)*3-15),h=min(H-y,573),l=max(0,floor(left/3)*3-15),w=min(W-l,floor(wide/3)*3+36)
   g.imageSmoothingEnabled=false;g.drawImage(image,l*F,(y-top)*F,w*F,h*F,l,y,w,h);g.imageSmoothingEnabled=true
  }
+ // Hanging by not very much, and it has heard him
+ function spike(g,k,t){
+  const shake=k.mode==='shake'?sin(t*83+k.i)*2.4:0,w=11,l=k.len
+  if(k.mode==='shake')for(const c of [[-9,3],[2,6],[8,2]]){g.fillStyle='#e9fbff';g.fillRect(k.x+c[0],k.y+c[1]+k.q*k.q*300*(.6+seed(c[1])),1.8,2.6)}
+  g.save();g.translate(k.x+shake,k.y+k.drop)
+  // The root it hangs from stays on the wall
+  if(k.mode!=='fall'){g.fillStyle='#d6f3fb';g.beginPath();g.ellipse(0,1,20,6,0,0,TAU);g.fill();g.fillStyle='#4c8fb4';g.beginPath();g.ellipse(0,4,17,4,0,0,TAU);g.fill()}
+  g.lineJoin='round'
+  for(const [o,s] of k.mode==='fall'?[[0,1]]:[[-11,.42],[12,.55],[0,1]]){
+   const h=l*s,b=w*(.4+.6*s)
+   const face=(a,c,q)=>{g.fillStyle=q;g.beginPath();g.moveTo(o+a*b,0);g.lineTo(o,h);g.lineTo(o+c*b,0);g.fill()}
+   g.strokeStyle='#04163a';g.lineWidth=2.4;g.beginPath();g.moveTo(o-b,0);g.lineTo(o,h);g.lineTo(o+b,0);g.stroke()
+   face(-1,1,'#2d7fae');face(-1,.15,'#8fdcf0');face(-.75,-.3,'#f2ffff')
+  }
+  g.globalCompositeOperation='lighter';shine(g,0,l*.4,34,'130,225,255',k.mode==='hang'?.16:.42,48)
+  g.restore();g.globalAlpha=1
+ }
+ // The wind, drawn as what it is carrying. A few flakes hurry past first.
+ function gale(g,x,w,cam,t,a,s){
+  const near=Windward.gaps.some(z=>a.y>z.t-60&&a.y<z.b+20);if(!near)return
+  const p=max(a.gust,a.lull>0&&a.lull<.55?.22*(1-a.lull/.55):0);if(p<.02)return
+  g.save();g.globalCompositeOperation='lighter'
+  for(let i=0;i<(s.calm?26:84)*(.3+.7*p);i++){
+   const v=seed(i+610),k=.6+v,sx=x+w-((seed(i*3+11)*1500+t*(760+v*720))%(w+260)),sy=((seed(i*7+3)*620-cam*k*.8+sin(t*2+i)*8)%560+560)%560,l=(34+v*120)*(.4+.6*p)
+   g.globalAlpha=p*(.12+.4*v*v);g.fillStyle=i%4?'#cfeeff':'#ffffff';g.fillRect(sx,sy,l,v>.8?2:1.1)
+  }
+  g.restore();g.globalAlpha=1
+ }
  function snowfall(g,x,w,cam,t,depth,n,alpha,s){
   if(s.calm)n*=.3
   const flake=disc(dawn>.7?'255,241,220':'228,244,255',.4)
@@ -221,7 +254,7 @@ window.WindwardScene=(()=>{
  }
  // The old tram cable still crosses the last gap, furred with ice.
  function cable(g,a,t){
-  const n=Windward.anchors[4],pull=a.line?.a===n?16:0,twang=n.gone?sin(t*31)*5*n.gone/2.6:0
+  const n=Windward.anchors[10],pull=a.line?.a===n?16:0,twang=n.gone?sin(t*31)*5*n.gone/2.6:0
   for(const [w,c,o] of [[5,'#081024',0],[2.6,'#5d7fa8',-.4],[1,'#e6f8ff',-1.4]]){
    g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(-20,360+o)
    g.quadraticCurveTo(200,430+o,n.x,n.y-14+pull+twang+o);g.quadraticCurveTo(900,470+o,1580,300+o);g.stroke()
@@ -268,18 +301,19 @@ window.WindwardScene=(()=>{
   g.save();g.translate(q.x,q.y)
   g.save();g.globalCompositeOperation='color-dodge';shine(g,0,-6,170,'30,120,150',.75*q.glow+.1*beat);g.restore()
   const shake=q.load>.6?(q.load-.6)*1.4:0;g.translate(sin(t*71)*shake,0);g.scale(grow,grow)
-  if(q.i===4){g.fillStyle='#0a1024';g.beginPath();g.arc(0,-14,11,0,TAU);g.fill();g.strokeStyle='#a56a3e';g.lineWidth=3;g.beginPath();g.arc(0,-14,8,0,TAU);g.stroke();g.fillStyle='#e6b06a';g.fillRect(-1.5,-15.5,3,3)}
+  if(q.hold>8){g.fillStyle='#0a1024';g.beginPath();g.arc(0,-14,11,0,TAU);g.fill();g.strokeStyle='#a56a3e';g.lineWidth=3;g.beginPath();g.arc(0,-14,8,0,TAU);g.stroke();g.fillStyle='#e6b06a';g.fillRect(-1.5,-15.5,3,3)}
   // A burst of old ice, each shard with a lit face, a dark face and a core
   for(let j=0;j<9;j++){
    const k=[0,8,1,7,2,6,3,5,4][j],u=(k-4)/4,l=(46-abs(u)*24)*(.78+.4*seed(k+q.i*13)),w=4.4+3.4*seed(k*3+q.i)*(1-abs(u)*.4)
    g.save();g.translate(u*17,-20+abs(u)*3);g.rotate(-u*.52+(seed(k+q.i)-.5)*.16)
    const face=(a,b,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(a,0);g.lineTo(a*.92,l*.7);g.lineTo(0,l);g.lineTo(b*.92,l*.7);g.lineTo(b,0);g.fill()}
    g.strokeStyle='#031338';g.lineWidth=2.2;g.lineJoin='round';g.beginPath();g.moveTo(-w,0);g.lineTo(-w*.92,l*.7);g.lineTo(0,l);g.lineTo(w*.92,l*.7);g.lineTo(w,0);g.stroke()
-   face(-w,w,'#0f6fae');face(-w,w*.1,'#4fd0ee');face(-w*.8,-w*.35,'#e9ffff');face(w*.45,w*.75,'#1c9ad0')
+   if(q.hold<2){face(-w,w,'#86b9d6');face(-w,w*.1,'#d3f0fa');face(-w*.8,-w*.35,'#ffffff');face(w*.45,w*.75,'#a9d4e8')}
+   else{face(-w,w,'#0f6fae');face(-w,w*.1,'#4fd0ee');face(-w*.8,-w*.35,'#e9ffff');face(w*.45,w*.75,'#1c9ad0')}
    g.fillStyle='#bff8ff';g.beginPath();g.moveTo(-w*.92,l*.7);g.lineTo(0,l);g.lineTo(w*.1,l*.7);g.fill();g.restore()
   }
   if(q.load>.3){
-   g.strokeStyle='#fff';g.lineWidth=1.1;g.globalAlpha=clamp(q.load/1.6);g.beginPath()
+   g.strokeStyle='#fff';g.lineWidth=1.1;g.globalAlpha=clamp(q.load/q.hold*1.3);g.beginPath()
    for(let j=0;j<4;j++){g.moveTo(-8+j*5,-18);g.lineTo(-5+j*4+seed(j)*5,-6);g.lineTo(-6+j*4,4*min(1,q.load))}
    g.stroke();g.globalAlpha=1
   }
@@ -393,7 +427,7 @@ window.WindwardScene=(()=>{
  function weather(g,s,a,t,cam){
   g.save();g.translate(0,cam)
   const x=left-12,w=wide+24
-  snowfall(g,x,w,cam,t,1.15,46,.85,s)
+  snowfall(g,x,w,cam,t,1.15,46,.85,s);gale(g,x,w,cam,t,a,s)
   rays(g,x,w,t,cam)
   // Close the corners a little, so the eye stays with the lamp
   const q=g.createRadialGradient(x+w/2,262,170,x+w/2,270,w*.64);q.addColorStop(0,'rgba(3,8,28,0)');q.addColorStop(1,`rgba(3,8,28,${.62-.38*clamp((dawn-.4)*2)})`)

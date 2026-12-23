@@ -7,7 +7,7 @@ const {runInNewContext}=require('node:vm')
 
 function visit(saved){
  const noop=()=>{},held=new Set(),window={},Discover={add(p){Object.assign(this,p)}}
- const s={room:'windward',p:{x:150,y:2380},dog:{},keys:{use:'e',up:'w',left:'a',right:'d',down:'s',call:'c'},discover:saved?{windward:saved}:{},calm:false}
+ const s={room:'windward',p:{x:150,y:3880},dog:{},keys:{use:'e',up:'w',left:'a',right:'d',down:'s',call:'c'},discover:saved?{windward:saved}:{},calm:false}
  const v={t:0},exits=[],api={fx:noop,save:noop,toast:noop,go(i){exits.push(i);s.room=i}}
  runInNewContext(readFileSync(join(__dirname,'../js/windward.js'),'utf8'),{window,Discover,Journal:{remember:noop},SceneRaster:{snap:n=>n,scale:4/3},matchMedia:()=>({matches:false}),Alpine:{rooms:{crest:{trail:{cross:()=>[426]}}}},document:{hidden:false}})
  const room=Discover.rooms.windward,W=window.Windward;Discover.enter(s,api,null)
@@ -28,16 +28,33 @@ function climb(g,log=()=>{}){
   until(()=>{const L=look().line;return !L||(s.p.x-L.a.x)*d>L.length*ang&&look().vx*d>0},()=>dirs(d),400);release();tick()
  }
  const chimney=(top,first)=>{let n=0;until(()=>look().mode==='ground'&&s.p.y<=top+2,()=>{if(look().mode==='wall'){dirs(0);if(look().wallTime>.05)press()}else if(look().mode==='air')dirs(0)},900)}
- jumpAt(405,1);until(on(2310));log('pillar')
- jumpAt(668,1);until(()=>look().mode==='air'&&look().vy>-150);swing(0,1,.62);until(on(2290),()=>dirs(1));log('B1')
- jumpAt(1565,1);until(()=>look().mode==='wall',()=>dirs(1));chimney(1890);log('roof')
- dirs(-1);until(on(1890,900,1490));jumpAt(818,-1);until(()=>look().mode==='air'&&look().vy>-200);swing(1,-1,.7);until(()=>look().mode==='air'&&look().vy>-90);swing(2,-1,.62)
- until(on(1700),()=>dirs(-1));log('alcove')
+ // Up between two walls, never under a loose icicle
+ const under=q=>W.spikes.some(k=>Math.abs(k.x-q)<40&&(k.mode==='shake'||k.mode==='fall')&&k.y+k.drop<s.p.y+20&&k.y+k.drop>s.p.y-520)
+ const flue=(top,l,r)=>until(()=>look().mode==='ground'&&s.p.y<=top+2,()=>{const m=look();if(m.mode==='ground'){dirs(-1);if(s.p.x<290)press();return}if(m.mode!=='wall'){if(m.air>.1)dirs(m.vy>0&&s.p.y>3000?-1:0);return}const x=m.wall>0?r:l;dirs(m.wall);if(m.wallTime>.05&&!under(l+r-x)||under(x))press()},1500)
+ jumpAt(405,1);until(on(3810));log('pillar')
+ jumpAt(668,1);until(()=>look().mode==='air'&&look().vy>-150);swing(0,1,.62);until(on(3790),()=>dirs(1));log('B1')
+ jumpAt(1565,1);until(()=>look().mode==='wall',()=>dirs(1));chimney(3390);log('roof')
+ dirs(-1);until(on(3390,900,1490));jumpAt(818,-1);until(()=>look().mode==='air'&&look().vy>-200);swing(1,-1,.7);until(()=>look().mode==='air'&&look().vy>-90);swing(2,-1,.62)
+ until(on(3200),()=>dirs(-1));log('lower alcove')
+ dirs(1);until(past(296,1));jumpAt(288,-1);until(()=>look().mode==='wall',()=>dirs(-1));flue(2830,201,319);log('chimney')
+ // From one stone to the next, in the lulls
+ const settle=x=>{until(()=>look().mode==='ground'&&Math.abs(s.p.x-x)<7,()=>dirs(s.p.x<x-5?1:s.p.x>x+5?-1:0));dirs(0);release()}
+ const lull=n=>until(()=>look().lull>n)
+ settle(562);lull(2);jumpAt(566,1);until(on(2752));release();jumpAt(632,1);until(on(2800));log('first stone')
+ settle(952);lull(2);jumpAt(956,1);until(on(2722));release();jumpAt(1022,1);until(on(2760));log('second stone')
+ settle(1350);lull(2);jumpAt(1354,1);until(on(2682));release();jumpAt(1424,1);until(()=>look().mode==='wall',()=>dirs(1))
+ flue(2180,1451,1589);log('icicles')
+ settle(1368);until(()=>look().gust>.5&&look().lull<-.2&&look().lull>-1);jumpAt(1300,-1);until(on(2200),()=>dirs(-1));log('with the wind')
+ until(()=>look().lull>.4&&look().lull<2.3,()=>dirs(0));jumpAt(948,1);until(()=>look().mode==='air'&&look().vy>-250);swing(3,1,.7);until(()=>look().mode==='air'&&look().vy>-120);swing(4,1,.7)
+ until(on(1700,1400),()=>{dirs(1);if(look().mode==='wall'&&look().wallTime>.1)press()});release();log('up the blue ice')
+ // Four thin ones, and nothing under any of them
+ jumpAt(1506,-1);until(()=>look().mode==='air'&&look().vy>-250);swing(5,-1,.66);for(const i of [6,7,8]){until(()=>look().mode==='air'&&look().vy>-120);swing(i,-1,.66)}
+ until(on(1700,-99,340),()=>dirs(-1));log('alcove')
  dirs(1);until(past(296,1));jumpAt(288,-1);until(()=>look().mode==='wall',()=>dirs(-1));chimney(1330);log('wake')
- jumpAt(880,1);until(()=>look().mode==='air'&&look().vy>-250);swing(3,1,.72);until(on(1180),()=>dirs(1));log('N')
+ jumpAt(880,1);until(()=>look().mode==='air'&&look().vy>-250);swing(9,1,.72);until(on(1180),()=>dirs(1));log('N')
  jumpAt(1535,1);until(()=>look().mode==='wall',()=>dirs(1));chimney(800);log('M5')
  dirs(-1);jumpAt(1318,-1);until(on(760),()=>dirs(-1));log('M4')
- jumpAt(582,-1);until(()=>look().mode==='air'&&look().vy>-250);swing(4,-1,.72);until(on(640),()=>dirs(-1));log('SUMMIT')
+ jumpAt(582,-1);until(()=>look().mode==='air'&&look().vy>-250);swing(10,-1,.72);until(on(640),()=>dirs(-1));log('SUMMIT')
  dirs(0);
 }
 
@@ -45,7 +62,7 @@ test('the climb can be made in one go, with the ice coming down behind him',()=>
  const g=visit(),seen=[]
  climb(g,name=>{seen.push(name);if(name==='N')assert.equal(g.look().awake,true)})
  assert.equal(g.look().falls,0)
- assert.equal(g.s.discover.windward.home,6)
+ assert.equal(g.s.discover.windward.home,11)
  assert.equal(g.s.discover.windward.topped,true)
  assert.equal(g.look().awake,false)
  for(let i=0;i<120;i++)g.tick()
@@ -53,30 +70,47 @@ test('the climb can be made in one go, with the ice coming down behind him',()=>
  assert.deepEqual(g.exits,['crown'])
 })
 test('a fall brings him back to the last lantern with the ice whole again',()=>{
- const g=visit({home:4})
+ const g=visit({home:9})
  g.dirs(1);for(let i=0;i<900&&!g.look().falls;i++)g.tick()
  assert.equal(g.look().falls,1)
  g.dirs(0);for(let i=0;i<60;i++)g.tick()
  assert.equal(g.look().mode,'ground')
- assert.equal(g.s.p.x,g.W.camps[4].x)
+ assert.equal(g.s.p.x,g.W.camps[9].x)
  assert.equal(g.look().awake,false)
  assert.deepEqual(Object.keys(g.look().fallen),[])
 })
 test('standing still in front of the slide does not last',()=>{
- const g=visit({home:4})
+ const g=visit({home:9})
  g.dirs(1);for(let i=0;i<400&&!g.look().awake;i++)g.tick()
  g.dirs(0);for(let i=0;i<900&&!g.look().falls;i++)g.tick()
  assert.equal(g.look().falls,1)
 })
 test('blue ice gives way under a long hang, then grows back',()=>{
  const g=visit(),{s,W,look,press,release,dirs,tick}=g
- s.p.x=668;s.p.y=2310;dirs(1);press();for(let i=0;i<10;i++)tick()
+ s.p.x=668;s.p.y=3810;dirs(1);press();for(let i=0;i<10;i++)tick()
  release();tick();for(let i=0;i<90&&look().mode!=='swing';i++){if(look().aim&&i%8===0)press();tick()}
  assert.equal(look().mode,'swing');dirs(0)
  const ice=look().line.a;for(let i=0;i<150&&!ice.gone;i++)tick()
  assert.ok(ice.gone>0);assert.equal(look().line,null)
  for(let i=0;i<240;i++)tick()
  assert.equal(ice.gone,0)
+})
+test('the long gap is only a jump when the wind is behind him',()=>{
+ const over=windy=>{
+  const g=visit({home:6}),{s,look,tick,dirs,press}=g
+  for(let i=0;i<600&&!(windy?look().gust>.8&&look().lull>-.8:look().lull>1.2&&look().lull<1.4);i++)tick()
+  dirs(-1);for(let i=0;i<60&&s.p.x>1300;i++)tick()
+  press();tick();for(let i=0;i<120&&look().mode!=='ground'&&!look().falls;i++)tick()
+  return look().falls?null:s.p.y
+ }
+ assert.equal(over(true),2200);assert.equal(over(false),null)
+})
+test('an icicle lets go once he is under it, and he had better not be',()=>{
+ const g=visit({home:5}),{s,look,tick,W}=g,k=W.spikes[1]
+ for(let i=0;i<40;i++)tick()
+ assert.equal(k.mode,'hang')
+ for(let i=0;i<90&&!look().falls;i++){if(look().mode!=='tug')Object.assign(s.p,{x:k.x,y:k.y+190});tick()}
+ assert.equal(look().falls,1);assert.equal(look().home,5)
 })
 test('an old saved spot from another build is not trusted',()=>{
  const g=visit({home:99});assert.equal(g.look().home,0);assert.equal(g.s.p.x,150)
@@ -93,3 +127,4 @@ test('he stays on his feet when the frames come slowly',()=>{
   for(let i=0;i<40;i++){a.clock+=dt;a.mode='ground';a.vy=0;a.landed=i*dt;C.advance(dt,{},a);const y=C.neck(a).y;assert.ok(y<-15&&y>-60,`${dt} ${y}`)}
  }
 })
+module.exports={visit,climb}
