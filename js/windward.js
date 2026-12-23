@@ -57,7 +57,7 @@ window.Windward=(()=>{
   reset(s);settle(s)
   best=arrived?1:height(s)
   cam={x:s.p.x,y:goalY(s)}
-  pad=controls()
+  pad=controls({press,release:()=>{holding=false},turn:d=>{touchDir=d}},'Jump, or hold in the air to swing')
   window.WindwardScene?.begin?.()
  }
  const height=s=>clamp((2380-s.p.y)/(2380-640))
@@ -67,7 +67,8 @@ window.Windward=(()=>{
   Object.assign(s.dog,{room:'windward',x:s.p.x-face*8,y:s.p.y-4,bed:false,couch:false,dir:s.p.dir})
  }
  const goalY=s=>clamp(s.p.y-(awake?300:325)+clamp(vy*.16,-46,120),0,H-VIEW)
- function controls(){
+ // Thumbs on a phone. Every place on the climb uses the same three buttons.
+ function controls(to,label){
   if(!document.body?.append||!document.querySelector)return null
   const root=document.createElement('div');root.id='windwardPad'
   const make=(name,text,label)=>{
@@ -77,18 +78,18 @@ window.Windward=(()=>{
   }
   const walk=document.createElement('div');walk.className='walk';root.append(walk)
   const left=make('left','◀','Left'),right=make('right','▶','Right');walk.append(left,right)
-  const up=make('up','▲','Jump, or hold in the air to swing')
+  const up=make('up','▲',label)
   const aim=e=>{
    const b=walk.getBoundingClientRect()
-   touchDir=e.clientX<b.left+b.width/2?-1:1
-   left.classList.toggle('on',touchDir<0);right.classList.toggle('on',touchDir>0)
+   const d=e.clientX<b.left+b.width/2?-1:1
+   to.turn(d);left.classList.toggle('on',d<0);right.classList.toggle('on',d>0)
   }
-  const rest=()=>{touchDir=0;left.classList.remove('on');right.classList.remove('on')}
+  const rest=()=>{to.turn(0);left.classList.remove('on');right.classList.remove('on')}
   walk.onpointerdown=e=>{e.preventDefault();walk.setPointerCapture(e.pointerId);aim(e)}
   walk.onpointermove=e=>{if(walk.hasPointerCapture(e.pointerId))aim(e)}
   walk.onpointerup=walk.onpointercancel=walk.onlostpointercapture=rest
-  up.onpointerdown=e=>{e.preventDefault();up.setPointerCapture(e.pointerId);up.classList.add('on');press()}
-  up.onpointerup=up.onpointercancel=()=>{up.classList.remove('on');holding=false}
+  up.onpointerdown=e=>{e.preventDefault();up.setPointerCapture(e.pointerId);up.classList.add('on');to.press()}
+  up.onpointerup=up.onpointercancel=()=>{up.classList.remove('on');to.release()}
   root.oncontextmenu=e=>e.preventDefault()
   document.querySelector('#game').append(root)
   return root
@@ -425,5 +426,5 @@ window.Windward=(()=>{
   landscape:(g,art,s,v,t)=>window.WindwardScene?.landscape(g,s,v,t,state(s),cam.y),
   actors:(g,s,v,t)=>{window.WindwardScene?.actors(g,s,v,t,state(s),cam.y);return true}}
  Discover.add({rooms:{windward:room},enter,tick})
- return {W,H,rock,shelves,anchors,camps,REACH,HAND,TALL,look:s=>state(s),press,release:()=>{holding=false},target}
+ return {W,H,rock,shelves,anchors,camps,REACH,HAND,TALL,look:s=>state(s),press,release:()=>{holding=false},target,pad:controls}
 })()

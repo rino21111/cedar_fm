@@ -9,4 +9,4 @@
 @media(pointer:coarse){#windwardPad{display:flex}#game:has(#windwardPad) #quick{display:none}}
 body:has(#modal[open]) #windwardPad{display:none}
 @media(max-aspect-ratio:1/1){#game.technical #stage.panorama{width:min(355.55556dvh,400vw)}}
-@media(pointer:coarse){#game:has(#windwardPad) :is(#flash,#caption){bottom:auto;top:max(58px,calc(env(safe-area-inset-top) + 58px))}}
+@media(pointer:coarse){#game:has(#windwardPad) #feedback{bottom:auto;top:max(58px,calc(env(safe-area-inset-top) + 58px))}}

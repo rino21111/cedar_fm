@@ -43,6 +43,13 @@ window.WindwardClimber=(()=>{
    o.cx=4.5;o.cy=-20.5;o.dx=1;o.dy=-17.5
    // Legs lead into the swing and trail out of it.
    o.ax=-3+v*13;o.ay=-7-max(0,v)*8;o.at=.5-v*.5;o.bx=-7+v*6;o.by=-2-max(0,v)*3;o.bt=.8-v*.3
+  }else if(a.mode==='drift'){
+   // Both hands on the stem, and the rest of him forgets it weighs anything.
+   const lean=clamp(a.vx/215,-1,1)*a.face,sway=sin(t*3.1)
+   o.turn=-lean*.2*a.face
+   o.hy=-26.5;o.hx=-lean*3;o.lean=-.05-lean*.1;o.head=-.38
+   o.cx=3.6;o.cy=-20.6;o.dx=.4;o.dy=-19
+   o.ax=3-lean*7+sway*1.6;o.ay=-4-abs(lean)*4;o.at=.35+lean*.3;o.bx=-3-lean*10-sway*1.8;o.by=-1-lean*6;o.bt=.7+lean*.25
   }else if(a.mode==='wall'){
    o.hx=-5.5;o.hy=-25;o.lean=.13;o.head=-.35
    const slide=clamp(a.vy/90)
@@ -74,7 +81,7 @@ window.WindwardClimber=(()=>{
   const t=a.clock,o=target(a,t)
   still=a.mode==='ground'&&abs(a.vx)<10?still+dt:0
   turn+=(a.face-turn)*(1-exp(-dt*(a.mode==='ground'?20:26)))
-  const rate=a.mode==='ground'?(abs(a.vx)>40?34:15):a.mode==='swing'?11:a.mode==='mantle'?24:a.spin?24:15
+  const rate=a.mode==='ground'?(abs(a.vx)>40?34:15):a.mode==='swing'||a.mode==='drift'?11:a.mode==='mantle'?24:a.spin?24:15
   const k=1-exp(-dt*rate)
   for(const n in o)if(n!=='turn')now[n]+=(o[n]-now[n])*k
   if(a.spin)now.turn=o.turn
@@ -86,7 +93,7 @@ window.WindwardClimber=(()=>{
   if(a.landed<dt*1.5&&a.mode==='ground')dipV+=34+a.impact*92
   dipV+=(-dip*330-dipV*24)*dt;dip+=dipV*dt
   // The scarf, from the back of the neck
-  const n=neck(a),wind=s.calm?0:-46-34*sin(t*1.9)-22*sin(t*5.3)
+  const n=neck(a),wind=s.calm?0:(-46-34*sin(t*1.9)-22*sin(t*5.3))*(a.wind??1)
   if(!scarf.length)for(let i=0;i<13;i++)scarf.push({x:n.x-i*2*a.face,y:n.y+i*2,px:n.x-i*2*a.face,py:n.y+i*2})
   if(hypot(scarf[1].x-n.x,scarf[1].y-n.y)>90){scarf=[];return}
   scarf[0].x=n.x;scarf[0].y=n.y
@@ -94,7 +101,7 @@ window.WindwardClimber=(()=>{
    const q=scarf[i],vx=(q.x-q.px)*.9,vy=(q.y-q.py)*.9
    q.px=q.x;q.py=q.y
    q.x+=vx+(wind*2.4+sin(t*6.3-i*.8)*130)*dt*dt*3
-   q.y+=vy+(150+sin(t*8.6-i*.85)*1500)*dt*dt*1.5
+   q.y+=vy+(150+sin(t*8.6-i*.85)*1500*(a.wind??1))*dt*dt*1.5
   }
   for(let r=0;r<4;r++)for(let i=1;i<scarf.length;i++){
    const p=scarf[i-1],q=scarf[i],dx=q.x-p.x,dy=q.y-p.y,d=hypot(dx,dy)||1,e=(d-3.3)/d
@@ -173,7 +180,7 @@ window.WindwardClimber=(()=>{
   const e=rimPen
   e.setTransform(1,0,0,1,0,0);e.globalCompositeOperation='copy';e.drawImage(sheet,0,0)
   e.globalCompositeOperation='destination-out';e.drawImage(sheet,2.6,3.2)
-  e.globalCompositeOperation='source-in';e.fillStyle=night>.5?'#a9e6ff':'#ffd9a0';e.fillRect(0,0,rim.width,rim.height)
+  e.globalCompositeOperation='source-in';e.fillStyle=a.rim??(night>.5?'#a9e6ff':'#ffd9a0');e.fillRect(0,0,rim.width,rim.height)
   b.setTransform(1,0,0,1,0,0)
   b.globalAlpha=.8;b.globalCompositeOperation='source-atop';b.drawImage(rim,0,0)
   b.globalCompositeOperation='source-over';b.globalAlpha=1
