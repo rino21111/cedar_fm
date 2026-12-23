@@ -8,7 +8,7 @@ window.Climb=(()=>{
  const {abs,min,max,sin,PI,floor,sign,exp}=Math
  const clamp=(x,a=0,b=1)=>min(b,max(a,x)),mix=(a,b,u)=>a+(b-a)*u
  const ease=u=>{u=clamp(u);return u*u*(3-2*u)}
- const VIEW=540,HALF=11,TALL=54,HAND=60,STEP=1/120,G=1650,RUN=285,JUMP=590
+ const VIEW=540,HALF=11,TALL=54,HAND=60,STEP=1/120,PACE=1.12,G=1650,RUN=285,JUMP=590
  // Height of a walk at x
  function at(p,x){
   const c=p.path
@@ -103,7 +103,7 @@ window.Climb=(()=>{
   window.addEventListener?.('keyup',e=>{if(keys&&jumpKey(e.key.toLowerCase(),{keys}))release()})
   window.addEventListener?.('blur',()=>{release();touch=0})
   function keep(more){S.discover[id]={...S.discover[id],...more}}
-  function leave(power){Object.assign(a,{mode:'air',on:null,vy:-power,air:0,coyote:9,pressed:9,cut:false,landed:9,spin:0});A.fx('cloth',.3)}
+  function leave(power){Object.assign(a,{mode:'air',on:null,kicked:false,vy:-power,air:0,coyote:9,pressed:9,cut:false,landed:9,spin:0});A.fx('cloth',.3)}
   function drop(){Object.assign(a,{mode:'air',on:null,vy:0,air:.2,cut:true})}
   function land(p){
    a.impact=clamp((a.vy-120)/620)
@@ -182,7 +182,7 @@ window.Climb=(()=>{
     a.face=a.wall
     if(a.pressed<.14){
      const q=a.wall;a.vx=-q*345;a.face=-q;a.lock=.17
-     emit('kick',a.x+q*HALF,a.y-16,{side:q});leave(585);a.wall=0;A.fx('step',.4);return
+     emit('kick',a.x+q*HALF,a.y-16,{side:q});leave(585);a.wall=0;a.kicked=true;A.fx('step',.4);return
     }
     if(dir===-a.wall||down){want+=dt;if(want>.13||down){a.mode='air';a.vx=-a.wall*90;a.wall=0;want=0;a.lock=.12;return}}else want=0
     a.vy+=((a.wallTime<.22?6:dir===a.wall?46:92)-a.vy)*(1-exp(-dt*11))
@@ -191,9 +191,11 @@ window.Climb=(()=>{
     const f=below(a.x,was,a.x,a.y);if(f)land(f)
     return
    }
-   const ground=a.mode==='ground',top=dir*RUN,push=ground?(dir&&sign(a.vx)!==dir?4200:2500):a.lock?500:abs(a.vx)>RUN&&sign(a.vx)===dir?0:1750
+   const ground=a.mode==='ground',top=dir*RUN,push=ground?(dir&&sign(a.vx)!==dir?9000:5200):a.lock?500:abs(a.vx)>RUN&&sign(a.vx)===dir?0:3400
+   // Off a wall he carries on across until he is told otherwise.
+   if(dir&&!a.lock||ground)a.kicked=false
    if(dir)a.vx+=clamp(top-a.vx,-push*dt,push*dt)
-   else{const k=(ground?2700:110)*dt;a.vx-=clamp(a.vx,-k,k)}
+   else{const k=(ground?5600:a.kicked?0:abs(a.vx)>RUN?500:1900)*dt;a.vx-=clamp(a.vx,-k,k)}
    if(ground){
     if(a.pressed<.13){leave(JUMP);emit('jump',a.x,a.y);return}
     if(on.ground?.(dt))return
@@ -204,7 +206,7 @@ window.Climb=(()=>{
     a.y=at(a.on,a.x);return
    }
    if(a.coyote<.1&&a.pressed<.13){leave(JUMP);emit('jump',a.x,a.y);return}
-   if(!a.holding&&!a.cut&&a.vy<-220){a.vy*=.48;a.cut=true}
+   if(!a.holding&&!a.cut&&a.vy<-220){a.vy*=.36;a.cut=true}
    if(!on.lift?.(dt))a.vy=min(790,a.vy+G*(abs(a.vy)<85&&a.holding?.62:a.vy>0?1.12:1)*dt)
    if(a.spin)a.spin=min(1,a.spin+dt/.52)
    if(a.spin===1)a.spin=0
@@ -236,7 +238,7 @@ window.Climb=(()=>{
    S=s;A=api;a.x=s.p.x;a.y=s.p.y
    const axis=d=>held.has('arrow'+d)||held.has(s.keys[d])
    const dir=clamp(+axis('right')-+axis('left')+touch,-1,1),down=axis('down')
-   carry=min(carry+dt,.07)
+   carry=min(carry+dt*PACE,.078)
    while(carry>=STEP){carry-=STEP;step(STEP,dir,down)}
    sync(s);a.best=max(a.best,height())
    cam+=(goal()-cam)*(s.calm?1:1-exp(-dt*(a.vy>450?9:on.haste?.()??5)))

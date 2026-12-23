@@ -31,7 +31,7 @@ function climb(g,log=()=>{}){
  steer(1140);until(()=>look().tide<0,()=>steer(1140));log('well')
  jumpAt(1236,1);catchFall(1);top(1,1);onto(W.islands[1],1640);log('right ledge')
  jumpAt(1572,-1);catchFall(1);top(1,-1);until(()=>look().tide>0,()=>steer(1255));log('hanging moon');catchFall(2);top(2,-1);onto(W.islands[2],930);log('third island')
- steer(720);until(()=>Math.abs(p.x-720)<12,()=>steer(720));dirs(0);until(()=>W.falls[3].want>0);until(()=>W.falls[3].want<0)
+ steer(720);until(()=>Math.abs(p.x-720)<30,()=>steer(720));dirs(0);until(()=>W.falls[3].want>0);until(()=>W.falls[3].want<0)
  jumpAt(706,-1);catchFall(3);until(()=>W.falls[4].left<.35||W.falls[4].want<0,()=>steer(W.falls[3].x));catchFall(4);top(4,1);onto(W.islands[3],570);log('great well')
  until(()=>look().flood!=null,()=>dirs(1));jumpAt(888,1);catchFall(5);top(5,1);onto(W.islands[4],1260);log('flood 1')
  jumpAt(1466,1);onto(W.stones[0].surface,1630);log('stone');until(()=>W.stones[0].y<W.stones[0].to+30,()=>steer(1600))

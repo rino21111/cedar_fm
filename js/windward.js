@@ -11,7 +11,7 @@ window.Windward=(()=>{
  const ease=u=>{u=clamp(u);return u*u*(3-2*u)}
  const W=1920,H=2520,VIEW=540
  const HALF=11,TALL=54,HAND=60
- const STEP=1/120,G=1650,RUN=285,JUMP=590,REACH=285
+ const STEP=1/120,PACE=1.12,G=1650,RUN=285,JUMP=590,REACH=285
  // The mountain. Everything he can touch is one of these.
  const rock=[
   [-60,2380,430,2600],[540,2310,690,2600],[1090,2290,1660,2600],
@@ -33,7 +33,7 @@ window.Windward=(()=>{
  let mode,home=0,vx=0,vy=0,face=1,clock=0,air=0,ground=9,pressed=9,holding=false,want=0,cut=false,lock=0
  let line=null,wall=0,wallTime=0,mantle=null,tug=null,stride=0,landed=9,impact=0,spin=0,last=null,since=0
  let fallen={},touched={},plume=9999,awake=false,quiet=0,shake=0,freeze=0,arrived=0,falls=0,best=0
- let events=[],pad=null,touchDir=0,touchDown=false,told={},cam={x:0,y:0},steps=0,carry=0,keys=null
+ let events=[],pad=null,touchDir=0,touchDown=false,told={},cam={x:0,y:0},steps=0,carry=0,keys=null,kicked=false
  const emit=(type,x,y,more)=>events.push({type,x,y,...more})
  const solid=()=>rock.concat(shelves.filter(a=>fallen[a.i]==null))
  let solids=solid()
@@ -153,7 +153,7 @@ window.Windward=(()=>{
   if(line?.a===a)letGo(api,false)
  }
  function leave(power,api){
-  mode='air';vy=-power;air=0;ground=9;pressed=9;cut=false;landed=9;spin=0
+  mode='air';kicked=false;vy=-power;air=0;ground=9;pressed=9;cut=false;landed=9;spin=0
   api.fx('cloth',.3)
  }
  function land(a,s,api){
@@ -241,7 +241,7 @@ window.Windward=(()=>{
    face=wall
    if(pressed<.14){
     vx=-wall*345;face=-wall;lock=.17
-    emit('kick',p.x+wall*HALF,p.y-16,{side:wall});leave(585,api);wall=0;api.fx('step',.5)
+    emit('kick',p.x+wall*HALF,p.y-16,{side:wall});leave(585,api);wall=0;kicked=true;api.fx('step',.5)
     return
    }
    if(dir===-wall||down){want+=dt;if(want>.13||down){mode='air';vx=-wall*90;wall=0;want=0;lock=.12;return}}else want=0
@@ -252,9 +252,10 @@ window.Windward=(()=>{
    if(floor){land(floor,s,api);return}
    return
   }
-  const top=dir*RUN,push=mode==='ground'?(dir&&sign(vx)!==dir?4200:2500):lock?500:abs(vx)>RUN&&sign(vx)===dir?0:1750
+  const top=dir*RUN,push=mode==='ground'?(dir&&sign(vx)!==dir?9000:5200):lock?500:abs(vx)>RUN&&sign(vx)===dir?0:3400
+  if(dir&&!lock||mode==='ground')kicked=false
   if(dir)vx+=clamp(top-vx,-push*dt,push*dt)
-  else vx-=clamp(vx,-(mode==='ground'?2700:110)*dt,(mode==='ground'?2700:110)*dt)
+  else{const k=(mode==='ground'?5600:kicked?0:abs(vx)>RUN?500:1900)*dt;vx-=clamp(vx,-k,k)}
   if(mode==='ground'){
    if(pressed<.13){leave(JUMP,api);emit('jump',p.x,p.y);return}
    stride+=abs(vx)*dt/118
@@ -269,7 +270,7 @@ window.Windward=(()=>{
   }
   // In the air
   if(ground<.1&&pressed<.13){leave(JUMP,api);emit('jump',p.x,p.y);return}
-  if(!holding&&!cut&&vy<-220){vy*=.48;cut=true}
+  if(!holding&&!cut&&vy<-220){vy*=.36;cut=true}
   vy=min(790,vy+G*(abs(vy)<85&&holding?.62:vy>0?1.12:1)*dt)
   if(spin)spin=min(1,spin+dt/.52)
   if(spin===1)spin=0
@@ -366,7 +367,7 @@ window.Windward=(()=>{
   if(!dt)return true
   const axis=d=>held.has('arrow'+d)||held.has(s.keys[d])
   const dir=clamp(+axis('right')-+axis('left')+touchDir,-1,1),down=axis('down')
-  carry=min(carry+dt,.07)
+  carry=min(carry+dt*PACE,.078)
   while(carry>=STEP){
    carry-=STEP
    if(freeze>0){freeze-=STEP;continue}

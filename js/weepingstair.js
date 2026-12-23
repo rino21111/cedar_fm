@@ -17,7 +17,7 @@ window.Weepingstair=(()=>{
  // Which way each fall runs: always up, with the tide, against it, or on
  // its own time, one after the other. The last ones wait for the great well.
  const falls=[
-  [600,730,3210,3706,'up'],[1360,1490,2710,3706,'tide'],[1060,1190,2210,2850,'ebb'],[480,590,1820,2330,'odd'],[320,430,1430,2170,'even'],
+  [600,730,3210,3706,'up'],[1360,1490,2710,3706,'tide'],[1080,1210,2210,2850,'ebb'],[480,590,1820,2330,'odd'],[320,430,1430,2170,'even'],
   [1010,1120,1130,1570,'great'],[1330,1440,560,860,'great'],[960,1120,190,430,'great']
  ].map(([l,r,t,b,kind],i)=>({l,r,t,b,kind,i,x:(l+r)/2,flow:1,want:1,left:9,turned:9}))
  const wells=[[1140,1],[830,4]].map(([x,n],i)=>({x,y:at(islands[n-1],x),i,on:islands[n-1],hit:9,near:false,great:i===1}))
@@ -76,7 +76,7 @@ window.Weepingstair=(()=>{
   }
   for(const m of moons){
    m.hit+=dt
-   if(!cool&&m.hit>1&&a.mode!=='ground'&&a.mode!=='tug'&&hypot(a.x-m.x,a.y-30-m.y)<54){m.hit=0;turn(m.x,m.y)}
+   if(!cool&&m.hit>1&&a.mode!=='ground'&&a.mode!=='tug'&&hypot(a.x-m.x,a.y-30-m.y)<68){m.hit=0;turn(m.x,m.y)}
   }
   for(const f of falls){
    const w=wish(f);f.turned+=dt
