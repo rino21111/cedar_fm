@@ -957,7 +957,7 @@
     ShoreMeal.draw(ctx,s.fishing.shore,seat.x-10,seat.y-33,night)
    }
    const grill=()=>Coals.world(ctx,825,437,t,night,!!s.fishing?.keeper,s.beachArt==='refined')
-   const layers=[[p.y,char],[pet.y??dog.y,pup],[432,grill]]
+   const layers=[[p.y,char],[pet.y??dog.y,pup],[432,()=>{grill();if(window.LakeWinter?.active(s))LakeWinter.grill(ctx,s)}]]
    layers.sort((a,b)=>a[0]-b[0]).forEach(([,draw])=>draw())
   }else if(p.y>(pet.y??dog.y)){pup();char()}else{char();pup()}
   if(fx.flying){

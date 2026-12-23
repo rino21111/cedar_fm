@@ -139,7 +139,7 @@ function getLight(s,x,y,elevation,v){
  const r=s.room,ap=aperture(s),air=ValleyDay.at(s)
  const dark=darkness(s,v,air),day=1-dark
  const exterior=House.outdoors(r)||r==='deck'
- const snow=r==='crest'||r==='crag'
+ const snow=r==='crest'||r==='crag'||!!window.LakeWinter?.active(s)
  const rain=s.rain*(snow?.44:1)
  const gold=day*Math.max(clamp((507-s.minute)/135),clamp((s.minute-970)/122))*(1-rain)
  const {warm,dir}=lamps(s,x,y,elevation,dark)

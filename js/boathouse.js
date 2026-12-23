@@ -143,6 +143,7 @@
  function facade(g,s,t,night,dawn){
   if(s.beachArt==='refined')BoathouseExterior.paint(g,s,t,night,dawn)
   else paintedEntrance(g,s,t,night,dawn)
+  if(window.LakeWinter?.active(s))LakeWinter.boathouse(g,s)
   // The lantern, slip number and working lock share their positions.
   g.save();g.translate(951,207);g.scale(.75,.75)
   const brass=night?'#936039':'#ad642a',lit=night?'#fff1b6':'#ffcf89'

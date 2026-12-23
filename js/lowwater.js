@@ -289,7 +289,7 @@ window.LowWater=(()=>{
   g.restore()
  }
  function under(g,s,v,t,night){
-  if(s.room!=='lake')return
+  if(s.room!=='lake'||window.LakeWinter?.active(s))return
   const light=night?'#afd7fcaa':'#ffffd8cd',a=t*2.77
   if(!low(s)){
    const y=301+.7*sin(a)

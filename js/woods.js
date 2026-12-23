@@ -530,7 +530,20 @@ window.Woods=(()=>{
   }
   g.restore()
  }
+ // The winter trial supplies its own light. Keep the live finds and the
+ // chair in a separate layer, so each hour can tint them once.
+ function winter(g,img,s,v,t){
+  if(v.player)Object.assign(v.player,{alpine:true,jacket:true,boots:true})
+  LakeWinter.background(g,s,t,img,c=>{
+   const {x,y}=House.beachChair
+   props(c,0,x-35,y-83,72,89)
+   Pantry.landscape(c,'lake',s);Expansion.landscape(c,'lake',s)
+   sign(c,39,405,true,'TRAIL',false)
+  },[!!Scene.art('props'),Pantry.variant('lake',s),Expansion.variant('lake',s)].join('/'))
+  window.Discover?.paint('terrain',g,s,v,t,false)
+ }
  function background(g,img,s,v,t,night,dawn){
+  if(window.LakeWinter?.active(s))return winter(g,img,s,v,t)
   const w=House.width(s.room),r=s.room
   const day=plate(r,img,false,s)
   g.save();g.imageSmoothingEnabled=false
@@ -658,6 +671,7 @@ window.Woods=(()=>{
  }
  let screen
  function foreground(g,s,v,t,night,dawn){
+  if(window.LakeWinter?.active(s))return LakeWinter.ferns(g,s,t)
   g.save()
   if(s.room==='lake'&&s.beachArt==='refined'||s.room==='yard'&&s.yardArt==='refined'||s.room==='island'&&s.islandArt==='refined')LakeFerns.draw(g,s,t,night,dawn)
   const w=House.width(s.room)

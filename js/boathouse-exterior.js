@@ -239,7 +239,8 @@ window.BoathouseExterior=(()=>{
   if(!tiles.has(tint))tiles.set(tint,build(tint))
   g.save();g.resetTransform()
   // The reflection belongs to the moving water, not the wall.
-  g.fillStyle='#34224070'
+  const snow=window.LakeWinter?.active(s)
+  g.fillStyle=snow?'#1b2c5640':'#34224070'
   const edge=BeachShore.shoreHeight(852,s,t)*4/3
   for(let i=0;i<15;i++){
    const y=450+i*3
@@ -249,9 +250,9 @@ window.BoathouseExterior=(()=>{
   }
   // The last riser meets the sand. Keep its shadow fixed as the
   // reflection retreats behind the bracing in low water.
-  g.fillStyle='#34192a73'
+  g.fillStyle=snow?'#39508a55':'#34192a73'
   g.fill(new Path2D('M1149 470L1280 513V530H1153L1139 519L1134 495Z'))
-  g.fillStyle='#24132695'
+  g.fillStyle=snow?'#1c2c6066':'#24132695'
   g.fill(new Path2D('M1151 471L1176 509H1280V525H1162L1152 513L1144 491Z'))
   g.drawImage(tiles.get(tint),left,top)
   g.restore()
