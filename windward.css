@@ -8,5 +8,5 @@
 #windwardPad button.on{background:#a5431fc9;border-color:#ffe4b2}
 @media(pointer:coarse){#windwardPad{display:flex}#game:has(#windwardPad) #quick{display:none}}
 body:has(#modal[open]) #windwardPad{display:none}
-@media(pointer:coarse){#game:has(#windwardPad) :is(#flash,#caption){bottom:max(104px,calc(env(safe-area-inset-bottom) + 98px))}}
-@media(pointer:coarse) and (max-aspect-ratio:1/1){#game:has(#windwardPad) :is(#flash,#caption){bottom:max(12px,env(safe-area-inset-bottom))}}
+@media(max-aspect-ratio:1/1){#game.technical #stage.panorama{width:min(355.55556dvh,400vw)}}
+@media(pointer:coarse){#game:has(#windwardPad) :is(#flash,#caption){bottom:auto;top:max(58px,calc(env(safe-area-inset-top) + 58px))}}

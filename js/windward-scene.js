@@ -1,0 +1,405 @@
+/* What the Alpine Start looks like. Air first: every layer further back is
+   bluer and paler, and the sky warms with each metre he climbs. The rock is
+   painted ahead of time by tools/windward-art.py. Light, ice, weather and
+   everything that falls is drawn here from the state in windward.js. */
+window.WindwardScene=(()=>{
+ 'use strict'
+ const {abs,min,max,sin,cos,PI,hypot,floor,atan2,exp,sign}=Math
+ const clamp=(x,a=0,b=1)=>min(b,max(a,x)),mix=(a,b,u)=>a+(b-a)*u
+ const ease=u=>{u=clamp(u);return u*u*(3-2*u)},TAU=PI*2
+ const seed=i=>abs(sin(i*531.7+77.1)*9713.3)%1,F=4/3,W=1920,H=2520
+ const art={},files=['peaks','peaks-dawn','grotto','back','rock','shelves','billows']
+ const SIZE={peaks:[1350,687],'peaks-dawn':[1350,687],back:[1812,1872],grotto:[1623,726]}
+ let bits=[],falling=[],dawn=0,ready=false,lit=0
+ function load(){
+  if(ready)return
+  ready=true
+  for(const f of files){const i=new Image();i.onload=()=>{
+   // Every layer is kept at the size it is shown, one painted pixel to one
+   // on the grid, so a full screen of depth is only a few plain copies.
+   const z=SIZE[f],c=canvas(z?z[0]*F:i.width,z?z[1]*F:i.height),g=c.getContext('2d')
+   g.imageSmoothingQuality='high';g.drawImage(i,0,0,c.width,c.height);art[f]=c
+  };i.src=window.asset?.(`windward-${f}.webp`)??`assets/windward-${f}.webp`}
+ }
+ const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+ // One soft disc per colour, stretched to whatever size is needed
+ const discs={}
+ function disc(rgb,hard=0){
+  const id=rgb+hard;if(discs[id])return discs[id]
+  const c=canvas(128,128),g=c.getContext('2d'),q=g.createRadialGradient(64,64,0,64,64,64)
+  for(let i=0;i<=8;i++){const u=i/8;q.addColorStop(u,`rgba(${rgb},${hard?u<hard?1:(1-(u-hard)/(1-hard))**2:(1-u)**2.2})`)}
+  g.fillStyle=q;g.fillRect(0,0,128,128);return discs[id]=c
+ }
+ const shine=(g,x,y,r,rgb,a,ry=r)=>{if(a<=.004)return;g.globalAlpha=min(1,a);g.drawImage(disc(rgb),x-r,y-ry,r*2,ry*2)}
+ // Four painted cumulus and a rolling sea, all on one sheet
+ const PUFF=[[630,0,270,150],[415,0,205,116],[630,0,270,150],[910,0,150,100]]
+ const mesh={}
+ // Each shelf keeps its own torn edge, so the pieces fit until they don't.
+ function piece(a){
+  if(mesh[a.i])return mesh[a.i]
+  if(!art.shelves)return null
+  const [first,last]=a.i<4?[330,900]:a.i<6?[1230,1990]:[560,1130]
+  const l=a.l<=first?a.l-60:a.l,r=a.r>=last?a.r+60:a.r,pad=26,x0=l-pad,y0=a.t-26,w=r-l+pad*2,h=a.b-a.t+170
+  const c=canvas(Math.ceil(w*F),Math.ceil(h*F)),g=c.getContext('2d')
+  g.scale(F,F);g.translate(-x0,-y0);g.beginPath()
+  const tear=(x,s,down)=>{for(let i=0;i<=14;i++){const y=y0+(down?i:14-i)/14*h,k=(down?i:14-i);g.lineTo(x+(seed(floor(x)*3+k)-.5)*(k?30:4),y)}}
+  tear(l,0,false);tear(r,1,true);g.closePath();g.clip()
+  g.drawImage(art.shelves,0,720,1920,915)
+  return mesh[a.i]={c,x0,y0,w,h}
+ }
+ function begin(){load();bits=[];falling=[];WindwardClimber.begin();dawn=0}
+ const add=(x,y,vx,vy,life,size,kind,color,spin=0)=>{if(bits.length<620)bits.push({x,y,vx,vy,life,q:0,size,kind,color,spin,a:Math.random()*6})}
+ const rnd=(a,b)=>a+Math.random()*(b-a)
+ function advance(dt,s,a,events){
+  if(!ready)load()
+  WindwardClimber.advance(dt,s,a)
+  const goal=a.arrived?.44+.56*ease(a.arrived/6.5):a.best*.44
+  dawn+=(goal-dawn)*(1-exp(-dt*(a.arrived?2.5:.8)))
+  lit+=((a.aim?1:0)-lit)*(1-exp(-dt*12))
+  for(const e of events){
+   if(e.type==='land')for(let i=0;i<8+e.force*24;i++){const d=rnd(-1,1);add(e.x+d*12,e.y-1,d*rnd(40,190)*(.5+e.force),-rnd(8,95)*(.4+e.force),rnd(.3,.8),rnd(1.2,3.4),'snow','#eaf8ff')}
+   if(e.type==='step')for(let i=0;i<4;i++)add(e.x-a.face*4,e.y-1,-a.face*rnd(10,90),-rnd(15,85),rnd(.25,.5),rnd(1,2.3),'snow','#eaf8ff')
+   if(e.type==='jump')for(let i=0;i<9;i++)add(e.x+rnd(-7,7),e.y-1,rnd(-80,80),-rnd(0,55),rnd(.3,.6),rnd(1.2,3),'snow','#eaf8ff')
+   if(e.type==='kick'||e.type==='wall'||e.type==='grab')for(let i=0;i<(e.type==='kick'?20:9);i++)add(e.x,e.y+rnd(-8,8),-e.side*rnd(20,190),rnd(-130,70),rnd(.35,.8),rnd(1.2,3.6),'ice',i%3?'#9ff0ff':'#fff',rnd(-9,9))
+   if(e.type==='hook')for(let i=0;i<16;i++)add(e.x,e.y,rnd(-130,130),rnd(-60,150),rnd(.3,.8),rnd(1.2,3.4),'ice',i%3?'#8ff0ff':'#fff',rnd(-9,9))
+   if(e.type==='shatter')for(let i=0;i<54;i++)add(e.x+rnd(-20,20),e.y+rnd(-14,22),rnd(-190,190),rnd(-170,120),rnd(.6,1.7),rnd(2,8),'ice',i%3?'#7fe6fb':'#e9feff',rnd(-9,9))
+   if(e.type==='camp')for(let i=0;i<18;i++)add(e.x+rnd(-5,5),e.y-26,rnd(-40,40),-rnd(20,120),rnd(.5,1.2),rnd(1,2.4),'spark','#ffd27a')
+   if(e.type==='crack')for(let i=0;i<70;i++)add(e.x+rnd(-220,420),e.y-rnd(230,400),rnd(-20,20),rnd(0,160),rnd(.8,1.8),rnd(1.5,6),i%3?'snow':'ice','#dff6ff',rnd(-8,8))
+   if(e.type==='drop'){
+    const p=piece(e.a);falling.push({p,a:e.a,q:0,vy:0,y:0,r:0,w:rnd(-.32,.32)})
+    for(let i=0;i<46;i++)add(rnd(e.a.l,e.a.r),e.a.t+rnd(0,120),rnd(-90,90),rnd(-120,90),rnd(.5,1.5),rnd(2,7),i%2?'snow':'ice','#cfeeff',rnd(-8,8))
+   }
+  }
+  if(a.mode==='wall'&&a.vy>30&&Math.random()<dt*46)add(a.x+a.wall*10,a.y-rnd(4,46),-a.wall*rnd(10,70),rnd(-70,20),rnd(.3,.7),rnd(1,2.8),'ice','#b9f6ff',rnd(-8,8))
+  if(a.line&&a.line.a.load>.7&&Math.random()<dt*36)add(a.line.a.x+rnd(-12,12),a.line.a.y,rnd(-20,20),rnd(0,60),rnd(.5,1),rnd(1.5,4),'ice','#c8f8ff',rnd(-8,8))
+  if(a.awake&&Math.random()<dt*30)add(a.x+rnd(-420,420),a.y-rnd(300,380),rnd(-20,20),rnd(100,300),rnd(1.2,2.2),rnd(1.5,6),Math.random()<.5?'ice':'snow','#dff6ff',rnd(-6,6))
+  for(const p of bits){
+   p.q+=dt;p.vy+=(p.kind==='spark'?-20:p.kind==='ice'?760:210)*dt;p.vx*=1-dt*(p.kind==='snow'?2.6:.7);p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.spin*dt
+  }
+  bits=bits.filter(p=>p.q<p.life)
+  for(const f of falling){f.q+=dt;if(f.q>.06)f.vy+=980*dt;f.y+=f.vy*dt;f.r+=f.w*dt*min(1,f.q*2)}
+  falling=falling.filter(f=>f.y<1100)
+  if(a.mode==='tug'&&!a.awake)falling=[]
+ }
+ const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16))
+ const blend=(a,b,u)=>{a=hex(a);b=hex(b);return `rgb(${a.map((v,i)=>Math.round(mix(v,b[i],u)))})`}
+ const SKY=[['#030817','#19235c','#3b66b8'],['#0b1c4a','#5b3f86','#7fb6ec'],['#1f4f86','#e0788a','#ffc79a'],['#3f86a8','#ffc987','#fff0cf']]
+ const tone=i=>{const u=dawn*2;return u<1?blend(SKY[i][0],SKY[i][1],u):blend(SKY[i][1],SKY[i][2],u-1)}
+ function sky(g,x,w,cam,t){
+  const q=g.createLinearGradient(0,0,0,470)
+  SKY.forEach((_,i)=>q.addColorStop([0,.36,.74,1][i],tone(i)))
+  g.fillStyle=q;g.fillRect(x,0,w,540)
+  const dark=clamp(1-dawn*1.6),off=x*.96
+  if(dark>.02){
+   for(let i=0;i<190;i++){
+    const sx=x+((seed(i)*1100-(x-off)*.0)%w),sy=seed(i+300)**1.4*360,b=seed(i+900)
+    g.globalAlpha=dark*(.25+.75*b)*(.7+.3*sin(t*(1+b*3)+i));g.fillStyle=i%5?'#dff1ff':'#ffe9c8'
+    const z=b>.93?2.25:b>.6?1.5:.75;g.fillRect(sx,sy,z,z)
+   }
+   g.save();g.globalCompositeOperation='lighter';g.globalAlpha=dark
+   g.drawImage(aurora(t),x,0,w,400);g.restore()
+  }
+  g.globalAlpha=1
+ }
+ // Curtains, combed upright. Drawn small and seldom, since they move slowly.
+ let veil,reeds,veiled=-9
+ function aurora(t){
+  if(!veil){
+   veil=canvas(300,120)
+   reeds=['70,255,190','70,170,255','150,90,255'].map(c=>{const r=canvas(1,64),q=r.getContext('2d'),l=q.createLinearGradient(0,0,0,64);l.addColorStop(0,`rgba(${c},0)`);l.addColorStop(.45,`rgba(${c},.35)`);l.addColorStop(.86,`rgba(${c},1)`);l.addColorStop(1,`rgba(${c},0)`);q.fillStyle=l;q.fillRect(0,0,1,64);return r})
+  }
+  if(abs(t-veiled)<.06)return veil
+  veiled=t
+  const g=veil.getContext('2d');g.clearRect(0,0,300,120);g.globalCompositeOperation='lighter'
+  for(let k=0;k<3;k++)for(let i=0;i<300;i++){
+   const u=i/300,x=i+sin(u*9+t*.13+k*2)*16,foot=58+k*15+sin(u*6.3+t*.17+k*2.1)*17+sin(u*15-t*.21+k)*6
+   const ray=.5+.28*sin(u*71+t*.5+k*3)+.22*sin(u*163-t*.8+k),h=34+26*ray+12*sin(u*8+k),band=max(0,sin(u*4.4+k*1.9+t*.06))
+   g.globalAlpha=min(1,band*(.12+.34*ray*ray));g.drawImage(reeds[k],x,foot-h,2,h)
+  }
+  return veil
+ }
+ function sun(g,x,w,a,t){
+  const u=clamp((dawn-.44)/.56)
+  if(u<=0)return
+  const sx=x+w*.64,sy=mix(330,228,ease(u))
+  g.save();g.globalCompositeOperation='lighter'
+  shine(g,sx,sy,460,'255,120,60',u*.42);shine(g,sx,sy,170,'255,190,95',u*.6);shine(g,sx,sy,44,'255,248,220',u)
+  g.restore()
+ }
+ function rays(g,x,w,t,cam){
+  const u=clamp((dawn-.5)/.5);if(u<=0)return
+  const sx=x+w*.64,sy=228
+  g.save();g.globalCompositeOperation='lighter';g.translate(sx,sy)
+  for(let i=0;i<9;i++){
+   const a=i/9*TAU+sin(t*.07+i)*.12+.2
+   g.save();g.rotate(a);g.scale(3.1,.75+.35*sin(i*4.1));g.globalAlpha=u*(.4+.25*sin(t*.3+i*2.1));g.drawImage(beam(),-4,-90,270,180);g.restore()
+  }
+  g.restore()
+ }
+ function mist(g,x,w,y,h,color,alpha,t,k){
+  g.save()
+  for(let i=0;i<7;i++){
+   const px=x+((seed(i+k*9)*1500+t*(6+i*1.7)-x*(.2+k*.2))%1500+1500)%1500-270,py=y+(seed(i+k*5+40)-.5)*h
+   g.globalAlpha=alpha*(.5+.5*seed(i+k));g.drawImage(disc(color),px-260,py-62,520,124)
+  }
+  g.restore()
+ }
+ let left=0,wide=960,swell
+ function landscape(g,s,v,t,a,cam){
+  load()
+  left=v.viewLeft||0;wide=v.viewCenter?(v.viewCenter-left)*2:960
+  if(!s.calm)cam+=sin(a.clock*61)*a.shake*a.shake*7
+  const jx=s.calm?0:sin(a.clock*53+1)*a.shake*a.shake*6
+  const x=left-12,w=wide+24
+  t=a.clock
+  g.save();g.beginPath();g.rect(x,0,w,540);g.clip()
+  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='medium'
+  sky(g,x,w,cam,t);sun(g,x,w,a,t)
+  // ---- the range
+  const px=left-60-left*.12,py=52-(cam-440)*.13
+  const warm=ease((dawn-.12)/.78),low=cam>1840
+  if(!low){
+   if(warm<.99)plate(g,'peaks',px,py)
+   g.globalAlpha=warm;if(warm>0)plate(g,'peaks-dawn',px,py);g.globalAlpha=1
+  }
+  // ---- the lit grotto low on the climb
+  const gy=-185+(1980-cam)*.72
+  if(art.grotto&&gy<540){
+   plate(g,'grotto',left-90-left*.24,gy)
+   g.globalCompositeOperation='lighter'
+   for(let i=0;i<5;i++)shine(g,left+180+i*190-left*.2+sin(t*.3+i)*30,gy+330+sin(t*.4+i*2)*40,190,i%2?'20,110,190':'20,170,180',.13+.07*sin(t*.7+i*1.9))
+   g.globalCompositeOperation='source-over'
+  }
+  mist(g,x,w,mix(470,330,clamp((1900-cam)/900)),150,dawn>.6?'255,190,150':'90,150,215',.3,t,0)
+  plate(g,'back',-70+left*.16,285-cam*.82)
+  mist(g,x,w,420,260,dawn>.6?'255,176,140':'70,130,200',.22,t,1)
+  snowfall(g,x,w,cam,t,.5,70,.5,s)
+  // ---- the rock itself
+  g.save();g.translate(jx,-cam)
+  cable(g,a,t)
+  slice(g,art.rock,0,cam)
+  for(const q of Windward.shelves){
+   if(a.fallen[q.i]!=null)continue
+   const m=piece(q);if(!m||m.y0>cam+560||m.y0+m.h<cam-20)continue
+   const live=a.touched[q.i],k=live!=null&&!s.calm?min(1,live/q.delay):0
+   g.drawImage(m.c,m.x0+sin(t*67+q.i)*k*2.2,m.y0+abs(sin(t*49+q.i))*k*2.4,m.w,m.h)
+   if(k>0)cracks(g,q,k)
+  }
+  for(const f of falling){
+   if(!f.p)continue
+   g.save();g.translate(f.p.x0+f.p.w/2,f.p.y0+f.p.h/2+f.y);g.rotate(f.r);g.drawImage(f.p.c,-f.p.w/2,-f.p.h/2,f.p.w,f.p.h);g.restore()
+  }
+  for(const c of Windward.camps)if(c.y>cam-60&&c.y<cam+620)camp(g,c,c===a.camp,t)
+  for(const q of Windward.anchors)if(q.y>cam-90&&q.y<cam+600)crystal(g,q,a,t)
+  g.restore()
+  g.restore();g.globalAlpha=1
+ }
+ function plate(g,name,x,y){
+  const i=art[name];if(!i)return
+  x=SceneRaster.snap(x);y=SceneRaster.snap(y)
+  // Only the part in view
+  const l=max(0,left-14-x),t=max(0,-y),w=min(i.width/F-l,wide+30),h=min(i.height/F-t,540)
+  if(w<=0||h<=0)return
+  const a=Math.floor(l*F),b=Math.floor(t*F),c=Math.floor(w*F),d=Math.floor(h*F)
+  g.imageSmoothingEnabled=false;g.drawImage(i,a,b,c,d,x+a/F,y+b/F,c/F,d/F);g.imageSmoothingEnabled=true
+ }
+ function slice(g,image,top,cam){
+  if(!image)return
+  const y=max(0,floor(cam/3)*3-15),h=min(H-y,573),l=max(0,floor(left/3)*3-15),w=min(W-l,floor(wide/3)*3+36)
+  g.imageSmoothingEnabled=false;g.drawImage(image,l*F,(y-top)*F,w*F,h*F,l,y,w,h);g.imageSmoothingEnabled=true
+ }
+ function snowfall(g,x,w,cam,t,depth,n,alpha,s){
+  if(s.calm)n*=.3
+  const flake=disc(dawn>.7?'255,241,220':'228,244,255',.4)
+  for(let i=0;i<n;i++){
+   const v=seed(i+depth*97),k=depth*(.6+v*.8)
+   const px=x+(((seed(i*3+depth*31)*1300-t*(46+v*60)*k-x*k+sin(t*.8+i)*14)%w)+w)%w,py=(((seed(i*7+5)*640+t*(30+v*44)*k-cam*k)%580)+580)%580-20
+   const z=.9+k*1.5*(v>.8?1.7:1)
+   g.globalAlpha=alpha*(.35+.65*v);g.drawImage(flake,px-z,py-z,z*2,z*2)
+  }
+  g.globalAlpha=1
+ }
+ // The old tram cable still crosses the last gap, furred with ice.
+ function cable(g,a,t){
+  const n=Windward.anchors[4],pull=a.line?.a===n?16:0,twang=n.gone?sin(t*31)*5*n.gone/2.6:0
+  for(const [w,c,o] of [[5,'#081024',0],[2.6,'#5d7fa8',-.4],[1,'#e6f8ff',-1.4]]){
+   g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(-20,360+o)
+   g.quadraticCurveTo(200,430+o,n.x,n.y-14+pull+twang+o);g.quadraticCurveTo(900,470+o,1580,300+o);g.stroke()
+  }
+  for(let i=0;i<34;i++){
+   const x=20+i*17+seed(i)*9,u=(x-0)/404,y=x<404?mix(360,464,1-(1-u)**1.7):464-(x-404)*.02
+   if(x>600)break
+   const h=4+seed(i+9)*13;g.fillStyle='#9fdcf2';g.globalAlpha=.75;g.beginPath();g.moveTo(x-1.6,y);g.lineTo(x+1.6,y);g.lineTo(x,y+h);g.fill()
+  }
+  g.globalAlpha=1
+ }
+ function cracks(g,q,k){
+  g.save();g.strokeStyle='#d9fbff';g.globalAlpha=.35+.6*k;g.lineWidth=1.2
+  for(let j=0;j<4;j++){
+   let x=mix(q.l,q.r,(j+.5)/4),y=q.t+4;g.beginPath();g.moveTo(x,y)
+   for(let i=0;i<9*k;i++){x+=(seed(j*31+i+q.i)-.5)*30;y+=8+seed(i+j)*10;g.lineTo(x,y)}
+   g.stroke()
+  }
+  g.restore()
+ }
+ function camp(g,c,here,t){
+  const x=c.x-c.face*36,y=c.y
+  // A lantern on a wand. It is lit once he has been here.
+  g.save();g.translate(x,y)
+  g.strokeStyle='#0a1024';g.lineWidth=3.4;g.beginPath();g.moveTo(0,1);g.lineTo(0,-34);g.lineTo(c.face*8,-37);g.stroke()
+  g.strokeStyle='#a8754a';g.lineWidth=1.6;g.stroke()
+  g.translate(c.face*8,-36);g.rotate(sin(t*1.6+x)*.1)
+  g.fillStyle='#0a1024';g.beginPath();g.roundRect(-4.6,1,9.2,12.5,2);g.fill()
+  g.fillStyle=here?'#ffcf6b':'#35507c';g.beginPath();g.roundRect(-3.2,3.6,6.4,7.4,1.5);g.fill()
+  if(here){g.fillStyle='#fff6d2';g.fillRect(-1.2,5,2.4,4.6)}
+  g.fillStyle='#8a5a36';g.fillRect(-4.2,1.2,8.4,1.7);g.fillRect(-4.2,11.4,8.4,1.7)
+  g.restore()
+  if(!here)return
+  const f=.85+.1*sin(t*9)+.05*sin(t*23)
+  g.save();g.globalCompositeOperation='color-dodge';shine(g,x+c.face*8,y-26,150,'190,105,40',.62*f);g.restore()
+  g.save();g.globalCompositeOperation='lighter';shine(g,x+c.face*8,y-26,46,'255,170,70',.6*f);g.restore()
+ }
+ // Old blue ice. It hums a little brighter when he could reach it.
+ function crystal(g,q,a,t){
+  const aimed=a.aim===q,held=a.line?.a===q,grow=q.gone?ease(1-q.gone/.5):1
+  if(grow<=0)return
+  const near=clamp(1.5-hypot(q.x-a.x,q.y-a.y+50)/420),beat=.5+.5*sin(t*2.2+q.i*2)
+  q.glow+=((held?1:aimed?.95:.25+near*.35)-q.glow)*.14
+  g.save();g.translate(q.x,q.y)
+  g.save();g.globalCompositeOperation='color-dodge';shine(g,0,-6,170,'30,120,150',.75*q.glow+.1*beat);g.restore()
+  const shake=q.load>.6?(q.load-.6)*1.4:0;g.translate(sin(t*71)*shake,0);g.scale(grow,grow)
+  if(q.i===4){g.fillStyle='#0a1024';g.beginPath();g.arc(0,-14,11,0,TAU);g.fill();g.strokeStyle='#a56a3e';g.lineWidth=3;g.beginPath();g.arc(0,-14,8,0,TAU);g.stroke();g.fillStyle='#e6b06a';g.fillRect(-1.5,-15.5,3,3)}
+  // A burst of old ice, each shard with a lit face, a dark face and a core
+  for(let j=0;j<9;j++){
+   const k=[0,8,1,7,2,6,3,5,4][j],u=(k-4)/4,l=(46-abs(u)*24)*(.78+.4*seed(k+q.i*13)),w=4.4+3.4*seed(k*3+q.i)*(1-abs(u)*.4)
+   g.save();g.translate(u*17,-20+abs(u)*3);g.rotate(-u*.52+(seed(k+q.i)-.5)*.16)
+   const face=(a,b,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(a,0);g.lineTo(a*.92,l*.7);g.lineTo(0,l);g.lineTo(b*.92,l*.7);g.lineTo(b,0);g.fill()}
+   g.strokeStyle='#031338';g.lineWidth=2.2;g.lineJoin='round';g.beginPath();g.moveTo(-w,0);g.lineTo(-w*.92,l*.7);g.lineTo(0,l);g.lineTo(w*.92,l*.7);g.lineTo(w,0);g.stroke()
+   face(-w,w,'#0f6fae');face(-w,w*.1,'#4fd0ee');face(-w*.8,-w*.35,'#e9ffff');face(w*.45,w*.75,'#1c9ad0')
+   g.fillStyle='#bff8ff';g.beginPath();g.moveTo(-w*.92,l*.7);g.lineTo(0,l);g.lineTo(w*.1,l*.7);g.fill();g.restore()
+  }
+  if(q.load>.3){
+   g.strokeStyle='#fff';g.lineWidth=1.1;g.globalAlpha=clamp(q.load/1.6);g.beginPath()
+   for(let j=0;j<4;j++){g.moveTo(-8+j*5,-18);g.lineTo(-5+j*4+seed(j)*5,-6);g.lineTo(-6+j*4,4*min(1,q.load))}
+   g.stroke();g.globalAlpha=1
+  }
+  g.globalCompositeOperation='lighter';shine(g,0,2,64,'70,215,255',q.glow*(.55+.2*beat))
+  if(aimed){
+   // A thin ring closes on the ice he would catch
+   const r=20+5*sin(t*7);g.globalAlpha=.85*lit;g.strokeStyle='#eaffff';g.lineWidth=1.5
+   for(let j=0;j<4;j++){g.beginPath();g.arc(0,-2,r,j*PI/2+t*1.4,j*PI/2+t*1.4+.8);g.stroke()}
+  }
+  g.restore()
+ }
+ function rope(g,a,t){
+  const hand=WindwardClimber.hand(a)
+  let from=a.line?.a
+  if(a.mode==='tug')from={x:a.camp.x-a.camp.face*36,y:a.camp.y-30}
+  if(!from)return
+  const q=a.line?clamp(a.line.q/.09):1,x=mix(hand.x,from.x,q),y=mix(hand.y,from.y-(a.line?4:0),q),slack=a.line?max(0,1-a.line.q*5)*22:6
+  for(const [w,c] of [[3.8,'#0a1024'],[2.2,'#e5532d'],[.8,'#ffd9a0']]){
+   g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(hand.x,hand.y);g.quadraticCurveTo((hand.x+x)/2+sin(t*40)*slack*.3,(hand.y+y)/2+slack,x,y);g.stroke()
+  }
+  // His axe, bitten in at the far end
+  g.save();g.translate(x,y);g.rotate(atan2(y-hand.y,x-hand.x)+PI/2)
+  g.strokeStyle='#0a1024';g.lineWidth=4;g.beginPath();g.moveTo(0,15);g.lineTo(0,-3);g.moveTo(-6,-1);g.quadraticCurveTo(2,-7,10,1);g.stroke()
+  g.strokeStyle='#d8efff';g.lineWidth=1.9;g.stroke();g.restore()
+ }
+ let cone
+ function beam(){
+  if(cone)return cone
+  const c=canvas(270,180),g=c.getContext('2d'),d=g.createImageData(270,180)
+  for(let y=0;y<180;y++)for(let x=0;x<270;x++){
+   const px=x-4,py=y-90,q=abs(atan2(py,px)),r=hypot(px,py)
+   const a=px>0?max(0,1-(q/.34)**2)**1.5*max(0,1-r/262)**1.35*min(1,r/9):0,i=(y*270+x)*4
+   d.data[i]=255;d.data[i+1]=228;d.data[i+2]=176;d.data[i+3]=a*92
+  }
+  g.putImageData(d,0,0);return cone=c
+ }
+ const trail=[]
+ function actors(g,s,v,t,a,cam){
+  t=a.clock
+  // The room has already moved everything to its own height.
+  const night=1-dawn,face=a.face
+  const speed=hypot(a.vx,a.vy)
+  if(a.mode==='swing'||a.mode==='air'&&speed>430)trail.push({x:a.x,y:a.y-32,q:t})
+  while(trail.length&&(t-trail[0].q>.26||t<trail[0].q))trail.shift()
+  if(trail.length>2&&!s.calm){
+   g.save();g.globalCompositeOperation='lighter';g.lineCap='round';g.strokeStyle='#7fe4ff'
+   for(let i=1;i<trail.length;i++){const u=i/trail.length;if(hypot(trail[i].x-trail[i-1].x,trail[i].y-trail[i-1].y)>70)continue;g.globalAlpha=u*u*.16;g.lineWidth=2+u*7;g.lineCap='butt';g.beginPath();g.moveTo(trail[i-1].x,trail[i-1].y);g.lineTo(trail[i].x,trail[i].y);g.stroke()}
+   g.restore()
+  }
+  // His lamp picks the rock out of the dark ahead of him.
+  const L=WindwardClimber.lamp(a),power=clamp(1.15-dawn*1.05)
+  g.save();g.globalCompositeOperation='color-dodge'
+  shine(g,a.x+face*26,a.y-34,150,'150,112,70',.62*power);shine(g,L.x+face*118,L.y+8+L.angle*90,185,'185,140,84',.7*power,125)
+  g.restore()
+  g.save();g.globalCompositeOperation='lighter'
+  g.translate(L.x,L.y);g.rotate((L.angle+.04)*face);g.scale(face,1)
+  g.globalAlpha=power*.8;g.drawImage(beam(),-4,-90,270,180);g.restore()
+  // contact
+  const under=Windward.rock.concat(Windward.shelves.filter(q=>a.fallen[q.i]==null)).filter(q=>a.x>q.l-4&&a.x<q.r+4&&q.t>=a.y-3).sort((p,q)=>p.t-q.t)[0]
+  if(under&&under.t-a.y<170){const k=1-(under.t-a.y)/170;g.globalAlpha=.5*k;g.fillStyle='#0a1a48';g.beginPath();g.ellipse(a.x,under.t+1,14*(.5+.5*k),2.7,0,0,TAU);g.fill();g.globalAlpha=1}
+  rope(g,a,t)
+  WindwardClimber.paint(g,s,a,night)
+  g.save();g.globalCompositeOperation='lighter';shine(g,L.x+face*3,L.y,19,'255,226,165',.55*power);shine(g,L.x+face*2,L.y,5,'255,255,240',power);g.restore()
+  for(const p of bits){
+   const u=1-p.q/p.life;g.globalAlpha=clamp(u*1.6)
+   if(p.kind==='ice'){g.save();g.translate(p.x,p.y);g.rotate(p.a);g.fillStyle=p.color;g.beginPath();g.moveTo(-p.size,-p.size*.4);g.lineTo(p.size*.7,-p.size*.6);g.lineTo(p.size,p.size*.5);g.lineTo(-p.size*.3,p.size*.6);g.fill();g.restore()}
+   else if(p.kind==='spark'){g.fillStyle=p.color;g.fillRect(p.x,p.y,p.size*u,p.size*u)}
+   else g.drawImage(disc('232,246,255',.35),p.x-p.size,p.y-p.size,p.size*2,p.size*2)
+  }
+  g.globalAlpha=1
+  if(a.awake||a.arrived&&a.arrived<5)avalanche(g,a,t,cam)
+  weather(g,s,a,t,cam)
+ }
+ function avalanche(g,a,t,cam){
+  const y=a.plume+(a.arrived?a.arrived*150:0)
+  if(y>cam+640)return
+  const x=left-140,w=wide+280,b=art.billows
+  if(!b)return
+  if(!swell){
+   // The near edge of the slide dissolves into the billows in front of it
+   swell=canvas(1300,270);const c=swell.getContext('2d'),q=c.createLinearGradient(0,0,0,120)
+   c.drawImage(b,0,300,1300,270,0,0,1300,270);q.addColorStop(0,'#0000');q.addColorStop(1,'#000')
+   c.globalCompositeOperation='destination-in';c.fillStyle=q;c.fillRect(0,0,1300,270)
+  }
+  const sea=(y0,speed,h,from=b,sy=300)=>{
+   const o=((t*speed+left*.1)%975+975)%975
+   for(let k=0;k<3;k++){const px=x-o+k*975;if(px<x+w)g.drawImage(from,0,sy,1300,270,px,y0,976,h)}
+  }
+  if(y+190<cam+560){sea(y+190,-30,230);sea(y+410,22,260)}
+  sea(y+4,40,250,swell,0)
+  // Each one heaves up out of the slide, topples forward and is swallowed.
+  for(let row=0;row<3;row++){
+   const n=[6,7,6][row]
+   for(let i=0;i<n;i++){
+    const k=i+row*17,span=1.5+seed(k)*.9,life=((t+seed(k+5)*9)/span)%1,turn=floor((t+seed(k+5)*9)/span),q=PUFF[(k+turn)%4]
+    const size=(250+seed(k+2)*150+row*24)*(.72+.42*ease(life)),h=size*q[3]/q[2]
+    const px=x+((i+seed(k+turn*3))/n)*w,up=sin(min(1,life*1.25)*PI*.5)*(66-row*12)-max(0,life-.72)*190
+    const py=y+84+row*26-up
+    g.globalAlpha=clamp(life*7)*clamp((1-life)*4.5)
+    g.drawImage(b,...q,px-size/2,py-h*.62,size,h)
+   }
+  }
+  g.globalAlpha=.5;shine(g,left+wide/2,y+66,wide*.8,'150,205,240',.35,70)
+  // Blocks turning over in it
+  for(let i=0;i<9;i++){
+   const l=(t*.8+seed(i+70))%1,px=x+seed(i+20)*w,py=y+40-sin(l*PI)*110,z=8+seed(i+3)*17
+   g.save();g.globalAlpha=1;g.translate(px,py);g.rotate(t*(1+seed(i)*2)+i);g.fillStyle='#1d3e70';g.beginPath();g.moveTo(-z,-z*.5);g.lineTo(z*.6,-z*.8);g.lineTo(z,z*.4);g.lineTo(-z*.3,z*.8);g.fill();g.fillStyle='#a5e4f7';g.beginPath();g.moveTo(-z,-z*.5);g.lineTo(z*.6,-z*.8);g.lineTo(z*.2,-z*.1);g.lineTo(-z*.5,0);g.fill();g.restore()
+  }
+  g.globalAlpha=1
+ }
+ function weather(g,s,a,t,cam){
+  g.save();g.translate(0,cam)
+  const x=left-12,w=wide+24
+  snowfall(g,x,w,cam,t,1.15,46,.85,s)
+  rays(g,x,w,t,cam)
+  // Close the corners a little, so the eye stays with the lamp
+  const q=g.createRadialGradient(x+w/2,262,170,x+w/2,270,w*.64);q.addColorStop(0,'rgba(3,8,28,0)');q.addColorStop(1,`rgba(3,8,28,${.62-.38*clamp((dawn-.4)*2)})`)
+  g.fillStyle=q;g.fillRect(x,0,w,540)
+  if(a.arrived&&a.arrived<1.6){g.globalAlpha=(1-a.arrived/1.6)*.25;g.fillStyle='#ffe2b0';g.fillRect(x,0,w,540)}
+  g.restore()
+ }
+ return {begin,advance,landscape,actors,art,get dawn(){return dawn},ready:()=>files.every(f=>art[f])}
+})()

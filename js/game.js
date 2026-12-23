@@ -670,7 +670,7 @@ function controls(){
   highwire:'Walk around broken boards. Move up or down across the planks, or tap the intact wood.',
   icefall:'Tap a floe or press a direction to hop. Wait for the drifting ice to come close. Head up into a tunnel to leave.',
   crag:'Tap a bright rock edge or press Left, Up or Right for each reach. Down goes back one hold. At the rim, take the rope down or walk right to the summit.',
-  windward:'Left and right to run. Space or Up to jump, held longer to go higher. Reach an edge to grab it. On a rope, lean with the swing and jump off. Down lets go.',
+  windward:'Left and right to run. Space or Up to jump, held longer to go higher. Press and hold it again in the air to throw your line at blue ice, lean with the swing and let go to fly. Jump into an ice wall to stick, then jump again to kick off.',
   ravine:'Follow the striped posts. Tap the bell to ring it.',
   timberline:'Tap the water to rest by the tarn. Tap the path to stand up.',
   saddle:'Follow the blazes uphill to the right. Hold Shift to jog in either direction.'+(s.discover.binoculars?' Press N to watch the ridge.':''),
@@ -2014,7 +2014,7 @@ function camera(dt,snap=false){
  const width=roomWidth()
  if(lastRoom!==s.room){
   snap=true;looking=false;lastRoom=s.room
-  stage.classList.toggle('panorama',s.room==='deck')
+  stage.classList.toggle('panorama',s.room==='deck'||s.room==='windward')
   stage.classList.toggle('trail',s.room==='trail')
   stage.classList.toggle('teastudio',width===1620)
   game.classList.toggle('technical',!!Discover.rooms[s.room]?.traverse)

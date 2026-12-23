@@ -8,7 +8,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / 'assets'
 RETIRED = {'spring.png','sauna.png','teahouse.png','oldroad.png'}
-MIME = {'.png': 'image/png', '.mp3': 'audio/mpeg', '.ttf': 'font/ttf'}
+MIME = {'.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.ttf': 'font/ttf'}
 
 
 def data_url(path):
@@ -31,7 +31,7 @@ def main():
     page = (ROOT / 'index.html').read_text(encoding='utf-8')
     page = re.sub(r'<link rel="stylesheet" href="([^"]+)">', css, page)
     page = re.sub(r'<script src="([^"]+)"></script>', js, page)
-    bundle = {p.name: data_url(p) for p in sorted(ASSETS.iterdir()) if p.name not in RETIRED and p.suffix in ('.png', '.mp3')}
+    bundle = {p.name: data_url(p) for p in sorted(ASSETS.iterdir()) if p.name not in RETIRED and p.suffix in ('.png', '.webp', '.mp3')}
     script = "window.asset = name => 'assets/'+name + (name==='meadow.png'?'?route=26':'')"
     assert script in page
     page = page.replace(script, 'window.asset = (files => name => files[name])(' + dumps(bundle) + ')')
