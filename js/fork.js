@@ -437,13 +437,19 @@ window.Fork=(()=>{
   g.drawImage(tile,0,0)
   try{
    const patch=g.getImageData(0,0,w,h),p=patch.data
-   for(let y=0;y<410;y++)for(let x=100;x<775;x++){
+   for(let y=0;y<410;y++)for(let x=60;x<w;x++){
+    // The grey outcrop beside the path is as blue as the lake.
+    if(x>680&&y>225)break
     const i=4*(w*y+x),r=p[i],green=p[i+1],b=p[i+2]
     const cloud=y<225&&r>169&&green>173&&b>184
-    if(!cloud&&(b<green-9||b<r+25))continue
-    p[i+3]=Math.round(255*(1-clamp((b-101)/53)*clamp((410-y)/40)))
+    let key=y<235?SceneRaster.air(r,green,b):0
+    if(x>=100&&x<775&&(cloud||b>=green-9&&b>=r+25))key=max(key,clamp((b-101)/53)*clamp((410-y)/40))
+    p[i+3]=Math.round(255*(1-key))
    }
+   SceneRaster.sweep(patch,260,(x,y)=>y<330)
    g.putImageData(patch,0,0)
+   // Two last ledges of the far slope touch the tips of the firs.
+   for(const box of [[322,264,46,19],[334,282,13,20],[343,280,20,8],[353,282,14,14]])g.clearRect(...box)
   }catch(e){if(e.name!=='SecurityError')throw e}
   const far=SceneRaster.prepare(Scene.art('inlet-sky'),1278,426)
   return {top:c,far,tile}

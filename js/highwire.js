@@ -181,6 +181,9 @@ window.Highwire=(()=>{
  const drift=v=>snap(clamp(((v.viewCenter??810)-810)*.32,-108,108))
  const valley={left:445,width:1269,pixels:2256,height:1020,margin:96}
  function prepare(tile,refined){
+  const trunks=new Path2D('M27.5 0H48.7L43.7 40L37.5 82L33.7 107L37.5 135L57 152L80 172L45 164L17 150L8 140L7 110L15 77L22 40Z'+
+   'M85 0H100L96 50L87 100L82 125L84 147L94 162L72 160L54 150L60 125L66 100L75 57L81 30Z'+
+   'M1573 15L1592 11L1594.7 47L1597 84L1594.7 112L1586 131L1588 150L1579 161L1549 167L1523 163L1547 150L1564 122L1575 105L1574 66Z')
   const lip=canvas(tile.width,tile.height),g=lip.getContext('2d')
   const f=tile.width/W
   g.save();g.scale(f,f)
@@ -197,8 +200,11 @@ window.Highwire=(()=>{
     const x=k/f,y=j/f,d=min(x,W-x)
     const line=x<400 ? 91+.344*d+(d>250?(d-250)*-.11:0) :
       d<164?80+.405*d : 147+(d-164)*.35
-    if(d<74||y>min(201,line+4))continue
     const r=a[i],green=a[i+1],b=a[i+2]
+    // Behind the crowns at either end, and in the notch over each lip,
+    // the painting shows the same far slopes that pan across the gorge.
+    if(y<138||x>282&&x<334||x>1289&&x<1303)a[i+3]*=1-SceneRaster.air(r,green,b)
+    if(d<74||y>min(201,line+4))continue
     const skyline=x<488 ? (x<256?0:x<268?126:x<297?145:152)
           : x<1332?196:x<1349?164:x<1392?139:x<1424?120:x<1449?77:0
     if(y<skyline){a[i+3]=0;continue}
@@ -206,8 +212,14 @@ window.Highwire=(()=>{
     const fog=clamp((b-199)/36)
     a[i+3]*=1-max(blue,fog)*clamp((d-74)/21)*clamp((line+4-y)/12)
    }
+   SceneRaster.sweep(data,110)
    g.putImageData(data,0,0)
   }catch(e){if(e.name!=='SecurityError')throw e}
+  g.save();g.scale(f,f)
+  // Half-lost firs and a thread of snow, far below the rim.
+  for(const box of [[157,126,9,20],[168,108,19,45],[246,138,18,36],[1334,168,16,22],[1391,119,23,8]])g.clearRect(...box)
+  // Cool shade in the bark reads as sky. Set the old trunks back.
+  g.clip(trunks);g.drawImage(tile,0,0,W,540);g.restore()
   const {left,width,pixels,height,margin}=valley
   const far=canvas(pixels+2*margin,720),b=far.getContext('2d')
   b.imageSmoothingEnabled=false

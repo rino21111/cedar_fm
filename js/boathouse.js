@@ -872,7 +872,9 @@
      const ink=clamp(max((v-b+8)/19,(119-b)/33,(r-b+5)/32))*clamp((219-b)/44)
      const close=max(clamp((x-730+y*.3)/67),clamp((x-590)/42)*clamp((y-97)/25))
      const haze=clamp((193-y)/53)
-     p[k+3]=round(255*haze*(1-max(close,pine||bank?ink:0)))
+     // Above the far bank, sky shows through the boughs on both sides.
+     const shore=close*clamp((y-(x>850?84:102))/9)
+     p[k+3]=round(255*haze*(1-max(shore,pine||bank?ink*(1-SceneRaster.air(r,v,b)):0)))
     }
    }
    q.putImageData(pix,0,0)
