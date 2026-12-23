@@ -88,7 +88,7 @@ window.Lanternwood=(()=>{
  // Every catch, landing and leap is a note of the same slow chord.
  const NOTES=[293.66,369.99,440,493.88,587.33,659.25,739.99,880,987.77,1174.66,1318.5]
  const note=(i,power)=>chime(NOTES[clamp(floor(i),0,NOTES.length-1)],power)
- let seed=null,ride=0,hart=null,bloom=0,spots=[],foot=0
+ let seed=null,ride=0,hart=null,bloom=0,spots=[]
  const place=Climb.place({id:'lanternwood',title:'Lantern Wood',W,H,paths,walls:trunks,camps,deep:400,button:'Jump, or hold in the air to catch a seed',
   memory:'The white hart went up through the trees and the trees made room. From the top we could see where we were going.',
   on:{scene:()=>window.LanternwoodScene,look,reset,tick,air,meet,lift,ground:breathe,land:touch,fall:()=>{seed=null},modes:{drift},after,
@@ -108,7 +108,7 @@ window.Lanternwood=(()=>{
   for(const g of grown){g.on=0;g.touched=null;g.gone=0}
   for(const z of sleepers)z.on=z.lit=0
   for(const b of brambles)b.open=b.lit=0
-  bloom=0;seed=null;foot=camps[a.home][1]
+  bloom=0;seed=null
   const k=spots.findIndex(b=>b.from===a.home)
   if(!hart||hart.k<k||a.home>=RUNS)hart={k,x:spots[k].x,y:spots[k].y,dir:spots[k].dir,q:1,from:null,still:0,gone:0}
  }
@@ -204,12 +204,9 @@ window.Lanternwood=(()=>{
    if(!z.lit&&a.on===z.surface&&a.mode==='ground')place.drop()
   }
   for(const b of brambles){b.lit=max(0,b.lit-dt);b.open=clamp(b.open+(b.lit?dt*5:-dt*2))}
-  if(a.mode==='ground'||a.mode==='drift')foot=a.y
   if(a.mode!=='tug'&&a.mode!=='mantle'&&!a.arrived){
    const b=caught()
-   // Thorns, or a long way down with nothing under him
    if(b){emit('prick',a.x,a.y-28,{b});place.fall()}
-   else if(a.mode==='air'&&a.vy>300&&a.y>foot+260&&surface(a.x,a.y,a.y+520)==null)place.fall()
   }
   follow(dt)
  }

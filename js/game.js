@@ -672,6 +672,9 @@ function controls(){
   crag:'Tap a bright rock edge or press Left, Up or Right for each reach. Down goes back one hold. At the rim, take the rope down or walk right to the summit.',
   lanternwood:'Left and right to run. Space or Up to jump, held longer to go higher. Keep holding it in the air near a lantern seed to catch it, lean where you want to go, and let go for a hop. Jump into a trunk to stick, then jump again to kick off.',
   weepingstair:'Left and right to run. Space or Up to jump, held longer to go higher. Keep holding it in the air inside a fall to ride it, lean where you want to go, and let go to leap. Wells and hanging moons turn the water round.',
+  sleepingstones:'Left and right to run. Space or Up to jump, held longer to go higher. Everything moves in time with the radio. Keep holding jump in the air near a lit rune to hang on, and let go while it is moving to be thrown.',
+  starhollow:'Left and right to run. Space or Up to jump, held longer to go higher. The headlamp points the way he faces, and the crystal it touches is solid while the light is on it. Keep holding jump in the air to leap along the beam.',
+  crown:'Left and right to run. Space or Up to jump, held longer to go higher. Everything you learned on the way up works here. Keep holding jump in the air to take hold of whatever is near.',
   windward:'Left and right to run. Space or Up to jump, held longer to go higher. Press and hold it again in the air to throw your line at blue ice, lean with the swing and let go to fly. Jump into an ice wall to stick, then jump again to kick off.',
   ravine:'Follow the striped posts. Tap the bell to ring it.',
   timberline:'Tap the water to rest by the tarn. Tap the path to stand up.',
@@ -691,7 +694,7 @@ function controls(){
  }[s.room]
  panel('Controls','book','<div class="helpgrid">'+
   (Discover.rooms[s.room]?.traverse?
-   ['windward','lanternwood','weepingstair'].includes(s.room)?'':'<kbd>Move</kbd><span>Tap a foothold, swipe toward it or use the arrows or '+keys+'.</span>':
+   Discover.rooms[s.room]?.climb?'':'<kbd>Move</kbd><span>Tap a foothold, swipe toward it or use the arrows or '+keys+'.</span>':
    '<kbd>Walk</kbd><span>Tap the floor, use the arrows or press '+keys+'. Hold Shift to jog. In portrait, swipe to pan.</span>')+
   '<kbd>Use</kbd><span>Tap an object or press '+s.keys.use.toUpperCase()+' near it. Hover or hold a tool to see its name.</span>'+
   (outdoor?'<kbd>Here</kbd><span>'+outdoor+'</span>':'')+
@@ -2016,7 +2019,7 @@ function camera(dt,snap=false){
  const width=roomWidth()
  if(lastRoom!==s.room){
   snap=true;looking=false;lastRoom=s.room
-  stage.classList.toggle('panorama',s.room==='deck'||['windward','lanternwood','weepingstair'].includes(s.room))
+  stage.classList.toggle('panorama',s.room==='deck'||Discover.rooms[s.room]?.climb)
   stage.classList.toggle('trail',s.room==='trail')
   stage.classList.toggle('teastudio',width===1620)
   game.classList.toggle('technical',!!Discover.rooms[s.room]?.traverse)

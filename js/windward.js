@@ -419,7 +419,7 @@ window.Windward=(()=>{
    x:s.p.x,y:s.p.y,camp:camps[home],aim:target(s)}
  }
  const viewY=()=>SceneRaster.snap(cam.y)
- const room={title:'Windward Ice',art:'icefall',outside:true,width:W,height:H,
+ const room={title:'Windward Ice',climb:true,art:'icefall',outside:true,width:W,height:H,
   needs:[],arrival:[150,2380,'right'],bounds:[14,300,W-14,H],
   trail:{point:(x,y)=>({x:clamp(x,14,W-14),y:clamp(y??2380,300,H)}),contains:()=>true,route:(a,b)=>[b],cross:()=>[2380,10],pace:()=>1},
   describe:()=>mode==='swing'?'Let go of jump to fly.':home===SUMMIT?'Left to Bellweather Peak.':'Up, before the sun gets to the ice.',

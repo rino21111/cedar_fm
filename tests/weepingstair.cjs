@@ -47,7 +47,7 @@ test('the stair can be climbed in one go, by the falls',()=>{
  for(let i=0;i<360;i++)g.tick()
  assert.equal(g.look().flood,g.W.LAKE)
  g.dirs(1);for(let i=0;i<400&&!g.exits.length;i++)g.tick()
- assert.deepEqual(g.exits,['windward'])
+ assert.deepEqual(g.exits,['sleepingstones'])
 })
 test('the flood sweeps him back to the last lantern and everything settles again',()=>{
  const g=visit({home:4}),{look,tick,dirs,W}=g

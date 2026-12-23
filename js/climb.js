@@ -59,7 +59,7 @@ window.Climb=(()=>{
   // `a` is him, and everything the painter needs to know about him.
   const a={x:0,y:0,vx:0,vy:0,mode:'ground',face:1,clock:0,air:0,coyote:9,pressed:9,holding:false,cut:false,lock:0,on:null,wall:0,wallTime:0,wallOf:null,mantle:null,tug:null,
    stride:0,landed:9,impact:0,spin:0,home:0,best:0,falls:0,shake:0,arrived:0,camp:null,wind:.5,rim:'#ffdca0',dir:0}
-  let S,A,want=0,steps=0,carry=0,cam=0,pad=null,touch=0,events=[],told={},keys=null
+  let S,A,high=0,want=0,steps=0,carry=0,cam=0,pad=null,touch=0,events=[],told={},keys=null
   const emit=(type,x,y,more)=>events.push({type,x,y,...more})
   const extra=()=>on.walks?.()??[]
   function surface(x,y0,y1){
@@ -104,7 +104,7 @@ window.Climb=(()=>{
   window.addEventListener?.('blur',()=>{release();touch=0})
   function keep(more){S.discover[id]={...S.discover[id],...more}}
   function leave(power){Object.assign(a,{mode:'air',on:null,kicked:false,vy:-power,air:0,coyote:9,pressed:9,cut:false,landed:9,spin:0});A.fx('cloth',.3)}
-  function drop(){Object.assign(a,{mode:'air',on:null,vy:0,air:.2,cut:true})}
+  function drop(){Object.assign(a,{mode:'air',on:null,vy:0,air:.2,cut:true});high=a.y}
   function land(p){
    a.impact=clamp((a.vy-120)/620)
    Object.assign(a,{mode:'ground',on:p,vy:0,landed:0,wall:0,spin:0,y:at(p,a.x)})
@@ -227,7 +227,9 @@ window.Climb=(()=>{
      emit('wall',a.x+q*HALF,a.y-34,{side:q});A.fx('step',.3)
     }
    }
-   if(a.y>min(H-60,a.camp.y+deep))fall()
+   // Too low, or a long way down with nothing under him
+   if(a.vy<=0)high=a.y
+   if(a.y>min(H-60,a.camp.y+deep)||a.vy>300&&a.y>high+320&&surface(a.x,a.y,a.y+560)==null)fall()
   }
   function hint(name,text,ms=5200){
    if(told[name]||S.discover[id]?.told?.[name])return
@@ -250,7 +252,7 @@ window.Climb=(()=>{
    on.scene()?.advance?.(dt,s,on.look(),events);events=[]
    return true
   }
-  const c0=camps[0],room={title:def.title,art:'icefall',outside:true,width:W,height:H,
+  const c0=camps[0],room={title:def.title,climb:true,art:'icefall',outside:true,width:W,height:H,
    needs:[],arrival:[c0.x,c0.y,'right'],bounds:[14,200,W-14,H],
    trail:{point:(x,y)=>({x:clamp(x,14,W-14),y:clamp(y??c0.y,200,H)}),contains:()=>true,route:(p,q)=>[q],cross:()=>[c0.y,10],pace:()=>1},
    describe:on.describe,key,traverse,viewY:()=>SceneRaster.snap(cam),viewpoint:()=>false,touch:()=>true,
