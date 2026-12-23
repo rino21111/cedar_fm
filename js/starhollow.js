@@ -224,7 +224,7 @@ window.Starhollow=(()=>{
   if(pup.out>.4&&!a.arrived)hint('dark','The lamp is out.',2400)
   if(pup.out>2.6&&!a.arrived)hint('pup','He has jumped out of the pack. He can hear where the floor is. Go where he goes.',6500)
   if(a.arrived>6)hint('on','There is cold air coming in, and something blue.',6000)
-  if(a.arrived>2.5&&a.mode==='ground'&&a.x>=1862){place.go('windward',150,2380,'right');return true}
+  if(a.arrived>2.5&&a.mode==='ground'&&a.x>=1862){place.go('windward',150,3880,'right');return true}
  }
  function look(){return Object.assign(a,{lamp,pup,held,charge})}
  return {W,H,REACH,ledges,walls,crystals,shades,motes,prisms,bats,camps:place.camps,paths:ledges,stones,surface,look,press:place.press,release:place.release,enter:place.enter}

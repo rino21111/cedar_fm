@@ -254,7 +254,7 @@ window.Lanternwood=(()=>{
   if(a.home===RUNS&&spots[hart.k].g)hint('hart','Where it lands, the wood grows. Not for long.',4200)
   if(bloom>.4)hint('bloom','Lean into the light.',3600)
   if(a.arrived>5)hint('on','Past the old trunk there is water falling, somewhere below the moon.',7000)
-  if(a.arrived>5&&a.mode==='ground'&&dir>0&&a.x>=1726){place.go('weepingstair',170,3010,'right');return true}
+  if(a.arrived>5&&a.mode==='ground'&&dir>0&&a.x>=1726){place.go('weepingstair',170,6260,'right');return true}
  }
  function look(){return Object.assign(a,{seed,ride,bloom,hart,aim:target()})}
  return {W,H,FLOOR,BOUGH,boughs,ground,trunks,logs,seeds,caps,grown,sleepers,brambles,camps:place.camps,paths,spots,GLOW,WAKE,REACH,HAND,surface,look,press:place.press,release:place.release,target,enter:place.enter}

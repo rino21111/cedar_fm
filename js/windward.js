@@ -426,7 +426,7 @@ window.Windward=(()=>{
   if(mode==='swing'&&line.a.hold<2)hint(s,api,'thin','Pale ice is thin. It will not hold for long.',4600)
   if(awake)hint(s,api,'run','It’s all coming down. Climb!',2600)
   if(arrived>1.2)hint(s,api,'sun','Left, along the ridge. There is one more, and it is mostly sky.')
-  if(home===SUMMIT&&mode==='ground'&&dir<0&&s.p.x<=16){api.go('crown',170,5150,'right');return true}
+  if(home===SUMMIT&&mode==='ground'&&dir<0&&s.p.x<=16){api.go('crown',170,6650,'right');return true}
   v.player={t:v.t,jacket:true,alpine:true,boots:true,pose:'stand',dir:s.p.dir,calm:s.calm}
   v.pet={t:v.t,pose:'stand',dir:s.dog.dir}
   window.WindwardScene?.advance?.(dt,s,state(s),events)

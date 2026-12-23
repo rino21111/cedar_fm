@@ -168,7 +168,7 @@ window.Sleepingstones=(()=>{
   if(a.home===LAST&&!old.awake)hint('old','There is somewhere to stand, down to the left. It is very large.',6000)
   if(old.awake>.3&&!old.done)hint('up','It is getting up!',2600)
   if(a.arrived>5)hint('on','There is a crack in the ridge, and the dark in it has stars.',6000)
-  if(a.arrived>3&&a.mode==='ground'&&a.x>=1862){place.go('starhollow',170,6450,'right');return true}
+  if(a.arrived>3&&a.mode==='ground'&&a.x>=1862){place.go('starhollow',170,7750,'right');return true}
  }
  function look(){return Object.assign(a,{rune,held,aim:target(),beat:beat(),old})}
  return {W,H,BEAT,ledges,walls,palms,runes,breaths,old,camps:place.camps,paths,surface,look,spot,press:place.press,release:place.release,target,enter:place.enter}
