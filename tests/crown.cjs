@@ -7,7 +7,7 @@ const {runInNewContext}=require('node:vm')
 
 function visit(saved){
  const noop=()=>{},held=new Set(),window={},Discover={add(p){Object.assign(this,p)}}
- const s={room:'crown',p:{x:170,y:5150},dog:{},keys:{use:'e',up:'w',left:'a',right:'d',down:'s',call:'c'},discover:saved?{crown:saved}:{},calm:false,muted:true}
+ const s={room:'crown',p:{x:170,y:6650},dog:{},keys:{use:'e',up:'w',left:'a',right:'d',down:'s',call:'c'},discover:saved?{crown:saved}:{},calm:false,muted:true}
  const v={t:0},exits=[],api={fx:noop,save:noop,toast:noop,go(i){exits.push(i);s.room=i}}
  const world={window,Discover,Journal:{remember:noop},SceneRaster:{snap:n=>n,scale:4/3},matchMedia:()=>({matches:false}),document:{hidden:false}}
  world.window.Windward={pad:()=>null}
@@ -31,16 +31,26 @@ function climb(g,log=()=>{}){
  const let_=(when=()=>true,f=()=>{})=>{until(when,f);release();tick()}
  jumpAt(456,1);land(ribbon(0),760);jumpAt(880,1,up(1));land(ribbon(1),1130);jumpAt(1268,1);land(ribbon(2),1500);jumpAt(1390,-1);land(ledge(1),1220);until(()=>look().home===1);log('ribbons')
  jumpAt(1104,-1);hang(0);let_(()=>look().held>1.1,()=>dirs(-1));hang(1);let_(()=>look().held>.5,()=>steer(600));land(ribbon(3),600);log('seeds')
- jumpAt(446,-1);until(()=>look().mode==='ride',()=>{if(!look().holding&&look().mode==='air')press();steer(220)});until(()=>look().mode==='air',()=>dirs(p.y<3960?1:0));release();land(ledge(2),510);until(()=>look().home===2);log('curtain')
+ jumpAt(446,-1);until(()=>look().mode==='ride',()=>{if(!look().holding&&look().mode==='air')press();steer(220)});until(()=>look().mode==='air',()=>dirs(p.y<5460?1:0));release();land(ledge(2),510);until(()=>look().home===2);log('curtain')
  const swingUp=(i,when)=>{hang(i);let_(()=>when(T(i)))}
- jumpAt(626,1,()=>T(2).x<700&&T(2).vx<40);swingUp(2,q=>q.vy<-150&&q.vx>0&&q.x>960);land(ribbon(4),1160);jumpAt(1284,1,()=>T(3).y>3500);swingUp(3,q=>q.vy<-400&&q.y<3400);land(ledge(3),1380);until(()=>look().home===3);log('hands')
+ jumpAt(626,1,()=>T(2).x<700&&T(2).vx<40);swingUp(2,q=>q.vy<-150&&q.vx>0&&q.x>960);land(ribbon(4),1160);jumpAt(1284,1,()=>T(3).y>5000);swingUp(3,q=>q.vy<-400&&q.y<4900);land(ledge(3),1380);until(()=>look().home===3);log('hands')
  const star=(i,d,to)=>{hang(i);dirs(d);for(let k=0;k<10;k++)tick();until(()=>look().beam?.aim===to||to===undefined);release();tick()}
  jumpAt(1264,-1);star(4,-1,T(5));star(5,1,T(6));star(6,-1);land(ribbon(5),860);jumpAt(774,-1);land(ledge(4),600);until(()=>look().home===4);log('stars')
- jumpAt(444,-1);hang(7,290);let_(()=>look().vx>120&&look().vy<-330&&look().x>290,()=>dirs(look().vx<0?-1:1));hang(8,480);let_(()=>look().vx<-120&&look().vy<-300&&look().x<480,()=>dirs(look().vx<0?-1:1));hang(9,290);let_(()=>look().vx<-100&&look().vy<-300&&look().x<290,()=>dirs(look().vx<0?-1:1));land(ledge(5),120);until(()=>look().home===5);log('ice')
+ jumpAt(444,-1);hang(7,290);let_(()=>look().vx>120&&look().vy<-330&&look().x>290,()=>dirs(look().vx<0?-1:1));hang(8,480);let_(()=>look().vx<-120&&look().vy<-300&&look().x<480,()=>dirs(look().vx<0?-1:1));hang(9,290);let_(()=>look().vx<-100&&look().vy<-300&&look().x<290,()=>dirs(look().vx<0?-1:1));land(ledge(8),120);until(()=>look().home===5);log('ice')
+ // Off the tops of the swells
+ const crest=(q,x)=>W.surface(x,W.ribbons[q].y-90,W.ribbons[q].y+90)
+ const top=(q,to,n,d=1)=>{const r=W.ribbons[q];until(()=>look().mode==='ground'&&p.x>r.r-50&&p.y<r.y-r.amp*.6&&(to==null||crest(to,W.ribbons[to].l+30)>p.y-70),()=>steer(r.r-34));dirs(d);press()}
+ jumpAt(226,1,()=>crest(11,360)>3510);land(ribbon(11),500);top(11,12);land(ribbon(12),1100);top(12);land(ledge(9),1700);until(()=>look().home===6);log('swells')
+ // From one curtain to the next, when they lean together
+ const into=i=>until(()=>look().curtain===W.curtains[i],()=>{if(!look().holding&&look().mode==='air')press();steer(W.curtains[i].x,20)})
+ const over=(i,d)=>{until(()=>look().mode==='air',()=>steer(W.curtains[i].x+d*30,12));release()}
+ jumpAt(1656,-1,()=>W.curtains[2].x<1610&&W.curtains[2].x>1585&&W.curtains[2].vx<0);into(2);over(2,-1);into(3);over(3,-1);into(4);over(4,-1)
+ land(ribbon(13),680);jumpAt(580,-1,up(14));land(ribbon(14),420);jumpAt(346,-1);land(ledge(5),120);until(()=>look().home===7);log('swinging curtains')
  jumpAt(226,1);hang(10);let_(()=>look().held>.95,()=>dirs(1));until(()=>look().mode==='ride',()=>{if(!look().holding&&look().mode==='air')press();steer(660)});until(()=>look().mode==='air',()=>dirs(p.y<1385?1:0));release()
- swingUp(11,q=>q.vy<-150&&q.vx>0&&q.x>1030);star(12,1);hang(13,1500);let_(()=>look().vx>200&&look().vy<-100,()=>dirs(look().vx>0?1:-1));land(ledge(6),1740);until(()=>look().home===6);log('all of them')
+ // The hand may be at the far end of its swing. There is a ribbon to wait on.
+ until(()=>look().hold===T(11),()=>{const m=look();if(m.mode==='ground'){release();steer(930,20);if(Math.abs(T(11).x-930)<70&&Math.abs(p.x-930)<30)press()}else{if(!m.holding)press();steer(m.vy>200&&Math.abs(T(11).x-p.x)>120?930:T(11).x)}});let_(()=>T(11).vy<-150&&T(11).vx>0&&T(11).x>1030);star(12,1);hang(13,1500);let_(()=>look().vx>200&&look().vy<-100,()=>dirs(look().vx>0?1:-1));land(ledge(6),1740);until(()=>look().home===8);log('all of them')
  jumpAt(1654,-1);for(const i of [6,7,8,9,10]){const q=W.ribbons[i];land(q.surface,(q.l+q.r)/2);jumpAt(q.l+12,-1)}
- land(ledge(7),250);until(()=>look().home===7,()=>steer(215));log('peak');dirs(0)
+ land(ledge(7),250);until(()=>look().home===9,()=>steer(215));log('peak');dirs(0)
 }
 test('the crown can be climbed in one go',()=>{
  const g=visit();climb(g)
@@ -50,11 +60,11 @@ test('the crown can be climbed in one go',()=>{
  assert.deepEqual(g.exits,['crest'])
 })
 test('the sun puts out the last ribbons, and standing about is a fall',()=>{
- const g=visit({home:6}),{look,tick,s,W}=g,q=W.ribbons[6]
+ const g=visit({home:8}),{look,tick,s,W}=g,q=W.ribbons[6]
  Object.assign(look(),{mode:'ground',on:q.surface,x:1450,y:q.y,vx:0,vy:0});s.p.x=1450;s.p.y=q.y
  let n=0;while(!look().falls&&n<400){tick();n++}
  assert.ok(n>60&&n<240,n+' frames');for(let i=0;i<90;i++)tick()
- assert.equal(look().sun,0);assert.equal(W.ribbons[6].live,1);assert.equal(s.p.x,W.camps[6].x)
+ assert.equal(look().sun,0);assert.equal(W.ribbons[6].live,1);assert.equal(s.p.x,W.camps[8].x)
 })
 test('from the observatory or the peak he goes on at his last lantern, and from below he starts at the first',()=>{
  for(const [from,home] of [['summit',2],['crest',2],['windward',0]]){const g=visit({home:2});g.W.enter(g.s,{fx(){},save(){},toast(){},go(){}},from);assert.equal(g.look().home,home)}

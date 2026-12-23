@@ -19,7 +19,7 @@ window.CrownScene=(()=>{
  }
  function advance(dt,s,a,events){
   P.advance(dt,s,a)
-  const goal=a.sun?mix(.42,1,a.sun):.4*clamp((5150-a.y)/4100);dawn+=(goal-dawn)*(1-exp(-dt*(a.sun?1.6:.8)))
+  const goal=a.sun?mix(.42,1,a.sun):.4*clamp((6650-a.y)/5600);dawn+=(goal-dawn)*(1-exp(-dt*(a.sun?1.6:.8)))
   for(const e of events){
    P.common(e,a)
    if(e.type==='catch'){const c={seed:'255,206,120',rune:'255,180,100',star:'255,240,190',ice:'150,226,255',curtain:'150,255,220'}[e.kind];P.burst(e.x,e.y,20,1,c);P.ring(e.x,e.y,54,`rgb(${c})`)}
@@ -51,7 +51,7 @@ window.CrownScene=(()=>{
   g.save();g.globalCompositeOperation='lighter';shine(g,sx,sy+20,mix(300,560,up),'255,150,90',mix(.24,.62,up),mix(150,440,up));if(up>.02){shine(g,sx,sy,210,'255,226,160',.9*up);g.globalAlpha=min(1,up*2);g.fillStyle='#fffbe8';g.beginPath();g.arc(sx,sy,36,0,TAU);g.fill()
    for(let i=0;i<14;i++){const k=i/14*TAU+t*.03,l=520+160*sin(i*3+t*.4);g.globalAlpha=.07*up;g.fillStyle='#ffe2a4';g.beginPath();g.moveTo(sx,sy);g.lineTo(sx+cos(k-.05)*l,sy+sin(k-.05)*l);g.lineTo(sx+cos(k+.05)*l,sy+sin(k+.05)*l);g.fill()}}
   g.restore();g.globalAlpha=1
-  const py=mix(70,190,clamp(1-cam/4860)),px=P.left-60-P.left*.12
+  const py=mix(70,190,clamp(1-cam/6360)),px=P.left-60-P.left*.12
   P.plate(g,P.art.peaks,px,py);const k=ease((dawn-.12)/.7);if(k>0){g.globalAlpha=k;P.plate(g,P.art.dawn,px,py);g.globalAlpha=1}
  }
  function bank(){
@@ -67,7 +67,10 @@ window.CrownScene=(()=>{
  function ribbon(g,q,a,t){
   const c=q.surface.path,l=q.surface.l,r=q.surface.r;if(r-l<8||q.live<.02&&!q.on)return
   const n=Math.ceil((r-l)/9),rgb=AUR[q.i%4],two=AUR[(q.i+1)%4],low=q.on&&q.live<1&&q.live>.25?.55+.45*sin(t*26):1,al=max(q.live,.07)*low
-  g.save();g.globalCompositeOperation='lighter'
+  g.save();g.lineCap='round';g.lineJoin='round'
+  // Night kept behind it, so it reads against cloud and snow
+  for(const [w,o,k] of [[30,16,.2],[15,7,.3]]){g.globalAlpha=al*k;g.strokeStyle='#120c33';g.lineWidth=w;g.beginPath();c.forEach(([x,y],i)=>i?g.lineTo(x,y+o):g.moveTo(x,y+o));g.stroke()}
+  g.globalCompositeOperation='lighter'
   for(let i=0;i<n;i++){
    const u=i/n,x=mix(l,r,u),y=Climb.at(q.surface,x),h=52+26*sin(u*8+t*1.1+q.i)+14*sin(u*19-t*1.7),end=min(1,min(u,1-u)*7+.25)
    g.globalAlpha=al*end*(.6+.22*sin(u*15+t*2.2));g.drawImage(strip(rgb),x,y,(r-l)/n+1,h);g.globalAlpha=al*end*.4;g.drawImage(strip(two),x,y+3,(r-l)/n+1,h*1.7)
@@ -78,13 +81,14 @@ window.CrownScene=(()=>{
   g.restore();g.globalAlpha=1
  }
  function curtain(g,c,t){
-  g.save();g.globalCompositeOperation='lighter'
   const w=c.r-c.l,h=c.b-c.t
+  g.save();for(let i=0;i<4;i++){g.globalAlpha=.11;g.fillStyle='#120c33';g.fillRect(c.l-8+i*7,c.t+i*16,w+16-i*14,h-i*20)}
+  g.globalCompositeOperation='lighter'
   for(let i=0;i<13;i++){const u=i/12,x=c.l+u*w+6*sin(t*1.3+i),k=.5+.5*sin(t*2+i*1.7);g.globalAlpha=.16+.26*k*(1-abs(u-.5));g.save();g.translate(x,c.b);g.scale(1,-1);g.drawImage(strip(AUR[floor(u*3)%4]),-w/22,0,w/9,h*(1.02+.06*k));g.restore()}
   shine(g,c.x,c.b-10,w,'170,255,226',.5,46);shine(g,c.x,(c.t+c.b)/2,w*.8,'120,236,220',.16,h*.6);g.restore();g.globalAlpha=1
  }
  function rock(g,q,i){
-  const c=P.cut('ledge'+i,q.r-q.l,[250,130,150,140,140,180,250,330][i],{round:.36,taper:i===0||i===5||i===6||i===7?.04:.32,k:60+i,deep:.6});P.lay(g,c,q.l,q.y+1)
+  const c=P.cut('ledge'+i,q.r-q.l,[250,130,150,140,140,180,250,330,220,240][i],{round:.36,taper:i===0||i>4?.04:.32,k:60+i,deep:.6});P.lay(g,c,q.l,q.y+1)
  }
  const near=(g,q,a,r=48)=>{if(a.aim!==q)return;g.globalAlpha=.75;g.strokeStyle='#fff0c8';g.lineWidth=1.6;g.beginPath();g.arc(q.x,q.y,r+3*sin(a.clock*8),0,TAU);g.stroke();g.globalAlpha=1}
  const DRAW={
@@ -110,7 +114,7 @@ window.CrownScene=(()=>{
  }
  function landscape(g,s,v,a,cam){
   P.load()
-  const [x,w]=P.view(v),t=a.clock,C=Crown,deep=clamp(cam/4860)
+  const [x,w]=P.view(v),t=a.clock,C=Crown,deep=clamp(cam/6360)
   g.save();g.beginPath();g.rect(x,0,w,540);g.clip();g.imageSmoothingEnabled=true
   sky(g,x,w,cam,a,t);cloud(g,mix(500,340,deep),.12,.8,t);P.mist(g,x,w,mix(520,410,deep),140,dawn>.5?'255,200,170':'170,150,226',.2,t,0)
   cloud(g,mix(590,400,deep),.4,.85,t*1.4)
@@ -130,7 +134,7 @@ window.CrownScene=(()=>{
   if(a.line){const h=WindwardClimber.hand(a),p=a.line.a;g.save();for(const [w,c] of [[3.6,'#141031'],[1.6,'#ffe2b0']]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(h.x,h.y);g.stroke()}g.restore()}
   if(a.beam){g.save();g.globalCompositeOperation='lighter';g.lineCap='round';const [p,q]=a.beam.path;for(const [w,c,al] of [[30,'#ffd98a',.14],[9,'#fff0b8',.36],[2.4,'#ffffff',.9]]){g.globalAlpha=al;g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(...p);g.lineTo(...q);g.stroke()}g.globalAlpha=.9;g.lineWidth=2;g.beginPath();g.arc(q[0],q[1],(a.beam.aim?16:10)+2*sin(t*9),0,TAU);g.stroke();g.restore()}
   P.climber(g,s,a,C.surface,{streak:'#ffe0c0',light:dawn>.6?'120,96,70':'96,92,112'});P.loose(g)
-  g.save();g.translate(0,cam);const [x,w]=P.view(v),low=clamp((cam-4300)/560);if(low)cloud(g,mix(560,430,low),1.2,.92,t*2)
+  g.save();g.translate(0,cam);const [x,w]=P.view(v),low=clamp((cam-5800)/560);if(low)cloud(g,mix(560,430,low),1.2,.92,t*2)
   // Light all over everything, once
   if(dawn>.45){const u=ease((dawn-.45)/.55);g.globalCompositeOperation='soft-light';g.globalAlpha=.42*u;const q=g.createRadialGradient(x+w*.34,220,20,x+w*.34,220,w*.8);q.addColorStop(0,'#fff0b0');q.addColorStop(1,'#ff9a70');g.fillStyle=q;g.fillRect(x,0,w,540);g.globalCompositeOperation='source-over';g.globalAlpha=1}
   P.glass(g,x,w,'18,10,40',.46*(1-.7*clamp((dawn-.5)*2)),'#fff0d0');g.restore()

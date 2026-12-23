@@ -8,33 +8,39 @@ window.Crown=(()=>{
  'use strict'
  const {abs,min,max,sin,cos,hypot,floor,sign,exp,atan2,PI}=Math
  const {walk,chime,clamp,mix,ease,RUN,HAND,G}=Climb
- const W=1920,H=5400,BEAT=.86,MID=27,LIFT=360,SWEEP=258
+ const W=1920,H=6900,BEAT=.86,MID=27,LIFT=360,SWEEP=258
  const wavy=(l,r,y,dip=4)=>[[l,y+5],[mix(l,r,.2),y-1],[mix(l,r,.45),y+dip*.4],[mix(l,r,.72),y-2],[r,y+5]]
- const ledges=[[-60,470,5150],[1090,1330,4850],[380,640,3840],[1250,1480,3150],[430,680,2410],[-60,240,2080],[1640,1990,1020],[-60,350,610]]
+ const ledges=[[-60,470,6650],[1090,1330,6350],[380,640,5340],[1250,1480,4650],[430,680,3910],[-60,240,2080],[1640,1990,1020],[-60,350,610],[-60,240,3580],[1640,1990,3262]]
   .map(([l,r,y],i)=>walk(wavy(l,r,y),{ledge:i,y,ground:i===0||i===7}))
  const walls=[{l:-60,r:40,t:-400,b:H,slick:true},{l:1880,r:1990,t:-400,b:H,slick:true}]
  // Ribbons. `run` carries him along. `on` and `off` are seconds, for the ones
  // that come and go. The last five are put out by the sun, from the right.
+ // Three of them are slow swells, big enough to throw him if he picks the top.
  const ribbons=[
-  {l:550,r:900,y:5090,run:60},{l:980,r:1290,y:5010,on:3.1,off:1.1,at:0},{l:1370,r:1700,y:4930,run:-70},
-  {l:430,r:650,y:4350,run:-60},
-  {l:1040,r:1300,y:3665,run:50},
-  {l:760,r:970,y:2500,run:-40},
-  {l:1370,r:1530,y:950,last:1},{l:1130,r:1260,y:880,last:1},{l:900,r:1020,y:808,last:1},{l:680,r:790,y:738,last:1},{l:460,r:570,y:672,last:1}
- ].map((q,i)=>({amp:7,run:0,...q,i,live:1,dip:0,at0:q.y,surface:walk(Array.from({length:13},(_,k)=>[mix(q.l,q.r,k/12),q.y]),{ribbon:i})}))
+  {l:550,r:900,y:6590,run:60},{l:980,r:1290,y:6510,on:3.1,off:1.1,at:0},{l:1370,r:1700,y:6430,run:-70},
+  {l:430,r:650,y:5850,run:-60},
+  {l:1040,r:1300,y:5165,run:50},
+  {l:760,r:970,y:4000,run:-40},
+  {l:1370,r:1530,y:950,last:1},{l:1130,r:1260,y:880,last:1},{l:900,r:1020,y:808,last:1},{l:680,r:790,y:738,last:1},{l:460,r:570,y:672,last:1},
+  {l:320,r:870,y:3500,amp:58,from:5},{l:985,r:1510,y:3380,amp:66,from:5},{l:560,r:780,y:2225,run:-30},{l:330,r:470,y:2150,on:3.4,off:1,at:0},{l:830,r:1030,y:1445}
+ ].map((q,i)=>({amp:7,run:0,from:0,...q,i,live:1,dip:0,at0:q.y,surface:walk(Array.from({length:q.amp?33:13},(_,k)=>[mix(q.l,q.r,k/(q.amp?32:12)),q.y]),{ribbon:i})}))
  // Curtains of it, hanging. They go up, and so does he.
- const curtains=[{l:170,r:270,t:3865,b:4370},{l:610,r:710,t:1290,b:1860}].map((q,i)=>({...q,i,x:(q.l+q.r)/2}))
+ const curtains=[{l:170,r:270,t:5365,b:5870},{l:610,r:710,t:1290,b:1860},
+  // These three swing to and fro, and do not all swing together
+  {l:1425,r:1535,t:2820,b:3290,sway:150,at:0},{l:1055,r:1165,t:2500,b:2990,sway:140,at:.5},{l:785,r:895,t:2230,b:2720,sway:130,at:.32}
+ ].map((q,i)=>({sway:0,at:0,...q,i,x:(q.l+q.r)/2,x0:(q.l+q.r)/2,half:(q.r-q.l)/2,vx:0}))
+ const SWAY=5.4
  // The rest of it: what to hold on to, in the order he meets them
  const things=[
-  {kind:'seed',x:960,y:4690},{kind:'seed',x:720,y:4450},
-  {kind:'rune',hub:[850,3560],arm:200,swing:1,every:2,off:0,root:[850,3560]},
-  {kind:'rune',at:[[1540,3540],[1540,3200]],every:2,root:[1760,3820]},
-  {kind:'star',x:1080,y:3010},{kind:'star',x:850,y:2820},{kind:'star',x:1080,y:2620},
-  {kind:'ice',x:290,y:2200},{kind:'ice',x:480,y:1960},{kind:'ice',x:290,y:1830},
+  {kind:'seed',x:960,y:6190},{kind:'seed',x:720,y:5950},
+  {kind:'rune',hub:[850,5060],arm:200,swing:1,every:2,off:0,root:[850,5060]},
+  {kind:'rune',at:[[1540,5040],[1540,4700]],every:2,root:[1760,5320]},
+  {kind:'star',x:1080,y:4510},{kind:'star',x:850,y:4320},{kind:'star',x:1080,y:4120},
+  {kind:'ice',x:290,y:3700},{kind:'ice',x:480,y:3460},{kind:'ice',x:290,y:3330},
   {kind:'seed',x:400,y:1950},{kind:'rune',hub:[930,1150],arm:190,swing:1,every:2,off:0,root:[930,1150]},{kind:'star',x:1230,y:1135},{kind:'ice',x:1500,y:850}
  ].map((q,i)=>({off:0,...q,i,vx:0,vy:0,q:0,gone:0,home:[q.x,q.y]}))
- const camps=[[170,5150,1],[1230,4850,-1],[520,3840,1],[1370,3150,-1],[580,2410,-1],[120,2080,1],[1770,1020,-1],[215,610,1]]
- const SUMMIT=7,LAST=6
+ const camps=[[170,6650,1],[1230,6350,-1],[520,5340,1],[1370,4650,-1],[580,3910,-1],[120,3580,1],[1780,3262,-1],[120,2080,1],[1770,1020,-1],[215,610,1]]
+ const SUMMIT=9,LAST=8
  const NEAR={seed:78,rune:82,star:84}
  const NOTES=[220,277.18,329.63,369.99,440,554.37,659.25,739.99,880,1108.73,1318.5]
  const note=(i,power,long,late)=>chime(NOTES[clamp(floor(i),0,NOTES.length-1)],power,long,late)
@@ -51,7 +57,7 @@ window.Crown=(()=>{
  function reset(){
   drop();held=0;ox=null;free=0;sun=a.home===SUMMIT?1:0;edge=9999;a.going=0
   for(const q of things){q.gone=q.q=0;if(q.kind==='rune')[q.x,q.y]=spot(q,a.clock);else[q.x,q.y]=q.home}
-  for(const q of ribbons){q.live=a.home===SUMMIT&&q.last?0:1;lay(q)}
+  for(const q of ribbons){q.live=a.home===SUMMIT&&q.last||a.home<q.from?0:1;lay(q)}
  }
  function spot(m,t){
   const q=t/BEAT/m.every+m.off,k=floor(q)
@@ -62,8 +68,8 @@ window.Crown=(()=>{
  // A ribbon is a slow wave. It gives a little under him.
  function lay(q){
   const t=a.clock,r=min(q.r,q.last?edge:1e9),here=a.on===q.surface&&a.mode==='ground'
-  for(let k=0;k<13;k++){
-   const p=q.surface.path[k],x=mix(q.l,r,k/12)
+  for(let n=q.surface.path.length-1,k=0;k<=n;k++){
+   const p=q.surface.path[k],x=mix(q.l,r,k/n)
    p[0]=x;p[1]=q.y+q.amp*sin(x*.017-t*1.5+q.i)+(here?q.dip*exp(-(((x-a.x)/70)**2)):0)
   }
   q.surface.l=q.l;q.surface.r=r;q.surface.rise=3
@@ -74,15 +80,18 @@ window.Crown=(()=>{
    if(q.gone){q.gone=max(0,q.gone-dt);if(!q.gone)[q.x,q.y]=q.home}
    else if(q.kind==='seed'&&q!==hold){q.x=q.home[0]+sin(a.clock*.7+q.i*2)*9;q.y=q.home[1]+sin(a.clock*1.1+q.i)*7}
   }
-  const n=floor(a.clock/BEAT);if(n!==beatWas){beatWas=n;if(a.home===2||a.home===5)note([0,2,1,2][n&3],.22,.7)}
+  const n=floor(a.clock/BEAT);if(n!==beatWas){beatWas=n;if(a.home===2||a.home===7)note([0,2,1,2][n&3],.22,.7)}
+  for(const c of curtains)if(c.sway){const x=c.x0+c.sway*sin((a.clock/SWAY+c.at)*PI*2);c.vx=dt?(x-c.x)/dt:0;c.x=x;c.l=x-c.half;c.r=x+c.half}
   // The sun
-  if(a.home===LAST&&!a.going&&a.mode!=='tug'&&(a.x<1590||a.on?.ribbon>=6)){a.going=.001;emit('sun',a.x,a.y);place.fx('peg',.3);note(4,.8,3);note(8,.5,3,.2)}
+  if(a.home===LAST&&!a.going&&a.mode!=='tug'&&(a.x<1590||a.on?.ribbon>=6&&a.on.ribbon<11)){a.going=.001;emit('sun',a.x,a.y);place.fx('peg',.3);note(4,.8,3);note(8,.5,3,.2)}
   if(a.going&&!a.arrived){a.going+=dt;sun=clamp(a.going/7)*.6;edge=1560-max(0,a.going-1)*SWEEP}
   if(a.arrived){sun+=(1-sun)*(1-exp(-dt*.7));edge-=dt*500}
   for(const q of ribbons){
    let live=1
    if(q.on){const u=((a.clock+q.at)%(q.on+q.off));live=u<q.on?min(1,(q.on-u)/.55,u/.2+.3):0}
    if(q.last&&edge<q.l+16)live=0
+   // Not lit until he is there to see it
+   if(q.from)live=a.home>=q.from?min(1,q.live+dt*1.2):0
    q.live=live;q.dip+=((a.on===q.surface&&a.mode==='ground'?8:0)-q.dip)*(1-exp(-dt*9));lay(q)
    if(a.mode==='ground'&&a.on===q.surface){
     if(live<=.25){place.drop();a.air=.05;continue}
@@ -100,7 +109,7 @@ window.Crown=(()=>{
    if(q.gone||q===ox&&free)continue
    const dx=q.x-a.x,dy=a.y-HAND-q.y,d=hypot(dx,dy)
    let k
-   if(q.kind==='ice'){if(d>285||dy<24||a.home!==(q.i<10?4:5))continue;k=d/285+(dx*(a.dir||a.face)>0?-.1:.35);if(k>=1.1)continue;k*=.9}
+   if(q.kind==='ice'){if(d>285||dy<24||a.home!==(q.i<10?4:7))continue;k=d/285+(dx*(a.dir||a.face)>0?-.1:.35);if(k>=1.1)continue;k*=.9}
    else k=hypot(dx,dy*.85)/NEAR[q.kind]
    if(k<best){best=k;pick=q}
   }
@@ -162,7 +171,7 @@ window.Crown=(()=>{
   const f=curtain;held+=dt
   const out=(power,spin)=>{ox=f;free=.35;curtain=null;emit('burst',a.x,a.y-24);Object.assign(a,{mode:'air',air:power>500?-.2:0,cut:true,pressed:9,vy:-power,coyote:9,vx:clamp(a.vx*1.2,-RUN,RUN)});a.spin=spin&&abs(a.vx)>130?.0001:0;place.fx('cloth',.4)}
   if(!a.holding){out(465,true);return}
-  a.vx+=(dir*235-a.vx)*(1-exp(-dt*6));a.vy+=(-LIFT-a.vy)*(1-exp(-dt*7));a.x+=a.vx*dt;a.y+=a.vy*dt;place.side()
+  a.vx+=(dir*235-a.vx)*(1-exp(-dt*6));a.vy+=(-LIFT-a.vy)*(1-exp(-dt*7));a.x+=(a.vx+f.vx)*dt;a.y+=a.vy*dt;place.side()
   if(a.x<f.l-9||a.x>f.r+9){out(430,true);return}
   if(a.y-30<f.t){note(8,.7);out(590,true)}
  }
@@ -189,7 +198,9 @@ window.Crown=(()=>{
   if(a.home===2)hint('hand','It has come to see how you are getting on. Hold on, and let go as it swings.',6000)
   if(a.home===3)hint('star',`Hold ${b} near a star, lean where you want its light, and let go.`,6000)
   if(a.home===4)hint('ice','Blue ice. You know this one.',4600)
-  if(a.home===5)hint('all','Seed, curtain, hand, star, ice. One after another.',6500)
+  if(a.home===5)hint('swell','This one rises and falls. Jump from the top of it.',6000)
+  if(a.home===6)hint('sway','They swing. Go over when the next one comes to meet you.',6000)
+  if(a.home===7)hint('all','Seed, curtain, hand, star, ice. One after another.',6500)
   if(a.home===LAST&&!a.going)hint('sun','The sky is very light behind you.',5000)
   if(a.going>.2&&!a.arrived)hint('run','The sun! Go!',2600)
   if(a.arrived>7)hint('on','Bellweather Peak. The hut is just along the top.',6500)
