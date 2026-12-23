@@ -301,7 +301,7 @@ window.WeepingstairScene=(()=>{
   if(under!=null){const k=1-(under-a.y)/170;g.globalAlpha=.45*k;g.fillStyle='#030818';g.beginPath();g.ellipse(a.x,under+1,14*(.5+.5*k),2.7,0,0,TAU);g.fill();g.globalAlpha=1}
   glow(g,a.x,a.y-32,130,'92,92,96',.6)
   if(a.mode==='tug'){g.save();g.globalCompositeOperation='lighter';shine(g,a.x,a.y-30,70,'150,210,255',.6);g.restore()}
-  WindwardClimber.paint(g,s,a,1)
+  WindwardClimber.paint(g,s,a,0)
   if(a.fall){
    // He breaks the water. It closes again behind him.
    const d=sign(a.flowing)||-1;g.save();g.globalCompositeOperation='lighter';g.strokeStyle='#e6faff';g.lineCap='round'
