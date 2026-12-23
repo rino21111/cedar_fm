@@ -110,3 +110,30 @@ test('the page loads the figure and its gestures before the game',()=>{
  const page=read('index.html'),at=f=>page.indexOf('js/'+f+'.js')
  assert.ok(at('sprites')<at('figure')&&at('figure')<at('acting')&&at('acting')<at('game'))
 })
+
+test('doing the same thing again is quicker, and never slower than the first time',()=>{
+ for(const id of ids){
+  const first=Acting.lead(box(id),save(),body()),again=Acting.lead(box(id),save(),body(),true)
+  assert.ok(again.contact<=first.contact&&again.contact<.7,id)
+  // Both land on the same pose.
+  const a=Acting.pose(again,again.contact),b=Acting.pose(first,first.contact)
+  for(const k of parts)if(b[k])assert.ok(Math.hypot(a[k].x-b[k].x,a[k].y-b[k].y)<.01,id+' '+k)
+ }
+})
+
+test('few activities share the plain reach',()=>{
+ const plain=ids.filter(id=>Acting.cast[id].gesture==='touch')
+ assert.ok(plain.length<3,plain.join())
+})
+
+test('getting out of bed goes from the mattress to the floor beside it',()=>{
+ const q=Acting.seat({x:231,y:268,seat:'bed'},{x:284,y:281,dir:'right',seat:null},false,'bed')
+ let last=Acting.seating(q,0)
+ assert.deepEqual([last.x,last.y],[-53,-13])
+ for(let t=0;t<=Acting.sitSpan(q);t+=1/60){
+  const r=Acting.seating(q,t)
+  assert.ok(Math.hypot(r.x-last.x,r.y-last.y)<9)
+  last=r
+ }
+ assert.deepEqual([last.x,last.y],[0,0])
+})

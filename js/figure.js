@@ -19,6 +19,7 @@ window.Figure=(()=>{
   tee:['#17131a','#2e2d44','#47465b','#57556b'],
   coat:['#15140f','#2b321f','#434b2b','#5a6438'],
   cuff:['#15140f','#39431f','#5b6639','#707b48'],
+  legging:['#17131a','#2b2730','#403c49','#565056'],
   shorts:['#1a120d','#493516','#6c5128','#806236'],
   sock:['#1f1712','#a99a76','#ded1a7','#f3eac7'],
   steel:['#15131a','#4b4c5b','#8a8c98','#cfd3d4'],
@@ -331,7 +332,7 @@ window.Figure=(()=>{
    for(const i of [1,0]){
     const [fx,fy]=feet[i],ax=fx-1,ay=fy-12
     const [kx,ky]=bend(hx+(i?4:0),hy,ax+(i?2:0),ay,27,27,-1)
-    const skin=o.jacket?'skinCoat':'skin'
+    const skin=o.alpine?'legging':o.jacket?'skinCoat':'skin'
     legs.limb([[kx,ky,6.6],[ax+(i?2:0),ay,5]],skin)
     legs.limb([[hx+(i?4:0),hy,9.5],[hx+(i?4:0)+(kx-hx-(i?4:0))*.8,hy+(ky-hy)*.8,8.6]],'shorts',{cut:true})
    }
@@ -345,6 +346,14 @@ window.Figure=(()=>{
    // Facing the counter, a bent knee only shortens the shin.
    g.drawImage(img,0,CY-34+drop,200,48-drop,-CX,-34+drop,200,48-drop)
    torso(g,img,0,drop,-200,-34,lean,-60,head)
+  }else if(act.step){
+   // One knee at a time up a ladder. The raised shin tucks under its hem.
+   for(const i of [0,1]){
+    const lift=round(act.step[i]),x=i?0:-CX
+    g.drawImage(img,x+CX,CY-34+lift,100,48-lift,x,-34,100,48-lift)
+   }
+   g.drawImage(img,0,CY-60,200,26,-CX,-60,200,26)
+   torso(g,img,0,0,-200,-60,lean,-60,head)
   }else{
    g.drawImage(img,0,CY-60,200,74,-CX,-60,200,74)
    torso(g,img,0,0,-200,-60,lean,-60,head)
@@ -353,5 +362,86 @@ window.Figure=(()=>{
   front.stamp(g,0,0)
   g.restore()
  }
- return {draw,pals,clamp,shoulders,limit}
+ // ---------------------------------------------------- sitting and playing
+ // The painted seated and playing drawings stay as they are. Whole bands of
+ // rows shift by a pixel or two, so they breathe, nod and keep time.
+ const spare=document.createElement('canvas').getContext('2d')
+ const groove={who:null,energy:0,time:0}
+ const faces=new Map()
+ function face(o){
+  const key=!!o.jacket
+  if(!faces.has(key))faces.set(key,cel(o,'down'))
+  return faces.get(key)
+ }
+ function alive(g,X,Y,o){
+  const m=o.playing,t=o.t||0,sit=o.pose==='sit'&&!m
+  if(o.calm||o.act||o.dance||!sit&&!(m&&o.pose==='stand'))return
+  const {width,height}=g.canvas,ox=round(X*grid),oy=round(Y*grid)
+  // [from, to, dx, dy], in rows measured up from the soles.
+  let neck,hip,rise=0,nod=0,turn=0,sway=0,tap=0,look=false,shin=0
+  if(sit){
+   neck=-94;hip=-49
+   const eating=o.mug||o.plate||o.handoff||o.breakfast||o.supper||o.sipLeft>0
+   if(!eating){
+    rise=+(t%3.8>1.9)
+    look=!o.bed&&t%21>14&&t%21<16.6
+    if(!look&&t%21>5&&t%21<6.2)nod=1
+   }
+   // An idle foot swings a little, then rests.
+   if(!o.bed&&t%13<5.2)shin=Math.sin(t%13*Math.PI/1.3)*2.2
+  }else{
+   const now=performance.now(),dt=clamp((now-groove.time)/1000,0,1)
+   if(groove.who!==m)Object.assign(groove,{who:m,energy:0})
+   groove.time=now
+   groove.energy=m.attack>.6?1:groove.energy*Math.exp(-dt/1.8)
+   const e=groove.energy,seated=m.kind==='piano',lap=!!m.machine
+   neck=lap?-105:seated?-139:-121;hip=-62
+   nod=m.attack>.42&&m.kind!=='sax'?2:0
+   const wave=Math.sin(t*2.4)*e
+   if(m.kind==='guitar'||m.kind==='sax')sway=wave*3
+   else turn=round(wave*2)
+   rise=m.kind==='sax'?round(clamp(m.breath||0)*1.4):+(e<.25&&t%3.6>1.8&&!seated&&!lap&&m.kind==='guitar')
+   if(!lap&&!m.box)tap=m.attack>.42?2:0
+  }
+  if(!(rise||nod||turn||round(sway)||tap||look||round(shin)))return
+  if(spare.canvas.width!==width||spare.canvas.height!==height){spare.canvas.width=width;spare.canvas.height=height}
+  spare.clearRect(0,0,width,height)
+  spare.drawImage(g.canvas,0,0)
+  g.save();g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false
+  const flip=o.dir==='left'?-1:1
+  const band=(from,to,dx,dy)=>{
+   if(to>from)g.drawImage(spare.canvas,0,oy+from,width,to-from,dx,oy+from+dy,width,to-from)
+  }
+  g.clearRect(0,0,width,oy+hip)
+  // Torso rows slide a little further the higher they are.
+  if(round(sway)){
+   for(let row=neck;row<hip;row+=6)band(row,min(hip,row+6),round(sway*(hip-row)/(hip-neck)*.8),-rise)
+  }else band(neck,hip,0,-rise)
+  if(rise)band(hip-rise,hip,0,0)
+  if(look){
+   // He looks out of the picture for a moment, then back.
+   // Stop above the hood when he has the coat on.
+   const img=face(o),x=ox+flip*3,rows=CY-(o.jacket?124:121)
+   g.drawImage(img,0,0,200,rows,x-CX,oy+neck-rows-rise,200,rows)
+  }else band(-oy,neck,turn+round(sway),nod-rise)
+  if(round(shin)){
+   g.clearRect(0,oy-50,width,height)
+   band(-50,-38,0,0)
+   // Only what hangs in front of the seat swings.
+   for(let row=-38;row<8;row+=5){
+    const dx=round(shin*(row+38)/38),x=ox+flip*9
+    const [l,r]=flip>0?[x,width]:[0,x]
+    const [a,b]=flip>0?[0,x]:[x,width]
+    g.drawImage(spare.canvas,a,oy+row,b-a,5,a,oy+row,b-a,5)
+    g.drawImage(spare.canvas,l,oy+row,r-l,5,l+dx,oy+row,r-l,5)
+   }
+  }
+  if(tap){
+   const x=ox+(o.dir==='left'?-34:4)
+   g.clearRect(x,oy-9,32,14)
+   g.drawImage(spare.canvas,x,oy-9,32,12,x,oy-9-tap,32,12)
+  }
+  g.restore()
+ }
+ return {draw,alive,pals,clamp,shoulders,limit}
 })()

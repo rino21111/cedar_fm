@@ -238,11 +238,50 @@
   }
   g.restore()
  }
+ // A bent arm from the shoulder to the hand, inked on the scene grid.
+ function stroke(g,x,y,ex,ey,hx,hy,night){
+  const skin=night?['#241b2c','#7d4a49','#a26b62']:['#2a1712','#c4733f','#f4b27a']
+  const bones=[[x,y,ex,ey],[ex,ey,hx,hy]]
+  skin.forEach((c,layer)=>{
+   for(const [a,b,m,n] of bones){
+    const count=max(2,round(hypot(m-a,n-b)/1.5))
+    for(let i=0;i<=count;i++){
+     const f=i/count,w=layer?layer>1?1.5:4.5:6,h=layer>1?1.5:w
+     fill(g,round((a+(m-a)*f)-w/2-(layer>1?.75:0)),round((b+(n-b)*f)-h/2-(layer>1?.75:0)),w,h,c)
+    }
+   }
+  })
+ }
+ // One side of a crawl. The hand leaves the water behind the shoulder,
+ // comes over with a high elbow and slides back in ahead of the head.
+ function crawl(g,p,x,y,side,u,night){
+  const a=u*5.2+(side>0?PI:0),lift=sin(a)
+  if(lift<=.04)return
+  const wide=abs(p.dx)>abs(p.dy)
+  const along=-cos(a)
+  const sx=x+(wide?-p.dx*4:side*13),sy=y-(wide&&side<0?9:7)
+  const hx=sx+p.dx*(9+23*along)+(wide?0:side*6),hy=sy+p.dy*(3+12*along)-lift*6+(1-lift)*7
+  const ex=(sx+hx)/2-p.dx*5+(wide?0:side*7),ey=min(sy,hy)-1-lift*3
+  stroke(g,sx,sy,ex,ey,hx,hy,night)
+  if(along>.55)for(let i=0;i<4;i++)
+   fill(g,round(hx+p.dx*4+(i-1.5)*3),round(hy+3-(i%2)*3),2,2,night?'#bbe5ff':'#f8ffff')
+ }
  function swimmer(g,p,u,night,ready){
   const dir=abs(p.dx)>abs(p.dy)?p.dx>0?'right':'left':p.dy<0?'up':'down'
   const head=figure('stand',dir,night)
   const x=round(p.x),y=round(p.y)
   oval(g,x,y,23,5,night?'#081e36b0':'#05405e93')
+  const moving=p.speed>0,wide=abs(p.dx)>abs(p.dy)
+  // The far arm passes behind his head, both do when he swims away.
+  if(moving&&u){if(wide||p.dy<0)crawl(g,p,x,y,-1,u,night);if(!wide&&p.dy<0)crawl(g,p,x,y,1,u,night)}
+  else for(const side of [-1,1]){
+   // Treading water, the hands scull just under the surface.
+   const a=u*2.6,hx=x+side*(22+4*sin(a)),hy=y+2+cos(a)*1.5
+   g.save();g.globalAlpha*=.62
+   stroke(g,x+side*11,y-1,x+side*18,y+2,hx,hy,night)
+   g.restore()
+   fill(g,round(hx-5),round(hy-3),9,1,night?'#799cb6':'#c4ffff')
+  }
   g.save();g.imageSmoothingEnabled=false
   // The waterline moves independently of the head in frame space.
   const high=round(84+2*sin(u*5.7))
@@ -262,14 +301,7 @@
     const i=(u*2.2+k)%3
     wake(g,x-i*p.dx*13,y-i*p.dy*10,15+7*i,u*4+i,night,1-i/3)
    }
-   for(let i=0;i<2;i++){
-    const a=u*8+PI*i,wave=max(0,cos(a))
-    const dx=p.dx*sin(a)*14+p.dy*(i?1:-1)*15
-    const dy=p.dy*sin(a)*8-p.dx*(i?1:-1)*6
-    if(!wave||dy<-5)continue
-    oval(g,x+dx,y+dy-2*wave,4,3*wave,night?'#885449':'#b77857')
-    oval(g,x+dx+1,y+dy-3*wave,3,1.9*wave,night?'#956863':'#f4bd88')
-   }
+   if(u&&(wide||p.dy>=0)){if(!wide)crawl(g,p,x,y,-1,u,night);crawl(g,p,x,y,1,u,night)}
   }
   wake(g,x,y,19+2*sin(u*4),u*4,night)
   if(ready)Swimmer.ball(g,x+18,y-4+sin(u*3),6.4,night)
@@ -338,7 +370,13 @@
   }
   if(entry==='ropeSwing')catchRope()
   else{
-   api.fx('splash',.7)
+   // Two steps and a jump off the bank, instead of starting out wet.
+   if(entry==='poolSwim'&&!calm){
+    mode='leap'
+    Object.assign(p,{x:462,y:326});goal={x:430,y:308}
+    flight={x:532,y:379,land:p.x,duration:.6,a:0,vx:0};start=.26
+    api.fx('toss',.4)
+   }else api.fx('splash',.7)
    if(hasBall)takeBall()
    else hint('Tap to swim.',4)
   }
@@ -457,6 +495,10 @@
    const u=calm?0:t,night=nightfall(s)
    const b=bob()
    if(mode==='air'&&t-start>=flight.duration)arrive()
+   if(mode==='leap'&&t-start>=flight.duration){
+    mode='swim';landing={x:p.x,y:p.y,t};flight=null
+    api.fx('splash',.9)
+   }
    if(mode==='swim')swim(dt)
    const primary=mode==='swing'?b.x:mode==='air'?flight.land:p.x
    const focus=mode==='swim'&&cast?p.x+clamp((cast.ex-p.x)*.5,-viewW*.33,viewW*.33):primary
@@ -471,7 +513,21 @@
    function pup(){
     Swimmer.draw(g,{...dog,t:dog.speed?t:t*.17,phase:'swim',age:1+t,ball:!!cast?.carried,night,calm,minute:s.minute,rain:s.rain})
    }
-   if(mode==='swing'||mode==='air'){
+   if(mode==='leap'){
+    // The same tucked drawing as the rope, turned to face the water.
+    const f=clamp((t-start)/flight.duration),x=flight.x+(p.x-flight.x)*f
+    const y=flight.y+(p.y+58-flight.y)*f-4*f*(1-f)*48
+    const surface=flight.y+(p.y-flight.y)*f
+    oval(g,x,surface,16,4,'#092b3d5f')
+    if(dog.y<=p.y)pup()
+    g.save()
+    // Feet first, and under.
+    if(f>.5){g.beginPath();g.rect(0,0,960,surface+2);g.clip()}
+    g.translate(round(x),round(y));g.scale(-1,1);g.rotate(.16*sin(f*PI)-.1)
+    g.drawImage(jumping(night),-46.5,-116,93,127.5)
+    g.restore()
+    if(dog.y>p.y)pup()
+   }else if(mode==='swing'||mode==='air'){
     const air=mode==='air'
     let x=b.x,y=b.y-4,tilt=-b.a*.4
     if(air){

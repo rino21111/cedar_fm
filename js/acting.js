@@ -156,7 +156,95 @@ window.Acting=(()=>{
   }},
   climb:{contact:.62,pose(c,t){
    const k=go(t,0,.2),q=t*9,a=sin(q)*13*k
-   return {view:'back',near:to('back','near',24,-134-a,k),far:to('back','far',-22,-134+a,k),rise:round(20*go(t,.16,.62)),lean:round(sin(q)*2)}
+   return {view:'back',near:to('back','near',24,-134-a,k),far:to('back','far',-22,-134+a,k),rise:round(24*go(t,.16,.62)),lean:round(sin(q)*2),
+    step:[max(0,sin(q))*13*k,max(0,-sin(q))*13*k]}
+  }},
+  // --- work with its own motion, so a desk full of things isn't one reach
+  // Along a row of spines, tipping each one forward.
+  riffle:{contact:.74,pose(c,t){
+   const k=go(t,0,.24),run=go(t,.24,.72),tip=abs(sin(run*PI*3))*5*k
+   if(c.view==='side')return {view:'side',far:to('side','far',c.x-8+18*run,c.y-tip,k,'open'),near:to('side','near',c.x-20,c.y+16,go(t,.05,.3),'flat'),lean:5*k,head:[round(k+run),round(k)]}
+   const right=c.x>=0,x=(right?28:-28)+(right?16:-16)*run
+   return {view:c.view,[right?'near':'far']:to(c.view,right?'near':'far',x,c.y-tip,k,'open'),lean:(right?3:-3)*run,head:[round((right?3:-3)*run),round(k)]}
+  }},
+  // Turn a page: across the book in an arc, and flat again.
+  page:{contact:.72,pose(c,t){
+   const k=go(t,0,.26),turn=go(t,.32,.66),up=sin(PI*turn)*13
+   if(c.view==='side'){
+    const act={view:'side',near:to('side','near',c.x-13,c.y+7,k,'flat'),far:to('side','far',c.x+8-15*turn,c.y-3-up,k,'open'),lean:7*k,head:[round(2*k),round(2*k)]}
+    if(turn>0&&turn<1)act.under=(s,p)=>s.shape([c.x,c.y+4,p.far.x+4,p.far.y+2,p.far.x+2,p.far.y+9,c.x,c.y+9],'#fff1cf','#2a1a16','#e6cf9d')
+    return act
+   }
+   const right=c.x>=0,d=right?1:-1
+   return {view:c.view,[right?'near':'far']:to(c.view,right?'near':'far',c.x+d*(12-14*turn),c.y-up,k,'open'),lean:d*3*k,head:[round(d*(3-2*turn)*k),round(3*k)]}
+  }},
+  // One hand on the dial, the other cupped behind an ear.
+  listen:{contact:.74,pose(c,t){
+   const k=go(t,0,.26),e=go(t,.14,.42),a=sin(max(0,t-.26)*13)*3
+   return {view:'side',far:to('side','far',c.x+a,c.y-abs(a)*.6,k),near:e>0?{...to('side','near',-9,-137,e,'open',-4),bend:-1}:undefined,lean:5*k,head:[1,round(2*e)]}
+  }},
+  dial:{contact:.62,pose(c,t){
+   const k=go(t,0,.26),a=max(0,t-.26)*15
+   return {view:'side',far:to('side','far',c.x+cos(a)*3-3,c.y+sin(a)*3,k),near:to('side','near',-8,-70,k),lean:6*k,head:[round(2*k),round(2*k)]}
+  }},
+  // A stick and a button.
+  stick:{contact:.66,pose(c,t){
+   const k=go(t,0,.24),q=max(0,t-.24)*17
+   return {view:'side',far:to('side','far',c.x+sin(q)*4,c.y,k),near:to('side','near',c.x-9,c.y+17+pulse(t,.4,.12)*4+pulse(t,.54,.1)*4,go(t,.04,.28),'point'),lean:7*k+sin(q),head:[1,round(k)]}
+  }},
+  // Two clean taps on a key.
+  tap:{contact:.58,pose(c,t){
+   const k=go(t,0,.24),n=pulse(t,.24,.14)+pulse(t,.42,.14)
+   if(c.view==='side')return {view:'side',far:to('side','far',c.x-2+4*n,c.y-6+7*n,k,'point'),lean:4*k+n,head:[1,round(n)]}
+   const right=c.x>=0,d=right?1:-1
+   return {view:c.view,[right?'near':'far']:to(c.view,right?'near':'far',c.x,c.y-7+8*n,k,'open'),lean:d*2*k,head:[round(d*2*k),round(k+n)]}
+  }},
+  // Touch one chime, then the next.
+  chime:{contact:.76,pose(c,t){
+   const right=c.x>=0,d=right?1:-1,k=go(t,0,.26),over=go(t,.4,.62),n=pulse(t,.26,.14)+pulse(t,.62,.14)
+   return {view:'back',[right?'near':'far']:to('back',right?'near':'far',d*(30+14*over),c.y+10-16*over+3*n,k,'point'),lean:d*(2*k+3*over),head:[round(d*(1+2*over)*k),round(-over)]}
+  }},
+  // Latch, swing, and a forearm up against the heat.
+  kiln:{contact:.82,pose(c,t){
+   const k=go(t,0,.22),open=go(t,.28,.52),heat=go(t,.42,.66)
+   return {view:'side',far:to('side','far',c.x-13*open,c.y,k),near:to('side','near',mix(8,17,heat),mix(-72,-139,heat),k,heat>.4?'open':'fist'),lean:5*k-13*heat,head:[round(-2*heat),0]}
+  }},
+  // Load a brush, then lay down one careful stroke.
+  paint:{contact:.8,pose(c,t){
+   const k=go(t,0,.3),dip=pulse(t,.28,.2)*7,run=go(t,.48,.78),d=c.x>=0?1:-1,which=d>0?'near':'far'
+   const act={view:'back',[which]:to('back',which,c.x-d*(6-12*run),c.y-4+dip+2*run,k),lean:d*(3*k+2*run),head:[round(d*(2+run)*k),round(3*k)]}
+   if(k>.5)act.over=(s,p)=>{const {x,y}=p[which];s.line(x-d*2,y+3,x+d*3,y-9,'#2a1510',3);s.line(x-d*2,y+3,x+d*3,y-9,'#d98c4a');s.box(x+d*3-1,y-12,3,3,'#c23b29')}
+   return act
+  }},
+  // Thread the tape round one reel by hand.
+  reel:{contact:.78,pose(c,t){
+   const k=go(t,0,.24),a=max(0,t-.22)*12
+   return {view:'front',near:to('front','near',-17+cos(a)*6*k,c.y-3+sin(a)*4*k,k,'point',0),far:to('front','far',17,c.y,k,'flat',0),drop:12*k,head:[round(-2*k),round(5*k)]}
+  }},
+  // Lower a cutting head onto the lacquer, slowly.
+  cutter:{contact:.8,pose(c,t){
+   const k=go(t,0,.26),lift=go(t,.26,.42),down=go(t,.46,.78)
+   return {view:'front',far:to('front','far',15-5*lift,c.y-13*lift+15*down,k,'point',0),near:to('front','near',-18,c.y+2,k,'flat',0),drop:10*k+4*down,head:[round(k),round(3*k+3*down)]}
+  }},
+  // Corner to corner, then a thumb along the crease.
+  fold:{contact:.84,pose(c,t){
+   const k=go(t,0,.22),shut=go(t,.24,.46),press=go(t,.5,.8)
+   return {view:'front',near:to('front','near',mix(-20,-5,shut),c.y-sin(PI*shut)*9,k,'flat',0),far:to('front','far',mix(20,2,shut)+20*press,c.y-sin(PI*shut)*9,k,press>0?'point':'open',0),drop:9*k,head:[round(2*press),round(4*k)]}
+  }},
+  // Open the cover of something on the table in front.
+  album:{contact:.7,pose(c,t){
+   const k=go(t,0,.26),open=go(t,.3,.64)
+   return {view:'front',near:to('front','near',-18,c.y+2,k,'flat',0),far:to('front','far',mix(20,-4,open),c.y-sin(PI*open)*15,k,'open',0),drop:11*k,head:[round(k-2*open),round(4*k)]}
+  }},
+  // Ease a throttle along and follow the train with his head.
+  throttle:{contact:.74,pose(c,t){
+   const k=go(t,0,.24),run=go(t,.28,.72)
+   return {view:'back',near:to('back','near',29+13*run,-97,k),far:to('back','far',-31,-93,k,'flat',2),lean:2*k+3*run,drop:2*k,head:[round((4*run-2)*k),round(k)]}
+  }},
+  // Hand over hand round a valve wheel.
+  wheel:{contact:.86,pose(c,t){
+   const k=go(t,0,.24),a=max(0,t-.2)*7
+   return {view:'back',near:to('back','near',30+cos(a)*3*k,-134+sin(a)*13*k,k),far:to('back','far',-29-cos(a)*3*k,-134-sin(a)*13*k,k),lean:round(sin(a)*5*k),drop:4*k,head:[round(sin(a)*k),round(k)]}
   }},
   carry:{contact:.4,pose(c,t){
    const k=go(t,0,.3)
@@ -340,18 +428,18 @@ window.Acting=(()=>{
   dispatch:S('low',[232,430],null,null,{low:7,dog:'tilt'}),
   // music room
   turntable:S('needle',[758,160],[793,281],'left',{dog:'tilt',after:'happy'}),
-  stereo:S('touch',[737,233],[703,288],'right',{dog:'tilt'}),
-  shelf:S('touch',[840,180],null,null,{}),
+  stereo:S('dial',[737,233],[703,288],'right',{dog:'tilt'}),
+  shelf:S('riffle',[840,180],null,null,{}),
   patch:S('keys',null,null,'up',{y:-101,dog:'tilt'}),
   guitar:S('guitar',null,[278,393],'down',{dog:'come',after:'happy'}),
   'found-sax':S('sax',null,null,'down',{dog:'tilt'}),
-  master:S('below',null,null,'down',{y:-34}),
-  lathe:S('below',null,null,'down',{y:-34}),
-  patchbook:S('touch',[290,214],null,null,{}),
+  master:S('reel',null,null,'down',{y:-34}),
+  lathe:S('cutter',null,null,'down',{y:-34}),
+  patchbook:S('page',[290,214],null,null,{}),
   // deck and bedroom
   pizza:S('peel',[822,214],[782,341],'right',{dog:'beg'}),
   look:S('binoculars'),
-  clock:S('touch'),paperfold:S('below',null,null,'down',{y:-36}),
+  clock:S('tap'),paperfold:S('fold',null,null,'down',{y:-36}),
   // driveway
   bikestand:S('crank',[282,268],[251,312],'right',{dog:'sniff'}),
   rideBike:S('mount',[262,216],[297,325],'left',{dog:'happy'}),
@@ -364,35 +452,35 @@ window.Acting=(()=>{
   teaWheel:S('clay',[266,281],[302,359],'left',{dog:'tilt'}),
   teaKettle:S('pour',[1244,244],[1210,356],'right',{dog:'tilt'}),
   teaBowls:S('strike',[1130,264],[1093,356],'right',{dog:'tilt'}),
-  teaKiln:S('touch',[151,266],[184,358],'left',{}),
+  teaKiln:S('kiln',[151,266],[184,358],'left',{}),
   ropeSwing:S('rope',null,null,'right',{y:-134,x:34,dog:'happy'}),
   // basement and game room
-  modelRail:S('settle',null,null,'up',{y:-112,x:0,w:29,dog:'tilt'}),
+  modelRail:S('throttle',null,null,'up',{dog:'tilt'}),
   meteorLake:S('pinball',null,null,'up',{dog:'tilt'}),
-  cabinetTV:S('touch',[857,211],[825,306],'right',{dog:'tilt'}),
-  souvenirs:S('below',null,null,'down',{y:-40}),
-  gameShelf:S('touch'),bannerDesk:S('touch',[805,196],[771,311],'right',{}),
+  cabinetTV:S('stick',[857,211],[825,306],'right',{dog:'tilt'}),
+  souvenirs:S('album',null,null,'down',{y:-40}),
+  gameShelf:S('riffle',[130,214]),bannerDesk:S('paint',[805,196],[771,311],'up',{}),
   // camp hall
   film:S('below',null,null,'down',{x:-12,y:-44,dog:'tilt'}),
   upright:S('keys',null,null,'up',{y:-104,dog:'tilt'}),
   // tram and observatory
   tramRelay:S('lever',[302,290],[269,400],'right',{throw:15,dog:'tilt'}),
-  lineBell:S('touch',[409,291],[375,401],'right',{dog:'tilt'}),
-  summitRadio:S('touch',[201,201],[235,313],'left',{dog:'tilt'}),
+  lineBell:S('tap',[409,291],[375,401],'right',{dog:'tilt'}),
+  summitRadio:S('listen',[201,201],[235,313],'left',{dog:'tilt'}),
   summitLens:S('eye',null,null,'up',{y:-150,up:true,dog:'watch'}),
   summitView:S('eye',null,null,'up',{dog:'watch'}),
-  summitLog:S('touch',[139,221]),survey:S('touch'),summitLoft:S('climb',null,[811,316],'up'),summitLadder:S('climb',null,[811,316],'up'),
+  summitLog:S('page',[139,221]),survey:S('page'),summitLoft:S('climb',null,[811,316],'up'),summitLadder:S('climb',null,[811,316],'up'),
   // railway
   worksPanel:S('lever',[266,290],[301,402],'left',{dog:'tilt'}),
   worksDoors:S('grip',[470,300],[436,401],'right',{}),
-  worksLedger:S('touch'),pumpCar:S('lever',[885,292],[852,416],'right',{two:true,dog:'happy'}),
-  lineBells:S('touch',[383,276],[350,391],'right',{dog:'tilt'}),
+  worksLedger:S('page'),pumpCar:S('lever',[885,292],[852,416],'right',{two:true,dog:'happy'}),
+  lineBells:S('tap',[383,276],[350,391],'right',{dog:'tilt'}),
   gazette:S('read'),
   // glasshouse and intake
   glassWorks:S('turn',[230,298],[195,392],'right',{dog:'tilt'}),
   glassGrow:S('settle',[690,308],[725,397],'left',{dog:'sniff'}),
-  glassFalls:S('touch'),
-  waterDial:S('touch',[453,331],[486,390],'left',{}),
+  glassFalls:S('chime'),
+  waterDial:S('dial',[453,331],[486,390],'left',{}),
   flowWheel:S('keys',null,null,'up',{y:-86,dog:'tilt'}),
   // mountain hut
   refugeCocoa:S('sip',[455,263],[421,358],'right',{dog:'beg'}),
@@ -408,7 +496,8 @@ window.Acting=(()=>{
  const inRoom={
   messBell:S('rope',[371,300]),oakBell:S('rope',[341,303]),peakBell:S('rope'),
   feeder:S('seed'),
-  worksCrossing:S('touch')
+  worksCrossing:S('touch'),
+  refugeStove:S('low',null,null,null,{x:42,y:-52,low:18})
  }
  const find=(o,s)=>o&&Object.hasOwn(cast,o.id)&&cast[o.id]||null
 
@@ -430,14 +519,15 @@ window.Acting=(()=>{
   if(view==='side'){
    if(p.dir==='left'&&(q.aim||o?.l!=null&&!wide))x=-x
    x=clamp(x,26,60)
-  }else if(view==='back'&&abs(x)<30)x=x<0?-30:30
+  }else if(view==='back')x=clamp(abs(x),30,62)*(x<0?-1:1)
   if(q.x!=null)x=q.x
   if(q.y!=null)y=q.y
   y=clamp(y,-158,view==='side'?-6:-26)
   return {...q,view,x,y}
  }
  // An activity about to open. The game runs `contact` seconds of it first.
- function lead(o,s,p){
+ // Something he has only just put down goes quicker the second time.
+ function lead(o,s,p,again=false){
   const q=find(o,s)
   if(!q||s.calm||p.seat||busyHands(s))return null
   let g=G[q.gesture]
@@ -449,8 +539,11 @@ window.Acting=(()=>{
    if(phase==='pan'&&s.pancakes.pan?.[0]){gesture='flip';g=G.flip}
    else if(phase&&phase!=='mix'&&phase!=='result'){gesture='touch';g=G.touch}
   }
+  // The pipes have to be balanced before there is anything to play.
+  if(o.id==='flowWheel'&&!s.discover?.sluiceOpen){gesture='wheel';g=G.wheel}
   if(q.dir)p.dir=q.dir
-  return {id:o.id,g,c:context({...q,gesture},o,p),contact:g.contact,dog:q.dog,after:q.after}
+  const rate=again?min(1.8,max(1,g.contact/.42)):1
+  return {id:o.id,g,c:context({...q,gesture},o,p),rate,contact:g.contact/rate,dog:q.dog,after:q.after}
  }
  function named(name,s,p){
   if(s.calm||p.seat||busyHands(s))return null
@@ -460,11 +553,11 @@ window.Acting=(()=>{
  // Leaving: finish the movement the close-up interrupted.
  function tail(clip){
   const {g}=clip
-  return {...clip,tail:true,span:g.out||(g.back?g.contact*.86:.46)}
+  return {...clip,tail:true,rate:1,span:g.out||(g.back?g.contact*.86:.46)}
  }
  function pose(clip,t){
   const {g,c}=clip
-  if(!clip.tail)return g.pose(c,min(t,g.hold||g.contact))
+  if(!clip.tail)return g.pose(c,min(t*(clip.rate||1),g.hold||g.contact))
   if(g.after)return g.after(c,t)
   // Travel back the way the hands came, a little quicker.
   return g.pose(c,g.contact*(1-ease(t/clip.span)))
@@ -490,9 +583,12 @@ window.Acting=(()=>{
   const floor=front[key]??front[room]??(below>0&&below<44?below:18)
   // The conversation pit is reached over the back of its sofa.
   const vault=room==='basement'
+  if(key==='bed'&&!down)return {dx,dy,d,down,floor:0,edge:true,walk:0}
   return {dx,dy,d,down,floor,vault,walk:vault?.36:clamp(d/330,.1,.66)}
  }
- const sitSpan=q=>q.walk+(q.vault?.12:q.down?.4:.3)
+ // Off the edge of the bed, and a stretch if nothing is pressing.
+ const rising=.44
+ const sitSpan=q=>q.edge?rising+habits[0].span/1.3:q.walk+(q.vault?.12:q.down?.4:.3)
  const seated=u=>{
   // Hands go back for the seat first. Weight drops last.
   const lean=14*sin(PI*u)
@@ -500,6 +596,11 @@ window.Acting=(()=>{
    near:{x:mix(1,-14,u)+lean*.4,y:mix(-57,-36,u),grip:'fist'},far:{x:mix(4,20,u)+lean*.6,y:mix(-57,-46,u),grip:'fist'},head:[0,round(sin(PI*u)*2)]}
  }
  function seating(q,t){
+  if(q.edge){
+   const k=1-ease(t/rising)
+   if(t<rising)return {x:q.dx*k,y:q.dy*k,act:seated(k)}
+   return {x:0,y:0,dir:'down',act:{view:'front',...habits[0].pose((t-rising)*1.3).front}}
+  }
   if(q.vault){
    const raw=q.down?t/q.walk:(t-.12)/q.walk,w=clamp(raw),k=1-ease(w),u=q.down?w:1-w
    const act=seated(mix(.35,1,u))
@@ -522,7 +623,7 @@ window.Acting=(()=>{
   {span:2.3,pose(t){
    // Arms up, back arched, and down again.
    const k=go(t,0,.7)*(1-go(t,1.5,2.2)),r=sin(clamp((t-.7)/.8)*PI)*3
-   return {side:{near:to('side','near',-10,-158-r,k,'fist',-10),far:to('side','far',14,-160-r,k,'fist',10),lean:-8*k,head:[round(-2*k),round(-k)]},
+   return {side:{near:to('side','near',-25,-150-r,k,'fist',-10),far:to('side','far',14,-160-r,k,'fist',10),lean:-8*k,head:[round(-2*k),round(-k)]},
     back:{near:to('back','near',30,-160-r,k),far:to('back','far',-28,-160-r,k),head:[0,round(-2*k)]},
     front:{near:to('front','near',-29,-160-r,k),far:to('front','far',30,-160-r,k),head:[0,round(-2*k)]}}
   }},

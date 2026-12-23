@@ -1376,12 +1376,13 @@ let motionFrom=0
 function holdAction(pose='reach',dur=.6){motion=pose;motionFrom=v.t;motionTo=v.t+dur}
 // A gesture on the way into a close view. The view opens at contact, and
 // the player finishes the movement once it has closed again.
-let acting=null,settling=null,staged=null
+let acting=null,settling=null,staged=null,rehearsed={id:null,at:0}
 const leading=()=>!!acting&&!acting.clip.tail&&!acting.waiting&&motion==='act'&&motionTo>v.t
 function beginLead(o){
  if(o.closeup||modal.open||window.RoomMusic?.pose())return false
- const clip=Acting.lead(o,s,p,v)
+ const clip=Acting.lead(o,s,p,rehearsed.id===o.id&&v.t-rehearsed.at<75)
  if(!clip)return false
+ rehearsed={id:o.id,at:v.t}
  perform(o,clip,()=>applyUse(byId(o.id)?{...byId(o.id),...o}:o))
  return true
 }
@@ -1414,6 +1415,7 @@ function raise(name,open){
 function follow(){
  const a=acting
  acting=null
+ if(a)rehearsed={id:a.o.id,at:v.t}
  if(!a||a.room!==s.room||p.seat||motionTo>v.t||s.calm||Math.hypot(p.x-a.x,p.y-a.y)>3||travel.length)return
  const clip=Acting.tail(a.clip)
  acting={...a,clip,begin:v.t,waiting:false}
@@ -1435,7 +1437,7 @@ function attend(cue){
 }
 function settle(from,down){
  settling=null
- if(!from||s.calm||busy||v.crossing||s.recordHand||s.duck.room==='hand'||s.cup==='hand'||from.seat==='bed'||from.room&&from.room!==s.room)return
+ if(!from||s.calm||busy||v.crossing||s.recordHand||s.duck.room==='hand'||s.cup==='hand'||from.room&&from.room!==s.room)return
  const q=Acting.seat(from,p,down,s.room)
  if(q.d>250)return
  settling={q,begin:v.t,room:s.room,seat:from.seat||p.seat}
@@ -1446,7 +1448,7 @@ function gestures(walk){
  Acting.held=null
  if(settling){
   const {q,begin,room}=settling,t=v.t-begin
-  if(room!==s.room||t>Acting.sitSpan(q)||o.playing||q.down&&!p.seat||!q.down&&p.seat||modal.open)settling=null
+  if(room!==s.room||t>Acting.sitSpan(q)||o.playing||q.down&&!p.seat||!q.down&&p.seat||modal.open||q.edge&&motionTo>v.t)settling=null
   else if(walk&&!q.down){
    const k=Math.max(0,1-t/.16)
    if(k)o.shift={x:q.dx*k,y:q.dy*k}
@@ -1455,7 +1457,7 @@ function gestures(walk){
    const r=Acting.seating(q,t)
    o.shift={x:r.x,y:r.y,seat:r.walk&&s.room!=='kitchen'?null:settling.seat}
    if(r.walk)Object.assign(o,{pose:'walk',dir:r.walk,stride:r.stride})
-   else Object.assign(o,{pose:'act',act:r.act,sipLeft:0})
+   else Object.assign(o,{pose:'act',act:r.act,dir:r.dir||o.dir,sipLeft:0})
    return
   }
  }

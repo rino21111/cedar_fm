@@ -174,6 +174,8 @@ Check storage limits, backgrounding and an interrupted handoff. Keep older disco
 
 Activities used to begin with a still figure and a cut to the close view. The player now reaches for the actual handle, dial or tool, and the view follows the hand in. The dog comes over or looks up. This adds up to a second to the way in, so a second press goes straight there. Reduced motion skips it. After closing, the same key still means the same object even though the player may be standing nearer to its neighbor.
 
+The first version reused one pointing hand for about twenty activities. Each looked fine alone and dull in a row. Watch them back to back, then watch the same one five times. That is why a repeat is quicker.
+
 [Gesture checks](../tests/acting.cjs)
 
 ## Trying the next idea
