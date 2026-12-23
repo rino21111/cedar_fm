@@ -670,6 +670,7 @@ function controls(){
   highwire:'Walk around broken boards. Move up or down across the planks, or tap the intact wood.',
   icefall:'Tap a floe or press a direction to hop. Wait for the drifting ice to come close. Head up into a tunnel to leave.',
   crag:'Tap a bright rock edge or press Left, Up or Right for each reach. Down goes back one hold. At the rim, take the rope down or walk right to the summit.',
+  windward:'Left and right to run. Space or Up to jump, held longer to go higher. Reach an edge to grab it. On a rope, lean with the swing and jump off. Down lets go.',
   ravine:'Follow the striped posts. Tap the bell to ring it.',
   timberline:'Tap the water to rest by the tarn. Tap the path to stand up.',
   saddle:'Follow the blazes uphill to the right. Hold Shift to jog in either direction.'+(s.discover.binoculars?' Press N to watch the ridge.':''),
@@ -688,7 +689,7 @@ function controls(){
  }[s.room]
  panel('Controls','book','<div class="helpgrid">'+
   (Discover.rooms[s.room]?.traverse?
-   '<kbd>Move</kbd><span>Tap a foothold, swipe toward it or use the arrows or '+keys+'.</span>':
+   s.room==='windward'?'':'<kbd>Move</kbd><span>Tap a foothold, swipe toward it or use the arrows or '+keys+'.</span>':
    '<kbd>Walk</kbd><span>Tap the floor, use the arrows or press '+keys+'. Hold Shift to jog. In portrait, swipe to pan.</span>')+
   '<kbd>Use</kbd><span>Tap an object or press '+s.keys.use.toUpperCase()+' near it. Hover or hold a tool to see its name.</span>'+
   (outdoor?'<kbd>Here</kbd><span>'+outdoor+'</span>':'')+

@@ -32,6 +32,7 @@ window.Journal=(()=>{
   highwire:'The bridge kept swaying for a while after we stepped off.',
   icefall:'I could see daylight deep inside the ice.',
   crag:'I felt him settle into the pack, chin on my shoulder.',
+  windward:'From the tram he looked straight up and wagged his tail. I looked straight up and tied my boots.',
   ravine:'The spray came through the boards. He tried to catch it.',
   timberline:'One last larch, and a whole second lake tucked into the mountain.',
   saddle:'We found the first snow. He left four little prints for every two of mine.',
