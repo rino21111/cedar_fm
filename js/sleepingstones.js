@@ -8,38 +8,49 @@ window.Sleepingstones=(()=>{
  'use strict'
  const {abs,min,max,sin,cos,hypot,floor,sign,exp,PI}=Math
  const {walk,chime,clamp,mix,ease,HAND,RUN}=Climb
- const W=1920,H=5400,BEAT=.86,MOVE=.46,CATCH=78
+ const W=1920,H=7100,BEAT=.86,MOVE=.46,CATCH=78
  const wavy=(l,r,y,dip=5)=>[[l,y+5],[mix(l,r,.2),y-1],[mix(l,r,.45),y+dip*.4],[mix(l,r,.72),y-2],[r,y+5]]
  // Shoulders, knees and brows. They do not move, or have not yet.
- const ledges=[[-60,620,5150],[960,1230,4930],[1660,1990,4830],[1060,1330,4490],[180,450,4220],[870,1085,4215],[1450,1720,4200],[1150,1370,3750],[120,320,3240],[1480,1760,2790],[1330,1990,800]]
+ const ledges=[[-60,620,6850],[960,1230,6630],[1660,1990,6530],[1060,1330,6190],[180,450,5920],[870,1085,5915],[1450,1720,5900],[1150,1370,3750],[120,320,3240],[1480,1760,2790],[1330,1990,800],
+  [1150,1370,5450],[240,1000,5400],[850,1640,4330]]
   .map(([l,r,y],i)=>walk(wavy(l,r,y),{ledge:i,y,ground:i===0}))
  const walls=[{l:-60,r:40,t:-400,b:H},{l:1880,r:1990,t:-400,b:H}]
  // Palms he can stand on. Middle x and height at each place they stop,
  // how many beats they wait, and the shoulder the arm comes from.
  const palms=[
-  {w:180,at:[[800,5140],[800,4950]],every:2,root:[640,5360]},
-  {w:170,at:[[1360,4900],[1530,4860]],every:2,root:[1450,5160]},
-  {w:150,at:[[1010,3700],[1010,3580]],every:1,root:[1100,3860]},
+  {w:180,at:[[800,6840],[800,6650]],every:2,root:[640,7060]},
+  {w:170,at:[[1360,6600],[1530,6560]],every:2,root:[1450,6860]},
+  {w:150,at:[[1010,3700],[1010,3580]],every:2,root:[1100,3860]},
   {w:150,at:[[800,3460],[800,3570]],every:1,root:[700,3780]},
   {w:150,at:[[590,3430],[590,3320]],every:1,root:[700,3780]},
-  {w:150,at:[[1230,2360],[1230,2360]],every:2,root:[1700,2700]}
- ].slice(0,5).map((p,i)=>({...p,i,off:0,x:p.at[0][0],y:p.at[0][1],vx:0,vy:0,surface:null}))
+  // Three of them playing catch, and one more on its own. On its beat the hand goes up.
+  {w:150,at:[[130,5350]],toss:1190,on:0,root:[-10,5590]},
+  {w:150,at:[[370,4990]],toss:1190,on:2,root:[296,5262]},
+  {w:150,at:[[610,4630]],toss:1190,on:0,root:[935,4425]},
+  {w:150,at:[[1760,4240]],toss:1240,on:0,root:[1900,4500]}
+ ].map((p,i)=>({...p,i,off:0,x:p.at[0][0],y:p.at[0][1],vx:0,vy:0,surface:null}))
  // Runes. A fist that goes up and down, or an arm that swings from `hub`.
  const runes=[
-  {at:[[1490,4720],[1490,4500]],every:2,root:[1750,4980]},
-  {hub:[790,4135],arm:250,swing:1,every:2,root:[790,4135],till:3},
+  {at:[[1490,6420],[1490,6200]],every:2,root:[1750,6680]},
+  {hub:[790,5835],arm:250,swing:1,every:2,root:[790,5835],till:3},
   {at:[[470,3080],[470,2850]],every:2,root:[250,3380]},
   {hub:[850,2560],arm:260,swing:1,every:2,off:1.25,root:[850,2560]},
-  {at:[[1290,2850],[1290,2620]],every:1,root:[1120,3100],till:5}
+  {at:[[1290,2850],[1290,2620]],every:1,root:[1120,3100],till:8},
+  {hub:[1560,3600],arm:240,swing:1,every:2,root:[1560,3600],till:7}
  ].map((p,i)=>({off:0,...p,i,x:0,y:0,vx:0,vy:0}))
  // Breath. Out for two beats, then in, or straight up out of a wide open mouth.
  const breaths=[
-  {l:430,r:960,t:3980,b:4330,way:1,from:[330,4190]},
-  {l:1090,r:1500,t:3950,b:4300,way:-1,from:[1590,4120]},
-  {l:1480,r:1700,t:3640,b:4215,way:0,from:[1590,4200]}
+  {l:430,r:960,t:5680,b:6030,way:1,from:[330,5890]},
+  {l:1090,r:1500,t:5650,b:6000,way:-1,from:[1590,5820]},
+  {l:1480,r:1700,t:5340,b:5915,way:0,from:[1590,5900]}
  ].map((p,i)=>({...p,i,out:0}))
- const camps=[[170,5150,1],[1760,4830,-1],[1200,4490,-1],[300,4220,1],[1270,3750,-1],[1620,2790,-1],[1640,800,1]]
- const SUMMIT=6,LAST=5
+ // Fists that drum on a stone in their sleep: where, the beat they come down on,
+ // and how many beats until the next time. The first three go by like a wave.
+ const fists=[[820,5400,0,4],[640,5400,1,4],[460,5400,2,4],[1040,4330,0,2],[1210,4330,1,2],[1380,4330,0,2],[1550,4330,1,2]]
+  .map(([x,to,on,every],i)=>({i,x,to,on,every,y:to-150,down:0,root:[i<3?[820,640,460][i]:x,to-140]}))
+ const FIST=48
+ const camps=[[170,6850,1],[1760,6530,-1],[1200,6190,-1],[300,5920,1],[1270,5450,-1],[300,5400,-1],[905,4330,1],[1270,3750,-1],[1620,2790,-1],[1640,800,1]]
+ const SUMMIT=9,LAST=8
  const paths=[...ledges]
  // The old one. Its shoulder is asleep under the last lantern but one.
  const old={l:890,r:1290,from:2830,to:880,y:2830,v:0,awake:0,done:0,surface:null,hands:[]}
@@ -64,6 +75,11 @@ window.Sleepingstones=(()=>{
  function spot(m,t){
   // Once he is past, that arm is let down and sleeps on.
   if(m.till<=a.home)return m.hub?[m.hub[0],m.hub[1]+m.arm]:m.at[0]
+  if(m.toss){
+   // It sinks for a beat, goes up all at once, and comes back down in its own time.
+   const q=((beat(t)-m.on)%4+4)%4,[x,y]=m.at[0]
+   return [x,y+(q>3?38*ease((q-3)/.8):q<.2?mix(38,-60,q/.2):q<1.4?-60*(1-ease((q-.2)/1.2)):0)]
+  }
   const q=beat(t)/m.every+m.off,k=floor(q),u=ease((q-k)*m.every*BEAT/MOVE)
   if(m.hub){
    const v=ease((q-k)/.62),s=m.swing*(k%2?mix(1,-1,v):mix(-1,1,v))
@@ -99,6 +115,9 @@ window.Sleepingstones=(()=>{
    const [x,y]=spot(m,a.clock),dx=x-m.x,dy=y-m.y
    m.vx=dx/dt;m.vy=dy/dt;m.x=x;m.y=y
    if(m.surface){
+    if(m.toss)throws(m)
+    // A hand that comes up past him in the air picks him up.
+    if(a.mode==='air'&&dy<0&&abs(a.x-x)<m.w/2&&a.y<=y-dy+2&&a.y>y&&a.vy>-400){a.y=y-.5;a.vy=max(a.vy,30)}
     lay(m.surface,x-m.w/2,x+m.w/2,y);m.surface.rise=abs(dy)+1
     if(a.on===m.surface&&a.mode==='ground')a.x+=dx
    }
@@ -106,10 +125,35 @@ window.Sleepingstones=(()=>{
   // Off a hand that is going up, he goes up with it.
   if(a.mode==='ground')stood=a.on?.palm??null
   else{if(stood&&a.mode==='air'&&a.air<.02&&a.vy<-400){a.vy+=clamp(stood.vy*.55,-330,0);a.vx+=clamp(stood.vx*.7,-260,260)}stood=null}
+  a.hurt=max(0,(a.hurt||0)-dt)
+  for(const f of fists)drum(f)
   for(const b of breaths){
    const q=beat()%4;b.out=b.way?q<2?sin(q/2*PI):-.55*sin((q-2)/2*PI):q%2<1.25?sin(q%2/1.25*PI):0
   }
   if(!old.done&&(a.mode==='ground'&&a.on===old.surface||old.awake)&&a.mode!=='tug')rise(dt)
+ }
+ // Up he goes, whether he stood there or jumped just as it moved.
+ function throws(m){
+  const q=((beat()-m.on)%4+4)%4
+  if(q>.24)return
+  if(!(a.mode==='ground'&&a.on===m.surface&&q>.1||stood===m&&a.mode==='air'&&a.air<.06&&a.vy<-400))return
+  stood=null;Object.assign(a,{mode:'air',on:null,vy:-m.toss,air:.2,coyote:9,pressed:9,cut:true,spin:.0001,landed:9})
+  emit('toss',a.x,a.y,{i:m.i});place.fx('cloth',.6);note(5+m.i%3*2,.8)
+ }
+ function drum(f){
+  const q=(((beat()-f.on)%f.every)+f.every)%f.every,left=f.every-q,was=f.y,near=abs(f.x-a.x)<560&&abs(f.to-a.y)<420
+  // Up, a little higher to warn him, and down
+  f.warn=left<.6?1-left/.6:0
+  f.y=f.to-(q<.4?0:q<.9?150*ease((q-.4)/.5):left<.12?172*left/.12:150+22*ease(f.warn*1.4))
+  if(q<.4&&!f.down&&near){emit('drum',f.x,f.to,{i:f.i});place.fx('step',.7);note(0,.5,.5);a.shake=max(a.shake,.14)}
+  f.down=q<.4?1:0
+  const dx=a.x-f.x
+  if(a.mode==='tug'||a.mode==='mantle'||abs(dx)>FIST+11||a.y-54>f.y||a.y<f.y-70||a.y>f.to+20)return
+  if(f.y>was&&!(a.hurt>0)||f.down&&abs(dx)<FIST*.6&&!(a.hurt>0)){
+   // Back the way he came
+   const back=f.i<3?1:-1
+   a.hurt=.6;Object.assign(a,{mode:'air',on:null,vx:back*430,vy:-300,cut:true,air:.2,lock:.4});a.shake=.5;emit('swat',a.x,a.y-26,{side:back});place.fx('step',.8)
+  }else if(f.down)a.x=f.x+(dx<0?-1:1)*(FIST+11)
  }
  function rise(dt){
   if(!old.awake){emit('wake',(old.l+old.r)/2,old.y);place.fx('step',1);a.shake=.7;note(0,.9,3);old.t0=a.clock}
@@ -128,7 +172,6 @@ window.Sleepingstones=(()=>{
     a.hurt=.6;Object.assign(a,{mode:'air',on:null,vx:side*640,vy:-330,cut:true,air:.2,lock:.45});a.shake=.5;emit('swat',a.x,a.y-26,{side});place.fx('step',.8)
    }
   }
-  a.hurt=max(0,(a.hurt||0)-dt)
   if(u>=1&&b>27){old.done=.001;emit('stood',(old.l+old.r)/2,old.y);note(6,.7,2);note(8,.6,2.4,.12);note(10,.5,3,.24)}
  }
  function lift(dt){
@@ -165,11 +208,13 @@ window.Sleepingstones=(()=>{
   if(a.home===1)hint('rune',`Hold ${b} in the air near a rune to hang on.`,6000)
   if(a.mode==='drift'&&held>1)hint('fling','Let go while it is moving, and it throws you.',5200)
   if(a.home===3)hint('breath','They breathe out, and then in. Go with it.',5600)
+  if(a.home===4)hint('drum','Some of them drum in their sleep. Go when the fist goes up.',6000)
+  if(a.home===5)hint('toss','They are playing catch. Stand in a hand, and wait for the beat.',6000)
   if(a.home===LAST&&!old.awake)hint('old','There is somewhere to stand, down to the left. It is very large.',6000)
   if(old.awake>.3&&!old.done)hint('up','It is getting up!',2600)
   if(a.arrived>5)hint('on','There is a crack in the ridge, and the dark in it has stars.',6000)
   if(a.arrived>3&&a.mode==='ground'&&a.x>=1862){place.go('starhollow',170,7750,'right');return true}
  }
  function look(){return Object.assign(a,{rune,held,aim:target(),beat:beat(),old})}
- return {W,H,BEAT,ledges,walls,palms,runes,breaths,old,camps:place.camps,paths,surface,look,spot,press:place.press,release:place.release,target,enter:place.enter}
+ return {W,H,BEAT,ledges,walls,palms,runes,breaths,fists,old,camps:place.camps,paths,surface,look,spot,press:place.press,release:place.release,target,enter:place.enter}
 })()

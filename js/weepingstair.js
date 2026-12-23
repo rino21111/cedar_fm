@@ -214,7 +214,7 @@ window.Weepingstair=(()=>{
   if(a.home===LAST&&flood==null)hint('great','The oldest well. Everything above it is waiting.',6000)
   if(flood!=null&&since<2&&!a.arrived)hint('flood','The river is coming up. Go!',2600)
   if(a.arrived>5)hint('on','Past the rim there is a field of boulders, and somebody snoring.',6000)
-  if(a.arrived>3&&a.mode==='ground'&&dir>0&&a.x>=1812){place.go('sleepingstones',170,5150,'right');return true}
+  if(a.arrived>3&&a.mode==='ground'&&dir>0&&a.x>=1812){place.go('sleepingstones',170,6850,'right');return true}
  }
  function look(){return Object.assign(a,{fall,river,stun,ride,tide,flood,since,surge})}
  return {W,H,floorway,islands,walls,falls,rivers,rocks,boulders,wells,moons,stones,camps:place.camps,paths,LAKE,PERIOD,surface,look,press:place.press,release:place.release,enter:place.enter}

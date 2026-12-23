@@ -16,6 +16,8 @@ window.SleepingstonesScene=(()=>{
    if(e.type==='beat'){pulse=1;beat=e.n;if(a.arrived||!a.old.awake)P.ring(a.x,a.y-30,46,'#ffdca0',.55,1.6)}
    if(e.type==='catch'){P.burst(e.x,e.y,22,.9);P.ring(e.x,e.y,54)}
    if(e.type==='fling'){P.burst(e.x,e.y,e.power>300?34:12,1.1);if(e.power>300)P.ring(e.x,e.y,110)}
+   if(e.type==='drum'){P.ring(e.x,e.y,90,'#ffd9a0',.45,2);for(let i=0;i<9;i++)P.add(e.x+rnd(-50,50),e.y-3,rnd(-150,150),-rnd(10,90),rnd(.3,.7),rnd(1.6,3.4),'214,196,200','mote',200)}
+   if(e.type==='toss'){P.burst(e.x,e.y,26,1.2);P.ring(e.x,e.y,90,'#ffdca0',.5,3)}
    if(e.type==='wake'){P.flash=.7;P.ring(e.x,e.y,900,'#ffe2ae',1.6,6);for(let i=0;i<60;i++)P.add(e.x+rnd(-260,260),e.y+rnd(-10,40),rnd(-60,60),-rnd(20,190),rnd(.8,2),rnd(1.6,4),i%2?'214,196,200':'255,206,140','mote',90)}
    if(e.type==='swat'){P.burst(e.x,e.y,26,1.4,'255,230,200');P.flash=max(P.flash,.3)}
    if(e.type==='stood'){P.flash=.8;P.ring(e.x,e.y-60,700,'#ffe2ae',1.8,6);P.burst(e.x,e.y-40,60,2)}
@@ -31,7 +33,7 @@ window.SleepingstonesScene=(()=>{
   if(o.awake&&!o.done&&o.v<-40)for(let i=0;i<3;i++)if(Math.random()<dt*50)P.add(rnd(o.l-90,o.r+90),o.y+rnd(20,240),rnd(-50,50),rnd(20,90),rnd(.6,1.5),rnd(1.8,4),'190,170,190','mote',300)
  }
  function sky(g,x,w,cam,t){
-  const u=clamp(1-cam/4860),q=g.createLinearGradient(0,0,0,540)
+  const u=clamp(1-cam/6560),q=g.createLinearGradient(0,0,0,540)
   for(const [k,c] of [[0,'#120e36'],[.34,'#2c2160'],[.62,'#6d4283'],[.84,'#c97a88'],[1,'#f3b98c']])q.addColorStop(k,c)
   g.fillStyle=q;g.fillRect(x,0,w,540);P.stars(g,x,w,170,400,t)
   // A moon with nothing left to do
@@ -100,9 +102,25 @@ window.SleepingstonesScene=(()=>{
   P.lay(g,c,q.x-q.w/2,q.y)
   const b=.3+.5*pulse;g.save();g.globalCompositeOperation='lighter';shine(g,q.x,q.y+6,q.w*.6,'255,180,96',.34*b,16);g.restore();g.globalAlpha=1
  }
+ // Somebody with their eyes shut and a stone to drum on
+ const DRUMMERS=[[735,5400,1],[380,5400,.92],[1125,4330,1],[1465,4330,1.04]]
+ function drummer(g,[x,y,z],i,t){
+  const b=P.cut('drummer',300,240,{round:.46,taper:-.12,k:60,top:0,deep:.8}),nod=pulse*5
+  g.save();g.translate(x,y);g.scale(z,z);if(b)P.lay(g,b,-150,-196);g.restore()
+  face(g,x,y-262*z+nod,.8*z,clamp(sin(t*.9+i*2)*.35),t)
+ }
+ function fist(g,f,t){
+  const x=f.x,y=f.y,c=P.cut('drumfist',100,82,{round:.44,taper:.06,k:62,top:0,grass:null}),out=f.i<2?f.i?-1:1:f.i>2&&f.i%2?-1:1
+  // Where it is going to land
+  g.save();g.globalCompositeOperation='lighter';shine(g,x,f.to+4,74,'255,150,80',.16+.75*(f.warn||0),14);g.restore()
+  g.save();g.globalAlpha=.55;g.fillStyle='#120d24';g.beginPath();g.ellipse(x,f.to+5,52,5,0,0,TAU);g.fill();g.restore()
+  P.limb(g,f.root[0]-out*34,f.root[1],x,y-52,44,1,[x+out*62,min(y-104,f.to-160)])
+  if(c)P.lay(g,c,x-50,y-82)
+  g.save();g.translate(x,y);g.strokeStyle='#120d24';g.lineWidth=3;g.lineCap='round';for(const u of [-24,0,24]){g.beginPath();g.moveTo(u,-4);g.quadraticCurveTo(u+3,-15,u,-26);g.stroke()}g.restore();g.globalAlpha=1
+ }
  function plant(g,n,x,y,z,flip){const i=P.art.bits,[u,v,w,h]=BITS[n];if(!i)return;g.save();g.translate(x,y);g.scale(flip?-z:z,z);g.drawImage(i,u,v,w,h,-w*.375,-h*.72,w*.75,h*.75);g.restore()}
  // How deep each shelf goes, and whose it is
- const DEEP=[260,150,120,150,130,120,150,140,130,170,150]
+ const DEEP=[260,150,120,150,130,120,150,140,130,170,150,140,170,190]
  function ledge(g,q,i,a,t){
   const c=P.cut('ledge'+i,q.r-q.l,DEEP[i],{round:.4,taper:i===0||i===2||i===10?.04:.34,k:40+i})
   P.lay(g,c,q.l,q.y+1)
@@ -129,13 +147,13 @@ window.SleepingstonesScene=(()=>{
  }
  function landscape(g,s,v,a,cam){
   P.load()
-  const [x,w]=P.view(v),t=a.clock,S=Sleepingstones,deep=clamp(cam/4860)
+  const [x,w]=P.view(v),t=a.clock,S=Sleepingstones,deep=clamp(cam/6560)
   g.save();g.beginPath();g.rect(x,0,w,540);g.clip();g.imageSmoothingEnabled=true
   sky(g,x,w,cam,t)
   cloud(g,mix(470,330,deep),.12,.75,t);P.mist(g,x,w,mix(500,400,deep),160,'226,160,190',.22,t,0)
   // Others, a long way off, and just as fast asleep
   g.save();g.translate(0,-cam*.45)
-  for(let i=0;i<9;i++){const px=seed(i+4)*2100-80+P.left*.55,py=420+i*270;if(py-cam*.45<-260||py-cam*.45>700)continue;const c=P.cut('far'+i%3,200+i%3*60,240,{round:.46,taper:.05,k:90+i%3,top:0,deep:.9});P.lay(g,c,px,py)}
+  for(let i=0;i<12;i++){const px=seed(i+4)*2100-80+P.left*.55,py=420+i*270;if(py-cam*.45<-260||py-cam*.45>700)continue;const c=P.cut('far'+i%3,200+i%3*60,240,{round:.46,taper:.05,k:90+i%3,top:0,deep:.9});P.lay(g,c,px,py)}
   g.restore();g.globalAlpha=.5;const q=g.createLinearGradient(0,0,0,540);q.addColorStop(0,'#3b2a68');q.addColorStop(1,'#a9668a');g.fillStyle=q;g.fillRect(x,0,w,540);g.globalAlpha=1
   cloud(g,mix(560,390,deep),.4,.8,t*1.4)
   g.save();g.translate(0,-cam)
@@ -143,8 +161,10 @@ window.SleepingstonesScene=(()=>{
   const on=(y,h=320)=>y>cam-h&&y<cam+640
   if(on(a.old.y,760))giant(g,a,t)
   for(const [n,z,dx,dy] of [[4,.95,-20,66],[6,.95,14,66],[1,.8,0,64],[3,.8,10,60],[9,.9,0,70]]){const q=S.ledges[n],b=S.breaths.find(b=>b.from[0]>q.l&&b.from[0]<q.r&&abs(b.from[1]-q.y)<80);if(on(q.y))q.face=[n,z,dx,dy,b]}
+  DRUMMERS.forEach((d,i)=>{if(on(d[1],420))drummer(g,d,i,t)})
   S.ledges.forEach((q,i)=>{if(on(q.y)){ledge(g,q,i,a,t);if(q.face){const [,z,dx,dy,b]=q.face;face(g,(q.l+q.r)/2+dx,q.y+dy+sin(t*1.1+i)*1.5,z,b?max(0,b.out):clamp(sin(t*.9+i)*.3),t)}}})
   for(const q of S.palms)if(on(q.y,420))palm(g,q,t)
+  for(const f of S.fists)if(on(f.to,420))fist(g,f,t)
   for(const q of S.runes)if(on(q.y,460))rune(g,q,a,t)
   for(const c of S.camps)if(on(c.y,60))P.camp(g,c,c===a.camp,t,S.surface)
   g.restore();g.restore();g.globalAlpha=1
@@ -155,7 +175,7 @@ window.SleepingstonesScene=(()=>{
   P.climber(g,s,a,S.surface,{streak:'#ffd3a0',light:'104,88,80'})
   P.loose(g)
   g.save();g.translate(0,cam);const [x,w]=P.view(v)
-  const low=clamp((cam-4300)/560);if(low)cloud(g,mix(560,430,low),1.2,.92,t*2)
+  const low=clamp((cam-6000)/560);if(low)cloud(g,mix(560,430,low),1.2,.92,t*2)
   P.mist(g,x,w,500,90,'214,160,200',.14,t*1.6,2);P.glass(g,x,w,'14,8,32',.5);g.restore()
  }
  return {begin(){P.begin();pulse=0},advance,landscape,actors,drop:P.drop,ready:P.ready}

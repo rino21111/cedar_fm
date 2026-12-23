@@ -88,8 +88,8 @@ window.ClimbPaint=(()=>{
    path();g.lineWidth=5;g.strokeStyle=ramp.at(-1)[1];g.globalAlpha=.34;g.stroke();g.restore()
   }
   // A thick arm of the same rock, shoulder to wrist by way of an elbow
-  function limb(g,x0,y0,x1,y1,wide,bend=1){
-   const d=hypot(x1-x0,y1-y0),L=max(d*.56,150),h=Math.sqrt(max(0,L*L-d*d/4)),ex=(x0+x1)/2-(y1-y0)/(d||1)*h*bend,ey=(y0+y1)/2+(x1-x0)/(d||1)*h*bend
+  function limb(g,x0,y0,x1,y1,wide,bend=1,elbow=null){
+   const d=hypot(x1-x0,y1-y0),L=max(d*.56,150),h=Math.sqrt(max(0,L*L-d*d/4)),ex=elbow?elbow[0]:(x0+x1)/2-(y1-y0)/(d||1)*h*bend,ey=elbow?elbow[1]:(y0+y1)/2+(x1-x0)/(d||1)*h*bend
    const run=(w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x0,y0);g.lineTo(ex,ey);g.lineTo(x1,y1);g.stroke()}
    g.save();g.lineCap=g.lineJoin='round';run(wide+5,ink);run(wide,fill(g))
    g.globalAlpha=.42;g.save();g.translate(wide*.18,wide*.12);run(wide*.62,ink);g.restore()
