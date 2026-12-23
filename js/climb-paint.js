@@ -188,5 +188,22 @@ window.ClimbPaint=(()=>{
   function drop(){ready=false;made={};for(const n in art)delete art[n]}
   return Object.assign(K,{load,drop,begin,advance,common,view,cut,lay,cliff,limb,fill,plate,mist,stars,add,puff,burst,ring,camp,climber,loose,glass,ready:()=>Object.keys(names).every(n=>art[n])})
  }
- return {kit,shine,glow,disc,canvas,seed,rnd,clamp,mix,ease,TAU,F}
+ // ---- crystal and starlight, for whoever needs them
+ function facet(g,pts,c,a=1){g.globalAlpha=a;g.fillStyle=c;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();g.globalAlpha=1}
+ // One six-sided needle from x, y, pointing along `r`
+ function needle(g,x,y,r,l,w,[lo,mid,hi,top],on){
+  g.save();g.translate(x,y);g.rotate(r)
+  const tip=min(w*1.1,l*.3),body=[[-w/2,0],[-w/2,l-tip],[0,l],[w/2,l-tip],[w/2,0]]
+  g.lineJoin='round';g.lineWidth=2.4;g.strokeStyle='#060818';g.beginPath();body.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath();g.stroke()
+  facet(g,body,on?mid:lo);facet(g,[[-w/2,0],[-w/2,l-tip],[0,l],[-w*.12,l-tip*1.2],[-w*.12,0]],on?hi:mid,on?.85:.3)
+  facet(g,[[w*.22,0],[w*.22,l-tip],[w/2,l-tip],[w/2,0]],on?lo:'#060818',.45)
+  if(on)facet(g,[[-w*.36,2],[-w*.36,l-tip*1.3],[-w*.24,l-tip*1.3],[-w*.24,2]],top,.9)
+  g.restore()
+ }
+ function star(g,x,y,r,t,al=1,rgb='255,236,170'){
+  g.save();g.translate(x,y);g.globalCompositeOperation='lighter';shine(g,0,0,r*4.4,rgb,.5*al);g.globalAlpha=al;g.fillStyle='#fffbe6';g.rotate(sin(t*.8+x)*.16)
+  for(const [k,z] of [[0,1],[PI/4,.45]]){g.rotate(k);g.beginPath();for(let i=0;i<8;i++){const q=i*PI/4,l=i%2?r*.2:r*z*1.35;g.lineTo(cos(q)*l,sin(q)*l)}g.closePath();g.fill()}
+  g.restore();g.globalAlpha=1
+ }
+ return {kit,shine,glow,disc,canvas,seed,rnd,clamp,mix,ease,TAU,F,facet,needle,star}
 })()

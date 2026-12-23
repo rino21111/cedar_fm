@@ -86,7 +86,7 @@ window.Climb=(()=>{
   if(s.room!==id)return
    S=s;A=api
    const saved=s.discover[id]
-   a.home=!from&&camps[saved?.home]?saved.home:0
+   a.home=from&&from===def.back?summit:!from&&camps[saved?.home]?saved.home:0
    Object.assign(a,{clock:0,falls:0,holding:false,pressed:9,arrived:a.home===summit?20:0});events=[];told={};touch=0
    on.reset?.(true);settle();a.best=height();sync(s);cam=goal()
    pad=window.Windward?.pad({press,release,turn:d=>{touch=d}},def.button)

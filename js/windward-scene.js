@@ -53,7 +53,7 @@ window.WindwardScene=(()=>{
  function advance(dt,s,a,events){
   if(!ready)load()
   WindwardClimber.advance(dt,s,a)
-  const goal=a.arrived?.44+.56*ease(a.arrived/6.5):a.best*.44
+  const goal=a.arrived?.3+.16*ease(a.arrived/6.5):a.best*.3
   dawn+=(goal-dawn)*(1-exp(-dt*(a.arrived?2.5:.8)))
   lit+=((a.aim?1:0)-lit)*(1-exp(-dt*12))
   for(const e of events){

@@ -50,7 +50,7 @@ test('the climb can be made in one go, with the ice coming down behind him',()=>
  assert.equal(g.look().awake,false)
  for(let i=0;i<120;i++)g.tick()
  g.dirs(-1);for(let i=0;i<240&&!g.exits.length;i++)g.tick()
- assert.deepEqual(g.exits,['crest'])
+ assert.deepEqual(g.exits,['crown'])
 })
 test('a fall brings him back to the last lantern with the ice whole again',()=>{
  const g=visit({home:4})

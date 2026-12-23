@@ -5,24 +5,13 @@
 window.StarhollowScene=(()=>{
  'use strict'
  const {abs,min,max,sin,cos,PI,floor,exp,hypot,atan2}=Math
- const {shine,glow,seed,rnd,clamp,mix,ease,TAU,canvas,F}=ClimbPaint
+ const {shine,glow,seed,rnd,clamp,mix,ease,TAU,canvas,F,facet,needle,star}=ClimbPaint
  const P=ClimbPaint.kit({files:{grotto:'windward-grotto.webp',sky:'summit-stars.png'},ink:'#060818',spark:'190,226,255',
   ramp:[[0,'#0a0d24'],[.25,'#1c2450'],[.46,'#39467f'],[.62,'#6478ad'],[.8,'#9db8dc'],[1,'#e8f6ff']],moss:null,dust:['150,176,220','120,140,200']})
  // Three families of crystal, bottom of the mountain to the top
  const HUES=[['#0d3a5c','#1b86a8','#7fe9f2','#effffd','120,232,244'],['#2a1a66','#6246c4','#b9a4ff','#f8f3ff','178,150,255'],['#4a164f','#b0418f','#ffa6d3','#fff3fa','255,150,214']]
  const hue=y=>HUES[y>5000?0:y>2400?1:2]
  let gems={},veil=null,echoes=[],bloom=0
- function facet(g,pts,c,a=1){g.globalAlpha=a;g.fillStyle=c;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();g.globalAlpha=1}
- // One six-sided needle from x, y, pointing along `r`
- function needle(g,x,y,r,l,w,[lo,mid,hi,top],on){
-  g.save();g.translate(x,y);g.rotate(r)
-  const tip=min(w*1.1,l*.3),body=[[-w/2,0],[-w/2,l-tip],[0,l],[w/2,l-tip],[w/2,0]]
-  g.lineJoin='round';g.lineWidth=2.4;g.strokeStyle='#060818';g.beginPath();body.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath();g.stroke()
-  facet(g,body,on?mid:lo);facet(g,[[-w/2,0],[-w/2,l-tip],[0,l],[-w*.12,l-tip*1.2],[-w*.12,0]],on?hi:mid,on?.85:.3)
-  facet(g,[[w*.22,0],[w*.22,l-tip],[w/2,l-tip],[w/2,0]],on?lo:'#060818',.45)
-  if(on)facet(g,[[-w*.36,2],[-w*.36,l-tip*1.3],[-w*.24,l-tip*1.3],[-w*.24,2]],top,.9)
-  g.restore()
- }
  // A shelf of them, flat on top. Drawn once asleep and once awake.
  function gem(c){
   const id=c.i;if(gems[id])return gems[id]
@@ -102,11 +91,6 @@ window.StarhollowScene=(()=>{
   facet(g,tri,'#5a79c8');facet(g,[[0,-30],[25,17],[0,4]],'#a8c8ff');facet(g,[[0,-30],[-25,17],[0,4]],'#e9f4ff',.9);facet(g,[[25,17],[-25,17],[0,4]],'#8a7be0')
   g.strokeStyle='#fff';g.globalAlpha=.8;g.lineWidth=1.3;g.beginPath();g.moveTo(-23,16);g.lineTo(0,-28);g.stroke()
   ;['#ff8fa8','#ffd98f','#9affc4','#8fc0ff','#d6a0ff'].forEach((h,i)=>{g.globalAlpha=.75;g.strokeStyle=h;g.lineWidth=2;g.beginPath();g.moveTo(-8+i*4,12);g.lineTo(-3+i*1.5,-12);g.stroke()})
-  g.restore();g.globalAlpha=1
- }
- function star(g,x,y,r,t,al=1,rgb='255,236,170'){
-  g.save();g.translate(x,y);g.globalCompositeOperation='lighter';shine(g,0,0,r*4.4,rgb,.5*al);g.globalAlpha=al;g.fillStyle='#fffbe6';g.rotate(sin(t*.8+x)*.16)
-  for(const [k,z] of [[0,1],[PI/4,.45]]){g.rotate(k);g.beginPath();for(let i=0;i<8;i++){const q=i*PI/4,l=i%2?r*.2:r*z*1.35;g.lineTo(cos(q)*l,sin(q)*l)}g.closePath();g.fill()}
   g.restore();g.globalAlpha=1
  }
  function mote(g,m,a,t){

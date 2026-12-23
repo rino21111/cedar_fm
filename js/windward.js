@@ -52,7 +52,7 @@ window.Windward=(()=>{
   pad?.remove();pad=null
   if(s.room!=='windward')return
   const saved=s.discover.windward
-  home=from==='crest'?SUMMIT:from?0:camps[saved?.home]?saved.home:0
+  home=from?0:camps[saved?.home]?saved.home:0
   events=[];told={};clock=0;falls=0;holding=false;pressed=9;touchDir=0;arrived=home===SUMMIT?20:0
   reset(s);settle(s)
   best=arrived?1:height(s)
@@ -178,7 +178,7 @@ window.Windward=(()=>{
   solids=solid();shake=max(shake,.5)
   if(!s.discover.windward?.topped){
    s.discover.windward={...s.discover.windward,topped:true}
-   Journal.remember?.(s,'windward','We left in the dark. The ice came down behind us and then, all at once, there was the sun.')
+   Journal.remember?.(s,'windward','We left in the dark. The ice came down behind us, and when it stopped there was a line of light along the bottom of the sky.')
   }
   api.save()
  }
@@ -382,8 +382,8 @@ window.Windward=(()=>{
   if(mode==='swing'&&line.q>.25)hint(s,api,'swing','Lean with the swing. Let go to fly.')
   if(home===1&&s.p.x>1500&&s.p.y>2200)hint(s,api,'wall','Jump at the ice and kick off it.')
   if(awake)hint(s,api,'run','It’s all coming down. Climb!',2600)
-  if(arrived>1.2)hint(s,api,'sun','Left, along the ridge to Bellweather Peak.')
-  if(home===SUMMIT&&mode==='ground'&&dir<0&&s.p.x<=16){api.go('crest',66,Alpine.rooms.crest.trail.cross(66)[0],'right');return true}
+  if(arrived>1.2)hint(s,api,'sun','Left, along the ridge. There is one more, and it is mostly sky.')
+  if(home===SUMMIT&&mode==='ground'&&dir<0&&s.p.x<=16){api.go('crown',170,5150,'right');return true}
   v.player={t:v.t,jacket:true,alpine:true,boots:true,pose:'stand',dir:s.p.dir,calm:s.calm}
   v.pet={t:v.t,pose:'stand',dir:s.dog.dir}
   window.WindwardScene?.advance?.(dt,s,state(s),events)
@@ -422,7 +422,7 @@ window.Windward=(()=>{
  const room={title:'Windward Ice',climb:true,art:'icefall',outside:true,width:W,height:H,
   needs:[],arrival:[150,2380,'right'],bounds:[14,300,W-14,H],
   trail:{point:(x,y)=>({x:clamp(x,14,W-14),y:clamp(y??2380,300,H)}),contains:()=>true,route:(a,b)=>[b],cross:()=>[2380,10],pace:()=>1},
-  describe:()=>mode==='swing'?'Let go of jump to fly.':home===SUMMIT?'Left to Bellweather Peak.':'Up, before the sun gets to the ice.',
+  describe:()=>mode==='swing'?'Let go of jump to fly.':home===SUMMIT?'Left, along the ridge.':'Up, before the sun gets to the ice.',
   key,traverse,viewY,viewpoint:()=>false,touch:()=>true,
   landscape:(g,art,s,v,t)=>window.WindwardScene?.landscape(g,s,v,t,state(s),cam.y),
   actors:(g,s,v,t)=>{window.WindwardScene?.actors(g,s,v,t,state(s),cam.y);return true}}
