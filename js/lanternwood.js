@@ -58,7 +58,7 @@ window.Lanternwood=(()=>{
   [497,7015,42,0],[786,6918,42,906,72],[1026,6842,36,958,78],
   // Two shelves over the bark tunnel land at the same log as the long wall climb.
   [654,4527,36,834,58],[514,4325,33,417,68]
- ].map(([x,y,r,root,depth=96],i)=>({x,y,r,root,depth,i,hit:9}))
+ ].map(([x,y,r,root,depth=96],i)=>({x,y,r,root,depth,i,hit:9,gold:i===8||i===2,struck:false}))
  const arch=(l,r,y)=>{const m=(l+r)/2;return [[l,y+7],[mix(l,m,.5),y+1],[m,y-2],[mix(m,r,.5),y+1],[r,y+7]]}
  // Boughs that only hold while the light lasts
  const sleepers=[
@@ -113,6 +113,7 @@ window.Lanternwood=(()=>{
  const starts=[0,1].map(n=>spots.findIndex(b=>b.g?.run===n)-1)
  function reset(fresh){
   if(fresh)hart=null
+  for(const c of caps){c.hit=9;c.struck=false}
   for(const s of seeds){[s.x,s.y]=s.home;s.q=s.out=s.vx=s.vy=0}
   for(const g of grown){g.on=0;g.touched=null;g.gone=0}
   for(const z of sleepers)z.on=z.lit=0
@@ -198,7 +199,10 @@ window.Lanternwood=(()=>{
  }
  function tick(dt){
   if(bloom)bloom+=dt
-  for(const c of caps)c.hit+=dt
+  for(const c of caps){
+   c.hit+=dt
+   if(c.hit<.09&&a.mode==='air'&&a.vy<0)spring(c)
+  }
   for(const q of seeds){
    if(q.out){q.out+=dt;if(q.out>1.2){[q.x,q.y]=q.home;q.out=0;q.q=-.5}}
    else if(q!==seed){q.q=min(0,q.q+dt);q.x=q.home[0]+sin(a.clock*.7+q.i*2)*9;q.y=q.home[1]+sin(a.clock*1.1+q.i)*7}
@@ -232,9 +236,16 @@ window.Lanternwood=(()=>{
   emit('catch',q.x,q.y,{i:q.i});place.fx('cloth',.3);note(q.i,.8)
   return true
  }
+ // Two gold caps reward a fresh jump on impact. Accept a late tap during
+ // compression as well. A held jump still gives the ordinary rebound.
+ function spring(c){
+  if(!c.gold||c.struck||a.pressed>=.19)return
+  c.struck=true;a.pressed=9;a.vy-=315
+  emit('spring',c.x,c.y,{i:c.i})
+ }
  function meet(ox,oy){
   for(const c of caps)if(abs(a.x-c.x)<c.r+7&&oy<=c.y+2&&a.y>=c.y){
-   Object.assign(a,{y:c.y,vy:-900,cut:true,air:0,spin:.0001,landed:9,vx:clamp(a.vx,-RUN,RUN)});c.hit=0
+   Object.assign(a,{y:c.y,vy:-900,cut:true,air:0,spin:.0001,landed:9,vx:clamp(a.vx,-RUN,RUN)});c.hit=0;c.struck=false;spring(c)
    emit('bounce',c.x,c.y,{i:c.i});place.fx('cloth',.6);note(c.i*2,.7);return true
   }
   return false
@@ -259,6 +270,7 @@ window.Lanternwood=(()=>{
   if(a.home===3)hint('wake','Where a seed goes out, whatever is asleep nearby wakes up. Not for long.',7000)
   if(a.home===4)hint('thorn','Mind the thorns. Steer.',4200)
   if(a.home===4&&a.y<5010&&a.mode==='ground')hint('pale','The pale ones cannot stand the light. Let a seed go near them.',6500)
+  if((a.home===5&&a.x<1000&&a.x>610)||(a.home===6&&a.mode==='ground'))hint('gold',`Tap ${b} as you land on a gold cap to spring higher.`,5200)
   if(a.home===5&&a.x<560)hint('trunk','Jump at the bark and kick off it.')
   if(a.home===RUNS&&spots[hart.k].g)hint('hart','Where it lands, the wood grows. Not for long.',4200)
   if(bloom>.4)hint('bloom','Lean into the light.',3600)

@@ -35,7 +35,10 @@ window.Starhollow=(()=>{
  ].map(([x,y,orbit=0,time=1],i)=>({i,x,y,hx:x,hy:y,orbit,time,gone:0}))
  // Prisms. The light goes in anywhere and comes out one way.
  const prisms=[{x:660,y:4200,to:35,len:420},{x:1420,y:3850,to:90,swing:50,time:5.4,len:430},
-  {x:560,y:2600,to:122,len:360},{x:369,y:2295,to:38,len:420},{x:700,y:2036,to:22,len:310},{x:1240,y:1290,to:128,swing:40,time:4.6,len:330}].map((p,i)=>({...p,i,out:p.to*RAD}))
+  {x:560,y:2600,to:122,len:360},{x:369,y:2295,to:38,len:420},{x:700,y:2036,to:22,len:310},{x:1240,y:1290,to:128,swing:40,time:4.6,len:330},
+  // A brief alignment of the swinging prism with this one reaches the
+  // high violet step directly. On either side of it there is solid rock.
+  {x:1515,y:3576,to:81,len:411,aperture:32}].map((p,i)=>({...p,i,out:p.to*RAD}))
  // Bats. They do not mind him. They mind the lamp.
  const bats=[[1478,3216],[1392,3000],[1596,1524]].map(([x,y],i)=>({i,hx:x,hy:y,x,y,stir:0,fly:0}))
  const camps=[[170,7750,1],[1500,7560,1],[1800,7250,-1],[1000,6340,-1],[230,5700,1],[1700,5540,-1],[1790,5190,-1],[230,4400,1],[1720,3620,-1],[980,2760,-1],[1100,1990,1],[940,1260,-1],[1740,650,1]]
@@ -51,7 +54,8 @@ window.Starhollow=(()=>{
   memory:'The lamp gave out in the middle of the mountain. The dog went first, and every time he barked the dark had a floor in it. Then somebody turned the stars on.',
   on:{scene:()=>window.StarhollowScene,look,reset,tick,air,modes:{aim,leap},after,fall:()=>{run=null;lamp.path=[]},land:()=>{charge=1},
    walks:()=>[...crystals.filter(c=>c.light>0),...shades.filter(c=>!c.shut)].map(c=>c.surface),
-   eye:()=>pup.out?350:325,
+   // Give the top facet room to come into view during the run-up.
+   eye:()=>pup.out?350:325+82*ease((a.x-820)/400)*ease((4150-a.y)/170)*ease((a.y-3630)/180),
    describe:()=>a.home===SUMMIT?'All of them, all at once.':pup.out?'Follow him.':'It is only there while you look at it.'}})
  const {a,surface,emit}=place
  Object.assign(a,{rim:'#a9dcff',wind:.15})
@@ -64,15 +68,22 @@ window.Starhollow=(()=>{
   for(const b of bats)Object.assign(b,{x:b.hx,y:b.hy,stir:0,fly:0})
  }
  const blocked=(x,y,k=14)=>walls.some(w=>x>w.l-k&&x<w.r+k&&y>w.t&&y<w.b)
+ // The faint shafts and the headlamp meet exactly the same glass.
+ function target(x,y,c,s,len,last){
+  let hit=null,near=len+20
+  for(const p of prisms){
+   if(p===last)continue
+   const dx=p.x-x,dy=p.y-y,u=dx*c+dy*s
+   if(u>16&&u<near&&abs(dx*s-dy*c)<(p.aperture||22)){near=u;hit=p}
+  }
+  return hit
+ }
  // Where the light goes, corner by corner
  function trace(x,y,angle,len=FAR){
   const path=[[x,y]];let last=null
   for(let n=0;n<5;n++){
-   const c=cos(angle),s=-sin(angle);let hit=null,near=len
-   for(const p of prisms){
-    if(p===last)continue
-    const dx=p.x-x,dy=p.y-y,u=dx*c+dy*s;if(u>16&&u<near+20&&abs(dx*s-dy*c)<22){near=u;hit=p}
-   }
+   const c=cos(angle),s=-sin(angle),hit=target(x,y,c,s,len,last)
+   const near=hit?(hit.x-x)*c+(hit.y-y)*s:len
    let go=0;while(go<near&&!blocked(x+c*go,y+s*go))go+=6
    if(hit&&go>=near){x=hit.x;y=hit.y;path.push([x,y]);angle=hit.out;len=hit.len;last=hit;continue}
    path.push([x+c*min(go,near),y+s*min(go,near)]);break
@@ -112,7 +123,10 @@ window.Starhollow=(()=>{
   const dark=pup.out&&!a.arrived,want=dark||lamp.dead?0:1
   lamp.power+=(want-lamp.power)*(1-exp(-dt*(want?5:14)))
   lamp.x=a.x+a.face*8;lamp.y=a.y-38
-  for(const p of prisms)p.out=(p.to+(p.swing||0)*sin(a.clock/(p.time||1)*PI*2))*RAD
+  for(const p of prisms)if(p.swing){
+   p.out=(p.to+p.swing*sin(a.clock/p.time*PI*2))*RAD
+   p.next=target(p.x,p.y,cos(p.out),-sin(p.out),p.len,p)
+  }
   if(a.mode!=='aim'&&a.mode!=='leap'){
    const tilt=a.mode==='ground'?.06:clamp(-a.vy/900,-.35,.5),goal=a.face>0?tilt:PI-tilt
    lamp.angle+=(goal-lamp.angle)*(1-exp(-dt*16));lamp.path=[];lamp.aim=null
@@ -192,6 +206,9 @@ window.Starhollow=(()=>{
  const far=to=>!to?FAR:to.o.surface?to.d:max(FAR,to.d+26)
  // The lamp is up and the world waits. Leaning turns it, and it likes to point at things.
  function aim(dt,dir){
+  // Release on the last glint and keep the line that was actually shown.
+  // The swinging face may have turned past it by the next physics step.
+  if(!a.holding&&held>=.07&&lamp.aim?.swing&&lamp.path[1]?.[0]===lamp.aim.x&&lamp.path[1][1]===lamp.aim.y)return fire(false)
   held+=dt;a.air+=dt
   a.vx*=exp(-dt*9);a.vy+=(26-a.vy)*(1-exp(-dt*13));a.x=clamp(a.x+a.vx*dt,54,W-54);a.y+=a.vy*dt
   const want=dir?dir>0?.56:PI-.56:a.face>0?1.08:PI-1.08,to=aimAt(want)
@@ -201,8 +218,15 @@ window.Starhollow=(()=>{
   if(a.holding&&held<HOLD||held<.07)return
   // Off he goes, all the way along it
   if(to){lamp.angle=to.angle;lamp.path=trace(x,y,to.angle,far(to))}
-  const path=lamp.path,parts=path.slice(1).map((p,i)=>hypot(p[0]-path[i][0],p[1]-path[i][1]))
-  run={path,parts,all:parts.reduce((n,m)=>n+m,0),q:0,seg:0,soft:!!to?.o.surface};a.mode='leap'
+  fire(!!to?.o.surface)
+ }
+ function fire(soft){
+  const path=lamp.path,[[x,y]]=path,parts=path.slice(1).map((p,i)=>hypot(p[0]-path[i][0],p[1]-path[i][1]))
+  // A refracted landing on crystal takes the same short step down as
+  // a direct one, even if the player keeps holding the original direction.
+  const [endX,endY]=path[path.length-1]
+  const glass=path.length>2&&crystals.some(c=>!c.dog&&endX>=c.l&&endX<=c.r&&c.y-endY>=MID&&c.y-endY<36)
+  run={path,parts,all:parts.reduce((n,m)=>n+m,0),q:0,seg:0,soft:glass||soft};a.mode='leap'
   emit('leap',x,y,{path});place.fx('cloth',.7);note(4,.6,1.6);note(6,.35,1.8,.07)
  }
  function leap(dt){

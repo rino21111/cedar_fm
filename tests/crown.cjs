@@ -19,7 +19,7 @@ function visit(saved,every,hz=60){
  return {s,W,dirs,tick,exits,look:()=>W.look(s),press:W.press,release:W.release}
 }
 // Plays the way a person would, with the arrows and one button.
-function climb(g,log=()=>{}){
+function climb(g,log=()=>{},chain=false){
  const {s,W,dirs,tick,look,press,release}=g,p=s.p
  const until=(t,f=()=>{},n=900)=>{for(let i=0;i<n;i++){if(t())return true;if(look().mode==='tug')throw Error('fell home '+look().home+' '+Math.round(p.x)+','+Math.round(p.y));f();tick()}throw Error('stuck home '+look().home+' '+look().mode+' '+Math.round(p.x)+','+Math.round(p.y))}
  const onto=q=>()=>look().mode==='ground'&&look().on===q
@@ -50,7 +50,15 @@ function climb(g,log=()=>{}){
  jumpAt(226,1);hang(10);let_(()=>look().held>.95,()=>dirs(1));until(()=>look().mode==='ride',()=>{if(!look().holding&&look().mode==='air')press();steer(660)});until(()=>look().mode==='air',()=>dirs(p.y<1385?1:0));release()
  // The hand may be at the far end of its swing. There is a ribbon to wait on.
  until(()=>look().hold===T(11),()=>{const m=look();if(m.mode==='ground'){release();steer(930,20);if(Math.abs(T(11).x-930)<70&&Math.abs(p.x-930)<30)press()}else{if(!m.holding)press();steer(m.vy>200&&Math.abs(T(11).x-p.x)>120?930:T(11).x)}});let_(()=>T(11).vy<-150&&T(11).vx>0&&T(11).x>1030);star(12,1);hang(13,1500);let_(()=>look().vx>200&&look().vy<-100,()=>dirs(look().vx>0?1:-1));land(ledge(6),1740);until(()=>look().home===8);log('all of them')
- jumpAt(1654,-1);for(const i of [6,7,9,10]){const q=W.ribbons[i];land(q.surface,(q.l+q.r)/2);jumpAt(q.l+(i===7?27:12),-1)}
+ jumpAt(1654,-1);for(const i of [6,7,9,10]){
+  const q=W.ribbons[i]
+  if(i===9&&chain){
+   until(onto(q.surface));assert.ok(look().returning)
+   release();dirs(-1);press();tick();assert.ok(look().vx< -450)
+   break
+  }
+  land(q.surface,(q.l+q.r)/2);jumpAt(q.l+(i===7?27:12),-1)
+ }
  land(ledge(7),250);until(()=>look().home===9,()=>steer(215));log('peak');dirs(0)
 }
 test('the crown can be climbed in one go',()=>{
@@ -59,6 +67,12 @@ test('the crown can be climbed in one go',()=>{
  for(let i=0;i<300;i++)g.tick()
  g.dirs(-1);for(let i=0;i<400&&!g.exits.length;i++)g.tick()
  assert.deepEqual(g.exits,['crest'])
+})
+test('the high finish connects to the rest of the climb on a fresh save',()=>{
+ const g=visit()
+ climb(g,undefined,true)
+ assert.equal(g.look().falls,0)
+ assert.ok(g.s.discover.crown.topped)
 })
 test('the sun puts out the last ribbons, and standing about is a fall',()=>{
  const g=visit({home:8},true),{look,tick,s,W}=g,q=W.ribbons[6]
@@ -73,7 +87,7 @@ test('the station and tram restore an unfinished lantern, climbing from below st
 
 // Walk the curl in real time, with controls read once per frame. Vary
 // the approach and the takeoff point, including a run straight off the tip.
-function cross({sunrise=false,launch,hz=60,delay=0}){
+function cross({sunrise=false,launch,hz=60,delay=0,chain}){
  const g=visit(sunrise?{home:8}:undefined,true,hz),{look,press,release,tick,dirs}=g
  const route=[]
  for(let i=0;i<delay;i++)tick()
@@ -85,11 +99,20 @@ function cross({sunrise=false,launch,hz=60,delay=0}){
    const on=q??'rock'+a.home
    if(route.at(-1)!==on)route.push(on)
    if(!sunrise&&a.home===1||sunrise&&a.home===9)return route
-   release()
+   if(q!==9||chain!=='buffer')release()
    if(!sunrise&&a.home===0&&q==null&&a.x>420||
       q===0&&a.x>=launch||q===1&&a.x>=1220||q===2&&a.x<1390&&a.vx<-220||
       sunrise&&q==null&&a.x<1660||q===6&&a.x<1365||
       q===7&&a.x<=launch||q===8&&a.x<956||q===9&&a.x<697||q===10&&a.x<475)press()
+  }
+  // A buffered jump can land and launch within the same display frame.
+  if(chain&&a.vx< -450&&route.at(-1)!=='spring')route.push('spring')
+  if(chain&&route.at(-1)===7&&a.mode==='air'&&a.vy>0){
+   if(a.holding&&a.y<693)release()
+   if(chain==='buffer'&&!a.holding&&a.y>=698)press()
+  }
+  if(chain&&q===9&&a.returning&&a.landed<.14){
+   if(chain==='landing'||chain==='late'&&a.landed>.07)press()
   }
   tick()
  }
@@ -108,5 +131,11 @@ test('at dawn, ride the reverse curl or take the short step before the light rea
  }
 })
 
+test('carry the gold curl straight to the summit on a buffered or fresh jump',()=>{
+ for(const hz of [30,60,120])for(const chain of ['landing','buffer','late']){
+  const route=cross({sunrise:true,launch:1115,hz,chain})
+  assert.deepEqual(route.filter(q=>q!==9),['rock8',6,7,'spring','rock9'],chain+' at '+hz)
+ }
+})
 if(process.argv.includes('--log'))climb(visit(),console.log)
 module.exports={visit,climb}

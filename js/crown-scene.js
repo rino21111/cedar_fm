@@ -281,6 +281,31 @@ window.CrownScene=(()=>{
   g.restore();g.globalAlpha=1
   edge(g,q.surface,a,{al,loose:!!q.on})
   if(q.curl)curl(g,q,al,t,calm)
+  if(q.amp>50){
+   // Catch the tops of the two long waves in sunlight. Sample the real
+   // surface, including the dip beneath the climber, even in calm mode.
+   g.save();g.globalCompositeOperation='lighter'
+   for(const [x,y] of c){
+    const power=ease(((q.y-y)/q.amp-.4)/.55)
+    if(power)shine(g,x,y,32,'255,196,85',al*power*.38,10)
+   }
+   g.restore()
+  }
+  if(q.i===9&&a.returning){
+   // The light runs ahead to the landing. It drains underfoot as the
+   // second takeoff window closes, leaving the normal step visible.
+   const touch=a.on===q.surface?clamp(a.landed/.195):0
+   const strength=ease((1110-a.x)/130)*(1-touch*touch)
+   g.save();g.globalCompositeOperation='lighter'
+   for(let j=0;j<18;j++){
+    const x=mix(l+5,r-5,j/17),y=Climb.at(q.surface,x)
+    shine(g,x,y,24,'255,133,27',al*strength*.55,12)
+    const f=calm?.42:(t*1.4+j*.618)%1
+    g.globalAlpha=al*strength*sin(PI*f);g.fillStyle='#ffca61'
+    g.fillRect(x-8*f,y-(14+j%4*5)*f,2,3)
+   }
+   g.restore()
+  }
  }
  function curtain(g,c,t){
   const w=c.r-c.l,h=c.b-c.t

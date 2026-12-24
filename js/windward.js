@@ -31,8 +31,11 @@ window.Windward=(()=>{
   [1020,760,1130,910,1.05],[895,760,1020,910,.85],[660,802,750,950,.85],[560,802,660,950,1.1]
  ].map(([l,t,r,b,delay],i)=>({l,t,r,b,delay,i,shelf:true}))
  // Blue ice, and how many seconds it holds. The pale ones are thin.
- // The last pair spans the windbreaks. Keep the original cable at 10.
+ // 11 and 12 span the windbreaks. On the final crossing a fragile
+ // accretion on the tram wire lets him swing clear of BOTH shelves.
  const anchors=[[890,3586],[690,3006],[428,3006],[1095,1822],[1300,1606],[1290,1470,1.25],[1040,1480,1.25],[790,1500,1.25],[440,1490,1.25],[1062,926],[404,478,9],[783,2480],[1163,2470]].map(([x,y,hold=2.1],i)=>({x,y,i,hold,load:0,gone:0,glow:0}))
+ const eye=anchors[10],frost={x:1048,y:442,i:anchors.length,hold:1.25,load:0,gone:0,glow:0}
+ anchors.push(frost)
  // Icicles. They hear him coming.
  const spikes=[[210,2776,54],[1582,2430,74],[1458,2330,74],[1582,2240,74]].map(([x,y,len],i)=>({x,y,len,i,mode:'hang',q:0,drop:0,v:0}))
  // Where the wind gets at him. It only ever blows from the right.
@@ -192,7 +195,9 @@ window.Windward=(()=>{
  }
  function throwLine(a,s,api){
   const x=s.p.x,y=s.p.y-HAND,d=hypot(x-a.x,y-a.y)
-  line={a,length:d,goal:max(120,d*.8),q:0,throw:0}
+  // The fixed eye lets him haul in a little more rope. At maximum
+  // reach a full-length swing would hit the wall below the rim.
+  line={a,length:d,goal:clamp(d*.8,120,a===eye?184:REACH),q:0,throw:0}
   mode='swing';spin=0;wall=0
   // Keep the way he was already moving. A standing throw still gets a tug.
   const tx=(y-a.y)/d,ty=-(x-a.x)/d
@@ -325,6 +330,8 @@ window.Windward=(()=>{
    // It keeps coming, slower when it is right behind him.
    const gap=plume-p.y
    plume-=dt*clamp(68+(gap-170)*.42,54,420)
+   // The slide can catch someone clinging to the last wall, too.
+   if(p.y-20>plume)fall(s,api)
   }
   for(const i in fallen)fallen[i]+=dt
   if(mode==='tug'){
@@ -487,7 +494,10 @@ window.Windward=(()=>{
   }
   place(s)
   best=max(best,height(s))
-  cam.follow(dt,s.p,mode,vy,s.calm,awake?300:325,awake?7:5)
+  // Look up as he leaves the chimney so both routes are visible
+  // before takeoff. Settle back on the shelves as he swings above them.
+  const lift=ease((1070-s.p.y)/220)*ease((s.p.y-660)/140)
+  cam.follow(dt,s.p,mode,vy,s.calm,awake?300+104*lift:325,awake?7:5)
   const touch=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches
   if(clock>.8&&home===0)hint(s,api,'start',touch?'▲ to jump. Press and hold it again in the air to throw your line at the blue ice.':'Space to jump. Press and hold it again in the air to throw your line at the blue ice.',6500)
   if(mode==='swing'&&line.q>.25)hint(s,api,'swing','Lean with the swing. Let go to fly.')
@@ -543,5 +553,5 @@ window.Windward=(()=>{
   landscape:(g,art,s,v,t)=>window.WindwardScene?.landscape(g,s,v,t,state(s),viewY()),
   actors:(g,s,v,t)=>{window.WindwardScene?.actors(g,s,v,t,state(s),viewY());return true}}
  Discover.add({rooms:{windward:room},enter,tick})
- return {W,H,rock,shelves,anchors,spikes,gaps,camps,lamps,REACH,HAND,TALL,look:s=>state(s),press,release:()=>{holding=false},target,pad:controls}
+ return {W,H,rock,shelves,anchors,eye,frost,spikes,gaps,camps,lamps,REACH,HAND,TALL,look:s=>state(s),press,release:()=>{holding=false},target,pad:controls}
 })()

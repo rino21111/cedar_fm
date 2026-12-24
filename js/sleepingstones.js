@@ -61,8 +61,9 @@ window.Sleepingstones=(()=>{
  const paths=[...ledges]
  // The old one. Its shoulder is asleep under the last lantern but one.
  const old={l:890,r:1290,from:2830,to:880,y:2830,v:0,awake:0,done:0,surface:null,hands:[]}
- // What its other hand does on the way up: beat it starts on, side, height above the shoulder
- const SWEEPS=[[4,1,0],[7,-1,0],[10,1,1],[12,-1,0],[14,1,0],[17,-1,1],[18.5,1,0],[21,-1,0],[22.4,1,0]]
+ // Downbeat over the middle of the shoulder, direction, high or low.
+ // Both palms meet on a zero. The last two come as a pair.
+ const SWEEPS=[[5,1],[8,-1],[11,1,true],[13,0],[15,-1],[18,-1,true],[20,1],[22,0],[24,0]]
  const NOTES=[146.83,196,220,246.94,293.66,329.63,392,440,493.88,587.33,659.25]
  const note=(i,power,long,late)=>chime(NOTES[clamp(floor(i),0,NOTES.length-1)],power,long,late)
  let rune=null,held=0,last=-1,ox=null,stood=null
@@ -72,6 +73,8 @@ window.Sleepingstones=(()=>{
  const place=Climb.place({id:'sleepingstones',title:'The Sleeping Stones',W,H,paths,walls,camps,lamps:[6,8],deep:430,button:'Jump, or hold in the air to hang on to a rune',
   memory:'The radio was only on low. The biggest of them stood up with us on its shoulder, looked at the dog for a while, and put us down on the ridge.',
   on:{scene:()=>window.SleepingstonesScene,look,reset,tick,air,lift,modes:{drift:cling},after,fall:()=>{rune=null},
+   // Keep the shoulder's upward momentum on takeoff, like the rising palms.
+   takeoff:()=>a.on===old.surface?Climb.JUMP+clamp(-old.v,0,190):Climb.JUMP,
    walks:()=>[...palms.map(p=>p.surface),old.surface],
    eye:()=>old.awake&&!a.arrived?360:325,haste:()=>old.awake&&!a.arrived?8:5,
    describe:()=>a.home===SUMMIT?'It has sat down again.':old.awake?'Hold on.':'Up, quietly, in time.'}})
@@ -96,7 +99,7 @@ window.Sleepingstones=(()=>{
   return [mix(p[0],o[0],u),mix(p[1],o[1],u)]
  }
  function reset(fresh){
-  rune=null;held=0;stood=null;last=floor(beat())
+  rune=ox=stood=null;held=a.hurt=0;last=floor(beat())
   Object.assign(old,{y:old.from,v:0,awake:0,done:0,hands:[]});lay(old.surface,old.l,old.r,old.y)
   if(a.home===SUMMIT)Object.assign(old,{y:old.to,awake:99,done:9}),lay(old.surface,old.l,old.r,old.y)
   for(const m of [...palms,...runes])[m.x,m.y]=spot(m,a.clock)
@@ -137,6 +140,9 @@ window.Sleepingstones=(()=>{
   for(const b of breaths){
    const q=beat()%4;b.out=b.way?q<2?sin(q/2*PI):-.55*sin((q-2)/2*PI):q%2<1.25?sin(q%2/1.25*PI):0
   }
+  // A swat can send him all the way back to the launch ledge. Don't
+  // leave him stranded there while the shoulder goes on without him.
+  if(old.awake&&a.on===ledges[9]&&a.mode==='ground')place.fall()
   if(!old.done&&(a.mode==='ground'&&a.on===old.surface||old.awake)&&a.mode!=='tug')rise(dt)
  }
  // Up he goes, whether he stood there or jumped just as it moved.
@@ -163,23 +169,38 @@ window.Sleepingstones=(()=>{
   }else if(f.down)a.x=f.x+(dx<0?-1:1)*(FIST+11)
  }
  function rise(dt){
-  if(!old.awake){emit('wake',(old.l+old.r)/2,old.y);place.fx('step',1);a.shake=.7;note(0,.9,3);old.t0=a.clock}
+  if(!old.awake){
+   emit('wake',(old.l+old.r)/2,old.y);place.fx('step',1);a.shake=.7;note(0,.9,3)
+   // Pick up the radio's beat during the pause before it stands.
+   old.awake=(a.clock-dt)%BEAT
+  }
   old.awake+=dt
   const b=old.awake/BEAT,u=clamp((b-2)/24)
   // Up a little on every beat, the way anyone gets up
   const step=floor(max(0,b-2))+ease((b-floor(b))/.7),goal=mix(old.from,old.to,clamp((b<2?0:step)/24)),dy=goal-old.y
   old.v=dy/dt;old.y=goal;lay(old.surface,old.l,old.r,old.y);old.surface.rise=abs(dy)+1
   old.hands=[]
-  for(const [at,side,high] of SWEEPS){
-   const q=(b-at)/2.1;if(q<-.7||q>1)continue
-   // It waits at the side for a moment, where he can see it, then comes across
-   const go=clamp(q),x=side>0?mix(old.l-250,old.r+330,go):mix(old.r+250,old.l-330,go),y=old.y-(high?96:20)
-   old.hands.push({x,y,side,high,q})
-   if(q>0&&a.mode!=='tug'&&abs(a.x-x)<58&&(high?a.y-50<y+22&&a.y>y-26:a.y>y-26&&a.y-54<y+26)&&!(a.hurt>0)){
-    a.hurt=.6;Object.assign(a,{mode:'air',on:null,vx:side*640,vy:-330,cut:true,air:.2,lock:.45});a.shake=.5;emit('swat',a.x,a.y-26,{side});place.fx('step',.8)
+  for(const [at,dir,high] of SWEEPS){
+   const q=b-at,mid=(old.l+old.r)/2
+   if(q<-1.6||q>(dir?1.25:.55))continue
+   if(dir)sweep(mid,q,dir,high,false)
+   else{
+    sweep(mid,q,1,false,true);sweep(mid,q,-1,false,true)
+    if(q>=0&&q<dt/BEAT){emit('clap',mid,old.y-26);a.shake=max(a.shake,.21);place.fx('step',.8)}
    }
   }
   if(u>=1&&b>27){old.done=.001;emit('stood',(old.l+old.r)/2,old.y);note(6,.7,2);note(8,.6,2.4,.12);note(10,.5,3,.24)}
+ }
+ function sweep(mid,q,side,high,clap){
+  // Draw back, sweep, then sink under the shoulder. A clap stops at
+  // fingertip contact. The retreating palms can't swat him on landing.
+  const wind=ease((q+1.6)/.56),back=clap?ease(q/.48):ease((q-.66)/.56)
+  const reach=clap?65+min(.88,max(0,-q))*342+back*264:clamp(-q,-1,.88)*420
+  const x=mid-side*(reach+100*(1-wind)),y=old.y-(high?110:26)+380*(1-wind+back)
+  const live=q>=-.88&&q<=(clap?0:.66)
+  old.hands.push({x,y,side,high,q,clap,live,wind})
+  if(!live||a.hurt>0||abs(a.x-x)>72||a.y<y-28||a.y-54>y+28)return
+  a.hurt=1;Object.assign(a,{mode:'air',on:null,vx:side*720,vy:-330,cut:true,air:.2,lock:.45});a.shake=.5;emit('swat',a.x,a.y-26,{side});place.fx('step',.8)
  }
  function lift(dt){
   const near=(b)=>a.x>b.l&&a.x<b.r&&a.y-27>b.t&&a.y-27<b.b

@@ -97,6 +97,10 @@ window.SleepingstonesScene=(()=>{
    if(e.type==='catch'){P.burst(e.x,e.y,22,.9);P.ring(e.x,e.y,54)}
    if(e.type==='fling'){P.burst(e.x,e.y,e.power>300?34:12,1.1);if(e.power>300)P.ring(e.x,e.y,110)}
    if(e.type==='drum'){P.ring(e.x,e.y,90,'#ffd9a0',.45,2);for(let i=0;i<9;i++)P.add(e.x+rnd(-50,50),e.y-3,rnd(-150,150),-rnd(10,90),rnd(.3,.7),rnd(1.6,3.4),'214,196,200','mote',200)}
+   if(e.type==='clap'){
+    P.ring(e.x,e.y,80,'#ffdb97',.32,2)
+    if(!s.calm)for(let i=0;i<16;i++)P.add(e.x+rnd(-5,5),e.y,rnd(-124,124),rnd(-330,-110),rnd(.28,.6),rnd(1.5,3),'255,204,124','mote',460)
+   }
    if(e.type==='toss'){P.burst(e.x,e.y,26,1.2);P.ring(e.x,e.y,90,'#ffdca0',.5,3)}
    if(e.type==='wake'){P.flash=.7;P.ring(e.x,e.y,900,'#ffe2ae',1.6,6);for(let i=0;i<60;i++)P.add(e.x+rnd(-260,260),e.y+rnd(-10,40),rnd(-60,60),-rnd(20,190),rnd(.8,2),rnd(1.6,4),i%2?'214,196,200':'255,206,140','mote',90)}
    if(e.type==='swat'){P.burst(e.x,e.y,26,1.4,'255,230,200');P.flash=max(P.flash,.3)}
@@ -278,13 +282,37 @@ window.SleepingstonesScene=(()=>{
   for(let k=0;k<5;k++)plant(g,['fern','turf','daisy'][k%3],mix(o.l+30,o.r-30,seed(k*3+5)),o.y+3,.34+.2*seed(k),k%2)
  }
  function hand(g,h,a){
-  // Waiting, it glows at the edge of things. Then it comes across.
-  const w=h.q<0?clamp(1+h.q/.7):1,c=P.cut('hand',128,92,{round:.46,taper:.12,k:80,top:0,grass:null});if(!c)return
-  const x=h.x,y=h.y-30
-  P.limb(g,x-h.side*330,y+230,x-h.side*30,y+10,58,h.side)
-  P.lay(g,c,x-64,y-20)
-  for(let i=0;i<4;i++){const f=P.cut('finger'+i%2,26,34,{round:.5,taper:.1,k:30+i%2,top:0,grass:null});if(f){g.save();g.translate(x+h.side*62,y-6+i*18);g.rotate(-h.side*PI/2);g.drawImage(f,-13-f.M,-8-f.M,f.width*.75,f.height*.75);g.restore()}}
-  g.save();g.globalCompositeOperation='lighter';shine(g,x,y+20,130,SIGN.hot,(h.q<0?.95:.6)*w);g.restore();g.globalAlpha=1
+  const c=P.cut('hand',102,60,{round:.46,taper:.12,k:80,top:0,grass:null});if(!c)return
+  const {x,y,side,q,live}=h,w=live?1:q<0?h.wind:0
+  // A line of embers precedes each sweep at fingertip height. On a
+  // narrow screen they tell which side is coming before it enters.
+  const mid=(a.old.l+a.old.r)/2
+  if(q<0&&h.wind>.7){
+   g.save()
+   for(let i=0;i<7;i++){
+    const u=(i/7+q+2)%1,d=268-224*u,dx=mid-side*d
+    if((dx-x)*side<72)continue
+    const dy=y+sin(i*2+u*PI)*4
+    g.globalAlpha=sin(u*PI)*ease((h.wind-.7)/.3)
+    g.fillStyle=SIGN.harm;g.fillRect(dx-6,dy-2,12,4)
+    g.fillStyle='#ffe3b3';g.fillRect(dx+side*4-2,dy-1,4,2)
+   }
+   g.restore()
+  }
+  P.limb(g,x-side*330,y+230,x-side*30,y+10,58,side)
+  P.lay(g,c,x-51,y-30)
+  g.save();g.translate(x,y);g.scale(side,1)
+  for(let i=0;i<4;i++){
+   const f=P.cut('tip'+i%2,28,16,{round:.46,taper:.06,k:30+i%2,top:0,grass:null})
+   if(f)P.lay(g,f,i===0||i===3?33:37,-29+i*14)
+  }
+  g.globalCompositeOperation='lighter'
+  shine(g,50,0,82,SIGN.hot,.67*w,52)
+  if(w){
+   g.fillStyle='#ffb475';g.globalAlpha=w
+   for(let i=0;i<4;i++)g.fillRect(i===0||i===3?58:62,-25+i*14,2,8)
+  }
+  g.restore()
  }
  function landscape(g,s,v,a,cam){
   P.load()

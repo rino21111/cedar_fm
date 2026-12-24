@@ -201,6 +201,13 @@ window.WindwardScene=(()=>{
    if(e.type==='jump')for(let i=0;i<9;i++)add(e.x+rnd(-7,7),e.y-1,rnd(-80,80),-rnd(0,55),rnd(.3,.6),rnd(1.2,3),'snow','#eaf8ff')
    if(e.type==='kick'||e.type==='wall'||e.type==='grab')for(let i=0;i<(e.type==='kick'?20:9);i++)add(e.x,e.y+rnd(-8,8),-e.side*rnd(20,190),rnd(-130,70),rnd(.35,.8),rnd(1.2,3.6),'ice',i%3?'#9ff0ff':'#fff',rnd(-9,9))
    if(e.type==='hook')for(let i=0;i<16;i++)add(e.x,e.y,rnd(-130,130),rnd(-60,150),rnd(.3,.8),rnd(1.2,3.4),'ice',i%3?'#8ff0ff':'#fff',rnd(-9,9))
+   if(e.type==='hook'&&!s.calm&&(e.i===Windward.eye.i||e.i===Windward.frost.i)){
+    const wire=spans(a,s.calm)
+    for(let i=0;i<24;i++){
+     const x=e.x+(i%2?1:-1)*rnd(20,124),span=wire.find(q=>x>=q.l&&x<=q.r)
+     add(x,heightOnWire(span,x),rnd(-16,16),rnd(-48,22),rnd(.32,.68),rnd(1.4,3.2),'snow','#eaf8ff')
+    }
+   }
    if(e.type==='rattle')for(let i=0;i<10;i++)add(e.x+rnd(-14,14),e.y+rnd(0,16),rnd(-20,20),rnd(0,60),rnd(.5,1),rnd(1.2,2.8),'ice','#dffaff',rnd(-9,9))
    if(e.type==='shatter')for(let i=0;i<54;i++)add(e.x+rnd(-20,20),e.y+rnd(-14,22),rnd(-190,190),rnd(-170,120),rnd(.6,1.7),rnd(2,8),'ice',i%3?'#7fe6fb':'#e9feff',rnd(-9,9))
    if(e.type==='camp')for(let i=0;i<48;i++)add(e.x+rnd(-5,5),e.y-26,rnd(-40,40),-rnd(20,120),rnd(.5,1.2),rnd(1,2.4),'spark','#ffd27a')
@@ -321,13 +328,13 @@ window.WindwardScene=(()=>{
   g.globalAlpha=.42*(1-dawn);g.fillStyle='#050d2a';g.fillRect(x,0,w,540);g.globalAlpha=1;snowfall(g,x,w,cam,t,.5,70,.5,s)
   // ---- the rock itself
   g.save();g.translate(jx,-cam)
-  cable(g,a,t)
+  if(cam<510)cable(g,a,s.calm)
   slice(g,art.rock,0,cam)
   for(const q of Windward.shelves){
    if(a.fallen[q.i]!=null)continue
    const m=piece(q);if(!m||m.y0>cam+560||m.y0+m.h<cam-20)continue
-   const live=a.touched[q.i],k=live!=null&&!s.calm?min(1,live/q.delay):0
-   g.drawImage(m.c,m.x0+sin(t*67+q.i)*k*2.2,m.y0+abs(sin(t*49+q.i))*k*2.4,m.w,m.h)
+   const live=a.touched[q.i],k=live!=null?min(1,live/q.delay):0,jolt=s.calm?0:k
+   g.drawImage(m.c,m.x0+sin(t*67+q.i)*jolt*2.2,m.y0+abs(sin(t*49+q.i))*jolt*2.4,m.w,m.h)
    if(k>0)cracks(g,q,k)
   }
   for(const f of falling){
@@ -424,19 +431,39 @@ window.WindwardScene=(()=>{
   }
   g.globalAlpha=1
  }
- // The old tram cable still crosses the last gap, furred with ice.
- function cable(g,a,t){
-  const n=Windward.anchors[10],pull=a.line?.a===n?16:0,twang=n.gone?sin(t*31)*5*n.gone/2.6:0
+ // One continuous tram wire. The rime he can hook, the short fringe and
+ // the powder shaken loose by a catch all sit on the same moving curve.
+ function spans(a,calm){
+  const {eye,frost}=Windward
+  const pull=q=>{
+   if(calm)return 0
+   const t=a.line?.a===q?a.line.q:0
+   return t?8*ease(t/.12)+sin(33*t)*6*exp(-t*4):4*clamp(q.load*2)
+  }
+  const l=eye.y-14+pull(eye),r=frost.y-14+pull(frost)
+  return [{l:-20,r:eye.x,y:360,end:l,bow:8},
+   {l:eye.x,r:frost.x,y:l,end:r,bow:12},
+   {l:frost.x,r:W+20,y:r,end:205,bow:35}]
+ }
+ function heightOnWire(q,x){
+  const u=(x-q.l)/(q.r-q.l)
+  return mix(q.y,q.end,u)+4*q.bow*u*(1-u)
+ }
+ function cable(g,a,calm){
+  const wire=spans(a,calm)
+  for(const q of wire)for(let j=0;j<32;j++){
+   const x=q.l+14+j*17+seed(j)*8
+   if(x>q.r-15)break
+   if(x<left-15||x>left+wide+15||seed(j+q.l)>.87)continue
+   const y=heightOnWire(q,x),h=4+seed(j+9)*12
+   g.fillStyle='#6baddc';g.beginPath();g.moveTo(x-2,y);g.lineTo(x,y+h);g.lineTo(x+2,y);g.fill()
+   g.fillStyle='#d5f6ff';g.beginPath();g.moveTo(x-2,y);g.lineTo(x,y+h);g.lineTo(x,y);g.fill()
+  }
   for(const [w,c,o] of [[5,'#081024',0],[2.6,'#5d7fa8',-.4],[1,'#e6f8ff',-1.4]]){
    g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(-20,360+o)
-   g.quadraticCurveTo(200,430+o,n.x,n.y-14+pull+twang+o);g.quadraticCurveTo(900,470+o,1580,300+o);g.stroke()
+   for(const q of wire)g.quadraticCurveTo((q.l+q.r)*.5,(q.y+q.end)*.5+2*q.bow+o,q.r,q.end+o)
+   g.stroke()
   }
-  for(let i=0;i<34;i++){
-   const x=20+i*17+seed(i)*9,u=(x-0)/404,y=x<404?mix(360,464,1-(1-u)**1.7):464-(x-404)*.02
-   if(x>600)break
-   const h=4+seed(i+9)*13;g.fillStyle='#9fdcf2';g.globalAlpha=.75;g.beginPath();g.moveTo(x-1.6,y);g.lineTo(x+1.6,y);g.lineTo(x,y+h);g.fill()
-  }
-  g.globalAlpha=1
  }
  function cracks(g,q,k){
   g.save();g.strokeStyle='#d9fbff';g.globalAlpha=.35+.6*k;g.lineWidth=1.2

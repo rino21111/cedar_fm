@@ -211,11 +211,13 @@ Look in the grass beyond the honey stand in **Bluebell Meadow**. On the first ri
 
 From the driveway, head right on the gravel below the lake sign. At the lower tram station, walk right past the car to the **PEAK** sign. The trail stays open even if the lift has no power.
 
-**PEAK** leads straight into Lantern Wood. Run left or right and hold **Space**, **Up** or **▲** for a higher jump. Each stretch has its own way of climbing. Lit lanterns mark checkpoints. After going home, take the same sign back to your last lantern or lookout.
+**PEAK** leads straight into Lantern Wood. Run left or right and hold **Space**, **Up** or **▲** for a higher jump. Each stretch has its own way of climbing. In the wood, tap jump again as your boots touch a gold mushroom. Hold that second jump to catch a lantern seed. Lit lanterns mark checkpoints. After going home, take the same sign back to your last lantern or lookout.
 
 From **Cedar Falls**, run right. Follow the rising steps to the first rope or stay low and cross the stream to climb the dry side of **the Granite Wall**. Hold jump to catch a knot, steer into the swing and tap jump again to leap off. At the gorge, wait until you’re swinging up the far side before you leap. The last rope sways in the wind, so watch the knot come toward you. Hold jump to catch a thin crack, move along it and jump again to push off. Where leaves rise in the spray, ride the center all the way up for the biggest lift. The upper spray curls back to the left. If you land on the right, use the pale cracks to climb back up. Take a running jump from the edge over the last waterfall. The lanterns save your climb.
 
-Rest at **Blue Tarn** above the wall. The Sleeping Stones and the Hollow of Stars lead to High Saddle. Follow **PEAK** to the right for Windward Ice and the Crown. At Bellweather Peak, free the wheel to open the upper tram to the observatory.
+Rest at **Blue Tarn** above the wall. On the **Sleeping Stones**, stay low for a high sweep. Jump straight up when both hands close in. In the **Hollow of Stars**, watch the light in the swinging prism. Release when the two facets shine gold together to reach the high crystal.
+
+Follow **PEAK** from High Saddle to **Windward Ice**. Hook the frost on the tram wire to swing over the last two shelves. In **the Crown**, run off the bright curl with a jump. As the sun rises, follow the gold light to the next ribbon and jump again on landing. At Bellweather Peak, free the wheel to open the upper tram to the observatory.
 
 Follow **DOWN** to the left at a lookout to walk the old trail downhill. Hold **Shift** to jog on foot. Tap the clock for the local temperature and forecast. At a tricky stretch, **… → Controls** explains how to move there.
 

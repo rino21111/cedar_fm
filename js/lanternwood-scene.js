@@ -60,6 +60,7 @@ window.LanternwoodScene=(()=>{
    if(e.type==='wake')for(let i=0;i<20;i++)add(rnd(e.g.l,e.g.r),e.y+rnd(-4,12),rnd(-40,40),-rnd(10,100),rnd(.6,1.5),rnd(1.4,3.2),i%3?'spark':'leaf',i%3?'200,255,190':LEAFY[i%4],rnd(-7,7))
    if(e.type==='part')for(let i=0;i<20;i++){const p=e.b.pts[floor(rnd(0,e.b.pts.length))];add(p[0]+rnd(-60,60),p[1]+rnd(-12,12),rnd(-60,60),rnd(-60,60),rnd(.5,1.2),rnd(1.4,3),'spark','214,190,255')}
    if(e.type==='prick')for(let i=0;i<16;i++)add(e.x+rnd(-8,8),e.y+rnd(-16,16),rnd(-120,120),rnd(-120,40),rnd(.4,.9),rnd(1.4,3),'spark','255,120,130')
+   if(e.type==='spring'&&!s.calm)for(let i=0;i<24;i++)add(e.x+rnd(-24,24),e.y,rnd(-80,80),-rnd(120,380),rnd(.4,.72),rnd(1.4,2.8),'spark',i%2?'255,231,132':'255,176,60')
    if(e.type==='bounce')for(let i=0;i<26;i++)add(e.x+rnd(-30,30),e.y+rnd(0,8),rnd(-110,110),-rnd(10,170),rnd(.6,1.5),rnd(1.4,3.2),'spark',i%2?'120,255,225':'255,215,150')
    if(e.type==='hoof'||e.type==='leap')for(let i=0;i<14;i++)add(e.x+rnd(-26,26),e.y-2,rnd(-60,60),-rnd(10,90),rnd(.6,1.5),rnd(1.4,3),'spark','214,236,255')
    if(e.type==='grow'){flash=max(flash,.35);for(let i=0;i<34;i++)add(rnd(e.g.l,e.g.r),e.y+rnd(-4,10),rnd(-60,60),-rnd(10,130),rnd(.6,1.7),rnd(1.4,3.4),i%3?'spark':'leaf',i%3?'190,255,190':LEAFY[i%4],rnd(-7,7))}
@@ -162,7 +163,7 @@ window.LanternwoodScene=(()=>{
   for(const q of Lanternwood.sleepers)if(q.y>cam-120&&q.y<cam+660)sleeper(g,q,a,t)
   for(const q of Lanternwood.brambles)if(q.pts.some(p=>p[1]>cam-80&&p[1]<cam+620))bramble(g,q,a,t)
   for(const q of Lanternwood.grown)if(q.on&&q.y>cam-120&&q.y<cam+660)limb(g,q,t)
-  for(const c of Lanternwood.caps)if(c.y>cam-60&&c.y<cam+620)cap(g,c,t)
+  for(const c of Lanternwood.caps)if(c.y>cam-60&&c.y<cam+620)cap(g,c,t,a)
   understory(g,t,cam,s.calm)
   for(const q of Lanternwood.paths)if(q.path[0][1]>cam-200&&q.path[0][1]<cam+760)edge(g,q,a)
   for(const q of Lanternwood.sleepers)if(q.y>cam-60&&q.y<cam+620)edge(g,q.surface,a,{al:q.on>.35?1:.5,loose:q.on<=.35||q.lit<1.2})
@@ -475,13 +476,27 @@ window.LanternwoodScene=(()=>{
   piece(g,'turf',root,base+13,.37,d<0)
   piece(g,'sprig',root-d*10,base+15,.31,d>0)
  }
- function cap(g,c,t){
+ function cap(g,c,t,a){
   const u=c.hit,k=u<1.1?exp(-u*5)*cos(u*24):0,b=.75+.25*sin(t*1.7+c.i)
   glow(g,c.x,c.y+18,120,'150,80,50',.6*b)
   const shelf=c.root!==0
   if(shelf)stipe(g,c)
   g.save();g.translate(c.x,c.y+(shelf?14:40));g.scale(1+k*.16,1-k*.3);g.translate(-c.x,-c.y-(shelf?14:40))
-  const m=toadstool(c.r,shelf);g.drawImage(m,c.x-c.r*1.33,c.y-c.r*.62+2,m.width/3,m.height/3);g.restore()
+  const m=toadstool(c.r,shelf);g.drawImage(m,c.x-c.r*1.33,c.y-c.r*.62+2,m.width/3,m.height/3)
+  if(c.gold){
+   const near=a.mode==='air'&&a.vy>0&&abs(c.x-a.x)<108?clamp(1-(c.y-a.y)/155):0
+   const lit=max(near,c.struck?clamp(1-u*2):0)
+   // A band of honey along the mushroom rim, brightening under his boots.
+   g.translate(c.x,c.y);g.globalCompositeOperation='lighter'
+   shine(g,0,5,c.r*1.6,'255,161,23',.58+.35*lit,19+18*lit)
+   g.strokeStyle='#ffb033';g.lineWidth=2.2;g.beginPath();g.moveTo(-c.r,5)
+   g.quadraticCurveTo(0,-5,c.r,5);g.stroke()
+   for(let j=-2;j<=2;j++){
+    const x=j*11,y=-3-abs(2-j*j)*1.8-(1+sin(t*3+j))*(2+lit*4)
+    g.fillStyle='#ffdb82';g.fillRect(x-1,y,2,3+lit*4)
+   }
+  }
+  g.restore()
   if(!shelf){piece(g,'turf',c.x-7,c.y+46,.42,false);piece(g,'sprig',c.x+16,c.y+45,.29,true)}
   g.save();g.globalCompositeOperation='lighter';shine(g,c.x,c.y+13,c.r*1.5,'255,170,90',.4*b+max(0,1-u)*.5,20);g.restore()
  }

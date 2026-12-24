@@ -88,6 +88,10 @@ For music changes, listen through a loop boundary. Bring the 808, desk gates and
 
 **Teach a shape and bring it back.** On the Crown, a bright upturned ribbon first offers a running jump across the ravine. The same curl faces left on the sunrise crossing. Try both crossings at a run, then take the smaller steps. Test the early and late edges of the takeoff window with two thumbs.
 
+**Give the cue time to travel.** The embers crossing the giant’s shoulder show the height and direction of each sweep. Both sides light up before a clap. Check this on a narrow phone, where the hands themselves can start offscreen. A player should be able to read the rhythm with sound muted.
+
+**Honor the last frame the player saw.** The Hollow’s swinging prism can turn between the release and the next physics step. Follow the beam that was drawn at release. Check both edges of the alignment and play on from the rock below. On Windward Ice, let go of the tram wire early and see whether the landing on the shelf leaves time for the second swing.
+
 **Let players read the route.** In the Hollow of Stars, the dog can bound ahead while the last occupied stone stays lit under the player. Pause for a few seconds on each step and check that the next pawprint is visible.
 
 [Compare the six routes and the sunrise crossing](mountain-routes.mp4) with the earlier layouts. The two sides show different ways to play the same stretch.

@@ -6,20 +6,21 @@ const {join}=require('node:path')
 const {runInNewContext}=require('node:vm')
 
 // `every` lights a lantern on every ledge, so a test can begin at any of them.
-function visit(saved,every){
+function visit(saved,every,hz=60){
+ let pad
  const noop=()=>{},held=new Set(),window={},Discover={add(p){Object.assign(this,p)}}
  const s={room:'lanternwood',p:{x:170,y:7067},dog:{},keys:{use:'e',up:'w',left:'a',right:'d',down:'s',call:'c'},discover:saved?{lanternwood:saved}:{},calm:false,muted:true}
  const v={t:0},exits=[],api={fx:noop,save:noop,toast:noop,go(i){exits.push(i);s.room=i}}
- const world={window,Discover,Windward:{pad:()=>null},Journal:{remember:noop},SceneRaster:{snap:n=>n,scale:4/3},matchMedia:()=>({matches:false}),document:{hidden:false}}
+ const world={window,Discover,Windward:{pad:p=>{pad=p;return null}},Journal:{remember:noop},SceneRaster:{snap:n=>n,scale:4/3},matchMedia:()=>({matches:false}),document:{hidden:false}}
  world.window.Windward=world.Windward
  for(const f of ['climb','lanternwood']){runInNewContext(readFileSync(join(__dirname,`../js/${f}.js`),'utf8').replace(/lamps:\[[\d,]+\]/,m=>every?'lamps:camps.map((c,i)=>i)':m),world);world.Climb=window.Climb}
  const room=Discover.rooms.lanternwood,W=window.Lanternwood;W.enter(s,api,null)
  const dirs=d=>{held.delete('arrowleft');held.delete('arrowright');if(d)held.add(d<0?'arrowleft':'arrowright')}
- const tick=()=>{v.t+=1/60;room.traverse(s,v,api,1/60,held)}
- return {s,W,dirs,tick,exits,look:()=>W.look(s),press:W.press,release:W.release}
+ const tick=()=>{v.t+=1/hz;room.traverse(s,v,api,1/hz,held)}
+ return {s,W,dirs,tick,pad,exits,look:()=>W.look(s),press:W.press,release:W.release}
 }
 // Plays the way a person would, with the arrows and one button.
-function climb(g,log=()=>{}){
+function climb(g,log=()=>{},gold=false){
  const {s,W,dirs,tick,look,press,release}=g,p=s.p
  const until=(t,f=()=>{},n=700)=>{for(let i=0;i<n;i++){if(t())return true;if(look().mode==='tug')throw Error('fell home '+look().home+' '+Math.round(p.x)+','+Math.round(p.y));f();tick()}throw Error('stuck home '+look().home+' '+look().mode+' '+Math.round(p.x)+','+Math.round(p.y)+' '+t)}
  const onto=q=>()=>look().mode==='ground'&&look().on===q
@@ -49,16 +50,32 @@ function climb(g,log=()=>{}){
  until(()=>p.x>1560,()=>dirs(1));release();dirs(0);press();ride(6,[1560,4830]);land(bough(5),1480);jumpAt(1378,-1);ride(7,[1200,4600]);land(bough(6),1200);log('pale gate')
  // Bark
  until(()=>look().home===5,()=>steer(1100));jumpAt(1052,-1);until(onto(bough(7)),()=>dirs(-1));release()
- jumpAt(490,-1);until(onto(bough(8)),()=>steer(300));release();log('under the log')
+ const spring=i=>{
+  const c=W.caps[i]
+  until(()=>p.x<c.x+85&&look().vy>-60)
+  release();until(()=>look().vy>0&&p.y>=c.y-18)
+  press();until(()=>c.hit<.05);assert.ok(c.struck);log('spring '+i)
+ }
  const kicks=(top,over,when=()=>true)=>until(()=>look().mode==='ground'&&p.y<top,()=>{const a=look();if(a.mode==='wall'){dirs(0);if(a.wallTime>.05&&when(a)){release();press()}}else if(p.y<top+40)dirs(over)},1500)
- until(()=>Math.abs(p.x-250)<16,()=>steer(250));dirs(-1);press();tick();until(()=>look().mode==='wall',()=>dirs(-1))
- kicks(4114,1);log('log one')
+ if(gold){
+  jumpAt(811,-1);spring(8);land(log1(0),390);release()
+ }else{
+  jumpAt(490,-1);until(onto(bough(8)),()=>steer(300));release();log('under the log')
+  until(()=>Math.abs(p.x-250)<16,()=>steer(250));dirs(-1);press();tick();until(()=>look().mode==='wall',()=>dirs(-1))
+  kicks(4114,1)
+ }
+ log('log one')
  jumpAt(436,1);until(()=>look().mode==='wall',()=>dirs(1));kicks(3703,1,a=>a.wall<0||a.y<3800||a.y>3945);until(()=>look().home===6,()=>steer(700));log('bark')
  // Toadstools
  jumpAt(746,1);until(()=>look().vy<-600,()=>steer(880))
- for(const c of [2,3]){tick();until(()=>look().vy<-600,()=>steer(W.caps[c].x))}
- tick();land(bough(9),1640);log('toadstools')
- until(()=>p.x>1600,()=>dirs(1));lit(8);jumpAt(1546,-1);ride(8,[1250,2985]);until(()=>look().vy<-600,()=>steer(1190));land(bough(10),1150);until(()=>look().home===7,()=>steer(1130));log('high toadstool')
+ if(gold){
+  dirs(1);spring(2);until(()=>look().seed?.i===8)
+ }else{
+  for(const c of [2,3]){tick();until(()=>look().vy<-600,()=>steer(W.caps[c].x))}
+  tick();land(bough(9),1640);log('toadstools')
+  until(()=>p.x>1600,()=>dirs(1));lit(8);jumpAt(1546,-1)
+ }
+ ride(8,[1250,2985]);until(()=>look().vy<-600,()=>steer(1190));land(bough(10),1150);until(()=>look().home===7,()=>steer(1130));log('high toadstool')
  // All of it
  jumpAt(1052,-1);until(onto(bough(11)),()=>dirs(-1));release()
  jumpAt(490,-1);ride(9,[420,2560],[420,2400]);ride(10,[360,2240],[440,2150]);land(asleep(3),500);jumpAt(575,1);land(asleep(4),790);jumpAt(864,1);land(bough(12),1120);until(()=>look().home===8,()=>steer(1130));log('relay')
@@ -77,6 +94,35 @@ test('the wood can be climbed in one go, after the hart',()=>{
  for(let i=0;i<360;i++)g.tick()
  g.dirs(1);for(let i=0;i<400&&!g.exits.length;i++)g.tick()
  assert.deepEqual(g.exits,['ravine'])
+})
+test('time both gold caps to clear the log and fly straight to the seed',()=>{
+ const g=visit(),seen=[]
+ climb(g,n=>seen.push(n),true)
+ assert.equal(g.look().falls,0)
+ assert.equal(g.s.discover.lanternwood.topped,true)
+ assert.ok(seen.includes('spring 8')&&seen.includes('spring 2'))
+ assert.ok(!seen.includes('toadstools')&&!seen.includes('under the log'))
+})
+test('a gold cap accepts a fresh jump either side of contact, never hold or a stale tap',()=>{
+ for(const hz of [30,60,120])for(const timing of ['early','late','hold','stale']){
+  const {s,pad,W,tick,look}=visit({home:5},true,hz)
+  const until=f=>{for(let i=0;i<hz*2&&!f();i++)tick();assert.ok(f(),timing+' at '+hz)}
+  pad.turn(-1);until(()=>s.p.x<1052);pad.press()
+  until(()=>look().on?.bough?.i===7);pad.release()
+  until(()=>s.p.x<811);pad.press()
+  const c=W.caps[8]
+  if(timing!=='hold'){
+   until(()=>look().vy>=-65&&s.p.x<790);pad.release()
+   if(timing==='stale')pad.press()
+   if(timing==='early'){until(()=>look().vy>0&&s.p.y>=c.y-18);pad.press()}
+  }
+  until(()=>c.hit<.05)
+  if(timing==='late'){tick();pad.press()}
+  until(()=>c.hit>.12)
+  assert.equal(c.struck,timing==='early'||timing==='late')
+  if(c.struck)until(()=>look().on===W.logs[0].top)
+  else assert.ok(s.p.y>4410)
+ }
 })
 test('step down to the exposed root or jump cleanly over it, then bounce from the far bank',()=>{
  for(const hop of [false,true]){

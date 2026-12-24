@@ -248,12 +248,22 @@ window.StarhollowScene=(()=>{
   g.restore();g.globalAlpha=1
  }
  function prism(g,p,a,t){
-  const on=a.lamp.aim===p||a.lamp.path.some(([x,y])=>x===p.x&&y===p.y),c=cos(p.out),s=-sin(p.out)
+  const path=a.lamp.path,i=path.findIndex(([x,y])=>x===p.x&&y===p.y)
+  const on=a.lamp.aim===p||i>=0
+  // Both corners catch the same warm glint. It can be seen from the
+  // lower shelf, even before he has raised the lamp. While in flight,
+  // the bent line stays where it was when he jumped.
+  const linked=i>0?path.length>3:p.next||Starhollow.prisms.some(q=>q.next===p)
+  const end=path[i+1],angle=i>0&&end?atan2(p.y-end[1],end[0]-p.x):p.next?atan2(p.y-p.next.y,p.next.x-p.x):p.out
+  const c=cos(angle),s=-sin(angle)
   // Where it would send him, faintly, all the time
   g.save();g.globalCompositeOperation='lighter';const q=g.createLinearGradient(p.x,p.y,p.x+c*p.len,p.y+s*p.len);q.addColorStop(0,`rgba(200,225,255,${on?.3:.42})`);q.addColorStop(1,'rgba(200,225,255,0)');g.strokeStyle=q;g.lineWidth=2;g.setLineDash([3,9]);g.lineDashOffset=-t*26;g.beginPath();g.moveTo(p.x+c*30,p.y+s*30);g.lineTo(p.x+c*p.len,p.y+s*p.len);g.stroke();g.setLineDash([]);shine(g,p.x,p.y,on?120:74,'200,220,255',on?.7:.36);g.restore()
+  if(linked){
+   g.save();g.globalCompositeOperation='lighter';shine(g,p.x,p.y,86,'255,184,75',.76);g.restore()
+  }
   g.save();g.translate(p.x,p.y);g.rotate(-p.out+PI/2)
   const tri=[[0,-30],[25,17],[-25,17]];g.lineJoin='round';g.lineWidth=5;g.strokeStyle='#060818';g.beginPath();tri.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.stroke()
-  facet(g,tri,'#5a79c8');facet(g,[[0,-30],[25,17],[0,4]],'#a8c8ff');facet(g,[[0,-30],[-25,17],[0,4]],'#e9f4ff',.9);facet(g,[[25,17],[-25,17],[0,4]],'#8a7be0')
+  facet(g,tri,'#5a79c8');facet(g,[[0,-30],[25,17],[0,4]],linked?'#ffc475':'#a8c8ff');facet(g,[[0,-30],[-25,17],[0,4]],linked?'#fff8cb':'#e9f4ff',.9);facet(g,[[25,17],[-25,17],[0,4]],'#8a7be0')
   g.strokeStyle='#fff';g.globalAlpha=.8;g.lineWidth=1.3;g.beginPath();g.moveTo(-23,16);g.lineTo(0,-28);g.stroke()
   ;['#ff8fa8','#ffd98f','#9affc4','#8fc0ff','#d6a0ff'].forEach((h,i)=>{g.globalAlpha=.75;g.strokeStyle=h;g.lineWidth=2;g.beginPath();g.moveTo(-8+i*4,12);g.lineTo(-3+i*1.5,-12);g.stroke()})
   g.restore();g.globalAlpha=1

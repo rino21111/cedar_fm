@@ -54,7 +54,7 @@ window.Crown=(()=>{
  const NEAR={seed:78,rune:82,star:84}
  const NOTES=[220,277.18,329.63,369.99,440,554.37,659.25,739.99,880,1108.73,1318.5]
  const note=(i,power,long,late)=>chime(NOTES[clamp(floor(i),0,NOTES.length-1)],power,long,late)
- let lip=null,hold=null,held=0,ox=null,free=0,line=null,curtain=null,beam=null,run=null,sun=0,edge=9999,beatWas=-1
+ let returning=false,lip=null,hold=null,held=0,ox=null,free=0,line=null,curtain=null,beam=null,run=null,sun=0,edge=9999,beatWas=-1
  const place=Climb.place({id:'crown',title:'The Crown',W,H,paths:ledges,walls,camps,lamps:[5,7],deep:430,button:'Jump, or hold in the air to take hold of what is near',
   memory:'The sun put the aurora out behind us one step at a time. Then there was nothing left to climb, and he barked at all of it.',
   on:{scene:()=>window.CrownScene,look,reset,tick,air,takeoff,modes:{drift:carried,ride,swing,leap},after,fall:drop,last:()=>a.going,
@@ -63,7 +63,7 @@ window.Crown=(()=>{
    describe:()=>a.home===SUMMIT?'There is no more up.':sun?'Run!':'The last of the night can still be stood on.'}})
  const {a,surface,emit}=place
  Object.assign(a,{rim:'#ffd2c4',wind:1.1})
- function drop(){hold=line=curtain=beam=run=null}
+ function drop(){returning=false;hold=line=curtain=beam=run=null}
  function reset(){
   drop();lip=null;held=0;ox=null;free=0;sun=a.home===SUMMIT?1:0;edge=9999;a.going=0
   for(const q of things){q.gone=q.q=0;if(q.kind==='rune')[q.x,q.y]=spot(q,a.clock);else[q.x,q.y]=q.home}
@@ -91,18 +91,30 @@ window.Crown=(()=>{
  // The shared jump buffer still applies, including just beyond the lip.
  function takeoff(){
   const q=ribbons[a.on?.ribbon]??lip
+  // A quick second jump keeps the speed of the reverse curl. Wait a
+  // moment and the ordinary final stepping stone is still within reach.
+  if(q===ribbons[9]&&returning&&a.landed<.195&&a.vx< -190&&a.dir<0){
+   returning=false
+   a.vx=-490
+   emit('spray',a.x,a.y,{side:-1,force:1})
+   return 978
+  }
+  returning=false
   if(!q?.curl)return
   const d=sign(q.run),p=d>0?q.r-a.x:a.x-q.l
   if(p>q.curl||p< -45||a.vx*d<115||q.live<=.25)return
   const power=clamp((a.vx*d-115)/150)*ease((q.curl-p)/34)
   if(!power)return
+  if(q===ribbons[7])returning=power>.72
   a.vx+=q.run*power
   emit('spray',a.x,a.y,{side:d,force:power})
   return mix(Climb.JUMP,q.launch,power)
  }
  function tick(dt){
-  if(a.mode==='ground')lip=ribbons[a.on?.ribbon]
-  else if(a.coyote>=Climb.motion.grace)lip=null
+  if(a.mode==='ground'){
+   lip=ribbons[a.on?.ribbon]
+   if(lip!==ribbons[9]||a.landed>=.195)returning=false
+  }else if(a.coyote>=Climb.motion.grace)lip=null
   for(const q of things){
    if(q.kind==='rune'){const [x,y]=spot(q,a.clock);q.vx=(x-q.x)/dt;q.vy=(y-q.y)/dt;q.x=x;q.y=y}
    if(q.gone){q.gone=max(0,q.gone-dt);if(!q.gone)[q.x,q.y]=q.home}
@@ -230,10 +242,10 @@ window.Crown=(()=>{
   if(a.home===6)hint('sway','They swing. Go over when the next one comes to meet you.',6000)
   if(a.home===7)hint('all','Seed, curtain, hand, star, ice. One after another.',6500)
   if(a.home===LAST&&!a.going)hint('sun','The sky is very light behind you.',5000)
-  if(a.going>.2&&!a.arrived)hint('run','The sun! Go!',2600)
+  if(a.going>.2&&!a.arrived)hint('run','Jump again as you land on gold!',3200)
   if(a.arrived>7)hint('on','Bellweather Peak. The hut is just along the top.',6500)
   if(a.arrived>4&&a.mode==='ground'&&a.x<=62){place.onward();return true}
  }
- function look(){return Object.assign(a,{hold,held,line,curtain,beam:hold?.kind==='star'?beam:null,sun,edge,aim:target()})}
+ function look(){return Object.assign(a,{hold,held,line,curtain,beam:hold?.kind==='star'?beam:null,sun,edge,returning,aim:target()})}
  return {W,H,BEAT,ledges,walls,ribbons,curtains,things,camps:place.camps,lamps:place.lamps,paths:ledges,surface,look,press:place.press,release:place.release,target,enter:place.enter}
 })()

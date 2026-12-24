@@ -18,7 +18,7 @@ function visit(saved,every,hz=60){
  return {s,W,dirs,tick,exits,look:()=>W.look(s),press:W.press,release:W.release}
 }
 // Plays the way a person would: keys and one button, reading the ice he can reach.
-function climb(g,log=()=>{}){
+function climb(g,log=()=>{},high=false){
  const {s,W,dirs,tick,look,press,release}=g
  const until=(t,f=()=>{},n=600)=>{for(let i=0;i<n;i++){if(t())return true;if(look().mode==='tug')throw Error('fell '+Math.round(s.p.x)+','+Math.round(s.p.y)+' home '+look().home);f();tick()}throw Error('stuck '+look().mode+' '+Math.round(s.p.x)+','+Math.round(s.p.y)+' home '+look().home+' '+t)}
  const on=(y,l=-99,r=9999)=>()=>look().mode==='ground'&&Math.abs(s.p.y-y)<2&&s.p.x>l&&s.p.x<r
@@ -55,8 +55,15 @@ function climb(g,log=()=>{}){
  dirs(1);until(past(296,1));jumpAt(288,-1);until(()=>look().mode==='wall',()=>dirs(-1));chimney(1330);log('wake')
  jumpAt(880,1);until(()=>look().mode==='air'&&look().vy>-250);swing(9,1,.72);until(on(1180),()=>dirs(1));log('N')
  jumpAt(1535,1);until(()=>look().mode==='wall',()=>dirs(1));chimney(800);log('M5')
- dirs(-1);jumpAt(1318,-1);until(on(760),()=>dirs(-1));log('M4')
- jumpAt(918,-1);until(on(802));release();jumpAt(582,-1);until(()=>look().mode==='air'&&look().vy>-250);swing(10,-1,.72);until(on(640),()=>dirs(-1));log('SUMMIT')
+ dirs(-1);jumpAt(1318,-1)
+ if(high){
+  until(()=>look().mode==='air'&&look().vy>-250);swing(13,-1,.56);log('wire')
+  until(()=>look().mode==='air'&&look().vy>-120)
+ }else{
+  until(on(760),()=>dirs(-1));log('M4')
+  jumpAt(918,-1);until(on(802));release();jumpAt(582,-1);until(()=>look().mode==='air'&&look().vy>-250)
+ }
+ swing(10,-1,.72);until(on(640),()=>dirs(-1));log('SUMMIT')
  dirs(0);
 }
 
@@ -199,6 +206,48 @@ test('the refuge midway through the thin ice leaves the final two hooks in reach
  assert.deepEqual(path.hooks,[7,8])
  assert.equal(g.look().home,8)
  assert.equal(g.look().falls,0)
+})
+
+test('the tram wire clears both shelves while the slide is running',()=>{
+ const g=visit(),tick=g.tick,landings=[]
+ let last
+ g.tick=()=>{
+  tick()
+  const a=g.look()
+  if(a.mode==='ground'&&last!=='ground'&&a.y<=802)landings.push(a.y)
+  last=a.mode
+ }
+ climb(g,name=>{if(name==='wire')assert.equal(g.look().awake,true)},true)
+ assert.deepEqual(landings,[800,640])
+ assert.equal(g.look().falls,0)
+ assert.equal(g.s.discover.windward.topped,true)
+})
+
+test('throw off the frost on the upswing, or recover a short throw on the last shelf',()=>{
+ for(const hz of [30,60,120])for(const short of [false,true]){
+  const g=visit(null,false,hz)
+  Object.assign(g.s.p,{x:1340,y:800})
+  const tail=short?[[44,'.'],[93,'J'],[105,'.'],[109,'J'],[143,'.']]:[[52,'.'],[68,'J'],[114,'.']]
+  const path=play(g,[[0,'L'],[6,'J'],[16,'.'],[20,'J'],...tail],short?201:160,hz)
+  assert.deepEqual(path.hooks,[13,10])
+  assert.deepEqual(path.landings,short?[800,802,640]:[800,640])
+ }
+})
+
+test('an early release leaves him on the final wall, exposed to the slide',()=>{
+ const g=visit()
+ assert.throws(()=>climb(g,n=>{if(n==='M5')throw 'stop'}),e=>e==='stop')
+ const path=play(g,[[0,'L'],[12,'J'],[22,'.'],[26,'J'],[58,'.'],[74,'J'],[104,'.']],180)
+ assert.deepEqual(path.hooks,[13,10])
+ assert.equal(g.look().mode,'wall')
+ for(let i=0;i<24;i++)g.tick()
+ assert.equal(g.look().mode,'tug')
+ g.dirs(0)
+ for(let i=0;i<60;i++)g.tick()
+ assert.equal(g.look().falls,1)
+ assert.equal(g.look().home,9)
+ assert.equal(g.look().mode,'ground')
+ assert.equal(g.look().awake,false)
 })
 
 module.exports={visit,climb}
