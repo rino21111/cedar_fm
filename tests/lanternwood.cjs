@@ -34,8 +34,10 @@ function climb(g,log=()=>{}){
   release()
  }
  const land=(q,x)=>until(onto(q),()=>steer(x)),asleep=i=>W.sleepers[i].surface,log1=i=>W.logs[i].top
- jumpAt(612,1);until(()=>look().mode==='ground');log('pool')
- dirs(1);until(()=>p.x>1150);press();until(()=>p.y<6840,()=>steer(1440));release();land(bough(0),1440);log('bough')
+ // The high line. Ease off in midair as the third cap comes into view.
+ jumpAt(316,1);until(()=>W.caps[5].hit<.05);until(()=>W.caps[6].hit<.05);log('pool')
+ until(()=>p.x>917);dirs(0);for(let i=0;i<10;i++)tick()
+ dirs(1);until(()=>W.caps[7].hit<.05);release();land(bough(0),1440);log('bough')
  dirs(1);until(()=>look().home===1);jumpAt(1385,-1);ride(0,[1100,6520]);land(bough(1),1110);log('great tree')
  jumpAt(1052,-1);until(onto(bough(2)),()=>dirs(-1));release()
  jumpAt(494,-1);ride(1,[262,0]);ride(2,[262,6000]);land(bough(3),262);log('left tree')
@@ -62,7 +64,7 @@ function climb(g,log=()=>{}){
  jumpAt(490,-1);ride(9,[420,2560],[420,2400]);ride(10,[360,2240],[440,2150]);land(asleep(3),500);jumpAt(575,1);land(asleep(4),790);jumpAt(864,1);land(bough(12),1120);until(()=>look().home===8,()=>steer(1130));log('relay')
  jumpAt(1325,1);ride(11,[1480,1810],[1500,1690]);land(bough(13),1520);until(()=>look().home===9,()=>steer(1600));log('hart')
  const hop=(i,x)=>{const q=W.grown[i],d=Math.sign((q.l+q.r)/2-p.x);until(()=>q.on>.6,()=>{const h=look().on;steer(d<0?Math.max(h.l+22,1360*(i===0||i===5)):h.r-22)});jumpAt(x,d);land(q.surface,(q.l+q.r)/2);release();log('grown '+i)}
- hop(0,1372);hop(1,1338);hop(2,1492);hop(3,1348);hop(4,1502)
+ hop(0,1372);hop(1,1338);hop(2,1469);hop(3,1248);hop(4,1154)
  jumpAt(1335,1);ride(12,[1480,1080]);land(bough(14),1480);dirs(1);until(()=>look().home===10);log('second run')
  hop(5,1360);hop(6,1090);hop(7,796);hop(8,576);hop(9,464);hop(10,622);hop(11,858)
  until(()=>look().home===11,()=>steer(p.y>330?1230:1500),1500);log('top');dirs(0)
@@ -75,6 +77,33 @@ test('the wood can be climbed in one go, after the hart',()=>{
  for(let i=0;i<360;i++)g.tick()
  g.dirs(1);for(let i=0;i<400&&!g.exits.length;i++)g.tick()
  assert.deepEqual(g.exits,['weepingstair'])
+})
+test('step down to the exposed root or jump cleanly over it, then bounce from the far bank',()=>{
+ for(const hop of [false,true]){
+  const {W,s,dirs,tick,look,press,release}=visit()
+  const until=test=>{for(let i=0;i<160;i++){if(test())return;tick()}assert.fail('lost the low route')}
+  dirs(1)
+  if(hop)until(()=>s.p.x>=612)
+  else{until(()=>look().on?.root===W.root);until(()=>s.p.x>723)}
+  press();until(()=>look().mode==='air')
+  until(()=>look().mode==='ground'&&s.p.x>830)
+  release();until(()=>s.p.x>1150)
+  press();until(()=>W.caps[0].hit<.05)
+  release();until(()=>s.p.x>1450);dirs(0)
+  until(()=>look().home===1)
+  assert.equal(look().falls,0)
+ }
+})
+test('steering into the high pair of caps skips the lower bark tunnel',()=>{
+ const {W,look,tick,dirs,s,press,release}=visit({home:5},true)
+ const until=test=>{for(let i=0;i<140;i++){if(test())return;tick()}assert.fail('lost the high line')}
+ dirs(-1);until(()=>s.p.x<1052);press()
+ until(()=>look().mode==='ground'&&look().on.bough?.i===7)
+ release();until(()=>s.p.x<811);press()
+ until(()=>W.caps[8].hit<.05);release()
+ until(()=>s.p.x<527);dirs(0);until(()=>W.caps[9].hit<.05)
+ dirs(-1);until(()=>look().mode==='ground'&&look().on===W.logs[0].top)
+ assert.equal(look().falls,0)
 })
 test('a fall brings him gently back to the last lantern, and the hart waits',()=>{
  const g=visit({home:10},true),{look,tick,dirs}=g

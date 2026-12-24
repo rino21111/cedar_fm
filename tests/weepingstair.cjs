@@ -28,7 +28,7 @@ function climb(g,log=()=>{}){
  // Up to the ring at the top, then out to one side
  const top=(i,d)=>until(()=>look().fall?.i!==i,()=>{const f=W.falls[i];steer(d>0?f.r-26:f.l+26)})
  const onto=(q,x)=>{until(on(q),()=>steer(x));release()}
- jumpAt(585,1);catchFall(0);top(0,1);onto(W.islands[0],880);log('first fall')
+ jumpAt(307,1);catchFall(14);top(14,1);catchFall(0);top(0,1);onto(W.islands[0],880);log('first fall')
  steer(1140);until(()=>look().tide<0,()=>steer(1140));log('well')
  jumpAt(1236,1);catchFall(1);top(1,1);onto(W.islands[1],1640);log('right ledge')
  jumpAt(1572,-1);catchFall(1);top(1,-1);until(()=>look().tide>0,()=>steer(1255));log('hanging moon');catchFall(2);top(2,-1);onto(W.islands[2],930);log('third island')
@@ -70,6 +70,38 @@ test('the stair can be climbed in one go, by the falls',()=>{
  assert.equal(g.look().flood,g.W.LAKE)
  g.dirs(1);for(let i=0;i<400&&!g.exits.length;i++)g.tick()
  assert.deepEqual(g.exits,['sleepingstones'])
+})
+test('the lower pool can still be crossed by waiting for the tall fall',()=>{
+ const {W,look,dirs,tick,s,press}=visit()
+ dirs(1)
+ for(let i=0;i<110&&s.p.x<585;i++)tick()
+ assert.equal(look().mode,'ground')
+ press();let rode=false
+ for(let i=0;i<250&&look().home!==1;i++){
+  const a=look()
+  if(a.fall){
+   assert.equal(a.fall,W.falls[0]);rode=true
+   dirs(a.x<688?1:a.x>701?-1:0)
+  }else dirs(1)
+  tick()
+ }
+ assert.ok(rode)
+ assert.equal(look().home,1)
+ assert.equal(look().falls,0)
+})
+test('peel off the broad fall and ride the first rising stone to the upper shelf',()=>{
+ const {W,look,dirs,tick,s,press,release}=visit({home:5},true)
+ const aim=x=>dirs(s.p.x<x-8?1:s.p.x>x+8?-1:0)
+ const until=(test,x)=>{for(let i=0;i<200;i++){if(test())return;aim(x);tick()}assert.fail('missed a transfer '+x)}
+ until(()=>s.p.x<486,400);press()
+ until(()=>look().fall===W.falls[6],400)
+ until(()=>s.p.y<3380,398)
+ until(()=>look().fall===W.falls[15],596)
+ until(()=>s.p.y<3050,606)
+ until(()=>look().mode==='ground'&&look().on===W.stones[2].surface,817)
+ release();until(()=>s.p.y<2722,805);press()
+ until(()=>look().home===6,675)
+ assert.equal(look().falls,0)
 })
 test('the flood sweeps him back to the last lantern and everything settles again',()=>{
  const g=visit({home:8},true),{look,tick,dirs,W}=g

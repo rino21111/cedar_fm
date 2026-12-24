@@ -17,13 +17,23 @@ window.Crown=(()=>{
  // that come and go. The last five are put out by the sun, from the right.
  // Three of them are slow swells, big enough to throw him if he picks the top.
  const ribbons=[
-  {l:550,r:900,y:6590,run:60},{l:980,r:1290,y:6510,on:3.1,off:1.1,at:0},{l:1370,r:1700,y:6430,run:-70},
+  // The high jump clears the whole ravine. Run off the curl instead
+  // and a second, lower wave folds back underneath the island.
+  {l:528,r:920,y:6595,run:105,bow:35,bank:56,curl:134,launch:943},
+  {l:948,r:1258,y:6584,bow:12,bank:91},{l:1360,r:1650,y:6422,run:-38,bow:18},
   {l:430,r:650,y:5850,run:-60},
   {l:1040,r:1300,y:5165,run:50},
   {l:760,r:970,y:4000,run:-40},
-  {l:1370,r:1530,y:950,last:1},{l:1130,r:1260,y:880,last:1},{l:900,r:1020,y:808,last:1},{l:680,r:790,y:738,last:1},{l:460,r:570,y:672,last:1},
-  {l:320,r:870,y:3500,amp:58,from:5},{l:985,r:1510,y:3380,amp:66,from:5},{l:560,r:780,y:2225,run:-30},{l:330,r:470,y:2150,on:3.4,off:1,at:0},{l:830,r:1030,y:1445}
- ].map((q,i)=>({amp:7,run:0,from:0,...q,i,live:1,dip:0,at0:q.y,surface:walk(Array.from({length:q.amp?33:13},(_,k)=>[mix(q.l,q.r,k/(q.amp?32:12)),q.y]),{ribbon:i})}))
+  // At sunrise the same curl returns in reverse. Carry the jump over
+  // the short step, or take the step and make two ordinary jumps.
+  {l:1350,r:1540,y:959,last:1,bow:13},{l:1080,r:1266,y:883,last:1,run:-86,bow:12,bank:44,curl:116,launch:804},
+  {l:923,r:1016,y:794,last:1},{l:659,r:840,y:728,last:1,bow:14},{l:452,r:580,y:665,last:1},
+  {l:320,r:870,y:3500,amp:58,from:5},{l:985,r:1510,y:3380,amp:66,from:5},{l:560,r:780,y:2225,run:-30},{l:330,r:470,y:2150,on:3.4,off:1,at:0},{l:830,r:1030,y:1445},
+  // Catch a missed seed or a late transfer between curtains. They lead
+  // back to the same move, below the successful line.
+  {l:593,r:813,y:6140,bow:14,bank:17,from:1},
+  {l:954,r:1174,y:3030,bow:20,bank:24,from:6}
+ ].map((q,i)=>({amp:7,run:0,from:0,...q,i,live:1,dip:0,at0:q.y,surface:walk(Array.from({length:q.amp||q.bow?33:13},(_,k)=>[mix(q.l,q.r,k/(q.amp||q.bow?32:12)),q.y]),{ribbon:i})}))
  // Curtains of it, hanging. They go up, and so does he.
  const curtains=[{l:170,r:270,t:5365,b:5870},{l:610,r:710,t:1290,b:1860},
   // These three swing to and fro, and do not all swing together
@@ -44,10 +54,10 @@ window.Crown=(()=>{
  const NEAR={seed:78,rune:82,star:84}
  const NOTES=[220,277.18,329.63,369.99,440,554.37,659.25,739.99,880,1108.73,1318.5]
  const note=(i,power,long,late)=>chime(NOTES[clamp(floor(i),0,NOTES.length-1)],power,long,late)
- let hold=null,held=0,ox=null,free=0,line=null,curtain=null,beam=null,run=null,sun=0,edge=9999,beatWas=-1
+ let lip=null,hold=null,held=0,ox=null,free=0,line=null,curtain=null,beam=null,run=null,sun=0,edge=9999,beatWas=-1
  const place=Climb.place({id:'crown',title:'The Crown',W,H,paths:ledges,walls,camps,lamps:[5,7],deep:430,button:'Jump, or hold in the air to take hold of what is near',
   memory:'The sun put the aurora out behind us one step at a time. Then there was nothing left to climb, and he barked at all of it.',
-  on:{scene:()=>window.CrownScene,look,reset,tick,air,modes:{drift:carried,ride,swing,leap},after,fall:drop,last:()=>a.going,
+  on:{scene:()=>window.CrownScene,look,reset,tick,air,takeoff,modes:{drift:carried,ride,swing,leap},after,fall:drop,last:()=>a.going,
    walks:()=>ribbons.filter(q=>q.live>.25).map(q=>q.surface),
    eye:()=>a.arrived?350:325,haste:()=>a.mode==='ride'?6.5:5,
    describe:()=>a.home===SUMMIT?'There is no more up.':sun?'Run!':'The last of the night can still be stood on.'}})
@@ -55,7 +65,7 @@ window.Crown=(()=>{
  Object.assign(a,{rim:'#ffd2c4',wind:1.1})
  function drop(){hold=line=curtain=beam=run=null}
  function reset(){
-  drop();held=0;ox=null;free=0;sun=a.home===SUMMIT?1:0;edge=9999;a.going=0
+  drop();lip=null;held=0;ox=null;free=0;sun=a.home===SUMMIT?1:0;edge=9999;a.going=0
   for(const q of things){q.gone=q.q=0;if(q.kind==='rune')[q.x,q.y]=spot(q,a.clock);else[q.x,q.y]=q.home}
   for(const q of ribbons){q.live=a.home===SUMMIT&&q.last||a.home<q.from?0:1;lay(q)}
  }
@@ -70,11 +80,29 @@ window.Crown=(()=>{
   const t=a.clock,r=min(q.r,q.last?edge:1e9),here=a.on===q.surface&&a.mode==='ground'
   for(let n=q.surface.path.length-1,k=0;k<=n;k++){
    const p=q.surface.path[k],x=mix(q.l,r,k/n)
-   p[0]=x;p[1]=q.y+q.amp*sin(x*.017-t*1.5+q.i)+(here?q.dip*exp(-(((x-a.x)/70)**2)):0)
+   // Keep the crest at a fixed world position as sunlight eats the tail.
+   const u=clamp((x-q.l)/(q.r-q.l)),v=q.run<0?1-u:u
+   const rise=(q.bank||0)*ease((v-.36)/.64)-(q.bow||0)*sin(u*PI)
+   p[0]=x;p[1]=q.y-rise+q.amp*sin(x*.017-t*1.5+q.i)+(here?q.dip*exp(-(((x-a.x)/70)**2)):0)
   }
   q.surface.l=q.l;q.surface.r=r;q.surface.rise=3
  }
+ // A running jump off the bright, upturned end borrows the current.
+ // The shared jump buffer still applies, including just beyond the lip.
+ function takeoff(){
+  const q=ribbons[a.on?.ribbon]??lip
+  if(!q?.curl)return
+  const d=sign(q.run),p=d>0?q.r-a.x:a.x-q.l
+  if(p>q.curl||p< -45||a.vx*d<115||q.live<=.25)return
+  const power=clamp((a.vx*d-115)/150)*ease((q.curl-p)/34)
+  if(!power)return
+  a.vx+=q.run*power
+  emit('spray',a.x,a.y,{side:d,force:power})
+  return mix(Climb.JUMP,q.launch,power)
+ }
  function tick(dt){
+  if(a.mode==='ground')lip=ribbons[a.on?.ribbon]
+  else if(a.coyote>=Climb.motion.grace)lip=null
   for(const q of things){
    if(q.kind==='rune'){const [x,y]=spot(q,a.clock);q.vx=(x-q.x)/dt;q.vy=(y-q.y)/dt;q.x=x;q.y=y}
    if(q.gone){q.gone=max(0,q.gone-dt);if(!q.gone)[q.x,q.y]=q.home}
@@ -95,7 +123,7 @@ window.Crown=(()=>{
    q.live=live;q.dip+=((a.on===q.surface&&a.mode==='ground'?8:0)-q.dip)*(1-exp(-dt*9));lay(q)
    if(a.mode==='ground'&&a.on===q.surface){
     if(live<=.25){place.drop();a.air=.05;continue}
-    if(q.run){a.x+=q.run*dt;a.carry=q.run}else a.carry=0
+    if(q.run)a.x+=q.run*dt
    }
   }
   free=max(0,free-dt)
@@ -193,7 +221,7 @@ window.Crown=(()=>{
  }
  function after(b,dir){
   const {hint}=place
-  if(a.home===0&&a.clock>1)hint('ribbon','The last of the aurora. It holds, if you do not dawdle.',6000)
+  if(a.home===0&&a.clock>1)hint('ribbon','Jump from the golden curl to ride the light.',6000)
   if(a.home===1)hint('hold',`Everything that helped is up here too. Hold ${b} in the air near it.`,6500)
   if(a.home===2)hint('hand','It has come to see how you are getting on. Hold on, and let go as it swings.',6000)
   if(a.home===3)hint('star',`Hold ${b} near a star, lean where you want its light, and let go.`,6000)

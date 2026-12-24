@@ -6,7 +6,7 @@ const {join}=require('node:path')
 const {runInNewContext}=require('node:vm')
 
 // `every` lights a lantern on every ledge, so a test can begin at any of them.
-function visit(saved,every){
+function visit(saved,every,hz=60){
  const noop=()=>{},held=new Set(),window={},Discover={add(p){Object.assign(this,p)}}
  const s={room:'windward',p:{x:150,y:3880},dog:{},keys:{use:'e',up:'w',left:'a',right:'d',down:'s',call:'c'},discover:saved?{windward:saved}:{},calm:false}
  const v={t:0},exits=[],api={fx:noop,save:noop,toast:noop,go(i){exits.push(i);s.room=i}}
@@ -14,7 +14,7 @@ function visit(saved,every){
  runInNewContext(readFileSync(join(__dirname,'../js/windward.js'),'utf8').replace('LIT=[0,5,WAKE,SUMMIT]',m=>every?'LIT=camps.map((c,i)=>i)':m),{window,Discover,Journal:{remember:noop},SceneRaster:{snap:n=>n,scale:4/3},matchMedia:()=>({matches:false}),Alpine:{rooms:{crest:{trail:{cross:()=>[426]}}}},document:{hidden:false}})
  const room=Discover.rooms.windward,W=window.Windward;Discover.enter(s,api,null)
  const dirs=d=>{held.delete('arrowleft');held.delete('arrowright');if(d)held.add(d<0?'arrowleft':'arrowright')}
- const tick=()=>{v.t+=1/60;room.traverse(s,v,api,1/60,held)}
+ const tick=()=>{v.t+=1/hz;room.traverse(s,v,api,1/hz,held)}
  return {s,W,dirs,tick,exits,look:()=>W.look(s),press:W.press,release:W.release}
 }
 // Plays the way a person would: keys and one button, reading the ice he can reach.
@@ -42,21 +42,21 @@ function climb(g,log=()=>{}){
  // From one stone to the next, in the lulls
  const settle=x=>{until(()=>look().mode==='ground'&&Math.abs(s.p.x-x)<7,()=>dirs(s.p.x<x-5?1:s.p.x>x+5?-1:0));dirs(0);release()}
  const lull=n=>until(()=>look().lull>n)
- settle(562);lull(2);jumpAt(566,1);until(on(2752));release();jumpAt(632,1);until(on(2800));log('first stone')
- settle(952);lull(2);jumpAt(956,1);until(on(2722));release();jumpAt(1022,1);until(on(2760));log('second stone')
+ settle(562);lull(2);jumpAt(566,1);until(on(2752));release();jumpAt(632,1);until(on(2810));log('first stone')
+ settle(910);lull(2);jumpAt(914,1);until(on(2742));release();jumpAt(1036,1);until(on(2760));log('second stone')
  settle(1350);lull(2);jumpAt(1354,1);until(on(2682));release();jumpAt(1424,1);until(()=>look().mode==='wall',()=>dirs(1))
  flue(2180,1451,1589);log('icicles')
  settle(1368);until(()=>look().gust>.5&&look().lull<-.2&&look().lull>-1);jumpAt(1300,-1);until(on(2200),()=>dirs(-1));log('with the wind')
  until(()=>look().lull>.4&&look().lull<2.3,()=>dirs(0));jumpAt(948,1);until(()=>look().mode==='air'&&look().vy>-250);swing(3,1,.7);until(()=>look().mode==='air'&&look().vy>-120);swing(4,1,.7)
  until(on(1700,1400),()=>{dirs(1);if(look().mode==='wall'&&look().wallTime>.1)press()});release();log('up the blue ice')
- // Four thin ones, and nothing under any of them
+ // Stay high enough to clear all four without the refuge.
  jumpAt(1506,-1);until(()=>look().mode==='air'&&look().vy>-250);swing(5,-1,.66);for(const i of [6,7,8]){until(()=>look().mode==='air'&&look().vy>-120);swing(i,-1,.66)}
  until(on(1700,-99,340),()=>dirs(-1));log('alcove')
  dirs(1);until(past(296,1));jumpAt(288,-1);until(()=>look().mode==='wall',()=>dirs(-1));chimney(1330);log('wake')
  jumpAt(880,1);until(()=>look().mode==='air'&&look().vy>-250);swing(9,1,.72);until(on(1180),()=>dirs(1));log('N')
  jumpAt(1535,1);until(()=>look().mode==='wall',()=>dirs(1));chimney(800);log('M5')
  dirs(-1);jumpAt(1318,-1);until(on(760),()=>dirs(-1));log('M4')
- jumpAt(582,-1);until(()=>look().mode==='air'&&look().vy>-250);swing(10,-1,.72);until(on(640),()=>dirs(-1));log('SUMMIT')
+ jumpAt(918,-1);until(on(802));release();jumpAt(582,-1);until(()=>look().mode==='air'&&look().vy>-250);swing(10,-1,.72);until(on(640),()=>dirs(-1));log('SUMMIT')
  dirs(0);
 }
 
@@ -138,4 +138,67 @@ test('he stays on his feet when the frames come slowly',()=>{
   for(let i=0;i<40;i++){a.clock+=dt;a.mode='ground';a.vy=0;a.landed=i*dt;C.advance(dt,{},a);const y=C.neck(a).y;assert.ok(y<-15&&y>-60,`${dt} ${y}`)}
  }
 })
+// A run of actual inputs. Only set the starting perch, never guide a jump
+// in flight. The timings are in 60 Hz frames, resampled on slower screens.
+function play(g,steps,end,hz=60){
+ const times=new Map(steps.map(([i,cmd])=>[Math.round(i*hz/60),cmd]))
+ const hooks=[],landings=[]
+ let old=''
+ for(let i=0;i<end*hz/60;i++){
+  for(const k of times.get(i)??''){
+   if(k==='J')g.press()
+   else if(k==='.')g.release()
+   else g.dirs(k==='R'?1:k==='L'?-1:0)
+  }
+  g.tick()
+  const a=g.look()
+  if(a.mode==='swing'&&old!=='swing')hooks.push(a.line.a.i)
+  if(a.mode==='ground'&&old!=='ground')landings.push(a.y)
+  old=a.mode
+ }
+ return {hooks,landings}
+}
+
+test('a short first swing can be rescued on the low tooth',()=>{
+ const g=visit()
+ Object.assign(g.s.p,{x:665,y:3810})
+ const path=play(g,[[0,'RJ'],[12,'.'],[14,'J'],[24,'.'],[41,'S'],[55,'RJ'],[84,'S.']],104)
+ assert.deepEqual(path.hooks,[0])
+ assert.deepEqual(path.landings,[3900,3790])
+ assert.equal(g.look().home,1)
+ assert.equal(g.look().falls,0)
+})
+
+test('the high pair clears both windbreaks in one lull on a second route',()=>{
+ for(const hz of [30,60,120]){
+  const g=visit(null,false,hz)
+  Object.assign(g.s.p,{x:555,y:2830})
+  const path=play(g,[[0,'R'],[2,'J'],[20,'.'],[24,'J'],[37,'.'],[39,'J'],[60,'.'],[70,'J'],[96,'.'],[125,'S']],156,hz)
+  assert.deepEqual(path.hooks,[11,12])
+  assert.deepEqual(path.landings,[2830,2752,2760])
+  assert.equal(g.s.discover.windward.home,5)
+  assert.equal(g.look().falls,0)
+ }
+})
+
+test('a later release can clear the lantern and still light it from the upper lip',()=>{
+ const g=visit()
+ Object.assign(g.s.p,{x:555,y:2830})
+ const path=play(g,[[0,'R'],[2,'J'],[20,'.'],[24,'J'],[37,'.'],[39,'J'],[60,'.'],[70,'J'],[101,'.'],[125,'S']],137)
+ assert.equal(path.landings.at(-1),2682)
+ assert.equal(g.s.discover.windward.home,5)
+ const back=visit(g.s.discover.windward)
+ assert.equal(back.s.p.x,1290)
+ assert.equal(back.s.p.y,2760)
+})
+
+test('the refuge midway through the thin ice leaves the final two hooks in reach',()=>{
+ const g=visit({home:7},true)
+ Object.assign(g.s.p,{x:918,y:1788})
+ const path=play(g,[[0,'LJ'],[12,'.'],[14,'J'],[29,'.'],[44,'J'],[70,'.'],[100,'S']],124)
+ assert.deepEqual(path.hooks,[7,8])
+ assert.equal(g.look().home,8)
+ assert.equal(g.look().falls,0)
+})
+
 module.exports={visit,climb}

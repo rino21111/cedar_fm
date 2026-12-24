@@ -23,10 +23,14 @@ window.Weepingstair=(()=>{
  const falls=[
   [600,730,5810,6306,'up'],[1360,1490,5310,6306,'tide'],[1080,1210,4810,5450,'ebb'],[480,590,4420,4930,'odd'],[320,430,4030,4770,'even'],
   [1400,1500,3700,3890,'tide'],[180,440,2600,3600,'up'],
-  [1060,1160,2200,2440,'tide'],[800,910,1980,2390,'ebb'],[540,650,1760,2170,'tide'],[290,400,1430,1910,'ebb'],
-  [1010,1120,1130,1570,'great'],[1330,1440,560,860,'great'],[960,1120,190,430,'great']
+  // A short hop, a deep catch and a longer ride before the final turn.
+  [1060,1160,2200,2440,'tide'],[819,929,2050,2390,'ebb'],[520,632,1675,2230,'tide'],[286,400,1430,1840,'ebb'],
+  [1010,1120,1130,1570,'great'],[1330,1440,560,860,'great'],[960,1120,190,430,'great'],
+  // The small spring feeds the first jump. The high one lets you peel off
+  // the broad fall and try a rising stone before the flood comes.
+  [364,468,6080,6270,'up'],[546,646,3010,3370,'up']
  ].map(([l,r,t,b,kind],i)=>({l,r,t,b,kind,i,x:(l+r)/2,flow:1,want:1,left:9,turned:9}))
- const BROAD=falls[6],CREST=falls.at(-1)
+ const BROAD=falls[6],CREST=falls[13],SPRING=falls[14]
  // Water that never fell at all. It lies on its side in the air and runs to
  // the right, or whichever way the tide says, or changes its mind.
  const rivers=[[970,1480,3975,'east'],[850,1390,3640,'tide'],[830,1190,2570,'odd']].map(([l,r,y,kind],i)=>({l,r,y,t:y-50,b:y+50,kind,i,x:(l+r)/2,flow:1,want:1,left:9,turned:9}))
@@ -37,9 +41,9 @@ window.Weepingstair=(()=>{
  const LANES=[[-78,28],[42,25],[92,24],[-20,30],[-96,23],[62,28]]
  const boulders=LANES.map(([o,r],i)=>({x:BROAD.x+o,o,y:BROAD.t,r,i,power:0}))
  const wells=[[1140,0],[1690,4],[830,8]].map(([x,n],i)=>({x,y:at(islands[n],x),i,on:islands[n],hit:9,near:false,great:n===8}))
- const moons=[[1262,5290],[1050,3662],[985,2118],[725,1896],[470,1672]].map(([x,y],i)=>({x,y,i,hit:9}))
+ const moons=[[1262,5290],[1050,3662],[993,2118],[723,1972],[465,1595]].map(([x,y],i)=>({x,y,i,hit:9}))
  // Stones that let go of the ground once somebody trusts them
- const stones=[[1570,1690,1190,790],[715,835,640,370]].map(([l,r,from,to],i)=>{
+ const stones=[[1570,1690,1190,790],[715,835,640,370],[761,881,3035,2715]].map(([l,r,from,to],i)=>{
   const s={l,r,from,to,y:from,i,held:0,v:0};s.surface=walk(wavy(l,r,from,3),{stone:s});return s
  })
  const camps=[[170,6260,1],[920,5870,1],[1680,5360,-1],[780,4850,-1],[590,4080,1],[640,3640,-1],[590,2640,1],[1420,2560,-1],[590,1480,1],[1560,330,1]]
@@ -201,7 +205,7 @@ window.Weepingstair=(()=>{
   }
   if(flood!=null)near=max(near,a.arrived?.12:clamp(1.1-(flood-a.y)/700))
   rush(near*(fall||river?.5:.34),(fall||river?700:1100)+high*1300)
-  if(a.home===0&&a.x>380)hint('ride',`Jump into the water, and keep holding ${b}.`,6000)
+  if(a.home===0&&a.x>SPRING.l-136)hint('ride',`Jump into the water, and keep holding ${b}.`,6000)
   if(a.mode==='ride'&&ride>.5&&a.home===0)hint('leap','Lean out of it, or let go, to leap.')
   if(a.home===1&&a.clock>1)hint('well','The well has the moon in it. Step in.',6000)
   if(a.home===2)hint('moon','Through the hanging moon. It turns the tide.',6000)

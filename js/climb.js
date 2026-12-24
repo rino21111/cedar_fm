@@ -183,7 +183,7 @@ window.Climb=(()=>{
   function enter(s,api,from){
    pad?.remove();pad=null;input.reset()
    rush(0)
-  if(s.room!==id)return
+   if(s.room!==id)return
    S=s;A=api
    const saved=s.discover[id]
    a.home=(!from||from==='summit'||from==='crest')&&camps[saved?.home]?saved.home:0
@@ -199,6 +199,7 @@ window.Climb=(()=>{
   const input=motion.input(press,release,()=>{pad?.cancelTouches();touch=0;a.pressed=9})
   function keep(more){S.discover[id]={...S.discover[id],...more}}
   function leave(power){motion.reset(a);a.launch=1;Object.assign(a,{mode:'air',on:null,kicked:false,vy:-power,air:0,coyote:9,pressed:9,cut:false,landed:9,spin:0});A.fx('cloth',.3)}
+  function jump(){leave(on.takeoff?.()??JUMP);emit('jump',a.x,a.y)}
   function kick(q){
    a.vx=-q*345;a.face=-q;a.lock=.17
    emit('kick',a.x+q*HALF,a.y-16,{side:q});leave(585)
@@ -307,7 +308,7 @@ window.Climb=(()=>{
    if(dir&&!a.lock||ground)a.kicked=false
    a.vx=motion.drive(a,dt,a.vx,dir,ground,a.lock,a.kicked,a,emit)
    if(ground){
-    if(a.pressed<motion.buffer){leave(JUMP);emit('jump',a.x,a.y);return}
+    if(a.pressed<motion.buffer){jump();return}
     if(on.ground?.(dt))return
     const from=a.x
     a.x+=a.vx*dt;side()
@@ -315,7 +316,7 @@ window.Climb=(()=>{
     if(!motion.onWalk(a.x,a.on)){drop();a.air=0;a.coyote=0;return}
     a.y=at(a.on,a.x);return
    }
-   if(a.coyote<motion.grace&&a.pressed<motion.buffer){leave(JUMP);emit('jump',a.x,a.y);return}
+   if(a.coyote<motion.grace&&a.pressed<motion.buffer){jump();return}
    if(!a.holding&&!a.cut&&a.vy<0){a.vy=motion.trim(a.vy);a.cut=true}
    if(!on.lift?.(dt))a.vy=min(790,a.vy+G*(abs(a.vy)<85&&a.holding?.62:a.vy>0?1.12:1)*dt)
    if(a.spin)a.spin=min(1,a.spin+dt/.52)

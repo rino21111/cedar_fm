@@ -156,6 +156,7 @@ window.LanternwoodScene=(()=>{
   wood(g,cam)
   for(const b of Lanternwood.boughs)if(b.kind!=='elder'&&b.y<FLOOR+2700&&b.y>cam-200&&b.y<cam+700)bough(g,b)
   Lanternwood.logs.forEach((l,i)=>{if(l.b>cam-40&&l.t<cam+940)log(g,l,i,t)})
+  if(cam+560>Lanternwood.root.y)limb(g,Lanternwood.root,t)
   for(const q of Lanternwood.sleepers)if(q.y>cam-120&&q.y<cam+660)sleeper(g,q,a,t)
   for(const q of Lanternwood.brambles)if(q.pts.some(p=>p[1]>cam-80&&p[1]<cam+620))bramble(g,q,a,t)
   for(const q of Lanternwood.grown)if(q.on&&q.y>cam-120&&q.y<cam+660)limb(g,q,t)
@@ -307,7 +308,8 @@ window.LanternwoodScene=(()=>{
  }
  const fungi={}
  function toadstool(r,shelf){
-  if(fungi[r])return fungi[r]
+  const key=shelf?'shelf'+r:r
+  if(fungi[key])return fungi[key]
   const c=canvas(r*8,r*8),g=c.getContext('2d');g.scale(3,3);g.translate(r*1.33,r*.62)
   if(!shelf){
    const q=g.createLinearGradient(-9,0,10,0);q.addColorStop(0,'#5a3550');q.addColorStop(.4,'#e8c9a4');q.addColorStop(1,'#7a4a58')
@@ -315,26 +317,47 @@ window.LanternwoodScene=(()=>{
    g.fillStyle=q;g.beginPath();g.moveTo(-7.6,6);g.quadraticCurveTo(-5.6,24,-12,44);g.lineTo(12,44);g.quadraticCurveTo(5.6,24,7.6,6);g.fill()
   }
   // gills, lit from inside
-  g.fillStyle='#0b1020';g.beginPath();g.ellipse(0,10,r+3,9.6,0,0,TAU);g.fill()
-  const u=g.createRadialGradient(0,10,2,0,10,r);u.addColorStop(0,'#fff0b4');u.addColorStop(.5,'#ffb35e');u.addColorStop(1,'#a2434f');g.fillStyle=u;g.beginPath();g.ellipse(0,10,r+1.2,8,0,0,TAU);g.fill()
-  g.strokeStyle='#8a354a';g.globalAlpha=.55;g.lineWidth=.8;for(let i=-12;i<=12;i++){g.beginPath();g.moveTo(i*.5,8);g.lineTo(i/12*(r+.5),12+5*cos(i/12*1.5));g.stroke()}g.globalAlpha=1
+  g.fillStyle='#0b1020';g.beginPath();g.ellipse(0,10,r+3,11.8,0,0,TAU);g.fill()
+  const u=g.createRadialGradient(0,10,2,0,10,r);u.addColorStop(0,'#fff0b4');u.addColorStop(.5,'#ffb35e');u.addColorStop(1,'#a2434f');g.fillStyle=u;g.beginPath();g.ellipse(0,10,r+1.2,10.4,0,0,TAU);g.fill()
+  g.strokeStyle='#8a354a';g.globalAlpha=.55;g.lineWidth=.8;for(let i=-12;i<=12;i++){g.beginPath();g.moveTo(i*.5,8);g.lineTo(i/12*(r+.5),12+7*cos(i/12*1.5));g.stroke()}g.globalAlpha=1
   const dome=k=>{g.beginPath();g.moveTo(-r-k,9+k*.4);g.bezierCurveTo(-r-k,-r*.34-k,-r*.5,-2-k,0,-2-k);g.bezierCurveTo(r*.5,-2-k,r+k,-r*.34-k,r+k,9+k*.4);g.quadraticCurveTo(0,17+k*.3,-r-k,9+k*.4);g.closePath()}
   dome(1.7);g.fillStyle='#0b1020';g.fill();dome(0)
   const q=g.createLinearGradient(-r*.4,-3,r*.4,15);q.addColorStop(0,'#ff9d6c');q.addColorStop(.35,'#d8493f');q.addColorStop(.75,'#8d2348');q.addColorStop(1,'#47153f');g.fillStyle=q;g.fill()
   g.save();dome(0);g.clip()
   for(const [x,y,z] of [[-.62,4.5,.15],[-.24,2,.2],[.2,4.8,.13],[.52,3.2,.17],[.82,8.5,.1],[-.88,8.5,.09],[-.42,9.5,.1],[.34,10.4,.1]]){g.fillStyle='#fff0cf';g.beginPath();g.ellipse(x*r,y,z*r,z*r*.52,x*.5,0,TAU);g.fill();g.fillStyle='#e2a07c66';g.beginPath();g.ellipse(x*r+1,y+1.2,z*r*.8,z*r*.32,x*.5,0,TAU);g.fill()}
   g.strokeStyle='#ffd9a4';g.lineWidth=1.6;g.globalAlpha=.8;g.beginPath();g.moveTo(-r*.96,6);g.bezierCurveTo(-r*.9,-r*.24,-r*.45,-.9,r*.2,-.9);g.stroke();g.restore()
-  return fungi[r]=c
+  return fungi[key]=c
+ }
+ // The stipe thickens where it emerges through the bark. The gills
+ // shade its neck and the moss cups the foot against the host tree.
+ function stipe(g,c){
+  const {root,x,y,depth}=c,d=sign(x-root),base=y+depth
+  g.save();g.translate(x,base);g.scale(d,1)
+  const h=depth-13,l=abs(x-root)
+  g.fillStyle='#0d1218b0';g.beginPath();g.ellipse(-l+2,5,22,15,-.1,0,TAU);g.fill()
+  g.beginPath();g.moveTo(-l-4,-14)
+  g.bezierCurveTo(-l*.69,-2,-13,-4,-13,-h)
+  g.lineTo(12,-h);g.bezierCurveTo(9,-3,-l*.47,9,-l,14);g.closePath()
+  const q=g.createLinearGradient(0,-h,0,14)
+  for(const [n,c] of [[0,'#321b31'],[.18,'#8e4a47'],[.33,'#f7b26f'],[.62,'#bc7552'],[.86,'#7e4941'],[1,'#392037']])q.addColorStop(n,c)
+  g.strokeStyle='#10121f';g.lineWidth=4;g.stroke();g.fillStyle=q;g.fill();g.clip()
+  for(let i=0;i<8;i++){
+   const t=i/7
+   g.lineWidth=i===1?2.6:1.3;g.strokeStyle=i===1?'#ffd499b0':i%3?'#853d3b77':'#ffb76599'
+   g.beginPath();g.moveTo(-l,26*t-12);g.bezierCurveTo(-l*.6,-2+t*9,-12+21*t,-3,-12+24*t,-h);g.stroke()
+  }
+  g.restore()
+  piece(g,'turf',root,base+13,.37,d<0)
+  piece(g,'sprig',root-d*10,base+15,.31,d>0)
  }
  function cap(g,c,t){
   const u=c.hit,k=u<1.1?exp(-u*5)*cos(u*24):0,b=.75+.25*sin(t*1.7+c.i)
   glow(g,c.x,c.y+18,120,'150,80,50',.6*b)
-  if(c.i&&c.i!==1){
-   const root=c.x<1240?1040:1745,d=sign(c.x-root)
-   g.save();g.lineCap='round';for(const [wd,cl] of [[13,'#0b1020'],[9,'#6e4152'],[3,'#c99a86']]){g.lineWidth=wd;g.strokeStyle=cl;g.beginPath();g.moveTo(root,c.y+96);g.bezierCurveTo(mix(root,c.x,.6),c.y+112,c.x-d*2,c.y+70,c.x,c.y+20);g.stroke()}g.restore()
-  }
-  g.save();g.translate(c.x,c.y+(c.i?14:40));g.scale(1+k*.16,1-k*.3);g.translate(-c.x,-c.y-(c.i?14:40))
-  const m=toadstool(c.r,!!c.i);g.drawImage(m,c.x-c.r*1.33,c.y-c.r*.62+2,m.width/3,m.height/3);g.restore()
+  const shelf=c.root!==0
+  if(shelf)stipe(g,c)
+  g.save();g.translate(c.x,c.y+(shelf?14:40));g.scale(1+k*.16,1-k*.3);g.translate(-c.x,-c.y-(shelf?14:40))
+  const m=toadstool(c.r,shelf);g.drawImage(m,c.x-c.r*1.33,c.y-c.r*.62+2,m.width/3,m.height/3);g.restore()
+  if(!shelf){piece(g,'turf',c.x-7,c.y+46,.42,false);piece(g,'sprig',c.x+16,c.y+45,.29,true)}
   g.save();g.globalCompositeOperation='lighter';shine(g,c.x,c.y+13,c.r*1.5,'255,170,90',.4*b+max(0,1-u)*.5,20);g.restore()
  }
  // A paper lantern on a stalk, with a head of down to fly by

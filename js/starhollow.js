@@ -17,16 +17,22 @@ window.Starhollow=(()=>{
  const walls=[{l:-60,r:40,t:-400,b:H,slick:true},{l:1880,r:1990,t:-400,b:H,slick:true}]
  // Crystal, asleep until it is lit. The last seven only listen to the dog.
  const crystals=[
-  [620,745,7730],[850,970,7680],[1090,1210,7620],
+  [596,770,7712],[850,978,7638],[1100,1228,7590],
   [1340,1460,7000],[1030,1150,6790],[1270,1390,6540],
   [1270,1390,3420],[1520,1640,3200],[1210,1330,2980],
-  [550,650,1190,1],[330,440,1115,1],[550,650,1040,1],[760,860,960,1],[970,1070,885,1],[1180,1280,805,1],[1390,1490,730,1],
+  // Two short bounds back on himself, out over the void and up again.
+  [542,682,1188,1],[358,480,1102,1],[526,658,1018,1],[790,922,966,1],
+  [970,1088,880,1],[1138,1264,796,1],[1400,1516,736,1],
   [1040,1150,5405],[1450,1550,5280]
  ].map(([l,r,y,dog],i)=>({i,l,r,y,x:(l+r)/2,dog:!!dog,light:0,on:0,surface:walk([[l,y+2],[(l+r)/2,y-1],[r,y+2]],{crystal:i})}))
  // Black stones, which are the other way about. Look at one and it is gone.
- const shades=[[570,690,5672],[815,930,5640],[1060,1170,5606],[1300,1410,5570],[1270,1380,5492],[1250,1350,5362]].map(([l,r,y],i)=>({i,l,r,y,x:(l+r)/2,shut:0,on:1,surface:walk([[l,y+2],[(l+r)/2,y-1],[r,y+2]],{shade:i})}))
+ const shades=[[555,704,5640],[848,968,5688],[1080,1180,5620],[1290,1420,5566],[1260,1370,5472],[1250,1350,5362]].map(([l,r,y],i)=>({i,l,r,y,x:(l+r)/2,shut:0,on:1,surface:walk([[l,y+2],[(l+r)/2,y-1],[r,y+2]],{shade:i})}))
  // Little stars. One of them stops a leap, and gives him another.
- const motes=[[640,6160],[420,5965],[620,5840],[1430,1810,64,3.2],[1620,1610,74,-3.8],[1400,5010,64,3.4],[1130,4890,76,-3.9],[860,4765,60,3.1],[620,4625]].map(([x,y,orbit=0,time=1],i)=>({i,x,y,hx:x,hy:y,orbit,time,gone:0}))
+ const motes=[[640,6160],[420,5965],[620,5840],[1430,1810,64,3.2],[1620,1610,74,-3.8],[1400,5010,64,3.4],[1130,4890,76,-3.9],[860,4765,60,3.1],[620,4625],
+  // A constellation above the first bridge. Missing a link drops him
+  // back onto the line of gems where the lamp can catch him again.
+  [816,7496],[1080,7384],[1352,7306]
+ ].map(([x,y,orbit=0,time=1],i)=>({i,x,y,hx:x,hy:y,orbit,time,gone:0}))
  // Prisms. The light goes in anywhere and comes out one way.
  const prisms=[{x:660,y:4200,to:35,len:420},{x:1420,y:3850,to:90,swing:50,time:5.4,len:430},
   {x:560,y:2600,to:122,len:360},{x:369,y:2295,to:38,len:420},{x:700,y:2036,to:22,len:310},{x:1240,y:1290,to:128,swing:40,time:4.6,len:330}].map((p,i)=>({...p,i,out:p.to*RAD}))
@@ -113,7 +119,10 @@ window.Starhollow=(()=>{
   }
   for(const c of crystals){
    const was=c.light
-   if(!c.dog&&lit([[c.l+8,c.y],[c.x,c.y],[c.r-8,c.y]]))c.light=KEEP
+   // Keep the last pawprint under his boots as the dog goes ahead.
+   // Taking time to see where he landed is safe. Leaving starts the fade.
+   if(c.dog&&pup.out&&a.on===c.surface)c.light=KEEP
+   else if(!c.dog&&lit([[c.l+8,c.y],[c.x,c.y],[c.r-8,c.y]]))c.light=KEEP
    else c.light=max(0,c.light-dt)
    if(!was&&c.light){note(c.i%5+2,.34,1.4);emit('lit',c.x,c.y,{i:c.i})}
    if(was&&!c.light)emit('out',c.x,c.y,{i:c.i})

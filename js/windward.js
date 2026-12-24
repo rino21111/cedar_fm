@@ -12,13 +12,14 @@ window.Windward=(()=>{
  const W=1920,H=4020,FOOT=3880
  const HALF=11,TALL=54,HAND=60
  const STEP=1/120,PACE=1.12,G=1650,RUN=285,JUMP=590,REACH=285
- // The mountain. Everything he can touch is one of these.
+ // A low tooth catches early drops on the first swing. The small shelf
+ // in the grotto gives a second chance between the four brittle anchors.
  const rock=[
-  [-60,3880,430,4100],[540,3810,690,4100],[1090,3790,1660,4100],
+  [-60,3880,430,4100],[540,3810,690,4100],[934,3900,1016,4100],[1090,3790,1660,4100],
   [-60,3400,90,3880],[1620,3260,1990,4100],[800,3390,1180,3560],[1180,3390,1500,3660],
   [-60,3200,330,3400],[-60,2750,190,3100],
-  [330,2830,640,2980],[596,2752,640,2830],[830,2800,1030,3020],[986,2722,1030,2800],[1230,2760,1430,2990],[1386,2682,1430,2760],
-  [1290,2180,1440,2560],[1600,2060,1990,2900],[800,2200,965,2290],[1490,1700,1650,1860],
+  [330,2830,640,2980],[596,2752,640,2830],[788,2810,1054,2994],[945,2742,1054,2810],[1230,2760,1430,2990],[1386,2682,1430,2760],
+  [1290,2180,1440,2560],[1600,2060,1990,2900],[800,2200,965,2290],[1490,1700,1650,1860],[875,1788,970,1870],
   [-60,1700,330,1900],[-60,1250,190,1600],[1700,1330,1990,1760],
   [-60,640,250,1250],[1560,560,1990,1180],[1300,800,1430,1040]
  ].map(([l,t,r,b])=>({l,t,r,b}))
@@ -27,14 +28,18 @@ window.Windward=(()=>{
  const shelves=[
   [330,1330,480,1480,9],[480,1330,610,1480,.95],[610,1330,750,1480,.9],[750,1330,900,1480,1],
   [1230,1180,1400,1330,2.6],[1400,1180,1990,1330,3.4],
-  [980,760,1130,900,1.05],[840,760,980,900,.85],[700,760,840,900,.85],[560,760,700,900,1.1]
+  [1020,760,1130,910,1.05],[895,760,1020,910,.85],[660,802,750,950,.85],[560,802,660,950,1.1]
  ].map(([l,t,r,b,delay],i)=>({l,t,r,b,delay,i,shelf:true}))
  // Blue ice, and how many seconds it holds. The pale ones are thin.
- const anchors=[[890,3586],[690,3006],[428,3006],[1095,1822],[1300,1606],[1290,1470,1.25],[1040,1480,1.25],[790,1500,1.25],[440,1490,1.25],[1062,926],[404,478,9]].map(([x,y,hold=2.1],i)=>({x,y,i,hold,load:0,gone:0,glow:0}))
+ // The last pair spans the windbreaks. Keep the original cable at 10.
+ const anchors=[[890,3586],[690,3006],[428,3006],[1095,1822],[1300,1606],[1290,1470,1.25],[1040,1480,1.25],[790,1500,1.25],[440,1490,1.25],[1062,926],[404,478,9],[783,2480],[1163,2470]].map(([x,y,hold=2.1],i)=>({x,y,i,hold,load:0,gone:0,glow:0}))
  // Icicles. They hear him coming.
  const spikes=[[210,2776,54],[1582,2430,74],[1458,2330,74],[1582,2240,74]].map(([x,y,len],i)=>({x,y,len,i,mode:'hang',q:0,drop:0,v:0}))
  // Where the wind gets at him. It only ever blows from the right.
- const gaps=[{l:330,r:1440,t:2560,b:3040,rough:true},{l:700,r:1440,t:2050,b:2320}]
+ const gaps=[
+  {l:330,r:1440,t:2560,b:3040,rough:true,posts:[{x:606,y:2752},{x:978,y:2742}]},
+  {l:700,r:1440,t:2050,b:2320,posts:[{x:1320,y:2180},{x:935,y:2200}]}
+ ]
  const LULL=2.4,BLOW=1.9,WIND=230
  // Where the rope is tied. x, y, facing
  const camps=[[150,3880,1],[1210,3790,1],[1390,3390,-1],[120,3200,1],[420,2830,1],[1290,2760,1],[1370,2180,-1],[1580,1700,-1],[120,1700,1],[395,1330,1],[1660,1180,-1],[150,640,-1]].map(([x,y,face])=>({x,y,face}))
@@ -222,7 +227,10 @@ window.Windward=(()=>{
   if(a.shelf&&awake&&touched[a.i]==null)touched[a.i]=0
   for(let i=home+1;i<camps.length;i++){
    const c=camps[i]
-   if(abs(c.y-a.t)<2&&abs(c.x-s.p.x)<(i===SUMMIT?260:210)){
+   // A fast swing can clear the lantern and plant on the high lip of
+   // its windbreak. Both halves of the same stone light the lantern.
+   const lip=i===5&&a.t===2682&&a.l===1386
+   if(lip||abs(c.y-a.t)<2&&abs(c.x-s.p.x)<(i===SUMMIT?260:210)){
     home=i
     if(!LIT.includes(i)||i<=rest)return
     rest=i;near(s,i);api.save();api.fx('peg',.4);emit('camp',c.x,c.y,{i})
@@ -448,7 +456,7 @@ window.Windward=(()=>{
   if(clock>.8&&home===0)hint(s,api,'start',touch?'▲ to jump. Press and hold it again in the air to throw your line at the blue ice.':'Space to jump. Press and hold it again in the air to throw your line at the blue ice.',6500)
   if(mode==='swing'&&line.q>.25)hint(s,api,'swing','Lean with the swing. Let go to fly.')
   if(home===1&&s.p.x>1500&&s.p.y>3700)hint(s,api,'wall','Jump at the ice and kick off it.')
-  if(home===4&&clock>1)hint(s,api,'gust','The wind comes in gusts. Wait beside a stone, and cross in the lull.',6500)
+  if(home===4&&clock>1)hint(s,api,'gust','Cross when the flags droop, or try the blue ice overhead.',6500)
   if(home===5)hint(s,api,'icicle','Icicles. When one shakes, be on the other wall.',6000)
   if(home===6)hint(s,api,'tail','Too far to jump alone. Go when the wind does.',6000)
   if(mode==='swing'&&line.a.hold<2)hint(s,api,'thin','Pale ice is thin. It will not hold for long.',4600)

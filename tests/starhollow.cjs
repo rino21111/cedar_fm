@@ -19,7 +19,7 @@ function visit(saved,every){
  return {s,W,dirs,tick,exits,look:()=>W.look(s),press:W.press,release:W.release}
 }
 // Plays the way a person would, with the arrows and one button.
-function climb(g,log=()=>{}){
+function climb(g,log=()=>{},high=false){
  const {s,W,dirs,tick,look,press,release}=g,p=s.p
  const until=(t,f=()=>{},n=900)=>{for(let i=0;i<n;i++){if(t())return true;if(look().mode==='tug')throw Error('fell home '+look().home+' '+Math.round(p.x)+','+Math.round(p.y));f();tick()}throw Error('stuck home '+look().home+' '+look().mode+' '+Math.round(p.x)+','+Math.round(p.y))}
  const onto=q=>()=>look().mode==='ground'&&look().on===q
@@ -29,7 +29,15 @@ function climb(g,log=()=>{}){
  // Up at the top of the jump, the lamp comes up. Let go when it points at the right thing.
  const beam=(d,want=()=>true)=>{until(()=>look().mode==='air'&&look().vy>-90);release();tick();press();until(()=>look().mode==='aim');dirs(d);for(let i=0;i<10;i++)tick();until(()=>want(look().lamp));release();tick()}
  const at=q=>l=>l.aim===q
- jumpAt(506,1);land(stone(0),690);jumpAt(732,1);land(stone(1),910);jumpAt(956,1);land(stone(2),1150);jumpAt(1196,1);land(ledge(1),1400);until(()=>look().home===1);log('lit')
+ if(high){
+  jumpAt(504,1)
+  for(const m of W.motes.slice(9)){
+   beam(1,at(m));until(()=>look().charge&&look().mode==='air');log('caught')
+  }
+  beam(1,at(ledge(2)));land(ledge(2),1790);log('light bridge')
+  return
+ }
+ jumpAt(506,1);land(stone(0),690);jumpAt(750,1);land(stone(1),910);jumpAt(962,1);land(stone(2),1150);jumpAt(1210,1);land(ledge(1),1400);until(()=>look().home===1);log('lit')
  jumpAt(1530,1);beam(0);land(ledge(2),1800);until(()=>look().home===2);log('leapt')
  jumpAt(1668,-1);beam(-1,at(W.crystals[3]));land(stone(3),1400)
  jumpAt(1354,-1);beam(-1,at(W.crystals[4]));land(stone(4),1090)
@@ -39,7 +47,7 @@ function climb(g,log=()=>{}){
  beam(1,at(W.motes[2]));until(()=>look().charge&&look().mode==='air');beam(-1);land(ledge(12),250);until(()=>look().home===4);log('star to star')
  // Off the edge at nothing. It is there by the time he comes down.
  const shade=i=>W.shades[i].surface
- jumpAt(436,1);land(shade(0),630);jumpAt(676,1);land(shade(1),870);jumpAt(916,1);land(shade(2),1115);jumpAt(1156,1);land(shade(3),1355);jumpAt(1396,1);land(ledge(13),1700);until(()=>look().home===5);log('black stones')
+ jumpAt(436,1);land(shade(0),630);jumpAt(690,1);land(shade(1),899);jumpAt(954,1);land(shade(2),1120);jumpAt(1166,1);land(shade(3),1355);jumpAt(1416,1);land(ledge(13),1700);until(()=>look().home===5);log('black stones')
  jumpAt(1546,-1);land(shade(4),1325);jumpAt(1284,-1);land(stone(16),1095);jumpAt(1136,1);land(shade(5),1300);jumpAt(1336,1);land(stone(17),1500);jumpAt(1536,1);land(ledge(14),1780);until(()=>look().home===6);log('both kinds')
  jumpAt(1654,-1,()=>Math.cos(look().clock/3.4*Math.PI*2)>.3);for(const i of [5,6,7]){beam(-1,at(W.motes[i]));until(()=>look().charge&&look().mode==='air')}
  beam(-1,at(W.motes[8]));until(()=>look().charge&&look().mode==='air');beam(-1);land(ledge(4),250);until(()=>look().home===7);log('wheels')
@@ -59,6 +67,12 @@ function climb(g,log=()=>{}){
  }
  until(()=>look().home===12,()=>steer(1740));log('stars');dirs(0)
 }
+const highRoad=(g,log)=>climb(g,log,true)
+test('three linked leaps take the high road above the crystal bridge',()=>{
+ const g=visit(),line=[]
+ highRoad(g,()=>line.push(g.look().home))
+ assert.deepEqual(line,[0,0,0,2]);assert.equal(g.look().falls,0)
+})
 test('the hollow can be crossed in one go',()=>{
  const g=visit();climb(g)
  assert.equal(g.look().falls,0);assert.equal(g.s.discover.starhollow.topped,true)
@@ -80,6 +94,24 @@ test('light that rests on bats brings them out, and they take the lamp with them
  let out=false;for(let i=0;i<240&&!out;i++){tick();out=look().lamp.dead>0}
  assert.ok(out)
 })
+test('he can pause in the dark while the dog bounds ahead, then the old step fades',()=>{
+ const {W,look,dirs,tick,press,release}=visit({home:11})
+ const until=cond=>{for(let i=0;i<220&&!cond();i++)tick();assert.ok(cond())}
+ const wait=()=>{for(let i=0;i<175;i++)tick()}
+ const [a,b]=W.stones
+ dirs(-1);until(()=>look().x<860);dirs(0)
+ until(()=>look().pup.at===0&&!look().pup.from)
+ dirs(-1);until(()=>look().x<770);press();until(()=>look().x<a.x+17)
+ dirs(0);until(()=>look().on===a.surface);release();wait()
+ assert.equal(look().pup.at,1)
+ assert.equal(look().on,a.surface)
+ assert.ok(a.light>0&&b.light>0)
+ dirs(-1);until(()=>look().x<a.l+12);press();until(()=>look().x<b.x+17)
+ dirs(0);until(()=>look().on===b.surface);release();wait()
+ assert.equal(a.light,0)
+ assert.equal(look().on,b.surface)
+ assert.equal(look().falls,0)
+})
 test('a black stone is gone while he looks at it, and back by the time he lands',()=>{
  const g=visit({home:4},true),{look,tick,s,W}=g,c=W.shades[0]
  const face=(x,d)=>{Object.assign(s.p,{x,y:5700});Object.assign(look(),{x,y:5700,mode:'ground',on:W.ledges[12],face:d,vx:0,vy:0});for(let i=0;i<40;i++)tick()}
@@ -87,4 +119,4 @@ test('a black stone is gone while he looks at it, and back by the time he lands'
  face(430,-1);assert.equal(c.shut,0);assert.ok(W.surface(c.x,c.y-20,c.y+20)!=null)
 })
 if(process.argv.includes('--log'))climb(visit(),console.log)
-module.exports={visit,climb}
+module.exports={visit,climb,highRoad}

@@ -132,6 +132,20 @@ window.StarhollowScene=(()=>{
   g.restore();g.globalAlpha=1
   grip(g,p.x,p.y,44,a,{aim:a.lamp.aim===p})
  }
+ // The little stars leave a trail in the dark when touched. Follow it
+ // to the next one, even as the two wander around their different orbits.
+ function starDust(g,from,to,t){
+  const wake=clamp(from.gone*.5)
+  if(!wake)return
+  g.save();g.globalCompositeOperation='lighter';g.fillStyle='#ffe1a2'
+  for(let i=1;i<22;i++){
+   const u=i/22,x=mix(from.x,to.x,u),y=mix(from.y,to.y,u)-sin(PI*u)*16
+   const drift=seed(i*3+from.i)*TAU,r=1+seed(i+20)*2
+   g.globalAlpha=wake*(.36+.25*sin(drift+t*3))
+   g.fillRect(x+cos(drift)*6,y+sin(drift+t)*6,r,r)
+  }
+  g.restore()
+ }
  function mote(g,m,a,t){
   if(m.orbit){g.save();g.globalAlpha=.16;g.strokeStyle='#ffeeb8';g.lineWidth=1;g.setLineDash([2,8]);g.beginPath();g.arc(m.hx,m.hy,m.orbit,0,TAU);g.stroke();g.restore()}
   grip(g,m.x,m.y,26,a,{aim:a.lamp.aim===m,back:m.gone?1-m.gone/3:null});if(m.gone)return
@@ -239,6 +253,10 @@ window.StarhollowScene=(()=>{
   for(const c of S.shades)if(on(c.y))edge(g,c.surface,a,{al:c.shut?.45:1,loose:c.on<.5})
   if(!p.out||a.arrived)for(const q of S.prisms)if(on(q.y))prism(g,q,a,t)
   for(const c of S.shades)if(on(c.y))shade(g,c,t)
+  for(const [first,last] of [[0,2],[3,4],[5,8],[9,11]])for(let i=first;i<last;i++){
+   const m=S.motes[i],next=S.motes[i+1]
+   if(m.gone&&(on(m.y)||on(next.y)))starDust(g,m,next,s.calm?0:t)
+  }
   for(const m of S.motes)if(on(m.y))mote(g,m,a,t)
   for(const b of S.bats)if(on(b.y))swarm(g,b,t)
   beam(g,a,t);if(p.out&&p.at>=0){g.save();g.globalCompositeOperation='lighter';shine(g,p.x,p.y-16,60+60*(p.bark/.32),'255,214,150',.34+.4*(p.bark/.32));g.restore()}

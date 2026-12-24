@@ -336,7 +336,7 @@ window.WeepingstairScene=(()=>{
  function boulder(g,q,t,cam){
   if(q.y<cam-60||q.y>cam+640)return
   const y=q.y-25.5+(q.held?0:sin(t*1.2+q.i*2)*1.5)
-  piece(g,`stone${q.i}`,q.l-15,y)
+  piece(g,`stone${q.i%2}`,q.l-15,y)
   g.save();g.globalCompositeOperation='lighter';const b=q.held?clamp(q.v/120+.25):.22+.1*sin(t*2)
   shine(g,(q.l+q.r)/2,q.y+92,62,'140,215,255',.7*b,38);shine(g,(q.l+q.r)/2,q.y+3,74,'150,225,255',.34*b,9);g.restore()
  }

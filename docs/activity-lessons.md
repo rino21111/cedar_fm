@@ -72,6 +72,16 @@ For music changes, listen through a loop boundary. Bring the 808, desk gates and
 
 [Neighbors](../tests/neighbors.cjs) · [Drafts and recordings](../tests/pressing.cjs) · [Hands on the record](../tests/scratch.cjs) · [Studio controls](../README.md#a-session-at-home)
 
+## The mountain
+
+**Make the landing part of the choice.** In Lantern Wood, a missed bounce can put the player on a low root where the next jump is still interesting. Test the miss deliberately. Check that the player can see a way out before moving again.
+
+**Teach a shape and bring it back.** On the Crown, a bright upturned ribbon first offers a running jump across the ravine. The same curl faces left on the sunrise crossing. Try both crossings at a run, then take the smaller steps. Test the early and late edges of the takeoff window with two thumbs.
+
+**Let players read the route.** In the Hollow of Stars, the dog can bound ahead while the last occupied stone stays lit under the player. Pause for a few seconds on each step and check that the next pawprint is visible.
+
+[Compare the six routes and the sunrise crossing](mountain-routes.mp4) with the earlier layouts. The two sides show different ways to play the same stretch.
+
 ## Flight
 
 **Shared objects can invite different skills.** Simplifying the Valley launch once took aiming away from the deck. Protect each mode with its own comparison.

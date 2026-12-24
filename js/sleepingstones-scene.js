@@ -29,6 +29,12 @@ window.SleepingstonesScene=(()=>{
     else P.add(rnd(b.l+10,b.r-10),rnd(b.t+120,b.b),rnd(-16,16),-rnd(240,560)*b.out,rnd(.5,1.1),rnd(1.4,2.8),'255,226,190','streak',0)
    }
   }
+  // Loose gold flecks leave a rising palm at the same moment the boots
+  // can borrow its speed. Keep the cue local to the hand even when muted.
+  if(!s.calm)for(const q of Sleepingstones.palms){
+   if(q.toss||q.vy>-280||abs(a.y-q.y)>440||abs(a.x-q.x)>610)continue
+   for(let i=0;i<3;i++)if(Math.random()<dt*34)P.add(rnd(q.x-q.w*.47,q.x+q.w*.47),q.y,rnd(-24,24)+q.vx*.5,q.vy*.55,rnd(.28,.55),rnd(1.5,2.7),'255,211,119','streak',210)
+  }
   const o=a.old
   if(o.awake&&!o.done&&o.v<-40)for(let i=0;i<3;i++)if(Math.random()<dt*50)P.add(rnd(o.l-90,o.r+90),o.y+rnd(20,240),rnd(-50,50),rnd(20,90),rnd(.6,1.5),rnd(1.8,4),'190,170,190','mote',300)
  }
@@ -120,10 +126,13 @@ window.SleepingstonesScene=(()=>{
   // Fingers, curled up a little at the edge
   for(let i=0;i<4;i++){const f=P.cut('finger'+i%2,26,34,{round:.5,taper:.1,k:30+i%2,top:0,grass:null});if(f)P.lay(g,f,q.x-q.w/2+q.w*(.1+i*.22),q.y+18)}
   P.lay(g,c,q.x-q.w/2,q.y)
-  const b=.3+.5*pulse;g.save();g.globalCompositeOperation='lighter';shine(g,q.x,q.y+6,q.w*.6,'255,180,96',.34*b,16);g.restore();g.globalAlpha=1
+  const lift=clamp(-q.vy/530)
+  g.save();g.globalCompositeOperation='lighter'
+  shine(g,q.x,q.y+6,q.w*.6,'255,180,96',.1+.17*pulse+.45*lift,16+22*lift)
+  g.restore();g.globalAlpha=1
  }
  // Somebody with their eyes shut and a stone to drum on
- const DRUMMERS=[[735,5400,1],[380,5400,.92],[1125,4330,1],[1465,4330,1.04]]
+ const DRUMMERS=[[735,5400,1],[380,5400,.92],[1095,4330,.94],[1514,4330,.94]]
  function drummer(g,[x,y,z],i,t){
   const b=P.cut('drummer',300,240,{round:.46,taper:-.12,k:60,top:0,deep:.8}),nod=pulse*5
   g.save();g.translate(x,y);g.scale(z,z);if(b)P.lay(g,b,-150,-196);g.restore()
@@ -143,7 +152,7 @@ window.SleepingstonesScene=(()=>{
  }
  function plant(g,n,x,y,z,flip){const i=P.art.bits,[u,v,w,h]=BITS[n];if(!i)return;g.save();g.translate(x,y);g.scale(flip?-z:z,z);g.drawImage(i,u,v,w,h,-w*.375,-h*.72,w*.75,h*.75);g.restore()}
  // How deep each shelf goes, and whose it is
- const DEEP=[260,150,120,150,130,120,150,140,130,170,150,140,170,190]
+ const DEEP=[260,150,120,150,130,120,150,140,130,170,150,140,170,190,190,118]
  function ledge(g,q,i,a,t){
   const c=P.cut('ledge'+i,q.r-q.l,DEEP[i],{round:.4,taper:i===0||i===2||i===10?.04:.34,k:40+i})
   P.lay(g,c,q.l,q.y+1)

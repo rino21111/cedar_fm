@@ -12,22 +12,29 @@ window.Sleepingstones=(()=>{
  const wavy=(l,r,y,dip=5)=>[[l,y+5],[mix(l,r,.2),y-1],[mix(l,r,.45),y+dip*.4],[mix(l,r,.72),y-2],[r,y+5]]
  // Shoulders, knees and brows. They do not move, or have not yet.
  const ledges=[[-60,620,6850],[960,1230,6630],[1660,1990,6530],[1060,1330,6190],[180,450,5920],[870,1085,5915],[1450,1720,5900],[1150,1370,3750],[120,320,3240],[1480,1760,2790],[1330,1990,800],
-  [1150,1370,5450],[240,1000,5400],[850,1640,4330]]
+  [1150,1370,5450],[240,1000,5400],
+  // A broken drum. Jump the gap on the upbeat or duck down into the hollow.
+  [850,1250,4330],[1370,1674,4330],[1234,1386,4405]]
   .map(([l,r,y],i)=>walk(wavy(l,r,y),{ledge:i,y,ground:i===0}))
  const walls=[{l:-60,r:40,t:-400,b:H},{l:1880,r:1990,t:-400,b:H}]
  // Palms he can stand on. Middle x and height at each place they stop,
  // how many beats they wait, and the shoulder the arm comes from.
  const palms=[
-  {w:180,at:[[800,6840],[800,6650]],every:2,root:[640,7060]},
+  {w:190,at:[[754,6840],[866,6650]],every:2,root:[640,7060]},
   {w:170,at:[[1360,6600],[1530,6560]],every:2,root:[1450,6860]},
-  {w:150,at:[[1010,3700],[1010,3580]],every:2,root:[1100,3860]},
-  {w:150,at:[[800,3460],[800,3570]],every:1,root:[700,3780]},
-  {w:150,at:[[590,3430],[590,3320]],every:1,root:[700,3780]},
+  // The last three hands fold inward, then part. Judge the gap while
+  // riding one up and the next one swings into reach below the rune.
+  {w:150,at:[[1050,3700],[985,3580]],every:2,root:[1100,3860]},
+  {w:150,at:[[732,3460],[790,3570]],every:1,root:[700,3780]},
+  {w:150,at:[[520,3430],[566,3320]],every:1,root:[700,3780]},
   // Three of them playing catch, and one more on its own. On its beat the hand goes up.
   {w:150,at:[[130,5350]],toss:1190,on:0,root:[-10,5590]},
   {w:150,at:[[370,4990]],toss:1190,on:2,root:[296,5262]},
   {w:150,at:[[610,4630]],toss:1190,on:0,root:[935,4425]},
-  {w:150,at:[[1760,4240]],toss:1240,on:0,root:[1900,4500]}
+  {w:150,at:[[1760,4240]],toss:1240,on:0,root:[1900,4500]},
+  // Take off while the first hand lifts to reach the palm above the brow.
+  // Late jumps land on the brow itself and can take the lower ferry.
+  {w:176,at:[[1260,6480],[1100,6514]],every:2,root:[1010,6655]}
  ].map((p,i)=>({...p,i,off:0,x:p.at[0][0],y:p.at[0][1],vx:0,vy:0,surface:null}))
  // Runes. A fist that goes up and down, or an arm that swings from `hub`.
  const runes=[
@@ -46,7 +53,7 @@ window.Sleepingstones=(()=>{
  ].map((p,i)=>({...p,i,out:0}))
  // Fists that drum on a stone in their sleep: where, the beat they come down on,
  // and how many beats until the next time. The first three go by like a wave.
- const fists=[[820,5400,0,4],[640,5400,1,4],[460,5400,2,4],[1040,4330,0,2],[1210,4330,1,2],[1380,4330,0,2],[1550,4330,1,2]]
+ const fists=[[820,5400,0,4],[640,5400,1,4],[460,5400,2,4],[1020,4330,0,2],[1170,4330,1,2],[1440,4330,0,2],[1552,4330,1,2]]
   .map(([x,to,on,every],i)=>({i,x,to,on,every,y:to-150,down:0,root:[i<3?[820,640,460][i]:x,to-140]}))
  const FIST=48
  const camps=[[170,6850,1],[1760,6530,-1],[1200,6190,-1],[300,5920,1],[1270,5450,-1],[300,5400,-1],[905,4330,1],[1270,3750,-1],[1620,2790,-1],[1640,800,1]]

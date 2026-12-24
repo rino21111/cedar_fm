@@ -31,6 +31,7 @@ window.CrownScene=(()=>{
    if(e.type==='pop'){P.burst(e.x,e.y,40,1.5,'255,206,120');P.ring(e.x,e.y,150,'#ffe0a0',.7,4)}
    if(e.type==='fling'){P.burst(e.x,e.y,30,1.2);P.ring(e.x,e.y,110)}
    if(e.type==='leap'){P.burst(e.x,e.y,30,1.3,'255,240,190');P.ring(e.x,e.y,96,'#fff2c0',.5)}
+   if(e.type==='spray'&&!s.calm)for(let k=0;k<20*e.force;k++)P.add(e.x+rnd(-18,18),e.y,-e.side*rnd(5,96),-rnd(26,212),rnd(.35,.72),rnd(1,2.4),'255,212,100','streak',0)
    if(e.type==='burst')P.burst(e.x,e.y,26,1.2,'150,255,220')
    if(e.type==='sun'){P.flash=.5;P.ring(e.x,e.y-30,700,'#ffe6b0',1.6,5)}
    if(e.type==='camp'&&e.top){P.flash=1;for(let i=0;i<4;i++)P.ring(e.x,e.y-30,260+i*220,'#fff0c8',1.2+i*.5,6)}
@@ -83,7 +84,34 @@ window.CrownScene=(()=>{
  function cloud(g,y,k,al,t){const i=bank();if(!i)return;const w=ROW*.75,off=((t*(6+k*10)+P.left*(k-1))%w+w)%w;g.save();g.globalAlpha=al;for(let n=-1;n<3;n++)g.drawImage(i,0,0,ROW,265,SceneRaster.snap(P.left-12-off+n*w),y,w+1,199);g.restore()}
  // ---- what the night has left behind
  const COL=3.75
- function ribbon(g,q,a,t){
+ // A few threads peel up off the end of a fast ribbon. The bright
+ // stretch follows the same bounds as the takeoff, even during sunrise.
+ function curl(g,q,al,t,calm){
+  const d=Math.sign(q.run),tip=d>0?q.r:q.l,p=q.surface
+  const len=min(q.curl,p.r-p.l)
+  if(len<6)return
+  g.save();g.lineCap='round';g.lineJoin='round'
+  for(let i=0;i<12;i++){
+   const u=i/12,x=tip-d*len*(1-u),end=x+d*len/12
+   const y=Climb.at(p,x),v=Climb.at(p,end)
+   g.globalAlpha=al*ease(u*2)
+   g.strokeStyle='#ffaf55';g.lineWidth=3.5
+   g.beginPath();g.moveTo(x,y+2);g.lineTo(end,v+2);g.stroke()
+   g.globalCompositeOperation='lighter'
+   shine(g,x,y-1,19,'255,160,45',al*u*.23)
+   g.globalCompositeOperation='source-over'
+  }
+  for(let i=0;i<17;i++){
+   const u=(i*.618+(calm?0:t*(.8+(i%3)*.11)))%1
+   const x0=tip-d*(i*17%(len*.7)),x=x0+d*u*(19+i%4*8),y=Climb.at(p,x0)-u*(24+(i%5)*11)
+   const a=al*sin(u*PI)
+   g.globalAlpha=a
+   if(i%6===0)star(g,x,y,4.4,t,a,'255,226,147')
+   else{g.fillStyle=i%2?'#ffbd5d':'#fffebe';g.fillRect(x,y,2,2.8)}
+  }
+  g.restore()
+ }
+ function ribbon(g,q,a,t,calm){
   const c=q.surface.path,l=q.surface.l,r=q.surface.r;if(r-l<8||q.live<.02&&!q.on)return
   const rgb=AUR[q.i%4],two=AUR[(q.i+1)%4],low=q.on&&q.live<1&&q.live>.25?.55+.45*sin(t*26):1,al=max(q.live,.07)*low,X=SceneRaster.snap(l)
   // Everything hangs from the line itself, so nothing shows above it
@@ -100,6 +128,7 @@ window.CrownScene=(()=>{
   if(q.run){g.strokeStyle='#fff';g.lineWidth=2;for(let k=0;k<3;k++){const u=((k/3+t*q.run/(r-l))%1+1)%1,x=mix(l+14,r-14,u),y=Climb.at(q.surface,x)+10,d=q.run>0?1:-1;g.globalAlpha=al*.6*sin(u*PI);g.beginPath();g.moveTo(x-d*5,y-4);g.lineTo(x,y);g.lineTo(x-d*5,y+4);g.stroke()}}
   g.restore();g.globalAlpha=1
   edge(g,q.surface,a,{al,loose:!!q.on})
+  if(q.curl)curl(g,q,al,t,calm)
  }
  function curtain(g,c,t){
   const w=c.r-c.l,h=c.b-c.t
@@ -115,7 +144,7 @@ window.CrownScene=(()=>{
   shine(g,c.x,c.b-10,w,'170,255,226',.5,46);shine(g,c.x,(c.t+c.b)/2,w*.8,'120,236,220',.16,h*.6);g.restore();g.globalAlpha=1
  }
  function rock(g,q,i){
-  const c=P.cut('ledge'+i,q.r-q.l,[250,130,150,140,140,180,250,330,220,240][i],{round:.36,taper:i===0||i>4?.04:.32,k:60+i,deep:.6});P.lay(g,c,q.l,q.y+1)
+  const c=P.cut('ledge'+i,q.r-q.l,[250,82,150,140,140,180,250,330,220,240][i],{round:.36,taper:i===0||i>4?.04:.32,k:60+i,deep:.6});P.lay(g,c,q.l,q.y+1)
  }
  const near=(g,q,a,r)=>grip(g,q.x,q.y,r,a,{aim:a.aim===q,held:a.hold===q||a.line?.a===q,back:q.gone?1-q.gone/2.2:null})
  const DRAW={
@@ -150,7 +179,7 @@ window.CrownScene=(()=>{
   for(const c of C.curtains)if(c.b>cam-60&&c.t<cam+600){curtain(g,c,t);lane(g,c.x,c.b-20,c.x,mix(c.t,c.b,.24),a)}
   C.ledges.forEach((q,i)=>{if(on(q.y,340)){rock(g,q,i);edge(g,q,a)}})
   for(const q of C.things)if(q.kind==='rune'&&on(q.y,460))DRAW.rune(g,q,a,t)
-  for(const q of C.ribbons)if(on(q.y,160))ribbon(g,q,a,t)
+  for(const q of C.ribbons)if(on(q.y,160))ribbon(g,q,a,t,s.calm)
   for(const q of C.things)if(q.kind!=='rune'&&on(q.y,80))DRAW[q.kind](g,q,a,t)
   // As far as the sun has got. Nothing holds behind this.
   if(a.going>1&&!a.arrived){g.save();g.globalCompositeOperation='lighter';shine(g,a.edge,cam+270,210,'255,150,70',.5,420);shine(g,a.edge,cam+270,60,SIGN.hot,.8,380);g.globalAlpha=.8;g.fillStyle=SIGN.harm;for(let y=0;y<540;y+=9)g.fillRect(a.edge+sin(y*.05+t*7)*4+sin(y*.017-t*4)*5,cam+y,2.4,9);g.restore()}

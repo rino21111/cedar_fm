@@ -51,7 +51,14 @@ window.Lanternwood=(()=>{
   [400,2620],[290,2345],[1430,1940],   // all of it
   [1500,1245]                          // the hart
  ].map(([x,y],i)=>({x,y,home:[x,y],i,q:0,out:0,vx:0,vy:0}))
- const caps=[[1330,7040,34],[880,3725,34],[1095,3530,32],[1310,3335,32],[1190,3010,34]].map(([x,y,r],i)=>({x,y,r,i,hit:9}))
+ // Learn to land on a cap over the pool. The last grows in toward
+ // the trunk, so ease off for it and push out again on the rebound.
+ const caps=[
+  [1330,7040,34,0],[880,3725,34,942,74],[1095,3530,32,N],[1310,3335,32,R],[1190,3010,34,N],
+  [497,7015,42,0],[786,6918,42,906,72],[1026,6842,36,958,78],
+  // Two shelves over the bark tunnel land at the same log as the long wall climb.
+  [654,4527,36,834,58],[514,4325,33,417,68]
+ ].map(([x,y,r,root,depth=96],i)=>({x,y,r,root,depth,i,hit:9}))
  const arch=(l,r,y)=>{const m=(l+r)/2;return [[l,y+7],[mix(l,m,.5),y+1],[m,y-2],[mix(m,r,.5),y+1],[r,y+7]]}
  // Boughs that only hold while the light lasts
  const sleepers=[
@@ -74,7 +81,7 @@ window.Lanternwood=(()=>{
  ].map(([pts,r,shy],i)=>({pts,r,shy:!!shy,i,open:0,lit:0}))
  // What grows where the hart lands, in two runs. Left, right, height, and the way it came
  const grown=[
-  [1190,1350,1655,N],[1480,1640,1580,R],[1200,1360,1505,N],[1490,1650,1430,R],[1190,1350,1355,N],
+  [1190,1350,1655,N],[1450,1590,1588,R],[1235,1360,1502,N],[1044,1166,1418,N],[1260,1378,1352,R],
   [1070,1236,1062,1060],[776,944,994,1040],[556,724,928,880],[316,484,860,150],[474,640,782,150],[694,872,706,880],[1020,1212,632,1040]
  ].map(([l,r,y,root],i)=>({l,r,y,root,i,run:i<5?0:1,on:0,touched:null,gone:0}))
  const HIGH=grown.length-1
@@ -83,8 +90,10 @@ window.Lanternwood=(()=>{
  const SUMMIT=11,LAST=10,RUNS=9
  // Where the hart waits: x, the height to look for footing under, which way it faces.
  // `at` is the lantern he has when it is waiting there.
- const waits=[[560,6950,-1,0],[1180,6950,-1],[1440,6750,-1],[1250,6470,1,1],[560,6430,1,2],[470,6010,-1,3],[1690,5250,-1],[1450,4920,-1,4],[1290,4570,-1],[600,4500,-1,5],[390,4070,1],[720,3630,1],[1690,3180,-1,6],[1290,2720,-1],[520,2640,1,7],[1290,1990,1,8],[1440,1640,1,9]]
- const paths=[...ground.map(p=>walk(p,{ground:true})),...boughs.map(b=>walk(curve(b.kind,b.x,b.y,b.dir),{bough:b})),...logs.map(w=>w.top)]
+ const waits=[[593,6950,-1,0],[1180,6950,-1],[1440,6750,-1],[1250,6470,1,1],[560,6430,1,2],[470,6010,-1,3],[1690,5250,-1],[1450,4920,-1,4],[1290,4570,-1],[600,4500,-1,5],[390,4070,1],[720,3630,1],[1690,3180,-1,6],[1290,2720,-1],[520,2640,1,7],[1290,1990,1,8],[1440,1640,1,9]]
+ // A root just above water catches the first short step off the bank.
+ const root={l:642,r:753,y:7102,root:618,i:0,on:1,gone:0}
+ const paths=[...ground.map(p=>walk(p,{ground:true})),...boughs.map(b=>walk(curve(b.kind,b.x,b.y,b.dir),{bough:b})),...logs.map(w=>w.top),walk(arch(root.l,root.r,root.y),{root})]
  // Every catch, landing and leap is a note of the same slow chord.
  const NOTES=[293.66,369.99,440,493.88,587.33,659.25,739.99,880,987.77,1174.66,1318.5]
  const note=(i,power)=>chime(NOTES[clamp(floor(i),0,NOTES.length-1)],power)
@@ -257,5 +266,5 @@ window.Lanternwood=(()=>{
   if(a.arrived>5&&a.mode==='ground'&&dir>0&&a.x>=1726){place.go('weepingstair',170,6260,'right');return true}
  }
  function look(){return Object.assign(a,{seed,ride,bloom,hart,aim:target()})}
- return {W,H,FLOOR,BOUGH,boughs,ground,trunks,logs,seeds,caps,grown,sleepers,brambles,camps:place.camps,lamps:place.lamps,paths,spots,GLOW,WAKE,REACH,HAND,surface,look,press:place.press,release:place.release,target,enter:place.enter}
+ return {W,H,FLOOR,BOUGH,root,boughs,ground,trunks,logs,seeds,caps,grown,sleepers,brambles,camps:place.camps,lamps:place.lamps,paths,spots,GLOW,WAKE,REACH,HAND,surface,look,press:place.press,release:place.release,target,enter:place.enter}
 })()

@@ -20,7 +20,10 @@ window.WindwardScene=(()=>{
    // on the grid, so a full screen of depth is only a few plain copies.
    const z=SIZE[f],c=canvas(z?z[0]*F:i.width,z?z[1]*F:i.height),g=c.getContext('2d')
    g.imageSmoothingQuality='high';g.drawImage(i,0,0,c.width,c.height);art[f]=c
-  };i.src=window.asset?.(`windward-${f}.webp`)??`assets/windward-${f}.webp`}
+  }
+   const name=`windward-${f}.webp`,src=window.asset?.(name)??`assets/${name}`
+   i.src=(f==='rock'||f==='shelves')&&!src.startsWith('data:')?src+'?ridge=2':src
+  }
  }
  const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}
  // One soft disc per colour, stretched to whatever size is needed
@@ -39,8 +42,11 @@ window.WindwardScene=(()=>{
  function piece(a){
   if(mesh[a.i])return mesh[a.i]
   if(!art.shelves)return null
-  const [first,last]=a.i<4?[330,900]:a.i<6?[1230,1990]:[560,1130]
-  const l=a.l<=first?a.l-60:a.l,r=a.r>=last?a.r+60:a.r,pad=26,x0=l-pad,y0=a.t-26,w=r-l+pad*2,h=a.b-a.t+170
+  // Only cut a fracture where two adjoining pieces actually meet.
+  // Let each open end of the broken bridge keep its own blue fringe.
+  const joined=x=>Windward.shelves.some(q=>q!==a&&q.t===a.t&&(q.l===x||q.r===x))
+  const l=joined(a.l)?a.l:a.l-60,r=joined(a.r)?a.r:a.r+60
+  const pad=26,x0=l-pad,y0=a.t-26,w=r-l+pad*2,h=a.b-a.t+170
   const c=canvas(Math.ceil(w*F),Math.ceil(h*F)),g=c.getContext('2d')
   g.scale(F,F);g.translate(-x0,-y0);g.beginPath()
   const tear=(x,s,down)=>{for(let i=0;i<=14;i++){const y=y0+(down?i:14-i)/14*h,k=(down?i:14-i);g.lineTo(x+(seed(floor(x)*3+k)-.5)*(k?30:4),y)}}
@@ -198,6 +204,7 @@ window.WindwardScene=(()=>{
   }
   // New snow is the bright edge here. It only needs marking where it is about to go.
   for(const q of Windward.shelves)if(a.touched[q.i]!=null&&a.fallen[q.i]==null&&q.t>cam-20&&q.t<cam+560)edge(g,{path:[[q.l,q.t],[q.r,q.t]]},a,{loose:true})
+  for(const z of Windward.gaps)for(const post of z.posts)if(post.y>cam-10&&post.y<cam+610)streamer(g,post,a,t,s.calm)
   for(const c of Windward.lamps)if(c.y>cam-60&&c.y<cam+620)camp(g,c,Windward.camps.indexOf(c)<=a.rest,t)
   for(const q of Windward.anchors)if(q.y>cam-90&&q.y<cam+600){crystal(g,q,a,t);grip(g,q.x,q.y+2,42,a,{aim:a.aim===q,held:a.line?.a===q,back:q.gone?1-q.gone/.5:null,loose:q.hold<2})}
   for(const k of Windward.spikes)if(k.mode!=='gone'&&k.y+k.drop>cam-90&&k.y+k.drop<cam+600)spike(g,k,t)
@@ -239,6 +246,30 @@ window.WindwardScene=(()=>{
   g.restore();g.globalAlpha=1
  }
  // The wind, drawn as what it is carrying. A few flakes hurry past first.
+ // A pair of survey streamers make the wind readable from either shore.
+ // The loose ends stir a moment before the full weight of a gust arrives.
+ function streamer(g,post,a,t,calm){
+  const p=post.x,wind=max(a.gust,a.lull>0?.32*clamp(1-a.lull/.55):0)
+  const theta=1.3*(1-wind),flutter=calm?0:.8+wind*1.3
+  g.save();g.translate(p,post.y)
+  g.fillStyle='#130f21';g.fillRect(-2,-50,4,51)
+  g.fillStyle='#8f5c46';g.fillRect(-1,-49,2,47)
+  g.fillStyle='#f4bd77';g.fillRect(-1.5,-49,1,33)
+  g.fillStyle='#eff5ff';g.fillRect(-2,-51,4,2)
+  g.translate(-1,-46);g.rotate(-theta)
+  const hem=u=>u*flutter*(sin(t*(6+5*wind)-u*6+p)+sin(t*4-u*3)*.6)
+  g.beginPath()
+  for(let j=0;j<=12;j++)g.lineTo(-j*3,hem(j/12)-4+j*.16)
+  for(let j=12;j>=0;j--)g.lineTo(-j*3,hem(j/12)+4-j*.16)
+  g.closePath();g.lineWidth=1.6;g.strokeStyle='#291627';g.stroke()
+  g.fillStyle='#c64828';g.fill();g.clip()
+  for(let j=0;j<12;j++){
+   const y=hem(j/12)
+   g.fillStyle=j===2||j===3?'#f9cf8e':'#ee7439';g.fillRect(-3*j-3,y-4,3.2,3.7)
+   g.fillStyle=j===2||j===3?'#d8a064':'#8e3133';g.fillRect(-3*j-3,y+1.9-j*.12,3.2,4)
+  }
+  g.restore()
+ }
  function gale(g,x,w,cam,t,a,s){
   const near=Windward.gaps.some(z=>a.y>z.t-60&&a.y<z.b+20);if(!near)return
   const p=max(a.gust,a.lull>0&&a.lull<.55?.22*(1-a.lull/.55):0);if(p<.02)return

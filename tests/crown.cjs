@@ -6,7 +6,7 @@ const {join}=require('node:path')
 const {runInNewContext}=require('node:vm')
 
 // `every` lights a lantern on every ledge, so a test can begin at any of them.
-function visit(saved,every){
+function visit(saved,every,hz=60){
  const noop=()=>{},held=new Set(),window={},Discover={add(p){Object.assign(this,p)}}
  const s={room:'crown',p:{x:170,y:6650},dog:{},keys:{use:'e',up:'w',left:'a',right:'d',down:'s',call:'c'},discover:saved?{crown:saved}:{},calm:false,muted:true}
  const v={t:0},exits=[],api={fx:noop,save:noop,toast:noop,go(i){exits.push(i);s.room=i}}
@@ -15,7 +15,7 @@ function visit(saved,every){
  for(const f of ['climb','crown']){runInNewContext(readFileSync(join(__dirname,`../js/${f}.js`),'utf8').replace(/lamps:\[[\d,]+\]/,m=>every?'lamps:camps.map((c,i)=>i)':m),world);world.Climb=window.Climb}
  const room=Discover.rooms.crown,W=window.Crown;W.enter(s,api,null)
  const dirs=d=>{held.delete('arrowleft');held.delete('arrowright');if(d)held.add(d<0?'arrowleft':'arrowright')}
- const tick=()=>{v.t+=1/60;room.traverse(s,v,api,1/60,held)}
+ const tick=()=>{v.t+=1/hz;room.traverse(s,v,api,1/hz,held)}
  return {s,W,dirs,tick,exits,look:()=>W.look(s),press:W.press,release:W.release}
 }
 // Plays the way a person would, with the arrows and one button.
@@ -30,7 +30,7 @@ function climb(g,log=()=>{}){
  // Hold near it until he has it
  const hang=(i,x)=>until(()=>look().hold===T(i)||look().line?.a===T(i),()=>{if(!look().holding&&look().mode!=='ground')W.press();steer(x??T(i).x)},240)
  const let_=(when=()=>true,f=()=>{})=>{until(when,f);release();tick()}
- jumpAt(456,1);land(ribbon(0),760);jumpAt(880,1,up(1));land(ribbon(1),1130);jumpAt(1268,1);land(ribbon(2),1500);jumpAt(1390,-1);land(ledge(1),1220);until(()=>look().home===1);log('ribbons')
+  jumpAt(428,1);land(ribbon(0),620);jumpAt(865,1);land(ledge(1),1230);until(()=>look().home===1);log('curl')
  jumpAt(1104,-1);hang(0);let_(()=>look().held>1.1,()=>dirs(-1));hang(1);let_(()=>look().held>.5,()=>steer(600));land(ribbon(3),600);log('seeds')
  jumpAt(446,-1);until(()=>look().mode==='ride',()=>{if(!look().holding&&look().mode==='air')press();steer(220)});until(()=>look().mode==='air',()=>dirs(p.y<5460?1:0));release();land(ledge(2),510);until(()=>look().home===2);log('curtain')
  const swingUp=(i,when)=>{hang(i);let_(()=>when(T(i)))}
@@ -50,7 +50,7 @@ function climb(g,log=()=>{}){
  jumpAt(226,1);hang(10);let_(()=>look().held>.95,()=>dirs(1));until(()=>look().mode==='ride',()=>{if(!look().holding&&look().mode==='air')press();steer(660)});until(()=>look().mode==='air',()=>dirs(p.y<1385?1:0));release()
  // The hand may be at the far end of its swing. There is a ribbon to wait on.
  until(()=>look().hold===T(11),()=>{const m=look();if(m.mode==='ground'){release();steer(930,20);if(Math.abs(T(11).x-930)<70&&Math.abs(p.x-930)<30)press()}else{if(!m.holding)press();steer(m.vy>200&&Math.abs(T(11).x-p.x)>120?930:T(11).x)}});let_(()=>T(11).vy<-150&&T(11).vx>0&&T(11).x>1030);star(12,1);hang(13,1500);let_(()=>look().vx>200&&look().vy<-100,()=>dirs(look().vx>0?1:-1));land(ledge(6),1740);until(()=>look().home===8);log('all of them')
- jumpAt(1654,-1);for(const i of [6,7,8,9,10]){const q=W.ribbons[i];land(q.surface,(q.l+q.r)/2);jumpAt(q.l+12,-1)}
+ jumpAt(1654,-1);for(const i of [6,7,9,10]){const q=W.ribbons[i];land(q.surface,(q.l+q.r)/2);jumpAt(q.l+(i===7?27:12),-1)}
  land(ledge(7),250);until(()=>look().home===9,()=>steer(215));log('peak');dirs(0)
 }
 test('the crown can be climbed in one go',()=>{
@@ -70,5 +70,43 @@ test('the sun puts out the last ribbons, and standing about is a fall',()=>{
 test('from the observatory or the peak he goes on at his last lantern, and from below he starts at the first',()=>{
  for(const [from,home] of [['summit',2],['crest',2],['windward',0]]){const g=visit({home:2},true);g.W.enter(g.s,{fx(){},save(){},toast(){},go(){}},from);assert.equal(g.look().home,home)}
 })
+
+// Walk the curl in real time, with controls read once per frame. Vary
+// the approach and the takeoff point, including a run straight off the tip.
+function cross({sunrise=false,launch,hz=60,delay=0}){
+ const g=visit(sunrise?{home:8}:undefined,true,hz),{look,press,release,tick,dirs}=g
+ const route=[]
+ for(let i=0;i<delay;i++)tick()
+ for(let i=0;i<hz*7;i++){
+  const a=look(),q=a.on?.ribbon
+  if(a.falls)return route.concat('fall')
+  dirs(sunrise||route.includes(2)?-1:1)
+  if(a.mode==='ground'){
+   const on=q??'rock'+a.home
+   if(route.at(-1)!==on)route.push(on)
+   if(!sunrise&&a.home===1||sunrise&&a.home===9)return route
+   release()
+   if(!sunrise&&a.home===0&&q==null&&a.x>420||
+      q===0&&a.x>=launch||q===1&&a.x>=1220||q===2&&a.x<1390&&a.vx<-220||
+      sunrise&&q==null&&a.x<1660||q===6&&a.x<1365||
+      q===7&&a.x<=launch||q===8&&a.x<956||q===9&&a.x<697||q===10&&a.x<475)press()
+  }
+  tick()
+ }
+ return route.concat('timeout')
+}
+test('the first curl can clear the ravine, and the lower current carries an unassisted run-off',()=>{
+ for(const hz of [30,60,120]){
+  for(const launch of [858,890,907])assert.deepEqual(cross({launch,hz,delay:hz/2}),['rock0',0,'rock1'])
+  assert.deepEqual(cross({launch:Infinity,hz}),['rock0',0,1,2,'rock1'])
+ }
+})
+test('at dawn, ride the reverse curl or take the short step before the light reaches it',()=>{
+ for(const hz of [30,60,120]){
+  for(const launch of [1096,1115,1128])assert.deepEqual(cross({sunrise:true,launch,hz}),['rock8',6,7,9,10,'rock9'])
+  assert.deepEqual(cross({sunrise:true,launch:1190,hz}),['rock8',6,7,8,9,10,'rock9'])
+ }
+})
+
 if(process.argv.includes('--log'))climb(visit(),console.log)
 module.exports={visit,climb}
