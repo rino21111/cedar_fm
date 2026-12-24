@@ -2029,14 +2029,25 @@ function fitClimb(){
  const dx=v.pageLeft+v.width/2-game.offsetLeft-w/2,dy=v.pageTop+v.height/2-game.offsetTop-h/2
  game.style.setProperty('--climb-fit',`translate(${dx}px,${dy}px) scale(${scale})`)
 }
-function refitClimb(){
+// A turn can send orientationchange, window resize and visualViewport
+// resize in separate frames. Clear the old grip once. A thumb placed
+// on the new layout must survive late reports of those same dimensions.
+let climbFrame=''
+function refitClimb(e){
  if(!Discover.rooms[s.room]?.climb)return
- resetInput();fitClimb()
+ const v=climbViewport
+ const frame=[innerWidth,innerHeight,v&&Math.round(v.width),v&&Math.round(v.height),v?.scale].join('/')
+ if(frame!==climbFrame||e?.type==='orientationchange'||e?.type==='pageshow'){
+  if(climbFrame)resetInput()
+  climbFrame=frame
+ }
+ fitClimb()
 }
 climbViewport?.addEventListener('resize',refitClimb)
 for(const type of ['orientationchange','resize','pageshow'])window.addEventListener(type,refitClimb)
 // WebKit can interpret two thumbs on different controls as a page pinch.
 function climbGesture(e){
+ if(e.type==='touchstart'&&!modal.open)refitClimb(e)
  if(e.cancelable&&!modal.open&&(!e.touches||e.touches.length>1))e.preventDefault()
 }
 function climbSurface(active){
@@ -2047,7 +2058,9 @@ function climbSurface(active){
  }
  if(active)climbViewport?.addEventListener('scroll',fitClimb)
  else climbViewport?.removeEventListener('scroll',fitClimb)
- fitClimb()
+ climbFrame=''
+ if(active)refitClimb()
+ else fitClimb()
 }
 let lastInput=0,cameraX=0,looking=false,lastRoom=''
 function camera(dt,snap=false){

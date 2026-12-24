@@ -19,8 +19,10 @@ window.LanternwoodScene=(()=>{
  const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}
  function load(){
   if(ready)return
-  ready=true
+  // Late images from a previous visit must not rebuild discarded canvases.
+  const visit=ready={}
   const get=(id,file,w,h)=>{const i=new Image();i.onload=()=>{
+   if(ready!==visit)return
    const c=canvas(w?w*F:i.width,h?h*F:i.height),g=c.getContext('2d')
    g.imageSmoothingQuality='high';g.drawImage(i,0,0,c.width,c.height);art[id]=c
   };i.src=window.asset?.(file)??'assets/'+file}
@@ -184,9 +186,9 @@ window.LanternwoodScene=(()=>{
    [-1,[[1225,6570],[1175,6570]]],
    [1,[[571,4610],[610,4610],[657,4610]]],
    [-1,[[1240,2800],[1283,2800]]]
-  ].map(([dir,points])=>({dir,start:null,birds:points.map(([x,v,cap],i)=>{
+  ].map(([dir,points])=>({dir,stamp:null,elapsed:0,birds:points.map(([x,v,cap],i)=>{
    const y=cap?v:Lanternwood.surface(x,v-35,v+35)??v
-   return {x,y,x0:x,y0:y,i,flight:0}
+   return {x,y,x0:x,y0:y,i,flight:0,beat:i*.29}
   })}))
  }
  function flush(a,s,delta){
@@ -202,12 +204,19 @@ window.LanternwoodScene=(()=>{
   }
   for(const group of flocks){
    const d=group.dir,t=a.clock
-   if(group.start==null&&group.birds.some(b=>hypot(a.x-b.x,a.y-24-b.y)<132)){
-    group.start=t;Climb.encounter(s,group.birds[0].x)
+   if(group.stamp==null&&a.mode!=='tug'&&group.birds.some(b=>hypot(a.x-b.x,a.y-24-b.y)<132)){
+    group.stamp=t;Climb.encounter(s,group.birds[0].x)
+   }
+   // Changing Less motion in flight adjusts speed without rewinding the flock.
+   if(group.stamp!=null){
+    group.elapsed+=(t-group.stamp)*(calm?.64:1)
+    group.stamp=t
    }
    for(const b of group.birds){
-    const u=b.flight=group.start==null?0:max(0,(t-group.start-b.i*.095)*(calm?.64:1))
-    if(u>2.3)continue
+    const u=max(0,group.elapsed-b.i*.095)
+    if(u>2.3){b.flight=u;continue}
+    b.beat+=(u-b.flight)*((calm?3:5.25)+b.i*.38)
+    b.flight=u
     if(u){
      const k=1-exp(-u*4)
      b.x=b.x0+d*((270+b.i*24)*u-29*k)
@@ -242,7 +251,7 @@ window.LanternwoodScene=(()=>{
   const u=b.flight,i=b.i,idle=t*(calm?.4:1)+i*1.57
   const peck=u?0:clamp((sin(idle*3)-.84)*6)*clamp(sin(idle*1.5))
   // Short burst of flaps, then an outstretched coast into the trees.
-  const beat=(u*((calm?3:5.25)+i*.38)+i*.29)%1
+  const beat=b.beat%1
   const open=sin(beat*TAU)*(1-clamp(sin(u*7+i*.8-.7)*2-1))
   const fly=clamp(u*10)
   g.save();g.imageSmoothingEnabled=false

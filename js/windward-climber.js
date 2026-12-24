@@ -131,9 +131,10 @@ window.WindwardClimber=(()=>{
     o.cy=mix(o.cy,-18+sin(t*16)*.75,rub)
    }
   }
-  if(a.wind&&!s.calm&&a.mode==='ground'){
+  const gust=s.calm?0:a.crosswind||0
+  if(gust&&a.mode==='ground'){
    // Keep both boots planted and lean toward the oncoming gust.
-   o.lean+=turn*a.wind*.16;o.hip+=a.wind*1.7;o.nod+=a.wind*.22
+   o.lean+=turn*gust*.16;o.hip+=gust*1.7;o.nod+=gust*.22
   }
   const k=1-exp(-dt*(a.mode==='ground'?46:a.mode==='swing'||a.mode==='drift'?16:32))
   for(const n in o)if(n!=='turn')now[n]+=(o[n]-now[n])*k
@@ -144,7 +145,6 @@ window.WindwardClimber=(()=>{
   if(a.spin)now.turn=o.turn
   else{if(abs(now.turn)>PI)now.turn-=sign(now.turn)*TAU;now.turn+=(o.turn-now.turn)*(1-exp(-dt*16))}
   const air=a.mode==='air'||a.mode==='tug',fast=clamp(a.vx*a.face/285,-1.2,1.4)
-  const gust=s.calm?0:a.wind||0
   const want={hem:clamp(-fast*(a.mode==='ground'?8.5:7)+(s.calm?0:sin(t*2.1)*.7)-gust*turn*(6+sin(t*24)),-12,12),
    rise:a.mode==='ride'?(a.fall?.flow??-1)<0?-9:7:air?clamp(a.vy/420,-.55,1)*11:a.mode==='wall'?clamp(a.vy/90)*5:-abs(fast)*2.4,
    ears:clamp(a.vy/420,-1,1)-abs(fast)*.25}
@@ -157,7 +157,7 @@ window.WindwardClimber=(()=>{
  // Leave wet fur and breath behind in world space. The gust that moves
  // the climber also draws the breath away, except in the lee of a rock.
  function weather(dt,s,a,pup){
-  const ice=s.room==='windward',gust=a.wind||0
+  const ice=s.room==='windward',gust=a.crosswind||0
   if(s.calm||a.mode==='tug'){airborneBits.length=0;return}
   for(let i=airborneBits.length-1;i>=0;i--){
    const p=airborneBits[i]

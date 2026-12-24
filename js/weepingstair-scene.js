@@ -16,8 +16,11 @@ window.WeepingstairScene=(()=>{
  const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}
  function load(){
   if(ready)return
-  ready=true
-  for(const f of files){const i=new Image();i.onload=()=>{if(f==='rock'){const h=SLICE*F;art.rock=Array.from({length:Math.ceil(i.height/h)},(_,k)=>{const c=canvas(i.width,min(h,i.height-k*h));c.getContext('2d').drawImage(i,0,-k*h);return c});return}const c=canvas(i.width,i.height),q=c.getContext('2d');q.drawImage(i,0,0)
+  // Late images from a previous visit must not rebuild discarded canvases.
+  const visit=ready={}
+  for(const f of files){const i=new Image();i.onload=()=>{
+   if(ready!==visit)return
+   if(f==='rock'){const h=SLICE*F;art.rock=Array.from({length:Math.ceil(i.height/h)},(_,k)=>{const c=canvas(i.width,min(h,i.height-k*h));c.getContext('2d').drawImage(i,0,-k*h);return c});return}const c=canvas(i.width,i.height),q=c.getContext('2d');q.drawImage(i,0,0)
    // More air in front of what is behind, so nobody jumps for it
    if(f==='mid'||f==='far'){q.globalCompositeOperation='source-atop';q.fillStyle=f==='mid'?'rgba(62,90,168,.4)':'rgba(84,112,188,.34)';q.fillRect(0,0,c.width,c.height)}
    art[f]=c};i.src=(n=>window.asset?.(n)??'assets/'+n)(`weepingstair-${f}.webp`)}
@@ -73,7 +76,7 @@ window.WeepingstairScene=(()=>{
    if(Math.random()<dt*14)add(rnd(f.l,f.r),f.b-4,f.flow*60,rnd(0,40),rnd(.5,1),rnd(1,2),'drop',FOAM[0])
   }
   if(a.mode==='drift')for(let i=0;i<3;i++)if(Math.random()<dt*50)add(a.x-sign(a.vx)*rnd(0,40),a.y-rnd(10,50),-a.vx*.2+rnd(-40,40),rnd(-140,60),rnd(.3,.8),rnd(1.4,3),'drop',FOAM[i])
-  if(a.mode==='ride')for(let i=0;i<3;i++)if(Math.random()<dt*50)add(a.x+rnd(-14,14),a.y-rnd(0,50),rnd(-120,120),-a.flowing*rnd(20,160),rnd(.3,.8),rnd(1.4,3),'drop',FOAM[i])
+  if(a.mode==='ride')for(let i=0;i<3;i++)if(Math.random()<dt*50)add(a.x+rnd(-14,14),a.y-rnd(0,50),rnd(-120,120),-(a.fall?.flow??0)*rnd(20,160),rnd(.3,.8),rnd(1.4,3),'drop',FOAM[i])
   // Rain, and which way it is going
   if(full>.3&&Math.random()<dt*90*(a.arrived?clamp(1-(a.arrived-4)/5,.12):1))add(rnd(left-40,left+wide+40),cam+rnd(200,680),rnd(-6,6),-rnd(300,700),rnd(.9,1.7),rnd(1,2),'rain','190,230,255')
   if(a.flood!=null)for(let i=0;i<3;i++)if(Math.random()<dt*40&&!a.arrived)add(rnd(left,left+wide),a.flood+rnd(-4,8),rnd(-80,80),-rnd(40,260),rnd(.4,1),rnd(1.4,3.4),'drop',FOAM[i])
@@ -360,14 +363,16 @@ window.WeepingstairScene=(()=>{
   const t=a.clock
   for(const b of school){
    const {f,j}=b,pool=f.i===0,w=f.r-f.l
+   const length=pool?f.b-f.t:min(330,f.b-f.t-16)
    if(b.start==null&&f.flow<-.3&&f.left>1.5&&a.mode!=='tug'){
-    const near=pool?a.x>275&&a.y>6000:abs(a.x-f.x)<292&&a.y>f.t-35&&a.y<f.b+155
+    // Long falls can span two screens. Leave this run of trout for
+    // when the climber reaches the stretch they actually swim through.
+    const near=pool?a.x>275&&a.x<1100&&a.y>6000:abs(a.x-f.x)<292&&a.y>f.t-35&&a.y<f.t+length+155
     if(near)b.start=t+j*.16
    }
    b.light=0;b.facing=-1
    const u=b.start==null?-1:t-b.start
    const bank=f.x+w*(j===1?-.27:.25),leap=pool?.78:0
-   const length=pool?f.b-f.t:min(330,f.b-f.t-16)
    const crest=leap+length/465,from=805+56*j
    if(u>crest+.9)continue
    if(u<0){
@@ -399,7 +404,8 @@ window.WeepingstairScene=(()=>{
     }
    }else{
     // Sail back through the same silver hoop, folding into the spray.
-    const p=(u-crest)/(.8-j*.07),d=j===1?1:-1,r=(116-j*37)*(s.calm?.5:1)
+    // Commit to one arc even if Less motion changes mid-leap.
+    const p=(u-crest)/(.8-j*.07),d=j===1?1:-1,r=b.arc??=(116-j*37)*(s.calm?.5:1)
     b.x=bank+d*w*.33*p;b.y=f.t+20*p-4*r*p*(1-p)
     b.angle=Math.atan2(20+4*r*(2*p-1),d*w*.33)
     b.facing=d
@@ -507,7 +513,6 @@ window.WeepingstairScene=(()=>{
  }
  function actors(g,s,v,a,cam){
   const t=a.clock,speed=hypot(a.vx,a.vy)
-  a.flowing=a.fall?.flow??a.river?.flow??0
   if(a.mode==='ride'||a.mode==='drift'||a.mode==='air'&&speed>470)trail.push({x:a.x,y:a.y-32,q:t})
   while(trail.length&&(t-trail[0].q>.32||t<trail[0].q))trail.shift()
   if(trail.length>2&&!s.calm){
@@ -522,7 +527,7 @@ window.WeepingstairScene=(()=>{
   WindwardClimber.paint(g,s,a,0)
   if(a.fall){
    // He breaks the water. It closes again behind him.
-   const d=sign(a.flowing)||-1;g.save();g.globalCompositeOperation='lighter';g.strokeStyle='#e6faff';g.lineCap='round'
+   const d=sign(a.fall.flow)||-1;g.save();g.globalCompositeOperation='lighter';g.strokeStyle='#e6faff';g.lineCap='round'
    for(let i=0;i<5;i++){const k=(t*2.4+i*.2)%1;g.globalAlpha=.5*sin(k*PI);g.lineWidth=2.4-k;g.beginPath();const y=a.y-30+d*(34-k*78),r=9+k*17;g.moveTo(a.x-r,y-d*9);g.quadraticCurveTo(a.x,y+d*11,a.x+r,y-d*9);g.stroke()}
    shine(g,a.x,a.y-30+d*30,30,'225,248,255',.5,18);g.restore();g.globalAlpha=1
   }

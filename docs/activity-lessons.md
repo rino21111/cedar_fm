@@ -86,6 +86,10 @@ For music changes, listen through a loop boundary. Bring the 808, desk gates and
 
 [Watch the same inputs before and after the wildlife pass](mountain-life.mp4). The pause on the ice shows the companions up close.
 
+**Repeat the crossing after a fall.** Let the sun catch you on the first ribbon, then take another run from the lantern. Check that the whale returns with the sun. Switch Less motion while a flock or the whale is in flight. Its pace can change, but it should keep moving along the same path.
+
+**Test the first press after a turn.** Hold a direction, rotate the phone and place a thumb on the new layout. Late resize events at the same size must leave that new press alone. Overlap two directions briefly and lift each finger in turn. Check that the last one down has control and that lifting both brings you to a stop.
+
 ## Flight
 
 **Shared objects can invite different skills.** Simplifying the Valley launch once took aiming away from the deck. Protect each mode with its own comparison.

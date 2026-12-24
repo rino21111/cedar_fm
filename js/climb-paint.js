@@ -27,10 +27,20 @@ window.ClimbPaint=(()=>{
   const K={art,left:0,wide:960,flash:0,ink}
   function load(){
    if(ready)return
-   ready=true
+   const visit=ready={}
    for(const o of open)if(o!==K)o.drop()
    open.add(K);window.LanternwoodScene?.drop();window.WeepingstairScene?.drop()
-   for(const n in names){const i=new Image();i.onload=()=>{if(!ready)return;const c=canvas(i.width,i.height);c.getContext('2d').drawImage(i,0,0);art[n]=n==='rock'?tint(c):c;if(n==='rock')made={}};i.src=(f=>window.asset?.(f)??'assets/'+f)(names[n])}
+   for(const n in names){
+    const i=new Image()
+    i.onload=()=>{
+     if(ready!==visit)return
+     const c=canvas(i.width,i.height)
+     c.getContext('2d').drawImage(i,0,0)
+     art[n]=n==='rock'?tint(c):c
+     if(n==='rock')made={}
+    }
+    i.src=window.asset?.(names[n])??'assets/'+names[n]
+   }
   }
   function tint(c){
    const g=c.getContext('2d'),d=g.getImageData(0,0,c.width,c.height),p=d.data,s=ramp.map(([u,h])=>[u*255,...hex(h)]),lut=[]
@@ -196,7 +206,7 @@ window.ClimbPaint=(()=>{
   }
   function view(v){K.left=v.viewLeft||0;K.wide=v.viewCenter?(v.viewCenter-K.left)*2:960;return [K.left-12,K.wide+24]}
   function begin(){load();bits=[];rings=[];trail=[];K.flash=0;WindwardClimber.begin()}
-  function drop(){ready=false;made={};for(const n in art)delete art[n]}
+  function drop(){ready=false;open.delete(K);made={};for(const n in art)delete art[n]}
   return Object.assign(K,{load,drop,begin,advance,common,view,cut,lay,cliff,limb,fill,plate,mist,stars,add,puff,burst,ring,camp,climber,loose,glass,ready:()=>Object.keys(names).every(n=>art[n])})
  }
  // ---- crystal and starlight, for whoever needs them

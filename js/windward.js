@@ -69,7 +69,10 @@ window.Windward=(()=>{
  }
  function enter(s,api,from){
   pad?.remove();pad=null;input?.reset()
-  if(s.room!=='windward')return
+  if(s.room!=='windward'){
+   if(from==='windward')window.WindwardScene?.drop?.()
+   return
+  }
   motion=window.Climb.motion;carry=0
   input??=motion.input(press,()=>{holding=false},()=>{pad?.cancelTouches();touchDir=0;pressed=9})
   const saved=s.discover.windward
@@ -111,21 +114,37 @@ window.Windward=(()=>{
   // live contact list to recover even if WebKit swallowed a previous end.
   const native='ontouchstart' in window
   function bind(node,start,end,move){
-   let owner=null,finger=null
-   const cancel=()=>{owner=finger=null;end()}
+   let owner=null
+   // During a fast reversal both directions can briefly be down. Use
+   // the newest thumb, and hand steering back if that one lifts first.
+   // Only accept starts since the last reset, never an old live contact.
+   const fingers=new Map()
+   const cancel=()=>{owner=null;fingers.clear();end()}
    function touch(e){
-    const current=Array.from(e.touches).find(t=>t.identifier===finger&&node.contains(t.target))
-    if(finger!=null&&!current)cancel()
-    if(e.type==='touchstart'&&owner==null){
-     const next=Array.from(e.changedTouches).find(t=>node.contains(t.target))
-     if(next&&(finger==null||finger===next.identifier)){finger=next.identifier;start(next)}
-    }else if(e.type==='touchmove'&&current)move?.(current)
+    if(owner!=null)return
+    const prior=fingers.size
+    const live=Array.from(e.touches)
+    for(const id of fingers.keys()){
+     const t=live.find(t=>t.identifier===id&&node.contains(t.target))
+     if(t)fingers.set(id,t)
+     else fingers.delete(id)
+    }
+    if(e.type==='touchstart')for(const t of Array.from(e.changedTouches)){
+     if(!node.contains(t.target))continue
+     // A repeated ID means we missed its release. A second distinct
+     // finger on Jump extends the existing hold without a new launch.
+     fingers.delete(t.identifier)
+     if(!move&&!fingers.size)start(t)
+     fingers.set(t.identifier,t)
+    }
+    if(!fingers.size){if(prior)end()}
+    else move?.(Array.from(fingers.values()).at(-1))
    }
    // Mouse, pen and browsers without Touch Events.
    node.onpointerdown=e=>{
     if(native&&e.pointerType==='touch')return
     e.preventDefault()
-    if(owner!=null||finger!=null)return
+    if(owner!=null||fingers.size)return
     try{node.setPointerCapture(e.pointerId)}catch{return}
     owner=e.pointerId;start(e)
    }
@@ -514,7 +533,7 @@ window.Windward=(()=>{
  }
  function tick(s){if(air_&&s.room!=='windward')for(const k in air_)air_[k].gain.gain.value=0}
  function state(s){
-  return {...feel,wind:blowing(s.p)?gust():0,gust:gust(),lull:LULL-clock%(LULL+BLOW),mode,vx,vy,face,clock,air,landed,impact,stride,spin,wall,wallTime,mantle,tug,line,home,rest,awake,plume,shake,arrived,best,fallen,touched,falls,
+  return {...feel,crosswind:blowing(s.p)?gust():0,gust:gust(),lull:LULL-clock%(LULL+BLOW),mode,vx,vy,face,clock,air,landed,impact,stride,spin,wall,wallTime,mantle,tug,line,home,rest,awake,plume,shake,arrived,best,fallen,touched,falls,
    x:s.p.x,y:s.p.y,camp:camps[rest],rest,aim:target(s)}
  }
  const viewY=()=>SceneRaster.snap(cam.y)

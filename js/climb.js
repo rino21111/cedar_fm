@@ -216,7 +216,12 @@ window.Climb=(()=>{
   function enter(s,api,from){
    pad?.remove();pad=null;input.reset()
    rush(0)
-   if(s.room!==id)return
+   if(s.room!==id){
+    // The next stop can be home. Release this room's large painted
+    // layers even when no other climb is about to load.
+    if(from===id)on.scene()?.drop?.()
+    return
+   }
    S=s;A=api
    // Retry a missed download once on a return visit, never every frame.
    if(encounters[id])encounters[id].failed=false

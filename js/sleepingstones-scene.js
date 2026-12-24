@@ -8,7 +8,7 @@ window.SleepingstonesScene=(()=>{
  const P=ClimbPaint.kit({files:{peaks:'windward-peaks.webp',billows:'windward-billows.webp',bits:'lanternwood-bits.webp',moon:'weepingstair-bits.webp'},ink:'#120d24',spark:'255,206,140',
   ramp:[[0,'#17112c'],[.25,'#3a3052'],[.46,'#67597c'],[.62,'#9a8799'],[.8,'#d8b8a2'],[1,'#fff0cf']],moss:['#2f4d4a','#3f6a55','#587f57','#86a163'],dust:['214,196,200','170,150,180']})
  const BITS={fern:[1290,640,170,87],daisy:[1480,640,177,83],turf:[1680,640,176,104]}
- let pulse=0,beat=0
+ let pulse=0,resting=0
  // A pocket of hay on the first shoulder. The pika listens for boots,
  // ducks into its burrow and only ventures back after the ground is still.
  let interest=null,alert=0,hide=0,ears=0
@@ -26,7 +26,9 @@ window.SleepingstonesScene=(()=>{
    if(e.type!=='land'&&e.type!=='step'&&e.type!=='jump'||s.calm&&e.type!=='land')continue
    for(const [i] of brows){
     const l=Sleepingstones.ledges[i]
-    if(!lids.has(i)&&e.x>=l.l-126&&e.x<=l.r+126&&abs(e.y-l.y)<197){
+    // The moving hand can pass directly above the brow. Wait for
+    // boots on the rock itself before spending its one wake-up.
+    if(!lids.has(i)&&e.x>=l.l-12&&e.x<=l.r+12&&abs(e.y-l.y)<8){
      lids.set(i,a.clock);Climb.encounter(s,(l.l+l.r)/2)
     }
    }
@@ -34,7 +36,7 @@ window.SleepingstonesScene=(()=>{
   for(const [i,time] of lids){
    if(a.clock-time>1.8)continue
    const q=Sleepingstones.ledges[i]
-   if(abs(a.x-(q.l+q.r)*.5)<250)interest={x:(q.l+q.r)*.5,y:q.y+62}
+   if(abs(a.x-(q.l+q.r)*.5)<250&&abs(a.y-q.y)<225)interest={x:(q.l+q.r)*.5,y:q.y+62}
   }
   const o=a.old
   if(o.awake&&!o.done&&a.x-o.l<270)interest={x:o.l-110,y:o.y-12}
@@ -74,8 +76,9 @@ window.SleepingstonesScene=(()=>{
   plant(g,'turf',521,6853,.35,true)
  }
  const brows=[[4,.95,-20,66],[6,.95,14,66],[1,.8,0,64],[3,.8,10,60],[9,.9,0,70]]
- function underfoot(g,q,i,a,t,calm){
-  const [,z,dx,dy,b]=q.face,x=(q.l+q.r)/2+dx,age=t-(lids.get(i)??-10)
+ function underfoot(g,q,[i,z,dx,dy],a,t,calm){
+  const b=Sleepingstones.breaths.find(b=>b.from[0]>q.l&&b.from[0]<q.r&&abs(b.from[1]-q.y)<80)
+  const x=(q.l+q.r)/2+dx,age=t-(lids.get(i)??-10)
   const rouse=ease((age-.05)/.3)*ease((2.5-age)/.93)
   const slowBlink=calm?1:.62+.32*(1-ease(1-abs(age-.84)/.15))
   const mouth=b?max(0,b.out):clamp(sin(t*.9+i)*.3)*(1-rouse)
@@ -83,11 +86,14 @@ window.SleepingstonesScene=(()=>{
  }
 
  function advance(dt,s,a,events){
+  // The climb latches done at the end of the ride. A saved visit
+  // to the top begins with the giant already asleep.
+  resting=a.old.done>1?5:a.old.done?resting+dt:0
   listen(dt,s,a,events)
   P.advance(dt,s,a);pulse=max(0,pulse-dt*2.6)
   for(const e of events){
    P.common(e,a)
-   if(e.type==='beat'){pulse=1;beat=e.n;if(a.arrived||!a.old.awake)P.ring(a.x,a.y-30,46,'#ffdca0',.55,1.6)}
+   if(e.type==='beat'){pulse=1;if(a.arrived||!a.old.awake)P.ring(a.x,a.y-30,46,'#ffdca0',.55,1.6)}
    if(e.type==='catch'){P.burst(e.x,e.y,22,.9);P.ring(e.x,e.y,54)}
    if(e.type==='fling'){P.burst(e.x,e.y,e.power>300?34:12,1.1);if(e.power>300)P.ring(e.x,e.y,110)}
    if(e.type==='drum'){P.ring(e.x,e.y,90,'#ffd9a0',.45,2);for(let i=0;i<9;i++)P.add(e.x+rnd(-50,50),e.y-3,rnd(-150,150),-rnd(10,90),rnd(.3,.7),rnd(1.6,3.4),'214,196,200','mote',200)}
@@ -262,7 +268,7 @@ window.SleepingstonesScene=(()=>{
   for(let k=0;k<(q.r-q.l)/70;k++){const n=['fern','turf','daisy'][floor(seed(k+i*9)*3)];plant(g,n,mix(q.l+16,q.r-16,seed(k*3+i*17)),q.y+3,.3+.2*seed(k+i),k%2)}
  }
  function giant(g,a,t){
-  const o=a.old,x=(o.l+o.r)/2,w=o.r-o.l,open=ease((o.awake-.4)/.8)*(1-.93*ease(1-abs(o.awake%4.87-3.12)/.17))*(o.done?ease((4-o.done)/1.4):1)
+  const o=a.old,x=(o.l+o.r)/2,w=o.r-o.l,open=ease((o.awake-.4)/.8)*(1-.93*ease(1-abs(o.awake%4.87-3.12)/.17))*ease((4-resting)/1.4)
   // Its back, its shoulders, and a head that turns to see what is on them
   const body=P.cut('body',560,640,{round:.34,taper:-.1,k:70,top:0,deep:.8});if(body)P.lay(g,body,x-280+30,o.y+26)
   const far=P.cut('shoulder',210,190,{round:.5,taper:.1,k:71,top:0});if(far)P.lay(g,far,o.l-120,o.y+58)
@@ -298,9 +304,8 @@ window.SleepingstonesScene=(()=>{
   // Its arm grows from the far shoulder, behind the face.
   const high=S.palms[9]
   if(on(high.y,420)){palm(g,high,t);edge(g,high.surface,a)}
-  for(const [n,z,dx,dy] of brows){const q=S.ledges[n],b=S.breaths.find(b=>b.from[0]>q.l&&b.from[0]<q.r&&abs(b.from[1]-q.y)<80);if(on(q.y))q.face=[n,z,dx,dy,b]}
   DRUMMERS.forEach((d,i)=>{if(on(d[1],420))drummer(g,d,i,t)})
-  S.ledges.forEach((q,i)=>{if(on(q.y)){ledge(g,q,i,a,t);edge(g,q,a);if(q.face)underfoot(g,q,i,a,t,s.calm)}})
+  S.ledges.forEach((q,i)=>{if(on(q.y)){ledge(g,q,i,a,t);edge(g,q,a);const brow=brows.find(b=>b[0]===i);if(brow)underfoot(g,q,brow,a,t,s.calm)}})
   if(on(6850))pika(g,t,s.calm)
   for(const q of S.palms)if(q!==high&&on(q.y,420)){palm(g,q,t);edge(g,q.surface,a)}
   for(const f of S.fists)if(on(f.to,420))fist(g,f,t)
@@ -317,5 +322,5 @@ window.SleepingstonesScene=(()=>{
   const low=clamp((cam-6000)/560);if(low)cloud(g,mix(560,430,low),1.2,.92,t*2)
   P.mist(g,x,w,500,90,'214,160,200',.14,t*1.6,2);P.glass(g,x,w,'14,8,32',.5);g.restore()
  }
- return {get interest(){return interest},begin(){P.begin();pulse=alert=hide=ears=0;lids.clear();interest=null},advance,landscape,actors,drop(){others=[];heap=null;P.drop()},ready:P.ready}
+ return {get interest(){return interest},begin(){P.begin();pulse=resting=alert=hide=ears=0;lids.clear();interest=null},advance,landscape,actors,drop(){others=[];heap=null;P.drop()},ready:P.ready}
 })()

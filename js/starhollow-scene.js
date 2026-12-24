@@ -110,6 +110,9 @@ window.StarhollowScene=(()=>{
   draw(outline,true);for(const part of branches)draw(part,false)
   g.restore()
  }
+ // The echo lights up the cave. Keep an unlit dog stone completely
+ // out of it, or the ring briefly advertises a jump through the floor.
+ const visible=c=>!c.dog||c.light>0
  // A little light remains on the facets the dog walked on. These go out
  // with the shelf, never promising a foothold that is no longer there.
  function tracks(g,c){
@@ -132,8 +135,8 @@ window.StarhollowScene=(()=>{
  }
  function advance(dt,s,a,events){
   const p=a.pup
-  if(!p.out)returning=0
-  else if(returning||a.arrived&&p.at===Starhollow.stones.length-1&&!p.from&&a.mode==='ground'&&abs(a.x-p.x)<106){
+  if(!p.out){returning=0;echoes.length=0}
+  else if(returning||a.arrived&&p.at===Starhollow.stones.length-1&&!p.from&&a.mode==='ground'&&a.x>=p.x-106){
    returning=min(1,returning+dt/.45)
   }
   if(guide){
@@ -304,7 +307,7 @@ window.StarhollowScene=(()=>{
    else for(const [k,al] of [[.34,.35],[.24,.5],[.14,.6]]){const r=430,q=v.createRadialGradient(L.x,L.y,10,L.x,L.y,r);q.addColorStop(0,'#000');q.addColorStop(.5,'rgba(0,0,0,.6)');q.addColorStop(1,'rgba(0,0,0,0)');v.fillStyle=q;v.globalAlpha=al*L.power;v.beginPath();v.moveTo(L.x,L.y);v.arc(L.x,L.y,r,-L.angle-k,-L.angle+k);v.closePath();v.fill()}
   }
   const S=Starhollow,on=y=>y>cam-160&&y<cam+700
-  for(const c of S.crystals)if(c.on>.02&&on(c.y))hole(c.x,c.y+14,150,.62*c.on)
+  for(const c of S.crystals)if(c.on>.02&&on(c.y)&&visible(c))hole(c.x,c.y+14,150,.62*c.on)
   for(const c of S.shades)if(c.on>.02&&on(c.y))hole(c.x,c.y+16,96,.42*c.on)
   for(const m of S.motes)if(!m.gone&&on(m.y))hole(m.x,m.y,90,.4)
   for(const p of S.prisms)if(on(p.y))hole(p.x,p.y,100,.4)
@@ -343,7 +346,7 @@ window.StarhollowScene=(()=>{
   const on=(y,h=260)=>y>cam-h&&y<cam+640
   S.ledges.forEach((q,i)=>{if(on(q.y))ledge(g,q,i)})
   g.imageSmoothingEnabled=true
-  for(const c of S.crystals)if(on(c.y,120)){const [d,l]=gem(c),low=c.light>0&&c.light<.75?.35+.65*abs(sin(t*18)):1;lay(g,d,c.l,c.y);if(c.on>.02){g.globalAlpha=c.on*low;lay(g,l,c.l,c.y);g.globalAlpha=1}}
+  for(const c of S.crystals)if(on(c.y,120)&&visible(c)){const [d,l]=gem(c),low=c.light>0&&c.light<.75?.35+.65*abs(sin(t*18)):1;lay(g,d,c.l,c.y);if(c.on>.02){g.globalAlpha=c.on*low;lay(g,l,c.l,c.y);g.globalAlpha=1}}
   for(const c of S.lamps)if(on(c.y,60))P.camp(g,c,S.camps.indexOf(c)<=a.rest&&!(a.pup.out&&!a.arrived),t,S.surface,'#8fa4d8')
   g.restore();g.restore();g.globalAlpha=1
  }
@@ -365,18 +368,18 @@ window.StarhollowScene=(()=>{
   glasswings(g,a,t,s.calm)
   // What makes its own light
   g.save();g.globalCompositeOperation='lighter'
-  for(const c of S.crystals)if(on(c.y)){
+  for(const c of S.crystals)if(on(c.y)&&visible(c)){
    const rgb=hue(c.y)[4],low=c.light>0&&c.light<.75?.35+.65*abs(sin(t*18)):1
    if(c.on>.02){shine(g,c.x,c.y+12,130,rgb,.42*c.on*low,80);g.globalAlpha=.85*c.on*low;g.strokeStyle='#fff';g.lineWidth=1.8;g.beginPath();g.moveTo(c.l+4,c.y);g.lineTo(c.r-4,c.y);g.stroke()}
-   if(c.dog&&c.light>0&&c.on>.4)tracks(g,c)
+   if(c.dog&&c.on>.4)tracks(g,c)
    // Asleep, there is only a glint along the edge of it
-   if(!c.dog||!p.out||a.arrived){g.globalAlpha=(.5+.16*sin(t*1.3+c.i))*(1-c.on);g.strokeStyle=hue(c.y)[2];g.lineWidth=1.6;g.beginPath();g.moveTo(c.l,c.y+1);g.lineTo(c.r,c.y+1);g.stroke()}
+   if(!c.dog){g.globalAlpha=(.5+.16*sin(t*1.3+c.i))*(1-c.on);g.strokeStyle=hue(c.y)[2];g.lineWidth=1.6;g.beginPath();g.moveTo(c.l,c.y+1);g.lineTo(c.r,c.y+1);g.stroke()}
    for(const e of echoes){const r=40+520*(1-(1-e.q)**2),d=hypot(c.x-e.x,c.y-e.y);const k=clamp(1-abs(d-r)/70)*(1-e.q);if(k>0){g.globalAlpha=k;g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(c.l,c.y);g.lineTo(c.r,c.y);g.stroke();shine(g,c.x,c.y,90,rgb,k*.5,50)}}
   }
   for(const e of echoes){const r=40+520*(1-(1-e.q)**2);g.globalAlpha=(1-e.q)**2*.55;g.strokeStyle='#bfe2ff';g.lineWidth=2.4;g.beginPath();g.arc(e.x,e.y,r,0,TAU);g.stroke()}
   g.restore();g.globalAlpha=1
   for(const q of S.ledges)if(on(q.y))edge(g,q,a,{al:p.out&&!a.arrived?.3:1})
-  for(const c of S.crystals)if(on(c.y)&&(c.on>.4||!c.dog))edge(g,c.surface,a,{al:c.on>.4?1:p.out&&!a.arrived?0:.55,loose:c.on<=.4||c.light<.75})
+  for(const c of S.crystals)if(on(c.y)&&visible(c))edge(g,c.surface,a,{al:c.dog||c.on>.4?1:.55,loose:!c.dog&&c.on<=.4||c.light<.75})
   for(const c of S.shades)if(on(c.y))edge(g,c.surface,a,{al:c.shut?.45:1,loose:c.on<.5})
   if(!p.out||a.arrived)for(const q of S.prisms)if(on(q.y))prism(g,q,a,t)
   for(const c of S.shades)if(on(c.y))shade(g,c,t)

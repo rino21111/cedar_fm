@@ -14,8 +14,9 @@ window.WindwardScene=(()=>{
  let bits=[],falling=[],dawn=0,ready=false,lit=0
  function load(){
   if(ready)return
-  ready=true
+  const visit=ready={}
   for(const f of files){const i=new Image();i.onload=()=>{
+   if(ready!==visit)return
    // Every layer is kept at the size it is shown, one painted pixel to one
    // on the grid, so a full screen of depth is only a few plain copies.
    const z=SIZE[f],c=canvas(z?z[0]*F:i.width,z?z[1]*F:i.height),g=c.getContext('2d')
@@ -60,13 +61,16 @@ window.WindwardScene=(()=>{
  // behind the snow lip, where the tracks stop. The wind flattens its ears.
  const tracks=[
   [[369,3880],[409,3880,.145,14],[573,3810,.48,82],[661,3810,.26,24],[966,3900,.73,115],[1134,3790,.55,106],[1264,3790,.35,41]],
-  [[851,2810],[916,2810,.23,19],[1017,2742,.37,56],[1268,2760,.63,85],[1352,2760,.27,24]]
+  [[851,2810],[916,2810,.23,19],[1017,2742,.37,74],[1268,2760,.63,85],[1320,2760,.22,20]]
  ]
  let hare=null
  function listen(dt,s,a){
   if(!hare||a.y<hare.path[0][1]-540||a.y>hare.path[0][1]+540){
+   // On a reload at the high lantern the player is already beyond
+   // the crossing. Keep the prints, but don't run through their boots.
    const path=tracks.find(p=>abs(p[0][1]-a.y)<530)
    hare=path?{path,x:path[0][0],y:path[0][1],age:0,i:0,arc:0,fall:0,prints:[]}:null
+   if(path===tracks[1]&&a.rest>=5){hare.hidden=true;hare.prints=path}
   }
   const h=hare
   if(!h||h.hidden)return
@@ -105,7 +109,10 @@ window.WindwardScene=(()=>{
   const alert=i?0:ease((275-abs(a.x-x))/104),wait=i?0:1
   const reach=arc*ease((fall-.42)*2.5),kick=arc*(1-ease((fall-.39)*2.5))
   if(h.dive){g.beginPath();g.rect(x-40,path.at(-1)[1]-120,80,120);g.clip()}
-  const foot=Windward.rock.find(q=>x>=q.l&&x<=q.r&&q.t>=y-3&&q.t<y+96)
+  // A stepped shelf has two rock tops at the same x. The upper one
+  // receives the shadow, even when the lower slab was painted first.
+  let foot
+  for(const q of Windward.rock)if(x>=q.l&&x<=q.r&&q.t>=y-3&&q.t<y+96&&(!foot||q.t<foot.t))foot=q
   if(foot&&!h.dive){
    const k=clamp(1-(foot.t-y)/96)
    g.fillStyle='rgba(24,43,94,'+(.61*k)+')'
@@ -600,5 +607,9 @@ window.WindwardScene=(()=>{
   if(a.arrived&&a.arrived<1.6){g.globalAlpha=(1-a.arrived/1.6)*.25;g.fillStyle='#ffe2b0';g.fillRect(x,0,w,540)}
   g.restore()
  }
- return {get interest(){return hare&&!hare.hidden?{x:hare.x,y:hare.y-16}:null},begin,advance,landscape,actors,art,get dawn(){return dawn},ready:()=>files.every(f=>art[f])}
+ function drop(){
+  ready=false;hare=null
+  for(const f of files)delete art[f]
+ }
+ return {get interest(){return hare&&!hare.hidden?{x:hare.x,y:hare.y-16}:null},begin,drop,advance,landscape,actors,art,get dawn(){return dawn},ready:()=>files.every(f=>art[f])}
 })()

@@ -125,6 +125,34 @@ for(const ice of [false,true]){
   touch('end',[],left);tick(100)
   assert.ok(!buttons.left.classList.on);assert.equal(state().vx,0)
  })
+ test(where+' • overlapping direction taps follow the newest thumb and hand back cleanly',()=>{
+  const {buttons,touch,reset}=visit(ice,{native:true})
+  const right={identifier:0,target:buttons.walk,clientX:96},left={...right,identifier:1,clientX:12}
+  const jump={identifier:2,target:buttons.up,clientX:220}
+  touch('start',[right],right)
+  touch('start',[right,jump],jump)
+  touch('start',[right,left,jump],left)
+  assert.ok(buttons.left.classList.on&&!buttons.right.classList.on&&buttons.up.classList.on)
+  touch('end',[right,jump],left)
+  assert.ok(buttons.right.classList.on&&!buttons.left.classList.on)
+  touch('start',[right,left,jump],left)
+  touch('end',[left,jump],right)
+  assert.ok(buttons.left.classList.on&&buttons.up.classList.on)
+  reset()
+  touch('move',[left,jump],left)
+  assert.ok(!buttons.left.classList.on&&!buttons.right.classList.on&&!buttons.up.classList.on)
+ })
+ test(where+' • releasing one of two jump contacts does not interrupt the other',()=>{
+  const {buttons,state,touch,tick,events}=visit(ice,{native:true})
+  const a={identifier:0,target:buttons.up},b={...a,identifier:1}
+  touch('start',[a],a);tick(2)
+  touch('start',[a,b],b);tick(2)
+  touch('end',[b],a);tick(2)
+  assert.ok(buttons.up.classList.on&&state().vy<-420)
+  touch('end',[],b);tick(10)
+  assert.ok(!buttons.up.classList.on&&state().vy>-220)
+  assert.equal(events.filter(e=>e.type==='jump').length,1)
+ })
  test(where+' • stale touches cannot latch a direction after missing an end or switching apps',()=>{
   const {buttons,tick,state,touch,reset}=visit(ice,{native:true})
   const left={identifier:0,target:buttons.walk,clientX:12},right={...left,identifier:1,clientX:96}
@@ -218,4 +246,29 @@ test('holding down lets go without reattaching or offering another kick',()=>{
  held.add('arrowdown');tick(3);key();tick(4)
  assert.equal(state().mode,'air');assert.equal(state().kick,0)
  until(()=>state().mode==='ground')
+})
+
+test('late resize notifications after a turn leave the new grip intact',()=>{
+ const game=readFileSync(join(__dirname,'../js/game.js'),'utf8')
+ const section=game.slice(game.indexOf('const climbViewport='),game.indexOf('let lastInput='))
+ const surface=()=>({addEventListener(name,f){this[name]=f},removeEventListener(name){delete this[name]}})
+ const window=surface(),document=surface(),v=window.visualViewport=surface()
+ Object.assign(v,{width:852,height:392,scale:1})
+ let resets=0
+ const ctx={window,document,innerWidth:852,innerHeight:392,modal:{open:false},
+  game:{style:{removeProperty(){}}},Discover:{rooms:{ridge:{climb:true}}},s:{room:'ridge'},
+  resetInput(){resets++}}
+ runInNewContext(section+';climbSurface(true)',ctx)
+ window.orientationchange({type:'orientationchange'})
+ assert.equal(resets,1)
+ v.width=ctx.innerWidth=392;v.height=ctx.innerHeight=852
+ document.touchstart({type:'touchstart',touches:[{}]})
+ const placed=resets
+ window.resize({type:'resize'});v.resize({type:'resize'})
+ assert.equal(resets,placed)
+ v.width=393
+ v.resize({type:'resize'})
+ assert.equal(resets,placed+1)
+ window.pageshow({type:'pageshow'})
+ assert.equal(resets,placed+2)
 })

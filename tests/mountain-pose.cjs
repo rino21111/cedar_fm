@@ -73,6 +73,29 @@ test('an idle chin scratch yields to the next step and never reaches for an empt
  }
 })
 
+test('still air and shelter relax the stance, exposed ice braces both feet',()=>{
+ for(const room of ['lanternwood','weepingstair','sleepingstones','starhollow','windward','crown']){
+  const {tick,c}=rig({room})
+  for(let i=0;i<30;i++)tick({wind:1.1})
+  assert.equal(c.now.lean,0)
+  if(room!=='windward')continue
+  for(let i=0;i<15;i++)tick({crosswind:1})
+  assert.ok(c.now.lean>.14)
+  assert.equal(Math.max(c.now.ay,c.now.by),0)
+  for(let i=0;i<15;i++)tick({crosswind:0})
+  assert.ok(Math.abs(c.now.lean)<.01)
+ }
+})
+
+test('the chin scratch waits for the dog to settle after returning to the pack',()=>{
+ const {tick,c}=rig({room:'starhollow'})
+ for(let i=0;i<255;i++)tick({pup:{out:true}})
+ for(let i=0;i<15;i++)tick({pup:null})
+ assert.ok(c.now.cx> -4)
+ for(let i=0;i<250;i++)tick()
+ assert.ok(c.now.cx< -9)
+})
+
 test('the climber follows the dog’s gaze, then looks back at the route',()=>{
  const {window,c,tick}=rig({room:'lanternwood'})
  window.LanternwoodScene={interest:{x:200,y:295}}

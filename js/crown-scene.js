@@ -24,7 +24,7 @@ window.CrownScene=(()=>{
  }
  function advance(dt,s,a,events){
   P.advance(dt,s,a)
-  breach(a)
+  breach(a,s.calm)
   const goal=a.sun?mix(.42,1,a.sun):.4*clamp((6650-a.y)/5600);dawn+=(goal-dawn)*(1-exp(-dt*(a.sun?1.6:.8)))
   for(const e of events){
    P.common(e,a)
@@ -73,21 +73,32 @@ window.CrownScene=(()=>{
   }
   return marble[slot]=c
  }
- function breach(a){
-  if(!voyage&&a.home===0&&a.x>=207)voyage={start:a.clock,dir:1}
-  if(a.going&&voyage?.dir!==-1)voyage={start:a.clock,dir:-1}
+ function breach(a,calm){
+  // A failed sunrise run resets the sun at the lantern. Its companion
+  // should make the crossing on the next run too.
+  if(voyage?.dir===-1&&!a.going&&!a.arrived)voyage=null
+  const dir=a.going?-1:a.home===0&&a.x>=207?1:0
+  if(dir&&a.mode!=='tug'&&(!voyage||dir<0&&voyage.dir>0)){
+   voyage={dir,last:a.clock,u:0,beat:0,quiet:calm?1:0}
+  }
+  if(!voyage||voyage.u>=1)return
+  // Accumulate distance and strokes. Changing motion settings halfway
+  // through a breach must never rewind the whale or skip its landing.
+  const dt=max(0,a.clock-voyage.last)
+  voyage.last=a.clock
+  voyage.u+=dt/(calm?6.3:voyage.dir<0?5.3:4.45)
+  voyage.beat+=dt*(calm?2:3.45)
+  voyage.quiet+=((calm?1:0)-voyage.quiet)*(1-exp(-dt*8))
  }
  function skywhale(g,a,cam,calm){
   interest=null
-  if(!voyage)return
-  const {start,dir}=voyage,returning=dir<0
-  const age=a.clock-start,u=age/(calm?6.3:returning?5.3:4.45)
-  if(u<0||u>=1||returning&&!a.going&&!a.arrived)return
+  if(!voyage||voyage.u>=1)return
+  const {dir,u,beat,quiet}=voyage,returning=dir<0
   const x=returning?1680-1560*u:237+1660*u
   if(x<P.left-224||x>P.left+P.wide+224)return
   const y=returning?163+153*ease((u-.55)/.45)-66*sin(u*PI):316-235*sin(u*PI)**.76
-  const alpha=ease(u/.18)*ease((1-u)/.2)*(calm?.67:.95)
-  const scale=(returning?.85:1)*(calm?.65:.96+.14*sin(u*PI))*(1-.39*ease((u-.76)/.24))
+  const alpha=ease(u/.18)*ease((1-u)/.2)*mix(.95,.67,quiet)*(returning?1-ease(a.tug?.q||0):1)
+  const scale=(returning?.85:1)*mix(.96+.14*sin(u*PI),.65,quiet)*(1-.39*ease((u-.76)/.24))
   if(alpha>.34)interest={x:x+dir*46*scale,y:y+cam}
   const pitch=-(returning?.47:.42)*cos(PI*u)
   g.save();g.translate(x,y);g.scale(dir*scale,scale);g.rotate(pitch)
@@ -96,7 +107,7 @@ window.CrownScene=(()=>{
   g.globalCompositeOperation='source-over'
   // The fluke pushes down just before the body rises. The two pectoral
   // fins turn through the water at different points in the stroke.
-  const beat=age*(calm?2:3.45),tail=17*sin(beat+.48)-6,fin=sin(beat-.9)
+  const tail=17*sin(beat+.48)-6,fin=sin(beat-.9)
   const deep=returning?'#49295a':'#142458',sea=returning?'#ad577b':'#3567a4'
   const rim=returning?'#ffcf92':'#75ffe4',pearl=returning?'#fff3ca':'#ddfcf8'
   function path(x,y,...curves){

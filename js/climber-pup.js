@@ -46,8 +46,8 @@ window.ClimberPup=(()=>{
  }
  function advance(dt,s,a){
   const ground=a.mode==='ground',run=clamp(abs(a.vx)/250),drop=clamp(a.vy/540)
-  still=ground&&run<.05?still+dt:0
   const calm=s.calm,away=a.pup?.out
+  still=ground&&run<.05&&!away&&!calm?still+dt:0
   const focus=calm||away?null:window[scenes[s.room]]?.interest
   const dx=focus?focus.x-a.x:0,dy=focus?focus.y-a.y+25:0
   const near=focus&&abs(dx)<(s.room==='crown'?530:395)&&abs(dy)<336
@@ -86,7 +86,7 @@ window.ClimberPup=(()=>{
   tilt+=((pitch-.18*drop-.28*braced+.08*step)-tilt)*(1-exp(-dt*14))
   // While falling, both ears lift away from the cheeks. They trail the
   // head by different amounts and fold in on the rebound.
-  const lift=calm?0:drop+.26*run+.23*step-1.5*braced-.32*clamp(-a.vy/420)+.7*(a.wind||0)
+  const lift=calm?0:drop+.26*run+.23*step-1.5*braced-.32*clamp(-a.vy/420)+.7*(a.crosswind||0)
   flop+=(lift-flop)*(1-exp(-dt*24))
   lag+=(flop-lag)*(1-exp(-dt*14))
   const flick=abs(shake)>.5&&!shakingHard?Math.sign(shake):0
