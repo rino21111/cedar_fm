@@ -62,7 +62,7 @@ window.Sleepingstones=(()=>{
  for(const p of palms)p.surface=walk(wavy(p.x-p.w/2,p.x+p.w/2,p.y,3),{palm:p})
  old.surface=walk(wavy(old.l,old.r,old.y,3),{old:true})
  const lay=(s,l,r,y)=>{const c=wavy(l,r,y,3);s.path.forEach((p,i)=>{p[0]=c[i][0];p[1]=c[i][1]});s.l=l;s.r=r}
- const place=Climb.place({id:'sleepingstones',title:'The Sleeping Stones',W,H,paths,walls,camps,deep:430,button:'Jump, or hold in the air to hang on to a rune',
+ const place=Climb.place({id:'sleepingstones',title:'The Sleeping Stones',W,H,paths,walls,camps,lamps:[6,8],deep:430,button:'Jump, or hold in the air to hang on to a rune',
   memory:'The radio was only on low. The biggest of them stood up with us on its shoulder, looked at the dog for a while, and put us down on the ridge.',
   on:{scene:()=>window.SleepingstonesScene,look,reset,tick,air,lift,modes:{drift:cling},after,fall:()=>{rune=null},
    walks:()=>[...palms.map(p=>p.surface),old.surface],
@@ -216,5 +216,5 @@ window.Sleepingstones=(()=>{
   if(a.arrived>3&&a.mode==='ground'&&a.x>=1862){place.go('starhollow',170,7750,'right');return true}
  }
  function look(){return Object.assign(a,{rune,held,aim:target(),beat:beat(),old})}
- return {W,H,BEAT,ledges,walls,palms,runes,breaths,fists,old,camps:place.camps,paths,surface,look,spot,press:place.press,release:place.release,target,enter:place.enter}
+ return {W,H,BEAT,ledges,walls,palms,runes,breaths,fists,old,camps:place.camps,lamps:place.lamps,paths,surface,look,spot,press:place.press,release:place.release,target,enter:place.enter}
 })()

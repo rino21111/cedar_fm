@@ -5,13 +5,14 @@ const {readFileSync}=require('node:fs')
 const {join}=require('node:path')
 const {runInNewContext}=require('node:vm')
 
-function visit(saved){
+// `every` lights a lantern on every ledge, so a test can begin at any of them.
+function visit(saved,every){
  const noop=()=>{},held=new Set(),window={},Discover={add(p){Object.assign(this,p)}}
  const s={room:'starhollow',p:{x:170,y:7750},dog:{},keys:{use:'e',up:'w',left:'a',right:'d',down:'s',call:'c'},discover:saved?{starhollow:saved}:{},calm:false,muted:true}
  const v={t:0},exits=[],api={fx:noop,save:noop,toast:noop,go(i){exits.push(i);s.room=i}}
  const world={window,Discover,Journal:{remember:noop},SceneRaster:{snap:n=>n,scale:4/3},matchMedia:()=>({matches:false}),document:{hidden:false}}
  world.window.Windward={pad:()=>null}
- for(const f of ['climb','starhollow']){runInNewContext(readFileSync(join(__dirname,`../js/${f}.js`),'utf8'),world);world.Climb=window.Climb}
+ for(const f of ['climb','starhollow']){runInNewContext(readFileSync(join(__dirname,`../js/${f}.js`),'utf8').replace(/lamps:\[[\d,]+\]/,m=>every?'lamps:camps.map((c,i)=>i)':m),world);world.Climb=window.Climb}
  const room=Discover.rooms.starhollow,W=window.Starhollow;W.enter(s,api,null)
  const dirs=d=>{held.delete('arrowleft');held.delete('arrowright');if(d)held.add(d<0?'arrowleft':'arrowright')}
  const tick=()=>{v.t+=1/60;room.traverse(s,v,api,1/60,held)}
@@ -73,14 +74,14 @@ test('crystal holds him while it is lit, and not much longer',()=>{
  assert.ok(n>90&&n<130,n+' frames');assert.equal(look().falls,0)
 })
 test('light that rests on bats brings them out, and they take the lamp with them',()=>{
- const g=visit({home:8}),{look,tick,s,W}=g,b=W.bats[0]
+ const g=visit({home:8},true),{look,tick,s,W}=g,b=W.bats[0]
  const hold=()=>{Object.assign(look(),{mode:'aim',x:b.hx-160,y:b.hy+127,face:1,vx:0,vy:0,charge:0});s.p.x=b.hx-160;s.p.y=b.hy+127}
  hold();W.press();for(let i=0;i<60&&!b.fly;i++)tick();assert.ok(b.fly>0)
  let out=false;for(let i=0;i<240&&!out;i++){tick();out=look().lamp.dead>0}
  assert.ok(out)
 })
 test('a black stone is gone while he looks at it, and back by the time he lands',()=>{
- const g=visit({home:4}),{look,tick,s,W}=g,c=W.shades[0]
+ const g=visit({home:4},true),{look,tick,s,W}=g,c=W.shades[0]
  const face=(x,d)=>{Object.assign(s.p,{x,y:5700});Object.assign(look(),{x,y:5700,mode:'ground',on:W.ledges[12],face:d,vx:0,vy:0});for(let i=0;i<40;i++)tick()}
  face(430,1);assert.ok(c.shut>0);assert.equal(W.surface(c.x,c.y-20,c.y+20),null)
  face(430,-1);assert.equal(c.shut,0);assert.ok(W.surface(c.x,c.y-20,c.y+20)!=null)

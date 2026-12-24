@@ -4,6 +4,7 @@
    everything that shines are drawn here from the state in weepingstair.js. */
 window.WeepingstairScene=(()=>{
  'use strict'
+ const {SIGN,edge,grip,lane}=ClimbPaint
  const {abs,min,max,sin,cos,PI,hypot,floor,exp,sign}=Math
  const clamp=(x,a=0,b=1)=>min(b,max(a,x)),mix=(a,b,u)=>a+(b-a)*u,TAU=PI*2
  const ease=u=>{u=clamp(u);return u*u*(3-2*u)}
@@ -54,7 +55,7 @@ window.WeepingstairScene=(()=>{
    if(e.type==='turn')for(let i=0;i<14;i++)add(rnd(e.f.l,e.f.r),e.y,rnd(-60,60),e.f.want*rnd(60,260),rnd(.5,1.1),rnd(1.4,3),'drop',FOAM[i%3])
    if(e.type==='tide'){flash=max(flash,e.great?1:.5);rings.push({x:e.x,y:e.y-10,q:0,r:e.great?1500:760,slow:true});for(let i=0;i<40;i++){const q=i/40*TAU;add(e.x,e.y-8,cos(q)*rnd(60,260),sin(q)*rnd(40,200)-60,rnd(.7,1.6),rnd(1.4,3.4),'mote','190,235,255')}}
    if(e.type==='lift')for(let i=0;i<24;i++)add(e.x+rnd(-60,60),e.y+rnd(20,110),rnd(-20,20),rnd(20,120),rnd(.6,1.4),rnd(1.4,3),'mote','170,225,255')
-   if(e.type==='camp')for(let i=0;i<18;i++)add(e.x+rnd(-5,5),e.y-26,rnd(-40,40),-rnd(20,120),rnd(.5,1.2),rnd(1.2,2.6),'mote','255,210,122')
+   if(e.type==='camp')for(let i=0;i<48;i++)add(e.x+rnd(-5,5),e.y-26,rnd(-40,40),-rnd(20,120),rnd(.5,1.2),rnd(1.2,2.6),'mote','255,210,122')
    if(e.type==='fall'||e.type==='swept')splash(e.x,e.y-24,e.type==='swept'?50:20,1.3)
   }
   const cam=a.y-300
@@ -239,8 +240,10 @@ window.WeepingstairScene=(()=>{
    lumps[n]=c
   }
   g.save();g.globalAlpha=b.power;g.translate(b.x,b.y);g.rotate(down?t*(b.i%2?.7:-.6)+b.i:sin(t*1.3+b.i)*.05);g.drawImage(lumps[n],-45,-45,90,90);g.restore()
+  // Red all the way round: it will knock him out of the water
+  g.save();g.globalAlpha=b.power*.95;g.strokeStyle=SIGN.ink;g.lineWidth=5.5;g.beginPath();g.arc(b.x,b.y,b.r+2,0,TAU);g.stroke();g.strokeStyle=SIGN.harm;g.lineWidth=2.6;g.stroke();g.restore()
   // The water breaks on it
-  g.save();g.globalCompositeOperation='lighter';g.strokeStyle='#dff6ff';g.lineCap='round'
+  g.save();g.globalCompositeOperation='lighter';shine(g,b.x,b.y,b.r*2.1,SIGN.hot,.5*b.power);g.strokeStyle='#dff6ff';g.lineCap='round'
   for(let i=0;i<4;i++){const k=(t*1.9+i*.25)%1;g.globalAlpha=b.power*.6*sin(k*PI);g.lineWidth=2.2-k;g.beginPath()
    if(down){g.arc(b.x,b.y,b.r+4+k*9,.25+k*.3,PI-.25-k*.3)}else g.arc(b.x,b.y,b.r+4+k*9,PI*.62+k*.2,PI*1.38-k*.2)
    g.stroke()}
@@ -277,7 +280,7 @@ window.WeepingstairScene=(()=>{
   g.fillStyle='#0a1230';g.beginPath();g.arc(0,-3,7.4,0,TAU);g.fill();g.fillStyle='#fff3c8';g.beginPath();g.arc(0,-3,5.6,0,TAU);g.fill()
   g.globalCompositeOperation='lighter';shine(g,0,0,58+30*b,'150,210,255',.55+.45*b);shine(g,0,-3,17,'255,244,200',.8)
   for(let i=0;i<2;i++){const k=(t*.45+i*.5)%1;g.globalAlpha=.3*(1-k);g.strokeStyle='#cfeaff';g.lineWidth=1.3;g.beginPath();g.arc(0,0,34+k*24,0,TAU);g.stroke()}
-  g.restore();g.globalAlpha=1
+  g.restore();g.globalAlpha=1;grip(g,m.x-sin(sw)*L,m.y-L+cos(sw)*L,42,a)
  }
  function camp(g,c,here,t){
   const x=c.x-c.face*36,y=Weepingstair.surface(x,c.y-40,c.y+40)??c.y
@@ -312,7 +315,15 @@ window.WeepingstairScene=(()=>{
   rock(g,cam)
   for(const q of Weepingstair.stones)boulder(g,q,t,cam)
   for(const w of Weepingstair.wells)if(w.y>cam-60&&w.y<cam+700)well(g,w,a,t)
-  for(const c of Weepingstair.camps)if(c.y>cam-60&&c.y<cam+620)camp(g,c,c===a.camp,t)
+  for(const q of Weepingstair.paths)if(q.path[0][1]>cam-60&&q.path[0][1]<cam+620)edge(g,q,a)
+  for(const q of Weepingstair.stones)if(q.y>cam-60&&q.y<cam+620)edge(g,q.surface,a)
+  // Which water is going his way
+  for(const f of Weepingstair.falls)if(f.flow<-.2&&f.t<cam+600&&f.b>cam-60){
+   const l=max(f.t+16,cam-150),b=min(f.b-14,cam+690),w=f.r-f.l
+   for(const o of w>200?[-.25,.25]:[0]){g.save();g.beginPath();g.rect(f.l,cam-60,w,660);g.clip();lane(g,f.x+o*w,f.b-14,f.x+o*w,f.t+16,a,{speed:150,al:clamp(-f.flow*1.4-.2)});g.restore()}
+  }
+  for(const r of Weepingstair.rivers)if(r.t<cam+600&&r.b>cam-60&&abs(r.flow)>.2){const e=r.flow>0;lane(g,e?r.l+20:r.r-20,r.y,e?r.r-20:r.l+20,r.y,a,{speed:150,al:clamp(abs(r.flow)*1.4-.2)})}
+  for(const c of Weepingstair.lamps)if(c.y>cam-60&&c.y<cam+620)camp(g,c,Weepingstair.camps.indexOf(c)<=a.rest,t)
   g.restore();g.restore();g.globalAlpha=1
  }
  function rock(g,cam){
@@ -352,7 +363,9 @@ window.WeepingstairScene=(()=>{
   const q=g.createLinearGradient(0,y-10,0,y+330);q.addColorStop(0,'rgba(120,196,246,.8)');q.addColorStop(.12,'rgba(48,112,196,.84)');q.addColorStop(.5,'rgba(18,48,116,.93)');q.addColorStop(1,'rgba(6,14,48,.98)')
   g.globalAlpha=.5;g.fillStyle='#6fb4ee';path(2,-9);g.fill();g.globalAlpha=1;g.fillStyle=q;path(0,0);g.fill()
   g.save();g.globalCompositeOperation='lighter';g.lineCap='round'
-  for(const [wd,al,o] of [[9,.2,1],[2.6,.9,0]]){g.lineWidth=wd;g.globalAlpha=al*mix(1,.45,still);g.strokeStyle='#dff5ff';g.beginPath();for(let q=x;q<=x+w+12;q+=12)g.lineTo(q,top(q,0)+o);g.stroke()}
+  for(const [wd,al,o] of [[9,.2,1],[2.6,.9,0]]){g.lineWidth=wd;g.globalAlpha=al*mix(.25,.45,still);g.strokeStyle='#dff5ff';g.beginPath();for(let q=x;q<=x+w+12;q+=12)g.lineTo(q,top(q,0)+o);g.stroke()}
+  // Until it settles, the edge of it is as red as anything else that would take him
+  if(still<1){g.globalCompositeOperation='source-over';g.globalAlpha=.95*(1-still);g.strokeStyle=SIGN.harm;g.lineWidth=3.4;g.beginPath();for(let q=x;q<=x+w+12;q+=12)g.lineTo(q,top(q,0)-1);g.stroke();g.globalAlpha=.28*(1-still);g.lineWidth=14;g.stroke();g.globalCompositeOperation='lighter'}
   for(let i=0;i<90;i++){
    const d=(i/90)**1.4*250,px=x+((seed(i)*w*1.2+t*(20+seed(i+2)*60)*(1-still*.8))%(w*1.1)),l=(16+seed(i+4)*70)*(.6+.4*sin(t*2+i))
    g.globalAlpha=.34*(1-d/270);g.fillStyle=i%4?'#7fc4ff':'#ffffff';g.fillRect(px-l/2,top(px,0)+7+d,l,1.4)

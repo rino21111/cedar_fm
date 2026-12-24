@@ -58,6 +58,30 @@ def tile(t, h, w, oy=0, ox=0):
     return t[ys][:, xs]
 
 
+def quilt(t, h, w, patch, seed, flip=True):
+    """Cover h by w with pieces of t taken from all over it, so nothing repeats
+    and nothing is its own mirror image. Each piece ends along a crack."""
+    r = np.random.default_rng(seed)
+    ph, pw = min(patch, t.shape[0]), min(patch, t.shape[1])
+    sy, sx = int(ph * .58), int(pw * .58)
+    flat = t.ndim == 2
+    t = t[..., None] if flat else t
+    out, tot = np.zeros((h + 2 * ph, w + 2 * pw, t.shape[2]), np.float32), np.zeros((h + 2 * ph, w + 2 * pw, 1), np.float32)
+    yy, xx = np.mgrid[0:ph, 0:pw].astype(np.float32)
+    dome = np.minimum(np.minimum(yy, ph - 1 - yy) / (ph * .5), np.minimum(xx, pw - 1 - xx) / (pw * .5))
+    for y in range(0, h + ph, sy):
+        for x in range(0, w + pw, sx):
+            a, b = r.integers(0, t.shape[0] - ph + 1), r.integers(0, t.shape[1] - pw + 1)
+            q = t[a:a + ph, b:b + pw]
+            if flip and r.random() < .5:
+                q = q[:, ::-1]
+            k = np.clip(dome + (fbm((ph, pw), 32, int(r.integers(1, 9999))) - .5) * .5 * (dome > .02), 1e-4, 1)[..., None] ** 9
+            out[y:y + ph, x:x + pw] += q * k
+            tot[y:y + ph, x:x + pw] += k
+    out = (out / np.maximum(tot, 1e-30))[ph // 2:ph // 2 + h, pw // 2:pw // 2 + w]
+    return out[..., 0] if flat else out
+
+
 def facets(shape, cell, seed, stretch=1.0):
     """Broken planes. Every cell is a flat face with its own tilt."""
     r = np.random.default_rng(seed)
@@ -95,30 +119,48 @@ ICE = [(0, '#03183c'), (.2, '#06366f'), (.42, '#0c69ad'), (.62, '#25a9d8'), (.8,
 crag = art('crag')[190:1240, 330:850]
 grain = crag.mean(2)
 grain = grain - nd.gaussian_filter(grain, 22)
-grain = tile(grain / grain.std(), H, W)
+grain = quilt(grain / grain.std(), H, W, 360, 31)
 stone = crag.mean(2)
 stone = np.clip((stone - nd.gaussian_filter(stone, 90) + .02) / .42 + .5, 0, 1)
 
 
-def knit(t, h, w):
-    a, b = tile(t, h, w, 300, 60), tile(t[::-1], h, w, 300 + t.shape[0] // 2, 60 + t.shape[1] // 2)
-    def far(n, o, size):
-        q = (np.arange(n) + o) % size
-        return np.minimum(q, size - q) / (size / 2)
-    d = np.minimum(far(h, 300, t.shape[0])[:, None], far(w, 60, t.shape[1])[None])
-    k = np.clip((d + (fbm((h, w), 32, 77) - .5) * .5 - .22) * 7, 0, 1).astype(np.float32)
-    return a * k + b * (1 - k)
-
-
-stone = knit(stone, H, W)
+stone = quilt(stone, H, W, 440, 32)
 ice_art = art('icefall')
 ice_a = ice_art[0:300, 760:1240]
 ice_b = ice_art[60:430, 1540:1760]
 
 
+def undercut(m, list_, faces, seed):
+    """Bottom corners that nobody stands on or kicks off, broken away."""
+    gone = np.zeros_like(m)
+    wob = fbm((H, W), 64, seed)
+    for l, t, r, b, *_ in list_:
+        x0, x1, y0, y1 = (round(v * F) for v in (l, r, t, b))
+        R = int(min(150, (x1 - x0) * .34, (y1 - y0) * .55))
+        if R < 14 or y1 >= H - 40:
+            continue
+        for side, x in ((-1, x0), (1, x1 - 1)):
+            if x <= 4 or x >= W - 5:
+                continue
+            if any(abs((f[0] + f[2]) / 2 * F - x) < 60 and f[3] * F > y1 - R for f in faces):
+                continue
+            # Part of something bigger on this side, or resting on something
+            if m[max(0, y1 - R // 2), min(W - 1, max(0, x + side * 6))] or m[min(H - 1, y1 + 6), max(0, min(W - 1, x - side * R // 2))]:
+                continue
+            ys = np.arange(y1 - R, y1)
+            xs = np.arange(x, x + R) if side < 0 else np.arange(x - R + 1, x + 1)
+            u = (np.abs(xs - x) / R)[None]
+            v = ((y1 - 1 - ys) / R)[:, None]
+            gone[ys[0]:ys[-1] + 1, xs[0]:xs[-1] + 1] |= (1 - u) ** 2 + (1 - v) ** 2 > .72 + .75 * wob[ys[0]:ys[-1] + 1, xs[0]:xs[-1] + 1]
+    return gone & m
+
+
 def paint(mask_rects, solid_all, seed, faces, haze=0.0):
     """Turn a plan of rectangles into rock. Tops stay true to the plan."""
     m = rects(mask_rects)
+    walk = m
+    gone = undercut(m, mask_rects, faces, seed + 15) if len(mask_rects) > 8 else np.zeros_like(m)
+    m = m & ~gone
     every = rects(solid_all)
     near, idx = nd.distance_transform_edt(~m, return_indices=True)
     dy = idx[0] - np.arange(H)[:, None]
@@ -128,7 +170,8 @@ def paint(mask_rects, solid_all, seed, faces, haze=0.0):
         quiet[max(0, int(t * F) - 20):int(b * F) + 20, max(0, int(l * F) - 40):int(r * F) + 40] = 1
     quiet = nd.zoom(nd.gaussian_filter(quiet[::4, ::4], 5), 4, order=1)
     lump = (fbm((H, W), 128, seed) - .3) * 95 * (1 - quiet) + fbm((H, W), 16, seed + 9) * 13 - 5
-    out = (~m) & ~above & (near < lump)
+    off = nd.binary_dilation(gone, np.ones((9, 25), bool), iterations=5)   # nothing hangs on beside a broken corner
+    out = (~m) & ~above & (near < lump) & ~off
     # Broken fangs of rock under anything that overhangs
     under = (~m) & (dy < 0) & (np.abs(idx[1] - np.arange(W)[None]) < 2)
     teeth = np.abs(value((64, W), (32, 40), seed + 3)[8] - .5) * 2
@@ -136,13 +179,16 @@ def paint(mask_rects, solid_all, seed, faces, haze=0.0):
     teeth = (1 - teeth) ** 2 * 40 + value((64, W), (32, 10), seed + 4)[8] * 13 + np.clip(big - .2, 0, 1) * 150
     # A hanging mass is deepest in the middle and broken back at both ends
     for l, t, r, b, *_ in (mask_rects if len(mask_rects) > 8 else []):
-        if l <= 0 or r >= 1900 or b > 2300:
+        if l <= 0 or r >= 1900 or b > 3800:
             continue
         x0, x1 = round(l * F), round(r * F)
         u = np.clip(np.minimum(np.arange(W) - x0, x1 - np.arange(W)) / 150, 0, 1)
         teeth = np.where((np.arange(W) >= x0) & (np.arange(W) < x1), teeth * (.15 + .85 * u) + 40 * u ** .7, teeth)
-    out |= under & (near < teeth[None])
+    out |= under & (near < teeth[None]) & ~gone
     body = (m | out) & ~(every & ~m)
+    # Whatever is no longer joined to the rock has fallen
+    lab, _ = nd.label(body)
+    body = np.isin(lab, np.setdiff1d(np.unique(lab[m]), [0]))
     d = nd.distance_transform_edt(body)
     # A slab leans out of the face, then breaks away under itself
     tilt, seam = facets((H, W), 74, seed + 20, 1.35)
@@ -171,18 +217,20 @@ def paint(mask_rects, solid_all, seed, faces, haze=0.0):
         ey = np.maximum(np.maximum(t * F - yy, yy - b * F), 0)
         w = np.maximum(w, np.clip(1 - np.hypot(ex, ey) / (reach * F), 0, 1))
     chip = nd.gaussian_filter(tilt[..., 0], 1.5) * .12
-    w = np.clip((w - fbm((H, W), 64, seed + 60) * .55 + chip * (w > 0) - .1) * 15, 0, 1)
-    ta = tile(ice_a, H, W, 40, 90)
+    # It runs down the stone and gives out in streaks, thin at the edges
+    streak = value((H, W), (128, 16), seed + 61) * .6 + value((H, W), (64, 7), seed + 62) * .4
+    w = np.clip((w - fbm((H, W), 64, seed + 60) * .35 - streak * .45 + chip * (w > 0) - .02) * 5.5, 0, 1)
+    ta = quilt(ice_a, H, W, 260, 33)
     flow = ta.mean(2)
     vi = np.clip(flow * .72 + light * .3 - .1, 0, 1) * (.38 + .62 * np.exp(-d / 70))
     vi += edge * .4
     icy = ramp(np.clip(vi, 0, 1), ICE) * .55 + ta * (.2 + .5 * np.exp(-d / 60))[..., None] * .75
     col = col * (1 - w[..., None]) + icy * w[..., None]
-    rim = np.exp(-((w - .5) / .3) ** 2) * (w > .02) * .14
+    rim = np.exp(-((w - .5) / .3) ** 2) * (w > .02) * .07
     col += rim[..., None] * np.array([.4, .85, 1])
     # ---- snow on every ledge, rounded over the lip
     top = body & ~np.roll(body, 2, 0)
-    plan = m & ~np.roll(every, 1, 0)
+    plan = walk & ~np.roll(every, 1, 0)
     plan[0] = False
     lip = np.zeros((H, W), bool)
     lip[1:] = plan[1:]

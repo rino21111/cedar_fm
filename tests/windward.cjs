@@ -5,11 +5,12 @@ const {readFileSync,existsSync}=require('node:fs')
 const {join}=require('node:path')
 const {runInNewContext}=require('node:vm')
 
-function visit(saved){
+// `every` lights a lantern on every ledge, so a test can begin at any of them.
+function visit(saved,every){
  const noop=()=>{},held=new Set(),window={},Discover={add(p){Object.assign(this,p)}}
  const s={room:'windward',p:{x:150,y:3880},dog:{},keys:{use:'e',up:'w',left:'a',right:'d',down:'s',call:'c'},discover:saved?{windward:saved}:{},calm:false}
  const v={t:0},exits=[],api={fx:noop,save:noop,toast:noop,go(i){exits.push(i);s.room=i}}
- runInNewContext(readFileSync(join(__dirname,'../js/windward.js'),'utf8'),{window,Discover,Journal:{remember:noop},SceneRaster:{snap:n=>n,scale:4/3},matchMedia:()=>({matches:false}),Alpine:{rooms:{crest:{trail:{cross:()=>[426]}}}},document:{hidden:false}})
+ runInNewContext(readFileSync(join(__dirname,'../js/windward.js'),'utf8').replace('LIT=[0,5,WAKE,SUMMIT]',m=>every?'LIT=camps.map((c,i)=>i)':m),{window,Discover,Journal:{remember:noop},SceneRaster:{snap:n=>n,scale:4/3},matchMedia:()=>({matches:false}),Alpine:{rooms:{crest:{trail:{cross:()=>[426]}}}},document:{hidden:false}})
  const room=Discover.rooms.windward,W=window.Windward;Discover.enter(s,api,null)
  const dirs=d=>{held.delete('arrowleft');held.delete('arrowright');if(d)held.add(d<0?'arrowleft':'arrowright')}
  const tick=()=>{v.t+=1/60;room.traverse(s,v,api,1/60,held)}
@@ -97,7 +98,7 @@ test('blue ice gives way under a long hang, then grows back',()=>{
 })
 test('the long gap is only a jump when the wind is behind him',()=>{
  const over=windy=>{
-  const g=visit({home:6}),{s,look,tick,dirs,press}=g
+  const g=visit({home:6},true),{s,look,tick,dirs,press}=g
   for(let i=0;i<600&&!(windy?look().gust>.8&&look().lull>-.8:look().lull>1.2&&look().lull<1.4);i++)tick()
   dirs(-1);for(let i=0;i<60&&s.p.x>1300;i++)tick()
   press();tick();for(let i=0;i<120&&look().mode!=='ground'&&!look().falls;i++)tick()
@@ -111,6 +112,15 @@ test('an icicle lets go once he is under it, and he had better not be',()=>{
  assert.equal(k.mode,'hang')
  for(let i=0;i<90&&!look().falls;i++){if(look().mode!=='tug')Object.assign(s.p,{x:k.x,y:k.y+190});tick()}
  assert.equal(look().falls,1);assert.equal(look().home,5)
+})
+test('only two lanterns between the first and the last keep his place, and a fall goes back to one',()=>{
+ const g=visit(),{s,W,look}=g,kept=[],t=g.tick
+ g.tick=()=>{t();const h=s.discover.windward?.home??0;if(kept.at(-1)!==h)kept.push(h)}
+ climb(g);assert.deepEqual(kept,[0,5,9,11]);assert.equal(W.lamps.length,4)
+ const f=visit(),u=f.tick;f.tick=()=>{u();if(f.look().home===4)throw 'far enough'}
+ assert.throws(()=>climb(f),e=>e==='far enough')
+ f.s.p.y=W.H+300;for(let i=0;i<120;i++)u()
+ assert.equal(f.look().home,0);assert.ok(Math.abs(f.s.p.x-W.camps[0].x)<2);assert.equal(f.look().falls,1)
 })
 test('an old saved spot from another build is not trusted',()=>{
  const g=visit({home:99});assert.equal(g.look().home,0);assert.equal(g.s.p.x,150)

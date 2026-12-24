@@ -41,7 +41,7 @@ window.Starhollow=(()=>{
  let run=null,held=0,charge=1
  const NOTES=[293.66,349.23,440,523.25,587.33,698.46,880,1046.5,1174.66]
  const note=(i,power,long,late)=>chime(NOTES[clamp(floor(i),0,NOTES.length-1)],power,long,late)
- const place=Climb.place({id:'starhollow',title:'The Hollow of Stars',W,H,paths:ledges,walls,camps,deep:430,button:'Jump, and again in the air to raise the lamp',
+ const place=Climb.place({id:'starhollow',title:'The Hollow of Stars',W,H,paths:ledges,walls,camps,lamps:[7,11],deep:430,button:'Jump, and again in the air to raise the lamp',
   memory:'The lamp gave out in the middle of the mountain. The dog went first, and every time he barked the dark had a floor in it. Then somebody turned the stars on.',
   on:{scene:()=>window.StarhollowScene,look,reset,tick,air,modes:{aim,leap},after,fall:()=>{run=null;lamp.path=[]},land:()=>{charge=1},
    walks:()=>[...crystals.filter(c=>c.light>0),...shades.filter(c=>!c.shut)].map(c=>c.surface),
@@ -227,5 +227,5 @@ window.Starhollow=(()=>{
   if(a.arrived>2.5&&a.mode==='ground'&&a.x>=1862){place.go('windward',150,3880,'right');return true}
  }
  function look(){return Object.assign(a,{lamp,pup,held,charge})}
- return {W,H,REACH,ledges,walls,crystals,shades,motes,prisms,bats,camps:place.camps,paths:ledges,stones,surface,look,press:place.press,release:place.release,enter:place.enter}
+ return {W,H,REACH,ledges,walls,crystals,shades,motes,prisms,bats,camps:place.camps,lamps:place.lamps,paths:ledges,stones,surface,look,press:place.press,release:place.release,enter:place.enter}
 })()

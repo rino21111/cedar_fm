@@ -329,7 +329,7 @@ def layer_far():
         p = [(x, y + 4), (x + l * .4, y), (x + l, y + 5)]
         island(s, p, l * .8, 500 + i, lambda c, g: air(.76)(c), .82, hang=False, green=.6, mossy=lambda c, g: moss(c, .9) * .26 + np.array([70, 104, 168]) * .74)
     fog(s, (58, 82, 150), h * .35, h, .72)
-    save('far', s.c, 84)
+    save('far', T.recede(s.c, (52, 74, 142), .42, 1.6), 84)
 
 
 def layer_mid():
@@ -347,7 +347,7 @@ def layer_mid():
         for u in (.24, .46, .76):
             bed(s, x + l * u, y + 4, ('fir', 'fern', 'fern', 'fir')[r.integers(4)], l * r.uniform(.0006, .00095), r.random() < .5, m)
     fog(s, (32, 56, 118), h * .5, h, .5)
-    save('mid', s.c, 86)
+    save('mid', T.recede(s.c, (40, 60, 126), .56, 2.2), 86)
 
 
 def water():

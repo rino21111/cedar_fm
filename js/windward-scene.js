@@ -4,6 +4,7 @@
    everything that falls is drawn here from the state in windward.js. */
 window.WindwardScene=(()=>{
  'use strict'
+ const {SIGN,edge,grip}=ClimbPaint
  const {abs,min,max,sin,cos,PI,hypot,floor,atan2,exp,sign}=Math
  const clamp=(x,a=0,b=1)=>min(b,max(a,x)),mix=(a,b,u)=>a+(b-a)*u
  const ease=u=>{u=clamp(u);return u*u*(3-2*u)},TAU=PI*2
@@ -64,7 +65,7 @@ window.WindwardScene=(()=>{
    if(e.type==='hook')for(let i=0;i<16;i++)add(e.x,e.y,rnd(-130,130),rnd(-60,150),rnd(.3,.8),rnd(1.2,3.4),'ice',i%3?'#8ff0ff':'#fff',rnd(-9,9))
    if(e.type==='rattle')for(let i=0;i<10;i++)add(e.x+rnd(-14,14),e.y+rnd(0,16),rnd(-20,20),rnd(0,60),rnd(.5,1),rnd(1.2,2.8),'ice','#dffaff',rnd(-9,9))
    if(e.type==='shatter')for(let i=0;i<54;i++)add(e.x+rnd(-20,20),e.y+rnd(-14,22),rnd(-190,190),rnd(-170,120),rnd(.6,1.7),rnd(2,8),'ice',i%3?'#7fe6fb':'#e9feff',rnd(-9,9))
-   if(e.type==='camp')for(let i=0;i<18;i++)add(e.x+rnd(-5,5),e.y-26,rnd(-40,40),-rnd(20,120),rnd(.5,1.2),rnd(1,2.4),'spark','#ffd27a')
+   if(e.type==='camp')for(let i=0;i<48;i++)add(e.x+rnd(-5,5),e.y-26,rnd(-40,40),-rnd(20,120),rnd(.5,1.2),rnd(1,2.4),'spark','#ffd27a')
    if(e.type==='crack')for(let i=0;i<70;i++)add(e.x+rnd(-220,420),e.y-rnd(230,400),rnd(-20,20),rnd(0,160),rnd(.8,1.8),rnd(1.5,6),i%3?'snow':'ice','#dff6ff',rnd(-8,8))
    if(e.type==='drop'){
     const p=piece(e.a);falling.push({p,a:e.a,q:0,vy:0,y:0,r:0,w:rnd(-.32,.32)})
@@ -177,7 +178,9 @@ window.WindwardScene=(()=>{
   mist(g,x,w,mix(470,330,clamp((1900-cam)/900)),150,dawn>.6?'255,190,150':'90,150,215',.3,t,0)
   plate(g,'back',-70+left*.16,285-cam*.82)
   mist(g,x,w,420,260,dawn>.6?'255,176,140':'70,130,200',.22,t,1)
-  cam=here;snowfall(g,x,w,cam,t,.5,70,.5,s)
+  cam=here
+  // The painting behind him is a good deal darker than the ground he is on
+  g.globalAlpha=.42*(1-dawn);g.fillStyle='#050d2a';g.fillRect(x,0,w,540);g.globalAlpha=1;snowfall(g,x,w,cam,t,.5,70,.5,s)
   // ---- the rock itself
   g.save();g.translate(jx,-cam)
   cable(g,a,t)
@@ -193,8 +196,10 @@ window.WindwardScene=(()=>{
    if(!f.p)continue
    g.save();g.translate(f.p.x0+f.p.w/2,f.p.y0+f.p.h/2+f.y);g.rotate(f.r);g.drawImage(f.p.c,-f.p.w/2,-f.p.h/2,f.p.w,f.p.h);g.restore()
   }
-  for(const c of Windward.camps)if(c.y>cam-60&&c.y<cam+620)camp(g,c,c===a.camp,t)
-  for(const q of Windward.anchors)if(q.y>cam-90&&q.y<cam+600)crystal(g,q,a,t)
+  // New snow is the bright edge here. It only needs marking where it is about to go.
+  for(const q of Windward.shelves)if(a.touched[q.i]!=null&&a.fallen[q.i]==null&&q.t>cam-20&&q.t<cam+560)edge(g,{path:[[q.l,q.t],[q.r,q.t]]},a,{loose:true})
+  for(const c of Windward.lamps)if(c.y>cam-60&&c.y<cam+620)camp(g,c,Windward.camps.indexOf(c)<=a.rest,t)
+  for(const q of Windward.anchors)if(q.y>cam-90&&q.y<cam+600){crystal(g,q,a,t);grip(g,q.x,q.y+2,42,a,{aim:a.aim===q,held:a.line?.a===q,back:q.gone?1-q.gone/.5:null,loose:q.hold<2})}
   for(const k of Windward.spikes)if(k.mode!=='gone'&&k.y+k.drop>cam-90&&k.y+k.drop<cam+600)spike(g,k,t)
   g.restore()
   g.restore();g.globalAlpha=1
@@ -226,8 +231,11 @@ window.WindwardScene=(()=>{
    const face=(a,c,q)=>{g.fillStyle=q;g.beginPath();g.moveTo(o+a*b,0);g.lineTo(o,h);g.lineTo(o+c*b,0);g.fill()}
    g.strokeStyle='#04163a';g.lineWidth=2.4;g.beginPath();g.moveTo(o-b,0);g.lineTo(o,h);g.lineTo(o+b,0);g.stroke()
    face(-1,1,'#2d7fae');face(-1,.15,'#8fdcf0');face(-.75,-.3,'#f2ffff')
+   // The point of it
+   const q=(c,u)=>{const f=g.createLinearGradient(0,h*u,0,h*.95);f.addColorStop(0,c+'00');f.addColorStop(.6,c);return f}
+   face(-1,1,q('#a81c30',.12));face(-1,.15,q('#ff4a3c',.2));face(-.75,-.3,q('#ffd6c8',.3))
   }
-  g.globalCompositeOperation='lighter';shine(g,0,l*.4,34,'130,225,255',k.mode==='hang'?.16:.42,48)
+  g.globalCompositeOperation='lighter';shine(g,0,l*.8,40,SIGN.hot,k.mode==='hang'?.34:.8,44)
   g.restore();g.globalAlpha=1
  }
  // The wind, drawn as what it is carrying. A few flakes hurry past first.

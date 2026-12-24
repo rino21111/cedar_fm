@@ -4,6 +4,7 @@
    state in lanternwood.js: dusk, seeds, toadstools, the hart and its boughs. */
 window.LanternwoodScene=(()=>{
  'use strict'
+ const {SIGN,edge,grip}=ClimbPaint
  const {abs,min,max,sin,cos,PI,hypot,floor,exp,sign}=Math
  const clamp=(x,a=0,b=1)=>min(b,max(a,x)),mix=(a,b,u)=>a+(b-a)*u,TAU=PI*2
  const ease=u=>{u=clamp(u);return u*u*(3-2*u)}
@@ -61,7 +62,7 @@ window.LanternwoodScene=(()=>{
    if(e.type==='hoof'||e.type==='leap')for(let i=0;i<14;i++)add(e.x+rnd(-26,26),e.y-2,rnd(-60,60),-rnd(10,90),rnd(.6,1.5),rnd(1.4,3),'spark','214,236,255')
    if(e.type==='grow'){flash=max(flash,.35);for(let i=0;i<34;i++)add(rnd(e.g.l,e.g.r),e.y+rnd(-4,10),rnd(-60,60),-rnd(10,130),rnd(.6,1.7),rnd(1.4,3.4),i%3?'spark':'leaf',i%3?'190,255,190':LEAFY[i%4],rnd(-7,7))}
    if(e.type==='wither')for(let i=0;i<26;i++)add(e.x+rnd(-80,80),e.y+rnd(-6,14),rnd(-40,40),rnd(-20,50),rnd(.8,1.8),rnd(1.8,3.6),'leaf',LEAFY[i%4],rnd(-7,7))
-   if(e.type==='camp')for(let i=0;i<18;i++)add(e.x+rnd(-5,5),e.y-26,rnd(-40,40),-rnd(20,120),rnd(.5,1.2),rnd(1.2,2.6),'spark','255,210,122')
+   if(e.type==='camp')for(let i=0;i<48;i++)add(e.x+rnd(-5,5),e.y-26,rnd(-40,40),-rnd(20,120),rnd(.5,1.2),rnd(1.2,2.6),'spark','255,210,122')
    if(e.type==='fall')for(let i=0;i<30;i++)add(e.x+rnd(-14,14),e.y-rnd(0,54),rnd(-90,90),-rnd(0,90),rnd(.7,1.4),rnd(1.4,3),'spark','255,214,120')
   }
   for(const q of rings)q.q+=dt/.7
@@ -159,9 +160,13 @@ window.LanternwoodScene=(()=>{
   for(const q of Lanternwood.brambles)if(q.pts.some(p=>p[1]>cam-80&&p[1]<cam+620))bramble(g,q,a,t)
   for(const q of Lanternwood.grown)if(q.on&&q.y>cam-120&&q.y<cam+660)limb(g,q,t)
   for(const c of Lanternwood.caps)if(c.y>cam-60&&c.y<cam+620)cap(g,c,t)
-  for(const c of Lanternwood.camps)if(c.y>cam-60&&c.y<cam+620)camp(g,c,c===a.camp,t)
+  for(const q of Lanternwood.paths)if(q.path[0][1]>cam-200&&q.path[0][1]<cam+760)edge(g,q,a)
+  for(const q of Lanternwood.sleepers)if(q.y>cam-60&&q.y<cam+620)edge(g,q.surface,a,{al:q.on>.35?1:.5,loose:q.on<=.35||q.lit<1.2})
+  for(const q of Lanternwood.grown)if(q.y>cam-60&&q.y<cam+620&&q.on>.35&&!q.gone)edge(g,q.surface,a,{loose:q.touched!=null})
+  for(const c of Lanternwood.caps)if(c.y>cam-60&&c.y<cam+620)edge(g,{path:[[c.x-c.r,c.y+4],[c.x-c.r*.5,c.y],[c.x+c.r*.5,c.y],[c.x+c.r,c.y+4]]},a)
+  for(const c of Lanternwood.lamps)if(c.y>cam-60&&c.y<cam+620)camp(g,c,Lanternwood.camps.indexOf(c)<=a.rest,t)
   if(a.bloom)canopy(g,a,t)
-  for(const q of Lanternwood.seeds)if(q!==a.seed&&!q.out&&q.y>cam-90&&q.y<cam+620)lantern(g,q,t,1+min(0,q.q)*2,a.aim===q)
+  for(const q of Lanternwood.seeds)if(q!==a.seed&&!q.out&&q.y>cam-90&&q.y<cam+620){lantern(g,q,t,1+min(0,q.q)*2,a.aim===q);grip(g,q.x,q.y,38,a,{aim:a.aim===q,al:clamp(1+q.q*2)})}
   hart(g,a,s)
   for(const q of rings)ring(g,q)
   g.restore();g.restore();g.globalAlpha=1
@@ -213,7 +218,7 @@ window.LanternwoodScene=(()=>{
   }
   if(z.on)limb(g,z,t)
  }
- const HARD=['#0a0713','#35181f','#6b2f36','#e8705f'],PALE=['#14122a','#6c5f9c','#b7a5e6','#f4eaff']
+ const HARD=['#14050c','#4a1220','#8f2430','#ff5a46'],PALE=['#14122a','#6c5f9c','#b7a5e6','#f4eaff']
  function bramble(g,b,a,t){
   if(!b.path){
    // Walk along it once, and remember where the thorns are.
@@ -358,7 +363,6 @@ window.LanternwoodScene=(()=>{
   g.globalAlpha=clamp(life*1.6);g.strokeStyle='#3c5a35';g.lineWidth=1.3;g.beginPath();g.moveTo(0,12);g.quadraticCurveTo(1,18,0,24);g.stroke()
   const h=shell();g.drawImage(h,-15,-16,30,37.5)
   g.globalCompositeOperation='lighter';shine(g,0,1,30+(aimed?7:0),'255,176,80',.75*b);shine(g,0,1,9,'255,250,220',.85*b)
-  if(aimed){g.globalAlpha=.55;g.strokeStyle='#ffe9b0';g.lineWidth=1.2;g.beginPath();g.arc(0,0,23+2*sin(t*7),0,TAU);g.stroke()}
   g.restore()
  }
  function camp(g,c,here,t){

@@ -4,7 +4,7 @@
 window.SleepingstonesScene=(()=>{
  'use strict'
  const {abs,min,max,sin,cos,PI,floor,exp}=Math
- const {shine,glow,seed,rnd,clamp,mix,ease,TAU}=ClimbPaint
+ const {shine,glow,seed,rnd,clamp,mix,ease,TAU,SIGN,edge,grip}=ClimbPaint
  const P=ClimbPaint.kit({files:{peaks:'windward-peaks.webp',billows:'windward-billows.webp',bits:'lanternwood-bits.webp',moon:'weepingstair-bits.webp'},ink:'#120d24',spark:'255,206,140',
   ramp:[[0,'#17112c'],[.25,'#3a3052'],[.46,'#67597c'],[.62,'#9a8799'],[.8,'#d8b8a2'],[1,'#fff0cf']],moss:['#2f4d4a','#3f6a55','#587f57','#86a163'],dust:['214,196,200','170,150,180']})
  const BITS={fern:[1290,640,170,87],daisy:[1480,640,177,83],turf:[1680,640,176,104]}
@@ -110,8 +110,8 @@ window.SleepingstonesScene=(()=>{
   // The same mark on all of them: a wave, and something over it
   for(const [w,c,al] of [[8,'#120d24',.8],[4,'#ffb65c',on],[1.6,'#fff3d0',on]]){g.globalAlpha=al;g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(-15,8);g.quadraticCurveTo(-7,-3,0,7);g.quadraticCurveTo(7,17,15,5);g.moveTo(5,-7);g.arc(0,-7,5,0,TAU);g.stroke()}
   g.globalCompositeOperation='lighter';shine(g,0,2,56+22*pulse,'255,170,80',.6*on)
-  if(aim&&!asleep){g.globalAlpha=.7;g.strokeStyle='#ffe9b8';g.lineWidth=1.6;g.beginPath();g.arc(0,0,50+3*sin(t*8),0,TAU);g.stroke()}
   g.restore();g.globalAlpha=1
+  if(!asleep)grip(g,q.x,q.y,50,a,{aim:a.aim===q,held:a.rune===q})
  }
  function palm(g,q,t){
   P.limb(g,q.root[0],q.root[1],q.x,q.y+34,46,q.x<q.root[0]?-1:1)
@@ -132,11 +132,14 @@ window.SleepingstonesScene=(()=>{
  function fist(g,f,t){
   const x=f.x,y=f.y,c=P.cut('drumfist',100,82,{round:.44,taper:.06,k:62,top:0,grass:null}),out=f.i<2?f.i?-1:1:f.i>2&&f.i%2?-1:1
   // Where it is going to land
-  g.save();g.globalCompositeOperation='lighter';shine(g,x,f.to+4,74,'255,150,80',.16+.75*(f.warn||0),14);g.restore()
+  g.save();g.globalCompositeOperation='lighter';shine(g,x,f.to+4,92,SIGN.hot,.5+.5*(f.warn||0),24);g.restore()
+  edge(g,{path:[[x-54,f.to+1],[x,f.to],[x+54,f.to+1]]},{x,y:f.to},{tone:SIGN.harm,al:.75+.25*(f.warn||0)})
   g.save();g.globalAlpha=.55;g.fillStyle='#120d24';g.beginPath();g.ellipse(x,f.to+5,52,5,0,0,TAU);g.fill();g.restore()
   P.limb(g,f.root[0]-out*34,f.root[1],x,y-52,44,1,[x+out*62,min(y-104,f.to-160)])
   if(c)P.lay(g,c,x-50,y-82)
-  g.save();g.translate(x,y);g.strokeStyle='#120d24';g.lineWidth=3;g.lineCap='round';for(const u of [-24,0,24]){g.beginPath();g.moveTo(u,-4);g.quadraticCurveTo(u+3,-15,u,-26);g.stroke()}g.restore();g.globalAlpha=1
+  // The side of it that comes down
+  g.save();g.globalCompositeOperation='lighter';shine(g,x,y-4,66,SIGN.hot,.5+.5*(f.warn||0),30);g.restore()
+  g.save();g.translate(x,y);g.lineCap='round';for(const [w,c] of [[4.6,'#120d24'],[2,SIGN.harm]])for(const u of [-24,0,24]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(u,-4);g.quadraticCurveTo(u+3,-15,u,-26);g.stroke()}g.restore();g.globalAlpha=1
  }
  function plant(g,n,x,y,z,flip){const i=P.art.bits,[u,v,w,h]=BITS[n];if(!i)return;g.save();g.translate(x,y);g.scale(flip?-z:z,z);g.drawImage(i,u,v,w,h,-w*.375,-h*.72,w*.75,h*.75);g.restore()}
  // How deep each shelf goes, and whose it is
@@ -163,7 +166,7 @@ window.SleepingstonesScene=(()=>{
   P.limb(g,x-h.side*330,y+230,x-h.side*30,y+10,58,h.side)
   P.lay(g,c,x-64,y-20)
   for(let i=0;i<4;i++){const f=P.cut('finger'+i%2,26,34,{round:.5,taper:.1,k:30+i%2,top:0,grass:null});if(f){g.save();g.translate(x+h.side*62,y-6+i*18);g.rotate(-h.side*PI/2);g.drawImage(f,-13-f.M,-8-f.M,f.width*.75,f.height*.75);g.restore()}}
-  g.save();g.globalCompositeOperation='lighter';shine(g,x,y+20,120,'255,150,90',(h.q<0?.75:.35)*w);g.restore();g.globalAlpha=1
+  g.save();g.globalCompositeOperation='lighter';shine(g,x,y+20,130,SIGN.hot,(h.q<0?.95:.6)*w);g.restore();g.globalAlpha=1
  }
  function landscape(g,s,v,a,cam){
   P.load()
@@ -179,14 +182,14 @@ window.SleepingstonesScene=(()=>{
   g.save();g.translate(0,-cam)
   P.cliff(g,40,-1,cam,1);P.cliff(g,1880,1,cam,2)
   const on=(y,h=320)=>y>cam-h&&y<cam+640
-  if(on(a.old.y,760))giant(g,a,t)
+  if(on(a.old.y,760)){giant(g,a,t);edge(g,a.old.surface,a)}
   for(const [n,z,dx,dy] of [[4,.95,-20,66],[6,.95,14,66],[1,.8,0,64],[3,.8,10,60],[9,.9,0,70]]){const q=S.ledges[n],b=S.breaths.find(b=>b.from[0]>q.l&&b.from[0]<q.r&&abs(b.from[1]-q.y)<80);if(on(q.y))q.face=[n,z,dx,dy,b]}
   DRUMMERS.forEach((d,i)=>{if(on(d[1],420))drummer(g,d,i,t)})
-  S.ledges.forEach((q,i)=>{if(on(q.y)){ledge(g,q,i,a,t);if(q.face){const [,z,dx,dy,b]=q.face;face(g,(q.l+q.r)/2+dx,q.y+dy+sin(t*1.1+i)*1.5,z,b?max(0,b.out):clamp(sin(t*.9+i)*.3),t)}}})
-  for(const q of S.palms)if(on(q.y,420))palm(g,q,t)
+  S.ledges.forEach((q,i)=>{if(on(q.y)){ledge(g,q,i,a,t);edge(g,q,a);if(q.face){const [,z,dx,dy,b]=q.face;face(g,(q.l+q.r)/2+dx,q.y+dy+sin(t*1.1+i)*1.5,z,b?max(0,b.out):clamp(sin(t*.9+i)*.3),t)}}})
+  for(const q of S.palms)if(on(q.y,420)){palm(g,q,t);edge(g,q.surface,a)}
   for(const f of S.fists)if(on(f.to,420))fist(g,f,t)
   for(const q of S.runes)if(on(q.y,460))rune(g,q,a,t)
-  for(const c of S.camps)if(on(c.y,60))P.camp(g,c,c===a.camp,t,S.surface)
+  for(const c of S.lamps)if(on(c.y,60))P.camp(g,c,S.camps.indexOf(c)<=a.rest,t,S.surface)
   g.restore();g.restore();g.globalAlpha=1
  }
  function actors(g,s,v,a,cam){

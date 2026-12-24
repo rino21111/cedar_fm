@@ -2,7 +2,9 @@
    is brought back is the same in every place on the mountain. What a place
    adds is what the button does in the air, and it adds it through `on`.
    A place describes its walks as curves he can come up through, its walls as
-   boxes he can kick off, and its lanterns in the order he reaches them. */
+   boxes he can kick off, and the ledges he reaches in order. `home` is the
+   last of those he stood on, and is how a place knows what comes next. Only a
+   few have a lantern. `rest` is the last one lit, and a fall goes back to it. */
 window.Climb=(()=>{
  'use strict'
  const {abs,min,max,sin,PI,floor,sign,exp}=Math
@@ -60,7 +62,7 @@ window.Climb=(()=>{
   const {id,W,H,paths,walls,on}=def,summit=def.camps.length-1,deep=def.deep??470
   // `a` is him, and everything the painter needs to know about him.
   const a={x:0,y:0,vx:0,vy:0,mode:'ground',face:1,clock:0,air:0,coyote:9,pressed:9,holding:false,cut:false,lock:0,on:null,wall:0,wallTime:0,wallOf:null,mantle:null,tug:null,
-   stride:0,landed:9,impact:0,spin:0,home:0,best:0,falls:0,shake:0,arrived:0,camp:null,wind:.5,rim:'#ffdca0',dir:0}
+   stride:0,landed:9,impact:0,spin:0,home:0,rest:0,best:0,falls:0,shake:0,arrived:0,camp:null,wind:.5,rim:'#ffdca0',dir:0}
   let S,A,high=0,want=0,steps=0,carry=0,cam=0,pad=null,touch=0,events=[],told={},keys=null
   const emit=(type,x,y,more)=>events.push({type,x,y,...more})
   const extra=()=>on.walks?.()??[]
@@ -71,6 +73,8 @@ window.Climb=(()=>{
   }
   const camps=def.camps.map(([x,y,face])=>({x,y:surface(x,y-80,y+80),face}))
   const under=camps.map(c=>paths.find(p=>c.x>=p.l&&c.x<=p.r&&abs(at(p,c.x)-c.y)<1))
+  // Foot, top, and the few in between that he can count on
+  const lit=i=>i===0||i===summit||(def.lamps??[]).includes(i),lamps=camps.filter((c,i)=>lit(i))
   const height=()=>clamp((camps[0].y-a.y)/(camps[0].y-camps[summit].y))
   const goal=()=>clamp(a.y-(on.eye?.()??325)+clamp(a.vy*.16,-46,120),0,H-VIEW)
   function sync(s){
@@ -79,7 +83,7 @@ window.Climb=(()=>{
    Object.assign(s.dog,{room:id,x:a.x-a.face*8,y:a.y-4,bed:false,couch:false,dir:s.p.dir})
   }
   function settle(){
-   const c=a.camp=camps[a.home]
+   const c=a.camp=camps[a.home=a.rest]
    Object.assign(a,{mode:'ground',on:under[a.home],x:c.x,y:c.y,vx:0,vy:0,face:c.face,spin:0,landed:9,mantle:null,tug:null,wall:0,shake:0})
   }
   function enter(s,api,from){
@@ -89,6 +93,8 @@ window.Climb=(()=>{
    S=s;A=api
    const saved=s.discover[id]
    a.home=(!from||from==='summit'||from==='crest')&&camps[saved?.home]?saved.home:0
+   while(!lit(a.home))a.home--
+   a.rest=a.home
    Object.assign(a,{clock:0,falls:0,holding:false,pressed:9,arrived:a.home===summit?20:0});events=[];told={};touch=0
    on.reset?.(true);settle();a.best=height();sync(s);cam=goal()
    pad=window.Windward?.pad({press,release,turn:d=>{touch=d}},def.button)
@@ -113,13 +119,17 @@ window.Climb=(()=>{
    emit('land',a.x,a.y,{force:a.impact});A.fx('step',.3+a.impact*.35)
    on.land?.(p)
    for(let i=a.home+1;i<camps.length;i++)if(p===under[i]&&(on.reaches?.(i)??true)){
-    a.home=i;a.camp=camps[i];keep({home:i});emit('camp',a.camp.x,a.camp.y,{i});A.fx('peg',.3)
+    a.home=i
+    if(!lit(i)||i<=a.rest)return
+    a.rest=i;a.camp=camps[i];keep({home:i});emit('camp',a.camp.x,a.camp.y,{i,top:i===summit});A.fx('peg',.3)
     if(i===summit){
      a.arrived=.001
      if(!S.discover[id].topped){keep({topped:true});Journal.remember?.(S,id,def.memory)}
     }
-    A.save();break
+    A.save();return
    }
+   // Down on something he had already passed. That is where he is now.
+   if(!a.arrived)for(let i=a.home-1;i>=0;i--)if(p===under[i]){if(on.last?.())fall();else a.home=i;return}
   }
   function fall(){
    a.falls++;Object.assign(a,{tug:{x:a.x,y:a.y,q:0},mode:'tug',vx:0,vy:0,spin:0,on:null})
@@ -167,7 +177,7 @@ window.Climb=(()=>{
    if(a.mode==='tug'){
     const c=a.camp,g=a.tug;g.q+=dt/.85
     const u=ease(g.q);a.x=mix(g.x,c.x,u);a.y=mix(g.y,c.y,u)-sin(u*PI)*70
-    if(g.q>=1){on.reset?.(false);settle();a.landed=0;a.impact=.3;emit('land',a.x,a.y,{force:.3})}
+    if(g.q>=1){a.home=a.rest;on.reset?.(false);settle();a.landed=0;a.impact=.3;emit('land',a.x,a.y,{force:.3})}
     return
    }
    if(a.mode==='mantle'){
@@ -262,7 +272,7 @@ window.Climb=(()=>{
    landscape:(g,art,s,v)=>on.scene()?.landscape(g,s,v,on.look(),cam),
    actors:(g,s,v)=>{on.scene()?.actors(g,s,v,on.look(),cam);return true}}
   Discover.add({rooms:{[id]:room},enter})
-  return {a,camps,surface,emit,press,release,enter,leave,drop,land,fall,side,bump,below,hint,go:(...x)=>A.go(...x),fx:(...x)=>A.fx(...x),summit}
+  return {a,camps,lamps,surface,emit,press,release,enter,leave,drop,land,fall,side,bump,below,hint,go:(...x)=>A.go(...x),fx:(...x)=>A.fx(...x),summit}
  }
  return {place,at,walk,chime,rush,clamp,mix,ease,HALF,TALL,HAND,G,RUN,JUMP}
 })()

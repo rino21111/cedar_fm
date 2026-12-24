@@ -89,7 +89,7 @@ window.Lanternwood=(()=>{
  const NOTES=[293.66,369.99,440,493.88,587.33,659.25,739.99,880,987.77,1174.66,1318.5]
  const note=(i,power)=>chime(NOTES[clamp(floor(i),0,NOTES.length-1)],power)
  let seed=null,ride=0,hart=null,bloom=0,spots=[]
- const place=Climb.place({id:'lanternwood',title:'Lantern Wood',W,H,paths,walls:trunks,camps,deep:400,button:'Jump, or hold in the air to catch a seed',
+ const place=Climb.place({id:'lanternwood',title:'Lantern Wood',W,H,paths,walls:trunks,camps,lamps:[5,9],deep:400,button:'Jump, or hold in the air to catch a seed',
   memory:'The white hart went up through the trees and the trees made room. From the top we could see where we were going.',
   on:{scene:()=>window.LanternwoodScene,look,reset,tick,air,meet,lift,ground:breathe,land:touch,fall:()=>{seed=null},modes:{drift},after,
    walks:()=>[...grown.filter(g=>g.on>.35&&!g.gone),...sleepers.filter(z=>z.on>.35)].map(g=>g.surface),
@@ -257,5 +257,5 @@ window.Lanternwood=(()=>{
   if(a.arrived>5&&a.mode==='ground'&&dir>0&&a.x>=1726){place.go('weepingstair',170,6260,'right');return true}
  }
  function look(){return Object.assign(a,{seed,ride,bloom,hart,aim:target()})}
- return {W,H,FLOOR,BOUGH,boughs,ground,trunks,logs,seeds,caps,grown,sleepers,brambles,camps:place.camps,paths,spots,GLOW,WAKE,REACH,HAND,surface,look,press:place.press,release:place.release,target,enter:place.enter}
+ return {W,H,FLOOR,BOUGH,boughs,ground,trunks,logs,seeds,caps,grown,sleepers,brambles,camps:place.camps,lamps:place.lamps,paths,spots,GLOW,WAKE,REACH,HAND,surface,look,press:place.press,release:place.release,target,enter:place.enter}
 })()

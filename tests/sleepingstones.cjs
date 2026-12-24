@@ -5,13 +5,14 @@ const {readFileSync}=require('node:fs')
 const {join}=require('node:path')
 const {runInNewContext}=require('node:vm')
 
-function visit(saved){
+// `every` lights a lantern on every ledge, so a test can begin at any of them.
+function visit(saved,every){
  const noop=()=>{},held=new Set(),window={},Discover={add(p){Object.assign(this,p)}}
  const s={room:'sleepingstones',p:{x:170,y:6850},dog:{},keys:{use:'e',up:'w',left:'a',right:'d',down:'s',call:'c'},discover:saved?{sleepingstones:saved}:{},calm:false,muted:true}
  const v={t:0},exits=[],api={fx:noop,save:noop,toast:noop,go(i){exits.push(i);s.room=i}}
  const world={window,Discover,Journal:{remember:noop},SceneRaster:{snap:n=>n,scale:4/3},matchMedia:()=>({matches:false}),document:{hidden:false}}
  world.window.Windward={pad:()=>null}
- for(const f of ['climb','sleepingstones']){runInNewContext(readFileSync(join(__dirname,`../js/${f}.js`),'utf8'),world);world.Climb=window.Climb}
+ for(const f of ['climb','sleepingstones']){runInNewContext(readFileSync(join(__dirname,`../js/${f}.js`),'utf8').replace(/lamps:\[[\d,]+\]/,m=>every?'lamps:camps.map((c,i)=>i)':m),world);world.Climb=window.Climb}
  const room=Discover.rooms.sleepingstones,W=window.Sleepingstones;W.enter(s,api,null)
  const dirs=d=>{held.delete('arrowleft');held.delete('arrowright');if(d)held.add(d<0?'arrowleft':'arrowright')}
  const tick=()=>{v.t+=1/60;room.traverse(s,v,api,1/60,held)}
@@ -68,7 +69,7 @@ test('a palm carries him, and lends him its speed when he jumps',()=>{
  assert.ok(rising>still+40,rising+' '+still)
 })
 test('swatted off the shoulder, he starts again and it lies down again',()=>{
- const g=visit({home:8}),{look,tick,s,W}=g,o=W.old
+ const g=visit({home:8},true),{look,tick,s,W}=g,o=W.old
  Object.assign(look(),{mode:'ground',on:o.surface,x:1090,y:o.y,vx:0,vy:0});s.p.x=1090;s.p.y=o.y
  for(let i=0;i<1600&&!look().falls;i++)tick()
  assert.equal(look().falls,1,'standing still is not enough')
@@ -76,7 +77,7 @@ test('swatted off the shoulder, he starts again and it lies down again',()=>{
  assert.equal(o.awake,0);assert.equal(o.y,o.from);assert.equal(s.p.x,W.camps[8].x)
 })
 test('a fist knocks him back the way he came, and between beats he can walk under it',()=>{
- const g=visit({home:6}),{look,tick,s,W}=g,f=W.fists[3]
+ const g=visit({home:6},true),{look,tick,s,W}=g,f=W.fists[3]
  const wait=(lo,hi)=>{for(let i=0;i<400;i++){const q=look().beat%2;if(q>lo&&q<hi)return;tick()}}
  const stand=()=>{Object.assign(look(),{mode:'ground',on:W.ledges[13],x:f.x,y:4330,vx:0,vy:0});s.p.x=f.x;s.p.y=4330}
  wait(1,1.2);stand();tick();assert.equal(look().mode,'ground')
@@ -85,7 +86,7 @@ test('a fist knocks him back the way he came, and between beats he can walk unde
 })
 test('a hand throws him on its beat, and again if he jumps just as it moves',()=>{
  for(const early of [false,true]){
-  const g=visit({home:5}),{look,tick,press,s,W}=g,p=W.palms[5]
+  const g=visit({home:5},true),{look,tick,press,s,W}=g,p=W.palms[5]
   Object.assign(look(),{mode:'ground',on:p.surface,x:p.x,y:p.y,vx:0,vy:0});s.p.x=p.x;s.p.y=p.y
   let top=p.y
   for(let i=0;i<400;i++){if(early&&look().mode==='ground'&&look().beat%4<.1&&look().beat>1)press();tick();top=Math.min(top,s.p.y);if(top<5100&&look().vy>0)break}

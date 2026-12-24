@@ -5,12 +5,13 @@ const {readFileSync,existsSync}=require('node:fs')
 const {join}=require('node:path')
 const {runInNewContext}=require('node:vm')
 
-function visit(saved){
+// `every` lights a lantern on every ledge, so a test can begin at any of them.
+function visit(saved,every){
  const noop=()=>{},held=new Set(),window={},Discover={add(p){Object.assign(this,p)}}
  const s={room:'weepingstair',p:{x:170,y:6260},dog:{},keys:{use:'e',up:'w',left:'a',right:'d',down:'s',call:'c'},discover:saved?{weepingstair:saved}:{},calm:false,muted:true}
  const v={t:0},exits=[],api={fx:noop,save:noop,toast:noop,go(i){exits.push(i);s.room=i}}
  const world={window,Discover,Journal:{remember:noop},SceneRaster:{snap:n=>n,scale:4/3},matchMedia:()=>({matches:false}),document:{hidden:false}}
- for(const f of ['climb','weepingstair']){runInNewContext(readFileSync(join(__dirname,`../js/${f}.js`),'utf8'),world);world.Climb=window.Climb}
+ for(const f of ['climb','weepingstair']){runInNewContext(readFileSync(join(__dirname,`../js/${f}.js`),'utf8').replace(/lamps:\[[\d,]+\]/,m=>every?'lamps:camps.map((c,i)=>i)':m),world);world.Climb=window.Climb}
  const room=Discover.rooms.weepingstair,W=window.Weepingstair;W.enter(s,api,null)
  const dirs=d=>{held.delete('arrowleft');held.delete('arrowright');if(d)held.add(d<0?'arrowleft':'arrowright')}
  const tick=()=>{v.t+=1/60;room.traverse(s,v,api,1/60,held)}
@@ -71,7 +72,7 @@ test('the stair can be climbed in one go, by the falls',()=>{
  assert.deepEqual(g.exits,['sleepingstones'])
 })
 test('the flood sweeps him back to the last lantern and everything settles again',()=>{
- const g=visit({home:8}),{look,tick,dirs,W}=g
+ const g=visit({home:8},true),{look,tick,dirs,W}=g
  dirs(1);for(let i=0;i<300&&look().flood==null;i++)tick()
  assert.ok(look().flood);dirs(0)
  for(let i=0;i<1500&&!look().falls;i++)tick()
@@ -80,7 +81,7 @@ test('the flood sweeps him back to the last lantern and everything settles again
  assert.equal(look().flood,null);assert.ok(W.falls[11].want>0);assert.ok(W.stones.every(s=>s.y===s.from))
 })
 test('a well turns the tide once for each time he steps in',()=>{
- const g=visit({home:1}),{look,tick,dirs,s}=g
+ const g=visit({home:1},true),{look,tick,dirs,s}=g
  dirs(1);for(let i=0;i<300&&s.p.x<1140;i++)tick()
  dirs(0);for(let i=0;i<200;i++)tick()
  assert.equal(look().tide,-1);assert.ok(g.W.falls[1].flow<0);assert.ok(g.W.falls[2].flow>0)
@@ -89,13 +90,13 @@ test('a well turns the tide once for each time he steps in',()=>{
  assert.equal(look().tide,1)
 })
 test('missing the hanging moon brings him back to the ledge with the tide set right',()=>{
- const g=visit({home:2}),{look,tick,dirs}=g
+ const g=visit({home:2},true),{look,tick,dirs}=g
  dirs(-1);for(let i=0;i<900&&!look().falls;i++)tick()
  dirs(0);for(let i=0;i<90;i++)tick()
  assert.equal(look().falls,1);assert.equal(look().home,2);assert.equal(look().tide,-1)
 })
 test('a stone in the broad fall costs him height and not the climb',()=>{
- const g=visit({home:5}),{look,tick,W}=g,b=W.boulders[1]
+ const g=visit({home:5},true),{look,tick,W}=g,b=W.boulders[1]
  Object.assign(look(),{mode:'air',on:null,air:.3,vy:0,cut:true});g.press()
  for(let i=0;i<400&&!(b.power>.9&&b.y>2900&&b.y<3000);i++)tick()
  Object.assign(g.s.p,{x:b.x,y:b.y+80});Object.assign(look(),{x:b.x,y:b.y+80,mode:'air',on:null,air:.3,vy:0,vx:0,cut:true});g.press()
@@ -105,7 +106,7 @@ test('a stone in the broad fall costs him height and not the climb',()=>{
  assert.equal(look().falls,0)
 })
 test('the moon hung in the river turns it round under him',()=>{
- const g=visit({home:4}),{look,tick,dirs}=g,m=g.W.moons[1]
+ const g=visit({home:4},true),{look,tick,dirs}=g,m=g.W.moons[1]
  const ring=()=>{Object.assign(g.s.p,{x:m.x,y:m.y+30});Object.assign(look(),{mode:'air',on:null,vy:0,air:0});tick()}
  assert.ok(g.W.rivers[1].flow>0);ring();assert.equal(look().tide,-1)
  for(let i=0;i<30;i++)tick()

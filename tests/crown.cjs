@@ -5,13 +5,14 @@ const {readFileSync}=require('node:fs')
 const {join}=require('node:path')
 const {runInNewContext}=require('node:vm')
 
-function visit(saved){
+// `every` lights a lantern on every ledge, so a test can begin at any of them.
+function visit(saved,every){
  const noop=()=>{},held=new Set(),window={},Discover={add(p){Object.assign(this,p)}}
  const s={room:'crown',p:{x:170,y:6650},dog:{},keys:{use:'e',up:'w',left:'a',right:'d',down:'s',call:'c'},discover:saved?{crown:saved}:{},calm:false,muted:true}
  const v={t:0},exits=[],api={fx:noop,save:noop,toast:noop,go(i){exits.push(i);s.room=i}}
  const world={window,Discover,Journal:{remember:noop},SceneRaster:{snap:n=>n,scale:4/3},matchMedia:()=>({matches:false}),document:{hidden:false}}
  world.window.Windward={pad:()=>null}
- for(const f of ['climb','crown']){runInNewContext(readFileSync(join(__dirname,`../js/${f}.js`),'utf8'),world);world.Climb=window.Climb}
+ for(const f of ['climb','crown']){runInNewContext(readFileSync(join(__dirname,`../js/${f}.js`),'utf8').replace(/lamps:\[[\d,]+\]/,m=>every?'lamps:camps.map((c,i)=>i)':m),world);world.Climb=window.Climb}
  const room=Discover.rooms.crown,W=window.Crown;W.enter(s,api,null)
  const dirs=d=>{held.delete('arrowleft');held.delete('arrowright');if(d)held.add(d<0?'arrowleft':'arrowright')}
  const tick=()=>{v.t+=1/60;room.traverse(s,v,api,1/60,held)}
@@ -60,14 +61,14 @@ test('the crown can be climbed in one go',()=>{
  assert.deepEqual(g.exits,['crest'])
 })
 test('the sun puts out the last ribbons, and standing about is a fall',()=>{
- const g=visit({home:8}),{look,tick,s,W}=g,q=W.ribbons[6]
+ const g=visit({home:8},true),{look,tick,s,W}=g,q=W.ribbons[6]
  Object.assign(look(),{mode:'ground',on:q.surface,x:1450,y:q.y,vx:0,vy:0});s.p.x=1450;s.p.y=q.y
  let n=0;while(!look().falls&&n<400){tick();n++}
  assert.ok(n>60&&n<240,n+' frames');for(let i=0;i<90;i++)tick()
  assert.equal(look().sun,0);assert.equal(W.ribbons[6].live,1);assert.equal(s.p.x,W.camps[8].x)
 })
 test('from the observatory or the peak he goes on at his last lantern, and from below he starts at the first',()=>{
- for(const [from,home] of [['summit',2],['crest',2],['windward',0]]){const g=visit({home:2});g.W.enter(g.s,{fx(){},save(){},toast(){},go(){}},from);assert.equal(g.look().home,home)}
+ for(const [from,home] of [['summit',2],['crest',2],['windward',0]]){const g=visit({home:2},true);g.W.enter(g.s,{fx(){},save(){},toast(){},go(){}},from);assert.equal(g.look().home,home)}
 })
 if(process.argv.includes('--log'))climb(visit(),console.log)
 module.exports={visit,climb}

@@ -137,7 +137,7 @@ window.ClimbPaint=(()=>{
    if(e.type==='step'&&Math.random()<.5)puff(e.x,e.y,1,.5)
    if(e.type==='jump')puff(e.x,e.y,6,.6)
    if(e.type==='kick'||e.type==='wall'||e.type==='grab')for(let i=0;i<(e.type==='kick'?12:5);i++)add(e.x,e.y+rnd(-8,8),-e.side*rnd(20,130),rnd(-90,60),rnd(.4,.8),rnd(1.2,3),dust[i%dust.length],'mote',160)
-   if(e.type==='camp')for(let i=0;i<18;i++)add(e.x+rnd(-5,5),e.y-26,rnd(-40,40),-rnd(20,120),rnd(.5,1.2),rnd(1.2,2.6),'255,210,122')
+   if(e.type==='camp')ring(e.x,e.y-26,130,'#ffd27a',.9,4);if(e.type==='camp')for(let i=0;i<48;i++)add(e.x+rnd(-5,5),e.y-26,rnd(-40,40),-rnd(20,120),rnd(.5,1.2),rnd(1.2,2.6),'255,210,122')
    if(e.type==='fall')burst(e.x,e.y-26,30,.9)
   }
   function advance(dt,s,a){
@@ -216,5 +216,68 @@ window.ClimbPaint=(()=>{
   for(const [k,z] of [[0,1],[PI/4,.45]]){g.rotate(k);g.beginPath();for(let i=0;i<8;i++){const q=i*PI/4,l=i%2?r*.2:r*z*1.35;g.lineTo(cos(q)*l,sin(q)*l)}g.closePath();g.fill()}
   g.restore();g.globalAlpha=1
  }
- return {kit,shine,glow,disc,canvas,seed,rnd,clamp,mix,ease,TAU,F,facet,needle,star}
+ /* The same three signs in every place. White: he can stand on it. Gold: he can
+   take hold of it. Red: it will cost him. A broken line is for something that
+   is not there yet, or will not be for long. */
+const SIGN={stand:'#f4f8ff',hold:'#ffc94f',harm:'#ff4a3c',ink:'#05071a',hot:'255,66,48'}
+// Everything he is close to is a little brighter
+const close=(him,x,y,l=x,r=x)=>clamp(1.35-hypot(max(l-him.x,0,him.x-r),him.y-30-y)/400)
+/* A lit rim, painted once for each shape in the same pixels as the ground: two
+   rows of light with the night behind them, and a little of it running down the
+   stone. It rounds over and stops exactly where the ground does. */
+const rims=new Map()
+function rim(c,loose,tone=SIGN.stand){
+ const [x0,y0]=c[0],id=tone+(loose?'~':'')+c.map(([x,y])=>`${Math.round((x-x0)*4)},${Math.round((y-y0)*4)}`).join(' ')
+ let r=rims.get(id);if(r)return r
+ if(rims.size>240)rims.clear()
+ const w=Math.round((c[c.length-1][0]-x0)*F),lo=min(...c.map(p=>p[1]))-y0,hi=max(...c.map(p=>p[1]))-y0,path={path:c}
+ r=canvas(w,(hi-lo)*F+20);r.top=lo-3;const g=r.getContext('2d'),dab=(x,y,n,c,a)=>{g.globalAlpha=a;g.fillStyle=c;g.fillRect(x,y,1,n)}
+ for(let i=0;i<w;i++){
+  if(loose&&i%20>12)continue
+  // Bends are eased, so it reads as ground and not as a ruled line
+  const x=x0+i/F,soft=[-15,-7,0,7,15].reduce((s,d)=>s+Climb.at(path,x+d),0)/5,end=min(i,w-1-i),y=floor((soft-y0-lo)*F+4)+max(0,3-end)
+  dab(i,y-1,1,SIGN.ink,.6);dab(i,y,2,tone,1);dab(i,y+2,1,tone,.62)
+  if(loose)continue
+  const n=end<2?7:2+floor(5*seed(floor(i/3)*7+w)*(.5+.5*seed(i+w)))
+  for(let k=0;k<n;k++)dab(i,y+3+k,1,tone,(end<2?.5:.36)*(1-k/(n+1)))
+ }
+ rims.set(id,r);return r
+}
+function edge(g,q,him,{al=1,loose=false,tone}={}){
+ if(al<=.02)return
+ const c=q.path,e=c.length-1,k=(.7+.3*close(him,c[0][0],c[e>>1][1],c[0][0],c[e][0]))*al;if(c[e][0]-c[0][0]<6)return
+ g.save()
+ if(e<12){const r=rim(c,loose,tone);g.imageSmoothingEnabled=false;g.globalAlpha=k;g.drawImage(r,SceneRaster.snap(c[0][0]),SceneRaster.snap(c[0][1]+r.top),r.width/F,r.height/F)}
+ else{
+  // This one is never the same shape twice
+  g.lineJoin=g.lineCap='round';for(const [w,tone,a,o] of [[5,SIGN.ink,.5,1],[2.5,SIGN.stand,1,0]]){if(loose&&!o)g.setLineDash([9,7]);g.globalAlpha=k*a;g.strokeStyle=tone;g.lineWidth=w;g.beginPath();c.forEach(([x,y],i)=>i?g.lineTo(x,y+o):g.moveTo(x,y+o));g.stroke()}
+ }
+ g.restore()
+}
+// A ring round what he can hold. It swells and fills when pressing now would take it.
+function grip(g,x,y,r,him,{aim=false,held=false,back=null,loose=false,al=1}={}){
+ const t=him.clock,arc=(R,w,c,a,to=TAU)=>{g.globalAlpha=a*al;g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.arc(x,y,R,-PI/2,-PI/2+to);g.stroke()}
+ g.save()
+ if(back!=null){arc(r*.6,1.5,SIGN.hold,.3);arc(r*.6,2.25,SIGN.hold,.7,TAU*clamp(back));g.restore();return}
+ if(held){arc(r,1.5,SIGN.hold,.45);g.restore();return}
+ const R=r+(aim?3+2*sin(t*9):sin(t*2.4+x)*1.2),k=.62+.38*close(him,x,y)
+ if(aim){g.globalAlpha=.16*al;g.fillStyle=SIGN.hold;g.beginPath();g.arc(x,y,R,0,TAU);g.fill()}
+ arc(R,aim?6:4.5,SIGN.ink,.5);if(loose)g.setLineDash([R*.32,R*.2]);arc(R,aim?3.4:2.25,aim?'#ffe7a0':SIGN.hold,aim?1:k);g.setLineDash([])
+ // Four short marks point in at it
+ if(aim){g.fillStyle='#ffe7a0';for(let i=0;i<4;i++){g.save();g.translate(x,y);g.rotate(i*PI/2+PI/4);g.beginPath();g.moveTo(R+4,0);g.lineTo(R+12,-5);g.lineTo(R+12,5);g.fill();g.restore()}}
+ g.restore()
+}
+// Something that will carry him: gold marks going the way it goes
+function lane(g,x0,y0,x1,y1,him,{speed=120,al=1,gap=92,wide=15}={}){
+ if(al<=.03)return
+ const L=hypot(x1-x0,y1-y0),dx=(x1-x0)/L,dy=(y1-y0)/L,o=(him.clock*speed)%gap
+ g.save();g.lineCap='round';g.lineJoin='round'
+ for(let d=o;d<L;d+=gap){
+  const x=x0+dx*d,y=y0+dy*d,k=al*clamp(d/60)*clamp((L-d)/60)*(.55+.45*close(him,x,y));if(k<.03)continue
+  g.beginPath();g.moveTo(x-dy*wide-dx*wide*.7,y+dx*wide-dy*wide*.7);g.lineTo(x,y);g.lineTo(x+dy*wide-dx*wide*.7,y-dx*wide-dy*wide*.7)
+  g.globalAlpha=k*.6;g.strokeStyle=SIGN.ink;g.lineWidth=7.5;g.stroke();g.globalAlpha=k;g.strokeStyle=SIGN.hold;g.lineWidth=3.6;g.stroke()
+ }
+ g.restore()
+}
+return {SIGN,edge,grip,lane,kit,shine,glow,disc,canvas,seed,rnd,clamp,mix,ease,TAU,F,facet,needle,star}
 })()

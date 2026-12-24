@@ -49,7 +49,7 @@ window.Weepingstair=(()=>{
  const NOTES=[220,277.18,329.63,369.99,440,554.37,659.25,739.99,880,1108.73,1318.5]
  const note=(i,power,long,late)=>chime(NOTES[clamp(floor(i),0,NOTES.length-1)],power,long,late)
  let tide=1,cool=0,fall=null,river=null,stun=0,ride=0,flood=null,since=0,surge=0
- const place=Climb.place({id:'weepingstair',title:'The Weeping Stair',W,H,paths,walls,camps,button:'Jump, or hold in the air inside a fall to ride it',
+ const place=Climb.place({id:'weepingstair',title:'The Weeping Stair',W,H,paths,walls,camps,lamps:[4,8],button:'Jump, or hold in the air inside a fall to ride it',
   memory:'The last well turned the whole gorge over. We went up with the river, and at the top there was a lake with the moon in it.',
   on:{scene:()=>window.WeepingstairScene,look,reset,tick,air,lift,modes:{ride:carry,drift},after,fall:()=>{fall=river=null},
    walks:()=>stones.map(s=>s.surface),
@@ -217,5 +217,5 @@ window.Weepingstair=(()=>{
   if(a.arrived>3&&a.mode==='ground'&&dir>0&&a.x>=1812){place.go('sleepingstones',170,6850,'right');return true}
  }
  function look(){return Object.assign(a,{fall,river,stun,ride,tide,flood,since,surge})}
- return {W,H,floorway,islands,walls,falls,rivers,rocks,boulders,wells,moons,stones,camps:place.camps,paths,LAKE,PERIOD,surface,look,press:place.press,release:place.release,enter:place.enter}
+ return {W,H,floorway,islands,walls,falls,rivers,rocks,boulders,wells,moons,stones,camps:place.camps,lamps:place.lamps,paths,LAKE,PERIOD,surface,look,press:place.press,release:place.release,enter:place.enter}
 })()

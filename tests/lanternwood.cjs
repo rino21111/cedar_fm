@@ -5,13 +5,14 @@ const {readFileSync,existsSync}=require('node:fs')
 const {join}=require('node:path')
 const {runInNewContext}=require('node:vm')
 
-function visit(saved){
+// `every` lights a lantern on every ledge, so a test can begin at any of them.
+function visit(saved,every){
  const noop=()=>{},held=new Set(),window={},Discover={add(p){Object.assign(this,p)}}
  const s={room:'lanternwood',p:{x:170,y:7067},dog:{},keys:{use:'e',up:'w',left:'a',right:'d',down:'s',call:'c'},discover:saved?{lanternwood:saved}:{},calm:false,muted:true}
  const v={t:0},exits=[],api={fx:noop,save:noop,toast:noop,go(i){exits.push(i);s.room=i}}
  const world={window,Discover,Windward:{pad:()=>null},Journal:{remember:noop},SceneRaster:{snap:n=>n,scale:4/3},matchMedia:()=>({matches:false}),document:{hidden:false}}
  world.window.Windward=world.Windward
- for(const f of ['climb','lanternwood']){runInNewContext(readFileSync(join(__dirname,`../js/${f}.js`),'utf8'),world);world.Climb=window.Climb}
+ for(const f of ['climb','lanternwood']){runInNewContext(readFileSync(join(__dirname,`../js/${f}.js`),'utf8').replace(/lamps:\[[\d,]+\]/,m=>every?'lamps:camps.map((c,i)=>i)':m),world);world.Climb=window.Climb}
  const room=Discover.rooms.lanternwood,W=window.Lanternwood;W.enter(s,api,null)
  const dirs=d=>{held.delete('arrowleft');held.delete('arrowright');if(d)held.add(d<0?'arrowleft':'arrowright')}
  const tick=()=>{v.t+=1/60;room.traverse(s,v,api,1/60,held)}
@@ -76,14 +77,14 @@ test('the wood can be climbed in one go, after the hart',()=>{
  assert.deepEqual(g.exits,['weepingstair'])
 })
 test('a fall brings him gently back to the last lantern, and the hart waits',()=>{
- const g=visit({home:10}),{look,tick,dirs}=g
+ const g=visit({home:10},true),{look,tick,dirs}=g
  dirs(-1);for(let i=0;i<900&&!look().falls;i++)tick()
  assert.equal(look().falls,1);dirs(0);for(let i=0;i<90;i++)tick()
  assert.equal(look().mode,'ground');assert.equal(g.s.p.x,g.W.camps[10].x)
  assert.ok(g.W.grown.filter(q=>q.i>6).every(q=>!q.on))
 })
 test('a seed goes out, then lights again where it hung',()=>{
- const g=visit({home:1}),{look,tick,dirs,press,s,W}=g
+ const g=visit({home:1},true),{look,tick,dirs,press,s,W}=g
  dirs(-1);for(let i=0;i<300&&s.p.x>1385;i++)tick()
  press();for(let i=0;i<90&&look().mode!=='drift';i++)tick()
  assert.equal(look().mode,'drift');dirs(0)
@@ -93,7 +94,7 @@ test('a seed goes out, then lights again where it hung',()=>{
  assert.equal(W.seeds[0].out,0)
 })
 test('the light of a seed wakes a bough, and it goes back to sleep',()=>{
- const g=visit({home:3}),{look,tick,dirs,press,release,s,W}=g,z=W.sleepers[0]
+ const g=visit({home:3},true),{look,tick,dirs,press,release,s,W}=g,z=W.sleepers[0]
  assert.equal(z.on,0)
  dirs(1);for(let i=0;i<300&&s.p.x<536;i++)tick()
  press();for(let i=0;i<90&&look().mode!=='drift';i++)tick()
@@ -103,13 +104,13 @@ test('the light of a seed wakes a bough, and it goes back to sleep',()=>{
  dirs(0);for(let i=0;i<300;i++)tick();assert.equal(z.on,0)
 })
 test('thorns send him back, and only the pale ones mind the light',()=>{
- const g=visit({home:4}),{look,tick,s,W}=g,[hard,pale]=[W.brambles.find(b=>!b.shy),W.brambles.find(b=>b.shy)]
+ const g=visit({home:4},true),{look,tick,s,W}=g,[hard,pale]=[W.brambles.find(b=>!b.shy),W.brambles.find(b=>b.shy)]
  const into=b=>{const p=b.pts[1];Object.assign(look(),{mode:'air',on:null,x:p[0],y:p[1]+28,vx:0,vy:0,falls:0});s.p.x=p[0];s.p.y=p[1]+28;tick();const n=look().falls;for(let i=0;i<90;i++)tick();return n}
  assert.equal(into(hard),1);assert.equal(into(pale),1)
  pale.open=1;pale.lit=1;assert.equal(into(pale),0)
 })
 test('if he drops out of the branches the hart comes back for him',()=>{
- const g=visit({home:9}),{look,tick,dirs,W}=g
+ const g=visit({home:9},true),{look,tick,dirs,W}=g
  dirs(-1);for(let i=0;i<400&&g.s.p.x>1370;i++)tick()
  dirs(0);for(let i=0;i<90;i++)tick()
  assert.equal(W.grown[0].on,1)

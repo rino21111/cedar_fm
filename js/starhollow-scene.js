@@ -5,7 +5,7 @@
 window.StarhollowScene=(()=>{
  'use strict'
  const {abs,min,max,sin,cos,PI,floor,exp,hypot,atan2}=Math
- const {shine,glow,seed,rnd,clamp,mix,ease,TAU,canvas,F,facet,needle,star}=ClimbPaint
+ const {shine,glow,seed,rnd,clamp,mix,ease,TAU,canvas,F,facet,needle,star,SIGN,edge,grip}=ClimbPaint
  const P=ClimbPaint.kit({files:{grotto:'windward-grotto.webp',sky:'summit-stars.png'},ink:'#060818',spark:'190,226,255',
   ramp:[[0,'#0a0d24'],[.25,'#1c2450'],[.46,'#39467f'],[.62,'#6478ad'],[.8,'#9db8dc'],[1,'#e8f6ff']],moss:null,dust:['150,176,220','120,140,200']})
  // Three families of crystal, bottom of the mountain to the top
@@ -130,25 +130,27 @@ window.StarhollowScene=(()=>{
   g.strokeStyle='#fff';g.globalAlpha=.8;g.lineWidth=1.3;g.beginPath();g.moveTo(-23,16);g.lineTo(0,-28);g.stroke()
   ;['#ff8fa8','#ffd98f','#9affc4','#8fc0ff','#d6a0ff'].forEach((h,i)=>{g.globalAlpha=.75;g.strokeStyle=h;g.lineWidth=2;g.beginPath();g.moveTo(-8+i*4,12);g.lineTo(-3+i*1.5,-12);g.stroke()})
   g.restore();g.globalAlpha=1
+  grip(g,p.x,p.y,44,a,{aim:a.lamp.aim===p})
  }
  function mote(g,m,a,t){
   if(m.orbit){g.save();g.globalAlpha=.16;g.strokeStyle='#ffeeb8';g.lineWidth=1;g.setLineDash([2,8]);g.beginPath();g.arc(m.hx,m.hy,m.orbit,0,TAU);g.stroke();g.restore()}
-  if(m.gone){const u=1-m.gone/3;g.save();g.globalAlpha=.4*u;g.strokeStyle='#ffeeb8';g.lineWidth=1.4;g.beginPath();g.arc(m.x,m.y,11,-PI/2,-PI/2+TAU*u);g.stroke();g.restore();return}
+  grip(g,m.x,m.y,26,a,{aim:a.lamp.aim===m,back:m.gone?1-m.gone/3:null});if(m.gone)return
   star(g,m.x,m.y+sin(t*2+m.i)*2,11+(a.lamp.aim===m?4:0)+sin(t*5+m.i)*1.2,t)
  }
  function bat(g,x,y,z,flap,face){
-  g.save();g.translate(x,y);g.scale(face*z,z);g.fillStyle='#120a22';g.strokeStyle='#7d5aa8';g.lineWidth=1
+  g.save();g.translate(x,y);g.scale(face*z,z);g.fillStyle='#2a0a18';g.strokeStyle=SIGN.harm;g.lineWidth=1.3
   g.beginPath();g.moveTo(0,-3);g.quadraticCurveTo(8,-12*flap,17,-7*flap);g.quadraticCurveTo(12,-1,10,4*flap);g.quadraticCurveTo(5,1,0,5);g.quadraticCurveTo(-5,1,-10,4*flap);g.quadraticCurveTo(-12,-1,-17,-7*flap);g.quadraticCurveTo(-8,-12*flap,0,-3);g.fill();g.stroke()
-  g.beginPath();g.arc(0,-1,4,0,TAU);g.fill();g.fillStyle='#ffd27a';g.fillRect(-2.4,-2.4,1.6,1.6);g.fillRect(.9,-2.4,1.6,1.6);g.restore()
+  g.beginPath();g.arc(0,-1,4,0,TAU);g.fill();g.fillStyle='#ffd0c0';g.fillRect(-2.4,-2.4,1.6,1.6);g.fillRect(.9,-2.4,1.6,1.6);g.restore()
  }
  function swarm(g,b,t){
   for(let i=0;i<9;i++){
    if(b.fly){const r=9+22*seed(i),q=t*(5+3*seed(i+4))+i*2.4;bat(g,b.x+cos(q)*r,b.y+sin(q*1.3)*r*.8,.75+.4*seed(i+9),sin(t*32+i*2),cos(q)>0?1:-1);continue}
    // Hanging head down, and shifting about when the light finds them
    const x=b.x+(i%5-2)*11+(i>4?5:0),y=b.y+(i>4?14:-3)+seed(i)*7,j=b.stir*sin(t*60+i*9)*2.4
-   g.save();g.translate(x+j,y);g.fillStyle='#120a22';g.strokeStyle='#7d5aa8';g.lineWidth=1;g.beginPath();g.moveTo(0,-15);g.quadraticCurveTo(7,-8,5,3);g.quadraticCurveTo(0,10,-5,3);g.quadraticCurveTo(-7,-8,0,-15);g.fill();g.stroke();if(b.stir>.1||sin(t*.7+i*2)>.9){g.fillStyle=b.stir>.5?'#ff9a6a':'#ffd27a';g.fillRect(-2.6,3,1.8,1.8);g.fillRect(.8,3,1.8,1.8)}g.restore()
+   g.save();g.translate(x+j,y);g.fillStyle='#1d0716';g.strokeStyle='#c23a3c';g.lineWidth=1.1;g.beginPath();g.moveTo(0,-15);g.quadraticCurveTo(7,-8,5,3);g.quadraticCurveTo(0,10,-5,3);g.quadraticCurveTo(-7,-8,0,-15);g.fill();g.stroke();if(b.stir>.1||sin(t*.7+i*2)>-.8){g.fillStyle='#ff8a70';g.fillRect(-2.6,3,2,2);g.fillRect(.8,3,2,2)}g.restore()
   }
-  if(b.stir>.05&&!b.fly){g.strokeStyle='#ff9a6a';g.globalAlpha=.8;g.lineWidth=2;g.beginPath();g.arc(b.x,b.y,38,-PI/2,-PI/2+TAU*b.stir);g.stroke();g.globalAlpha=1}
+  g.save();g.globalCompositeOperation='lighter';shine(g,b.x,b.y,70,SIGN.hot,.4+.4*b.stir);g.restore()
+  if(b.stir>.05&&!b.fly){g.strokeStyle=SIGN.harm;g.globalAlpha=.8;g.lineWidth=2;g.beginPath();g.arc(b.x,b.y,38,-PI/2,-PI/2+TAU*b.stir);g.stroke();g.globalAlpha=1}
  }
  // ---- the dark, with holes in it
  function dark(g,x,w,cam,a,t){
@@ -168,7 +170,7 @@ window.StarhollowScene=(()=>{
   for(const c of S.shades)if(c.on>.02&&on(c.y))hole(c.x,c.y+16,96,.42*c.on)
   for(const m of S.motes)if(!m.gone&&on(m.y))hole(m.x,m.y,90,.4)
   for(const p of S.prisms)if(on(p.y))hole(p.x,p.y,100,.4)
-  for(const c of S.camps)if(on(c.y))hole(c.x-c.face*28,c.y-26,c===a.camp&&!off?150:50,off?.2:.7)
+  for(const c of S.lamps)if(on(c.y))hole(c.x-c.face*28,c.y-26,c===a.camp&&!off?150:50,off?.2:.7)
   if(off)hole(a.pup.x,a.pup.y-16,70,.6)
   for(const e of echoes){const r=40+520*(1-(1-e.q)**2);v.globalAlpha=(1-e.q)**1.6*.75;v.strokeStyle='#000';v.lineWidth=60;v.beginPath();v.arc(e.x,e.y,r,0,TAU);v.stroke()}
   g.save();g.imageSmoothingEnabled=true;g.globalAlpha=1;g.drawImage(veil,x,cam,W*Z,H*Z);g.restore()
@@ -204,7 +206,7 @@ window.StarhollowScene=(()=>{
   S.ledges.forEach((q,i)=>{if(on(q.y))ledge(g,q,i)})
   g.imageSmoothingEnabled=true
   for(const c of S.crystals)if(on(c.y,120)){const [d,l]=gem(c),low=c.light>0&&c.light<.75?.35+.65*abs(sin(t*18)):1;lay(g,d,c.l,c.y);if(c.on>.02){g.globalAlpha=c.on*low;lay(g,l,c.l,c.y);g.globalAlpha=1}}
-  for(const c of S.camps)if(on(c.y,60))P.camp(g,c,c===a.camp&&!(a.pup.out&&!a.arrived),t,S.surface,'#8fa4d8')
+  for(const c of S.lamps)if(on(c.y,60))P.camp(g,c,S.camps.indexOf(c)<=a.rest&&!(a.pup.out&&!a.arrived),t,S.surface,'#8fa4d8')
   g.restore();g.restore();g.globalAlpha=1
  }
  // Somebody turned the stars on.
@@ -232,6 +234,9 @@ window.StarhollowScene=(()=>{
   }
   for(const e of echoes){const r=40+520*(1-(1-e.q)**2);g.globalAlpha=(1-e.q)**2*.55;g.strokeStyle='#bfe2ff';g.lineWidth=2.4;g.beginPath();g.arc(e.x,e.y,r,0,TAU);g.stroke()}
   g.restore();g.globalAlpha=1
+  for(const q of S.ledges)if(on(q.y))edge(g,q,a,{al:p.out&&!a.arrived?.3:1})
+  for(const c of S.crystals)if(on(c.y)&&(c.on>.4||!c.dog))edge(g,c.surface,a,{al:c.on>.4?1:p.out&&!a.arrived?0:.55,loose:c.on<=.4||c.light<.75})
+  for(const c of S.shades)if(on(c.y))edge(g,c.surface,a,{al:c.shut?.45:1,loose:c.on<.5})
   if(!p.out||a.arrived)for(const q of S.prisms)if(on(q.y))prism(g,q,a,t)
   for(const c of S.shades)if(on(c.y))shade(g,c,t)
   for(const m of S.motes)if(on(m.y))mote(g,m,a,t)

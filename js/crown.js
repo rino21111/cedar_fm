@@ -45,9 +45,9 @@ window.Crown=(()=>{
  const NOTES=[220,277.18,329.63,369.99,440,554.37,659.25,739.99,880,1108.73,1318.5]
  const note=(i,power,long,late)=>chime(NOTES[clamp(floor(i),0,NOTES.length-1)],power,long,late)
  let hold=null,held=0,ox=null,free=0,line=null,curtain=null,beam=null,run=null,sun=0,edge=9999,beatWas=-1
- const place=Climb.place({id:'crown',title:'The Crown',W,H,paths:ledges,walls,camps,deep:430,button:'Jump, or hold in the air to take hold of what is near',
+ const place=Climb.place({id:'crown',title:'The Crown',W,H,paths:ledges,walls,camps,lamps:[5,7],deep:430,button:'Jump, or hold in the air to take hold of what is near',
   memory:'The sun put the aurora out behind us one step at a time. Then there was nothing left to climb, and he barked at all of it.',
-  on:{scene:()=>window.CrownScene,look,reset,tick,air,modes:{drift:carried,ride,swing,leap},after,fall:drop,
+  on:{scene:()=>window.CrownScene,look,reset,tick,air,modes:{drift:carried,ride,swing,leap},after,fall:drop,last:()=>a.going,
    walks:()=>ribbons.filter(q=>q.live>.25).map(q=>q.surface),
    eye:()=>a.arrived?350:325,haste:()=>a.mode==='ride'?6.5:5,
    describe:()=>a.home===SUMMIT?'There is no more up.':sun?'Run!':'The last of the night can still be stood on.'}})
@@ -207,5 +207,5 @@ window.Crown=(()=>{
   if(a.arrived>4&&a.mode==='ground'&&a.x<=62){place.go('crest',66,window.Alpine?.rooms.crest.trail.cross(66)[0]??400,'right');return true}
  }
  function look(){return Object.assign(a,{hold,held,line,curtain,beam:hold?.kind==='star'?beam:null,sun,edge,aim:target()})}
- return {W,H,BEAT,ledges,walls,ribbons,curtains,things,camps:place.camps,paths:ledges,surface,look,press:place.press,release:place.release,target,enter:place.enter}
+ return {W,H,BEAT,ledges,walls,ribbons,curtains,things,camps:place.camps,lamps:place.lamps,paths:ledges,surface,look,press:place.press,release:place.release,target,enter:place.enter}
 })()

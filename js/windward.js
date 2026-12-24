@@ -39,7 +39,9 @@ window.Windward=(()=>{
  // Where the rope is tied. x, y, facing
  const camps=[[150,3880,1],[1210,3790,1],[1390,3390,-1],[120,3200,1],[420,2830,1],[1290,2760,1],[1370,2180,-1],[1580,1700,-1],[120,1700,1],[395,1330,1],[1660,1180,-1],[150,640,-1]].map(([x,y,face])=>({x,y,face}))
  const SUMMIT=11,WAKE=9
- let mode,home=0,vx=0,vy=0,face=1,clock=0,air=0,ground=9,pressed=9,holding=false,want=0,cut=false,lock=0
+ // `home` is the last ledge he reached. `rest` is the last lantern he lit, and a fall goes back there.
+ const LIT=[0,5,WAKE,SUMMIT],lamps=LIT.map(i=>camps[i])
+ let mode,home=0,rest=0,vx=0,vy=0,face=1,clock=0,air=0,ground=9,pressed=9,holding=false,want=0,cut=false,lock=0
  let line=null,wall=0,wallTime=0,mantle=null,tug=null,stride=0,landed=9,impact=0,spin=0,last=null,since=0
  let fallen={},touched={},plume=9999,awake=false,quiet=0,shake=0,freeze=0,arrived=0,falls=0,best=0
  let events=[],pad=null,touchDir=0,touchDown=false,told={},cam={x:0,y:0},steps=0,carry=0,keys=null,kicked=false
@@ -53,7 +55,7 @@ window.Windward=(()=>{
   for(const k of spikes)Object.assign(k,{mode:'hang',q:0,drop:0,v:0})
  }
  function settle(s){
-  const c=camps[home]
+  const c=camps[home=rest]
   mode='ground';vx=vy=0;line=mantle=tug=null;wall=0;face=c.face;spin=0
   s.p.x=c.x;s.p.y=c.y;landed=9
   place(s)
@@ -63,6 +65,8 @@ window.Windward=(()=>{
   if(s.room!=='windward')return
   const saved=s.discover.windward
   home=(!from||from==='summit'||from==='crest')&&camps[saved?.home]?saved.home:0
+  while(!LIT.includes(home))home--
+  rest=home
   events=[];told={};clock=0;falls=0;holding=false;pressed=9;touchDir=0;arrived=home===SUMMIT?20:0
   reset(s);settle(s)
   best=arrived?1:height(s)
@@ -202,11 +206,15 @@ window.Windward=(()=>{
   for(let i=home+1;i<camps.length;i++){
    const c=camps[i]
    if(abs(c.y-a.t)<2&&abs(c.x-s.p.x)<(i===SUMMIT?260:210)){
-    home=i;near(s,i);api.save();api.fx('peg',.4);emit('camp',c.x,c.y,{i})
+    home=i
+    if(!LIT.includes(i)||i<=rest)return
+    rest=i;near(s,i);api.save();api.fx('peg',.4);emit('camp',c.x,c.y,{i})
     if(i===SUMMIT)summit(s,api)
-    break
+    return
    }
   }
+  // Down on something he had already passed. That is where he is now.
+  if(!arrived&&!awake)for(let i=home-1;i>=0;i--)if(abs(camps[i].y-a.t)<2&&abs(camps[i].x-s.p.x)<210){home=i;return}
  }
  function summit(s,api){
   arrived=.001;awake=false;quiet=1
@@ -225,7 +233,7 @@ window.Windward=(()=>{
  }
  function fall(s,api){
   falls++
-  const c=camps[home]
+  const c=camps[rest]
   tug={x:s.p.x,y:s.p.y,q:0};mode='tug';line=null;vx=vy=0;spin=0
   emit('fall',s.p.x,s.p.y);api.fx('cloth',.6);api.fx('tag',.4)
   c.face&&(face=c.face)
@@ -340,7 +348,7 @@ window.Windward=(()=>{
     emit('wall',p.x+s0*HALF,p.y-34,{side:s0});api.fx('step',.4)
    }
   }
-  if(p.y>min(H+90,camps[home].y+430)||awake&&p.y-20>plume)fall(s,api)
+  if(p.y>min(H+90,camps[rest].y+430)||awake&&p.y-20>plume)fall(s,api)
  }
  function catchEdge(a,side,s,api){
   const p=s.p,over=p.y-a.t
@@ -459,8 +467,8 @@ window.Windward=(()=>{
  }
  function tick(s){if(air_&&s.room!=='windward')for(const k in air_)air_[k].gain.gain.value=0}
  function state(s){
-  return {gust:gust(),lull:LULL-clock%(LULL+BLOW),mode,vx,vy,face,clock,air,landed,impact,stride,spin,wall,wallTime,mantle,tug,line,home,awake,plume,shake,arrived,best,fallen,touched,falls,
-   x:s.p.x,y:s.p.y,camp:camps[home],aim:target(s)}
+  return {gust:gust(),lull:LULL-clock%(LULL+BLOW),mode,vx,vy,face,clock,air,landed,impact,stride,spin,wall,wallTime,mantle,tug,line,home,rest,awake,plume,shake,arrived,best,fallen,touched,falls,
+   x:s.p.x,y:s.p.y,camp:camps[rest],rest,aim:target(s)}
  }
  const viewY=()=>SceneRaster.snap(cam.y)
  const room={title:'Windward Ice',climb:true,art:'icefall',outside:true,width:W,height:H,
@@ -471,5 +479,5 @@ window.Windward=(()=>{
   landscape:(g,art,s,v,t)=>window.WindwardScene?.landscape(g,s,v,t,state(s),cam.y),
   actors:(g,s,v,t)=>{window.WindwardScene?.actors(g,s,v,t,state(s),cam.y);return true}}
  Discover.add({rooms:{windward:room},enter,tick})
- return {W,H,rock,shelves,anchors,spikes,gaps,camps,REACH,HAND,TALL,look:s=>state(s),press,release:()=>{holding=false},target,pad:controls}
+ return {W,H,rock,shelves,anchors,spikes,gaps,camps,lamps,REACH,HAND,TALL,look:s=>state(s),press,release:()=>{holding=false},target,pad:controls}
 })()

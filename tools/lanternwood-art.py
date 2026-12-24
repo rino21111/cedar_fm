@@ -258,6 +258,15 @@ def save(name, c, q=88):
     print(name, im.size, (A / f'lanternwood-{name}.webp').stat().st_size // 1024, 'KB')
 
 
+def recede(c, air, haze, soft):
+    """Set a layer back: a little out of focus and most of the way to the colour
+    of the air, so nothing in it can be taken for somewhere to stand."""
+    k = np.clip(c[..., 3:].astype(np.float32) / 255, 0, 1)
+    q = cv2.GaussianBlur(np.dstack([c[..., :3] * k, k]), (0, 0), soft)
+    rgb = q[..., :3] / np.maximum(q[..., 3:], 1e-3)
+    return np.dstack([rgb * (1 - haze) + np.array(air) * haze, q[..., 3] * 255])
+
+
 # ---- whole trees
 def trunk(w, h, seed, wave=5):
     """A standing length of cedar, round, with an edge that has weathered."""
@@ -586,7 +595,7 @@ def layer_mid():
     k = smooth(np.arange(h)[:, None], h - 260, h - 90)
     rgb = s.c[..., :3] * (1 - k[..., None]) + np.array([8, 34, 44]) * k[..., None]
     a = np.maximum(s.c[..., 3], k * 255)
-    save('mid', np.dstack([rgb, a]), 84)
+    save('mid', recede(np.dstack([rgb, a]), (22, 62, 76), .46, 2.0), 84)
 
 
 def layer_bits():
