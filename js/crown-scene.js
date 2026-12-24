@@ -15,7 +15,7 @@ window.CrownScene=(()=>{
  let dawn=0,heap=null,veil=null,strips={}
  function strip(rgb){
   if(strips[rgb])return strips[rgb]
-  const c=canvas(1,96),g=c.getContext('2d'),q=g.createLinearGradient(0,0,0,96);q.addColorStop(0,`rgba(${rgb},.95)`);q.addColorStop(.1,`rgba(${rgb},.62)`);q.addColorStop(.45,`rgba(${rgb},.2)`);q.addColorStop(1,`rgba(${rgb},0)`);g.fillStyle=q;g.fillRect(0,0,1,96);return strips[rgb]=c
+  const c=canvas(1,96),g=c.getContext('2d'),q=g.createLinearGradient(0,0,0,96);q.addColorStop(0,`rgba(${rgb},0)`);q.addColorStop(.05,`rgba(${rgb},.95)`);q.addColorStop(.15,`rgba(${rgb},.6)`);q.addColorStop(.45,`rgba(${rgb},.2)`);q.addColorStop(1,`rgba(${rgb},0)`);g.fillStyle=q;g.fillRect(0,0,1,96);return strips[rgb]=c
  }
  function advance(dt,s,a,events){
   P.advance(dt,s,a)
@@ -42,8 +42,12 @@ window.CrownScene=(()=>{
   P.stars(g,x,w,190,430,t,clamp(1-dawn*1.15))
   // The big slow aurora overhead, going out as the light comes
   const al=clamp(.95-dawn*1.05);if(al>0){
-   veil??=canvas(200,76);const b=veil.getContext('2d');b.globalCompositeOperation='source-over';b.globalAlpha=1;b.clearRect(0,0,200,76);b.globalCompositeOperation='lighter'
-   for(let k=0;k<2;k++)for(let i=0;i<200;i++){const u=i/199,y=34+k*14+9*sin(u*5+t*.16+k*2)+4*sin(u*13-t*.3+k),h=30+13*sin(u*9+t*.4+k*3);b.globalAlpha=.5+.28*sin(u*21+t*.9+k*5)+.14*sin(u*67-t*1.6);b.drawImage(strip(AUR[(k+(u>.55?1:0))%4]),i,y+h*.3,1,h*-1.2);b.globalAlpha*=.5;b.drawImage(strip(AUR[(k+(u>.55?1:0))%4]),i,y+h*.3-.5,1,h*.28)}
+   // Two colours to a curtain, and one runs into the other.
+   const N=245,Y=1.5;veil??=canvas(N,76*Y);const b=veil.getContext('2d');b.globalCompositeOperation='source-over';b.globalAlpha=1;b.clearRect(0,0,N,76*Y);b.globalCompositeOperation='lighter'
+   for(let k=0;k<2;k++)for(let i=0;i<N;i++){
+    const u=i/(N-1),y=(34+k*14+9*sin(u*5+t*.16+k*2)+4*sin(u*13-t*.3+k))*Y,h=(30+13*sin(u*9+t*.4+k*3))*Y,p=.5+.28*sin(u*21+t*.9+k*5)+.14*sin(u*67-t*1.6),m=ease((u-.32)/.46)
+    for(const [c,al] of [[k,1-m],[k+1,m]])if(al>.01){const q=strip(AUR[c%4]);b.globalAlpha=p*al;b.drawImage(q,i,y+h*.3,1,h*-1.2);b.globalAlpha=p*al*.42;b.drawImage(q,i,y+h*.24,1,h*.34)}
+   }
    g.save();g.globalCompositeOperation='lighter';g.globalAlpha=al*.62;g.drawImage(veil,x-10,-20,w+20,330);g.restore()
   }
   // The sun. Behind the far range until the last stretch.
@@ -73,17 +77,19 @@ window.CrownScene=(()=>{
  }
  function cloud(g,y,k,al,t){const i=bank();if(!i)return;const w=ROW*.75,off=((t*(6+k*10)+P.left*(k-1))%w+w)%w;g.save();g.globalAlpha=al;for(let n=-1;n<3;n++)g.drawImage(i,0,0,ROW,265,SceneRaster.snap(P.left-12-off+n*w),y,w+1,199);g.restore()}
  // ---- what the night has left behind
+ const COL=3.75
  function ribbon(g,q,a,t){
   const c=q.surface.path,l=q.surface.l,r=q.surface.r;if(r-l<8||q.live<.02&&!q.on)return
-  const n=Math.ceil((r-l)/9),rgb=AUR[q.i%4],two=AUR[(q.i+1)%4],low=q.on&&q.live<1&&q.live>.25?.55+.45*sin(t*26):1,al=max(q.live,.07)*low
-  g.save();g.lineCap='round';g.lineJoin='round'
-  // Night kept behind it, so it reads against cloud and snow
-  for(const [w,o,k] of [[30,16,.2],[15,7,.3]]){g.globalAlpha=al*k;g.strokeStyle='#120c33';g.lineWidth=w;g.beginPath();c.forEach(([x,y],i)=>i?g.lineTo(x,y+o):g.moveTo(x,y+o));g.stroke()}
-  g.globalCompositeOperation='lighter'
-  for(let i=0;i<n;i++){
-   const u=i/n,x=mix(l,r,u),y=Climb.at(q.surface,x),h=52+26*sin(u*8+t*1.1+q.i)+14*sin(u*19-t*1.7),end=min(1,min(u,1-u)*7+.25)
-   g.globalAlpha=al*end*(.6+.22*sin(u*15+t*2.2));g.drawImage(strip(rgb),x,y,(r-l)/n+1,h);g.globalAlpha=al*end*.4;g.drawImage(strip(two),x,y+3,(r-l)/n+1,h*1.7)
+  const rgb=AUR[q.i%4],two=AUR[(q.i+1)%4],low=q.on&&q.live<1&&q.live>.25?.55+.45*sin(t*26):1,al=max(q.live,.07)*low,X=SceneRaster.snap(l)
+  // Everything hangs from the line itself, so nothing shows above it
+  g.save();g.lineCap='round';g.lineJoin='round';g.save();g.beginPath();c.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.lineTo(r,q.surface.path.reduce((m,p)=>max(m,p[1]),-1e9)+190);g.lineTo(l,c[c.length-1][1]+190);g.closePath();g.clip()
+  for(let x=X;x<r;x+=COL){
+   const u=clamp((x+COL/2-l)/(r-l)),y=min(Climb.at(q.surface,x),Climb.at(q.surface,x+COL))-4,h=56+26*sin(u*8+t*1.1+q.i)+14*sin(u*19-t*1.7),end=ease(min(u,1-u)*5+.12)
+   // Night kept behind it, so it reads against cloud and snow
+   g.globalCompositeOperation='source-over';g.globalAlpha=al*end*.62;g.drawImage(strip('16,10,46'),x,y,COL,h*1.15)
+   g.globalCompositeOperation='lighter';g.globalAlpha=al*end*(.6+.22*sin(u*15+t*2.2));g.drawImage(strip(rgb),x,y,COL,h);g.globalAlpha=al*end*.4;g.drawImage(strip(two),x,y+3,COL,h*1.7)
   }
+  g.restore();g.globalCompositeOperation='lighter'
   g.lineCap='round';for(const [w,s,k] of [[9,`rgb(${rgb})`,.24],[3,'#f4fff8',.9]]){g.globalAlpha=al*k;g.strokeStyle=s;g.lineWidth=w;g.beginPath();c.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()}
   // Which way it runs, if it runs
   if(q.run){g.strokeStyle='#fff';g.lineWidth=2;for(let k=0;k<3;k++){const u=((k/3+t*q.run/(r-l))%1+1)%1,x=mix(l+14,r-14,u),y=Climb.at(q.surface,x)+10,d=q.run>0?1:-1;g.globalAlpha=al*.6*sin(u*PI);g.beginPath();g.moveTo(x-d*5,y-4);g.lineTo(x,y);g.lineTo(x-d*5,y+4);g.stroke()}}
@@ -91,9 +97,15 @@ window.CrownScene=(()=>{
  }
  function curtain(g,c,t){
   const w=c.r-c.l,h=c.b-c.t
-  g.save();for(let i=0;i<4;i++){g.globalAlpha=.11;g.fillStyle='#120c33';g.fillRect(c.l-8+i*7,c.t+i*16,w+16-i*14,h-i*20)}
+  // Folds of light that hang from nothing. They go out toward both sides.
+  g.save();const X=SceneRaster.snap(c.l-10)
+  for(let x=X;x<c.r+10;x+=COL){
+   const u=clamp((x+COL/2-c.l+10)/(w+20)),side=sin(u*PI)**.8,fold=.5+.5*sin(u*17+t*1.3+sin(t*.7+u*5)*2),foot=c.b+7*sin(u*9+t*2.1),tall=h*(.92+.1*sin(u*13-t))
+   const put=(rgb,al)=>{g.globalAlpha=al*side;g.drawImage(strip(rgb),0,0,COL,tall)}
+   g.save();g.translate(x,foot);g.scale(1,-1);g.globalCompositeOperation='source-over';put('16,10,46',.6);g.globalCompositeOperation='lighter'
+   const m=ease((u-.2)/.6);put(AUR[0],(.3+.55*fold)*(1-m));put(AUR[2],(.3+.55*fold)*m);put(AUR[1],.24+.3*(1-fold));g.restore()
+  }
   g.globalCompositeOperation='lighter'
-  for(let i=0;i<13;i++){const u=i/12,x=c.l+u*w+6*sin(t*1.3+i),k=.5+.5*sin(t*2+i*1.7);g.globalAlpha=.16+.26*k*(1-abs(u-.5));g.save();g.translate(x,c.b);g.scale(1,-1);g.drawImage(strip(AUR[floor(u*3)%4]),-w/22,0,w/9,h*(1.02+.06*k));g.restore()}
   shine(g,c.x,c.b-10,w,'170,255,226',.5,46);shine(g,c.x,(c.t+c.b)/2,w*.8,'120,236,220',.16,h*.6);g.restore();g.globalAlpha=1
  }
  function rock(g,q,i){

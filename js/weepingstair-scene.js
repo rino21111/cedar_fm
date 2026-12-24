@@ -159,8 +159,11 @@ window.WeepingstairScene=(()=>{
   const [u,v,w,h]=BITS[name];g.globalAlpha=al;g.drawImage(art.bits,u,v,w,h,SceneRaster.snap(x),SceneRaster.snap(y),w/F,h/F);g.globalAlpha=1
  }
  function hoop(g,f,front){
-  const n=f.r-f.l>105?0:1,w=BITS[`back${n}`][2]/F,y=f.t-(n?13:20)+sin(run*1.1+f.i)*1.5
-  piece(g,(front?'front':'back')+n,f.x-w/2,y)
+  if(f.half)return
+  const n=f.r-f.l>105?0:1,broad=f.r-f.l>200,w=BITS[`back${n}`][2]/F*(broad?2:1),y=f.t-(n?13:20)+sin(run*1.1+f.i)*1.5,name=(front?'front':'back')+n
+  // The broad fall has a broad hoop: two ends, and the middle of the ring four times over
+  if(broad){if(art.bits){const [u,v,,h]=BITS[name];for(let i=0;i<6;i++)g.drawImage(art.bits,u+(i?i<5?72:144:0),v,72,h,SceneRaster.snap(f.x-w/2)+i*54,SceneRaster.snap(y),54,h/F)}}
+  else piece(g,name,f.x-w/2,y)
   if(!front)return
   // The moons on it are lit while the water rises
   const up=clamp(-f.flow),soon=f.left<.55?.5+.5*sin(f.left*34):0
@@ -171,9 +174,12 @@ window.WeepingstairScene=(()=>{
   const w=f.r-f.l
   // The broad one is two falls standing shoulder to shoulder
   if(w>200){
-   const half=[-1,1].map((d,i)=>({...f,x:f.x+d*w*.24,l:f.x+d*w*.24-w*.29,r:f.x+d*w*.24+w*.29,i:f.i+i*3,scroll:f.scroll+i*260}))
+   const half=[-1,1].map((d,i)=>({...f,half:true,x:f.x+d*w*.24,l:f.x+d*w*.24-w*.29,r:f.x+d*w*.24+w*.29,i:f.i+i*3,scroll:f.scroll+i*260}))
    if(!front)glow(g,f.x,clamp(cam+270,f.t,f.b),w,'60,100,130',.5,300)
-   for(const h of half)fall(g,h,cam,t,front);if(front)for(const b of Weepingstair.boulders)tumble(g,b,t,true);return
+   if(!front)hoop(g,f,false)
+   for(const h of half)fall(g,h,cam,t,front)
+   if(front)for(const b of Weepingstair.boulders)tumble(g,b,t,true)
+   return
   }
   const up=clamp(-f.flow),power=.45+.55*abs(f.flow)
   if(!front){
@@ -223,11 +229,13 @@ window.WeepingstairScene=(()=>{
   if(b.power<.03)return
   const n=b.i+(down?10:0)
   if(!lumps[n]){
-   const c=canvas(120,120),q=c.getContext('2d'),R=b.r*F,pts=Array.from({length:9},(_,i)=>{const a=i/9*TAU,d=R*(.86+seed(i+n*13)*.3);return[60+cos(a)*d,60+sin(a)*d]})
-   q.beginPath();pts.forEach((p,i)=>i?q.lineTo(...p):q.moveTo(...p));q.closePath();q.save();q.clip()
-   q.fillStyle='#16264e';q.fillRect(0,0,120,120)
-   const mid=[60-R*.18,60-R*.1];pts.forEach((p,i)=>{const z=pts[(i+1)%9],m=clamp(.5-((p[0]+z[0])/2-60)/R*.2-((p[1]+z[1])/2-60)/R*.55);q.fillStyle=`rgb(${22+m*110|0},${40+m*140|0},${84+m*140|0})`;q.beginPath();q.moveTo(...mid);q.lineTo(...p);q.lineTo(...z);q.fill()})
-   q.restore();q.strokeStyle='#050b22';q.lineWidth=3;q.stroke()
+   if(!art.bits)return
+   // Out of the same stone as the islands, rounded by the water
+   const c=canvas(120,120),q=c.getContext('2d'),R=b.r*F,pts=Array.from({length:16},(_,i)=>{const a=i/16*TAU,d=R*(.93+seed(i+n*13)*.14);return[60+cos(a)*d,60+sin(a)*d*.94]})
+   q.beginPath();pts.forEach((p,i)=>{const z=pts[(i+1)%16],m=[(p[0]+z[0])/2,(p[1]+z[1])/2];i?q.quadraticCurveTo(...p,...m):q.moveTo(...m)});q.quadraticCurveTo(...pts[0],(pts[0][0]+pts[1][0])/2,(pts[0][1]+pts[1][1])/2);q.closePath()
+   q.save();q.clip();const [sx,sy]=BITS[`stone${n%2}`];q.fillStyle='#1b2c56';q.fillRect(0,0,120,120);q.drawImage(art.bits,sx+44+seed(n)*22,sy+49+seed(n+4)*6,68,68,60-R*1.05,60-R*1.05,R*2.1,R*2.1)
+   let l=q.createRadialGradient(60-R*.42,60-R*.5,R*.1,60-R*.1,60-R*.1,R*1.15);l.addColorStop(0,'#cfe6ff66');l.addColorStop(.4,'#6f94d022');l.addColorStop(.75,'#0a143c66');l.addColorStop(1,'#050b22dd');q.fillStyle=l;q.fillRect(0,0,120,120);q.restore()
+   q.strokeStyle='#050b22';q.lineWidth=2.6;q.stroke()
    lumps[n]=c
   }
   g.save();g.globalAlpha=b.power;g.translate(b.x,b.y);g.rotate(down?t*(b.i%2?.7:-.6)+b.i:sin(t*1.3+b.i)*.05);g.drawImage(lumps[n],-45,-45,90,90);g.restore()
@@ -374,7 +382,7 @@ window.WeepingstairScene=(()=>{
    for(let i=0;i<5;i++){const k=(t*2.4+i*.2)%1;g.globalAlpha=.5*sin(k*PI);g.lineWidth=2.4-k;g.beginPath();const y=a.y-30+d*(34-k*78),r=9+k*17;g.moveTo(a.x-r,y-d*9);g.quadraticCurveTo(a.x,y+d*11,a.x+r,y-d*9);g.stroke()}
    shine(g,a.x,a.y-30+d*30,30,'225,248,255',.5,18);g.restore();g.globalAlpha=1
   }
-  for(const f of Weepingstair.falls)if(f.b>cam&&f.t<cam+560)fall(g,f,cam,t,true),f.r-f.l<200&&hoop(g,f,true)
+  for(const f of Weepingstair.falls)if(f.b>cam&&f.t<cam+560)fall(g,f,cam,t,true),hoop(g,f,true)
   for(const r of Weepingstair.rivers)brook(g,r,cam,t,true)
   if(cam>H-900)shallows(g,t)
   river(g,a,t,cam)

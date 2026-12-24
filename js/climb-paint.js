@@ -60,21 +60,28 @@ window.ClimbPaint=(()=>{
    for(let i=1;i<n;i++){const u=i/n;pts.push([mix(lo,hi,u)+ragged(i,k+8,6),h*(.95+.05*sin(u*PI))+ragged(i,k+7,13)*(h>50?1:.4)])}
    for(let i=m;i>=1;i--){const [d,y]=side(i/m);pts.push([d+ragged(i,k+9,i<m?9:3),y+ragged(i,k+4,6)])}
    const path=()=>{g.beginPath();const a=pts.length;for(let i=0;i<=a;i++){const p=pts[i%a],q=pts[(i+1)%a];if(!i)g.moveTo((p[0]+q[0])/2,(p[1]+q[1])/2);else g.quadraticCurveTo(p[0],p[1],(p[0]+q[0])/2,(p[1]+q[1])/2)}g.closePath()}
-   path();g.lineJoin='round';g.lineWidth=5;g.strokeStyle=ink;g.stroke()
+   path();g.lineJoin='round';g.lineWidth=3.6;g.strokeStyle=ink;g.stroke()
    g.save();path();g.clip();g.save();g.translate(-seed(k)*380,-seed(k+3)*380);g.fillStyle=fill(g);g.fillRect(-10,-10,w+800,h+800);g.restore()
    // Round it: light from above and to the left, night underneath
    let q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,ink+'00');q.addColorStop(.35,ink+'22');q.addColorStop(1,ink+floor(deep*255).toString(16).padStart(2,'0'));g.fillStyle=q;g.fillRect(-M,-M,w+M*2,h+M*2)
    q=g.createLinearGradient(0,0,w,0);q.addColorStop(0,ink+'44');q.addColorStop(.18,ink+'00');q.addColorStop(.72,ink+'00');q.addColorStop(1,ink+'99');g.fillStyle=q;g.fillRect(-M,-M,w+M*2,h+M*2)
-   path();g.lineWidth=5;g.strokeStyle=rim;g.globalAlpha=.34;g.stroke();g.lineWidth=2;g.globalAlpha=.5;g.stroke();g.globalAlpha=1
+   // The light catches the top and the near shoulder, and nothing below that
+   q=g.createLinearGradient(w*.1,0,w*.34,h*.8);q.addColorStop(0,rim);q.addColorStop(.45,rim+'66');q.addColorStop(1,rim+'00')
+   path();g.lineWidth=7;g.strokeStyle=q;g.globalAlpha=.24;g.stroke();g.lineWidth=2.6;g.globalAlpha=.55;g.stroke();g.globalAlpha=1
    q=g.createLinearGradient(0,-6,0,h);q.addColorStop(0,ink+'00');q.addColorStop(.3,ink+'aa');q.addColorStop(1,ink+'ff')
    g.restore()
-   if(grass)for(let i=0;i<w/5;i++){
-    // Moss over the lip, thicker here and there
-    const x=seed(i*3+k)*w,b=.5+.5*sin(x*.05+k*3),l=3+9*b*seed(i+k*9),y=-1.5+(top?0:max(0,r*(1-(1-(1-min(1,min(x,w-x)/max(r,1)))**2)**.5)))
-    g.fillStyle=grass[i%grass.length];g.globalAlpha=.9;g.beginPath();g.ellipse(x,y+l*.25,3.4+b*3,1.6+l*.42,0,0,TAU);g.fill()
-   }
-   if(grass&&top){g.globalAlpha=.85;g.strokeStyle=grass.at(-1);g.lineWidth=1;for(let i=0;i<w/7;i++){const x=seed(i*5+k+2)*w,l=2+5*seed(i+k),y=0;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+1,y-l*.6,x+(seed(i)-.5)*5,y-l);g.stroke()}}
+   if(grass)lip(g,x=>top?0:max(0,r*(1-(1-(1-min(1,min(x,w-x)/max(r,1)))**2)**.5)),top?0:r*.3,w-(top?0:r*.3),k,grass,top)
    c.M=M;return made[id]=c
+  }
+  // What grows on an edge, one painted pixel at a time: a bright top, a dark
+  // underside that hangs down here and there, and blades standing up out of it.
+  function lip(g,edge,l,r,k,tones,blades=true){
+   const Z=.75,hang=x=>2.4+6.4*max(0,sin(x*.043+k*3)*.6+sin(x*.117+k)*.4+.25)+2.2*seed(floor(x/3)+k*17),[dark,mid,lit,tip]=[tones[0],tones[1],tones[2],tones.at(-1)]
+   for(let x=l;x<r;x+=Z){
+    const y=floor(edge(x)/Z)*Z-Z*2,n=floor(hang(x)*clamp(min(x-l,r-x)/14+.15)/Z)
+    for(let i=0;i<=n;i++){const u=i/(n+1),z=seed(floor(x/Z)*3+i*37+k);g.fillStyle=i===0?lit:u<.45?(z>.7?lit:mid):u<.8?(z>.6?dark:mid):dark;g.fillRect(x,y+i*Z,Z,Z)}
+    if(blades&&seed(floor(x/Z)*7+k*5)>.72){const b=1+floor(6*seed(floor(x/Z)*11+k)**2);for(let i=1;i<=b;i++){g.fillStyle=i===b?tip:i>b*.5?lit:mid;g.fillRect(x+(i>b*.6&&b>3?(seed(x)>.5?Z:-Z):0),y-i*Z,Z,Z)}}
+   }
   }
   // Lay a cut stone so that its walk starts at x, y
   function lay(g,c,x,y){if(!c)return;g.imageSmoothingEnabled=false;g.drawImage(c,SceneRaster.snap(x-c.M),SceneRaster.snap(y-c.M),c.width/F,c.height/F);g.imageSmoothingEnabled=true}
@@ -87,15 +94,19 @@ window.ClimbPaint=(()=>{
    const q=g.createLinearGradient(x,0,x+dir*130,0);q.addColorStop(0,ink+'22');q.addColorStop(.16,ink+'44');q.addColorStop(1,ink+'dd');g.fillStyle=q;g.fillRect(min(x-dir*20,x+dir*400),cam-20,420,600)
    path();g.lineWidth=5;g.strokeStyle=ramp.at(-1)[1];g.globalAlpha=.34;g.stroke();g.restore()
   }
-  // A thick arm of the same rock, shoulder to wrist by way of an elbow
+  // An arm of the same rock, two long stones and the one they turn on. The
+  // stones are cut once and carried about, so the grain goes with the arm.
   function limb(g,x0,y0,x1,y1,wide,bend=1,elbow=null){
    const d=hypot(x1-x0,y1-y0),L=max(d*.56,150),h=Math.sqrt(max(0,L*L-d*d/4)),ex=elbow?elbow[0]:(x0+x1)/2-(y1-y0)/(d||1)*h*bend,ey=elbow?elbow[1]:(y0+y1)/2+(x1-x0)/(d||1)*h*bend
-   const run=(w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x0,y0);g.lineTo(ex,ey);g.lineTo(x1,y1);g.stroke()}
-   g.save();g.lineCap=g.lineJoin='round';run(wide+5,ink);run(wide,fill(g))
-   g.globalAlpha=.42;g.save();g.translate(wide*.18,wide*.12);run(wide*.62,ink);g.restore()
-   g.globalAlpha=.3;g.save();g.translate(-wide*.27,-wide*.2);run(wide*.16,ramp.at(-1)[1]);g.restore()
-   g.globalAlpha=1;g.beginPath();g.arc(ex,ey,wide*.6,0,TAU);g.lineWidth=5;g.strokeStyle=ink;g.stroke();g.fillStyle=fill(g);g.fill()
-   g.globalAlpha=.35;g.strokeStyle=ramp.at(-1)[1];g.lineWidth=2.4;g.beginPath();g.arc(ex,ey,wide*.5,PI*.95,PI*1.6);g.stroke();g.restore()
+   const long=(ax,ay,bx,by,w,k)=>{
+    const l=hypot(bx-ax,by-ay)+w*.7,n=max(2,Math.round(l/46)),c=cut('bone'+k+n+'-'+w,w,n*46,{round:.5,taper:.2,k:k*3+n,top:0,deep:.5,grass:null})
+    if(!c)return
+    // Lit from the same side whichever way it points
+    const q=atan2(by-ay,bx-ax)-PI/2,flip=cos(q)<0?-1:1
+    g.save();g.translate((ax+bx)/2,(ay+by)/2);g.rotate(q);g.scale(flip,l/(n*46));g.imageSmoothingEnabled=true;g.drawImage(c,-w/2-c.M,-n*23-c.M,c.width/F,c.height/F);g.restore()
+   }
+   long(x0,y0,ex,ey,wide*1.12,21);long(ex,ey,x1,y1,wide,22)
+   const z=wide*1.24,c=cut('joint'+wide,z,z*.94,{round:.5,taper:.12,k:23,top:0,deep:.45,grass:null});lay(g,c,ex-z/2,ey-z*.47)
   }
   function plate(g,i,x,y,z=1){
    if(!i)return

@@ -213,7 +213,7 @@ window.LanternwoodScene=(()=>{
   }
   if(z.on)limb(g,z,t)
  }
- const HARD=['#0b0a18','#4b1f3a','#8d3350','#ff6f74'],PALE=['#14122a','#6c5f9c','#b7a5e6','#f4eaff']
+ const HARD=['#0a0713','#35181f','#6b2f36','#e8705f'],PALE=['#14122a','#6c5f9c','#b7a5e6','#f4eaff']
  function bramble(g,b,a,t){
   if(!b.path){
    // Walk along it once, and remember where the thorns are.
@@ -231,18 +231,20 @@ window.LanternwoodScene=(()=>{
   g.save();g.lineCap='round';g.lineJoin='round'
   const run=(o,w,c)=>{g.lineWidth=w;g.strokeStyle=c;g.beginPath();let pen=false;for(const p of b.path){if(!shown(p)){pen=false;continue}const q=at(p,o);pen?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);pen=true}g.stroke()}
   for(let o=0;o<3;o++)run(o,8-o,col[0])
-  const thorn=(grow,c)=>{
+  const thorn=(grow,c,from=0)=>{
    g.fillStyle=c;g.beginPath()
    for(let i=3;i<b.path.length;i+=4){
     const p=b.path[i];if(!shown(p))continue
-    const o=(i>>2)%3,s=(i>>2)%2?1:-1,q=at(p,o),l=(b.r*.9+3*seed(i))*s,h=3+grow
+    const o=(i>>2)%3,s=(i>>2)%2?1:-1,m=at(p,o),l=(b.r*.72+5*seed(i))*s,h=(2.6+grow)*(1-from),lean=(seed(i+9)-.5)*7,tip=l+max(0,grow)*s*2,q=[m[0]+p[2]*tip*from-p[3]*lean*from,m[1]+p[3]*tip*from+p[2]*lean*from]
     const tx=-p[3],ty=p[2]
-    g.moveTo(q[0]+tx*h,q[1]+ty*h);g.lineTo(q[0]+p[2]*(l+grow*s*2)+tx*2,q[1]+p[3]*(l+grow*s*2)+ty*2);g.lineTo(q[0]-tx*h,q[1]-ty*h)
+    g.moveTo(q[0]+tx*h,q[1]+ty*h);g.lineTo(m[0]+p[2]*tip+tx*lean,m[1]+p[3]*tip+ty*lean);g.lineTo(q[0]-tx*h,q[1]-ty*h)
    }
    g.fill()
   }
-  thorn(1.5,col[0]);for(let o=0;o<3;o++)run(o,4.6-o*.8,o===1?col[2]:col[1]);thorn(0,col[3])
-  run(1,1,col[3])
+  thorn(1.3,col[0]);for(let o=0;o<3;o++)run(o,5-o*.7,o===1?col[2]:col[1]);thorn(-.4,col[2]);thorn(-1.6,col[3],.62)
+  // Bark: it is ridged across, and lit along the top of the nearest strand
+  g.globalAlpha=.5;g.strokeStyle=col[0];g.lineWidth=.9;g.beginPath();for(let i=1;i<b.path.length;i+=2){const p=b.path[i];if(!shown(p))continue;const q=at(p,i%3),e=1.2+seed(i)*1.3;g.moveTo(q[0]+p[2]*e-p[3]*.8,q[1]+p[3]*e+p[2]*.8);g.lineTo(q[0]-p[2]*e*.5,q[1]-p[3]*e*.5)}g.stroke()
+  g.globalAlpha=.55;g.save();g.translate(0,-1.3);run(1,.8,col[3]);g.restore();g.globalAlpha=1
   if(b.shy){
    g.globalCompositeOperation='lighter'
    for(let i=9;i<b.path.length;i+=19){const p=b.path[i];if(!shown(p))continue;const q=at(p,i%3),f=.55+.3*sin(t*2+i)+k*.6;shine(g,q[0],q[1],15,'190,160,255',f*.6);shine(g,q[0],q[1],3.4,'255,250,255',f)}

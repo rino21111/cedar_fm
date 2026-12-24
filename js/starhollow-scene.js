@@ -54,14 +54,27 @@ window.StarhollowScene=(()=>{
   if(!s.calm&&Math.random()<dt*7)P.add(a.x+rnd(-420,420),a.y+rnd(-260,200),rnd(-6,6),-rnd(3,14),rnd(1.5,3),rnd(.8,1.7),'150,190,255')
  }
  // ---- pieces of the cave
+ // A shaft of ice with no floor in it, made of the walls of the painted
+ // grotto. Four stretches of it, two of them turned round, each fading in over
+ // the one above, and the last runs into the first.
+ let deepIce=null
+ function shaft(){
+  if(deepIce||!P.art.grotto)return deepIce
+  const W=1530,TALL=440,FADE=130,NET=TALL-FADE,at=[[560,176],[1330,196],[560,176],[1330,196]],one=canvas(W,TALL),o=one.getContext('2d'),c=canvas(W,NET*4),g=c.getContext('2d')
+  for(let n=-1;n<4;n++){
+   const k=(n+4)%4,[x,y]=at[k];o.globalCompositeOperation='copy';o.save();if(k>1){o.translate(W,0);o.scale(-1,1)}o.drawImage(P.art.grotto,x,y,W,TALL,0,0,W,TALL);o.restore()
+   if(n>=0){o.globalCompositeOperation='destination-out';const m=o.createLinearGradient(0,0,0,FADE);m.addColorStop(0,'#000');m.addColorStop(1,'#0000');o.fillStyle=m;o.fillRect(0,0,W,FADE)}
+   g.drawImage(one,0,n*NET)
+  }
+  return deepIce=c
+ }
  function behind(g,x,w,cam,t){
   const u=clamp(cam/7460),q=g.createLinearGradient(0,0,0,540),lo=u>.5
   q.addColorStop(0,lo?'#0a1840':'#1a0f3c');q.addColorStop(1,lo?'#0f3358':'#3a1c5c');g.fillStyle=q;g.fillRect(x,0,w,540)
-  const i=P.art.grotto
+  const i=shaft()
   if(i){
-   // The same chamber twice over, going by slowly
-   const h=590,off=((cam*.32)%h+h)%h
-   for(const n of [0,1])P.plate(g,i,P.left-30-P.left*.16-(n?300:0),h*n-off-20)
+   const h=i.height*.75,off=((cam*.32)%h+h)%h
+   for(const n of [0,1])P.plate(g,i,P.left-14-P.left*.16,h*n-off)
    g.save();g.globalCompositeOperation='soft-light';g.globalAlpha=.8;g.fillStyle=u>.75?'#1b7ea0':u>.36?'#6a3fd0':'#b03c96';g.fillRect(x,0,w,540);g.restore()
    g.globalAlpha=.36;g.fillStyle='#070a24';g.fillRect(x,0,w,540);g.globalAlpha=1
   }
@@ -87,17 +100,16 @@ window.StarhollowScene=(()=>{
  const slabs={}
  function slab(c){
   if(slabs[c.i])return slabs[c.i]
-  const w=c.r-c.l,k=canvas((w+20)*F,80*F),g=k.getContext('2d');g.scale(F,F);g.translate(10,6)
-  const pts=[[0,3],[w*.1,0],[w*.9,0],[w,4],[w*.94,18],[w*.8,30],[w*.62,44+10*seed(c.i)],[w*.42,58],[w*.26,40],[w*.08,22]]
-  g.lineJoin='round';g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle='#0b0820';g.fill();g.save();g.clip()
-  for(let i=0;i<7;i++){const x=w*seed(i*3+c.i),y=8+34*seed(i*5+c.i);facet(g,[[x,y],[x+16+18*seed(i),y+4],[x+6,y+18]],i%2?'#191338':'#221a4c',.8)}
-  g.fillStyle='#352a72';g.fillRect(0,0,w,6);g.fillStyle='#6d5fc4';g.fillRect(0,0,w,2);g.restore()
-  g.strokeStyle='#8c7df0';g.lineWidth=1.4;g.globalAlpha=.7;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.stroke()
+  // The same stone as everything else in here, with the dark got into it
+  const w=c.r-c.l,s=P.cut('shade'+c.i,w,56,{round:.4,taper:.5,k:130+c.i,deep:.35,grass:null});if(!s)return null
+  const k=canvas((w+20)*F,80*F),g=k.getContext('2d');g.scale(F,F);g.translate(10,6);g.drawImage(s,-s.M,-s.M,s.width/F,s.height/F)
+  g.globalCompositeOperation='source-atop';const q=g.createLinearGradient(0,0,0,56);q.addColorStop(0,'#4436a080');q.addColorStop(.3,'#231a6699');q.addColorStop(1,'#0b0626d0');g.fillStyle=q;g.fillRect(-10,-6,w+20,80)
+  g.fillStyle='#8c7df0';g.fillRect(2,0,w-4,1.5);g.fillStyle='#5a4cb0';g.fillRect(2,1.5,w-4,2.2);g.globalCompositeOperation='source-over'
   return slabs[c.i]=k
  }
  function shade(g,c,t){
   const w=c.r-c.l,u=c.on
-  if(u>.02){const k=slab(c);g.globalAlpha=u;g.drawImage(k,c.l-10,c.y-6+(1-u)*7,k.width/F,k.height/F)}
+  const k=u>.02&&slab(c);if(k){g.globalAlpha=u;g.drawImage(k,c.l-10,c.y-6+(1-u)*7,k.width/F,k.height/F)}
   g.save();g.globalAlpha=1
   // Where it was, while it is not
   if(u<.98){g.globalAlpha=(1-u)*.6;g.strokeStyle='#a99cff';g.lineWidth=1.3;g.setLineDash([3,7]);g.lineDashOffset=-t*14;g.strokeRect(c.l+3,c.y+2,w-6,20);g.setLineDash([])}
@@ -232,5 +244,5 @@ window.StarhollowScene=(()=>{
   if(!window.paintPoodle)return
   g.save();g.translate(p.x,p.y);g.scale(.72,.72);paintPoodle(g,0,0,{pose:p.from?'walk':p.bark>0?'happy':'stand',dir:p.face<0?'left':'right',t,poised:true});g.restore()
  }
- return {begin(){P.begin();echoes=[];bloom=0},advance,landscape,actors,drop(){gems={};milky=null;P.drop()},ready:P.ready}
+ return {begin(){P.begin();echoes=[];bloom=0},advance,landscape,actors,drop(){gems={};milky=deepIce=null;P.drop()},ready:P.ready}
 })()

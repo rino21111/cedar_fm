@@ -5,7 +5,7 @@ window.SleepingstonesScene=(()=>{
  'use strict'
  const {abs,min,max,sin,cos,PI,floor,exp}=Math
  const {shine,glow,seed,rnd,clamp,mix,ease,TAU}=ClimbPaint
- const P=ClimbPaint.kit({files:{peaks:'windward-peaks.webp',billows:'windward-billows.webp',bits:'lanternwood-bits.webp'},ink:'#120d24',spark:'255,206,140',
+ const P=ClimbPaint.kit({files:{peaks:'windward-peaks.webp',billows:'windward-billows.webp',bits:'lanternwood-bits.webp',moon:'weepingstair-bits.webp'},ink:'#120d24',spark:'255,206,140',
   ramp:[[0,'#17112c'],[.25,'#3a3052'],[.46,'#67597c'],[.62,'#9a8799'],[.8,'#d8b8a2'],[1,'#fff0cf']],moss:['#2f4d4a','#3f6a55','#587f57','#86a163'],dust:['214,196,200','170,150,180']})
  const BITS={fern:[1290,640,170,87],daisy:[1480,640,177,83],turf:[1680,640,176,104]}
  let pulse=0,beat=0
@@ -38,7 +38,7 @@ window.SleepingstonesScene=(()=>{
   g.fillStyle=q;g.fillRect(x,0,w,540);P.stars(g,x,w,170,400,t)
   // A moon with nothing left to do
   g.save();g.globalCompositeOperation='lighter';shine(g,x+w*.3-P.left*.03,mix(150,104,u),260,'150,130,220',.45);shine(g,x+w*.3-P.left*.03,mix(150,104,u),60,'255,240,220',.7);g.restore()
-  g.globalAlpha=1;g.fillStyle='#fff3dd';g.beginPath();g.arc(x+w*.3-P.left*.03,mix(150,104,u),25,0,TAU);g.fill()
+  g.globalAlpha=1;if(P.art.moon){g.imageSmoothingQuality='high';g.drawImage(P.art.moon,240,0,400,400,x+w*.3-P.left*.03-31,mix(150,104,u)-31,62,62)}
   P.plate(g,P.art.peaks,P.left-60-P.left*.12,mix(60,190,u))
   g.save();g.globalCompositeOperation='soft-light';g.globalAlpha=.75;const e=g.createLinearGradient(0,140,0,540);e.addColorStop(0,'#5a3f9000');e.addColorStop(.3,'#5a3f90');e.addColorStop(1,'#ffb08a');g.fillStyle=e;g.fillRect(x,120,w,420);g.restore()
  }
@@ -83,6 +83,22 @@ window.SleepingstonesScene=(()=>{
   g.fillStyle='#0c0819';g.strokeStyle='#120d24';g.lineWidth=4;g.lineCap='round'
   g.beginPath();if(mouth>.04)g.ellipse(0,104,10+12*mouth,3+17*mouth,0,0,TAU),g.fill();else{g.moveTo(-26,103);g.quadraticCurveTo(0,97+open*18,27,102);g.stroke()}
   g.restore();eyes(g,x,y+8*z,z,open,t,look)
+ }
+ // One of the others. Far enough off that the evening has got into the stone,
+ // and what it sits on is under the cloud.
+ let others=[]
+ function sleeper(i){
+  if(others[i])return others[i]
+  const w=250+i*44,h=230,b=P.cut('farbody'+i,w,h,{round:.47,taper:-.14,k:90+i,top:0,deep:.8}),mist=bank();if(!b||!mist)return null
+  const c=ClimbPaint.canvas((w+80)*4/3,390*4/3),g=c.getContext('2d'),x=w/2+40;g.scale(4/3,4/3)
+  g.drawImage(b,40-b.M,140-b.M,b.width*.75,b.height*.75);face(g,x+(i-1)*14,86,.86,.05,0)
+  g.globalCompositeOperation='source-atop';let q=g.createLinearGradient(0,20,0,360);q.addColorStop(0,'#3b3474a6');q.addColorStop(.6,'#5d4a8cc0');q.addColorStop(1,'#8f6aa4e0');g.fillStyle=q;g.fillRect(0,0,w+80,390)
+  g.globalCompositeOperation='destination-out';q=g.createLinearGradient(0,190,0,345);q.addColorStop(0,'#0000');q.addColorStop(1,'#000');g.fillStyle=q;g.fillRect(0,0,w+80,390)
+  // Each has its own bit of cloud to sit in
+  const W=c.width,puff=ClimbPaint.canvas(W,230),p=puff.getContext('2d');p.drawImage(mist,(i*310+40)%(ROW-W),0,W,230,0,0,W,230)
+  p.globalCompositeOperation='destination-in';p.save();p.scale(W/200,230/200);q=p.createRadialGradient(100,86,20,100,86,100);q.addColorStop(0,'#000');q.addColorStop(.55,'#000c');q.addColorStop(1,'#0000');p.fillStyle=q;p.fillRect(0,0,200,200);p.restore()
+  g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=.9;g.drawImage(puff,0,c.height-232)
+  return others[i]=c
  }
  function rune(g,q,a,t){
   const asleep=q.till<=a.home,aim=a.aim===q||a.rune===q,on=asleep?.12:.55+.45*pulse+(aim?.4:0)
@@ -157,8 +173,8 @@ window.SleepingstonesScene=(()=>{
   cloud(g,mix(470,330,deep),.12,.75,t);P.mist(g,x,w,mix(500,400,deep),160,'226,160,190',.22,t,0)
   // Others, a long way off, and just as fast asleep
   g.save();g.translate(0,-cam*.45)
-  for(let i=0;i<12;i++){const px=seed(i+4)*2100-80+P.left*.55,py=420+i*270;if(py-cam*.45<-260||py-cam*.45>700)continue;const c=P.cut('far'+i%3,200+i%3*60,240,{round:.46,taper:.05,k:90+i%3,top:0,deep:.9});P.lay(g,c,px,py)}
-  g.restore();g.globalAlpha=.5;const q=g.createLinearGradient(0,0,0,540);q.addColorStop(0,'#3b2a68');q.addColorStop(1,'#a9668a');g.fillStyle=q;g.fillRect(x,0,w,540);g.globalAlpha=1
+  for(let i=0;i<12;i++){const px=seed(i+4)*2100-80+P.left*.55,py=420+i*270;if(py-cam*.45<-260||py-cam*.45>700)continue;const c=sleeper(i%3);if(c)g.drawImage(c,SceneRaster.snap(px),SceneRaster.snap(py-70+sin(t*.5+i*2)*2),c.width*.75,c.height*.75)}
+  g.restore();g.globalAlpha=.14;const q=g.createLinearGradient(0,0,0,540);q.addColorStop(0,'#3b2a68');q.addColorStop(1,'#a9668a');g.fillStyle=q;g.fillRect(x,0,w,540);g.globalAlpha=1
   cloud(g,mix(560,390,deep),.4,.8,t*1.4)
   g.save();g.translate(0,-cam)
   P.cliff(g,40,-1,cam,1);P.cliff(g,1880,1,cam,2)
@@ -182,5 +198,5 @@ window.SleepingstonesScene=(()=>{
   const low=clamp((cam-6000)/560);if(low)cloud(g,mix(560,430,low),1.2,.92,t*2)
   P.mist(g,x,w,500,90,'214,160,200',.14,t*1.6,2);P.glass(g,x,w,'14,8,32',.5);g.restore()
  }
- return {begin(){P.begin();pulse=0},advance,landscape,actors,drop:P.drop,ready:P.ready}
+ return {begin(){P.begin();pulse=0},advance,landscape,actors,drop(){others=[];heap=null;P.drop()},ready:P.ready}
 })()
