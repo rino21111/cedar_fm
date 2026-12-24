@@ -19,11 +19,44 @@ window.Climb=(()=>{
   return c[c.length-1][1]
  }
  const walk=(path,more)=>({path,l:path[0][0],r:path[path.length-1][0],...more})
+ // Tiny one-shots for the first movement of a flock, shoal or face.
+ // A late download is useful at the next encounter. Never stall a jump
+ // or play a sound after its source has already disappeared.
+ const encounters={
+  lanternwood:{file:'feather',level:.25},weepingstair:{file:'trout',level:.29},
+  sleepingstones:{file:'stone',level:.16}
+ }
+ function prepareEncounter(s,ctx){
+  const cue=encounters[s.room]
+  if(!cue||cue.loading||cue.buffer||cue.failed||!window.asset)return
+  cue.loading=true
+  fetch(window.asset('peak-'+cue.file+'.mp3')).then(r=>{
+   if(!r.ok)throw Error('Missing wildlife sound')
+   return r.arrayBuffer()
+  }).then(buf=>ctx.decodeAudioData(buf)).then(buf=>{cue.buffer=buf})
+   .catch(()=>{cue.failed=true}).finally(()=>{cue.loading=false})
+ }
+ function encounter(s,x){
+  const cue=encounters[s.room],ctx=window.Sound?.ctx
+  if(!cue?.buffer||bells.quiet||s.muted||!s.volume||ctx?.state!=='running')return
+  if(ctx.currentTime<cue.next)return
+  cue.next=ctx.currentTime+1.8
+  const source=ctx.createBufferSource(),level=ctx.createGain()
+  source.buffer=cue.buffer;level.gain.value=cue.level
+  source.connect(level)
+  if(ctx.createStereoPanner){
+   const pan=ctx.createStereoPanner()
+   pan.pan.value=clamp((x-s.p.x)/460,-.7,.7)
+   level.connect(pan);pan.connect(Sound.fieldBus)
+  }else level.connect(Sound.fieldBus)
+  source.start()
+ }
  // ---- one slow chord for the whole mountain, each place on its own notes
  const bells={bus:null,quiet:true}
  function listen(s){
   const a=window.Sound?.ctx
   bells.quiet=s.muted||!s.volume||!a||!Sound.fieldBus||document.hidden
+  if(!bells.quiet)prepareEncounter(s,a)
   if(bells.quiet||bells.bus)return
   const bus=bells.bus=a.createGain(),echo=a.createDelay(1),back=a.createGain(),soft=a.createBiquadFilter()
   bus.gain.value=.5;echo.delayTime.value=.37;back.gain.value=.42;soft.type='lowpass';soft.frequency.value=2100
@@ -185,6 +218,8 @@ window.Climb=(()=>{
    rush(0)
    if(s.room!==id)return
    S=s;A=api
+   // Retry a missed download once on a return visit, never every frame.
+   if(encounters[id])encounters[id].failed=false
    const saved=s.discover[id]
    a.home=(!from||from==='summit'||from==='crest')&&camps[saved?.home]?saved.home:0
    while(!lit(a.home))a.home--
@@ -373,5 +408,5 @@ window.Climb=(()=>{
   Discover.add({rooms:{[id]:room},enter})
   return {a,camps,lamps,surface,emit,press,release,enter,leave,drop,land,fall,side,bump,below,hint,go:(...x)=>A.go(...x),fx:(...x)=>A.fx(...x),summit}
  }
- return {motion,place,at,walk,chime,rush,clamp,mix,ease,HALF,TALL,HAND,G,RUN,JUMP,camera}
+ return {motion,place,at,walk,chime,rush,encounter,clamp,mix,ease,HALF,TALL,HAND,G,RUN,JUMP,camera}
 })()

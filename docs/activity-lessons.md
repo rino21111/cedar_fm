@@ -82,6 +82,10 @@ For music changes, listen through a loop boundary. Bring the 808, desk gates and
 
 [Compare the six routes and the sunrise crossing](mountain-routes.mp4) with the earlier layouts. The two sides show different ways to play the same stretch.
 
+**Let the mountain notice the player.** A frightened hare leaves prints on the snow. A stone face wakes when a boot lands. The dog notices a passing animal, shakes off the falls or gets a chin scratch when you linger. These moments belong to something the player already does. Keep the landing edge visible, let movement interrupt an idle gesture immediately, and check that missing sounds never delay a jump.
+
+[Watch the same inputs before and after the wildlife pass](mountain-life.mp4). The pause on the ice shows the companions up close.
+
 ## Flight
 
 **Shared objects can invite different skills.** Simplifying the Valley launch once took aiming away from the deck. Protect each mode with its own comparison.

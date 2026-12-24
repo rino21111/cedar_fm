@@ -42,10 +42,10 @@ window.LanternwoodScene=(()=>{
   g.save();g.globalCompositeOperation='color-dodge';shine(g,x,y,r,warm,power);g.restore()
  }
  const add=(x,y,vx,vy,life,size,kind,color,spin=0)=>{if(bits.length<560)bits.push({x,y,vx,vy,life,q:0,size,kind,color,spin,a:Math.random()*6})}
- function begin(){load();window.WeepingstairScene?.drop();bits=[];trail=[];rings=[];high=0;flash=0;WindwardClimber.begin()}
+ function begin(){load();window.WeepingstairScene?.drop();bits=[];trail=[];rings=[];high=0;flash=0;roost();WindwardClimber.begin()}
  const LEAFY=['#4fae5a','#2c7f58','#a7cf62','#e6c763']
  function advance(dt,s,a,events){
-  load();WindwardClimber.advance(dt,s,a)
+  load();WindwardClimber.advance(dt,s,a);flush(a,s,dt)
   high+=((a.arrived||a.bloom>1?1:0)-high)*(1-exp(-dt*1.4));flash=max(0,flash-dt*1.1)
   for(const e of events){
    if(e.type==='land')for(let i=0;i<5+e.force*16;i++)add(e.x+rnd(-12,12),e.y-1,rnd(-90,90)*(.5+e.force),-rnd(10,95)*(.4+e.force),rnd(.5,1.1),rnd(1.4,3),'leaf',LEAFY[i%4],rnd(-7,7))
@@ -161,6 +161,7 @@ window.LanternwoodScene=(()=>{
   for(const q of Lanternwood.brambles)if(q.pts.some(p=>p[1]>cam-80&&p[1]<cam+620))bramble(g,q,a,t)
   for(const q of Lanternwood.grown)if(q.on&&q.y>cam-120&&q.y<cam+660)limb(g,q,t)
   for(const c of Lanternwood.caps)if(c.y>cam-60&&c.y<cam+620)cap(g,c,t)
+  understory(g,t,cam,s.calm)
   for(const q of Lanternwood.paths)if(q.path[0][1]>cam-200&&q.path[0][1]<cam+760)edge(g,q,a)
   for(const q of Lanternwood.sleepers)if(q.y>cam-60&&q.y<cam+620)edge(g,q.surface,a,{al:q.on>.35?1:.5,loose:q.on<=.35||q.lit<1.2})
   for(const q of Lanternwood.grown)if(q.y>cam-60&&q.y<cam+620&&q.on>.35&&!q.gone)edge(g,q.surface,a,{loose:q.touched!=null})
@@ -172,6 +173,121 @@ window.LanternwoodScene=(()=>{
   for(const q of rings)ring(g,q)
   g.restore();g.restore();g.globalAlpha=1
  }
+ // Small flocks between the trail and the hart's last resting place.
+ // The first bird hears the boots, the others watch the first bird.
+ let flocks=[],interest=null
+ function roost(){
+  interest=null
+  blooms=[[265,7070],[305,7070],[468,7060],[914,7050],[995,7050],[1160,6570],[1260,6570],[351,6090],[524,6090],[1613,5000],[1190,4670],[526,4604],[690,4604],[1200,2800],[1287,2800],[1170,2075],[1512,1750]].map(([x,y])=>({x,y:Lanternwood.surface(x,y-55,y+55)??y,lean:0,velocity:0}))
+  flocks=[
+   [1,[[371,7070],[422,7060],[490,7015,true]]],
+   [-1,[[1225,6570],[1175,6570]]],
+   [1,[[571,4610],[610,4610],[657,4610]]],
+   [-1,[[1240,2800],[1283,2800]]]
+  ].map(([dir,points])=>({dir,start:null,birds:points.map(([x,v,cap],i)=>{
+   const y=cap?v:Lanternwood.surface(x,v-35,v+35)??v
+   return {x,y,x0:x,y0:y,i,flight:0}
+  })}))
+ }
+ function flush(a,s,delta){
+  const calm=s.calm
+  interest=null
+  let nearest=230
+  // Keep stems anchored and release the tips with diminishing recoil.
+  for(const bed of blooms){
+   const {x,y}=bed,dt=clamp(delta,0,.055)
+   const push=calm?0:clamp(1-hypot(a.x-x,a.y-y)/40)*a.face*.58
+   bed.velocity+=((push-bed.lean)*375-23*bed.velocity)*dt
+   bed.lean+=bed.velocity*dt
+  }
+  for(const group of flocks){
+   const d=group.dir,t=a.clock
+   if(group.start==null&&group.birds.some(b=>hypot(a.x-b.x,a.y-24-b.y)<132)){
+    group.start=t;Climb.encounter(s,group.birds[0].x)
+   }
+   for(const b of group.birds){
+    const u=b.flight=group.start==null?0:max(0,(t-group.start-b.i*.095)*(calm?.64:1))
+    if(u>2.3)continue
+    if(u){
+     const k=1-exp(-u*4)
+     b.x=b.x0+d*((270+b.i*24)*u-29*k)
+     b.y=b.y0-104*k-u*(166-29*b.i)+k*17*sin(u*(7+b.i)+b.i)
+    }
+    const r=hypot(a.x-b.x,a.y-22-b.y)
+    if(r<nearest){interest=b;nearest=r}
+   }
+  }
+ }
+ // A waxwing's crest, black mask, drops of red wax and yellow tail band.
+ // Each piece stays on a one-pixel grid. The wing has a separate upstroke.
+ const ink=['#161627','#453741','#906047','#cb854f','#eda55c','#ffe6a1','#414766','#78869c','#adc6cc','#ffe458','#fe6743','#fff6da']
+ function cel(rows){
+  const c=canvas(max(...rows.map(s=>s.length)),rows.length),g=c.getContext('2d')
+  rows.forEach((s,y)=>{for(let x=0;x<s.length;x++)if(s[x]!=='.'){g.fillStyle=ink[parseInt(s[x],16)];g.fillRect(x,y,1,1)}})
+  return c
+ }
+ let wax
+ function plumage(){
+  if(wax)return wax
+  const body=cel(['......00000000','....007733433300','..00778874333440','.0677787333334440','06777772223334440','06667611223334440','.0666112223455540','..012222345555540','....023345555540','......029995440','........00000'])
+  const head=cel(['0000','.023000000','..023455540','...034444430','...033335bb50','...03250000000','...022000b00110','...0234110000','....02343b00','.....023440'])
+  const tail=cel(['0000000000','0997777660','0996666610','066666610','09966610','0991110','000000'])
+  const fold=cel(['........00000','.....000788770','...00787777760','..06776776660','.06767666660','067668aa660','0666a66600','00000000'])
+  const high=cel(['000','0800.00','.0870080','.0787080','..0777780','..0876670','...0776760','...0866670','....066a770','....06aa7780','.....0677870','......0777770','......0677770','.......066660','........0000'])
+  const mid=cel(['000000','..08880000','000777787800','0866666777880','.006a76677770','...06aa6777770','....006666770','......000000'])
+  return {body,head,tail,fold,high,mid}
+ }
+ function waxwing(g,b,d,t,calm){
+  const {body,head,tail,fold,high,mid}=plumage()
+  const u=b.flight,i=b.i,idle=t*(calm?.4:1)+i*1.57
+  const peck=u?0:clamp((sin(idle*3)-.84)*6)*clamp(sin(idle*1.5))
+  // Short burst of flaps, then an outstretched coast into the trees.
+  const beat=(u*((calm?3:5.25)+i*.38)+i*.29)%1
+  const open=sin(beat*TAU)*(1-clamp(sin(u*7+i*.8-.7)*2-1))
+  const fly=clamp(u*10)
+  g.save();g.imageSmoothingEnabled=false
+  g.translate(SceneRaster.snap(b.x),SceneRaster.snap(b.y))
+  if(!u){
+   g.fillStyle='#111427aa';g.fillRect(-8,-1,15,2)
+   g.fillStyle='#201c2d';g.fillRect(-3,-5,1.5,5);g.fillRect(2,-5,1.5,5)
+  }
+  g.scale(d*(i===1&&!u?-1:1),1)
+  g.translate(0,-9+peck*2+(u?open*1.3:sin(idle*3)*.45))
+  g.rotate(u?-.56+.38*fly:-.36+peck*.78)
+  g.save();g.translate(-5,0);g.rotate(u?open*.12:sin(idle*4)*.12)
+  g.drawImage(tail,-11,-1,13,6);g.restore()
+  const wing=far=>{
+   g.save();g.translate(2,far?-3:-1)
+   if(far){g.scale(.82,.83);g.rotate(.44*sign(open))}
+   if(open<0)g.scale(1,-1)
+   if(abs(open)>.55)g.drawImage(high,-11,-15)
+   else if(abs(open)>.22)g.drawImage(mid,-13,-7)
+   else g.drawImage(fold,-12,-4,13,5)
+   g.restore()
+  }
+  if(u)wing(true)
+  g.drawImage(body,-9,-5)
+  g.save();g.translate(5,-3);g.rotate(peck*.45+(!u?.18:0));g.drawImage(head,-7,-7);g.restore()
+  if(!u)g.drawImage(fold,-11,-5)
+  else wing(false)
+  g.restore()
+ }
+ function understory(g,t,cam,calm){
+  // Flowers nod down the branch in order as the boots push through.
+  for(const {x,y,lean} of blooms){
+   if(y<cam-8||y>cam+605||x<left-55||x>left+wide+55)continue
+   const sway=calm?0:.08*sin(t*1.6+x)+lean
+   g.save();g.translate(x,y);g.transform(1,0,-sway,1-abs(sway)*.3,0,0);g.imageSmoothingEnabled=false
+   piece(g,'daisy',0,4,.36+seed(x)*.21,seed(y)>.5)
+   g.restore()
+  }
+  for(const group of flocks)for(const b of group.birds){
+   if(b.flight>2.3||b.y<cam-30||b.y>cam+590||b.x<left-36||b.x>left+wide+36)continue
+   g.save();g.globalAlpha=clamp((2.3-b.flight)*2.1)
+   waxwing(g,b,group.dir,t,calm);g.restore()
+  }
+ }
+ let blooms=[]
  // The trees are one painting, and the middle of it comes round again.
  const LOOP=[675,2700],SEAM=60
  function wood(g,cam){
@@ -503,5 +619,5 @@ window.LanternwoodScene=(()=>{
   const e=g.createLinearGradient(x,0,x+w,0);e.addColorStop(0,'rgba(3,8,18,.5)');e.addColorStop(.17,'rgba(3,8,18,0)');e.addColorStop(.83,'rgba(3,8,18,0)');e.addColorStop(1,'rgba(3,8,18,.5)')
   g.fillStyle=e;g.fillRect(x,0,w,540);g.restore()
  }
- return {begin,advance,landscape,actors,drop(){ready=false;for(const n in art)delete art[n]},ready:()=>files.every(f=>art[f])&&!!art.hart&&!!art.peaks}
+ return {begin,advance,landscape,actors,get interest(){return interest},drop(){ready=false;for(const n in art)delete art[n]},ready:()=>files.every(f=>art[f])&&!!art.hart&&!!art.peaks}
 })()

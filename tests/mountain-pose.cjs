@@ -5,7 +5,7 @@ const {readFileSync}=require('node:fs')
 const {join}=require('node:path')
 const {runInNewContext}=require('node:vm')
 
-function rig(){
+function rig(s={}){
  const window={}
  for(const name of ['climber-pup','windward-climber']){
   runInNewContext(readFileSync(join(__dirname,'../js/'+name+'.js'),'utf8'),{window})
@@ -16,10 +16,10 @@ function rig(){
  function tick(changes={},dt=1/60){
   Object.assign(a,changes)
   a.clock+=dt
-  c.advance(dt,{},a)
+  c.advance(dt,s,a)
   for(const value of Object.values(c.now))assert.ok(Number.isFinite(value))
  }
- return {a,c,tick}
+ return {a,c,tick,window}
 }
 
 test('a turn mirrors the head, pack and hand without a frame at reduced width',()=>{
@@ -59,4 +59,50 @@ test('the lamp stays on his brow during a wall catch, the next kick and a fresh 
  assert.equal(c.now.hip,0)
  assert.equal(c.now.lean,0)
  assert.ok(c.lamp(a).x>a.x)
+})
+
+test('an idle chin scratch yields to the next step and never reaches for an empty pack',()=>{
+ for(const mode of ['normal','calm','away']){
+  const {tick,c}=rig({calm:mode==='calm'})
+  for(let i=0;i<265;i++)tick({pup:{out:mode==='away'}})
+  if(mode==='normal')assert.ok(c.now.cx< -9)
+  else assert.ok(c.now.cx> -4)
+  for(let i=0;i<12;i++)tick({vx:285})
+  assert.ok(c.now.cx> -4)
+  assert.equal(Math.max(c.now.ay,c.now.by),0)
+ }
+})
+
+test('the climber follows the dog’s gaze, then looks back at the route',()=>{
+ const {window,c,tick}=rig({room:'lanternwood'})
+ window.LanternwoodScene={interest:{x:200,y:295}}
+ for(let i=0;i<25;i++)tick()
+ assert.ok(c.now.nod<-.2)
+ window.LanternwoodScene.interest=null
+ for(let i=0;i<80;i++)tick()
+ assert.ok(Math.abs(c.now.nod)<.1)
+})
+
+test('the pup shakes off the falls on landing, once, unless reduced motion is on',()=>{
+ const {window,a}=rig()
+ const pup=window.ClimberPup,s={room:'weepingstair'}
+ function sample(mode){
+  a.mode=mode
+  let count=0
+  for(let i=0;i<60;i++){
+   a.clock+=1/60
+   if(pup.advance(1/60,s,a).flick)count++
+  }
+  return count
+ }
+ assert.equal(sample('ride'),0)
+ assert.equal(sample('air'),0)
+ assert.ok(sample('ground')>0)
+ assert.equal(sample('ground'),0)
+ sample('ride')
+ pup.begin()
+ assert.equal(sample('ground'),0)
+ s.calm=true
+ sample('ride')
+ assert.equal(sample('ground'),0)
 })

@@ -11,11 +11,11 @@ window.WindwardClimber=(()=>{
  // Keep boots in contact with the terrain. The pelvis moves inside the
  // stride and takes the impact, without scaling the face or the pack.
  const REST={y:0,hip:0,lean:0,hx:0,hy:0,nod:0,ax:3.4,ay:0,bx:-3.4,by:0,cx:-.4,cy:-9.6,dx:5.4,dy:-10,wide:0,turn:0}
- let now={...REST},turn=1,still=0,blink=0,braking=false,grit=[]
+ let now={...REST},turn=1,still=0,blink=0,braking=false,grit=[],airborneBits=[]
  const springs={hem:[0,0,150,13],rise:[0,0,170,13],ears:[0,0,210,12]}
  const at=n=>springs[n][0]
  function begin(){
-  now={...REST};turn=1;still=0;blink=1;grit=[];braking=false
+  now={...REST};turn=1;still=0;blink=1;grit=[];airborneBits=[];braking=false
   for(const n in springs)springs[n][0]=springs[n][1]=0
   window.ClimberPup?.begin();piece()
  }
@@ -118,7 +118,23 @@ window.WindwardClimber=(()=>{
   // Flip the whole silhouette together. A hard turn is expressed by the
   // planted heel and the head following through, never by changing width.
   turn=a.face
-  scuff(dt,s,a);window.ClimberPup?.advance(dt,s,a)
+  scuff(dt,s,a)
+  const pup=window.ClimberPup?.advance(dt,s,a)
+  if(pup&&a.mode==='ground'){
+   const {rub,watch,look}=pup
+   // He follows the pup's gaze, then leans back for a scratch under
+   // the chin. Leave the supporting feet and the steering alone.
+   o.nod=mix(o.nod,.38*look,watch*.85)
+   if(rub){
+    o.lean-=.09*rub;o.nod+=.24*rub;o.hy+=1.1*rub
+    o.cx=mix(o.cx,-12+sin(t*15)*1.2,rub)
+    o.cy=mix(o.cy,-18+sin(t*16)*.75,rub)
+   }
+  }
+  if(a.wind&&!s.calm&&a.mode==='ground'){
+   // Keep both boots planted and lean toward the oncoming gust.
+   o.lean+=turn*a.wind*.16;o.hip+=a.wind*1.7;o.nod+=a.wind*.22
+  }
   const k=1-exp(-dt*(a.mode==='ground'?46:a.mode==='swing'||a.mode==='drift'?16:32))
   for(const n in o)if(n!=='turn')now[n]+=(o[n]-now[n])*k
   // Pose interpolation must never pull the last grounded sole off the rock.
@@ -128,13 +144,56 @@ window.WindwardClimber=(()=>{
   if(a.spin)now.turn=o.turn
   else{if(abs(now.turn)>PI)now.turn-=sign(now.turn)*TAU;now.turn+=(o.turn-now.turn)*(1-exp(-dt*16))}
   const air=a.mode==='air'||a.mode==='tug',fast=clamp(a.vx*a.face/285,-1.2,1.4)
-  const want={hem:-fast*(a.mode==='ground'?8.5:7)+(s.calm?0:sin(t*2.1)*.7*(a.wind??1)),
+  const gust=s.calm?0:a.wind||0
+  const want={hem:clamp(-fast*(a.mode==='ground'?8.5:7)+(s.calm?0:sin(t*2.1)*.7)-gust*turn*(6+sin(t*24)),-12,12),
    rise:a.mode==='ride'?(a.fall?.flow??-1)<0?-9:7:air?clamp(a.vy/420,-.55,1)*11:a.mode==='wall'?clamp(a.vy/90)*5:-abs(fast)*2.4,
    ears:clamp(a.vy/420,-1,1)-abs(fast)*.25}
   // Small steps, so a slow frame cannot wind the springs up
   const all=min(dt,.1),n0=max(1,ceil(all*120)),h=all/n0
   for(const n in springs){const q=springs[n];for(let i=0;i<n0;i++){q[1]+=((want[n]-q[0])*q[2]-q[1]*q[3])*h;q[0]+=q[1]*h}}
   blink=(blink+dt)%3.7
+  weather(dt,s,a,pup)
+ }
+ // Leave wet fur and breath behind in world space. The gust that moves
+ // the climber also draws the breath away, except in the lee of a rock.
+ function weather(dt,s,a,pup){
+  const ice=s.room==='windward',gust=a.wind||0
+  if(s.calm||a.mode==='tug'){airborneBits.length=0;return}
+  for(let i=airborneBits.length-1;i>=0;i--){
+   const p=airborneBits[i]
+   p.age+=dt
+   if(p.age>=p.life){airborneBits.splice(i,1);continue}
+   if(p.drop)p.vy+=540*dt
+   else p.vx+=(-gust*162-p.vx)*dt*2.2
+   p.x+=p.vx*dt;p.y+=p.vy*dt
+  }
+  if(pup?.flick){
+   const at=world(a,-15,-22)
+   for(let i=0;i<4;i++)airborneBits.push({...at,drop:true,age:0,life:.26+.03*i,
+    vx:pup.flick*turn*(40+i*22)+a.vx*.72,vy:-112+i*27})
+  }
+  if(!ice||a.mode!=='ground'||abs(a.vx)>24)return
+  for(const dog of [false,true]){
+   const period=dog?1.82:2.8,age=(a.clock+(dog?.96:.1))%period
+   if(age>=dt||dog&&pup?.forward)continue
+   const h=headAt(),at=dog?world(a,-18,-20):world(a,h.x+9,h.y-4)
+   for(let i=0;i<4;i++)airborneBits.push({...at,age:0,life:.54+i*.07,small:dog,
+    vx:turn*(dog?-1:1)*(22+13*i),vy:-11-(i*5%9)})
+  }
+ }
+ function traces(g){
+  for(const p of airborneBits){
+   const q=p.age/p.life
+   if(p.drop){
+    g.globalAlpha=.9*(1-q*q);g.fillStyle='#c6f9ff'
+    g.fillRect(p.x,p.y,1.7,2.1)
+   }else{
+    const r=(1+q*9)*(p.small?.64:1)
+    g.globalAlpha=.24*clamp(q*10)*(1-q)**1.4;g.fillStyle='#e2fbff'
+    g.beginPath();g.ellipse(p.x,p.y,r*1.4,r,0,0,TAU);g.fill()
+   }
+  }
+  g.globalAlpha=1
  }
  // ---- from his own frame out to the room. He turns about his middle.
  const PIVOT=-21
@@ -176,6 +235,7 @@ window.WindwardClimber=(()=>{
    g.save();g.globalAlpha*=.82*clamp(1-p.t/.22);g.fillStyle=a.rim??'#ffe0ae'
    g.fillRect(p.x,p.y,2.6,1.5);g.restore()
   }
+  if(airborneBits.length)traces(g)
   g.drawImage(sheet,a.x-BOX/2,a.y-BOX/2+PIVOT+now.y,BOX,BOX);g.restore()
  }
  // ---- the pieces: where each is on the sheet, and where its joint is

@@ -24,6 +24,7 @@ window.CrownScene=(()=>{
  }
  function advance(dt,s,a,events){
   P.advance(dt,s,a)
+  breach(a)
   const goal=a.sun?mix(.42,1,a.sun):.4*clamp((6650-a.y)/5600);dawn+=(goal-dawn)*(1-exp(-dt*(a.sun?1.6:.8)))
   for(const e of events){
    P.common(e,a)
@@ -43,7 +44,146 @@ window.CrownScene=(()=>{
   if(a.going&&!a.arrived)for(const q of C.ribbons)if(q.last&&a.edge>q.l&&a.edge<q.r+30)for(let i=0;i<4;i++)if(Math.random()<dt*50)P.add(a.edge+rnd(-8,8),q.y+rnd(-6,40),rnd(-60,30),-rnd(20,120),rnd(.5,1.2),rnd(1.4,3.4),i%2?'255,226,150':AUR[q.i%4])
   if(!s.calm&&Math.random()<dt*16)P.add(a.x+rnd(-540,540),a.y+rnd(-330,120),-rnd(20,80),rnd(6,40),rnd(1.5,3),rnd(.8,1.8),dawn>.6?'255,236,206':'214,226,255','mote',10)
  }
- function sky(g,x,w,cam,a,t){
+ // The first foot on the ridge wakes something in the cloud sea. It
+ // swims with the current, then returns when the last sweep reverses.
+ // It lives in the same deep layer as the skyline, well behind the path.
+ let voyage=null,interest=null
+ const marble=[]
+ function skin(sun){
+  const slot=+sun
+  if(marble[slot])return marble[slot]
+  const c=canvas(168,56),b=c.getContext('2d')
+  // Broad broken bands of reflected light, each with a few harder
+  // flecks on top. Cache both palettes so the markings never swim.
+  const shades=sun?['#442456','#984f79','#ef865d','#ffc179','#fff0bf']:['#1a174d','#345aa3','#3489bc','#75e9f8','#ddfff0']
+  for(let i=0;i<480;i++){
+   const x=floor(seed(i)*168),u=(x-95)/80
+   const y=floor(4+14*u*u+13*seed(i+42)**2+1.7*sin(x*.17)+sin(x*.3)*.7)
+   const k=floor(4.97*seed(i+628)),w=floor(1+seed(i+812)*6)
+   b.fillStyle=shades[k];b.globalAlpha=.15+seed(i+30)*.22
+   b.fillRect(x,y,w,1);b.fillRect(x+2,y+1,w*.8,1)
+   if(k>2)b.fillRect(x-1,y-1,2,1)
+  }
+  for(let x=0;x<166;x++){
+   const u=(x-95)/80
+   const y=floor(4+14*u*u+sin(x*.14))
+   b.fillStyle=shades[x%11<8?3:4];b.globalAlpha=.6
+   b.fillRect(x,y,1,1)
+   if(seed(x+200)>.45)b.fillRect(x+2,y+3,2,1)
+  }
+  return marble[slot]=c
+ }
+ function breach(a){
+  if(!voyage&&a.home===0&&a.x>=207)voyage={start:a.clock,dir:1}
+  if(a.going&&voyage?.dir!==-1)voyage={start:a.clock,dir:-1}
+ }
+ function skywhale(g,a,cam,calm){
+  interest=null
+  if(!voyage)return
+  const {start,dir}=voyage,returning=dir<0
+  const age=a.clock-start,u=age/(calm?6.3:returning?5.3:4.45)
+  if(u<0||u>=1||returning&&!a.going&&!a.arrived)return
+  const x=returning?1680-1560*u:237+1660*u
+  if(x<P.left-224||x>P.left+P.wide+224)return
+  const y=returning?163+153*ease((u-.55)/.45)-66*sin(u*PI):316-235*sin(u*PI)**.76
+  const alpha=ease(u/.18)*ease((1-u)/.2)*(calm?.67:.95)
+  const scale=(returning?.85:1)*(calm?.65:.96+.14*sin(u*PI))*(1-.39*ease((u-.76)/.24))
+  if(alpha>.34)interest={x:x+dir*46*scale,y:y+cam}
+  const pitch=-(returning?.47:.42)*cos(PI*u)
+  g.save();g.translate(x,y);g.scale(dir*scale,scale);g.rotate(pitch)
+  g.globalCompositeOperation='lighter'
+  shine(g,-12,0,166,returning?'255,143,106':'66,216,242',alpha*.28,75)
+  g.globalCompositeOperation='source-over'
+  // The fluke pushes down just before the body rises. The two pectoral
+  // fins turn through the water at different points in the stroke.
+  const beat=age*(calm?2:3.45),tail=17*sin(beat+.48)-6,fin=sin(beat-.9)
+  const deep=returning?'#49295a':'#142458',sea=returning?'#ad577b':'#3567a4'
+  const rim=returning?'#ffcf92':'#75ffe4',pearl=returning?'#fff3ca':'#ddfcf8'
+  function path(x,y,...curves){
+   g.beginPath();g.moveTo(x,y)
+   for(const c of curves)g.bezierCurveTo(...c)
+  }
+  function line(c,k=1,o=1){
+   g.globalAlpha=alpha*o;g.strokeStyle=c;g.lineWidth=k;g.stroke()
+  }
+  function fill(c,o=1){g.globalAlpha=alpha*o;g.fillStyle=c;g.fill()}
+  function shade(colors,top,bottom){
+   const q=g.createLinearGradient(0,top,0,bottom)
+   for(const [k,c] of colors)q.addColorStop(k,c)
+   return q
+  }
+  g.lineCap=g.lineJoin='round'
+  // Two strands of curtain follow the forks of the tail. Let the
+  // motion of the leading edge reach the trailing end a little later.
+  const flex=-.36*cos(beat+.2)
+  if(!calm){
+   g.globalCompositeOperation='lighter'
+   for(let k=-1;k<=1;k+=2){
+    const tip=k===1?17:-31
+    const wave=tail-34*sin(flex)+tip*cos(flex)
+    path(-82-34*cos(flex)-tip*sin(flex),wave,[-142,wave+9,-160,31*cos(beat)+k*19,-199,k*15+14*cos(beat-1)])
+    const q=g.createLinearGradient(-199,0,-107,0)
+    q.addColorStop(0,rim+'00');q.addColorStop(1,rim)
+    line(q,8,.06);line(q,1.5,.39)
+   }
+   g.globalCompositeOperation='source-over'
+  }
+  g.save();g.translate(-82,tail);g.rotate(flex)
+  path(6,1,[-3,-24,-18,-19,-34,-31],[-30,-12,-23,-8,-15,-2],[-22,3,-27,14,-34,17],[-15,17,-3,15,6,1])
+  fill(shade([[0,rim],[.34,sea],[.64,deep],[1,sea]],-29,17));line(rim,1.25)
+  path(-29,-25,[-25,-18,-17,-18,-6,-8]);line(pearl,1,.7)
+  path(-26,14,[-16,8,-9,12,-2,4]);line(rim,1,.74)
+  g.restore()
+  path(24,13,[14,32,4,37+fin*6,-18,42+fin*7],[-5,32,1,16,2,12])
+  fill(deep);line(sea,1.5)
+  // One continuous arched silhouette, from the base of the fluke over
+  // the dorsal fin and blunt rostrum to the underslung jaw.
+  path(-83,tail-4,[-68,tail+2,-57,-3,-51,-14],[-51,-17,-51,-18,-50,-19],
+   [-45,-20,-42,-14,-32,-15],[-4,-25,29,-29,67,-16],
+   [87,-10,89,-5,79,6],[61,25,10,28,-21,17],[-55,5,-65,tail+8,-83,tail+4])
+  fill(shade([[0,rim],[.13,sea],[.39,deep],[.69,sea],[1,rim]],-25,22))
+  line(deep,2.8);line(rim,1.25)
+  g.save();g.clip()
+  // Water marks catch the sky in irregular flecks, fixed to the skin.
+  g.imageSmoothingEnabled=false;g.globalAlpha=alpha;g.drawImage(skin(returning),-84,-28)
+  for(let k=0;k<104;k++){
+   const xx=-63+seed(k*17)*141,yy=-21+seed(211+k)*14+xx*xx*.0027
+   g.globalAlpha=alpha*(.22+.56*seed(k+2));g.fillStyle=k%5?rim:pearl
+   g.fillRect(floor(xx),floor(yy),k%4?1:2,k%3?1:1.6)
+  }
+  const marks=[[-35,-6],[-22,-12],[-6,-8],[11,-16],[25,-14],[43,-7]]
+  g.beginPath()
+  for(const [x,y] of marks)g.lineTo(x,y)
+  line(rim,.7,.57)
+  for(const [x,y] of marks){
+   g.globalAlpha=alpha;g.fillStyle=pearl
+   g.fillRect(x-1,y-1,2,2);g.fillRect(x-.5,y-2.4,1,4.8)
+  }
+  // The pleats run the full length of the throat.
+  path(-46,14,[-21,9,28,19,86,-5],[99,11,40,46,-46,17])
+  fill(shade([[0,pearl],[.5,rim],[1,sea]],-1,27))
+  for(let k=0;k<7;k++){
+   path(78-5*k,2+2.6*k,[62-6*k,12+k*2,27-8*k,17+k*1.7,5-8*k,15+k])
+   line(deep,.9,.5)
+  }
+  g.restore()
+  path(-35,-14,[-1,-26,30,-28,67,-16]);line(pearl,1.1,.87)
+  path(34,9,[52,7,65,5,82,-3]);line(deep,1.65)
+  g.fillStyle=deep;g.beginPath();g.arc(35,5,3.2,0,TAU);fill(deep);line(rim,.9)
+  g.fillStyle=pearl;g.fillRect(35,3,1.6,1.6)
+  // Long leading flipper flexes behind the shoulder.
+  const tip=39+fin*10
+  path(22,10,[6,16,-5,tip-6,-44,tip],[-31,tip-9,-7,5,9,6])
+  fill(shade([[0,deep],[.58,sea],[1,rim]],6,tip));line(rim,1.25)
+  path(9,12,[-8,20,-16,tip-7,-37,tip-3]);line(pearl,1,.72)
+  for(let i=0;i<21;i++){
+   const p=seed(i+10),j=-(p*41),k=12+(tip-12)*p+3*seed(i*3)
+   g.fillStyle=i%3?pearl:rim;g.globalAlpha=alpha*(.32+seed(i)*.26)
+   g.fillRect(floor(7+j),floor(k),i%2?2:1,1)
+  }
+  g.restore()
+ }
+ function sky(g,x,w,cam,a,t,calm){
   const q=g.createLinearGradient(0,0,0,540);[0,.36,.66,1].forEach((k,i)=>q.addColorStop(k,tone(i,dawn)));g.fillStyle=q;g.fillRect(x,0,w,540)
   P.stars(g,x,w,190,430,t,clamp(1-dawn*1.15))
   // The big slow aurora overhead, going out as the light comes
@@ -61,6 +201,7 @@ window.CrownScene=(()=>{
   g.save();g.globalCompositeOperation='lighter';shine(g,sx,sy+20,mix(300,560,up),'255,150,90',mix(.24,.62,up),mix(150,440,up));if(up>.02){shine(g,sx,sy,210,'255,226,160',.9*up);g.globalAlpha=min(1,up*2);g.fillStyle='#fffbe8';g.beginPath();g.arc(sx,sy,36,0,TAU);g.fill()
    for(let i=0;i<14;i++){const k=i/14*TAU+t*.03,l=520+160*sin(i*3+t*.4);g.globalAlpha=.07*up;g.fillStyle='#ffe2a4';g.beginPath();g.moveTo(sx,sy);g.lineTo(sx+cos(k-.05)*l,sy+sin(k-.05)*l);g.lineTo(sx+cos(k+.05)*l,sy+sin(k+.05)*l);g.fill()}}
   g.restore();g.globalAlpha=1
+  skywhale(g,a,cam,calm)
   const py=mix(70,190,clamp(1-cam/6360)),px=P.left-60-P.left*.12
   P.plate(g,P.art.peaks,px,py);const k=ease((dawn-.12)/.7);if(k>0){g.globalAlpha=k;P.plate(g,P.art.dawn,px,py);g.globalAlpha=1}
  }
@@ -172,7 +313,7 @@ window.CrownScene=(()=>{
   P.load()
   const [x,w]=P.view(v),t=a.clock,C=Crown,deep=clamp(cam/6360)
   g.save();g.beginPath();g.rect(x,0,w,540);g.clip();g.imageSmoothingEnabled=true
-  sky(g,x,w,cam,a,t);cloud(g,mix(500,340,deep),.12,.8,t);P.mist(g,x,w,mix(520,410,deep),140,dawn>.5?'255,200,170':'170,150,226',.2,t,0)
+  sky(g,x,w,cam,a,t,s.calm);cloud(g,mix(500,340,deep),.12,.8,t);P.mist(g,x,w,mix(520,410,deep),140,dawn>.5?'255,200,170':'170,150,226',.2,t,0)
   cloud(g,mix(590,400,deep),.4,.85,t*1.4)
   g.save();g.translate(0,-cam);P.cliff(g,40,-1,cam,1);P.cliff(g,1880,1,cam,2)
   const on=(y,h=300)=>y>cam-h&&y<cam+640
@@ -197,5 +338,5 @@ window.CrownScene=(()=>{
   if(dawn>.45){const u=ease((dawn-.45)/.55);g.globalCompositeOperation='soft-light';g.globalAlpha=.42*u;const q=g.createRadialGradient(x+w*.34,220,20,x+w*.34,220,w*.8);q.addColorStop(0,'#fff0b0');q.addColorStop(1,'#ff9a70');g.fillStyle=q;g.fillRect(x,0,w,540);g.globalCompositeOperation='source-over';g.globalAlpha=1}
   P.glass(g,x,w,'18,10,40',.46*(1-.7*clamp((dawn-.5)*2)),'#fff0d0');g.restore()
  }
- return {begin(){P.begin();dawn=0},advance,landscape,actors,drop(){heap=null;P.drop()},ready:P.ready}
+ return {get interest(){return interest},begin(){P.begin();dawn=0;voyage=interest=null},advance,landscape,actors,drop(){heap=null;P.drop()},ready:P.ready}
 })()

@@ -514,7 +514,7 @@ window.Windward=(()=>{
  }
  function tick(s){if(air_&&s.room!=='windward')for(const k in air_)air_[k].gain.gain.value=0}
  function state(s){
-  return {...feel,gust:gust(),lull:LULL-clock%(LULL+BLOW),mode,vx,vy,face,clock,air,landed,impact,stride,spin,wall,wallTime,mantle,tug,line,home,rest,awake,plume,shake,arrived,best,fallen,touched,falls,
+  return {...feel,wind:blowing(s.p)?gust():0,gust:gust(),lull:LULL-clock%(LULL+BLOW),mode,vx,vy,face,clock,air,landed,impact,stride,spin,wall,wallTime,mantle,tug,line,home,rest,awake,plume,shake,arrived,best,fallen,touched,falls,
    x:s.p.x,y:s.p.y,camp:camps[rest],rest,aim:target(s)}
  }
  const viewY=()=>SceneRaster.snap(cam.y)

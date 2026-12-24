@@ -54,12 +54,137 @@ window.WindwardScene=(()=>{
   g.drawImage(art.shelves,0,720,1920,915)
   return mesh[a.i]={c,x0,y0,w,h}
  }
- function begin(){load();bits=[];falling=[];WindwardClimber.begin();dawn=0}
+
+ // A snowshoe hare tests the crossing before the first boot lands.
+ // Each bound starts and ends on a real shelf. A final short dive passes
+ // behind the snow lip, where the tracks stop. The wind flattens its ears.
+ const tracks=[
+  [[369,3880],[409,3880,.145,14],[573,3810,.48,82],[661,3810,.26,24],[966,3900,.73,115],[1134,3790,.55,106],[1264,3790,.35,41]],
+  [[851,2810],[916,2810,.23,19],[1017,2742,.37,56],[1268,2760,.63,85],[1352,2760,.27,24]]
+ ]
+ let hare=null
+ function listen(dt,s,a){
+  if(!hare||a.y<hare.path[0][1]-540||a.y>hare.path[0][1]+540){
+   const path=tracks.find(p=>abs(p[0][1]-a.y)<530)
+   hare=path?{path,x:path[0][0],y:path[0][1],age:0,i:0,arc:0,fall:0,prints:[]}:null
+  }
+  const h=hare
+  if(!h||h.hidden)return
+  if(!h.i){
+   const [x,y]=h.path[0]
+   if(a.x<x-200||a.y>y+105||a.y<y-210)return
+   h.age+=dt
+   if(h.age<.09)return
+  }
+  const next=h.path[h.i]
+  if(!h.i||next&&h.age>=next[2]){
+   if(h.i){h.x=next[0];h.y=next[1]}
+   h.prints.push([h.x,h.y])
+   if(!s.calm)for(let k=0;k<9;k++)add(h.x-6,h.y,-rnd(3,60),-rnd(10,60),rnd(.2,.42),rnd(1,2.3),'snow','#d0eaff')
+   h.i++;h.age=0
+  }
+  const [px,py]=h.path[h.i-1]
+  const [tx,ty,time,high]=h.path[h.i]||[px+43,py+62,.44,35]
+  const u=clamp((h.age+=dt)/time)
+  h.x=mix(px,tx,u);h.y=mix(py,ty,u)-4*high*u*(1-u)
+  h.arc=sin(PI*u);h.fall=u
+  h.dive=h.i===h.path.length
+  h.hidden=h.dive&&u===1
+ }
+ let pelt
+ function snowshoe(g,a,cam,calm){
+  const h=hare
+  if(!h||abs(cam+270-h.y)>420)return
+  g.save()
+  for(const [x,y] of h.prints){
+   g.fillStyle='#516e9e99'
+   for(const i of [0,1]){g.fillRect(x-10+i*3,y+i-2,5,1.5);g.fillRect(x+6+i*3,y+i-2,3,1.5)}
+  }
+  if(h.hidden){g.restore();return}
+  const {x,y,i,arc,fall,path}=h,t=calm?0:a.clock,wind=!calm&&path===tracks[1]?a.gust:0
+  const alert=i?0:ease((275-abs(a.x-x))/104),wait=i?0:1
+  const reach=arc*ease((fall-.42)*2.5),kick=arc*(1-ease((fall-.39)*2.5))
+  if(h.dive){g.beginPath();g.rect(x-40,path.at(-1)[1]-120,80,120);g.clip()}
+  const foot=Windward.rock.find(q=>x>=q.l&&x<=q.r&&q.t>=y-3&&q.t<y+96)
+  if(foot&&!h.dive){
+   const k=clamp(1-(foot.t-y)/96)
+   g.fillStyle='rgba(24,43,94,'+(.61*k)+')'
+   g.beginPath();g.ellipse(x,foot.t,11+6*k,2,0,0,TAU);g.fill()
+  }
+  // Keep the tight curls together on a small sprite grid as he turns.
+  pelt??=canvas(64,64)
+  const b=pelt.getContext('2d')
+  b.clearRect(0,0,64,64);b.save();b.translate(32,47)
+  coat(b,t,wind,alert,wait,arc,fall,reach,kick)
+  b.restore()
+  g.translate(SceneRaster.snap(x),SceneRaster.snap(y));g.scale(i?1:-1,1)
+  g.imageSmoothingEnabled=false;g.drawImage(pelt,-32,-47)
+  g.restore()
+ }
+ function coat(g,t,wind,alert,wait,arc,fall,reach,kick){
+  const ink='#0b1933',dark='#354d79',cool='#7291bb',mid='#a3bcdf',fur='#c7dff4',lit='#fff6ec'
+  function oval(x,y,w,h,c,outline=false,r=0){
+   g.beginPath();g.ellipse(x,y,w,h,r,0,TAU)
+   if(outline){g.lineWidth=2;g.strokeStyle=ink;g.stroke()}
+   g.fillStyle=c;g.fill()
+  }
+  function tufts(x,y,n,w,h){
+   for(let k=0;k<n;k++){
+    const dx=floor(x+seed(k)*w),dy=floor(y+seed(k+120)*h)
+    g.fillStyle=[mid,fur,lit,lit,cool][k%5]
+    g.fillRect(dx,dy,2,1)
+    g.fillRect(dx-1,dy+1,1,1)
+   }
+  }
+  const chest=wait*(alert*3+sin(t*4)*.43-wind*2)
+  const slope=arc*(fall-.54)*.84
+  g.translate(0,-9);g.rotate(slope)
+  oval(6+7*reach,5,2.6,4.5,dark,true,-reach)
+  oval(-14-5*arc,-3,4,4,cool,true);oval(-15-5*arc,-4,3,2.8,lit)
+  oval(-1,0,12.6+4*arc,7.8,cool,true)
+  oval(-1,-2,12.2+4*arc,6.7,mid)
+  oval(-1,-3,11+3*arc,5.7,fur)
+  oval(-1,-6,9+2*arc,2.6,lit)
+  tufts(-9,-7,19,16,8)
+  oval(-4-11*kick+6*reach,7-kick*3,6,1.8,cool,true,kick*.36)
+  oval(-6-4*arc,1.5,6.8,6.7,dark)
+  oval(-7-4*arc,.7,6.4,6.5,mid)
+  oval(-7-4*arc,-1,6,5,fur)
+  oval(-9-4*arc,-3,4,3.4,lit)
+  tufts(-11-4*arc,-4,14,7,8)
+  oval(8+reach*7,4,2,5,cool,true,-1.22*reach)
+  oval(9+reach*8,6-reach*2,3,2,fur)
+  oval(7,-3-chest*.5,5.5,7.4+chest*.5,mid)
+  oval(9,-3-chest*.5,3.5,6.4+chest*.5,fur)
+  tufts(5,-5,8,6,7)
+  g.translate(9+arc*6,-8-chest-arc*2)
+  for(let k=0;k<2;k++){
+   g.save();g.translate(-4+4*k,-3)
+   g.rotate(-.68+.61*alert+k*.46-arc*(.82+k*.2)+wind*.53+.27*max(0,cos(t*3+k*.7))**14)
+   oval(0,-6,2.6,8,ink,true)
+   oval(0,-4.6,2.5,6.5,k?lit:cool)
+   oval(0,-5,1.3,4.7,k?'#db9499':dark)
+   g.restore()
+  }
+  oval(0,0,6.5,6,cool,true)
+  oval(1,-1,5.7,5,fur)
+  oval(1,-3,4,2.7,lit)
+  tufts(-4,-4,9,4,6)
+  const sniff=sin(t*11)*.5*wait
+  oval(5,1.5+sniff,4,3,fur)
+  const blink=cos(t*2+.7)>.995
+  oval(1.9,-1,1.85,blink?.4:2,ink)
+  if(!blink){g.fillStyle=lit;g.fillRect(2,-2.4,1.1,1.1)}
+  g.fillStyle=ink;g.fillRect(7.5,sniff,1.8,1.5)
+  g.fillStyle=dark;g.fillRect(5,3+sniff,2,1)
+ }
+ function begin(){hare=null;load();bits=[];falling=[];WindwardClimber.begin();dawn=0}
  const add=(x,y,vx,vy,life,size,kind,color,spin=0)=>{if(bits.length<620)bits.push({x,y,vx,vy,life,q:0,size,kind,color,spin,a:Math.random()*6})}
  const rnd=(a,b)=>a+Math.random()*(b-a)
  function advance(dt,s,a,events){
   if(!ready)load()
   WindwardClimber.advance(dt,s,a)
+  listen(dt,s,a)
   const goal=a.arrived?.3+.16*ease(a.arrived/6.5):a.best*.3
   dawn+=(goal-dawn)*(1-exp(-dt*(a.arrived?2.5:.8)))
   lit+=((a.aim?1:0)-lit)*(1-exp(-dt*12))
@@ -202,6 +327,7 @@ window.WindwardScene=(()=>{
    if(!f.p)continue
    g.save();g.translate(f.p.x0+f.p.w/2,f.p.y0+f.p.h/2+f.y);g.rotate(f.r);g.drawImage(f.p.c,-f.p.w/2,-f.p.h/2,f.p.w,f.p.h);g.restore()
   }
+  snowshoe(g,a,cam,s.calm)
   // New snow is the bright edge here. It only needs marking where it is about to go.
   for(const q of Windward.shelves)if(a.touched[q.i]!=null&&a.fallen[q.i]==null&&q.t>cam-20&&q.t<cam+560)edge(g,{path:[[q.l,q.t],[q.r,q.t]]},a,{loose:true})
   for(const z of Windward.gaps)for(const post of z.posts)if(post.y>cam-10&&post.y<cam+610)streamer(g,post,a,t,s.calm)
@@ -474,5 +600,5 @@ window.WindwardScene=(()=>{
   if(a.arrived&&a.arrived<1.6){g.globalAlpha=(1-a.arrived/1.6)*.25;g.fillStyle='#ffe2b0';g.fillRect(x,0,w,540)}
   g.restore()
  }
- return {begin,advance,landscape,actors,art,get dawn(){return dawn},ready:()=>files.every(f=>art[f])}
+ return {get interest(){return hare&&!hare.hidden?{x:hare.x,y:hare.y-16}:null},begin,advance,landscape,actors,art,get dawn(){return dawn},ready:()=>files.every(f=>art[f])}
 })()

@@ -31,11 +31,126 @@ window.StarhollowScene=(()=>{
   out.M=M;return gems[id]=out
  }
  const lay=(g,k,x,y)=>g.drawImage(k,x-30,y-30,k.width/F,k.height/F)
+ // Glasswings hide in the dark tips of the crystal. When the headlamp
+ // finds a shelf the nearest pair fly up, circle and come back to roost.
+ let wings=[]
+ function glasswings(g,a,t,calm){
+  if(calm)return
+  for(const f of wings){
+   const c=f.stone,q=f.age,h=hue(c.y)
+   if(abs(c.y-a.y)>500)continue
+   for(let i=0;i<2;i++){
+    const u=clamp((q-i*.14)/2.52),rise=sin(PI*u)**.55,side=i?-1:1
+    if(rise<.01)continue
+    const x=c.x+side*(32+rise*(38*sin(u*8+i)+40)),y=c.y-rise*(92+26*i+17*sin(u*13))
+    g.save();g.translate(x,y);g.rotate(side*.27*cos(u*11))
+    shine(g,0,0,24,h[4],.48*rise)
+    g.globalAlpha=rise
+    for(const d of [-1,1]){
+     g.save();g.scale(d*(.64+.36*cos(t*32+i*2)),1)
+     for(const [color,dx,dy,w,l] of [[h[1],.8,0,6,4],[h[2],1,1,3,3],[h[2],1,-5,7,5],[h[3],4,-7,5,4],[h[1],5,-5,2,2]]){
+      g.fillStyle=color;g.fillRect(dx,dy,w,l)
+     }
+     g.restore()
+    }
+    g.fillStyle='#162238';g.fillRect(-1,-3,2,7)
+    g.fillStyle=h[3];g.fillRect(-1,-4,2,2)
+    g.restore()
+   }
+  }
+ }
+ // A bigger companion in the ceiling. The first bark on each landing
+ // brings the stars out from the paws to the nose as the echo reaches them.
+ // Repeat barks keep showing the stone without repeating the whole drawing.
+ const seen=new Set()
+ let guide=null,interest=null,returning=0
+ const outline=[
+  [-94,-32],[-79,-34],[-69,-46],[-54,-48],[-40,-40],[-34,-25],
+  [-11,-14],[19,-17],[43,-14],[63,-18],[83,-39],[95,-36],[85,-14],[62,-3],
+  [67,10],[88,24],[85,31],[58,20],[45,16],[31,5],[12,7],[-19,15],[-35,14],
+  [-51,27],[-85,31],[-91,25],[-59,15],[-44,-4],[-62,-16],[-80,-17],[-94,-27]
+ ]
+ const branches=[
+  [[-66,-34],[-55,-47]],       // eye
+  [[-53,-30],[-35,-12],[-23,-21],[-41,-39]], // floppy ear
+  [[-42,-4],[-24,-20]],       // collar
+  [[-30,12],[-18,27],[-25,38],[-34,38]],
+  [[31,5],[38,22],[28,32],[27,40],[44,33],[53,18]]
+ ]
+ function hound(g,calm){
+  if(!guide)return
+  const {x,y,dir,age}=guide,u=calm?0:ease(age/1.52),power=ease(age/.34)*ease((1.56-age)/.65)
+  const stride=sin(u*PI)*9,tail=sin(u*TAU)*9
+  if(power<.01)return
+  g.save()
+  g.translate(x+dir*56*(u-.5),y-stride*1.5)
+  g.scale(-dir,1);g.globalCompositeOperation='lighter'
+  shine(g,0,0,152,'85,147,251',.29*power,78)
+  // Filaments join pinpoints, distinct from the big gold playable stars.
+  function joint([x,y]){
+   if(y>20)return [x+Math.sign(x)*stride,y+stride*.7]
+   return [x,y+(x>60&&y<0?tail:x< -40?-stride*.6:0)]
+  }
+  function draw(points,closed){
+   const joints=points.map(joint)
+   g.beginPath()
+   for(const [x,y] of joints)g.lineTo(x,y)
+   if(closed){g.closePath();g.fillStyle='#729cff';g.globalAlpha=.115*power;g.fill()}
+   g.lineWidth=1.1;g.strokeStyle='#a4caff';g.globalAlpha=.65*power;g.stroke()
+   for(let i=0;i<points.length;i++){
+    const [px,py]=points[i],[xx,yy]=joints[i]
+    const hot=px===-66||px===-42||px===-94&&py===-32
+    const n=power*ease((age+py*.003)/.22),r=hot?3.1:i%3?1.1:1.8
+    shine(g,xx,yy,r*6,hot?'255,185,100':'141,193,255',.72*n)
+    g.fillStyle=hot?'#ffe6a2':'#def4ff';g.globalAlpha=n
+    g.fillRect(xx-r,yy-r,r*2,r*2)
+    if(hot||!(i%3)){g.fillRect(xx-.6,yy-r*2.5,1.2,r*5);g.fillRect(xx-r*2.5,yy-.6,r*5,1.2)}
+   }
+  }
+  draw(outline,true);for(const part of branches)draw(part,false)
+  g.restore()
+ }
+ // A little light remains on the facets the dog walked on. These go out
+ // with the shelf, never promising a foothold that is no longer there.
+ function tracks(g,c){
+  g.save();g.translate(c.x,c.y+16);g.globalCompositeOperation='lighter'
+  for(const d of [-1,1]){
+   const x=d*22,y=d*3
+   shine(g,x,y,22,'255,171,80',.7*c.on)
+   g.globalAlpha=c.on;g.fillStyle='#fff4c5';g.beginPath()
+   g.ellipse(x,y,4.4,3.6,0,0,TAU)
+   for(const k of [-1,0,1]){g.moveTo(x+k*4,y-6);g.ellipse(x+k*4,y-6+abs(k)*1.5,1.55,1.95,k*.3,0,TAU)}
+   g.fill()
+  }
+  g.restore()
+ }
+
+ // The lamp goes out a moment before he springs. Stay visibly in
+ // the pack through that pause, then hop back in on the far bank.
+ function rider(a){
+  return a.pup.out&&(a.pup.at<0||returning>=1)?{...a,pup:null}:a
+ }
  function advance(dt,s,a,events){
-  P.advance(dt,s,a);bloom=a.arrived?min(1,bloom+dt/3.4):0
+  const p=a.pup
+  if(!p.out)returning=0
+  else if(returning||a.arrived&&p.at===Starhollow.stones.length-1&&!p.from&&a.mode==='ground'&&abs(a.x-p.x)<106){
+   returning=min(1,returning+dt/.45)
+  }
+  if(guide){
+   guide.age+=dt
+   if(!a.pup.out||guide.age>=1.56)guide=null
+  }
+  interest=null
+  for(const f of wings){
+   f.age+=dt
+   if(!s.calm&&f.age<1.8)interest={x:f.stone.x,y:f.stone.y-90}
+  }
+  wings=wings.filter(f=>f.age<2.7)
+  P.advance(dt,s,rider(a));bloom=a.arrived?min(1,bloom+dt/3.4):0
   for(const e of events){
    P.common(e,a)
    const c=e.i!=null&&(e.type==='lit'||e.type==='out')?Starhollow.crystals[e.i]:null
+   if(e.type==='lit'&&!s.calm&&!c.dog&&!(c.i%3)&&!wings.some(f=>f.stone===c))wings.push({stone:c,age:0})
    if(e.type==='lit'){const rgb=hue(c.y)[4];for(let i=0;i<12;i++)P.add(rnd(c.l,c.r),c.y-2,rnd(-14,14),-rnd(10,70),rnd(.5,1.2),rnd(1.2,2.8),rgb)}
    if(e.type==='out')for(let i=0;i<10;i++)P.add(rnd(c.l,c.r),c.y+rnd(0,50),rnd(-16,16),rnd(10,60),rnd(.4,.9),rnd(1,2.2),hue(c.y)[4],'mote',60)
    if(e.type==='hush'||e.type==='back'){const c=Starhollow.shades[e.i];for(let i=0;i<8;i++)P.add(rnd(c.l,c.r),c.y+rnd(0,30),rnd(-24,24),rnd(-30,24),rnd(.4,.9),rnd(1.2,2.6),'170,156,255','mote',20)}
@@ -46,7 +161,16 @@ window.StarhollowScene=(()=>{
    if(e.type==='bats')for(let i=0;i<14;i++)P.add(e.x,e.y,rnd(-120,120),rnd(-80,80),rnd(.3,.8),rnd(1,2),'170,130,200')
    if(e.type==='swat')P.burst(e.x,e.y,24,1.3,'200,150,230')
    if(e.type==='dark'){P.burst(e.x-8,e.y-40,16,.8,'255,190,110')}
-   if(e.type==='bark')echoes.push({x:e.x,y:e.y,q:0})
+   if(e.type==='bark'){
+    echoes.push({x:e.x,y:e.y,q:0})
+    const i=a.pup.at
+    if(!seen.has(i)&&[0,3,6].includes(i)){
+     seen.add(i)
+     const dir=i===0?-1:1
+     guide={age:0,dir,x:e.x-dir*102,y:e.y-129}
+    }
+   }
+   if(e.type==='dark')seen.clear()
   }
   for(const e of echoes)e.q+=dt/1.5
   echoes=echoes.filter(e=>e.q<1)
@@ -234,14 +358,17 @@ window.StarhollowScene=(()=>{
  }
  function actors(g,s,v,a,cam){
   const S=Starhollow,t=a.clock,[x,w]=P.view(v),on=(y,h=160)=>y>cam-h&&y<cam+660,p=a.pup
-  P.climber(g,s,a,S.surface,{night:a.lamp.power>.3?1:0,streak:'#cfe6ff',light:'84,96,120'})
-  if(p.out&&p.at>=0)dog(g,p,t)
+  P.climber(g,s,rider(a),S.surface,{night:a.lamp.power>.3?1:0,streak:'#cfe6ff',light:'84,96,120'})
+  if(p.out&&p.at>=0&&returning<1)dog(g,a,p,t)
   dark(g,x,w,cam,a,t)
+  hound(g,s.calm)
+  glasswings(g,a,t,s.calm)
   // What makes its own light
   g.save();g.globalCompositeOperation='lighter'
   for(const c of S.crystals)if(on(c.y)){
    const rgb=hue(c.y)[4],low=c.light>0&&c.light<.75?.35+.65*abs(sin(t*18)):1
    if(c.on>.02){shine(g,c.x,c.y+12,130,rgb,.42*c.on*low,80);g.globalAlpha=.85*c.on*low;g.strokeStyle='#fff';g.lineWidth=1.8;g.beginPath();g.moveTo(c.l+4,c.y);g.lineTo(c.r-4,c.y);g.stroke()}
+   if(c.dog&&c.light>0&&c.on>.4)tracks(g,c)
    // Asleep, there is only a glint along the edge of it
    if(!c.dog||!p.out||a.arrived){g.globalAlpha=(.5+.16*sin(t*1.3+c.i))*(1-c.on);g.strokeStyle=hue(c.y)[2];g.lineWidth=1.6;g.beginPath();g.moveTo(c.l,c.y+1);g.lineTo(c.r,c.y+1);g.stroke()}
    for(const e of echoes){const r=40+520*(1-(1-e.q)**2),d=hypot(c.x-e.x,c.y-e.y);const k=clamp(1-abs(d-r)/70)*(1-e.q);if(k>0){g.globalAlpha=k;g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(c.l,c.y);g.lineTo(c.r,c.y);g.stroke();shine(g,c.x,c.y,90,rgb,k*.5,50)}}
@@ -259,13 +386,21 @@ window.StarhollowScene=(()=>{
   }
   for(const m of S.motes)if(on(m.y))mote(g,m,a,t)
   for(const b of S.bats)if(on(b.y))swarm(g,b,t)
-  beam(g,a,t);if(p.out&&p.at>=0){g.save();g.globalCompositeOperation='lighter';shine(g,p.x,p.y-16,60+60*(p.bark/.32),'255,214,150',.34+.4*(p.bark/.32));g.restore()}
+  beam(g,a,t);if(p.out&&p.at>=0&&!returning){g.save();g.globalCompositeOperation='lighter';shine(g,p.x,p.y-16,60+60*(p.bark/.32),'255,214,150',.34+.4*(p.bark/.32));g.restore()}
   P.loose(g)
   g.save();g.translate(0,cam);P.glass(g,x,w,'2,3,14',.42,'#e8f4ff');g.restore()
  }
- function dog(g,p,t){
+ function dog(g,a,p,t){
   if(!window.paintPoodle)return
-  g.save();g.translate(p.x,p.y);g.scale(.72,.72);paintPoodle(g,0,0,{pose:p.from?'walk':p.bark>0?'happy':'stand',dir:p.face<0?'left':'right',t,poised:true});g.restore()
+  const u=returning,up=!!(u||p.from),z=.72-.17*ease((u-.8)/.2)
+  const x=mix(p.x,a.x-12*a.face,u),y=mix(p.y,a.y-19,u)-51*sin(u*PI)
+  g.save();g.translate(x,y)
+  if(!up){
+   g.fillStyle='#29133199';g.beginPath();g.ellipse(0,0,13,1.8,0,0,TAU);g.fill()
+  }
+  g.scale(z,z)
+  paintPoodle(g,0,0,{pose:up?'walk':p.bark>0?'happy':'stand',dir:p.face<0?'left':'right',t,poised:true,gait:2})
+  g.restore()
  }
- return {begin(){P.begin();echoes=[];bloom=0},advance,landscape,actors,drop(){gems={};milky=deepIce=null;P.drop()},ready:P.ready}
+ return {get interest(){return interest},begin(){P.begin();echoes=[];bloom=returning=0;guide=interest=null;wings=[];seen.clear()},advance,landscape,actors,drop(){gems={};milky=deepIce=null;P.drop()},ready:P.ready}
 })()
