@@ -9,6 +9,8 @@ window.GraniteStream=(()=>{
  // throw, extra width in the plunge, and the exposed side of the rock.
  // Optional final flag means a side channel merges into another fall.
  const curtains=[
+  // The final gap above the handholds carries a narrow outflow from the tarn.
+  [632,429,46,707,24,29,3],
   [300,429,21,726,8,17,3],[306,732,23,1059,-47,20,1],
   [171,430,22,615,-49,26,1],[137,619,24,860,8,21,1,true],[197,426,94,1071,-59,85,0],
   [83,1118,43,1425,-17,25,2],[132,1118,80,1803,87,61,1],[175,1119,99,1803,102,68,1],
@@ -242,7 +244,7 @@ window.GraniteStream=(()=>{
   // The summit pond spills over one low, irregular sill.
   const lake=g.createLinearGradient(0,357,0,433)
   lake.addColorStop(0,'#75bce1');lake.addColorStop(.6,'#469aca');lake.addColorStop(1,'#52ced6')
-  p(lake,115,371,715,351,669,430,389,442,171,435,138,455,121,427)
+  p(lake,115,371,759,348,680,430,389,442,171,435,138,455,121,427)
   for(let i=0;i<190;i++){
    const x=144+noise(i+195)*564,y=373+noise(i)*50
    dot(x,y,i%3?'#a2e5f9aa':'#e5f6ffaa',4+noise(i+7)*26)
@@ -254,6 +256,15 @@ window.GraniteStream=(()=>{
   p('#497993',87,438,144,424,163,440,127,448,108,496,93,507,101,479,76,495)
   p('#132d47',122,432,137,433,104,533,122,503,119,546,100,584,59,604)
   p('#295575',318,425,401,417,482,423,526,415,547,409,559,411,605,399,675,406,762,431,580,458,299,446)
+  // Cut a second outlet between the summit shelves. Ripples converge
+  // into the lip, with two small teeth on either side of the whitewater.
+  p(lake,598,394,693,394,685,411,682,429,626,430,617,410)
+  p('#4fadd1',599,405,627,409,649,420,627,418)
+  p('#b5f5ef',636,422,659,425,670,422,683,424,681,431,628,429)
+  for(let i=0;i<42;i++){
+   const f=noise(70,i),x=617+noise(i,36)*58+10*f
+   dot(x,401+25*f,i%3?'#6ed8df':'#c4f8ee',3+noise(60,i)*9)
+  }
   p('#29658a',285,428,322,421,364,427,332,442,290,444)
   for(const [x,y,h] of [[63,423,140],[123,422,73],[6,457,193],[41,457,158],[18,652,225],[69,725,151]]){
    FernGrove.pine(pen,x,y-h,h*.46,h,y<425?FernGrove.valley:FernGrove.cedar,y>430,5)
@@ -267,13 +278,13 @@ window.GraniteStream=(()=>{
     dot(x+w*noise(x+i),y+noise(i+24)*12,i%2?'#327c98aa':'#73bfcef0',3+18*noise(i))
    }
   }
-  for(const [x,y,w,h] of [[89,441,48,41],[118,431,60,32],[157,440,34,23],[331,431,78,29],[387,428,60,34],[430,426,38,15],[515,418,97,32],[556,417,116,72],[627,410,144,93],[682,376,73,50],[643,438,117,55]]){
+  for(const [x,y,w,h] of [[89,441,48,41],[118,431,60,32],[157,440,34,23],[331,431,78,29],[387,428,60,34],[430,426,38,15],[515,418,97,32],[567,438,58,36],[612,434,28,19],[675,430,22,13],[684,434,76,67],[716,376,63,42],[731,443,69,55]]){
    boulder(pen,x,y,w,h,y%2)
    if(h>35)shrub(pen,x+3,y-h*.63,w,h*.45,4)
   }
   // The two forest edges turn out over the stream. Break up the
   // underside of each clump with a few trailing branches.
-  for(const [x,y,w] of [[56,470,62],[24,480,51],[102,433,60],[63,658,40],[0,665,79],[65,627,46],[532,379,67],[627,369,72]]){
+  for(const [x,y,w] of [[56,470,62],[24,480,51],[102,433,60],[63,658,40],[0,665,79],[65,627,46],[710,366,60]]){
    const a=pen(x,y,w/66,.84)
    a('#0b2c41',-9,-15,32,-19,63,-13,51,3,49,18,35,11,28,17,20,10,3,21,1,4)
    FernGrove.spray(pen(x,y-4,w/50,.65),FernGrove.cedar,3,true)
@@ -301,6 +312,7 @@ window.GraniteStream=(()=>{
    }
   }
   // A long spur splits the water falling from the tarn.
+  shelf(608,707,127,64)
   shelf(92,615,79,44)
   shelf(294,725,90,63)
   shelf(40,1064,288,298)

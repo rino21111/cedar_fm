@@ -71,17 +71,18 @@ function pendulum(g,dir,launch,target,name){
 }
 test('releasing at the top of the long updraft still lets the hands catch the high shelf',()=>{
  const g=visit({home:5},true),{a,move,jump,press,release,tick,wait}=g
- move(961);pendulum(g,-1,633,532,'promontory')
- move(235);jump(183,'spur');jump(375,'overhang');jump(550,'approach')
+ move(961);pendulum(g,-1,643,370,'promontory')
+ move(235);jump(183,'spur');jump(335,'overhang');move(368);jump(575,'approach')
  for(let i=0;i<45&&a.x<695;i++)tick(1)
  press()
- for(let i=0;i<45&&a.x<827;i++)tick(1)
+ for(let i=0;i<45&&a.x<816;i++)tick(1)
+ for(let i=0;i<30&&a.x>805;i++)tick(-1)
  for(let i=0;i<45&&a.y>1795;i++)tick()
  assert.ok(a.rising)
  for(let i=0;i<16&&a.rising;i++)tick(1)
  assert.ok(a.vy< -700)
  release()
- for(let i=0;i<35&&a.x<963;i++)tick(1)
+ for(let i=0;i<35&&a.x<918;i++)tick(1)
  for(let i=0;i<16&&a.mode==='air';i++)tick()
  assert.equal(a.mode,'hang')
  assert.equal(a.pose.l,g.W.paths.find(p=>p.name==='shelf').l)
@@ -156,22 +157,28 @@ for(const dry of [false,true]){
    j(1035,'anchor')
   }
   m(961)
-  pendulum(g,-1,633,532,'promontory')
-  m(235);j(183,'spur');j(375,'overhang');j(550,'approach');m(701)
+  pendulum(g,-1,643,370,'promontory')
+  m(235);j(183,'spur');j(335,'overhang');m(368);j(575,'approach');m(701)
   press()
   for(let i=0;i<100&&a.x<1071;i++)tick(1)
   wait(48);release()
+  assert.equal(a.on?.name,'scree')
+  m(1080);j(1064,'rib')
   assert.equal(a.pose?.l,g.W.seams.find(l=>l.name==='rib').l)
   m(1064);j(954,'shelf');m(1054);j(1170,'slab');m(1314)
   if(dry){
-   j(1371,'dry');j(1293,'dry2');j(1274,'flowers');j(1173,'shale')
+   j(1422,'dry');m(1413);j(1220,'dry2');j(1235,'flowers');j(1173,'shale')
    j(1042,'spruce');m(1048);j(1140,'slant')
   }else{
    j(1216,'traverse');m(1047);j(974,'lookout');m(924)
    j(710,'hollow');m(556);j(495,'cairn');j(618,'arches');m(651)
-   pendulum(g,1,983,1170,'slant')
+   const rope=g.W.ropes[2]
+   for(let i=0;i<180&&!(rope.angle<-.25&&rope.speed<0);i++)tick()
+   pendulum(g,1,977,1170,'slant')
   }
-  m(1260);j(1372,'corner2');j(1343,'lip');j(1160,'falls');m(1244);j(1398,'rim')
+  m(1260);j(1372,'corner2');j(1343,'lip');j(1160,'falls')
+  for(let i=0;i<60&&a.x<1214;i++)tick(1)
+  j(1450,'rim')
   assert.deepEqual(g.saves,[4,5,8,9])
   assert.equal(g.s.discover.weepingstair.topped,true)
   assert.equal(g.exits.length,0)
@@ -180,7 +187,7 @@ for(const dry of [false,true]){
  })
 }
 test('the gorge swing gives a usable takeoff window and survives losing touch',()=>{
- for(const frames of [8,12,20,25]){
+ for(const frames of [20,22,27,30,41]){
   const {press,release,a,tick,wait}=visit({home:5},true)
   press()
   for(let i=0;i<60&&a.mode!=='swing';i++)tick(-1)
@@ -191,8 +198,8 @@ test('the gorge swing gives a usable takeoff window and survives losing touch',(
   press();tick(-1);release()
   assert.equal(a.mode,'air')
   assert.equal(a.line,null)
-  for(let i=0;i<80&&a.mode==='air';i++)tick(a.x>500?-1:0)
-  if(a.mode==='hang'&&a.pose.l===361){assert.ok(frames>=20);continue}
+  for(let i=0;i<80&&a.mode==='air';i++)tick(a.x>365?-1:0)
+  if(a.mode==='hang'&&a.pose.l===408){assert.ok(frames>=20);continue}
   if(a.mode==='hang'){press();wait(42);release()}
   assert.equal(a.on?.name,'promontory','release at frame '+frames)
  }
@@ -330,9 +337,9 @@ test('the crack saves a short swing, then a second drop returns to the rope lant
  press()
  for(let i=0;i<60&&a.mode!=='swing';i++)tick(-1)
  release()
- for(let i=0;i<14;i++)tick(-1)
+ for(let i=0;i<16;i++)tick(-1)
  assert.equal(a.mode,'swing')
- tick(0,true)
+ press();tick(-1);release()
  assert.equal(a.mode,'air')
  assert.equal(a.line,null)
  for(let i=0;i<90&&!a.falls;i++)tick(-1)
@@ -348,4 +355,61 @@ test('the crack saves a short swing, then a second drop returns to the rope lant
  press()
  for(let i=0;i<60&&a.mode!=='swing';i++)tick(-1)
  assert.equal(a.mode,'swing')
+})
+test('tapping straight off the second rope falls short and retries at the same lantern',()=>{
+ for(const hz of [30,60,120]){
+  const {a,tick,press,release,W,s}=visit({home:5},true,hz)
+  press()
+  for(let i=0;i<hz&&a.mode!=='swing';i++)tick(-1)
+  assert.equal(a.mode,'swing')
+  release();press()
+  for(let i=0;i<hz&&!a.falls;i++)tick(-1)
+  release()
+  for(let i=0;i<hz&&a.mode==='tug';i++)tick()
+  assert.equal(a.falls,1)
+  assert.equal(a.on?.name,'anchor')
+  assert.equal(a.x,W.camps[5].x)
+  assert.equal(s.discover.weepingstair.home,5)
+  assert.equal(a.line,null)
+ }
+})
+test('a well-timed gorge release skips the lower landing and lets the player climb across the flake',()=>{
+ const g=visit({home:5}),{a,move,jump}=g
+ move(961);pendulum(g,-1,571,185,'spur')
+ jump(335,'overhang')
+ assert.equal(a.mode,'hang')
+ move(368);jump(575,'approach')
+})
+test('the high rope can swing out of reach and return for the next attempt',()=>{
+ const g=visit({home:8},true),{W,tick,wait,a,press,release,move,jump}=g
+ const rope=W.ropes[2]
+ move(1220);jump(1194,'traverse');move(1047);jump(974,'lookout')
+ move(924);jump(710,'hollow');move(556);jump(495,'cairn');jump(618,'arches');move(651)
+ for(let i=0;i<170&&!(rope.angle>0&&rope.speed>0);i++)tick()
+ assert.ok(rope.angle>0)
+ assert.ok(rope.speed>0)
+ press()
+ for(let i=0;i<60&&a.x<743;i++)tick(1)
+ assert.equal(a.mode,'air')
+ assert.ok(rope.x+Math.sin(rope.angle)*rope.len>a.x+60)
+ for(let i=0;i<60&&a.mode==='air';i++)tick(-1)
+ release();wait(20)
+ assert.equal(a.on?.name,'arches')
+ move(651)
+ for(let i=0;i<180&&!(rope.angle<-.25&&rope.speed<0);i++)tick()
+ pendulum(g,1,977,1170,'slant')
+ assert.equal(a.falls,0)
+})
+test('a short jump at the headwaters lands below the rim with a way back up',()=>{
+ const {a,move,jump,tick,saves}=visit({home:8},true)
+ move(1314);jump(1422,'dry');move(1413);jump(1220,'dry2');jump(1235,'flowers')
+ jump(1173,'shale');jump(1042,'spruce');move(1048);jump(1140,'slant')
+ move(1260);jump(1372,'corner2');jump(1343,'lip');jump(1160,'falls')
+ jump(1358,'lip')
+ assert.equal(a.arrived,0)
+ assert.deepEqual(saves,[])
+ jump(1160,'falls')
+ for(let i=0;i<50&&a.x<1225;i++)tick(1)
+ jump(1440,'rim')
+ assert.deepEqual(saves,[9])
 })

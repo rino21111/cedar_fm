@@ -78,9 +78,9 @@ For music changes, listen through a loop boundary. Bring the 808, desk gates and
 
 **Test a continuous run as well as a careful climb.** From the bridge the same direction should take a runner through three jumps into a swing, or a walker to the stream crossing. A shallow catch should carry the stride. Let a well-timed release or a long ride in the spray skip a shelf, and give the short jump somewhere interesting to land. Play both routes with a thumb held down and with a thumb lifted a little early.
 
-[Watch the climb from Cedar Falls to Blue Tarn](granite-flow.mp4) · [Test both routes](../tests/weepingstair.cjs)
+[Watch a miss and recovery on the way to Blue Tarn](granite-crossing.mp4) · [Test both routes](../tests/weepingstair.cjs)
 
-**Let timing change the route.** At the gorge, a short swing gives you a shelf. A longer arc can put your hands on a higher crack. Test a range of releases from a standing jump at the lantern, including a missed catch. Check both ends of every rope against the stone and the moving hand. Watch the leaves against the water on a phone. They tell you where the spray can carry you.
+**Let timing change the route.** At the gorge, an immediate leap falls short. A later one catches the lower crack. Time the upswing and you can skip a shelf. Sweep the release timing from the same takeoff and record where each attempt goes. A flawless run can hide an automatic crossing. Test a mistimed jump and play through the recovery, too. Check both ends of every rope against the stone and the moving hand. Watch the leaves against the water on a phone. They tell you where the spray can carry you.
 
 **Try both sides of a fork.** Reload at the lantern below the traverse. Climb beside the spray, then use the dry flakes to the right. A checkpoint belongs on common ground. Miss the first catch and check where the boots land.
 

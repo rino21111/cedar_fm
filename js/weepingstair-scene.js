@@ -313,18 +313,29 @@ window.WeepingstairScene=(()=>{
  // lighter wisps peel away. All of it stays behind the rope and rider.
  function air(g,t,cam,a){
   g.save()
-  for(const {x,base,top,r} of Weepingstair.spray){
+  for(const j of Weepingstair.spray){
+   const {base,top,r}=j
    if(base<cam-20||top>cam+590)continue
-   const rising=a.rising&&a.y>=top-12&&a.y<base+32&&abs(a.x-x)<r+12
+   const rising=a.rising&&a.y>=top-12&&a.y<base+32
    const power=rising?clamp(a.charge??0):0,h=base-top
-   const mid=x+power*(a.x-x)*.52
-   shine(g,x,base-h*.46,r*1.2,'4,115,131',.47,h*.68)
+   const center=y=>Weepingstair.current(j,y)
+   // The orange leaves and the wisps describe the same moving air
+   // that carries the player. Keep the bend visible from below.
+   const pools=j.bend?4:1
+   for(let i=0;i<pools;i++){
+    const y=base-h*(i+.5)/pools
+    shine(g,center(y),y,r*1.2,'4,115,131',.47,h*.68/pools)
+   }
    for(let i=0;i<7;i++){
     const q=(t*.87+i*.143+seed(i)*.046)%1,side=i%2?1:-1
     const f=sin(q*PI),y=base-h*q,phase=q*7+i*1.8
-    const u=mid+side*r*(.51+.24*sin(phase))*(1-.39*power)
+    const u=center(y)+side*r*(.51+.24*sin(phase))*(1-.39*power)
     const bend=side*(18+9*cos(phase)),len=(37+39*f)*(.75+.52*seed(i+18))
     shine(g,u,y,r*.52,'97,252,232',f*(.23+.17*power),len)
+    g.save()
+    g.translate(u,y)
+    g.rotate(Math.atan2(center(y-24)-center(y+24),48))
+    g.translate(-u,-y)
     g.beginPath();g.moveTo(u,y+len*.58)
     g.bezierCurveTo(u+bend,y+len*.29,u+bend*.67,y-len*.24,u-bend*.42,y-len*.42)
     g.bezierCurveTo(u+bend*.48,y-len*.28,u+bend*.64,y+len*.25,u,y+len*.58)
@@ -332,12 +343,13 @@ window.WeepingstairScene=(()=>{
     g.fillStyle=i%3?'#a2fff2':'#f5ffff';g.fill()
     g.fillStyle='#edffff'
     g.fillRect(Math.round(u-bend*.64),Math.round(y-len*.46),2,3)
+    g.restore()
    }
    const img=art.leaf??=leaf()
    for(let i=0;i<8;i++){
     const q=(i*.125+t*.55+seed(i+13)*.06)%1
     const phase=i*8.1+q*9,turn=phase+i*4+t*.58
-    const u=mid+r*(.23+.36*seed(i+6))*(1-.48*power)*sin(phase)
+    const u=center(base-q*h)+r*(.17+.28*seed(i+6))*(1-.48*power)*sin(phase)
     g.save();g.translate(Math.round(u),Math.round(base-q*h))
     g.rotate(.91*cos(phase)+sin(turn*.63))
     g.globalAlpha=clamp(sin(PI*q)*2.34)

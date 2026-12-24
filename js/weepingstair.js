@@ -38,10 +38,9 @@ window.Weepingstair=(()=>{
  ledge('anchor',[[944,2625],[1015,2611],[1130,2594],[1249,2599]])
  // The long swing crosses the open air. A late release buys the upper
  // landing. A short one gets a climbable crack below the same landing.
- ledge('promontory',[[208,2460],[324,2446],[441,2439],[553,2450]])
+ ledge('promontory',[[208,2460],[324,2446],[394,2439],[456,2442]])
  ledge('spur',[[90,2314],[188,2309],[266,2316]])
- ledge('overhang',[[252,2219],[346,2203],[422,2199]])
- ledge('approach',[[497,2119],[618,2113],[711,2092]])
+ ledge('approach',[[535,2100],[618,2113],[711,2092]])
  ledge('fin',[[984,1961],[1074,1954],[1137,1961]])
  // Below the upper falls there is an extra traverse west, through spray,
  // to a last long pendulum off the crown of the tree.
@@ -60,9 +59,9 @@ window.Weepingstair=(()=>{
  high('spruce',[[250,535],[334,530],[424,517],[491,508]])
  high('slant',[[461,449],[543,435],[630,421],[738,404]])
  high('corner2',[[689,322],[764,314],[883,301],[969,295]])
- high('lip',[[632,190],[688,199],[784,210]])
- high('falls',[[321,147],[391,135],[494,137],[616,145],[668,146]])
- high('rim',[[706,46],[758,32],[855,22],[934,19],[990,21],[1024,19]])
+ high('lip',[[706,228],[748,217],[812,219]])
+ high('falls',[[321,147],[391,135],[494,137],[616,144]])
+ high('rim',[[778,38],[818,30],[855,22],[934,19],[990,21],[1024,19]])
  function crack(name,offset,x,y,r,dy){
   if(offset){x+=WEST;r+=WEST}
   const mid=mix(x,r,.55)
@@ -79,13 +78,14 @@ window.Weepingstair=(()=>{
  crack('turn',0,1122,2738,1343,7)
  crack('rib',FACE,388,1338,534,-19)
  crack('traverse',FACE,385,1011,620,-14)
- crack('dry',FACE,714,977,788,-6)
- crack('dry2',FACE,616,865,719,-13)
+ crack('dry',FACE,775,981,891,-16)
+ crack('dry2',FACE,558,870,634,-13)
  crack('mist',FACE,324,808,417,-7)
  crack('mist2',FACE,358,708,462,7)
- crack('horn',FACE,576,246,639,-9)
- crack('across',0,415,2539,647,-28)
- crack('edge',0,361,2331,466,-15)
+ crack('horn',FACE,608,226,675,-9)
+ crack('across',0,360,2538,497,-20)
+ crack('overhang',0,238,2211,389,-28)
+ crack('edge',0,408,2324,488,-15)
  crack('rain',0,760,2002,976,-24)
  crack('arete',0,1069,1860,1192,-9)
  crack('spraylip',0,642,3051,717,-3)
@@ -104,8 +104,14 @@ window.Weepingstair=(()=>{
  ].map(([x,y,len,dir])=>({x,y,len,dir,angle:0,speed:0,away:0}))
  const spray=[
   {x:836,base:3172,top:2894,r:75,jet:739},
-  {x:841,base:2114,top:1774,r:82,jet:835}
+  {x:778,base:2114,top:1774,r:65,jet:857,bend:68}
  ]
+ // The upper fall curls around the rock. Follow the upturned leaves
+ // right round the bulge and then back left to the crest.
+ function current(j,y){
+  const h=clamp((j.base-y)/(j.base-j.top))
+  return j.bend?j.x+j.bend*sin(h*PI)-22*h:j.x
+ }
  let sling=null,draft=null,blown=0,free=0
  const handLines=[...paths,...seams]
  let grip,releaseAge,launch,peak,wet
@@ -134,7 +140,13 @@ window.Weepingstair=(()=>{
   for(const r of ropes){
    r.away=max(0,r.away-dt)
    if(sling?.a===r)continue
-   r.speed+=(-1300/r.len*sin(r.angle)-r.speed*4.4)*dt
+   // Open to the wind above the treeline. The same oscillation drives
+   // both the visible knot and the catch test. Let go and it settles
+   // back into the wind from whatever position the rider left it.
+   if(r===ropes[2]){
+    const frequency=2.22,wind=.44*frequency*Math.cos(a.clock*frequency)
+    r.speed+=dt*(3*(wind-r.speed)-frequency*frequency*r.angle)
+   }else r.speed+=(-1300/r.len*sin(r.angle)-r.speed*4.4)*dt
    r.angle+=r.speed*dt
   }
  }
@@ -149,7 +161,7 @@ window.Weepingstair=(()=>{
    if(Math.hypot(dx-gripDist*ux,dy-gripDist*uy)>35)continue
    const len=clamp(Math.hypot(dx,dy+26)-28,r.len-77,r.len)
    const angle=Math.atan2(dx,a.y-29-r.y)
-   const speed=a.vx*Math.cos(angle)-a.vy*sin(angle)
+   const speed=a.vx*Math.cos(angle)-a.vy*sin(angle)+(r===ropes[2]?r.speed*len*.24:0)
    const dir=Math.sign(speed)||r.dir
    r.angle=angle;r.speed=dir*clamp(abs(speed)*1.24,286,430)/len
    a.line=sling={a:r,len,age:0,side:dir,ox:a.x,oy:a.y}
@@ -183,9 +195,16 @@ window.Weepingstair=(()=>{
   // You can cut back on a late release. Banking at the right time
   // carries more horizontal speed and gives a little extra height.
   const impulse=clamp(a.vx*side,0,455)
-  a.face=side;a.vx=side*(230+impulse*.53)
-  const reach=clamp((abs(r.angle)-.54)/.58)
-  place.leave(592+clamp(-a.vy*.49+reach*72,-91,178));a.cut=a.kicked=true;a.kick=1;a.launch=0
+  // The pool rope teaches letting go. Beyond it, a push under the
+  // anchor carries mostly sideways. On the rising arc it carries up.
+  const angle=r.angle*side
+  const lift=r===ropes[0]?1:clamp((angle-.14)/(r===ropes[1]?.69:.81))*clamp(1+a.vx*side/300)
+  const reach=clamp((angle-.54)/.58)
+  const returning=r!==ropes[0]&&a.vx*side<0
+  a.face=side
+  a.vx=returning?a.vx*.8+side*68:side*(230+impulse*.53)*mix(.48,1,lift)
+  place.leave((592+clamp(-a.vy*.49+reach*72,-91,178))*mix(.30,1,lift))
+  a.cut=a.kicked=true;a.kick=1;a.launch=0
   emit('kick',a.x,a.y-43,{side})
  }
  // The wind at the foot of a fall rolls back up with the spray.
@@ -193,7 +212,7 @@ window.Weepingstair=(()=>{
  function updraft(dt){
   blown=max(0,blown-dt)
   if(!a.holding||blown)return false
-  const j=spray.find(j=>abs(a.x-j.x)<j.r&&a.y>=j.top&&a.y<j.base+26)
+  const j=spray.find(j=>abs(a.x-current(j,a.y))<j.r&&a.y>=j.top&&a.y<j.base+26)
   if(!j)return false
   if(!draft&&a.vy<380){
    a.charge=0;draft=j;emit('spray',a.x,a.y)
@@ -201,7 +220,7 @@ window.Weepingstair=(()=>{
   if(draft!==j)return false
   // A glancing pass gives a small lift. Ride the bright core to the
   // crest to convert the whole pitch into one sweeping jump.
-  const core=clamp((1-abs(a.x-j.x)/j.r)*1.8)
+  const core=clamp((1-abs(a.x-current(j,a.y))/j.r)*1.8)
   a.charge=clamp(a.charge+dt*core*2.65)
   a.vy+=(-430-110*core-a.vy)*(1-Math.exp(-dt*11))
   a.wet=true
@@ -215,7 +234,7 @@ window.Weepingstair=(()=>{
  function tick(dt){
   free=max(0,free-dt)
   ropesTick(dt)
-  if(draft&&(!a.holding||a.mode!=='air'||a.y<=draft.top||abs(a.x-draft.x)>=draft.r)){
+  if(draft&&(!a.holding||a.mode!=='air'||a.y<=draft.top||abs(a.x-current(draft,a.y))>=draft.r)){
    if(a.mode==='air'&&a.vy<0){
     const crest=a.y<=draft.top
     const power=crest?a.charge:0
@@ -340,8 +359,11 @@ window.Weepingstair=(()=>{
   const dist=abs(a.x-WEST-239)
   Climb.rush(.12+.26*clamp(1-dist/560)+.08*wet,1200+1400*clamp(1-dist/600))
   if(a.on&&['anchor','launch','arches'].includes(a.on.name)&&a.landed>.09)place.hint('line','Hold '+b+' to catch the rope. Jump again to let go.',4400)
+  if(a.on?.name==='anchor'&&a.falls&&a.landed>.3)place.hint('arc','Let the rope carry you up before you leap.',3600)
   if(a.mode==='swing'&&sling.age>1.45)place.hint('sling','Steer into the swing. Tap '+b+' to leap off.',3600)
-  if(a.on&&a.landed>.1&&(['spray','approach'].includes(a.on.name)||a.on.name==='rowan'&&a.x<1050))place.hint('spray','Where the leaves rise, hold '+b+' to ride the spray.',3900)
+  if(a.on&&a.landed>.1&&(a.on.name==='spray'||a.on.name==='rowan'&&a.x<1050))place.hint('spray','Where the leaves rise, hold '+b+' to ride the spray.',3900)
+  if(a.on?.name==='approach'&&a.landed>.65)place.hint('curl','Follow the leaves. The mist curls back to the left.',3800)
+  if(a.on?.name==='falls'&&a.landed>2.6)place.hint('run','Take a run at the gap. Jump from the very edge.',3400)
   if(a.on?.name==='base'&&a.landed>.16)place.hint('granite',`Hold ${b} to reach the pale crack above.`,3900)
   if(a.mode==='hang'&&grip.p.seam&&grip.time>.45)place.hint('hands',`Move along the crack. Press ${b} again to spring up.`,4650)
   if(a.mode==='hang'&&!grip.p.seam&&grip.time>.85)place.hint('pull',`Hold ${b} to pull up.`,3300)
@@ -352,5 +374,5 @@ window.Weepingstair=(()=>{
   if(a.mode==='wall')a.pose={kind:'brace',side:a.wall,x:a.x+11*a.wall,y:a.y-29,q:clamp(a.wallTime/.14)}
   return a
  }
- return {W,H,WEST,FACE,POOL,paths,ropes,spray,seams,camps:place.camps,lamps:place.lamps,surface:place.surface,look,press:place.press,release:place.release,enter:place.enter}
+ return {W,H,WEST,FACE,POOL,paths,ropes,spray,current,seams,camps:place.camps,lamps:place.lamps,surface:place.surface,look,press:place.press,release:place.release,enter:place.enter}
 })()

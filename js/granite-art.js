@@ -86,7 +86,7 @@ window.GraniteArt=(()=>{
   const pen=SceneRaster.shape(g)
   const {dot,box,oval,noise}=SceneRaster.pens(g)
   // A run of low alpine sedge catches the light on the exposed edges.
-  for(const [name,u,v,h] of [['launch',.14,.34,16],['root',.13,.30,11],['split',.64,.82,7],['promontory',.01,.33,12],['arches',.07,.32,9],['cairn',.06,.29,12],['bank',.01,.058,17],['bank',.26,.34,8],['bank',.70,.77,14],['bank',.94,.99,8],['base',.59,.86,12],['base',.05,.16,6],['ferns',.73,.98,19],['corner',.82,.99,10],['rowan',.53,.85,12],['pine',.04,.21,12],['notch',.63,.95,10],['scree',.58,.89,14],['shelf',.04,.28,9],['slab',.72,.97,12],['lookout',.71,.98,12],['flowers',.32,.54,18],['spruce',.31,.53,13],['rim',.61,.88,9]]){
+  for(const [name,u,v,h] of [['launch',.14,.34,16],['root',.13,.30,11],['split',.64,.82,7],['promontory',.01,.33,12],['arches',.07,.32,9],['cairn',.06,.29,12],['bank',.01,.058,17],['bank',.26,.34,8],['bank',.70,.77,14],['bank',.94,.99,8],['base',.59,.86,12],['base',.05,.16,6],['ferns',.73,.98,19],['corner',.82,.99,10],['rowan',.53,.85,12],['pine',.04,.21,12],['notch',.63,.95,10],['scree',.58,.89,14],['shelf',.04,.28,9],['slab',.72,.97,12],['lookout',.71,.98,12],['flowers',.32,.54,18],['spruce',.31,.53,13],['rim',.61,.88,9],['falls',.73,.81,10]]){
    const l=Weepingstair.paths.find(l=>l.name===name),w=l.r-l.l
    for(let x=l.l+u*w;x<l.l+v*w;x+=2){
     const y=at(l,x)-6,k=(x-l.l-u*w)/((v-u)*w),s=sin(k*3.14)
@@ -195,7 +195,7 @@ window.GraniteArt=(()=>{
  // Give the slabs a broken exposed side. The crown follows the actual
  // path. The corners hang down farther where a flake has stayed attached.
  const depths={nose:122,spray:71,eddy:81,sill:76,anchor:129,
-  promontory:190,spur:94,overhang:132,approach:115,fin:110,hollow:143,cairn:157,arches:103,bank:191,first:45,second:51,third:57,base:67,ferns:63,corner:53,
+  promontory:190,spur:94,approach:115,fin:110,hollow:143,cairn:157,arches:103,bank:191,first:45,second:51,third:57,base:67,ferns:63,corner:53,
   rowan:82,chock:68,right:101,pine:100,notch:114,scree:86,shelf:156,step:57,
   slab:106,lookout:59,flowers:127,shale:38,spruce:99,slant:63,corner2:109,lip:46,falls:185,rim:109}
  const gardens=['promontory','root','launch','anchor','sill','approach','cairn','bank','base','ferns','rowan','pine','shelf','flowers','spruce','rim']
@@ -455,14 +455,21 @@ window.GraniteArt=(()=>{
    p('#1b314a',37,71,61,69,73,51,56,82,43,78,17,100)
    g.restore()
   }
-  for(const r of [[206,2450,348,327,46],[93,2314,173,283,86],[255,2206,164,348,88],[508,2111,179,448,-117],
+  for(const r of [[206,2450,246,310,46],[93,2314,173,283,86],[238,2207,152,276,71],[544,2111,159,362,-87],
     [319,1008,221,288,-22],[493,881,155,235,-26],[544,1157,187,230,-70],
     [750,2744,176,195,178],[627,2886,163,191,-80],[680,3195,187,159,-152],
-    [692,1998,184,190,-152],[388,2322,75,172,-53],[450,2530,171,109,-96]]){
+    [692,1998,184,190,-152],[421,2319,62,172,-53],[373,2530,126,109,-83]]){
    rib(...r)
   }
+  // The wet handhold over the upper chute is the underside of the
+  // right bank. Keep the fracture continuous to the next foothold.
+  const sill=pen(760,2002)
+  sill('#102946',0,0,109,-15,183,-30,233,-37,268,5,208,37,147,51,126,39,68,25,25,21)
+  sill('#274760',7,3,91,-11,143,0,219,-23,193,15,172,35,77,13,30,18)
+  sill('#416180',98,-1,162,-14,146,9,125,8,119,22,116,8)
+  sill('#5c8397',33,8,81,-5,65,8,56,8,38,14)
   // A pocket of scrub in the notch lines up with the deep edge.
-  for(const [x,y,w,h] of [[676,2048,87,44],[452,2399,72,35],[393,2257,103,45],[412,1164,67,45],[537,2515,81,31],[588,3071,91,49],[655,2990,78,24],[519,3214,171,56],[541,2190,77,25],[1027,2803,78,39]]){
+  for(const [x,y,w,h] of [[678,2048,87,44],[412,2399,66,35],[313,2268,67,53],[412,1164,67,45],[420,2523,63,27],[588,3071,91,49],[655,2990,78,24],[519,3214,171,56],[575,2190,77,25],[1027,2803,78,39]]){
    boulder(pen,x,y,w,h,false)
    shrub(pen,x+9,y-h*.48,w*.88,h*.77,4,shade)
   }
@@ -481,16 +488,16 @@ window.GraniteArt=(()=>{
    moss(g,x+(side>0?62:-126),y-52,59,13)
   }
   trailhead(g)
-  for(const [x,y,h] of [[304,2458,142],[244,2460,217],[524,2122,84],[408,1010,149],[555,883,75],[603,1152,107]]){
+  for(const [x,y,h] of [[304,2458,142],[244,2460,217],[571,2117,84],[408,1010,149],[555,883,75],[603,1152,107]]){
    pine(pen,x,y-h,h*.47,h,cedar,true,-9)
   }
-  for(const [x,y,w,h] of [[416,2217,81,51],[277,2432,98,55],[324,2310,116,36],[1120,3437,74,28],[279,2457,133,63],[518,2118,90,40],[410,1010,106,37],[581,1154,77,42],[1210,2605,93,37]]){
+  for(const [x,y,w,h] of [[327,2259,48,27],[277,2432,98,55],[324,2310,116,36],[1120,3437,74,28],[279,2457,133,63],[544,2106,90,40],[410,1010,106,37],[581,1154,77,42],[1210,2605,93,37]]){
    shrub(pen,x,y,w,h,4,shade);moss(g,x-8,y-2,w*.64,14)
   }
   for(const l of [...Weepingstair.paths].reverse())slab(g,l,field)
   for(const l of Weepingstair.seams)fissure(g,l)
   // A hiker's cairn at the outlook and one at the last belay.
-  for(const [x,y] of [[524,2118],[380,1006]]){
+  for(const [x,y] of [[560,2103],[380,1006]]){
    for(const [dx,dy,w,h] of [[-15,2,29,10],[-8,-6,18,10],[-11,-14,19,6],[-5,-18,9,7]]){
     boulder(pen,x+dx,y+dy,w,h,true)
    }
