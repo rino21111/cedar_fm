@@ -1,4 +1,4 @@
-// The Granite Wall. The two paintings are drawn at world scale. Map the top
+// The Granite Wall. Paint directly in climbing coordinates. Map the top
 // of each shelf for boots, and the fissures between them for fingers only.
 // Keep the original room key and all four save indices (0,4,8,9).
 window.Weepingstair=(()=>{
@@ -82,7 +82,7 @@ window.Weepingstair=(()=>{
  })
  // Load the handholds and footholds with the room, before controls go live.
  Object.assign(Discover.rooms.weepingstair,{art:'timberline',directArt:true,refineForeground:true,
-  prepare:()=>window.WeepingstairScene.prepare()})
+  prepare:s=>window.WeepingstairScene.prepare(s)})
  const {a,emit}=place
  Object.assign(a,{rim:'#ffe2a1',wind:.4})
  function reset(){

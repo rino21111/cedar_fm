@@ -184,3 +184,33 @@ test('an unknown saved lantern starts at the bottom',()=>{assert.equal(visit({ho
 test('the granite paintings are shipped with the room',()=>{
  for(const f of ['face','pool'])assert.ok(existsSync(join(__dirname,'../assets/granite-'+f+'.webp')),f)
 })
+
+test('the refined gorge is ready without downloading Original plates and releases its layers on exit',async()=>{
+ const window={},loads=[],released=[]
+ const world={window,Climb:{},ClimbPaint:{},WindwardClimber:{begin(){}},
+  RoomArt:{refined:(s,id)=>s[id+'Art']==='refined'},Weepingstair:{FACE:300},
+  GraniteArt:{make(){loads.push('gorge');return {drop:()=>released.push('gorge')}}},
+  Image:class{},SceneRaster:{loadImage(image,file){loads.push(file);return Promise.resolve(image)}}}
+ runInNewContext(readFileSync(join(__dirname,'../js/weepingstair-scene.js'),'utf8'),world)
+ const scene=window.WeepingstairScene
+ // The previous room is still current when we start loading the next.
+ const s={room:'ravine',ravineArt:'original',weepingstairArt:'refined'}
+ assert.ok(await scene.prepare(s))
+ scene.begin()
+ await scene.prepare(s)
+ assert.equal(scene.ready(),true)
+ assert.deepEqual(loads,['gorge'])
+ scene.drop()
+ assert.deepEqual(released,['gorge'])
+ assert.equal(scene.ready(),false)
+ assert.ok(await scene.prepare({...s,weepingstairArt:'original'}))
+ assert.deepEqual(loads.slice(1),['granite-face.webp','granite-pool.webp','windward-billows.webp'])
+ // Opening Original directly must render a frame, including the
+ // reduced-motion setting, before a player can switch back to Refined.
+ const calls=[]
+ Object.assign(world.Weepingstair,{POOL:1800,seams:[],lamps:[],camps:[]})
+ world.GraniteWater={paint(g,y,t,calm){calls.push([y,t,calm])}}
+ const g={save(){},restore(){},translate(){},drawImage(){}}
+ scene.landscape(g,{room:'weepingstair',weepingstairArt:'original',calm:true},{},{clock:4},2710)
+ assert.deepEqual(calls,[[2410,0,true]])
+})

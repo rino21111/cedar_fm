@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1e2c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2316202d'/%3E%3Cpath fill='%23ffb756' d='M16 2 7 14h4l-6 8h8v6h6v-6h8l-6-8h4z'/%3E%3C/svg%3E">
+<title>Cedar Falls · Cedar FM</title>
+<style>
+@font-face{font-family:Cedar;src:url('../assets/pixel-bold.ttf')}
+*{box-sizing:border-box}body{margin:0;background:#0f1e2c;color:#fff0cf;font:16px/1.4 system-ui}
+main{width:min(100%,1312px);padding:clamp(10px,2vw,26px);margin:auto}
+header,nav,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+a,button{color:inherit;font:17px Cedar,monospace;text-decoration:none}
+a:hover{color:#ffac66}h1{margin:0;font:clamp(24px,4vw,40px) Cedar,monospace}
+span{color:#ffa862}nav{margin:16px 0 12px}
+button{background:#193344;color:#c2d7da;border:0;cursor:pointer;padding:10px 15px;border-radius:6px}
+button[aria-pressed=true]{color:#172433;background:#ffc17e}
+figure{margin:0;position:relative}
+img{display:block;aspect-ratio:16/9;width:100%;background:#091521}
+figcaption{position:absolute;left:10px;bottom:10px;padding:4px 10px;border-radius:4px;font:17px Cedar,monospace;background:#0d1b29de}
+section{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+footer{margin:14px 0}footer a{padding:10px 0;color:#ffca91}
+@media(max-width:780px) and (orientation:portrait){section{grid-template-columns:1fr}button{padding:10px 4px;flex:1}nav{gap:4px}button,a{font-size:15px}}
+@media(max-height:460px){main{padding:8px 15px}h1{font-size:22px}header{float:left;margin:6px 0}h1{display:none}header>a{font-size:16px;padding:5px}nav{justify-content:flex-end;margin:0 0 8px}section{clear:both}button{padding:6px 9px}footer{margin:3px 0}}
+</style>
+<main>
+ <header><h1>Cedar Falls <span>·</span> The Granite Wall</h1><a href="../?ravine=refined">Walk the trail ↗</a></header>
+ <nav aria-label="View along the trail">
+  <button data-scene="bridge" aria-pressed="true">Bridge</button>
+  <button data-scene="bell" aria-pressed="false">Bell</button>
+  <button data-scene="pool" aria-pressed="false">Pool</button>
+  <button data-scene="wall" aria-pressed="false">Climb</button>
+  <button data-scene="rim" aria-pressed="false">Rim</button>
+ </nav>
+ <section aria-live="polite">
+  <figure><img src="cedar-falls/bridge-before.jpg" alt="Bridge, previous artwork"><figcaption>Before</figcaption></figure>
+  <figure><img src="cedar-falls/bridge-after.jpg" alt="Bridge, revised artwork"><figcaption>After</figcaption></figure>
+ </section>
+ <footer><a href="granite-wall.mp4">▶ Watch the climb</a><a href="../?weepingstair=refined">Try the wall ↗</a></footer>
+</main>
+<script>
+const tabs=document.querySelectorAll('button')
+for(const button of tabs)button.onclick=()=>{
+ for(const tab of tabs)tab.setAttribute('aria-pressed',tab===button)
+ const id=button.dataset.scene
+ for(const [i,img] of document.querySelectorAll('img').entries()){
+  img.alt=button.textContent+(i?', revised artwork':', previous artwork')
+  img.src='cedar-falls/'+id+(i?'-after':'-before')+'.jpg'
+ }
+}
+</script>
+</html>

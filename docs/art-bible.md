@@ -441,19 +441,19 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 **Redraw** · Pass 05 · Refined trial available · Original in PDF p. 22
 
-- **Reuse.** Borrow layered distance, groups of dark evergreen branches and the existing gorge air. Use the current bridge path and camera.
+- **Reuse.** Borrow layered distance, groups of dark evergreen branches and the existing gorge air. Use the current bridge path and camera. Keep the space around the bell open. Compare the warm path, mossy rocks and broken white water with Fern Falls at playing size.
 - **By hand.** Give the narrow bridge a solid readable lip across the spray. Show its load resting on two banks. Darken the gap under the span, gather spray at impact and clear the trail behind the bell.
 - **Play check.** Cross both ways with the dog. Watch feet at each bank, look through the opening as the camera pans and test the bell from the approach.
 - **Source.** [`ascent-trail.js`](../js/ascent-trail.js), [`alpine.js`](../js/alpine.js), [`alpineair.js`](../js/alpineair.js)
 
 #### Climbing from Cedar Falls to Blue Tarn
 
-[The Granite Wall](../index.html?weepingstair=refined) · [Original](../index.html?weepingstair=original) · [Watch the crossing](granite-falls.mp4)
+[The Granite Wall](../index.html?weepingstair=refined) · [Original](../index.html?weepingstair=original) · [Compare the bridge and climb](cedar-falls.html) · [Watch the crossing](granite-wall.mp4)
 
 - **Distance.** In the gorge, follow the spray from the water to the break in the wall. At the rim look for the same blue water and mountain skyline as the resting place at the tarn.
-- **Contact.** The toes land on the broad shelves. The fingertips stay on the thin, pale flakes. Keep a dark plane directly underneath each flake and leave clear space around it. Check the shadow and the trailing boot where a pull ends.
+- **Contact.** The toes land on the broad shelves. The fingertips stay on the thin, pale flakes. Keep a dark plane directly underneath each flake and leave clear space around it. Check the shadow and the trailing boot where a pull ends. Paint from the climbing paths so changes to handholds and footholds stay visible.
 - **Motion.** Follow the water past the joint between the pines and the high granite. Watch the drops pass behind the rock. Check that the frond bases and the stems of the lupines stay planted as the camera climbs.
-- **Source.** [Rock and holds](../js/weepingstair.js) · [Paint](../js/weepingstair-scene.js) · [Water](../js/granite-water.js) · [Climber](../js/granite-climber.js)
+- **Source.** [Rock and holds](../js/weepingstair.js) · [Stone and ferns](../js/granite-art.js) · [Water](../js/granite-stream.js) · [Skyline](../js/granite-vista.js) · [Scene](../js/weepingstair-scene.js) · [Climber](../js/granite-climber.js)
 
 ### On the upper trail
 

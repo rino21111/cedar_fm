@@ -458,5 +458,5 @@ window.FernGrove=(()=>{
   shrub(pen,x,y,w,h,4,brushSun)
   tassel(pen,x+w*.43,y-h*.5,w*.23,h*.93,cedar,4)
  }
- return {paint,animate,moss}
+ return {paint,animate,moss,pine,shrub,boulder,spray,cedar,shade,valley,mist,sun}
 })()

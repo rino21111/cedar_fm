@@ -8,19 +8,23 @@ window.WeepingstairScene=(()=>{
  const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}
  const files=['face','pool','billows']
  let art={},loading,interest,fishAge,swiftAge,bits=[],wakes=[],butterflies=[]
- function prepare(){
+ function prepare(s){
+  if(s&&RoomArt.refined(s,'weepingstair')){
+   art.gorge??=GraniteArt.make()
+   return true
+  }
   if(loading)return loading
   const visit=art
   loading=Promise.all(files.map(n=>SceneRaster.loadImage(new Image(),(n==='billows'?'windward-':'granite-')+n+'.webp'))).then(images=>{
    if(visit!==art)return false
    files.forEach((n,i)=>art[n]=images[i])
    return true
-  }).catch(()=>{if(visit===art)drop();return false})
+  }).catch(()=>{if(visit===art&&!art.gorge)drop();return false})
   return loading
  }
- function drop(){art={};loading=null;bits=[];wakes=[];interest=null;butterflies=[]}
+ function drop(){art.gorge?.drop();art={};loading=null;bits=[];wakes=[];interest=null;butterflies=[]}
  function begin(){
-  prepare()
+  if(!art.gorge)prepare()
   bits=[];wakes=[];interest=null;fishAge=swiftAge=null
   butterflies=[[444,541],[494,539],[758,740],[706,407],[554,139]].map(([x,y],i)=>({
    x,y:y+Weepingstair.FACE+(i<2?1500:0),age:-1,i
@@ -288,60 +292,23 @@ window.WeepingstairScene=(()=>{
   const f=art.fronds??=LakeFerns.stand(bankLeaves)
   g.drawImage(LakeFerns.render(f,s,t,false),0,Weepingstair.H-90,165,90)
  }
- // A small chip on the worn corners catches the light. Leave the
- // middle of each shelf quiet enough to read a planted boot.
- function footing(g,p,i){
-  if(i<4)return
-  const snap=SceneRaster.snap
-  for(const side of [-1,1]){
-   const end=side===1?p.l:p.r
-   const start=end+side*(7+21*seed(i+side*43))
-   for(let k=0;k<3;k++){
-    const v=91*i+5*k+side,x=snap(start+side*(k*4+6*seed(v)))
-    const y=snap(at(p,x)+seed(v+1)*2),w=(3+Math.round(5*seed(v+5)))*.75
-    g.fillStyle='#57364085';g.fillRect(x,y+.75,w,1.5)
-    g.fillStyle='#e2b178';g.fillRect(x+.75,y,w,.75)
-    g.fillStyle='#fff0c3';g.fillRect(x-.75,y-.75,w*.75,1.5)
-   }
-  }
- }
- // A handful of lupines among the flowers behind the trail. Each spike
- // has its own profile. The wind reaches the top, leaving the roots still.
- const clumps=[[26,2991,41],[882,2885,32],[745,2657,28],
-  [522,2326,32],[505,2006,28],[827,1696,29],[845,1013,39],[598,427,31]]
- function lupines(g,cam,t,still){
-  const F=SceneRaster.scale,round=Math.round
-  g.save();g.resetTransform()
-  for(const [x,y,h] of clumps){
-   if(y<cam||y>cam+600)continue
-   const X=round(x*F),Y=round((y-cam)*F)
-   for(let i=0;i<3;i++){
-    const id=3*x+i,height=round(h*F*(i===1?1:.42+seed(id)*.5))
-    const sway=still?0:sin(t*2+x+i*.7)+.5*sin(t*3.7+y)
-    const lean=i*3-5+sway*2
-    const base=X+i*10-10,j=Y-round(5*seed(id+71))
-    for(let d=0;d<height;d+=2){
-     const u=d/height,a=base+round(lean*u*u),b=j-d
-     g.fillStyle='#516137';g.fillRect(a,b,2,2)
-     if(u<.28){
-      g.fillStyle=d%4?'#97ac31':'#5b812a';g.fillRect(a-(d%4?4:0),b,4,2)
-     }else{
-      const r=u<.71?3:u<.84?2:1,bud=a+(d%4?-r:0)
-      g.fillStyle='#56477d';g.fillRect(a-r,b,r*2+1,3)
-      g.fillStyle=i%2?'#9673c4':'#ac78bb';g.fillRect(bud,b,r+1,2)
-      if(seed(id+d)>.4){g.fillStyle=u<.72?'#dfa6df':'#ffe3e9';g.fillRect(bud-1,b,2,2)}
-     }
-    }
-   }
-  }
-  g.restore()
- }
  function landscape(g,s,v,a,cam){
-  const {FACE,POOL,seams,lamps,camps}=Weepingstair
+  const {lamps,camps}=Weepingstair
   const t=s.calm?0:a.clock
   const refined=RoomArt.refined(s)
   g.save();g.translate(0,-cam)
   g.imageSmoothingEnabled=false
+  if(!refined&&!art.face)prepare()
+  if(refined||!art.face){
+   art.gorge??=GraniteArt.make()
+   art.gorge.draw(g,t,cam)
+   bank(g,s,t,cam)
+  }else original(g,t,cam,s)
+  for(const c of lamps)if(c.y>cam-10&&c.y<cam+610)lamp(g,c,camps.indexOf(c)<=a.rest,t)
+  g.restore()
+ }
+ function original(g,t,cam,s){
+  const {FACE,POOL,seams}=Weepingstair
   if(cam<FACE+30)crown(g,t)
   if(art.face&&cam<POOL+36)panel(g,'face',FACE,cam,30)
   if(art.billows&&cam<FACE+467)g.drawImage(art.clouds??=fogbank(),0,FACE-85)
@@ -361,21 +328,11 @@ window.WeepingstairScene=(()=>{
    shine(g,174+sin(t*2)*12,POOL+21,97,'241,250,255',.6,46)
    g.restore()
   }
-  if(refined){
-   bank(g,s,t,cam)
-   lupines(g,cam,t,s.calm)
-   for(const [i,p] of Weepingstair.paths.entries()){
-    const y=p.path[0][1]
-    if(y>cam-35&&y<cam+580)footing(g,p,i)
-   }
-  }
   art.flakes??=[]
   for(const [i,p] of seams.entries()){
    const y=p.path[0][1]
    if(y>cam-35&&y<cam+570)g.drawImage(art.flakes[i]??=seam(p,i),p.l-5,y-22)
   }
-  for(const c of lamps)if(c.y>cam-10&&c.y<cam+610)lamp(g,c,camps.indexOf(c)<=a.rest,t)
-  g.restore()
  }
  function butterfly(g,b,t){
   if(b.age>3)return
@@ -435,5 +392,5 @@ window.WeepingstairScene=(()=>{
   g.restore()
   if(!s.calm)for(const b of butterflies)if(b.y>cam-12&&b.y<cam+720)butterfly(g,b,t)
  }
- return {begin,advance,landscape,actors,prepare,get interest(){return interest},drop,ready:()=>files.every(f=>art[f])}
+ return {begin,advance,landscape,actors,prepare,get interest(){return interest},drop,ready:()=>!!art.gorge||files.every(f=>art[f])}
 })()

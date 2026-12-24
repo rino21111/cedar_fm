@@ -852,7 +852,7 @@ function loadRoom(r){
  // keeps the lake and trail paintings out of the bedroom's first load.
  const place=window.Discover?.rooms[r]
  if(place){
-  return Promise.all([room,place.prepare?.()??true,...(place.needs||[]).map(Scene.load)]).then(art=>art.every(Boolean)&&art[0])
+  return Promise.all([room,place.prepare?.(s)??true,...(place.needs||[]).map(Scene.load)]).then(art=>art.every(Boolean)&&art[0])
  }
  const next={kitchen:['yard'],music:['cuckoo','basement','yard','props','cove','inlet-sky'],yard:['trail','canopy',...CedarRoad.assets],trail:['fishwater','yard'],lake:['trail','cove','canopy','inlet-sky']}
  next[r]?.forEach(Scene.load)

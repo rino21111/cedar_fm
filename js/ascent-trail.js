@@ -5,6 +5,7 @@
  const {round,min,max,sin,cos,abs,floor,ceil}=Math
  const clamp=x=>min(1,max(0,x))
  const amber=['#763d3e','#8a4841','#a55a46','#b96848','#c97649','#d18550','#de8f4e','#ee9d54','#ffa955','#ffbc67','#ffce76','#ffdd8e']
+ const duff=['#50283a','#70403d','#8b4c42','#a25d49','#b56e52','#c47c58','#d88b59','#ed9b58','#ffa956','#ffba64','#ffcb74','#ffdc8e']
  const seed=i=>abs(sin(i*121.723+68.11)*25712.597)%1
  // The same strip of worn clay bends around each turn. Accumulate
  // distances before painting so no end caps show through at a fork.
@@ -41,6 +42,7 @@
   }
   const {box,dot}=SceneRaster.pens(g)
   const dapple=SceneRaster.dapple(seed)
+  const colors=room==='ravine'?duff:amber
   for(let y=0;y<h;y++){
    let start=0,prev=-1
    for(let x=0;x<=w;x++){
@@ -52,13 +54,21 @@
      // Basalt and pine on either side break the long cast shadows.
      const gap=dapple(u/74,y/25)+.6*dapple(u/28,y/13)+.56*dapple(x/8,y/3)
      const light=clamp(.44+gap*1.7+.22*sin(.035*u))
-     const color=round(2+edge*3+light*(fork?5:4)+dapple(x/12,y/6)+Number(tarn))
+     let color=round(2+edge*3+light*(fork?5:4)+dapple(x/12,y/6)+Number(tarn))
+     if(room==='ravine'){
+      // Two openings in the crowns and a narrow split in the shadow of
+      // the big cedar. Sun falls to the left across the packed earth.
+      const beam=u-437
+      const spill=(mid,span)=>max(0,1-abs(beam-mid)/span)
+      const sky=gap*.46+.72*spill(224,134)+.46*spill(367,37)+.71*spill(765,116)+.63*spill(998,86)-.4*spill(976,17)
+      color=round(2.2+edge*2.6+clamp(.43+sky)*1.5+(sky>.54?4.2:sky>.39?3.3:sky>.24?2.1:sky>.15?.8:0))
+     }
      if(edge>.05)n=(edge<.33?0:edge<.62?12:24)+min(11,color)
     }
     if(n!==prev){
      if(prev>=0){
-      g.globalAlpha=prev<12?.19:prev<24?.46:.81
-      box(start*2,y*2,2*(x-start),2,amber[prev%12])
+      g.globalAlpha=prev<12?.19:prev<24?.46:room==='ravine'?.96:.81
+      box(start*2,y*2,2*(x-start),2,colors[prev%12])
      }
      prev=n;start=x
     }
@@ -83,7 +93,6 @@
 
  // Short and long shoots in one fan, the dark stem left visible through
  // the forks. The larches at the tarn turn sideways in the high wind.
- const spruce=['#10233b','#083c49','#085854','#35743d','#86a633','#d2ce3e']
  const gold=['#242438','#184242','#4a6b31','#92a32e','#d0c83d','#ffe66e']
  function bough(g,x,y,length,height,colors){
   const p=SceneRaster.shape(g)(x,y,length/86,height/41)
@@ -128,15 +137,322 @@
    }
   }
  }
- function firs(g){
-  // Clear the open gap between the two stands so that stray flecks of
-  // sunlit cloud don't hang still while the inlet pans behind them.
-  g.save();g.globalCompositeOperation='destination-out'
-  SceneRaster.shape(g)(0,0)('#000',318,138,416,126,450,93,486,95,506,125,512,189,495,209,427,265,303,244,284,179)
-  g.restore()
-  for(const [x,y,side,w,h] of [[130,96,1,158,87],[138,160,1,118,68],[143,196,1,64,33],[663,69,-1,101,56],[650,127,-1,134,61],[682,192,-1,85,39],[718,50,1,190,88],[731,131,1,126,73],[1695,0,1,191,109],[1610,67,-1,108,41]]){
-   spray(g,x,y,side*w,h,spruce)
+ // Cedar Falls. Keep an open window through to the moving lake. Paint
+ // this whole plane with the same rock, pine and leaf pens as Fern Falls.
+ function grove(g,pen,p){
+  const {pine,shade,valley,cedar}=FernGrove
+  g.clearRect(0,0,g.canvas.width,g.canvas.height)
+  p('#16465b',620,0,2160,0,2160,565,0,565,0,433,216,397,360,415,571,380)
+  for(let i=0;i<17;i++){
+   const x=i*38,h=42+abs(339-x)*.33+40*seed(i)
+   pine(pen,x,443-h,h*.54,h,valley,false,4*sin(i))
   }
+  for(const [x,y,w] of [[18,85,128],[72,137,118],[162,204,106],[193,263,62],[234,309,54],[304,353,42],[361,365,57],[426,324,64],[485,234,98],[534,169,104],[613,33,192]]){
+   pine(pen,x,y,w,504-y,x<201||x>462?cedar:shade,x===162||x===485,5*sin(x))
+  }
+  for(const [start,end] of [[625,1130],[1547,2240]]){
+   for(let x=start;x<end;x+=38){
+    const y=91*seed(x)-123
+    pine(pen,x,y,128+32*sin(x),401-y,shade,false,-6*cos(x))
+   }
+   for(let x=start;x<end;x+=76){
+    const w=8+seed(x+23)*14,offset=11*sin(5*x)
+    const a=pen(x+17*sin(x),0,w/15,1)
+    a('#12263b',-7,387,offset-6,0,offset+6,0,11,364,20,382)
+    a('#5a4040',-3,376,offset-3,1,offset+4,0,8,365,2,332)
+    a('#976248',2,260,5,166,8,303,4,294,1,329)
+    a('#d18d44',1,211,5,202,7,226,1,239)
+    a('#193042',2,187,-25,145,-13,155,0,172,19,153,36,149,17,163)
+    pine(pen,x,57*sin(x)-96,173+36*cos(x),217+84*seed(x),cedar,false,offset/2)
+   }
+  }
+  // Light through the gap reaches the back of the wet rock only.
+  const air=g.createLinearGradient(0,0,0,388)
+  air.addColorStop(0,'#fffdb857');air.addColorStop(1,'#84dfff08')
+  p(air,990,0,1082,0,832,426,710,402)
+  p(air,1087,0,1103,0,864,422,839,450)
+  p(air,1030,0,1054,0,769,413,740,396)
+  p('#164454',848,249,892,273,923,311,927,381,836,420,826,343)
+  pine(pen,884,201,85,194,shade,false,-6)
+ }
+ const bark=['#171b2f','#281d29','#412427','#552c28','#703629','#874629','#a75730','#cd7439','#f69a47','#ffc361','#ffdf8b']
+ function redcedar(g,pen,x,y,w,bend){
+  const {box}=SceneRaster.pens(g)
+  // Follow the fluting all the way down to each buttress. Bands of
+  // light cross several flutes together, then fade out at the roots.
+  for(let j=0;j<y;j++){
+   const v=j/y,heel=max(0,(v-.69)/.31)**2
+   const m=x+bend*(1-v)+4*sin(6*v+x*.5)
+   const half=w*(.42+.09*v+.53*heel)
+   let a=round(m-half)
+   for(let i=1;i<=16;i++){
+    const u=i/16,d=sin(i*11+j*.019)+.42*cos(j*.052+i)+.18*sin(j*.13-i*2.3)
+    const b=round(m+half*(2*u-1+.026*d))
+    const z=j+m*.77+2.7*d+(u-.5)*w*.78-x*.77+45*cos(x)
+    const sun=z>143&&z<173||z>191&&z<201||z>244&&z<254
+    const k=round(1+u*3.6+sin(13.19*i+x)*1.3+d*.67+(sun&&u>.30?3.4:0)-heel*1.55)
+    const tint=n=>bark[min(10,max(0,k+n))]
+    box(a,j,b-a,1,tint(-2))
+    if(b>a+2)box(a+2,j,b-a-2,1,tint(0))
+    if(b>a+4&&d>.14)box(b-2,j,2,1,tint(1))
+    if(b>a+6&&d>.81)box(a+3,j,1,1,tint(-2))
+    a=b
+   }
+  }
+  const p=pen(x,y,w/100,1)
+  p(bark[1],-22,-103,-22,-149,-7,-200,-9,-166,-4,-153,-11,-121,-11,-152,-15,-158)
+  p(bark[6],-21,-129,-16,-159,-7,-201,-10,-177,-15,-156)
+  if(w===128){
+   p(bark[1],25,-222,14,-259,21,-305,33,-288,34,-267)
+   p(bark[4],25,-229,18,-258,22,-296,29,-285,30,-270)
+   p(bark[2],25,-251,21,-263,23,-277,28,-270)
+   p(bark[7],33,-261,32,-287,22,-306,35,-292)
+  }
+  for(const [dx,dy,z] of [[-43,-34,-1.21],[44,-28,1.04],[-8,-16,-.81],[9,-7,.77]]){
+   const a=pen(x+dx*w/100,y+dy,z*w/138,1)
+   a(bark[0],-13,10,-8,-39,11,-108,10,-76,32,-31,70,-8,136,16,108,19,80,11,61,16,28,18)
+   a(bark[3],-9,4,0,-61,10,-100,10,-68,30,-30,64,-7,122,14,82,6,49,8,37,1,22,11)
+   a(bark[5],1,-8,7,-82,19,-37,38,-24,63,-7,95,6,66,1,47,-11,33,-8,18,-27,10,-31)
+   a(bark[7],10,-65,18,-39,33,-23,24,-27,15,-36)
+   a(bark[1],4,1,12,-35,18,-26,21,-12,10,-18)
+   a(bark[1],34,13,43,-8,57,-1,83,3,63,5,47,1)
+   const u=x+dx*w/100+z*w*.54
+   FernGrove.boulder(pen,round(u-18),y+dy+27,53,34,x===1696)
+   FernGrove.moss(g,round(u-30),y+dy+10,49,19)
+  }
+ }
+ function crowns(pen){
+  const {spray,cedar,sun}=FernGrove
+  // A single fork dips into the open sky. Expose the wood between
+  // sprays and reserve the yellow tips for its sunward end.
+  for(const [x,y,w,h] of [[60,65,241,73],[98,143,139,69],[132,-25,234,62],[656,54,-231,48],[704,122,185,59],[803,-23,155,54],[1687,49,-238,67],[1710,5,211,65],[1894,120,-131,39],[1899,80,187,47],[2161,14,-224,93]]){
+   const p=pen(x,y,w/200,h/60)
+   p(bark[0],-6,-19,6,-6,65,11,116,9,156,28,192,33,137,30,107,17,70,26,24,18,11,26,0,39)
+   p(bark[4],0,-9,21,5,66,14,112,11,145,28,105,16,69,22,11,13,2,23)
+   p(bark[6],18,3,51,10,83,13,54,14,27,10)
+   p('#122834',68,22,101,47,130,52,92,48,57,22)
+   for(const [i,u] of [.08,.16,.24,.32,.39,.53,.62,.76,.84,.94].entries()){
+    const dx=x+w*u,dy=y+h*(.56*u+.086*sin(7*u))
+    const size=abs(w)/192*(1.42-u*.6),dir=Math.sign(w)
+    const spread=1.13+.38*sin(i*2.7+x),lift=.91+.51*cos(i*2.4+x)
+    spray(pen(dx,dy+3,dir*size*spread,size*lift),cedar,3,i%3!==1)
+    spray(pen(dx,dy-8*size,dir*size*1.18,-size*lift),cedar,3,i%3===0)
+    if(i%3===0)spray(pen(dx,dy-2*size,-dir*size,.93*size),cedar,3,true)
+    spray(pen(dx,dy-(7+6*sin(i*3+x))*size,dir*size*1.1,size*lift),cedar,4,i%2===0)
+    if(i>6&&x<703)spray(pen(dx,dy-10*size,dir*size,size),sun,i===9?5:4,true)
+    if(i%3!==1){
+     const ux=dx+dir*size*spread*22,vy=dy+size*lift*14
+     spray(pen(ux,vy,dir*.67,size*.72),cedar,3,i%2===1)
+     spray(pen(ux+12*dir,vy+4,dir*.66,.53),cedar,4,false)
+    }
+    if(i%3!==2)spray(pen(dx+dir*size*17,dy-8*size-lift*size*7,dir*.8,-.83),cedar,3,false)
+   }
+   const q=pen(x+w*.49,y+h*.70,w/139,h/71)
+   spray(q,cedar,4,true)
+  }
+  for(const [x,y,w,h,k] of [[134,68,1.52,2,4],[212,76,1.07,1.67,4],[239,106,.87,1.5,5],[302,26,1.27,1.15,4],[295,104,1.22,1,5],[518,75,-1.21,1.77,3],[483,71,-.94,.72,4],[559,58,-.9,1.46,4],[746,156,1.27,1.3,4],[830,174,1,.65,3],[1514,90,-1,.85,3],[1565,57,-1.6,2,4],[1692,20,1.44,.71,4],[1760,26,1.82,1.61,5],[1971,93,1.2,.9,4]]){
+   spray(pen(x,y,w,h),k===5?sun:cedar,k,true)
+  }
+  for(const [x,y,b] of [[128,2,1],[201,19,1],[243,44,1],[264,23,1],[300,63,1],[266,117,1],[569,100,-1],[523,107,-1],[457,56,-1],[403,54,-1],[1503,85,-1],[1737,14,1]]){
+   spray(pen(x,y,b,.81),cedar,3,true)
+   spray(pen(x+26*b,y+7,b*.71,.82),cedar,4,false)
+  }
+ }
+ // Runners of moss cling to the underside of wet shelves. Anchor
+ // each shrub to a broken face instead of ending in a straight cut.
+ function outcrop(pen,x,y,w,h,lit){
+  const {shrub,sun,cedar}=FernGrove
+  const p=pen(x,y,w/100,.86)
+  p('#112d3c',-1,-15,32,-22,67,-18,98,-15,93,3,81,4,74,17,65,14,59,22,48,13,42,15,31,9,11,16,3,28)
+  p('#365568',2,2,16,-6,37,3,22,6,12,12,5,22)
+  p('#254756',50,3,83,-8,91,-3,75,14,62,7,58,20,46,11)
+  p('#537185',24,2,41,1,69,7,52,13,50,8,41,10)
+  shrub(pen,x,y,w,h,lit?4:3,lit?sun:cedar)
+  const shoots=floor(3+w/12)
+  for(let i=0;i<shoots;i++){
+   const dx=x+w*(i+seed(y+i))/shoots
+   const a=pen(dx,y-4,1+.58*cos(i),.14+seed(i+x)**2*(x%3===0?1.07:.63))
+   a('#0d3740',-5,-2,3,2,6,11,2,7,3,16,0,21,-3,12,-5,13,-4,7,-8,5)
+   a(lit?'#3c763d':'#0b4a48',-6,-4,4,-5,5,6,1,4,-1,17,-3,7,-5,9,-4,4)
+   a(lit?'#94af39':'#1e6253',-7,-3,2,-4,3,-1,-1,4,-1,1,-5,6,-4,0)
+  }
+ }
+ // Each step has a deep, wet face below a cap of moss. Keep the
+ // buttresses under the two sheets dark enough to separate the water.
+ function ledge(pen,x,y,w,h,lit){
+  const p=pen(x%2?x+w:x,y,(x%2?-1:1)*w/96,h/160)
+  p('#0e2b42',-7,142,1,67,-1,22,14,-6,67,-10,89,1,97,61,94,80,105,129,89,153,37,157,22,169)
+  p('#274757',-3,139,4,82,1,24,14,-2,67,-8,87,4,96,54,78,80,93,111,91,146,26,158)
+  p('#36556c',3,36,14,1,58,-5,42,19,34,56,27,43,17,50,6,69)
+  p('#4d677a',9,23,17,7,32,1,45,9,29,29,17,35,11,55)
+  p('#758891',11,15,17,1,37,2,35,12,30,9,18,20,12,33)
+  p('#193b54',53,-4,37,25,33,59,40,54,34,79,23,94,31,88,27,145,42,147,51,103,46,78,56,45,54,26,61,4)
+  p('#37586a',55,43,61,5,85,6,93,56,76,73,70,56,65,61,62,90,53,77)
+  p('#526c7f',51,55,64,14,83,17,87,36,73,35,63,52,61,39)
+  p('#182f4b',14,146,29,91,7,116,21,74,10,39,28,66,21,91,39,63,31,108,22,135)
+  p('#3e5d70',33,144,46,96,77,69,86,73,61,92,70,116,57,110,49,152)
+  p('#557083',45,95,76,67,77,56,82,67,75,79,70,75,61,92,55,87)
+  p('#15344d',65,139,78,123,73,104,91,83,81,108,88,114,94,141)
+  if(lit){
+   p('#afab90',8,19,18,12,29,13,21,22,16,21,12,33)
+   p('#f1cb7b',8,22,13,14,22,13,18,16,15,16)
+   p('#a89c83',67,23,81,16,84,30,79,25,72,35)
+  }
+  // The fractured patches under the rim follow one of two slants.
+  for(let i=0;i<6;i++){
+   const x0=x+(.14+seed(x+3*i)*.68)*w,y0=y+(.12+.12*i)*h
+   const a=pen(x0,y0,i%3===0?-.76:1,.72+seed(i+x))
+   a('#2c475a',-5,-4,4,-10,11,-7,8,1,6,11,1,6,-4,10)
+   a('#4d6977',-5,-3,4,-11,10,-7,4,-8,-1,1,-3,7)
+   a(lit&&i===0?'#d1b17d':'#758893',-7,-4,1,-13,10,-8,4,-8,-4,-2)
+  }
+ }
+ // The same start and end points as the falling threads in AlpineAir.
+ // Project each ribbon out over the lip before gravity pulls it down.
+ const ice=['#226ca1','#418dc1','#70b8ea','#99d6ff','#c8f2ff','#eafeff','#fff']
+ function pour(g,x,y,u,v,w,push){
+  const {box}=SceneRaster.pens(g)
+  const folds=[1,3,5,3,1,2,4,5,6,5,3,4,2,3,5,3,1]
+  const n=w>49?folds.length:9,drop=v-y
+  for(let j=0;j<drop;j++){
+   const t=j/drop,f=(Math.sqrt(.32*.32+2.72*t)-.32)/1.36
+   const center=x+(u-x)*f-push*sin(f*Math.PI)
+   const span=w*(1-.17*sin(f*Math.PI)+.15*f*f)
+   let left=round(center-.5*span)
+   for(let i=0;i<n;i++){
+    const dx=sin((i+x)*4+14*f)+.46*cos(i*7+j*.23)
+    const right=round(center+span*((i+1)/n-.5)+dx*1.17)
+    const col=folds[n===9?round(i*1.94):i]
+    const lit=clamp(1-j/11)*2+max(0,(t-.75)*7)+.72*cos(x+i*13+t*16)
+    if(right>left)box(left,y+j,right-left,1,ice[min(6,max(0,col+round(lit)))])
+    left=right
+   }
+   if(seed(j+v)<.39){
+    const k=j+x
+    box(center-span*.5-2-seed(k)*3,y+j,2,1,'#b4edffbe')
+    box(center+(seed(k+6)-.5)*span,y+j,2,2+4*seed(k),'#f2ffff8e')
+   }
+  }
+ }
+ function splash(g,x,y,w,h){
+  const {box,oval}=SceneRaster.pens(g)
+  g.save();g.translate(x,y);g.scale(1,h/w)
+  const fog=g.createRadialGradient(0,0,1,0,0,w)
+  fog.addColorStop(0,'#e3fdfff7');fog.addColorStop(.43,'#c8f5ff90');fog.addColorStop(1,'#90e7ff00')
+  box(-w,-w,2*w,2*w,fog)
+  g.restore()
+  oval(x,y,w*.71,3,'#a1dfff')
+  for(let i=0;i<43;i++){
+   const a=seed(i+x)-.5,b=1-4*a*a
+   oval(x+a*w*1.44,y+3-seed(i+y)*b*h*.33,4+seed(i+265)*8,2+3*b,i%3?'#e8fdffd7':'#aff1ffab')
+  }
+ }
+ function cascadeFace(g,pen,p){
+  const {boulder,shrub,sun}=FernGrove
+  p('#143751',854,406,944,253,967,170,1088,54,1176,23,1239,-8,1661,0,1650,488,915,543)
+  for(const step of [
+   [1004,111,147,207],[1087,80,96,193,1],[1131,72,82,229],
+   [1180,51,125,253],[1264,18,141,292,1],[1370,-8,137,210],[1476,-6,165,230],
+   [889,258,111,217],[947,189,105,208,1],[1021,210,104,220],
+   [1234,162,125,257],[1331,118,108,240],[1409,104,124,205],[1486,61,127,306]
+  ])ledge(pen,...step)
+  // Two sloping tongues of forest. Allow the sheer faces between
+  // them to read as one cliff instead of a staircase of platforms.
+  p('#104849',874,309,885,245,934,205,970,126,1035,94,1087,44,1128,34,1174,42,1165,82,1114,73,1090,102,1083,135,1068,109,1029,141,1003,141,977,188,949,209,934,258,900,273)
+  for(const [x,y,w,h,lit] of [
+   [837,330,100,83],[918,241,72,69],[947,181,96,74],[991,141,75,64,1],[1015,108,104,37,1],[1071,74,81,32,1],[1103,69,74,26],
+   [917,258,64,22],[1018,226,62,33],[1036,218,44,18,1],[1092,96,51,18],
+   [1253,46,84,41,1],[1292,23,132,41,1],[1358,32,93,77],[1402,62,126,113],[1483,81,127,107],
+   [1286,169,77,49],[1330,137,87,33,1],[1397,121,94,71]
+  ])outcrop(pen,x,y,w,h,lit)
+  p('#22415b',951,212,991,197,1028,208,1009,231,1012,256,991,247,978,266,966,239,946,263)
+  p('#365771',955,219,987,201,1007,215,989,224,993,244,980,240,971,256,972,229,959,237)
+  p('#4d677a',936,251,947,213,994,185,1034,200,1011,208,992,207,987,218,968,217,959,225,956,240)
+  p('#9a987b',941,229,953,206,990,184,1024,193,1007,198,986,197,964,214,963,208)
+  p('#e3c281',950,212,963,197,989,184,1009,190,985,190,974,200,963,200)
+  p('#ffe596',963,198,990,184,976,197,973,193)
+  p('#abac95',986,225,1001,208,1009,208,1003,216,1003,230,997,238,995,219)
+  pour(g,1238,-22,1220,58,68,17)
+  splash(g,1220,53,61,29)
+  pour(g,1235,57,1200,279,84,13)
+  pour(g,1194,90,1128,276,24,16)
+  pour(g,1154,211,1141,282,24,9)
+  p('#91d9ff',1080,223,1094,219,1160,206,1157,215,1098,224,1086,229,1067,229)
+  boulder(pen,1093,240,44,42,false)
+  outcrop(pen,1095,208,37,17,true)
+  p('#264a61',1093,221,1104,230,1118,233,1129,220,1128,242,1110,259,1103,252,1094,258)
+  p('#5481a1',1093,221,1108,232,1104,244,1099,235,1095,249)
+  p('#a8def9',1127,230,1134,216,1142,214,1131,225,1128,247,1122,253)
+  pour(g,1081,226,1064,365,21,8)
+  splash(g,1182,280,109,48)
+  for(const step of [[1229,257,124,234,1],[1334,171,144,258],[1443,239,135,180],[957,336,94,130],[1016,356,95,103]]){
+   ledge(pen,...step)
+  }
+  p('#386070',1322,323,1315,273,1321,231,1365,184,1397,151,1425,163,1386,203,1375,205,1350,289,1352,224)
+  p('#69828a',1316,291,1320,230,1365,183,1380,178,1350,209,1338,242,1333,235)
+  p('#a4a687',1337,212,1376,169,1383,179,1359,196,1351,212,1343,210,1338,224)
+  p('#174042',1232,318,1237,257,1286,220,1330,191,1434,130,1495,126,1514,155,1428,178,1376,195,1363,208,1348,201,1297,265,1277,254,1263,271)
+  for(const [x,y,w,h,lit] of [
+   [911,411,72,68],[950,383,62,83],[984,358,62,45,1],[1246,259,47,34],[1271,243,66,34,1],[1312,209,82,55],[1370,183,63,41],
+   [1410,179,126,75],[1499,218,113,97],[1353,337,93,46],[1417,315,138,103]
+  ])outcrop(pen,x,y,w,h,lit)
+  for(const [x,y,w,h] of [[845,366,75,33],[992,256,41,32],[903,233,64,31],[1458,283,91,64],[1365,226,66,32],[1276,72,53,38]]){
+   const a=pen(x,y,w/45,h/40)
+   a('#204356',1,11,3,-14,14,-23,24,-29,43,-35,32,-12,12,-9,11,6)
+   a('#506d77',4,-10,12,-24,23,-28,37,-32,23,-19,11,-12)
+   a('#88958d',8,-16,16,-26,27,-29,18,-20,16,-22)
+  }
+  boulder(pen,1054,492,141,112,false)
+  pour(g,1169,279,1102,485,67,13)
+  pour(g,1217,281,1194,484,44,11)
+  boulder(pen,993,418,90,67,true)
+  shrub(pen,1005,370,54,23,4,sun)
+  splash(g,1080,383,68,32)
+  pour(g,1093,379,1071,487,48,7)
+  boulder(pen,939,450,95,77,false)
+  shrub(pen,936,406,71,35,4,sun)
+  p('#86cdff',987,419,995,405,1064,397,1086,387,1085,417,1053,424)
+  splash(g,1036,406,51,21)
+  pour(g,1026,410,1043,489,76,-9)
+  pour(g,929,399,961,487,30,-9)
+  splash(g,962,484,61,30)
+  splash(g,1116,485,156,68)
+ }
+ function brook(g,p,pen){
+  const {box,oval}=SceneRaster.pens(g)
+  const {boulder}=FernGrove
+  const depth=g.createLinearGradient(0,483,0,720)
+  for(const [z,c] of [[0,'#165785'],[.24,'#0d3c63'],[.52,'#08617e'],[.75,'#008d97'],[1,'#22ac9e']])depth.addColorStop(z,c)
+  p(depth,882,483,1234,483,1450,720,655,720)
+  p('#17426297',865,529,925,545,956,584,937,644,895,652,881,669,830,679,839,691,733,718,650,720)
+  p('#103d5da3',1267,529,1215,564,1186,635,1224,636,1214,651,1306,669,1279,685,1391,716,1454,720)
+  // Break the reflected light into horizontal runs. Leave a breathing
+  // space of jade under the little tumble below the trestles.
+  for(let i=0;i<625;i++){
+   const y=532+188*seed(i+11),w=118+(y-532)*.95
+   const dx=seed(i+52)*2-1,x=1060+dx*w
+   const reflect=abs(dx)<.4&&i%4===1
+   const tone=reflect?'#b5e9ff65':i%3?'#0a35582c':'#65d9e048'
+   box(x,y,3+seed(i+93)*27,1+i%2,tone)
+  }
+  for(let i=0;i<140;i++){
+   const y=656+65*seed(i+38),x=1045+(seed(i+59)-.5)*(203+2.34*(y-652))
+   const tint=i%2?'#d0ffff58':'#73ffe632'
+   box(x,y,7+seed(i+3)*29,1,tint)
+   if(i%3===1)box(x-4,y+1,9,2,tint)
+  }
+  p('#275269',938,596,1033,595,1113,604,1144,623,1256,619,1292,629,1282,656,1141,653,1012,633,948,623)
+  p('#138595',947,589,1007,595,1033,593,1104,601,1158,609,1244,595,1283,623,1145,627,1046,602,950,599)
+  p('#7dd9de',937,596,986,592,1038,597,1098,602,1147,616,1240,612,1198,618,1148,621,1070,603,988,599)
+  for(const sheet of [[994,595,1005,631,61,-3],[1060,602,1084,644,64,-9],[1124,616,1149,654,62,-8],[1266,632,1273,661,34,-4]])pour(g,...sheet)
+  for(const [x,y,w,h] of [[950,631,64,42],[1030,642,36,26],[1098,655,55,32],[1165,664,106,63],[1226,675,53,32]]){
+   oval(x+w*.46,y+2,w*.63,4,'#0b5162')
+   boulder(pen,x,y,w,h,true)
+   box(x+3,y,w*.62,2,'#b8ebff')
+  }
+  splash(g,1016,632,57,22)
+  splash(g,1115,655,89,24)
+  splash(g,1276,662,37,16)
  }
  // The timber bridge seats on two banks. Faces go down first, with
  // the end grain of the decking and both rows of spikes over them.
@@ -224,7 +540,143 @@
    }
   }
  }
- RoomArt.add('ravine',{paint(g){firs(g);trail(g,'ravine');crossing(g)},animate:cascade})
+ function banks(g,pen,p){
+  const {shrub,boulder,sun,cedar,shade}=FernGrove
+  const {box}=SceneRaster.pens(g)
+  p('#0c303b',0,417,345,457,602,400,760,376,838,419,934,448,958,485,897,543,940,622,846,663,782,687,728,720,0,720)
+  p('#0a313e',1174,495,1278,445,1372,344,1474,254,1836,315,2160,226,2160,720,1386,720,1320,694,1289,649,1241,603)
+  // The shorter trees fall away downhill. The dark pocket at the
+  // bell keeps its rope and the player's reaching hand legible.
+  for(const [x,y,w,h,lit] of [
+   [0,490,159,93],[222,472,123,54],[330,504,137,77,1],[424,477,113,81,1],
+   [515,459,81,53],[710,430,128,82],[782,444,120,89,1],[842,478,87,49],
+   [1237,479,120,64],[1293,407,114,78],[1405,359,137,85,1],[1481,326,132,74],
+   [1715,368,135,109],[1899,332,145,91,1],[2029,310,137,84]
+  ])shrub(pen,x,y,w,h,lit?5:3,lit?sun:shade)
+  for(const [x,y,w,h,b] of [[1846,284,51,287,24],[1895,306,84,310,-19],[104,517,107,530,-38],[673,463,128,467,22],[1696,381,159,389,4]]){
+   redcedar(g,pen,x,y,w,b)
+  }
+  crowns(pen)
+  const cross=Alpine.rooms.ravine.trail.cross,dapple=SceneRaster.dapple(seed)
+  for(const [x,y,w,h,lit] of [[46,538,106,50],[139,534,154,78],[591,470,65,71],[654,466,94,54],[707,478,61,57],[1472,410,146,62],[1595,385,95,34,1],[1708,377,82,56],[1881,342,96,50]]){
+   shrub(pen,x,y,w,h,lit?5:3,lit?sun:cedar)
+  }
+  for(const [left,right] of [[0,881],[1260,2160]]){
+   for(let x=left-40;x<right;x+=67){
+    const [y,w]=cross(x*.75),base=round((y-w)*4/3)
+    const lit=x>=193&&x<530||x>=763&&x<850||x>=1480&&x<1621||x>=2016
+    if(x<1249||x>1440)shrub(pen,x,base-7,88+15*sin(x),24+37*seed(x+1),lit?4:3,lit?sun:cedar)
+    if(seed(x+4)>.30)boulder(pen,x+19,base+4,31+seed(x+9)*54,18+seed(x+55)*27,lit)
+    boulder(pen,x-6,base+1,17+seed(x+120)*30,11+seed(x+15)*15,lit)
+   }
+   // Eroded earth along the downhill verge. Follow the actual grade
+   // and taper it to nothing at the shoulders of the bridge.
+   for(let x=left;x<right;x+=2){
+    const [y,w]=cross(x*.75),base=(y+w)*4/3
+    const end=base+13*dapple(x/19,2)+7*dapple(x/7,4)
+    box(x,base-31,2,60+13*cos(x*.056),'#342b38')
+    box(x,base-19,2,end-base+38,'#5d3a38')
+    box(x,base-23,2,end-base+31,'#85513e')
+    box(x,base-8,2,end-base+9,'#b16948')
+    if(dapple(x/13,base/6)>.24)box(x,end+5,2,6,'#bc764d')
+   }
+   for(let x=left-23;x<right;x+=29){
+    const [y,w]=cross(x*.75),base=(y+w)*4/3
+    const k=seed(x+67)
+    if(k>.36)shrub(pen,x,base+43,56,24+15*seed(x*7),k>.83?4:3,k>.83?sun:cedar)
+    else boulder(pen,x,base+32,32+seed(x+3)*21,17+seed(x)*14,false)
+   }
+   // Stagger the fern beds along both banks. Leave the tops of some
+   // rocks bare and in sun where the water has washed off the moss.
+   for(let z=0;z<5;z++)for(let x=left-12;x<right;x+=85){
+    const [y,w]=cross(x*.75),base=(y+w)*4/3
+    const a=x+21*cos(11*z+x),b=round(base+63+53*z+29*seed(x-z))
+    if(b>784||b>565&&(a>914-(b-561)*.96&&a<1130+(b-561)*1.34))continue
+    const lit=sin(x*.02+b*.01)>.5
+    if(seed(x+z*4)>.68)boulder(pen,a,b,102+27*seed(b),44+29*seed(x+5),lit)
+    else shrub(pen,a,b,109,54+23*cos(a),lit?4:3,lit?sun:cedar)
+   }
+  }
+  for(const [x,y,w,h,lit] of [[769,674,117,83,1],[817,636,85,55],[887,628,78,41],[876,591,45,36],[733,700,77,63],[648,727,114,79],[1217,610,69,41],[1251,620,115,62,1],[1287,670,130,83],[1345,707,77,62,1],[1392,725,161,120]]){
+   boulder(pen,x,y,w,h,lit)
+   if(lit)shrub(pen,x-12,y-h*.74,w*.59,h*.47,4,sun)
+  }
+  const wet=['#102b3e','#20394f','#25495a','#416982','#748487','#9a9776','#d8bf7e','#ffdc99']
+  for(const [x,y,w,h] of [[214,694,89,27],[318,692,91,50],[369,666,51,46],[465,708,84,63],[714,705,79,39],[1515,660,112,79],[1582,620,84,53],[1678,664,64,63],[1802,598,86,44],[1973,676,91,49]]){
+   boulder(pen,x,y,w,h,false,wet)
+   if(x%2)shrub(pen,x-23,y-h*.65,w*.82,h*.51,3,cedar)
+  }
+  for(const [x,y,w,h] of [[74,682,99,46],[312,708,130,40],[485,643,63,36],[607,693,114,63],[697,728,85,55],[1257,596,93,29],[1410,635,65,22],[1534,704,134,36],[1583,585,43,15],[1637,573,84,37],[1780,660,72,39],[1931,697,73,41],[2070,610,115,76]]){
+   shrub(pen,x,y,w,h,3,cedar)
+  }
+  for(const [x,y,w,h] of [[557,635,79,26],[281,681,56,24],[708,669,47,22],[1564,525,57,20],[1556,622,48,17],[1444,379,55,31],[1476,376,49,34],[1524,361,80,24],[1783,586,72,32],[2118,606,56,39]]){
+   FernGrove.moss(g,x,y,w,h)
+  }
+  // Little stones settle in the eddies under larger ones. Wet lines
+  // belong at their feet, never across the bank.
+  for(const [x,y,w,h] of [[648,720,66,27],[703,711,67,35],[769,688,65,23],[831,677,57,30],[859,669,39,18],[900,641,53,24],[933,637,26,14],[1205,597,37,17],[1248,630,26,15],[1285,666,52,36],[1316,683,38,17],[1367,704,48,20]]){
+   box(x-2,y,w+5,3,'#072e45')
+   boulder(pen,x,y,w,h,h>19)
+   box(x+w*.25,y,w*.4,1,'#8fdcd4')
+  }
+  // The two patches of lupine have spread into the gaps between roots.
+  const {line}=SceneRaster.pens(g)
+  for(const [x,y,h,k] of [[329,498,48,0],[344,501,68,1],[359,494,44,1],[371,490,54,0],[1950,332,59,0],[1970,330,43,1],[1913,657,45,0],[1927,656,76,1],[1949,672,58,0]]){
+   line(x,y,x+4,y-h,'#142936',3)
+   line(x+1,y-4,x+4,y-h,'#759339',1)
+   const bloom=flower(k,round(h*.64))
+   g.drawImage(bloom,x-4,y-h,16,bloom.height)
+   shrub(pen,x-17,y,39,22,4,x<400?sun:cedar)
+  }
+  const {plants}=LakeFerns.stand([
+   [103,31,23,9,51,10,15,1],[104,127,42,171,24,12,17,2],
+   [111,109,65,61,13,10,14,3],[121,169,37,207,70,11,16,1],
+   [115,36,43,30,105,12,13,2],[115,106,67,158,77,8,11,2]
+  ])
+  for(const [x,y,w] of [[-98,611,242],[126,469,129],[462,426,139],[563,617,217],[711,431,112],[1411,378,128],[1466,556,234],[1714,324,116],[1864,626,198],[2031,582,286]]){
+   for(const {art} of plants)g.drawImage(art,x,y,w,round(w*.54))
+  }
+ }
+ function dappling(g){
+  // Let broad shadows hold, with broken colour where light filters
+  // between the boughs. Keep the lake aperture and falls clear.
+  const shade=SceneRaster.dapple(seed)
+  const strips=[[0,0,857,517],[905,64,1112,335],[1271,0,2160,421],[0,517,858,720],[1405,427,2160,720]]
+  g.save()
+  g.globalCompositeOperation='source-atop'
+  for(const [left,top,right,bottom] of strips){
+   for(let y=top;y<bottom;y+=2){
+    let last=0,start=left
+    for(let x=left;x<=right+1;x+=2){
+     const u=x+.83*y
+     const fall=shade(u/58,y/34)+.61*shade(x/16,y/17)+.52*shade(x/5,y/4)
+     const n=x>=right?0:fall>.56?2:fall>.21?1:fall<-.36?-1:0
+     if(n===last)continue
+     if(last){
+      g.fillStyle=last===2?'#ffbe6031':last===1?'#ffe4a815':'#041b392b'
+      g.fillRect(start,y,x-start,2)
+     }
+     last=n;start=x
+    }
+   }
+  }
+  g.restore()
+ }
+ function ravine(g){
+  const pen=SceneRaster.shape(g),p=pen(0,0)
+  grove(g,pen,p)
+  cascadeFace(g,pen,p)
+  brook(g,p,pen)
+  banks(g,pen,p)
+  dappling(g)
+  trail(g,'ravine')
+  // Chips soften the transition from the broad dirt path to the planks.
+  for(const [x,y,w,h] of [[782,487,33,11],[802,493,21,11],[815,491,44,16],[831,492,13,11],[806,530,13,9],[1291,493,26,8],[1306,491,41,15],[1330,487,26,12],[1346,486,21,17],[1361,483,13,10],[1320,515,26,11]]){
+   FernGrove.boulder(pen,x,y,w,h,x%3===0)
+  }
+  crossing(g)
+ }
+ RoomArt.add('ravine',{paint:ravine,animate:cascade})
  // Blue Tarn. The still reflection sits above a submerged shelf. Keep
  // the lichen and the lower stones visible through the lighter water.
  const shoreline=[[809,426],[884,421],[920,417],[969,408],[1048,403],[1141,407],[1229,410],[1286,425],[1324,431],[1297,445],[1290,460],[1255,462],[1240,473],[1195,476],[1154,486],[1122,490],[1031,489],[972,487],[933,480],[885,475],[822,455]]
