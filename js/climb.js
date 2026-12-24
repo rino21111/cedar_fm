@@ -423,7 +423,7 @@ window.Climb=(()=>{
    carry=min(carry+dt*PACE,.078)
    while(carry>=STEP){carry-=STEP;step(STEP,dir,down)}
    sync(s);a.best=max(a.best,height())
-   cam.follow(dt,a,a.mode,a.vy,s.calm,on.eye?.(),on.haste?.())
+   cam.follow(dt,a,on.viewMode?.()??a.mode,a.vy,s.calm,on.eye?.(),on.haste?.())
    const finger=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches
    if(finger&&!turned&&a.clock>9&&a.mode==='ground'){turned=true;if(matchMedia('(orientation:portrait)').matches)A.toast('There is more to see with the phone on its side.',5200)}
    if(on.after?.(finger?'▲':'Space',dir))return true

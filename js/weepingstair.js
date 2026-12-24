@@ -12,13 +12,13 @@ window.Weepingstair=(()=>{
  }
  const east=(n,y,p)=>ledge(n,p.map(([x,v])=>[WEST+x,y+v]))
  const low=(n,p)=>east(n,POOL,p),high=(n,p)=>east(n,FACE,p)
- // Enter on the tongue of land between the two approaches. The lower
- // line runs across the boulders. Turn back up the bank for the sling.
- ledge('root',[[155,3854],[214,3843],[318,3840],[390,3850]])
- ledge('split',[[448,3746],[535,3734],[647,3742]])
- ledge('launch',[[540,3624],[616,3627],[737,3608]])
+ // Come straight off the bridge. A running line rises over the bank.
+ // Miss a step and the low road continues to the stepping stones.
+ ledge('root',[[222,3916],[281,3907],[369,3901]])
+ ledge('split',[[416,3814],[472,3805],[545,3797]])
+ ledge('launch',[[596,3707],[675,3703],[763,3686]])
  ledge('nose',[[1071,3437],[1135,3433],[1227,3447]])
- ledge('bank',[[133,3972],[234,3963],[431,3984],[624,3996],[737,3986],[815,3992],[900,3997]])
+ ledge('bank',[[-8,4030],[118,4018],[287,4008],[431,3984],[624,3996],[737,3986],[815,3992],[900,3997]])
  low('first',[[298,1245],[382,1237],[450,1244]])
  low('second',[[487,1244],[555,1234],[632,1242]])
  low('third',[[670,1239],[748,1231],[787,1232],[818,1212],[869,1209],[910,1182]])
@@ -93,18 +93,18 @@ window.Weepingstair=(()=>{
  crack('hook',0,478,1064,576,-16)
  crack('spire',0,553,760,679,14)
  const camps=[
-  [733,3987,1],[1424,3848,-1],[1216,3646,1],
+  [116,4018,1],[1424,3848,-1],[1216,3646,1],
   [1383,3429,-1],[1054,3300,1],[1004,2610,-1],
   [1294,1722,-1],[931,1535,1],[1289,1398,-1],[1468,322,1]
  ]
  // Belay rings on the three projecting horns. Only the last section of
  // the line is knotted. Pass the higher, taut part without catching it.
  const ropes=[
-  [891,3283,240,1],[793,2181,330,-1],[807,495,295,1]
+  [858,3283,248,1],[793,2181,330,-1],[807,495,295,1]
  ].map(([x,y,len,dir])=>({x,y,len,dir,angle:0,speed:0,away:0}))
  const spray=[
-  {x:836,base:3172,top:2894,r:75},
-  {x:841,base:2114,top:1774,r:82}
+  {x:836,base:3172,top:2894,r:75,jet:739},
+  {x:841,base:2114,top:1774,r:82,jet:835}
  ]
  let sling=null,draft=null,blown=0,free=0
  const handLines=[...paths,...seams]
@@ -117,8 +117,10 @@ window.Weepingstair=(()=>{
   button:'Jump and reach. Move along a crack, then jump again.',
   memory:'He shook the spray out of his ears. When I looked down, the trees by the pool were tiny.',
   on:{scene:()=>window.WeepingstairScene,look,reset,tick,air,after,takeoff:()=>612,
-   lift:updraft,modes:{hang,pull,swing},fall:reset,land:()=>{launch=null},
-   eye:()=>a.mode==='hang'?355:a.mode==='swing'?300:315,haste:()=>a.mode==='pull'?7:5,
+   lift:updraft,modes:{hang,pull,swing},fall:reset,land:()=>{launch=null;free=0},
+   // Keep the handhold in the same place through a catch and a pull.
+   // On a long rise frame the next outcrop before the climber reaches it.
+   eye:()=>331+(draft?22:0),haste:()=>6,viewMode:()=>draft?'ride':a.mode,
    describe:()=>a.arrived?'Blue Tarn, over the rim.':'The granite is warm on the dry side of the falls.'}
  })
  // Load the handholds and footholds with the room, before controls go live.
@@ -137,34 +139,43 @@ window.Weepingstair=(()=>{
   }
  }
  function ropeGrab(){
-  if(!a.holding||a.vy< -320||a.vy>525)return false
+  if(!a.holding||a.vy< -405||a.vy>525)return false
   for(const r of ropes){
-   const x=r.x+sin(r.angle)*r.len,y=r.y+Math.cos(r.angle)*r.len
-   if(r.away||abs(a.x-x)>32||a.y-56<y-82||a.y-56>y+21)continue
-   const len=clamp(a.y-55-r.y,r.len-77,r.len)
-   const angle=Math.atan2(a.x-r.x,len),speed=(a.vx*Math.cos(angle)-a.vy*sin(angle))
+   if(r.away)continue
+   // Measure along the actual moving strand. A hand reaches the knots
+   // near its end, never the higher, unmarked part of the line.
+   const dx=a.x-r.x,dy=a.y-55-r.y,ux=sin(r.angle),uy=Math.cos(r.angle)
+   const gripDist=clamp(dx*ux+dy*uy,r.len-77,r.len)
+   if(Math.hypot(dx-gripDist*ux,dy-gripDist*uy)>35)continue
+   const len=clamp(Math.hypot(dx,dy+26)-28,r.len-77,r.len)
+   const angle=Math.atan2(dx,a.y-29-r.y)
+   const speed=a.vx*Math.cos(angle)-a.vy*sin(angle)
    const dir=Math.sign(speed)||r.dir
-   r.angle=angle;r.speed=dir*clamp(abs(speed)*1.22,297,426)/len
-   a.line=sling={a:r,len,age:0}
-   a.mode='swing';a.face=dir;a.pressed=9;a.pose=grip=launch=null
+   r.angle=angle;r.speed=dir*clamp(abs(speed)*1.24,286,430)/len
+   a.line=sling={a:r,len,age:0,side:dir,ox:a.x,oy:a.y}
+   free=0;a.mode='swing';a.face=dir;a.pressed=9;a.pose=grip=launch=null
    motion.reset(a)
-   emit('rope',x,y);place.fx('cloth',.5)
+   emit('rope',a.x,a.y-55);place.fx('cloth',.5)
    return true
   }
  }
  function swing(dt,dir,down){
   const {a:r,len}=sling
   sling.age+=dt
-  const strength=dir&&r.speed*dir>0?595:235
-  r.speed+=dt*((strength*dir-1460*sin(r.angle))/len-.27*r.speed)
-  const reach=1.12
+  // Ease out near the top of a pumped swing. A natural turning point
+  // gives the player time to choose the high line without a hard bounce.
+  const arc=abs(r.angle),pump=dir&&r.speed*dir>0?595:235
+  const restoring=1460*sin(r.angle)+Math.sign(r.angle)*max(0,arc-.88)**2*14700
+  r.speed+=dt*((pump*dir*clamp(1.4-arc)-restoring)/len-.3*r.speed)
   r.angle+=r.speed*dt
-  if(abs(r.angle)>reach){r.angle=Math.sign(r.angle)*reach;r.speed*=-.27}
   const dx=sin(r.angle),dy=Math.cos(r.angle)
-  a.x=r.x+dx*(len+28);a.y=r.y+dy*(len+28)+29
+  const take=ease(sling.age/.075)
+  a.x=mix(sling.ox,r.x+dx*(len+28),take)
+  a.y=mix(sling.oy,r.y+dy*(len+28)+29,take)
   a.vx=dy*r.speed*(len+28);a.vy=-dx*r.speed*(len+28)
-  if(abs(a.vx)>65)a.face=Math.sign(a.vx)
-  if(sling.age<.12||!down&&a.pressed>=motion.buffer)return
+  if(abs(a.vx)>65)sling.side=Math.sign(a.vx)
+  a.face=sling.side
+  if(sling.age<.08||!down&&a.pressed>=motion.buffer)return
   const side=dir||a.face
   r.away=.62;sling=a.line=null
   free=.85
@@ -172,8 +183,9 @@ window.Weepingstair=(()=>{
   // You can cut back on a late release. Banking at the right time
   // carries more horizontal speed and gives a little extra height.
   const impulse=clamp(a.vx*side,0,455)
-  a.face=side;a.vx=side*(217+impulse*.55)
-  place.leave(590+clamp(-a.vy*.47,-91,137));a.cut=true
+  a.face=side;a.vx=side*(230+impulse*.53)
+  const reach=clamp((abs(r.angle)-.54)/.58)
+  place.leave(592+clamp(-a.vy*.49+reach*72,-91,178));a.cut=a.kicked=true;a.kick=1;a.launch=0
   emit('kick',a.x,a.y-43,{side})
  }
  // The wind at the foot of a fall rolls back up with the spray.
@@ -184,15 +196,19 @@ window.Weepingstair=(()=>{
   const j=spray.find(j=>abs(a.x-j.x)<j.r&&a.y>=j.top&&a.y<j.base+26)
   if(!j)return false
   if(!draft&&a.vy<380){
-   draft=j;emit('spray',a.x,a.y)
+   a.charge=0;draft=j;emit('spray',a.x,a.y)
   }
   if(draft!==j)return false
-  a.vy+=(-468-a.vy)*(1-Math.exp(-dt*12))
+  // A glancing pass gives a small lift. Ride the bright core to the
+  // crest to convert the whole pitch into one sweeping jump.
+  const core=clamp((1-abs(a.x-j.x)/j.r)*1.8)
+  a.charge=clamp(a.charge+dt*core*2.65)
+  a.vy+=(-430-110*core-a.vy)*(1-Math.exp(-dt*11))
   a.wet=true
   return true
  }
  function reset(){
-  sling=draft=a.line=null;blown=free=0
+  sling=draft=a.line=null;blown=free=a.charge=0
   for(const r of ropes)r.angle=r.speed=r.away=0
   grip=launch=a.pose=null;releaseAge=9;peak=Infinity;wet=0;a.wet=a.rising=false
  }
@@ -200,7 +216,15 @@ window.Weepingstair=(()=>{
   free=max(0,free-dt)
   ropesTick(dt)
   if(draft&&(!a.holding||a.mode!=='air'||a.y<=draft.top||abs(a.x-draft.x)>=draft.r)){
-   if(a.y<=draft.top){a.vy=min(a.vy,-525);a.cut=true}
+   if(a.mode==='air'&&a.vy<0){
+    const crest=a.y<=draft.top
+    const power=crest?a.charge:0
+    if(crest)a.vy=min(a.vy,-mix(545,draft.jet,power))
+    a.cut=true;free=.72;a.launch=power
+    a.vx*=1.11
+    emit('burst',a.x,a.y,{power})
+   }
+   a.charge=0
    draft=null;blown=.4
   }
   releaseAge=a.holding?0:releaseAge+dt
@@ -224,8 +248,10 @@ window.Weepingstair=(()=>{
   // The boots can pass a flake on the way up. If jump was held
   // through the push, lifting a thumb at the apex should still let the
   // hands take the weight on the way back down. Short hops stay short.
-  const committed=launch||free||a.air-releaseAge>=.22
-  if(a.vy< -290||releaseAge>.17&&!(committed&&a.air<.65))return
+  // The time spent in a column can exceed the entire normal jump.
+  // Measure the extra reach from the exit, not from the takeoff below.
+  const committed=free||a.air<.65&&(launch||a.air-releaseAge>=.22)
+  if(a.vy< -290||releaseAge>.17&&!committed)return
   const hand=a.x+a.face*11
   let best=null,score=100
   for(const p of handLines){
@@ -244,8 +270,10 @@ window.Weepingstair=(()=>{
   const pose={kind:'reach',side,x,y,l:p.l,r:p.r,q:clamp(1-(d-39)/25)*clamp((d-6)/18)}
   a.pose=pose
   if(a.vy<0||d>45||p.seam&&d<24)return
-  grip={p,x,y,side,time:0,rest:p.seam?39:min(39,d+6),ox:a.x,oy:a.y,vx:a.vx}
-  a.mode='hang';a.vx=a.vy=0;a.coyote=9;a.kicked=false;a.lock=0
+  const speed=clamp(a.vx*side/Climb.RUN)
+  const vault=p.seam?0:speed*clamp((48-d)/30)
+  grip={p,x,y,side,vault,time:0,rest:p.seam?39:min(39,d+6),ox:a.x,oy:a.y,vx:a.vx}
+  free=0;a.mode='hang';a.vx=a.vy=0;a.coyote=9;a.kicked=false;a.lock=0
   // If the next press was a fraction early, let the catch absorb the
   // weight before it springs. A continuing hold never chains jumps.
   a.pressed=a.pressed<motion.buffer?0:9
@@ -261,40 +289,51 @@ window.Weepingstair=(()=>{
  function hang(dt,dir,down){
   const g=grip,{p,side}=g
   a.face=side;g.time+=dt
-  const q=clamp(g.time/.18)
+  const q=clamp(g.time/(.158-.09*g.vault))
   if(q>.6){
-   const prev=g.x,drive=dir*116-a.vx
-   g.x=clamp(g.x+(a.vx+clamp(drive,-dt*1540,dt*1540))*dt,p.l+2,p.r-2)
+   const prev=g.x,drive=dir*147-a.vx
+   g.x=clamp(g.x+(a.vx+clamp(drive,-dt*2130,dt*2130))*dt,p.l+2,p.r-2)
    a.vx=(g.x-prev)/dt;g.y=at(p,g.x)
   }
   const target=g.x-side*11
-  a.x=mix(g.ox,target,ease(q))+g.vx*.012*sin(q*PI)
-  a.y=mix(g.oy,g.y+g.rest,ease(q))+sin(q*PI)*3
+  a.x=mix(g.ox,target,ease(q))+g.vx*.009*sin(q*PI)
+  a.y=mix(g.oy,g.y+g.rest,ease(q))+sin(q*PI)*(3-2*g.vault)
   a.pose=pose('hang',q)
   if(q<.65)return
   if(down){launch=p;place.drop();grip=a.pose=null;releaseAge=9;return}
   const tapped=a.pressed<motion.buffer
-  if(!p.seam&&(tapped||(a.holding||launch)&&q===1||dir===side&&g.time>.25)){
-   g.time=0;g.ox=a.x;g.oy=a.y;g.tx=clamp(g.x+side*10,p.l+7,p.r-7)
+  // Keep running over a shallow lip even if the jump button was
+  // released on approach. A deep catch still lets the player hang.
+  const over=q===1&&(a.holding||launch||dir===side&&g.vault>.35)
+  if(!p.seam&&(tapped||over||dir===side&&g.time>.25)){
+   g.time=0;g.ox=a.x;g.oy=a.y;g.tx=clamp(g.x+side*(10+10*g.vault),p.l+7,p.r-7)
    a.vx=0;a.pressed=9;a.mode='pull'
    place.fx('cloth',.28)
   }else if(p.seam&&tapped){
    launch=p;grip=null;a.face=dir||side
    // Pushing off a hold commits the legs. A tap gets the same spring
    // as a long press, leaving the other thumb free to steer the catch.
-   a.vx=dir*174;place.leave(675);a.cut=true
+   a.vx=dir*(174+min(74,max(0,a.vx*dir)*.52));place.leave(675);a.cut=true
    emit('kick',g.x,g.y,{side})
   }
  }
  function pull(dt,dir){
   const g=grip
   a.face=g.side
-  const q=clamp((g.time+=dt)/.337)
+  const q=clamp((g.time+=dt)/(.265-.106*g.vault))
   a.pose=pose('pull',q)
+  const flow=dir===g.side?g.vault:0
   a.y=mix(g.oy,at(g.p,g.tx),ease(q*1.2))-3*sin(q*PI)
-  a.x=mix(g.ox,g.tx,ease((q-.16)/.84))
+  a.x=mix(g.ox,g.tx,mix(ease((q-.16)/.84),q*q,flow))
+  // A second, deliberate tap during the pull is a push off the lip.
+  // Holding the first jump still ends with both boots on the rock.
+  if(a.pressed<motion.buffer)g.spring=true
   if(q===1){
-   a.vx=dir*115;place.land(g.p);a.impact=.12;grip=a.pose=null
+   a.vx=dir*mix(144,Climb.RUN,flow);place.land(g.p)
+   a.impact=.12;grip=a.pose=null
+   if(g.spring){
+    place.leave(612);a.cut=!a.holding;emit('jump',a.x,a.y)
+   }
   }
  }
  function after(b,dir){

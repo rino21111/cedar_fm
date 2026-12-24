@@ -76,7 +76,9 @@ For music changes, listen through a loop boundary. Bring the 808, desk gates and
 
 **Let the stone tell the hands what to do.** On the Granite Wall a broad shelf takes the boots. A thin quartz edge takes the fingers. Catch it, let go of every button, look around, then move hand over hand and tap jump. The climber should have time to choose a route and a full push off the rock, even with a short tap.
 
-[Watch the climb from Cedar Falls to Blue Tarn](three-falls.mp4) · [Test both routes](../tests/weepingstair.cjs)
+**Test a continuous run as well as a careful climb.** From the bridge the same direction should take a runner through three jumps into a swing, or a walker to the stream crossing. A shallow catch should carry the stride. Let a well-timed release or a long ride in the spray skip a shelf, and give the short jump somewhere interesting to land. Play both routes with a thumb held down and with a thumb lifted a little early.
+
+[Watch the climb from Cedar Falls to Blue Tarn](granite-flow.mp4) · [Test both routes](../tests/weepingstair.cjs)
 
 **Let timing change the route.** At the gorge, a short swing gives you a shelf. A longer arc can put your hands on a higher crack. Test a range of releases from a standing jump at the lantern, including a missed catch. Check both ends of every rope against the stone and the moving hand. Watch the leaves against the water on a phone. They tell you where the spray can carry you.
 

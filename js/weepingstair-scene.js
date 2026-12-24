@@ -7,7 +7,7 @@ window.WeepingstairScene=(()=>{
  const {seed,shine}=ClimbPaint
  const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}
  const files=['face','pool','billows']
- let art={},loading,interest,fishAge,swiftAge,bits=[],wakes=[],butterflies=[]
+ let art={},loading,interest,fishAge,swiftAge,bits=[],wakes=[],butterflies=[],burst=null
  function prepare(s){
   if(s&&RoomArt.refined(s,'weepingstair')){
    art.gorge??=GraniteArt.make()
@@ -22,10 +22,10 @@ window.WeepingstairScene=(()=>{
   }).catch(()=>{if(visit===art&&!art.gorge)drop();return false})
   return loading
  }
- function drop(){art.gorge?.drop();art={};loading=null;bits=[];wakes=[];interest=null;butterflies=[]}
+ function drop(){art.gorge?.drop();art={};loading=null;bits=[];wakes=[];interest=burst=null;butterflies=[]}
  function begin(){
   if(!art.gorge)prepare()
-  bits=[];wakes=[];interest=null;fishAge=swiftAge=null
+  bits=[];wakes=[];interest=burst=null;fishAge=swiftAge=null
   butterflies=[[444,541],[494,539],[758,740],[706,407],[554,139]].map(([x,y],i)=>({
    x:x+Weepingstair.WEST,y:y+(i<2?Weepingstair.POOL:Weepingstair.FACE),age:-1,i
   }))
@@ -49,6 +49,7 @@ window.WeepingstairScene=(()=>{
   bits=bits.filter(b=>b.age<b.life)
   for(const w of wakes)w.age+=dt
   wakes=wakes.filter(w=>w.age<.8)
+  if(burst&&((burst.age+=dt)>.48||s.calm||a.mode==='tug'))burst=null
   // Startle one trout at the first crossing, not at every jump.
   if(fishAge==null&&a.mode!=='tug'&&a.y>pool+1000&&a.x>west+180&&a.x<west+590){
    fishAge=0;Climb.encounter(s,west+461);ripple(west+459,pool+1344)
@@ -69,6 +70,7 @@ window.WeepingstairScene=(()=>{
    if(e.type==='fall'&&e.y>pool+1260)ripple(e.x,pool+1286)
    if(s.calm)continue
    if(e.type==='spray')chips(e.x,e.y,18,true)
+   if(e.type==='burst')burst={x:e.x,y:e.y,power:clamp(e.power??0),age:0}
    if(e.type==='grab'||e.type==='kick'||e.type==='wall')chips(e.x,e.y,6,a.wet)
    if(e.type==='land'||e.type==='jump')chips(e.x,e.y,5,e.y>pool+1190||a.wet)
   }
@@ -232,7 +234,7 @@ window.WeepingstairScene=(()=>{
    if(r.y>cam+552||r.y+r.len+37<cam)continue
    const held=a.line?.a===r
    const end=held?WindwardClimber.hand(a):{x:r.x+sin(r.angle)*r.len,y:r.y+cos(r.angle)*r.len}
-   const len=Math.hypot(end.y-r.y,end.x-r.x),ang=Math.atan2(r.x-end.x,end.y-r.y)
+   const grip=held?Math.hypot(end.y-r.y,end.x-r.x):r.len,len=max(r.len,grip),ang=Math.atan2(r.x-end.x,end.y-r.y)
    g.save();g.translate(r.x,r.y)
    const pen=SceneRaster.shape(g),p=pen(0,0)
    p('#0c243c',-42,-17,-27,-34,15,-37,40,-28,27,-9,9,0,-13,4,-34,-3)
@@ -244,40 +246,109 @@ window.WeepingstairScene=(()=>{
    }
    g.rotate(ang)
    const bar=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
-   bar('#1b1e2d',-3,1,6,len)
-   bar('#ad4d23',-2,0,4,len)
-   bar('#ffc468',-2,2,2,len-1)
-   for(let y=6;y<len;y+=8)bar('#ffdf91',-1,y,2,3)
-   for(let y=len-53;y<len+1;y+=18){
-    bar('#3d2324',-4,y-4,9,8);bar('#df5425',-3,y-3,7,5);bar('#fff4aa',-3,y-3,6,2)
+   // The knots stay at fixed distances from the ring, even when he
+   // grabs the top one. The tail trails a little behind the swing.
+   function strand(start,stop){
+    const h=stop-start
+    bar('#1b1e2d',-3,0,6,h+1)
+    bar('#ad4d23',-2,0,4,h)
+    bar('#ffc468',-2,0,2,h)
+    for(let y=6+8*Math.ceil((start-6)/8);y<stop;y+=8)bar('#ffdf91',-1,y-start,2,3)
+    for(let y=len-53;y<len+1;y+=18){
+     if(y<start||y>=stop)continue
+     bar('#3d2324',-4,y-start-4,9,8);bar('#df5425',-3,y-start-3,7,5);bar('#fff4aa',-3,y-start-3,6,2)
+    }
+    g.translate(0,h)
    }
-   g.translate(0,len);g.rotate(.12*sin(4*t+r.len)-ang*.25)
+   strand(0,grip)
+   if(len>grip){
+    g.rotate(clamp(-.26*ang+.09*r.speed,-.42,.42)*clamp(a.line.age*10))
+    strand(grip,len)
+   }
+   g.rotate(.12*sin(4*t+r.len)-ang*.25)
    p('#74202c',-4,1,6,0,8,19,2,16,-5,22)
    p('#ff5028',-3,1,4,1,5,16,0,13,-4,17)
    p('#ffba58',-3,0,2,2,-2,12)
    g.restore()
   }
  }
- // The wind shows itself first in the leaves carried up in the spray.
- function air(g,t,cam){
-  for(const {x,base,top,r} of Weepingstair.spray){
-   if(base<cam||top>cam+575)continue
-   g.save()
-   for(let i=0;i<31;i++){
-    const k=i*.618+t*(.44+.04*cos(i)),q=k%1,phase=q*6.8+i*7
-    const strength=sin(q*PI),y=base-q*(base-top),u=x+r*sin(phase)*(.51+.29*cos(i*17))
-    g.globalAlpha=strength*.95
-    if(i%3){
-     g.strokeStyle=i%2?'#d9ffff':'#86fff6';g.lineWidth=i%4?1:2
-     g.beginPath();g.moveTo(u,y);g.quadraticCurveTo(u+3*cos(phase),y+9,u+8*cos(phase),y+11+i%8);g.stroke()
-    }else{
-     g.save();g.translate(u,y);g.rotate(phase*.7)
-     g.fillStyle='#745032';g.beginPath();g.ellipse(0,0,4.2,7,.12,0,PI*2);g.fill()
-     g.fillStyle=i%2?'#ff9427':'#ffe63c';g.fillRect(-2,-6,4,11);g.restore()
-    }
+ // Flat and edge-on by turns. The gold of the underside reads against
+ // the dark rock, the rust rim against the white of the falling water.
+ function leaf(){
+  const c=canvas(15,19),p=SceneRaster.shape(c.getContext('2d'))(7,9)
+  p('#723520',0,9,-1,5,-5,1,-6,-4,-3,-4,-2,-7,3,-7,6,-9,6,-2,5,2,1,5,2,9)
+  p('#f78c1c',-1,4,-4,0,-5,-3,-2,-2,0,-6,5,-7,4,-2,2,2)
+  p('#ffdc39',-1,4,1,-3,5,-7,4,-1,2,2)
+  p('#fff5a3',-1,3,-1,-2,3,-6,2,-3)
+  return c
+ }
+ // An impulse rolls the spray back on itself. Narrow at the heel,
+ // fanning out into separate droplets as the climber clears the lip.
+ function release(g,{x,y,power,age}){
+  const {box}=SceneRaster.pens(g),q=age/.48,k=.56+.44*power
+  shine(g,x,y-95*age,68*k,'184,255,247',.74*(1-q)**3,32)
+  // The two sides of the wake break at slightly different heights.
+  for(let i=0;i<4;i++){
+   const side=i%2?1:-1,dx=side*k*(153-22*i),dy=k*(123+31*i)
+   const start=max(0,q-(.27+.13*seed(i))*(1-q))
+   for(let rim=1;rim>=0;rim--)for(let s=start;s<q;s+=.01){
+    const px=x+side*9+dx*s,py=y+6-dy*s*(1-s*.68)
+    const w=clamp((s-start)*10)*clamp((q-s)*24)
+    g.globalAlpha=clamp((1-q)*1.6)*clamp(s*15)*(.27+.68*w)
+    box(px-rim,py,2+rim,1+3*w+rim*2,rim?'#54c2c5':'#efffff')
    }
-   g.restore()
   }
+  for(let i=0;i<16+14*power;i++){
+   const side=i%2?1:-1,u=seed(i+94),v=seed(i+29)
+   const dx=side*(52+276*u)*k,dy=-(170+290*v)*k
+   const px=x+side*9+dx*age,py=y+5+age*(dy+414*age)
+   g.globalAlpha=clamp((1-q)*2.2-u*.62)
+   const len=i%3?1:Math.ceil(8*(1-q)**2)
+   for(let j=0;j<len;j++){
+    box(px-j*dx*.007,py-j*(dy+828*age)*.007,j?1:2+v,2,j?'#78e3df':'#f4ffff')
+   }
+  }
+ }
+ // The spray turns upward in small gusts. Leaves ride the core while
+ // lighter wisps peel away. All of it stays behind the rope and rider.
+ function air(g,t,cam,a){
+  g.save()
+  for(const {x,base,top,r} of Weepingstair.spray){
+   if(base<cam-20||top>cam+590)continue
+   const rising=a.rising&&a.y>=top-12&&a.y<base+32&&abs(a.x-x)<r+12
+   const power=rising?clamp(a.charge??0):0,h=base-top
+   const mid=x+power*(a.x-x)*.52
+   shine(g,x,base-h*.46,r*1.2,'4,115,131',.47,h*.68)
+   for(let i=0;i<7;i++){
+    const q=(t*.87+i*.143+seed(i)*.046)%1,side=i%2?1:-1
+    const f=sin(q*PI),y=base-h*q,phase=q*7+i*1.8
+    const u=mid+side*r*(.51+.24*sin(phase))*(1-.39*power)
+    const bend=side*(18+9*cos(phase)),len=(37+39*f)*(.75+.52*seed(i+18))
+    shine(g,u,y,r*.52,'97,252,232',f*(.23+.17*power),len)
+    g.beginPath();g.moveTo(u,y+len*.58)
+    g.bezierCurveTo(u+bend,y+len*.29,u+bend*.67,y-len*.24,u-bend*.42,y-len*.42)
+    g.bezierCurveTo(u+bend*.48,y-len*.28,u+bend*.64,y+len*.25,u,y+len*.58)
+    g.globalAlpha=f*(.72+.25*power)
+    g.fillStyle=i%3?'#a2fff2':'#f5ffff';g.fill()
+    g.fillStyle='#edffff'
+    g.fillRect(Math.round(u-bend*.64),Math.round(y-len*.46),2,3)
+   }
+   const img=art.leaf??=leaf()
+   for(let i=0;i<8;i++){
+    const q=(i*.125+t*.55+seed(i+13)*.06)%1
+    const phase=i*8.1+q*9,turn=phase+i*4+t*.58
+    const u=mid+r*(.23+.36*seed(i+6))*(1-.48*power)*sin(phase)
+    g.save();g.translate(Math.round(u),Math.round(base-q*h))
+    g.rotate(.91*cos(phase)+sin(turn*.63))
+    g.globalAlpha=clamp(sin(PI*q)*2.34)
+    const w=5+Math.round(10*abs(cos(turn))),height=i%3?17:14
+    g.drawImage(img,-Math.round(w*.5),-8,w,height)
+    g.restore()
+   }
+   if(rising)shine(g,a.x,a.y+6,35+29*power,'212,255,245',.35+.49*power,60)
+  }
+  if(burst)release(g,burst)
+  g.restore()
  }
  function lamp(g,c,lit,t){
   const x=c.x-36*c.face,y=Weepingstair.surface(x,c.y-34,c.y+34)??c.y
@@ -321,7 +392,7 @@ window.WeepingstairScene=(()=>{
   art.gorge??=GraniteArt.make()
   art.gorge.draw(g,t,cam,refined||!art.face?null:(c,time,y)=>original(c,time,y,s))
   bank(g,s,t,cam)
-  air(g,t,cam)
+  air(g,t,cam,a)
   lines(g,t,cam,a)
   for(const c of lamps)if(c.y>cam-10&&c.y<cam+610)lamp(g,c,camps.indexOf(c)<=a.rest,t)
   g.restore()
