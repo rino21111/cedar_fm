@@ -99,7 +99,7 @@ window.Windward=(()=>{
    root.append(b);return b
   }
   const walk=document.createElement('div');walk.className='walk';root.append(walk)
-  const left=make('left','◀','Left'),right=make('right','▶','Right');walk.append(left,right)
+  const left=make('left','◀\uFE0E','Left'),right=make('right','▶\uFE0E','Right');walk.append(left,right)
   const up=make('up','▲',label)
   const aim=e=>{
    const b=walk.getBoundingClientRect()
@@ -107,23 +107,42 @@ window.Windward=(()=>{
    to.turn(d);left.classList.toggle('on',d<0);right.classList.toggle('on',d>0)
   }
   const rest=()=>{to.turn(0);left.classList.remove('on');right.classList.remove('on')}
-  // Track each captured finger separately. A second touch lifting, or a
-  // capture lost during an OS gesture, cannot strand or cancel the other.
+  // A native touch keeps its original target as the thumb slides. Use the
+  // live contact list to recover even if WebKit swallowed a previous end.
+  const native='ontouchstart' in window
   function bind(node,start,end,move){
-   let owner
+   let owner=null,finger=null
+   const cancel=()=>{owner=finger=null;end()}
+   function touch(e){
+    const current=Array.from(e.touches).find(t=>t.identifier===finger&&node.contains(t.target))
+    if(finger!=null&&!current)cancel()
+    if(e.type==='touchstart'&&owner==null){
+     const next=Array.from(e.changedTouches).find(t=>node.contains(t.target))
+     if(next&&(finger==null||finger===next.identifier)){finger=next.identifier;start(next)}
+    }else if(e.type==='touchmove'&&current)move?.(current)
+   }
+   // Mouse, pen and browsers without Touch Events.
    node.onpointerdown=e=>{
+    if(native&&e.pointerType==='touch')return
     e.preventDefault()
-    if(owner!=null)return
-    owner=e.pointerId;node.setPointerCapture(owner);start(e)
+    if(owner!=null||finger!=null)return
+    try{node.setPointerCapture(e.pointerId)}catch{return}
+    owner=e.pointerId;start(e)
    }
    if(move)node.onpointermove=e=>{if(owner===e.pointerId)move(e)}
-   const cancel=()=>{owner=null;end()}
    node.onpointerup=node.onpointercancel=node.onlostpointercapture=e=>{if(owner===e.pointerId)cancel()}
-   return cancel
+   return {cancel,touch}
   }
-  const stop=bind(walk,aim,rest,aim)
-  const lift=bind(up,()=>{up.classList.add('on');to.press()},()=>{up.classList.remove('on');to.release()})
-  root.cancelTouches=()=>{stop();lift()}
+  const direction=bind(walk,aim,rest,aim)
+  const jump=bind(up,()=>{up.classList.add('on');to.press()},()=>{up.classList.remove('on');to.release()})
+  if(native){
+   const handle=e=>{
+    if(e.cancelable)e.preventDefault()
+    direction.touch(e);jump.touch(e)
+   }
+   for(const type of ['touchstart','touchmove','touchend','touchcancel'])root.addEventListener(type,handle,{passive:false})
+  }
+  root.cancelTouches=()=>{direction.cancel();jump.cancel()}
   root.oncontextmenu=e=>e.preventDefault()
   document.querySelector('#game').append(root)
   return root
@@ -503,7 +522,7 @@ window.Windward=(()=>{
   needs:[],arrival:[150,2380,'right'],bounds:[14,300,W-14,H],
   trail:{point:(x,y)=>({x:clamp(x,14,W-14),y:clamp(y??2380,300,H)}),contains:()=>true,route:(a,b)=>[b],cross:()=>[2380,10],pace:()=>1},
   describe:()=>mode==='swing'?'Let go of jump to fly.':home===SUMMIT?'Left, along the ridge.':'Up, before the sun gets to the ice.',
-  key,traverse,viewX:(...args)=>cam.left?.(...args)??0,viewY,viewpoint:()=>false,touch:()=>true,
+  key,resetInput:()=>input?.reset(),traverse,viewX:(...args)=>cam.left?.(...args)??0,viewY,viewpoint:()=>false,touch:()=>true,
   landscape:(g,art,s,v,t)=>window.WindwardScene?.landscape(g,s,v,t,state(s),viewY()),
   actors:(g,s,v,t)=>{window.WindwardScene?.actors(g,s,v,t,state(s),viewY());return true}}
  Discover.add({rooms:{windward:room},enter,tick})

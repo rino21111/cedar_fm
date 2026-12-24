@@ -294,7 +294,7 @@ function interrupt(){
 function resetInput(){
  if(tap?.linen)Linen.release(s,false)
  held.clear();tap=null;jog=0;interrupt()
-
+ window.Discover?.rooms?.[s.room]?.resetInput?.()
 }
 let deepFishing=false
 UI.onclose=()=>{
@@ -2014,15 +2014,52 @@ function houseTick(dt){
  }
 }
 const game=$('#game'),menu=$('#pocket'),more=$('#more'),narrow=matchMedia('(max-aspect-ratio:1/1)')
+// Home Screen apps can restore a magnified visual viewport. Keep the
+// stage, HUD and thumb controls together without changing the camera.
+const climbViewport=window.visualViewport
+function fitClimb(){
+ const v=climbViewport
+ if(!v)return
+ if(v.scale<=1.01||!Discover.rooms[s.room]?.climb||!matchMedia('(pointer:coarse)').matches){
+  game.style.removeProperty('--climb-fit');return
+ }
+ const w=game.offsetWidth,h=game.offsetHeight
+ if(!w||!h)return
+ const scale=Math.min(1,v.width/w,v.height/h)
+ const dx=v.pageLeft+v.width/2-game.offsetLeft-w/2,dy=v.pageTop+v.height/2-game.offsetTop-h/2
+ game.style.setProperty('--climb-fit',`translate(${dx}px,${dy}px) scale(${scale})`)
+}
+function refitClimb(){
+ if(!Discover.rooms[s.room]?.climb)return
+ resetInput();fitClimb()
+}
+climbViewport?.addEventListener('resize',refitClimb)
+for(const type of ['orientationchange','resize','pageshow'])window.addEventListener(type,refitClimb)
+// WebKit can interpret two thumbs on different controls as a page pinch.
+function climbGesture(e){
+ if(e.cancelable&&!modal.open&&(!e.touches||e.touches.length>1))e.preventDefault()
+}
+function climbSurface(active){
+ // Keep blocking listeners off the document outside the climbing rooms.
+ for(const type of ['touchstart','touchmove','gesturestart','gesturechange']){
+  if(active)document.addEventListener(type,climbGesture,{capture:true,passive:false})
+  else document.removeEventListener(type,climbGesture,true)
+ }
+ if(active)climbViewport?.addEventListener('scroll',fitClimb)
+ else climbViewport?.removeEventListener('scroll',fitClimb)
+ fitClimb()
+}
 let lastInput=0,cameraX=0,looking=false,lastRoom=''
 function camera(dt,snap=false){
  const width=roomWidth()
  if(lastRoom!==s.room){
+  const previous=lastRoom
   snap=true;looking=false;lastRoom=s.room
   stage.classList.toggle('panorama',s.room==='deck'||Discover.rooms[s.room]?.climb)
   stage.classList.toggle('trail',s.room==='trail')
   stage.classList.toggle('teastudio',width===1620)
   game.classList.toggle('technical',!!Discover.rooms[s.room]?.traverse)
+  if(Discover.rooms[previous]?.climb||Discover.rooms[s.room]?.climb)climbSurface(!!Discover.rooms[s.room]?.climb)
  }
  if(!narrow.matches&&width===960){
   if(stage.style.transform)stage.style.transform=''
@@ -2325,7 +2362,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()))
 window.addEventListener('blur',resetInput)
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();resetInput()}updateMix();lastFrame=performance.now()})
-window.addEventListener('pagehide',save)
+window.addEventListener('pagehide',()=>{if(Discover.rooms[s.room]?.climb)resetInput();save()})
 let lastFrame=0
 function stopDrawing(error){
  if(!ready)return

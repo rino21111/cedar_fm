@@ -367,7 +367,7 @@ window.Climb=(()=>{
   const c0=camps[0],room={title:def.title,climb:true,art:'icefall',outside:true,width:W,height:H,
    needs:[],arrival:[c0.x,c0.y,'right'],bounds:[14,200,W-14,H],
    trail:{point:(x,y)=>({x:clamp(x,14,W-14),y:clamp(y??c0.y,200,H)}),contains:()=>true,route:(p,q)=>[q],cross:()=>[c0.y,10],pace:()=>1},
-   describe:on.describe,key:input.key,traverse,viewX:cam.left,viewY,viewpoint:()=>false,touch:()=>true,
+   describe:on.describe,key:input.key,resetInput:input.reset,traverse,viewX:cam.left,viewY,viewpoint:()=>false,touch:()=>true,
    landscape:(g,art,s,v)=>on.scene()?.landscape(g,s,v,on.look(),viewY()),
    actors:(g,s,v)=>{on.scene()?.actors(g,s,v,on.look(),viewY());return true}}
   Discover.add({rooms:{[id]:room},enter})

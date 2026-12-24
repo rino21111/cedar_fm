@@ -7,13 +7,17 @@ const {runInNewContext}=require('node:vm')
 
 // Feed real keyboard and thumb-pad events into both rooms. The short level
 // isolates footwork shared by the other five places, without a special move.
-function visit(ice=false,{wall=0,end=950}={}){
+function visit(ice=false,{wall=0,end=950,native=false}={}){
  const noop=()=>{},held=new Set(),events=[],listeners={},buttons={}
  const window={addEventListener(type,f){(listeners[type]??=[]).push(f)}}
+ if(native)window.ontouchstart=null
  const Discover={add(p){Object.assign(this,p)}}
  const document={body:{append:noop},querySelector:()=>({append:noop}),createElement:()=>({
+  addEventListener:window.addEventListener,contains(node){return node===this},
   append(...nodes){for(const b of nodes)buttons[b.className]=b},remove:noop,
-  getBoundingClientRect:()=>({left:0,width:120}),classList:{toggle:noop,remove:noop,add:noop},
+  getBoundingClientRect:()=>({left:0,width:120}),classList:{
+   toggle(k,on){this[k]=on},remove(k){this[k]=false},add(k){this[k]=true}
+  },
   setAttribute:noop,setPointerCapture:noop
  })}
  const scene={advance(dt,s,a,list){events.push(...list)}}
@@ -37,7 +41,12 @@ function visit(ice=false,{wall=0,end=950}={}){
   assert.ok(condition(),String(condition)+' at '+[state().mode,s.p.x,s.p.y])
  }
  const dir=d=>{held.clear();if(d)held.add(d>0?'arrowright':'arrowleft')}
- return {s,state,key,release,tick,until,dir,events,held,buttons,send}
+ function touch(type,touches,...changedTouches){
+  const e={type:'touch'+type,touches,changedTouches,target:changedTouches[0].target,cancelable:true,preventDefault(){this.defaultPrevented=true}}
+  for(const f of listeners[e.type]||[])f(e)
+  assert.ok(e.defaultPrevented,'touch'+type+' must suppress the browser gesture')
+ }
+ return {s,state,key,release,tick,until,dir,events,held,buttons,send,touch,reset:level.resetInput}
 }
 
 for(const ice of [false,true]){
@@ -101,6 +110,55 @@ for(const ice of [false,true]){
   assert.equal(state().vx,0)
   key();key('w');tick(2);release('w');tick(5)
   assert.ok(state().vy<-420)
+ })
+ test(where+' • native thumbs slide across directions and release independently',()=>{
+  const {buttons,tick,state,touch}=visit(ice,{native:true})
+  const right={identifier:0,target:buttons.walk,clientX:96},left={...right,clientX:12}
+  const jump={identifier:1,target:buttons.up,clientX:220}
+  touch('start',[right],right)
+  touch('start',[right,jump],jump);tick(5)
+  assert.ok(state().vx>0&&state().vy<-420)
+  touch('move',[left,jump],left)
+  touch('cancel',[left],jump);tick(14)
+  assert.ok(state().vx<0&&state().vy>-220)
+  assert.ok(buttons.left.classList.on&&!buttons.up.classList.on)
+  touch('end',[],left);tick(100)
+  assert.ok(!buttons.left.classList.on);assert.equal(state().vx,0)
+ })
+ test(where+' • stale touches cannot latch a direction after missing an end or switching apps',()=>{
+  const {buttons,tick,state,touch,reset}=visit(ice,{native:true})
+  const left={identifier:0,target:buttons.walk,clientX:12},right={...left,identifier:1,clientX:96}
+  const jump={identifier:2,target:buttons.up,clientX:220}
+  touch('start',[left],left)
+  touch('start',[right],right) // No touchend for the first finger.
+  assert.ok(!buttons.left.classList.on&&buttons.right.classList.on)
+  touch('start',[right,jump],jump)
+  reset()
+  touch('move',[right,jump],right);tick(5)
+  assert.equal(state().vx,0);assert.equal(state().mode,'ground')
+  assert.ok(!buttons.right.classList.on&&!buttons.up.classList.on)
+  touch('start',[left,right,jump],left)
+  touch('end',[left],right,jump);tick(2)
+  assert.ok(state().vx<0)
+ })
+ test(where+' • a reused touch identifier on jump cannot keep the direction held',()=>{
+  const {buttons,tick,state,touch}=visit(ice,{native:true})
+  const left={identifier:0,target:buttons.walk,clientX:12}
+  const jump={identifier:0,target:buttons.up,clientX:220}
+  touch('start',[left],left)
+  touch('start',[jump],jump);tick(2)
+  assert.ok(!buttons.left.classList.on&&buttons.up.classList.on)
+  assert.equal(state().vx,0);assert.ok(state().vy<0)
+ })
+ test(where+' • losing a pointer before capture leaves the pad available',()=>{
+  const {buttons,tick,state}=visit(ice),walk=buttons.walk
+  const pointer={clientX:90,pointerId:1,pointerType:'mouse',preventDefault(){}}
+  walk.setPointerCapture=()=>{throw new Error('pointer gone')}
+  walk.onpointerdown(pointer);tick(3)
+  assert.equal(state().vx,0)
+  walk.setPointerCapture=()=>{}
+  walk.onpointerdown({...pointer,pointerId:2});tick(2)
+  assert.ok(state().vx>0)
  })
  test(where+' • an interrupted gesture clears both thumbs and queued jumps',()=>{
   const {buttons,tick,state,send}=visit(ice)
