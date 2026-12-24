@@ -1,4 +1,4 @@
-/* Lantern Wood. The floor of the valley behind the observatory, at dusk,
+/* Lantern Wood. The trail above the lower tram station, at dusk,
    and the first place on the long way up. One button again: jump, kick off
    a trunk, and hold it in the air to take hold of a lantern seed, which
    carries him up until it goes out.
@@ -262,8 +262,8 @@ window.Lanternwood=(()=>{
   if(a.home===5&&a.x<560)hint('trunk','Jump at the bark and kick off it.')
   if(a.home===RUNS&&spots[hart.k].g)hint('hart','Where it lands, the wood grows. Not for long.',4200)
   if(bloom>.4)hint('bloom','Lean into the light.',3600)
-  if(a.arrived>5)hint('on','Past the old trunk there is water falling, somewhere below the moon.',7000)
-  if(a.arrived>5&&a.mode==='ground'&&dir>0&&a.x>=1726){place.go('weepingstair',170,6260,'right');return true}
+  if(a.arrived>5)hint('on','Past the old trunk I can hear Cedar Falls.',7000)
+  if(a.arrived>5&&a.mode==='ground'&&dir>0&&a.x>=1726){place.onward();return true}
  }
  function look(){return Object.assign(a,{seed,ride,bloom,hart,aim:target()})}
  return {W,H,FLOOR,BOUGH,root,boughs,ground,trunks,logs,seeds,caps,grown,sleepers,brambles,camps:place.camps,lamps:place.lamps,paths,spots,GLOW,WAKE,REACH,HAND,surface,look,press:place.press,release:place.release,target,enter:place.enter}

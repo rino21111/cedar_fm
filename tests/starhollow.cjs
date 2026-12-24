@@ -78,7 +78,7 @@ test('the hollow can be crossed in one go',()=>{
  assert.equal(g.look().falls,0);assert.equal(g.s.discover.starhollow.topped,true)
  for(let i=0;i<300;i++)g.tick()
  g.dirs(1);for(let i=0;i<400&&!g.exits.length;i++)g.tick()
- assert.deepEqual(g.exits,['windward'])
+ assert.deepEqual(g.exits,['saddle'])
 })
 test('crystal holds him while it is lit, and not much longer',()=>{
  const g=visit(),{look,tick,s,W}=g,c=W.crystals[1]

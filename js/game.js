@@ -665,7 +665,7 @@ function controls(){
   shed:'Tap a sign to ride to that stop. Hold left or right to pedal, then coast or brake with Space. Use Enter to park. On the inspection loop, alternate the arrows and brake with Space.',
   halt:'The bicycle is to the left. Tap a sign to ride there or pedal with the arrows. Use Enter near a stop to park.',
   meadow:'Find the two-line kite in the grass beyond the honey stand. Tap a sign to ride. B rings the bell. On the swing, tap the seat or press Space to push. Pick flowers beside the path.',
-  station:'Use 1–4 for the switches and Enter for the starter. At the key, use dots and dashes. Enter ends a letter and S stamps your call.',
+  station:'The PEAK sign starts the climb or takes you back to your last stop. Use 1–4 for the switches and Enter for the starter. At the key, use dots and dashes. Enter ends a letter and S stamps your call.',
   fork:'At a fork, turn toward the next stretch of path or tap it. The stone steps are walkable.',
   highwire:'Walk around broken boards. Move up or down across the planks, or tap the intact wood.',
   icefall:'Tap a floe or press a direction to hop. Wait for the drifting ice to come close. Head up into a tunnel to leave.',
@@ -676,9 +676,9 @@ function controls(){
   starhollow:'Left and right to run. Space or Up to jump, held longer to go higher. The headlamp points the way he faces, and the crystal it touches is solid while the light is on it. Press jump again in the air and hold to aim. Release to leap along the beam.',
   crown:'Left and right to run. Space or Up to jump, held longer to go higher. Everything you learned on the way up works here. Keep holding jump in the air to take hold of whatever is near.',
   windward:'Left and right to run. Space or Up to jump, held longer to go higher. Press and hold it again in the air to throw your line at blue ice, lean with the swing and let go to fly. Jump into an ice wall to stick, then jump again to kick off.',
-  ravine:'Follow the striped posts. Tap the bell to ring it.',
-  timberline:'Tap the water to rest by the tarn. Tap the path to stand up.',
-  saddle:'Follow the blazes uphill to the right. Hold Shift to jog in either direction.'+(s.discover.binoculars?' Press N to watch the ridge.':''),
+  ravine:'Ring the trail bell. Follow PEAK to the right to climb, or DOWN to the left to walk back.',
+  timberline:'Tap the water to rest by the tarn. Tap the path to stand up. Follow PEAK to keep climbing.',
+  saddle:'Follow PEAK to the right for Windward Ice. Hold Shift to jog in either direction.'+(s.discover.binoculars?' Press N to watch the ridge.':''),
   crest:'The red door leads inside. Tap the brass disc in the stones to look out over the valley.',
   refuge:'Try the stove, the mug and the open register. Rest on the bunk or stop by the window.',
   summit:'Drag the sky and tap two stars from the chart. Arrows aim, Space marks a star. Page Up and Page Down turn the chart. H gives a hint. At the radio, arrows pick a tune and Enter broadcasts. A opens the arrangement, Space previews and Enter saves.',
@@ -884,7 +884,7 @@ function cross(was,next,enter){
 }
 function change(r,from,landing){
  if(busy||!names[r])return
- const continuing=Discover.rooms[r]?.trail&&!Discover.rooms[r].traverse&&(Discover.rooms[s.room]?.trail||s.room==='station')
+ const continuing=Discover.rooms[r]?.trail&&!Discover.rooms[r].traverse&&!Discover.rooms[s.room]?.climb&&(Discover.rooms[s.room]?.trail||s.room==='station')
  const walkingKeys=continuing?Array.from(held):[]
  busy=true;resetInput()
  for(const key of walkingKeys)held.add(key)
@@ -970,7 +970,7 @@ function arrive(from){
  if(Records.reshelve(s)&&from===null)save()
  FieldNotices.arrive(s,from)
  window.Journal?.arrive?.(s,from)
- if(from&&s.room==='ravine')FieldActivities.start(s,'hike')
+ if(from&&(s.room==='lanternwood'||s.room==='ravine'))FieldActivities.start(s,'hike')
  if(!window.Discover)return
  const place=window.Discover.rooms[s.room]
  if(place){
@@ -1731,7 +1731,7 @@ function reachTag(){
    const viewY=Discover.rooms[s.room]?.viewY?.(s,v)||0
    const place=Reach.anchor(pick.o,pt,width,viewY,left,right)
    if(!pick.pointed)Reach.clear(place,{x:p.x,y:p.y-viewY})
-   Reach.draw(stage,pick,{...place,width},byKeys?s.keys.use.toUpperCase():'');return
+   Reach.draw(stage,pick,{...place,width,left,right},byKeys?s.keys.use.toUpperCase():'');return
   }
  }else if(canvas.style.cursor)canvas.style.cursor=''
  Reach.draw(stage,null)
@@ -2343,6 +2343,9 @@ document.addEventListener('keydown',e=>{
   return
  }
  if(['arrowup','arrowleft','arrowright','arrowdown',s.keys.left,s.keys.right,s.keys.up,s.keys.down,'shift'].includes(key)){
+  // The last move off the Crown points left, straight at the downhill
+  // exit. Ignore OS repeats after changing between climbing and walking.
+  if(e.repeat&&!held.has(key)&&(Discover.rooms[s.room]?.climb||window.Alpine?.rooms[s.room])){e.preventDefault();return}
   if(key!=='shift'&&(v.dance||target?.id==='dance'))interrupt()
   e.preventDefault();held.add(key)
   // A doorway clears input. Holding Shift through it still affects the

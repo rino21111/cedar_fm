@@ -139,7 +139,7 @@ window.FieldActivities=(()=>{
   credit('tram',d.liftPower||d.liftTaps!=null||visited.has('summit'),'station')
   credit('telegraph',d.lineCall||d.lineChecks,'station')
   credit('stars',d.lastChart||has(d.skyNotes),'summit')
-  credit('hike',visited.has('ravine'),'ravine')
+  credit('hike',visited.has('lanternwood')||visited.has('ravine'),visited.has('lanternwood')?'lanternwood':'ravine')
   credit('trailBells',d.peakBells||d.bellTune)
   credit('peak',d.peakCard,'crest')
   credit('cocoa',d.refuge?.cup||d.refuge?.cocoaDay,'refuge')

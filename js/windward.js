@@ -1,4 +1,4 @@
-/* The Alpine Start. The last tram stops well below Bellweather Peak and
+/* The Alpine Start. The saddle sits below Bellweather Peak and
    the ice is only safe before the sun is on it. He leaves in the dark.
    One button does everything: jump, kick off a wall, and in the air throw
    the line at blue ice. Hold to swing, let go to fly. The ice remembers his
@@ -42,7 +42,7 @@ window.Windward=(()=>{
  ]
  const LULL=2.4,BLOW=1.9,WIND=230
  // Where the rope is tied. x, y, facing
- const camps=[[150,3880,1],[1210,3790,1],[1390,3390,-1],[120,3200,1],[420,2830,1],[1290,2760,1],[1370,2180,-1],[1580,1700,-1],[120,1700,1],[395,1330,1],[1660,1180,-1],[150,640,-1]].map(([x,y,face])=>({x,y,face}))
+ const camps=[[150,FOOT,1],[1210,3790,1],[1390,3390,-1],[120,3200,1],[420,2830,1],[1290,2760,1],[1370,2180,-1],[1580,1700,-1],[120,1700,1],[395,1330,1],[1660,1180,-1],[150,640,-1]].map(([x,y,face])=>({x,y,face}))
  const SUMMIT=11,WAKE=9
  // `home` is the last ledge he reached. `rest` is the last lantern he lit, and a fall goes back there.
  const LIT=[0,5,WAKE,SUMMIT],lamps=LIT.map(i=>camps[i])
@@ -75,9 +75,7 @@ window.Windward=(()=>{
   }
   motion=window.Climb.motion;carry=0
   input??=motion.input(press,()=>{holding=false},()=>{pad?.cancelTouches();touchDir=0;pressed=9})
-  const saved=s.discover.windward
-  home=(!from||from==='summit'||from==='crest')&&camps[saved?.home]?saved.home:0
-  while(!LIT.includes(home))home--
+  home=window.Climb.lantern(s,from,camps,i=>LIT.includes(i))
   rest=home
   events=[];told={};clock=0;falls=0;holding=false;pressed=9;touchDir=0;arrived=home===SUMMIT?20:0
   reset(s);settle(s)
@@ -500,7 +498,7 @@ window.Windward=(()=>{
   if(mode==='swing'&&line.a.hold<2)hint(s,api,'thin','Pale ice is thin. It will not hold for long.',4600)
   if(awake)hint(s,api,'run','It’s all coming down. Climb!',2600)
   if(arrived>1.2)hint(s,api,'sun','Left, along the ridge. There is one more, and it is mostly sky.')
-  if(home===SUMMIT&&mode==='ground'&&dir<0&&s.p.x<=16){api.go('crown',170,6650,'right');return true}
+  if(home===SUMMIT&&mode==='ground'&&dir<0&&s.p.x<=16){api.go(window.Climb.next('windward'));return true}
   v.player={t:v.t,jacket:true,alpine:true,boots:true,pose:'stand',dir:s.p.dir,calm:s.calm}
   v.pet={t:v.t,pose:'stand',dir:s.dog.dir}
   window.WindwardScene?.advance?.(dt,s,state(s),events)
@@ -538,8 +536,8 @@ window.Windward=(()=>{
  }
  const viewY=()=>SceneRaster.snap(cam.y)
  const room={title:'Windward Ice',climb:true,art:'icefall',outside:true,width:W,height:H,
-  needs:[],arrival:[150,2380,'right'],bounds:[14,300,W-14,H],
-  trail:{point:(x,y)=>({x:clamp(x,14,W-14),y:clamp(y??2380,300,H)}),contains:()=>true,route:(a,b)=>[b],cross:()=>[2380,10],pace:()=>1},
+  needs:[],arrival:[camps[0].x,camps[0].y,'right'],bounds:[14,300,W-14,H],
+  trail:{point:(x,y)=>({x:clamp(x,14,W-14),y:clamp(y??FOOT,300,H)}),contains:()=>true,route:(a,b)=>[b],cross:()=>[FOOT,10],pace:()=>1},
   describe:()=>mode==='swing'?'Let go of jump to fly.':home===SUMMIT?'Left, along the ridge.':'Up, before the sun gets to the ice.',
   key,resetInput:()=>input?.reset(),traverse,viewX:(...args)=>cam.left?.(...args)??0,viewY,viewpoint:()=>false,touch:()=>true,
   landscape:(g,art,s,v,t)=>window.WindwardScene?.landscape(g,s,v,t,state(s),viewY()),

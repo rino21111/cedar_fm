@@ -67,8 +67,8 @@ test('the sun puts out the last ribbons, and standing about is a fall',()=>{
  assert.ok(n>60&&n<240,n+' frames');for(let i=0;i<90;i++)tick()
  assert.equal(look().sun,0);assert.equal(W.ribbons[6].live,1);assert.equal(s.p.x,W.camps[8].x)
 })
-test('from the observatory or the peak he goes on at his last lantern, and from below he starts at the first',()=>{
- for(const [from,home] of [['summit',2],['crest',2],['windward',0]]){const g=visit({home:2},true);g.W.enter(g.s,{fx(){},save(){},toast(){},go(){}},from);assert.equal(g.look().home,home)}
+test('the station and tram restore an unfinished lantern, climbing from below starts at the first',()=>{
+ for(const [from,home] of [['station',2],['summit',2],['crest',2],['windward',0]]){const g=visit({home:2},true);g.W.enter(g.s,{fx(){},save(){},toast(){},go(){}},from);assert.equal(g.look().home,home)}
 })
 
 // Walk the curl in real time, with controls read once per frame. Vary

@@ -232,7 +232,7 @@ window.Crown=(()=>{
   if(a.home===LAST&&!a.going)hint('sun','The sky is very light behind you.',5000)
   if(a.going>.2&&!a.arrived)hint('run','The sun! Go!',2600)
   if(a.arrived>7)hint('on','Bellweather Peak. The hut is just along the top.',6500)
-  if(a.arrived>4&&a.mode==='ground'&&a.x<=62){place.go('crest',66,window.Alpine?.rooms.crest.trail.cross(66)[0]??400,'right');return true}
+  if(a.arrived>4&&a.mode==='ground'&&a.x<=62){place.onward();return true}
  }
  function look(){return Object.assign(a,{hold,held,line,curtain,beam:hold?.kind==='star'?beam:null,sun,edge,aim:target()})}
  return {W,H,BEAT,ledges,walls,ribbons,curtains,things,camps:place.camps,lamps:place.lamps,paths:ledges,surface,look,press:place.press,release:place.release,target,enter:place.enter}

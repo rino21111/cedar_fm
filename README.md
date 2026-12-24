@@ -211,10 +211,14 @@ Look in the grass beyond the honey stand in **Bluebell Meadow**. On the first ri
 
 From the driveway, head right on the gravel below the lake sign. At the lower tram station, walk right past the car to the **PEAK** sign. The trail stays open even if the lift has no power.
 
-Follow the striped posts uphill. Hold **Shift** to jog on foot. Tap the clock for the local temperature and forecast. At a tricky stretch, **… → Controls** explains how to move there. You can stop and come back during the climb.
+**PEAK** leads straight into Lantern Wood. Run left or right and hold **Space**, **Up** or **▲** for a higher jump. Each stretch has its own way of climbing. Lit lanterns mark checkpoints. After going home, take the same sign back to your last lantern or lookout.
+
+Walk across Cedar Falls after Lantern Wood and rest at Blue Tarn above the Weeping Stair. The Sleeping Stones and the Hollow of Stars lead to High Saddle. Follow **PEAK** to the right for Windward Ice and the Crown. At Bellweather Peak, free the wheel to open the upper tram to the observatory.
+
+Follow **DOWN** to the left at a lookout to walk the old trail downhill. Hold **Shift** to jog on foot. Tap the clock for the local temperature and forecast. At a tricky stretch, **… → Controls** explains how to move there.
 
 <details>
-<summary>Stops on the climb</summary>
+<summary>Lookouts and the old trail</summary>
 
 * At Lupine Switchbacks, turn at a fork or tap the stretch you want to follow. Several trails meet again higher up. The little stone stairs are walkable.
 * At Rattleback Bridge, move toward the near or far rail to skirt broken planks. On touchscreens, tap the solid wood you want to step on.

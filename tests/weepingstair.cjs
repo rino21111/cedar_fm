@@ -69,7 +69,7 @@ test('the stair can be climbed in one go, by the falls',()=>{
  for(let i=0;i<360;i++)g.tick()
  assert.equal(g.look().flood,g.W.LAKE)
  g.dirs(1);for(let i=0;i<400&&!g.exits.length;i++)g.tick()
- assert.deepEqual(g.exits,['sleepingstones'])
+ assert.deepEqual(g.exits,['timberline'])
 })
 test('the lower pool can still be crossed by waiting for the tall fall',()=>{
  const {W,look,dirs,tick,s,press}=visit()

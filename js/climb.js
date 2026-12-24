@@ -11,6 +11,37 @@ window.Climb=(()=>{
  const clamp=(x,a=0,b=1)=>min(b,max(a,x)),mix=(a,b,u)=>a+(b-a)*u
  const ease=u=>{u=clamp(u);return u*u*(3-2*u)}
  const VIEW=540,HALF=11,TALL=54,HAND=60,STEP=1/120,PACE=1.12,G=1650,RUN=285,JUMP=590
+ // The ascent alternates climbing and ordinary walks. Every stop uses its
+ // own arrival, so changing a landing never leaves its neighbour out of sync.
+ const route=['lanternwood','ravine','weepingstair','timberline','sleepingstones','starhollow','saddle','windward','crown','crest']
+ function next(id){
+  const i=route.indexOf(id)
+  if(i>=0)return route[i+1]
+ }
+ function lastStop(s){
+  const d=s.discover
+  if(route.includes(d.peakTrail))return d.peakTrail
+  // Earlier saves had two trails. Only climbing rooms establish progress
+  // there, and the last lantern of the Crown is still short of the peak.
+  const visited=id=>d.visits?.includes(id)
+  if(d.crown?.topped&&visited('crest'))return 'crest'
+  return route.findLast(id=>Discover.rooms[id]?.climb&&visited(id))
+ }
+ function trailhead(s){
+  const last=lastStop(s)
+  if(last==='crest'&&s.discover.upperLine)return 'lanternwood'
+  return last||'lanternwood'
+ }
+ function lantern(s,from,camps,lit){
+  const saved=s.discover[s.room]
+  // Returning from home can mean standing at the last lantern before
+  // the exit. Replaying a finished leg from below starts at its foot.
+  const replay=from==='station'?lastStop(s)==='crest':from&&(next(from)===s.room||saved?.topped)
+  if(replay&&saved)saved.home=0
+  let i=Number.isInteger(saved?.home)&&camps[saved.home]?saved.home:0
+  while(i&&!lit(i))i--
+  return i
+ }
  // Height of a walk at x
  function at(p,x){
   const c=p.path
@@ -225,9 +256,7 @@ window.Climb=(()=>{
    S=s;A=api
    // Retry a missed download once on a return visit, never every frame.
    if(encounters[id])encounters[id].failed=false
-   const saved=s.discover[id]
-   a.home=(!from||from==='summit'||from==='crest')&&camps[saved?.home]?saved.home:0
-   while(!lit(a.home))a.home--
+   a.home=lantern(s,from,camps,lit)
    a.rest=a.home
    Object.assign(a,{clock:0,falls:0,holding:false,pressed:9,arrived:a.home===summit?20:0});events=[];told={};touch=0;carry=0
    on.reset?.(true);settle();a.best=height();sync(s);cam.start(a,on.eye?.())
@@ -411,7 +440,7 @@ window.Climb=(()=>{
    landscape:(g,art,s,v)=>on.scene()?.landscape(g,s,v,on.look(),viewY()),
    actors:(g,s,v)=>{on.scene()?.actors(g,s,v,on.look(),viewY());return true}}
   Discover.add({rooms:{[id]:room},enter})
-  return {a,camps,lamps,surface,emit,press,release,enter,leave,drop,land,fall,side,bump,below,hint,go:(...x)=>A.go(...x),fx:(...x)=>A.fx(...x),summit}
+  return {a,camps,lamps,surface,emit,press,release,enter,leave,drop,land,fall,side,bump,below,hint,onward:()=>A.go(next(id)),fx:(...x)=>A.fx(...x),summit}
  }
- return {motion,place,at,walk,chime,rush,encounter,clamp,mix,ease,HALF,TALL,HAND,G,RUN,JUMP,camera}
+ return {next,trailhead,lantern,motion,place,at,walk,chime,rush,encounter,clamp,mix,ease,HALF,TALL,HAND,G,RUN,JUMP,camera}
 })()

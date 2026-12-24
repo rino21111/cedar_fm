@@ -44,7 +44,12 @@ window.Reach=(()=>{
   const letter=!pick.pointed&&key||''
   if(cap.textContent!==letter)cap.textContent=letter
   if(cap.hidden!==!letter)cap.hidden=!letter
-  const left=(place.x/place.width*100).toFixed(2)+'%',top=(place.y/5.4).toFixed(2)+'%'
+  // At the edge of a trail a long name can be wider than the fixed
+  // inset. Convert the actual tag width back to the panned world.
+  const {width,left:lo=0,right:hi=width}=place
+  const margin=Math.min((hi-lo)/2,(tag.offsetWidth/2+5)*width/stage.clientWidth)
+  const x=Math.max(lo+margin,Math.min(place.x,hi-margin))
+  const left=(x/width*100).toFixed(2)+'%',top=(place.y/5.4).toFixed(2)+'%'
   if(tag.style.left!==left)tag.style.left=left
   if(tag.style.top!==top)tag.style.top=top
   if(shown!==pick.o.id){tag.classList.add('on');shown=pick.o.id}

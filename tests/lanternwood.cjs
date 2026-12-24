@@ -76,7 +76,7 @@ test('the wood can be climbed in one go, after the hart',()=>{
  assert.equal(g.s.discover.lanternwood.topped,true)
  for(let i=0;i<360;i++)g.tick()
  g.dirs(1);for(let i=0;i<400&&!g.exits.length;i++)g.tick()
- assert.deepEqual(g.exits,['weepingstair'])
+ assert.deepEqual(g.exits,['ravine'])
 })
 test('step down to the exposed root or jump cleanly over it, then bounce from the far bank',()=>{
  for(const hop of [false,true]){

@@ -11,7 +11,9 @@ window.Alpine=(()=>{
   saddle:[[0,510,14],[43,492,15],[75,480,16],[102,462,14],[128,448,14],[159,435,16],[188,435,17],[266,441,20],[457,416,21],[693,385,20],[955,358,16],[1085,344,14],[1190,337,15],[1349,316,16],[1450,306,16],[1568,292,17],[1620,289,16]],
   crest:[[0,426,29],[225,443,35],[392,448,44],[602,448,49],[1100,448,49],[1350,446,41],[1500,439,40],[1620,427,32]]
  }
- const order=['station','ravine','fork','timberline','highwire','saddle','icefall','crag','crest']
+ // Approach each lookout by climbing. The old trail is still walkable
+ // downhill, including the spring, bridge, ice caves and the rope.
+ const downhill={ravine:'station',timberline:'fork',saddle:'highwire',crest:'crag'}
  const title=r=>r==='station'?'Tram station':Discover.rooms[r]?.title||r
  const rooms={},left=26,right=W-left
  const snow=(x,y,r)=>r==='crest'||r==='saddle'&&x>1050+Math.sin(y*.09)*32
@@ -75,34 +77,34 @@ window.Alpine=(()=>{
  for(const [r,title] of Object.entries(names)){
   const path=trail(r)
   rooms[r]={title,art:r,width:W,outside:true,landscape,directArt:r==='saddle',refineForeground:true,trail:path,bounds:[left,240,right,526],
-   arrival:[66,path.cross(66)[0],'right'],needs:({ravine:['inlet-sky'],timberline:['cirque'],crest:['bluepeaks','valley']})[r]||[],postcard:r==='crest'?0:310}
+   arrival:[164,path.cross(164)[0],'right'],needs:({ravine:['inlet-sky'],timberline:['cirque'],crest:['bluepeaks','valley','station','inlet-sky','deck']})[r]||[],postcard:r==='crest'?0:310}
  }
  function leaveHut(api){api.go('crest',448,418,'down')}
- function walk(r,dir,api){
-  const to=order[order.indexOf(r)+dir]
-  if(!to)return false
-  if(r==='saddle'&&dir===1&&window.Upperline&&!Upperline.open(api.state)){api.toast('Above here it is all ice. The long way up starts at the back of the observatory.',4600);return true}
-  if(to==='fork'||to==='highwire'||to==='icefall'||to==='crag')Discover.rooms[to].arrive(dir,api)
-  else if(to==='station')api.go(to,897,419,'left')
-  else{
-   const x=dir===1?66:W-66
-   api.go(to,x,rooms[to].trail.cross(x)[0],dir===1?'right':'left')
-  }
+ function walk(s,dir,api){
+  const r=s.room
+  if(r==='station')api.go(Climb.trailhead(s))
+  else if(dir>0){
+   const next=Climb.next(r)
+   if(!next)return false
+   api.go(next)
+  }else if(downhill[r]==='station')api.go('station',826,419,'left')
+  else Discover.rooms[downhill[r]].arrive(-1,api)
   return true
  }
  const bells={ravine:[1034,354,1270],timberline:[1047,350,1910],saddle:[1122,318,2530]}
  function items(s,A){
   const r=s.room
   if(r==='station'){
-   A('peakStart','Trail to Bellweather Peak',855,218,105,304,920,421,'right')
+   const next=Climb.trailhead(s)
+   const start=next==='lanternwood'&&(!s.discover.lanternwood?.home||s.discover.peakTrail==='crest')
+   A('peakStart',(start?'Climb · ':'Continue · ')+title(next),855,218,105,304,920,421,'right')
    return
   }
   if(!rooms[r])return
   const {trail}=rooms[r]
-  const n=order.indexOf(r)
-  A('peakBack',title(order[n-1]),0,trail.cross(0)[0]-138,99,238,40,trail.cross(40)[0],'left')
+  A('peakBack','Down · '+title(downhill[r]),0,trail.cross(0)[0]-164,114,264,40,trail.cross(40)[0],'left')
   if(r!=='crest'){
-   A('peakOn',title(order[n+1]),W-100,trail.cross(W)[0]-123,100,218,W-40,trail.cross(W-40)[0],'right')
+   A('peakOn',title(Climb.next(r)),W-114,trail.cross(W)[0]-123,114,218,W-40,trail.cross(W-40)[0],'right')
    const [x,y,alt]=bells[r]
    // Reach the cord from the side without stepping off the bridge.
    const hand=trail.point(x-48,y+22)
@@ -117,8 +119,8 @@ window.Alpine=(()=>{
   const r=s.room
   if(!rooms[r]&&r!=='station')return false
   switch(id){
-   case 'peakStart':case 'peakOn':return walk(r,1,api)
-   case 'peakBack':return walk(r,-1,api)
+   case 'peakStart':case 'peakOn':return walk(s,1,api)
+   case 'peakBack':return walk(s,-1,api)
    case 'peakDoor':api.fx('door');api.go('refuge');return true
    case 'peakView':PeakView.open(s,api);return true
    case 'peakPool':AlpineSeat.rest(s,api);return true
@@ -128,10 +130,10 @@ window.Alpine=(()=>{
  }
  function edge(s,api,dx,dy){
   const {x,y}=s.p,r=s.room
-  if(r==='station'&&dx>.6&&x>=925)return walk(r,1,api)
+  if(r==='station'&&dx>.6&&x>=925)return walk(s,1,api)
   if(!rooms[r])return false
-  if(dx<-.6&&x<=34)return walk(r,-1,api)
-  if(dx>.6&&x>=W-34)return walk(r,1,api)
+  if(dx<-.6&&x<=34)return walk(s,-1,api)
+  if(dx>.6&&x>=W-34)return walk(s,1,api)
   if(r==='crest'&&dy<-.6&&Math.abs(x-448)<37&&y<414){api.act('peakDoor');return true}
  }
  function enter(s,api,from){
@@ -143,11 +145,12 @@ window.Alpine=(()=>{
    SceneRaster.release(tread)
    tread=null
   }
-  if(!order.includes(s.room))return
-  const next=order[order.indexOf(s.room)+1]
-  if(next&&!Scene.art(next))Scene.load(next)
-  if(relief[next])Scene.load(relief[next])
-  if(s.room==='crag')Scene.load('valley')
+  // Only warm actual scene assets. The tall levels stream their own art.
+  const next=s.room==='station'?Climb.trailhead(s):Climb.next(s.room)
+  if(rooms[next]){
+   Scene.load(next)
+   for(const asset of rooms[next].needs)Scene.load(asset)
+  }
   if(s.room==='crest')Scene.load('refuge')
  }
  // Compose at the same sampling density as the other rooms. The ground,
@@ -531,11 +534,14 @@ window.Alpine=(()=>{
  function plate(g,x,y,w,text,arrow){
   timber(g,x,y,w,20,3)
   if(arrow){
+   g.save()
+   if(arrow<0){g.translate(2*x+w,0);g.scale(-1,1)}
    for(let i=0;i<10;i++){
     box(g,x+w-1+i,y+i-1,2,23-i*2,ink)
     box(g,x+w-2+i,y+i,2,20-i*2,i%2?'#ac6535':'#a35e2f')
     box(g,x+w-2+i,y+i,2,2,'#f6b15b')
    }
+   g.restore()
   }
   pin(g,x+4,y+8);pin(g,x+w-6,y+8)
   g.textAlign='center';g.textBaseline='middle'
@@ -573,9 +579,11 @@ window.Alpine=(()=>{
    if(dir===1&&r==='crest')continue
    const x=dir<0?77:W-74
    const [h,w]=rooms[r].trail.cross(x),y=snap(h-w-4)
-   contact(g,x,y,57);blaze(g,x,y,57)
+   contact(g,x,y,86);blaze(g,x,y,86)
+   plate(g,x-32,y-62,64,dir<0?'DOWN':'PEAK',dir)
    if(snow(x,y,r)){
-    box(g,x-7,y-59,14,3,'#e4f5ff');box(g,x-4,y-60.5,9,1.5,'#fff')
+    box(g,x-7,y-88,14,3,'#e4f5ff');box(g,x-4,y-89.5,9,1.5,'#fff')
+    box(g,x-32,y-64,64,2,'#e4f5ff');box(g,x-21,y-65,17,1.5,'#fff')
     box(g,x-9,y-2,8,2,'#dbeaff')
    }
   }
@@ -616,7 +624,7 @@ window.Alpine=(()=>{
   g.translate(901,384)
   contact(g,0,0,115)
   blaze(g,0,0,103)
-  plate(g,-37,-79,74,'PEAK',true)
+  plate(g,-37,-79,74,'PEAK',1)
   if(night||s.rain>.2){
    g.globalAlpha=night?(s.stationArt==='refined'?.28:.65):s.rain*.29
    g.fillStyle='#0c1d41'
