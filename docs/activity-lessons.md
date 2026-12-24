@@ -94,6 +94,10 @@ For music changes, listen through a loop boundary. Bring the 808, desk gates and
 
 **Let players read the route.** In the Hollow of Stars, the dog can bound ahead while the last occupied stone stays lit under the player. Pause for a few seconds on each step and check that the next pawprint is visible.
 
+[Watch both timings](mountain-timing.mp4) · [Climb from the lower tram to Bellweather Peak](mountain-crossing.mp4)
+
+The short comparison shows the faster route on the bottom, played at 80% speed alongside the same stretch with different timing on top. Each pair starts from the same approach. Watch the boots at the second mushroom, the low clap, the swinging glass, the release from the wire and the last ribbon of light.
+
 [Compare the six routes and the sunrise crossing](mountain-routes.mp4) with the earlier layouts. The two sides show different ways to play the same stretch.
 
 **Let the mountain notice the player.** A frightened hare leaves prints on the snow. A stone face wakes when a boot lands. The dog notices a passing animal, shakes off the falls or gets a chin scratch when you linger. These moments belong to something the player already does. Keep the landing edge visible, let movement interrupt an idle gesture immediately, and check that missing sounds never delay a jump.
