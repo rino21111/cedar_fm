@@ -74,6 +74,12 @@ For music changes, listen through a loop boundary. Bring the 808, desk gates and
 
 ## The mountain
 
+**Let the stone tell the hands what to do.** On the Granite Wall a broad shelf takes the boots. A thin quartz edge takes the fingers. Catch it, let go of every button, look around, then move hand over hand and tap jump. The climber should have time to choose a route and a full push off the rock, even with a short tap.
+
+[Watch the climb from Cedar Falls to Blue Tarn](granite-falls.mp4) · [Test both routes](../tests/weepingstair.cjs)
+
+**Try both sides of a fork.** Reload at the lantern below the traverse. Climb beside the spray, then use the dry flakes to the right. A checkpoint belongs on common ground. Miss the first catch and check where the boots land.
+
 **Make the landing part of the choice.** In Lantern Wood, a missed bounce can put the player on a low root where the next jump is still interesting. Test the miss deliberately. Check that the player can see a way out before moving again.
 
 **Teach a shape and bring it back.** On the Crown, a bright upturned ribbon first offers a running jump across the ravine. The same curl faces left on the sunrise crossing. Try both crossings at a run, then take the smaller steps. Test the early and late edges of the takeoff window with two thumbs.

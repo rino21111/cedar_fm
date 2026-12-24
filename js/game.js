@@ -671,7 +671,7 @@ function controls(){
   icefall:'Tap a floe or press a direction to hop. Wait for the drifting ice to come close. Head up into a tunnel to leave.',
   crag:'Tap a bright rock edge or press Left, Up or Right for each reach. Down goes back one hold. At the rim, take the rope down or walk right to the summit.',
   lanternwood:'Left and right to run. Space or Up to jump, held longer to go higher. Keep holding it in the air near a lantern seed to catch it, lean where you want to go, and let go for a hop. Jump into a trunk to stick, then jump again to kick off.',
-  weepingstair:'Left and right to run. Space or Up to jump, held longer to go higher. Keep holding it in the air inside a fall to ride it, lean where you want to go, and let go to leap. Wells and hanging moons turn the water round.',
+  weepingstair:'Left and right to move. Hold Space, Up or ▲ to jump and catch a rock edge. Keep holding to pull onto a shelf. On a narrow crack, move sideways and jump again to spring off. Jump against a wall in the chimney to kick away.',
   sleepingstones:'Left and right to run. Space or Up to jump, held longer to go higher. Everything moves in time with the radio. Keep holding jump in the air near a lit rune to hang on, and let go while it is moving to be thrown.',
   starhollow:'Left and right to run. Space or Up to jump, held longer to go higher. The headlamp points the way he faces, and the crystal it touches is solid while the light is on it. Press jump again in the air and hold to aim. Release to leap along the beam.',
   crown:'Left and right to run. Space or Up to jump, held longer to go higher. Everything you learned on the way up works here. Keep holding jump in the air to take hold of whatever is near.',
@@ -852,7 +852,7 @@ function loadRoom(r){
  // keeps the lake and trail paintings out of the bedroom's first load.
  const place=window.Discover?.rooms[r]
  if(place){
-  return Promise.all([room,...(place.needs||[]).map(Scene.load)]).then(art=>art.every(Boolean)&&art[0])
+  return Promise.all([room,place.prepare?.()??true,...(place.needs||[]).map(Scene.load)]).then(art=>art.every(Boolean)&&art[0])
  }
  const next={kitchen:['yard'],music:['cuckoo','basement','yard','props','cove','inlet-sky'],yard:['trail','canopy',...CedarRoad.assets],trail:['fishwater','yard'],lake:['trail','cove','canopy','inlet-sky']}
  next[r]?.forEach(Scene.load)

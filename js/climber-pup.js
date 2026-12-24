@@ -64,7 +64,7 @@ window.ClimberPup=(()=>{
    if(!notice&&watch<.18)forward=false
    if(rub>.05)forward=true
    watch+=((notice>0?1:0)-watch)*(1-exp(-dt*9))
-   if(a.mode==='ride'&&s.room==='weepingstair'){wet=true;drying=9}
+   if(a.wet&&s.room==='weepingstair'){wet=true;drying=9}
    else if(wet&&ground){drying=0;wet=false}
    else if(a.mode==='tug'){wet=false;drying=9}
    drying+=dt

@@ -303,13 +303,16 @@ window.WindwardClimber=(()=>{
  function figure(b,a,night){
   if(!piece())return
   b.imageSmoothingEnabled=true;b.imageSmoothingQuality='high'
-  const h=headAt(),high=now.cy<-32
+  const h=headAt(),high=now.cy<-32&&!now.overhead
   b.save()
   arm(b,now.dx,now.dy,true);leg(b,now.bx,now.by,-1.9,true);leg(b,now.ax,now.ay,2,false)
   window.ClimberPup?.paint(b,h,a,art,at('ears'),now.lean)
   if(high)arm(b,now.cx,now.cy,false)
-  jacket(b);head(b,h,night)
-  if(!high)arm(b,now.cx,now.cy,false)
+  jacket(b)
+  // A reaching sleeve crosses the chest, with the cheek in front of it.
+  if(now.overhead)arm(b,now.cx,now.cy,false)
+  head(b,h,night)
+  if(!high&&!now.overhead)arm(b,now.cx,now.cy,false)
   b.restore()
  }
  function head(b,h,night){
@@ -321,5 +324,12 @@ window.WindwardClimber=(()=>{
   if(night>.35){b.globalAlpha=clamp((night-.35)*4);line(b,2.4,INK,[-13,-11],[-2,-13.6],[9.2,-12.4]);line(b,1.1,'#d6493a',[-13,-11],[-2,-13.6],[9.2,-12.4]);for(const [r,c] of [[3.4,INK],[2.2,'#fff3c0']]){b.fillStyle=c;b.beginPath();b.arc(9.6,-12.4,r,0,TAU);b.fill()}}
   b.restore()
  }
- return {begin,advance,paint,lamp,hand,neck,get now(){return now}}
+ // A fixed handhold sets the joints for this draw only. Keep the walking
+ // and jumping springs running underneath it so release is immediate.
+ function paintPose(g,a,pose){
+  const saved=now
+  now=pose
+  try{paint(g,null,a,0)}finally{now=saved}
+ }
+ return {begin,advance,paint,paintPose,lamp,hand,neck,get now(){return now}}
 })()

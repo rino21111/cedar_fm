@@ -7,10 +7,10 @@ const {runInNewContext}=require('node:vm')
 function visit(id){
  const window={},images=[],calls=[]
  const sceneName=id[0].toUpperCase()+id.slice(1)+'Scene'
- const falls=Array.from({length:14},(_,i)=>({i,x:1425,l:1360,r:1490,t:5310,b:6306,flow:i===1?-1:1,left:9}))
  const world={window,Image:class{constructor(){images.push(this)}},ClimbPaint:{},
   WindwardClimber:{begin(){},advance(){}},Climb:{encounter(s,x){calls.push(x)}},
-  Lanternwood:{surface:(x,y)=>y+35},Weepingstair:{falls,rivers:[]}}
+  SceneRaster:{loadImage(image){return new Promise(resolve=>image.onload=()=>resolve(image))}},
+  Lanternwood:{surface:(x,y)=>y+35},Weepingstair:{FACE:300,POOL:1800}}
  if(!['lanternwood','weepingstair'].includes(id)){
   runInNewContext(readFileSync(join(__dirname,'../js/climb-paint.js'),'utf8'),world)
   world.ClimbPaint=window.ClimbPaint
@@ -28,13 +28,15 @@ function visit(id){
 }
 
 for(const id of ['lanternwood','weepingstair','sleepingstones','starhollow','windward','crown']){
- test(id+' discards late image completions even when a new visit has begun',()=>{
+ test(id+' discards late image completions even when a new visit has begun',async()=>{
   const {scene,images}=visit(id),old=images.slice()
   assert.ok(old.length)
+  const previous=scene.prepare?.()
   scene.drop()
   scene.begin()
   // No canvas is available in this test. Stale callbacks must not allocate one.
   for(const image of old)image.onload()
+  await previous
   assert.equal(scene.ready(),false)
  })
 }
@@ -52,14 +54,25 @@ test('a rescue leaves waxwings perched and Less motion never rewinds their fligh
  assert.equal(calls.length,1)
 })
 
-test('moon trout wait for the upper part of a tall fall and keep a continuous arc',()=>{
+test('a trout leaps just once on crossing the pool and keeps its arc in reduced motion',()=>{
  const {scene,calls,tick}=visit('weepingstair')
- for(let i=0;i<120;i++)tick({x:1425,y:6210})
+ tick({x:320,y:1740})
+ tick({x:320,y:3030,mode:'tug'})
+ tick({x:108,mode:'ground'})
  assert.equal(calls.length,0)
- for(let i=0;i<67;i++)tick({y:5300})
- const fish=scene.interest,y=fish.y
+ tick({x:215})
+ assert.equal(calls.length,1)
+ const start=scene.interest
+ for(let i=0;i<25;i++)tick()
+ const peak=scene.interest
+ assert.ok(peak.y<start.y-48&&peak.x<start.x)
  tick({},true)
- assert.ok(Math.abs(fish.y-y)<5)
- for(let i=0;i<52;i++)tick()
+ assert.ok(Math.abs(scene.interest.y-peak.y)<5)
+ assert.ok(scene.interest.x<peak.x)
+ for(let i=0;i<25;i++)tick()
+ assert.ok(scene.interest.y>peak.y+48)
+ for(let i=0;i<60;i++)tick()
+ assert.equal(scene.interest,null)
+ tick({x:108});tick({x:215})
  assert.equal(calls.length,1)
 })

@@ -109,8 +109,8 @@ test('the climber follows the dog’s gaze, then looks back at the route',()=>{
 test('the pup shakes off the falls on landing, once, unless reduced motion is on',()=>{
  const {window,a}=rig()
  const pup=window.ClimberPup,s={room:'weepingstair'}
- function sample(mode){
-  a.mode=mode
+ function sample(mode,wet=false){
+  a.mode=mode;a.wet=wet
   let count=0
   for(let i=0;i<60;i++){
    a.clock+=1/60
@@ -118,14 +118,14 @@ test('the pup shakes off the falls on landing, once, unless reduced motion is on
   }
   return count
  }
- assert.equal(sample('ride'),0)
+ assert.equal(sample('hang',true),0)
  assert.equal(sample('air'),0)
  assert.ok(sample('ground')>0)
  assert.equal(sample('ground'),0)
- sample('ride')
+ sample('hang',true)
  pup.begin()
  assert.equal(sample('ground'),0)
  s.calm=true
- sample('ride')
+ sample('hang',true)
  assert.equal(sample('ground'),0)
 })

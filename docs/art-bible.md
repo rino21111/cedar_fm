@@ -446,6 +446,15 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 - **Play check.** Cross both ways with the dog. Watch feet at each bank, look through the opening as the camera pans and test the bell from the approach.
 - **Source.** [`ascent-trail.js`](../js/ascent-trail.js), [`alpine.js`](../js/alpine.js), [`alpineair.js`](../js/alpineair.js)
 
+#### Climbing from Cedar Falls to Blue Tarn
+
+[The Granite Wall](../index.html?weepingstair=refined) · [Original](../index.html?weepingstair=original) · [Watch the crossing](granite-falls.mp4)
+
+- **Distance.** In the gorge, follow the spray from the water to the break in the wall. At the rim look for the same blue water and mountain skyline as the resting place at the tarn.
+- **Contact.** The toes land on the broad shelves. The fingertips stay on the thin, pale flakes. Keep a dark plane directly underneath each flake and leave clear space around it. Check the shadow and the trailing boot where a pull ends.
+- **Motion.** Follow the water past the joint between the pines and the high granite. Watch the drops pass behind the rock. Check that the frond bases and the stems of the lupines stay planted as the camera climbs.
+- **Source.** [Rock and holds](../js/weepingstair.js) · [Paint](../js/weepingstair-scene.js) · [Water](../js/granite-water.js) · [Climber](../js/granite-climber.js)
+
 ### On the upper trail
 
 <a id="room-fork"></a>

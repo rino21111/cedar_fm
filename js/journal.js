@@ -33,7 +33,7 @@ window.Journal=(()=>{
   icefall:'I could see daylight deep inside the ice.',
   crag:'I felt him settle into the pack, chin on my shoulder.',
   lanternwood:'Just past the PEAK sign the first lantern came on. Then another, high up in the branches.',
-  weepingstair:'The water was going up. He looked at it, then at me, as if I had done it.',
+  weepingstair:'The spray reached us halfway up the granite. He shook his ears dry in my pack.',
   sleepingstones:'They were boulders until the radio came on. Then one of them hummed the bass line.',
   starhollow:'Inside the mountain it was dark enough that my lamp had things to say.',
   crown:'There was nothing above us but the colour going out of the sky.',

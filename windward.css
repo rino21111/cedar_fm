@@ -5,7 +5,12 @@ body:has(#windwardPad):not(:has(#modal[open])),#game:has(#windwardPad),#windward
  padding:0 max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
 #windwardPad .walk{display:flex;gap:6px;order:-1;pointer-events:auto;touch-action:none}
 #windwardPad button{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;width:66px;height:66px;border-radius:50%;
- border:1px solid #ffe4b257;background:#14101c6e;color:#fff1cf;font:22px/1 system-ui;text-shadow:0 1px 2px #120a14}
+ border:1px solid #ffe4b257;background:#14101c6e;color:#fff1cf;font-size:0;display:grid;place-items:center;padding:0}
+/* Keep a thumb-sized touch target and the same ink arrow even when the
+   system font substitutes a coloured media emoji for a triangle. */
+#windwardPad button::before{content:'';width:17px;height:19px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+#windwardPad .left::before{transform:rotate(180deg)}
+#windwardPad .up::before{transform:rotate(-90deg)}
 #windwardPad .walk button{pointer-events:none}
 #windwardPad .up{pointer-events:auto;width:78px;height:78px}
 #windwardPad button.on{background:#a5431fc9;border-color:#ffe4b2}
