@@ -671,7 +671,7 @@ function controls(){
   icefall:'Tap a floe or press a direction to hop. Wait for the drifting ice to come close. Head up into a tunnel to leave.',
   crag:'Tap a bright rock edge or press Left, Up or Right for each reach. Down goes back one hold. At the rim, take the rope down or walk right to the summit.',
   lanternwood:'Left and right to run. Space or Up to jump, held longer to go higher. Keep holding it in the air near a lantern seed to catch it, lean where you want to go, and let go for a hop. Jump into a trunk to stick, then jump again to kick off.',
-  weepingstair:'Left and right to move. Hold Space, Up or ▲ to jump and catch a rock edge. Keep holding to pull onto a shelf. On a narrow crack, move sideways and jump again to spring off. Jump against a wall in the chimney to kick away.',
+  weepingstair:'Hold Space, Up or ▲ to jump and reach. Move along a crack and jump again to push off. On a rope, steer with the swing and tap jump to let go. Hold jump in rising spray to ride it up.',
   sleepingstones:'Left and right to run. Space or Up to jump, held longer to go higher. Everything moves in time with the radio. Keep holding jump in the air near a lit rune to hang on, and let go while it is moving to be thrown.',
   starhollow:'Left and right to run. Space or Up to jump, held longer to go higher. The headlamp points the way he faces, and the crystal it touches is solid while the light is on it. Press jump again in the air and hold to aim. Release to leap along the beam.',
   crown:'Left and right to run. Space or Up to jump, held longer to go higher. Everything you learned on the way up works here. Keep holding jump in the air to take hold of whatever is near.',
@@ -2071,6 +2071,7 @@ function camera(dt,snap=false){
   // Size the stage from the same width as the canvas. An optional room
   // flag can be undefined, which makes DOMTokenList.toggle flip on entry.
   stage.classList.toggle('panorama',width===1920)
+  stage.classList.toggle('granite',width===1584)
   stage.classList.toggle('trail',width===1440)
   stage.classList.toggle('teastudio',width===1620)
   game.classList.toggle('technical',!!Discover.rooms[s.room]?.traverse)

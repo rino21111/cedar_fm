@@ -213,7 +213,7 @@ From the driveway, head right on the gravel below the lake sign. At the lower tr
 
 **PEAK** leads straight into Lantern Wood. Run left or right and hold **Space**, **Up** or **▲** for a higher jump. Each stretch has its own way of climbing. Lit lanterns mark checkpoints. After going home, take the same sign back to your last lantern or lookout.
 
-Cross the stream above **Cedar Falls** after Lantern Wood. On **the Granite Wall**, hold jump to reach for the sunlit stone and pull onto a broad shelf. On a thin crack your hands stay put even when you release jump. Move sideways and jump again to push off. From the lantern on the high slab, climb through the spray on the left or take the drier way on the right.
+From **Cedar Falls**, head left up the boulders or cross the stream to climb the dry side of **the Granite Wall**. Hold jump to pull onto a shelf or catch a thin crack. Move along a crack and jump again to push off. Hold jump to catch the knotted end of a rope, steer into the swing and tap jump to let go. Where leaves rise in the spray, hold jump to ride it up. The lanterns save your climb.
 
 Rest at **Blue Tarn** above the wall. The Sleeping Stones and the Hollow of Stars lead to High Saddle. Follow **PEAK** to the right for Windward Ice and the Crown. At Bellweather Peak, free the wheel to open the upper tram to the observatory.
 

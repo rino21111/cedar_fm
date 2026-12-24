@@ -55,45 +55,88 @@ function visit(saved,touch=false){
  return {s,W,a,exits,saves,tick,wait,move,jump,press,release}
 }
 function crossing({move,jump}){
- move(202);jump(366,'first');jump(555,'second');jump(793,'base')
- move(738);jump(707,'quartz')
+ move(826);jump(990,'first');jump(1179,'second');jump(1417,'base')
+ move(1362);jump(1331,'quartz')
+}
+function pendulum(g,dir,launch,target,name){
+ const {a,press,release,tick,jump}=g
+ press()
+ for(let i=0;i<60&&a.mode!=='swing';i++)tick(dir)
+ assert.equal(a.mode,'swing')
+ release()
+ for(let i=0;i<55&&(a.x-launch)*dir<0;i++)tick(dir)
+ assert.ok(a.vx*dir>0)
+ jump(target,name)
+ assert.equal(a.line,null)
 }
 for(const dry of [false,true]){
- test('from the stream to Blue Tarn via the '+(dry?'dry rock with touch controls':'spray with arrow keys'),()=>{
-  const g=visit(null,dry),{a,move:m,jump:j,tick}=g
-  crossing(g)
-  m(634);j(562,'ferns');j(553,'undercling');m(623);j(704,'corner')
-  j(575,'rowan');m(397)
+ test('from the pool to Blue Tarn via the '+(dry?'chimney with touch controls':'three swings and rising spray with arrow keys'),()=>{
+  const g=visit(null,dry),{a,move:m,jump:j,tick,press,release,wait}=g
   if(dry){
-   j(450,'west');j(375,'pine')
+   crossing(g)
+   m(1258);j(1186,'ferns');j(1177,'undercling');m(1247);j(1328,'corner')
+   j(1199,'rowan');j(1280,'chock');j(1434,'right');m(1365);j(1231,'pine')
+   m(1174);j(1341,'notch');j(1282,'turn');m(1189);j(1100,'anchor')
   }else{
-   m(557);j(656,'chock');j(810,'right');m(741);j(607,'pine')
+   m(325);j(298,'root');j(521,'split');j(661,'launch');m(716)
+   pendulum(g,1,1005,1149,'rowan')
+   m(978);press()
+   for(let i=0;i<48&&a.x>864;i++)tick(-1)
+   for(let i=0;i<66&&a.y>3005;i++)tick()
+   for(let i=0;i<40&&a.x>749;i++)tick(-1)
+   wait(40);release()
+   assert.equal(a.on?.name,'eddy')
+   j(837,'sill');j(1035,'anchor')
   }
-  m(550);j(717,'notch');j(658,'turn');m(565);j(466,'scree')
-  j(440,'rib');j(330,'shelf');m(430);j(546,'slab');m(690)
+  m(961)
+  pendulum(g,-1,633,532,'promontory')
+  m(235);j(183,'spur');j(375,'overhang');j(550,'approach');m(701)
+  press()
+  for(let i=0;i<100&&a.x<1071;i++)tick(1)
+  wait(48);release()
+  assert.equal(a.on?.name,'scree')
+  j(1064,'rib');j(954,'shelf');m(1054);j(1170,'slab');m(1314)
   if(dry){
-   j(747,'dry');j(669,'dry2');j(650,'flowers');j(549,'shale')
+   j(1371,'dry');j(1293,'dry2');j(1274,'flowers');j(1173,'shale')
+   j(1042,'spruce');m(1048);j(1140,'slant')
   }else{
-   j(592,'traverse');m(423);j(350,'lookout');j(360,'mist')
-   assert.equal(a.wet,true)
-   m(405);j(433,'mist2');j(557,'shale')
+   j(1216,'traverse');m(1047);j(974,'lookout');m(924)
+   j(710,'hollow');m(556);j(495,'cairn');j(618,'arches');m(651)
+   pendulum(g,1,983,1170,'slant')
   }
-  j(418,'spruce');m(424);j(516,'slant');m(636);j(748,'corner2')
-  j(719,'lip');j(536,'falls');m(620);j(774,'rim')
-  assert.deepEqual(g.saves,[4,8,9])
+  m(1260);j(1372,'corner2');j(1343,'lip');j(1160,'falls');m(1244);j(1398,'rim')
+  assert.deepEqual(g.saves,[4,5,8,9])
   assert.equal(g.s.discover.weepingstair.topped,true)
   assert.equal(g.exits.length,0)
   for(let i=0;i<100&&!g.exits.length;i++)tick(1)
   assert.deepEqual(g.exits,['timberline'])
  })
 }
+test('the gorge swing gives a usable takeoff window and survives losing touch',()=>{
+ for(const frames of [8,12,20,25]){
+  const {press,release,a,tick,wait}=visit({home:5},true)
+  press()
+  for(let i=0;i<60&&a.mode!=='swing';i++)tick(-1)
+  assert.equal(a.mode,'swing')
+  release()
+  for(let i=0;i<frames;i++)tick(-1)
+  assert.equal(a.mode,'swing')
+  press();tick(-1);release()
+  assert.equal(a.mode,'air')
+  assert.equal(a.line,null)
+  for(let i=0;i<80&&a.mode==='air';i++)tick(a.x>500?-1:0)
+  if(a.mode==='hang'&&a.pose.l===361){assert.ok(frames>=20);continue}
+  if(a.mode==='hang'){press();wait(42);release()}
+  assert.equal(a.on?.name,'promontory','release at frame '+frames)
+ }
+})
 test('the climber can pause on a crack, shuffle sideways and drop to the shelf below',()=>{
  const g=visit(),{a,tick,wait}=g
  crossing(g)
  const start=a.pose.x
  wait(120)
  assert.equal(a.pose.x,start)
- g.move(670)
+ g.move(1294)
  assert.ok(a.pose.x<start-25)
  assert.equal(a.mode,'hang')
  tick(0,true)
@@ -107,7 +150,7 @@ test('lifting the jump thumb at the apex still catches the high traverse',()=>{
   const g=visit({home:8},true)
   g.press()
   g.wait(delay)
-  for(let i=0;i<25&&g.a.x>597;i++)g.tick(-1)
+  for(let i=0;i<25&&g.a.x>1221;i++)g.tick(-1)
   assert.equal(g.a.mode,'air')
   g.release()
   for(let i=0;i<30&&g.a.mode==='air';i++)g.tick(-1)
@@ -122,10 +165,10 @@ test('lifting the jump thumb at the apex still catches the high traverse',()=>{
 
 test('a second press just before contact springs once, after both hands take the weight',()=>{
  const g=visit({home:8},true)
- g.move(690)
+ g.move(1314)
  g.press()
  for(let i=0;i<50;i++){
-  g.tick(g.a.x>592?-1:0)
+  g.tick(g.a.x>1216?-1:0)
   if(g.a.vy>0&&g.a.pose?.kind==='reach')break
  }
  assert.equal(g.a.mode,'air')
@@ -144,7 +187,7 @@ test('a tap kicks off a crack as strongly as holding the button',()=>{
  const heights=[]
  for(const tap of [true,false]){
   const g=visit({home:8},true)
-  g.move(690);g.jump(592,'traverse');g.move(423)
+  g.move(1314);g.jump(1216,'traverse');g.move(1047)
   const y=g.a.y
   g.press();g.tick(-1)
   if(tap)g.release()
@@ -159,7 +202,7 @@ test('a tap kicks off a crack as strongly as holding the button',()=>{
 })
 test('missing a stepping stone puts both travellers back on the bank',()=>{
  const {a,tick,wait,s,W}=visit()
- for(let i=0;i<60&&a.x<278;i++)tick(1)
+ for(let i=0;i<60&&a.x<902;i++)tick(1)
  wait(90)
  assert.equal(a.falls,1)
  assert.equal(a.mode,'ground')
@@ -189,7 +232,7 @@ test('the refined gorge is ready without downloading Original plates and release
  const window={},loads=[],released=[]
  const world={window,Climb:{},ClimbPaint:{},WindwardClimber:{begin(){}},
   RoomArt:{refined:(s,id)=>s[id+'Art']==='refined'},Weepingstair:{FACE:300},
-  GraniteArt:{make(){loads.push('gorge');return {drop:()=>released.push('gorge')}}},
+  GraniteArt:{make(){loads.push('gorge');return {draw:(g,t,cam,original)=>original(g,t,cam),drop:()=>released.push('gorge')}}},
   Image:class{},SceneRaster:{loadImage(image,file){loads.push(file);return Promise.resolve(image)}}}
  runInNewContext(readFileSync(join(__dirname,'../js/weepingstair-scene.js'),'utf8'),world)
  const scene=window.WeepingstairScene
@@ -208,9 +251,34 @@ test('the refined gorge is ready without downloading Original plates and release
  // Opening Original directly must render a frame, including the
  // reduced-motion setting, before a player can switch back to Refined.
  const calls=[]
- Object.assign(world.Weepingstair,{POOL:1800,seams:[],lamps:[],camps:[]})
+ Object.assign(world.Weepingstair,{POOL:1800,H:3250,spray:[],ropes:[],seams:[],lamps:[],camps:[]})
  world.GraniteWater={paint(g,y,t,calm){calls.push([y,t,calm])}}
  const g={save(){},restore(){},translate(){},drawImage(){}}
- scene.landscape(g,{room:'weepingstair',weepingstairArt:'original',calm:true},{},{clock:4},2710)
- assert.deepEqual(calls,[[2410,0,true]])
+ scene.landscape(g,{room:'weepingstair',weepingstairArt:'original',calm:true},{},{clock:4},2510)
+ assert.deepEqual(calls,[[2210,0,true]])
+})
+
+test('the crack saves a short swing, then a second drop returns to the rope lantern',()=>{
+ const {a,press,release,tick,wait,W}=visit({home:5})
+ press()
+ for(let i=0;i<60&&a.mode!=='swing';i++)tick(-1)
+ release()
+ for(let i=0;i<14;i++)tick(-1)
+ assert.equal(a.mode,'swing')
+ tick(0,true)
+ assert.equal(a.mode,'air')
+ assert.equal(a.line,null)
+ for(let i=0;i<90&&!a.falls;i++)tick(-1)
+ wait(60)
+ assert.equal(a.mode,'hang')
+ assert.equal(a.pose.l,W.seams.find(p=>p.name==='across').l)
+ tick(0,true)
+ wait(98)
+ assert.equal(a.falls,1)
+ assert.equal(a.on?.name,'anchor')
+ assert.equal(a.x,W.camps[5].x)
+ assert.equal(W.ropes[1].angle,0)
+ press()
+ for(let i=0;i<60&&a.mode!=='swing';i++)tick(-1)
+ assert.equal(a.mode,'swing')
 })

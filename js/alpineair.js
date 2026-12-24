@@ -464,7 +464,7 @@ window.AlpineAir=(()=>{
   g.imageSmoothingEnabled=false
   const eye=(v.viewCenter??810)-810
   if(!s.calm){
-   if(room==='ravine')waterfall(g,t,night,illum,water)
+   if(room==='ravine'&&!RoomArt.refined(s))waterfall(g,t,night,illum,water)
    if(room==='timberline')tarn(g,t,night,illum,wind,rain)
    if(room==='saddle'||room==='crest'){
     drift(g,t,night)
@@ -496,7 +496,12 @@ window.AlpineAir=(()=>{
  // Replay the water with the light and wind stored on the print.
  function waterView(g,id,t,sky){
   const air=sky.air||{},flow=sky.rain*.48+(air.dew||0)*.24+(air.storm||0)*.27
-  if(id==='ravine')waterfall(g,t,sky.night>.6,.72,flow)
+  if(id==='ravine'&&sky.refined){
+   // The painted crest, the binoculars and the print share one profile.
+   g.save();g.scale(grid,grid)
+   RoomArt.get({room:id,ravineArt:'refined'}).animate(g,sky,null,sky.calm?1:t,sky.night>.6)
+   g.restore()
+  }else if(id==='ravine')waterfall(g,t,sky.night>.6,.72,flow)
   else tarn(g,t,sky.night>.6,.83,air.wind||0,sky.rain)
  }
  return {here,trail,surface,sound,forecast,waterView}

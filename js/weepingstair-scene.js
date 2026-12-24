@@ -27,7 +27,7 @@ window.WeepingstairScene=(()=>{
   if(!art.gorge)prepare()
   bits=[];wakes=[];interest=null;fishAge=swiftAge=null
   butterflies=[[444,541],[494,539],[758,740],[706,407],[554,139]].map(([x,y],i)=>({
-   x,y:y+Weepingstair.FACE+(i<2?1500:0),age:-1,i
+   x:x+Weepingstair.WEST,y:y+(i<2?Weepingstair.POOL:Weepingstair.FACE),age:-1,i
   }))
   WindwardClimber.begin()
  }
@@ -43,21 +43,21 @@ window.WeepingstairScene=(()=>{
   chips(x,y,13,true)
  }
  function advance(dt,s,a,events){
-  const pool=Weepingstair.POOL
+  const pool=Weepingstair.POOL,west=Weepingstair.WEST||0
   interest=null
   for(const b of bits){b.age+=dt;b.dy+=460*dt;b.x+=b.dx*dt;b.y+=b.dy*dt}
   bits=bits.filter(b=>b.age<b.life)
   for(const w of wakes)w.age+=dt
   wakes=wakes.filter(w=>w.age<.8)
   // Startle one trout at the first crossing, not at every jump.
-  if(fishAge==null&&a.mode!=='tug'&&a.y>pool+1000&&a.x>180&&a.x<590){
-   fishAge=0;Climb.encounter(s,461);ripple(459,pool+1344)
+  if(fishAge==null&&a.mode!=='tug'&&a.y>pool+1000&&a.x>west+180&&a.x<west+590){
+   fishAge=0;Climb.encounter(s,west+461);ripple(west+459,pool+1344)
   }
   if(fishAge!=null&&fishAge<.87){
    fishAge+=dt
    const u=fishAge/.87
-   if(u<1)interest={x:459-177*u,y:pool+1344-4*u*(1-u)*56,angle:Math.atan2(224*(1-2*u),177)}
-   else ripple(282,pool+1344)
+   if(u<1)interest={x:west+459-177*u,y:pool+1344-4*u*(1-u)*56,angle:Math.atan2(224*(1-2*u),177)}
+   else ripple(west+282,pool+1344)
   }
   if(swiftAge==null&&a.on?.name==='spruce')swiftAge=0
   if(swiftAge!=null)swiftAge+=dt
@@ -68,10 +68,12 @@ window.WeepingstairScene=(()=>{
   for(const e of events){
    if(e.type==='fall'&&e.y>pool+1260)ripple(e.x,pool+1286)
    if(s.calm)continue
+   if(e.type==='spray')chips(e.x,e.y,18,true)
    if(e.type==='grab'||e.type==='kick'||e.type==='wall')chips(e.x,e.y,6,a.wet)
    if(e.type==='land'||e.type==='jump')chips(e.x,e.y,5,e.y>pool+1190||a.wet)
   }
-  WindwardClimber.advance(dt,s,a)
+  // Leave the physics airborne while the climber spreads his arms for balance.
+  WindwardClimber.advance(dt,s,a.rising?{...a,mode:'ride'}:a)
  }
  // Paint one blue-backed fish on the scene grid. The flank stays silver
  // while the dark caudal fin folds in and out of the light.
@@ -224,41 +226,58 @@ window.WeepingstairScene=(()=>{
   if(cam<y+h)g.drawImage(art[joint]??=edge(img,h,key==='pool'),0,y)
   g.drawImage(img,0,h,960,1536-h,0,y+h,960,1536-h)
  }
- // Each flake is a piece of warm granite with a triangular shadow
- // underneath, tapering to a hairline fracture at each end.
- function seam(p,i){
-  const c=canvas(p.r-p.l+10,56),g=c.getContext('2d')
-  g.translate(5-p.l,22-p.path[0][1])
-  const s=p.l,r=p.r,j=i*257
-  const line=x=>Math.round(at(p,x))
-  g.save()
-  g.beginPath()
-  for(let x=s;x<=r;x+=2)g.lineTo(x,line(x)-seed(x+j)*2)
-  for(let x=r,k=0;x>s;k++){
-   const v=j+k,n=max(s,x-12-Math.round(seed(v)*24)),h=7+seed(v+14)*7
-   g.lineTo(x,line(x)+(k?h*.48:0))
-   g.lineTo(mix(x,n,.28),line(x)+h*.8)
-   g.lineTo(mix(x,n,.78),line(n)+h)
-   g.lineTo(n,line(n)+(n===s?1:h*.54))
-   x=n
+ // Hanging slings. Only the knotted, bright end takes a hand.
+ function lines(g,t,cam,a){
+  for(const r of Weepingstair.ropes){
+   if(r.y>cam+552||r.y+r.len+37<cam)continue
+   const held=a.line?.a===r
+   const end=held?WindwardClimber.hand(a):{x:r.x+sin(r.angle)*r.len,y:r.y+cos(r.angle)*r.len}
+   const len=Math.hypot(end.y-r.y,end.x-r.x),ang=Math.atan2(r.x-end.x,end.y-r.y)
+   g.save();g.translate(r.x,r.y)
+   const pen=SceneRaster.shape(g),p=pen(0,0)
+   p('#0c243c',-42,-17,-27,-34,15,-37,40,-28,27,-9,9,0,-13,4,-34,-3)
+   p('#40637a',-41,-18,-28,-35,14,-37,36,-29,15,-9,-15,-3,-26,-8)
+   p('#748d9a',-38,-20,-28,-35,11,-37,22,-34,-20,-24,-24,-14)
+   p('#17394f',-20,-9,-2,-22,17,-26,3,-11,-3,-4)
+   for(const [c,w] of [['#20212c',8],['#c47738',4],['#ffe484',2]]){
+    g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.ellipse(0,-5,5,9,.21,0,2*PI);g.stroke()
+   }
+   g.rotate(ang)
+   const bar=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
+   bar('#1b1e2d',-3,1,6,len)
+   bar('#ad4d23',-2,0,4,len)
+   bar('#ffc468',-2,2,2,len-1)
+   for(let y=6;y<len;y+=8)bar('#ffdf91',-1,y,2,3)
+   for(let y=len-53;y<len+1;y+=18){
+    bar('#3d2324',-4,y-4,9,8);bar('#df5425',-3,y-3,7,5);bar('#fff4aa',-3,y-3,6,2)
+   }
+   g.translate(0,len);g.rotate(.12*sin(4*t+r.len)-ang*.25)
+   p('#74202c',-4,1,6,0,8,19,2,16,-5,22)
+   p('#ff5028',-3,1,4,1,5,16,0,13,-4,17)
+   p('#ffba58',-3,0,2,2,-2,12)
+   g.restore()
   }
-  g.closePath()
-  g.save();g.translate(1,2)
-  g.strokeStyle='#151c368f';g.lineWidth=4;g.stroke()
-  g.restore()
-  g.clip()
-  for(let x=s;x<r;x+=2){
-   const k=x+j,y=line(x)
-   const t=389+(j%42)+x-s
-   g.drawImage(art.face,t,1446-(x-s)*.06,2,20,x,y-1,2,20)
-   g.fillStyle='#2b223e92';g.fillRect(x,y+4,2,13)
-   const n=seed(k+54)
-   g.fillStyle=n<.1?'#d9a971':n>.71?'#fed787':'#fff1c3'
-   g.fillRect(x,y-2,2.1,n>.8?6:4)
-   if(n<.08){g.fillStyle='#393246';g.fillRect(x,y+2,2,3)}
+ }
+ // The wind shows itself first in the leaves carried up in the spray.
+ function air(g,t,cam){
+  for(const {x,base,top,r} of Weepingstair.spray){
+   if(base<cam||top>cam+575)continue
+   g.save()
+   for(let i=0;i<31;i++){
+    const k=i*.618+t*(.44+.04*cos(i)),q=k%1,phase=q*6.8+i*7
+    const strength=sin(q*PI),y=base-q*(base-top),u=x+r*sin(phase)*(.51+.29*cos(i*17))
+    g.globalAlpha=strength*.95
+    if(i%3){
+     g.strokeStyle=i%2?'#d9ffff':'#86fff6';g.lineWidth=i%4?1:2
+     g.beginPath();g.moveTo(u,y);g.quadraticCurveTo(u+3*cos(phase),y+9,u+8*cos(phase),y+11+i%8);g.stroke()
+    }else{
+     g.save();g.translate(u,y);g.rotate(phase*.7)
+     g.fillStyle='#745032';g.beginPath();g.ellipse(0,0,4.2,7,.12,0,PI*2);g.fill()
+     g.fillStyle=i%2?'#ff9427':'#ffe63c';g.fillRect(-2,-6,4,11);g.restore()
+    }
+   }
+   g.restore()
   }
-  g.restore()
-  return c
  }
  function lamp(g,c,lit,t){
   const x=c.x-36*c.face,y=Weepingstair.surface(x,c.y-34,c.y+34)??c.y
@@ -290,7 +309,7 @@ window.WeepingstairScene=(()=>{
  function bank(g,s,t,cam){
   if(cam<Weepingstair.H-665)return
   const f=art.fronds??=LakeFerns.stand(bankLeaves)
-  g.drawImage(LakeFerns.render(f,s,t,false),0,Weepingstair.H-90,165,90)
+  g.drawImage(LakeFerns.render(f,s,t,false),Weepingstair.WEST,Weepingstair.H-90,165,90)
  }
  function landscape(g,s,v,a,cam){
   const {lamps,camps}=Weepingstair
@@ -299,16 +318,16 @@ window.WeepingstairScene=(()=>{
   g.save();g.translate(0,-cam)
   g.imageSmoothingEnabled=false
   if(!refined&&!art.face)prepare()
-  if(refined||!art.face){
-   art.gorge??=GraniteArt.make()
-   art.gorge.draw(g,t,cam)
-   bank(g,s,t,cam)
-  }else original(g,t,cam,s)
+  art.gorge??=GraniteArt.make()
+  art.gorge.draw(g,t,cam,refined||!art.face?null:(c,time,y)=>original(c,time,y,s))
+  bank(g,s,t,cam)
+  air(g,t,cam)
+  lines(g,t,cam,a)
   for(const c of lamps)if(c.y>cam-10&&c.y<cam+610)lamp(g,c,camps.indexOf(c)<=a.rest,t)
   g.restore()
  }
  function original(g,t,cam,s){
-  const {FACE,POOL,seams}=Weepingstair
+  const FACE=300,POOL=1800
   if(cam<FACE+30)crown(g,t)
   if(art.face&&cam<POOL+36)panel(g,'face',FACE,cam,30)
   if(art.billows&&cam<FACE+467)g.drawImage(art.clouds??=fogbank(),0,FACE-85)
@@ -327,11 +346,6 @@ window.WeepingstairScene=(()=>{
    shine(g,162,POOL+18,112,'211,239,255',.91,95)
    shine(g,174+sin(t*2)*12,POOL+21,97,'241,250,255',.6,46)
    g.restore()
-  }
-  art.flakes??=[]
-  for(const [i,p] of seams.entries()){
-   const y=p.path[0][1]
-   if(y>cam-35&&y<cam+570)g.drawImage(art.flakes[i]??=seam(p,i),p.l-5,y-22)
   }
  }
  function butterfly(g,b,t){
@@ -352,7 +366,7 @@ window.WeepingstairScene=(()=>{
   for(let i=0;i<2;i++){
    const u=(t-i*.36)/3.3
    if(u<0||u>1)continue
-   const x=260-339*u+86*sin(u*5),y=876-283*u-36*i+51*sin(u*6)
+   const x=Weepingstair.WEST+260-339*u+86*sin(u*5),y=876-283*u-36*i+51*sin(u*6)
    const beat=u<.27||u>.7?sin(u*111+i):.26
    const reach=13+5*beat
    g.save();g.translate(x,y);g.rotate(.4+.44*cos(6*u));g.scale(1-u*.65,1-u*.65)
@@ -384,6 +398,7 @@ window.WeepingstairScene=(()=>{
    g.restore()
   }
   GraniteClimber.draw(g,a,a.pose)
+  if(a.wet&&RoomArt.refined(s))GraniteArt.spray(g,s.calm?0:t,cam,a)
   g.save()
   for(const b of bits){
    g.globalAlpha=clamp((b.life-b.age)*6)

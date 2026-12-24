@@ -86,7 +86,7 @@ window.GraniteArt=(()=>{
   const pen=SceneRaster.shape(g)
   const {dot,box,oval,noise}=SceneRaster.pens(g)
   // A run of low alpine sedge catches the light on the exposed edges.
-  for(const [name,u,v,h] of [['bank',.01,.21,19],['bank',.72,.92,8],['base',.59,.86,12],['base',.05,.16,6],['ferns',.73,.98,19],['corner',.82,.99,10],['rowan',.53,.85,12],['pine',.04,.21,12],['notch',.63,.95,10],['scree',.58,.89,14],['shelf',.04,.28,9],['slab',.72,.97,12],['lookout',.71,.98,12],['flowers',.32,.54,18],['spruce',.31,.53,13],['rim',.61,.88,9]]){
+  for(const [name,u,v,h] of [['launch',.14,.34,16],['root',.15,.55,11],['promontory',.01,.33,12],['arches',.07,.32,9],['cairn',.06,.29,12],['bank',.01,.15,19],['bank',.33,.54,9],['bank',.65,.72,19],['bank',.94,.99,8],['base',.59,.86,12],['base',.05,.16,6],['ferns',.73,.98,19],['corner',.82,.99,10],['rowan',.53,.85,12],['pine',.04,.21,12],['notch',.63,.95,10],['scree',.58,.89,14],['shelf',.04,.28,9],['slab',.72,.97,12],['lookout',.71,.98,12],['flowers',.32,.54,18],['spruce',.31,.53,13],['rim',.61,.88,9]]){
    const l=Weepingstair.paths.find(l=>l.name===name),w=l.r-l.l
    for(let x=l.l+u*w;x<l.l+v*w;x+=2){
     const y=at(l,x)-6,k=(x-l.l-u*w)/((v-u)*w),s=sin(k*3.14)
@@ -98,7 +98,8 @@ window.GraniteArt=(()=>{
     if(len>h*.73)dot(x+1,y-len*.76,grass[8],2)
    }
   }
-  for(const [x,y,len] of [[36,3035,39],[49,3034,27],[426,2344,21],[437,2346,28],[447,2344,19],[717,1049,30],[728,1043,20],[747,1041,37],[765,1036,27]]){
+  for(const [u,v,len] of [[36,3035,39],[49,3034,27],[426,2344,21],[437,2346,28],[447,2344,19],[717,1049,30],[728,1043,20],[747,1041,37],[765,1036,27]]){
+   const x=u+Weepingstair.WEST,y=v+(v>1835?950:0)
    box(x,y-len,1,len,'#467a3e')
    for(let j=0;j<len*.62;j+=3){
     const u=j/len
@@ -193,10 +194,11 @@ window.GraniteArt=(()=>{
  }
  // Give the slabs a broken exposed side. The crown follows the actual
  // path. The corners hang down farther where a flake has stayed attached.
- const depths={bank:81,first:45,second:51,third:57,base:67,ferns:63,corner:53,
+ const depths={root:109,split:115,launch:84,nose:122,spray:71,eddy:81,sill:76,anchor:129,
+  promontory:190,spur:94,overhang:132,approach:115,fin:110,hollow:143,cairn:157,arches:103,bank:191,first:45,second:51,third:57,base:67,ferns:63,corner:53,
   rowan:82,chock:68,right:101,pine:100,notch:114,scree:86,shelf:156,step:57,
   slab:106,lookout:59,flowers:127,shale:38,spruce:99,slant:63,corner2:109,lip:46,falls:185,rim:109}
- const gardens=['bank','base','ferns','rowan','pine','shelf','flowers','spruce','rim']
+ const gardens=['promontory','root','launch','anchor','sill','approach','cairn','bank','base','ferns','rowan','pine','shelf','flowers','spruce','rim']
  function slab(g,l,field){
   const {name,l:x,r:end,path}=l,w=end-x,y=at(l,x),depth=depths[name]
   const shallow=['first','second','third'].includes(name),sand=name==='bank'
@@ -204,7 +206,7 @@ window.GraniteArt=(()=>{
   const pen=SceneRaster.shape(g),p=pen(0,0)
   const {box,noise,oval,dot}=SceneRaster.pens(g)
   const c=highWall?high:stone
-  const cut=shallow?3093:0
+  const cut=shallow?4043:0
   const front=path.flat(),toe=cut||y+depth
   // The water at the foot of each boulder reflects its dark, wet skirt.
   if(cut){
@@ -214,14 +216,14 @@ window.GraniteArt=(()=>{
     if(j%4===0)box(x+w*.25+cos(j)*8,cut+j,w*.5,1,'#347584a8')
    }
   }
-  const lower=shallow?[end-4,cut-12,end-16,cut-1,x+w*.28,cut+1,x+9,cut-7,x,cut-18]:
+  const lower=sand?[end+1,y+78,end-56,y+104,end-216,y+148,582,y+225,293,y+238,168,y+168,x+4,y+81]:shallow?[end-4,cut-12,end-16,cut-1,x+w*.28,cut+1,x+9,cut-7,x,cut-18]:
    [end+4,y+depth*.51,end-w*.08,at(l,end)+depth*.67,x+w*.51,toe-depth*.02,x+.24*w,toe+depth*.12,x+w*.09,toe-6,x-3,y+depth*.35]
   if(!shallow&&!sand){
    g.save();g.translate(11,13)
    p('#0b1f3b65',...front,...lower);g.restore()
   }
   p(c[0],...front,...lower)
-  const foot=u=>cut?cut-4-14*Math.pow(abs(2*u-1),5):
+  const foot=u=>sand?y+90+126*sin(u*3.14):cut?cut-4-14*Math.pow(abs(2*u-1),5):
    at(l,x+w*u)+depth*(.74+.18*sin(y+6*u)+.14*cos(19*u+x))*(1-.35*Math.pow(abs(2*u-1),4))
   for(let i=x+1,j=0;i<end-3;j++){
    const z=min(end-3,i+(23+noise(y+j*19)*64)*(shallow?.67:1)),span=z-i
@@ -262,7 +264,9 @@ window.GraniteArt=(()=>{
    for(let j=0;j<width-1;j+=2){
     const light=shade+.63*field((i+j)/19,j/7)+.23*field(i/5,j/4)
     const n=round(clamp(4.55+(moss||sand?3.6:2.75)*light-(j>width*.82?1:0)+.52*cos(i*.058)-.46*sin(i*.11+j*.68),3,8))
-    box(i,lip-j-1,2,2,cap[n])
+    const turf=sand&&(j<2+5*field(i/29,j/18)||j>width-7+6*field(i/17,j/9)||
+     u>.84&&shade+field(i/14,j/12)>.98||u<.54&&field(i/31,j/11)>.42)
+    box(i,lip-j-1,2,2,sand?turf?grass[n]:bed[n]:cap[n])
    }
    if(sin(i*.075)+sin(i*.41)>.32)dot(i,lip-1,cap[8],2)
   }
@@ -338,10 +342,9 @@ window.GraniteArt=(()=>{
    spray(pen(x+4,y-10,z*.83,z*.7),sun,3,false)
   }
  }
- function ridge(g){
+ function canopy(g){
   const {pine,cedar,boulder,shrub,shade,moss}=FernGrove
   const pen=SceneRaster.shape(g)
-  const {noise}=SceneRaster.pens(g),field=SceneRaster.dapple(noise)
   brink(g)
   windPine(g)
   for(const [x,y,h,w] of [[808,2899,273,118],[896,2905,341,157],[928,2120,220,104],[471,2353,192,89],[593,2029,216,116],[400,1542,256,145],[508,1220,177,79]]){
@@ -352,29 +355,158 @@ window.GraniteArt=(()=>{
    moss(g,x-7,y-7,w*.55,h*.49)
   }
   finish(g)
+ }
+ function ridge(g){
+  const {cedar,shade,shrub,boulder,pine,moss}=FernGrove
+  const pen=SceneRaster.shape(g),{noise}=SceneRaster.pens(g),field=SceneRaster.dapple(noise)
+  // Open stone ribs descend from the sunny shelves. Tie each shelf
+  // back into the rock instead of leaving a flat bottom in open air.
+  function rib(x,y,w,h,lean){
+   const p=pen(x,y,w/160,h/240)
+   g.save();g.transform(1,0,lean/h,1,-y*lean/h,0)
+   p('#112337',6,0,152,0,161,35,147,72,140,128,111,198,57,243,38,212,24,154,3,130,-4,65)
+   p('#20354c',8,4,147,19,139,88,110,146,106,184,67,204,74,157,55,169,41,205,28,131,4,126,1,67)
+   p('#304e67',10,18,87,22,69,59,54,93,47,153,35,192,26,114,5,124,16,67)
+   p('#44637a',17,63,67,35,49,78,40,128,30,118,16,113)
+   p('#647d8d',20,88,26,66,48,56,28,106)
+   p('#122c45',107,43,79,117,76,100,68,154,87,133,63,177,62,127)
+   p('#38546c',115,81,128,66,120,125,99,145)
+   p('#1b314a',37,71,61,69,73,51,56,82,43,78,17,100)
+   g.restore()
+  }
+  for(const r of [[155,3852,235,224,66],[439,3745,191,333,-71],[549,3621,163,300,-105],
+    [206,2450,348,327,46],[93,2314,173,283,86],[255,2206,164,348,88],[508,2111,179,448,-117],
+    [319,1008,221,288,-22],[493,881,155,235,-26],[544,1157,187,230,-70],
+    [750,2744,176,195,178],[627,2886,163,191,-80],[680,3195,187,159,-152],
+    [692,1998,184,190,-152],[388,2322,75,172,-53],[450,2530,171,109,-96]]){
+   rib(...r)
+  }
+  // A pocket of scrub in the notch lines up with the deep edge.
+  for(const [x,y,w,h] of [[676,2048,87,44],[452,2399,72,35],[393,2257,103,45],[412,1164,67,45],[537,2515,81,31],[588,3071,91,49],[655,2990,78,24],[519,3214,171,56],[541,2190,77,25],[1027,2803,78,39]]){
+   boulder(pen,x,y,w,h,false)
+   shrub(pen,x+9,y-h*.48,w*.88,h*.77,4,shade)
+  }
+  // Three anchor horns. The iron rings sit on the stone at the very
+  // end of the outcrop. Keep the long stretch underneath the line open.
+  for(const {x,y,dir:side} of Weepingstair.ropes){
+   const p=pen(x,y,side,1)
+   p('#13283d',-11,4,-5,-28,29,-57,77,-62,123,-87,173,-89,186,57,101,36,68,9,24,22)
+   p('#29445b',-8,2,-2,-21,47,-46,103,-63,135,-82,161,-76,125,-21,76,0,11,15)
+   p('#48617a',-2,-19,38,-51,82,-50,122,-76,111,-39,47,-14,18,6)
+   p('#678398',12,-26,38,-48,70,-49,43,-33,31,-31,13,-16)
+   p('#22394e',61,-26,100,-53,91,-22,126,-34,96,-7,85,-14,65,-3)
+   p('#13283d',39,-11,52,-28,76,-42,56,-17)
+   p('#8c9fa9',4,-26,31,-57,72,-59,44,-53,32,-48)
+   shrub(pen,x+(side>0?86:-168),y-48,95,37,5,cedar)
+   moss(g,x+(side>0?62:-126),y-52,59,13)
+  }
+  // The foot of the rib is in the same shadow as the ravine.
+  const butt=pen(555,3798)
+  butt('#14334b',-143,107,-55,25,47,-12,86,10,78,73,70,152,31,190,-154,179)
+  butt('#224660',-34,31,53,4,78,22,53,35,34,94,-87,166)
+  butt('#385d76',30,31,61,20,37,57,22,119,-17,135)
+  butt('#1c384e',51,49,77,44,54,133,13,154)
+  butt('#536f7c',25,46,46,37,28,66,15,91)
+  // A belt of broken talus running down to the left bank.
+  for(const [x,y,w,h] of [[297,3994,187,110],[402,3980,104,156],[510,3987,128,120],[577,3977,73,55],[332,3962,145,57],[487,3991,178,70],[506,3907,79,63]]){
+   boulder(pen,x,y,w,h,x%2===0)
+   shrub(pen,x+6,y-h*.56,w*.92,h*.49,5,x%2?cedar:shade)
+   moss(g,x+23,y-h*.78,w*.55,h*.15)
+  }
+  for(const [x,y,h] of [[641,3912,138],[575,3893,98],[592,3923,162],[423,3940,122],[548,3935,83],[213,3855,105],[304,2458,142],[244,2460,217],[524,2122,84],[408,1010,149],[555,883,75],[603,1152,107]]){
+   pine(pen,x,y-h,h*.47,h,cedar,true,-9)
+  }
+  for(const [x,y,w,h] of [[110,3965,139,42],[370,3979,97,35],[458,3980,126,53],[577,3968,103,47],[582,3885,83,51],[416,2217,81,51],[277,2432,98,55],[324,2310,116,36],[210,3850,83,39],[472,3747,77,45],[555,3623,80,49],[1120,3437,74,28],[279,2457,133,63],[518,2118,90,40],[410,1010,106,37],[581,1154,77,42],[1210,2605,93,37]]){
+   shrub(pen,x,y,w,h,4,shade);moss(g,x-8,y-2,w*.64,14)
+  }
   for(const l of [...Weepingstair.paths].reverse())slab(g,l,field)
   for(const l of Weepingstair.seams)fissure(g,l)
+  // A hiker's cairn at the outlook and one at the last belay.
+  for(const [x,y] of [[524,2118],[380,1006]]){
+   for(const [dx,dy,w,h] of [[-15,2,29,10],[-8,-6,18,10],[-11,-14,19,6],[-5,-18,9,7]]){
+    boulder(pen,x+dx,y+dy,w,h,true)
+   }
+  }
+  g.save();g.translate(Weepingstair.WEST,950)
   for(const [x,y,w,h] of [[157,3140,108,69],[212,3130,85,48],[194,3150,54,37],[145,3167,65,48],[-63,3234,173,161],[35,3197,105,91],[114,3174,57,49],[9,3135,98,52],[123,3220,107,45],[938,3228,56,48],[858,3256,116,73],[801,3255,83,38]]){
    boulder(pen,x,y,w,h,false)
    if(x%2===1)shrub(pen,x-7,y-h*.43,w,h*.69,4,cedar)
   }
+  g.restore()
+  // The trail widens into a jumble of mossy boulders above the beach.
+  for(const [x,y,w,h] of [[151,4108,145,87],[275,4132,134,89],[395,4114,120,48],[519,4125,150,71],[652,4096,102,43],[92,4139,119,84],[386,4137,164,89],[583,4160,151,114],[193,4207,182,124],[396,4211,183,103],[64,4212,130,89],[531,4216,104,51],[642,4213,108,75],[91,4022,123,77],[141,3989,106,42],[553,4052,81,26],[398,4046,54,16]]){
+   boulder(pen,x,y,w,h,false)
+   shrub(pen,x-12,y-h*.51,w*1.04,h*.64,5,x%2?cedar:shade)
+   moss(g,x-9,y-h*.76,w*.46,h*.18)
+  }
   sedge(g)
  }
+ // Split the climb at a basin. Reuse the two ends of the old painting
+ // in their own coordinates and extend the watercourse through the gap.
+ const breakY=1835,extra=950
+ function spray(g,t,cam,a){
+  const x=a.x-Weepingstair.WEST,mid=a.y>=breakY&&a.y<breakY+extra
+  if(x<0||x>440)return
+  const offset=mid?breakY:a.y<breakY?0:extra
+  g.save();g.translate(Weepingstair.WEST,offset)
+  GraniteStream.veil(g,t,cam-offset,x,a.y-offset,mid?GraniteThroat.drops:undefined)
+  g.restore()
+ }
  function make(){
-  const makeLayer=paint=>{
+  const {W,H,WEST}=Weepingstair
+  const makeLayer=(w,h,paint)=>{
    const c=document.createElement('canvas')
-   c.width=Weepingstair.W;c.height=Weepingstair.H
+   c.width=w;c.height=h
    const g=c.getContext('2d')
    g.imageSmoothingEnabled=false
    paint(g)
    return c
   }
-  const back=makeLayer(gorge),front=makeLayer(ridge)
-  return {draw(g,t,cam){
-   g.drawImage(back,0,0)
-   GraniteStream.animate(g,t,cam)
-   g.drawImage(front,0,0)
-  },drop(){back.width=front.width=0}}
+  const back=makeLayer(960,H-extra,g=>{gorge(g);canopy(g)})
+  const middle=makeLayer(960,extra,g=>GraniteThroat(g,back))
+  const west=makeLayer(720,4096,g=>{
+   g.save();g.translate(WEST,0);g.scale(-1,1)
+   // Extend the distant mountains only. The river belongs on the east wall.
+   g.save();g.translate(-96,0);g.scale(1.72,1);GraniteVista(g);g.restore()
+   g.drawImage(back,0,2870,WEST,380,0,3820,WEST,380)
+   g.restore()
+   GraniteWest(g)
+   const fade=g.createLinearGradient(WEST,0,719,0)
+   fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000')
+   g.globalCompositeOperation='destination-out';g.fillStyle=fade;g.fillRect(WEST,0,96,H)
+  })
+  // Shorter surfaces keep every texture within 4096 on phones.
+  const fronts=[0,H/2].map(y=>makeLayer(W,H/2,g=>{g.translate(0,-y);ridge(g)}))
+  function draw(g,t,cam,legacy){
+   const slab=(y,h,offset)=>{
+    if(cam>y+h||cam+555<y)return
+    g.save();g.beginPath();g.rect(WEST,y,960,h);g.clip()
+    g.translate(WEST,offset)
+    if(legacy)legacy(g,t,cam-offset)
+    else{
+     g.drawImage(back,0,0)
+     GraniteStream.animate(g,t,cam-offset)
+    }
+    g.restore()
+   }
+   slab(0,breakY,0)
+   if(cam+555>breakY&&cam<breakY+extra){
+    g.save();g.translate(WEST,breakY)
+    g.drawImage(middle,0,0)
+    GraniteStream.motion(g,t,cam-breakY,GraniteThroat.drops)
+    g.restore()
+   }
+   slab(breakY+extra,H-breakY-extra,extra)
+   if(cam+555>4095){
+    g.save();g.translate(WEST,extra);g.scale(-1,1)
+    g.drawImage(back,0,3146,WEST,104,0,3146,WEST,104)
+    g.restore()
+   }
+   g.drawImage(west,0,0)
+   if(cam<H/2)g.drawImage(fronts[0],0,0)
+   if(cam+555>=H/2)g.drawImage(fronts[1],0,H/2)
+  }
+  return {draw,drop(){for(const c of [back,middle,west,...fronts])c.width=0}}
  }
- return {make}
+ return {make,spray}
 })()

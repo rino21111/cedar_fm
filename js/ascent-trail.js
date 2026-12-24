@@ -307,44 +307,103 @@
    a(lit&&i===0?'#d1b17d':'#758893',-7,-4,1,-13,10,-8,4,-8,-4,-2)
   }
  }
- // The same start and end points as the falling threads in AlpineAir.
- // Project each ribbon out over the lip before gravity pulls it down.
- const ice=['#226ca1','#418dc1','#70b8ea','#99d6ff','#c8f2ff','#eafeff','#fff']
- function pour(g,x,y,u,v,w,push){
+ // One profile for the glassy core, the following crests and the stray
+ // drops. A ribbon leaves the lip nearly level, then narrows as it
+ // accelerates and finally tears open in the air above the pool.
+ function chute(x,y,lip,u,end,fan,key){
+  const h=end-y,lane=[],spray=[]
+  for(let j=0;j<=h;j++){
+   const f=j/h,a=(Math.sqrt(.0144+3.52*f)-.12)/1.76
+   const center=x+(u-x)*a+sin(f*5+key)*sin(f*Math.PI)*1.2
+   const w=lip*(1-.24*sin(Math.PI*a))+(fan-lip)*f*f
+   const flutter=(.47+.84*f)*(sin(j*.15+key)+.34*sin(j*.77))
+   lane.push([center-w/2+flutter,w-flutter+sin(j*.31-key)*.63])
+  }
+  const n=round((lip+fan)*.51)
+  for(let i=0;i<n;i++){
+   const k=i+43*key
+   const q=seed(k+11)
+   const color=i%6
+   const a=i%8===2?-.07-.16*q:i%8===6?1.03+.18*q:q
+   spray.push({a,phase:seed(2*k+1),rate:(.81+.47*seed(k+54))*Math.sqrt(247/h),
+    len:(.026+.099*seed(k+22)),w:color===0||color===4?4+seed(k)*5:1+seed(k)*1.7,
+    tone:color===0?'#3276b0':color===4?'#a4dfff':color===3?'#c8f6ff':'#ffffff',
+    opacity:color===0?.47:color===4?.46:.58+.38*seed(k+3)})
+  }
+  return {x,y,lip,u,end,fan,h,key,lane,spray}
+ }
+ // A single long fall, split at the top by a notch and again halfway
+ // down where the west side strikes a jutting skirt of wet granite.
+ const plume={
+  head:chute(1280,-34,48,1251,50,84,7),
+  right:chute(1289,38,9,1232,416,18,3),
+  main:chute(1251,44,62,1147,476,133,2),
+  silver:chute(1229,53,13,1108,470,30,8),
+  side:chute(1208,58,34,1118,243,52,4),
+  thread:chute(1187,66,6,1091,239,14,5),
+  fan:chute(1107,244,47,1024,474,102,6),
+  tail:chute(1139,249,15,1063,474,22,9),
+  spill:chute(1078,259,8,986,453,18,1),
+  over:chute(1038,599,45,1046,635,72,2),
+  swift:chute(1101,605,64,1133,650,87,6),
+  rill:chute(967,595,15,955,626,19,9)
+ }
+ const tide=['#225182','#366fa6','#478dc1','#66afe1','#88cdf6','#afe5ff','#d3f3ff','#ecffff','#fff']
+ // The short side of the lip is in shade. The broad sunlit folds
+ // change width and split into smaller ones after they leave the lip.
+ function pour(g,run){
   const {box}=SceneRaster.pens(g)
-  const folds=[1,3,5,3,1,2,4,5,6,5,3,4,2,3,5,3,1]
-  const n=w>49?folds.length:9,drop=v-y
-  for(let j=0;j<drop;j++){
-   const t=j/drop,f=(Math.sqrt(.32*.32+2.72*t)-.32)/1.36
-   const center=x+(u-x)*f-push*sin(f*Math.PI)
-   const span=w*(1-.17*sin(f*Math.PI)+.15*f*f)
-   let left=round(center-.5*span)
-   for(let i=0;i<n;i++){
-    const dx=sin((i+x)*4+14*f)+.46*cos(i*7+j*.23)
-    const right=round(center+span*((i+1)/n-.5)+dx*1.17)
-    const col=folds[n===9?round(i*1.94):i]
-    const lit=clamp(1-j/11)*2+max(0,(t-.75)*7)+.72*cos(x+i*13+t*16)
-    if(right>left)box(left,y+j,right-left,1,ice[min(6,max(0,col+round(lit)))])
-    left=right
-   }
-   if(seed(j+v)<.39){
-    const k=j+x
-    box(center-span*.5-2-seed(k)*3,y+j,2,1,'#b4edffbe')
-    box(center+(seed(k+6)-.5)*span,y+j,2,2+4*seed(k),'#f2ffff8e')
+  const {y,h,key,lane,lip}=run
+  const count=lip<13?5:lip<32?9:19
+  for(let j=0;j<h;j++){
+   const [x,w]=lane[j],f=j/h
+   let l=round(x)
+   for(let i=1;i<=count;i++){
+    const drift=sin(i*5.23+key+f*7.3)+.48*sin(i*13+key+f*26)
+    const r=round(x+w*i/count+drift*w*.021)
+    if(r<=l)continue
+    const a=(i-.5)/count
+    const rim=abs(a-.5)*2
+    const light=3.2+sin(a*11.5+key+f*2.7)*1.48+cos(a*23+3.1*f)*.91+
+     sin(i*1.4+key+f*6.31)*.85+drift*.57+2.2*max(0,1-j/24)+1.2*f-rim**3*2.3
+    const k=round(min(8,max(0,light)))
+    g.globalAlpha=(lip<14?.45:.9)*(1-.91*rim**5)*(1-f*f*.26)
+    if(rim<.85||j<17||sin(j*.23+i)+.43*sin(j*.9)>-.62)
+     box(l,y+j,r-l,1,tide[k])
+    l=r
    }
   }
+  // A few of the folds pull clear of the curtain. Leave a distinct
+  // sliver of the blue rock between a stray thread and its parent.
+  for(let i=0;i<lip*.88;i++){
+   const a=seed(23*i+key)*1.38-.19
+   const j0=round(seed(61*i+key+4)*h*.87)
+   const j1=min(h,j0+round((.12+.27*seed(i+4))*h))
+   for(let j=j0;j<j1;j++){
+    const [l,w]=lane[j]
+    const u=(j-j0)/(j1-j0)
+    const x=l+w*a+sin(u*5+i)*1.48
+    g.globalAlpha=sin(u*Math.PI)*(a>1||a<0?.32:.27)
+    if(a>0&&a<1||sin(i+j*.57)<.67)box(x,y+j,i%6?1:2,1,i%5?'#e5fcff':'#174d7a')
+   }
+  }
+  g.globalAlpha=1
  }
- function splash(g,x,y,w,h){
+ // Cold spray catches the sky. Keep the foam confined to the foot
+ // of each fall, with a broken, low rim further out in the current.
+ function boil(g,x,y,w,h){
   const {box,oval}=SceneRaster.pens(g)
   g.save();g.translate(x,y);g.scale(1,h/w)
-  const fog=g.createRadialGradient(0,0,1,0,0,w)
-  fog.addColorStop(0,'#e3fdfff7');fog.addColorStop(.43,'#c8f5ff90');fog.addColorStop(1,'#90e7ff00')
-  box(-w,-w,2*w,2*w,fog)
+  const fog=g.createRadialGradient(0,-w*.24,1,0,-w*.24,w*1.12)
+  fog.addColorStop(0,'#cbf8ffd5');fog.addColorStop(.38,'#a4dcff83');fog.addColorStop(1,'#70cffb00')
+  box(-w*1.13,-w*1.45,2.26*w,1.64*w,fog)
   g.restore()
-  oval(x,y,w*.71,3,'#a1dfff')
-  for(let i=0;i<43;i++){
-   const a=seed(i+x)-.5,b=1-4*a*a
-   oval(x+a*w*1.44,y+3-seed(i+y)*b*h*.33,4+seed(i+265)*8,2+3*b,i%3?'#e8fdffd7':'#aff1ffab')
+  for(let i=0;i<w*.72;i++){
+   const u=seed(i+x)*2-1,b=1-u*u
+   const rx=seed(i+17)*w*.054+2
+   const x0=x+u*w*.77,y0=y-b*seed(i+y)*h*.29
+   oval(x0,y0,rx,2+rx*.43,i%4?'#c8f3ff9e':'#ecffffae')
+   box(x0-rx,y+seed(64+i)*6,rx*1.73,1+i%2,'#f4ffff9e')
   }
  }
  function cascadeFace(g,pen,p){
@@ -372,19 +431,6 @@
   p('#e3c281',950,212,963,197,989,184,1009,190,985,190,974,200,963,200)
   p('#ffe596',963,198,990,184,976,197,973,193)
   p('#abac95',986,225,1001,208,1009,208,1003,216,1003,230,997,238,995,219)
-  pour(g,1238,-22,1220,58,68,17)
-  splash(g,1220,53,61,29)
-  pour(g,1235,57,1200,279,84,13)
-  pour(g,1194,90,1128,276,24,16)
-  pour(g,1154,211,1141,282,24,9)
-  p('#91d9ff',1080,223,1094,219,1160,206,1157,215,1098,224,1086,229,1067,229)
-  boulder(pen,1093,240,44,42,false)
-  outcrop(pen,1095,208,37,17,true)
-  p('#264a61',1093,221,1104,230,1118,233,1129,220,1128,242,1110,259,1103,252,1094,258)
-  p('#5481a1',1093,221,1108,232,1104,244,1099,235,1095,249)
-  p('#a8def9',1127,230,1134,216,1142,214,1131,225,1128,247,1122,253)
-  pour(g,1081,226,1064,365,21,8)
-  splash(g,1182,280,109,48)
   for(const step of [[1229,257,124,234,1],[1334,171,144,258],[1443,239,135,180],[957,336,94,130],[1016,356,95,103]]){
    ledge(pen,...step)
   }
@@ -402,21 +448,111 @@
    a('#506d77',4,-10,12,-24,23,-28,37,-32,23,-19,11,-12)
    a('#88958d',8,-16,16,-26,27,-29,18,-20,16,-22)
   }
-  boulder(pen,1054,492,141,112,false)
-  pour(g,1169,279,1102,485,67,13)
-  pour(g,1217,281,1194,484,44,11)
-  boulder(pen,993,418,90,67,true)
-  shrub(pen,1005,370,54,23,4,sun)
-  splash(g,1080,383,68,32)
-  pour(g,1093,379,1071,487,48,7)
-  boulder(pen,939,450,95,77,false)
-  shrub(pen,936,406,71,35,4,sun)
-  p('#86cdff',987,419,995,405,1064,397,1086,387,1085,417,1053,424)
-  splash(g,1036,406,51,21)
-  pour(g,1026,410,1043,489,76,-9)
-  pour(g,929,399,961,487,30,-9)
-  splash(g,962,484,61,30)
-  splash(g,1116,485,156,68)
+  // Cool recessed stone sits well behind the white water. An oblique
+  // seam on either side joins the two halves of the broken wall.
+  p('#102f46',976,474,1026,365,1060,251,1092,163,1149,78,1208,27,1302,5,1289,136,1242,275,1227,409,1211,491)
+  p('#1d4462',1053,308,1070,241,1114,143,1097,217,1128,180,1091,303,1079,373,1068,342)
+  p('#305a77',1084,221,1099,141,1115,96,1137,86,1118,125,1109,134,1112,139)
+  p('#436783',1120,123,1133,96,1166,64,1157,94,1148,90,1136,101)
+  p('#235278',1184,247,1235,129,1217,208,1191,264,1176,419,1156,404)
+  p('#113d55',1261,307,1232,289,1230,233,1256,175,1265,89,1301,51,1286,171)
+  p('#497285',1280,145,1297,94,1298,56,1313,26,1271,54,1268,121,1276,98)
+  p('#648ca1',1263,185,1276,109,1270,120,1273,87,1287,52,1278,119)
+  p('#8abdc9',1289,92,1290,64,1302,56,1295,72)
+  p('#22506e',1220,362,1240,284,1244,270,1248,296,1242,325,1251,335,1246,399)
+  p('#3f6678',1233,389,1237,353,1258,298,1252,342,1264,313,1254,369)
+  p('#658695',1245,351,1257,300,1262,297,1255,343)
+  p('#6992a2',1236,375,1240,340,1247,323,1240,369)
+  p('#0b2c42',1196,371,1201,310,1219,265,1225,183,1244,138,1246,114,1267,56,1262,111,1248,184,1229,248,1241,240,1231,306)
+  p('#1d4265',1206,342,1213,279,1227,254,1239,215,1236,253,1220,288,1218,321)
+  p('#1c5172',1230,227,1238,160,1253,101,1254,166,1246,198)
+  p('#417497',1233,189,1238,158,1249,126,1241,170,1242,194)
+  p('#32648a',1203,312,1217,283,1217,295,1228,274,1223,300,1217,303,1210,327)
+  p('#214967',1239,205,1258,138,1283,87,1289,96,1258,173,1269,189,1251,213)
+  p('#6790a1',1238,201,1251,165,1267,152,1253,176,1248,175)
+  p('#8bb0b8',1253,163,1265,150,1261,160)
+  // A narrow flume disappears around the corner. The crest is
+  // oblique, broken by a tooth at the right and a low spur at left.
+  p('#193542',1096,102,1111,23,1198,-19,1284,-16,1251,18,1217,61,1181,91)
+  p('#385a6a',1153,52,1187,7,1227,-9,1267,-1,1251,20,1225,13,1206,29,1195,21,1171,47)
+  p('#527082',1191,28,1208,2,1236,2,1227,30,1218,21,1214,41)
+  shrub(pen,1121,40,80,64,3)
+  shrub(pen,1172,25,59,38,4,sun)
+  pour(g,plume.head)
+  p('#254969',1120,124,1132,66,1160,48,1214,26,1260,14,1215,56,1175,69,1141,117)
+  p('#40657b',1136,94,1141,61,1168,49,1206,49,1174,67,1168,63,1151,77)
+  p('#7c9ea2',1143,68,1149,52,1184,42,1217,40,1195,53,1159,56)
+  shrub(pen,1125,59,65,37,4,sun)
+  p('#256289',1170,72,1196,42,1230,46,1261,27,1297,27,1286,53,1214,74)
+  boulder(pen,1265,49,70,46,false)
+  shrub(pen,1281,14,71,37,4,sun)
+  p('#75cfe7',1173,68,1196,52,1213,54,1228,40,1240,44,1257,32,1289,29,1293,43,1266,58,1208,72)
+  p('#dcfcff',1177,68,1191,57,1203,58,1224,52,1218,56,1242,46,1261,47,1281,36,1293,43,1260,51,1213,62,1202,68)
+  pour(g,plume.right)
+  pour(g,plume.main)
+  pour(g,plume.silver)
+  pour(g,plume.side)
+  pour(g,plume.thread)
+  p('#143e50',1284,134,1292,76,1300,32,1320,26,1341,93,1322,121)
+  p('#3f6270',1288,119,1296,62,1302,33,1311,29,1323,88,1314,99,1310,72,1303,92,1306,56)
+  p('#628896',1297,81,1302,36,1312,30,1317,56,1310,42,1304,48)
+  outcrop(pen,1287,37,48,19,true)
+  p('#153b51',1265,248,1279,137,1293,107,1319,109,1306,152,1310,176,1290,216)
+  p('#316071',1267,234,1273,168,1297,125,1290,153,1297,146,1289,185,1278,212)
+  p('#5e8590',1271,192,1275,149,1293,118,1298,124,1284,141,1284,158)
+  p('#7ca2a4',1275,168,1276,142,1289,125,1282,145)
+  outcrop(pen,1282,119,48,24,false)
+  boil(g,1240,49,39,28)
+  // A wedge intercepts the shorter fall. Its shadow continues down
+  // into the recess behind the long sheet on the right.
+  p('#0e364d',941,451,1021,323,1034,257,1082,229,1114,235,1147,228,1155,250,1134,339,1091,414,1061,466)
+  p('#234d68',1021,382,1041,272,1072,246,1102,241,1082,314,1072,297,1056,348,1048,325)
+  p('#50819b',1028,317,1040,259,1084,233,1106,240,1055,259,1042,280)
+  p('#90b5bf',1035,269,1050,250,1080,235,1105,237,1078,248,1060,247)
+  p('#285881',1097,371,1112,283,1134,245,1154,244,1126,329,1128,310)
+  p('#4b7b90',1101,335,1126,259,1148,246,1132,292,1123,287)
+  p('#0e354b',1009,393,1020,337,1035,323,1056,303,1045,364,1024,379)
+  p('#517482',1016,353,1023,312,1031,301,1028,337,1040,304,1048,311,1035,345)
+  boulder(pen,1014,299,52,46,false)
+  shrub(pen,1002,278,49,32,3)
+  p('#52a7cb',1065,271,1080,241,1118,234,1148,237,1157,248,1127,260,1095,255)
+  p('#abe6f6',1068,265,1085,242,1104,246,1134,236,1148,236,1155,250,1136,251,1126,250,1108,257,1093,253)
+  pour(g,plume.fan)
+  pour(g,plume.tail)
+  pour(g,plume.spill)
+  boil(g,1114,239,51,64)
+  // A stone tooth breaks the white edge, pinning the spray to rock.
+  p('#184265',1101,255,1112,242,1118,243,1124,248,1110,258,1106,276,1103,261)
+  p('#5184a6',1103,258,1113,240,1120,244,1114,245,1111,253)
+  p('#a6c9d4',1107,248,1113,241,1116,242)
+  p('#103c56',1126,313,1134,278,1155,236,1162,240,1161,259,1157,289,1144,318,1148,295)
+  p('#2c5f7c',1132,298,1148,252,1156,235,1160,244,1156,274,1148,266,1142,287)
+  p('#7198a6',1140,278,1148,250,1156,236,1152,255,1145,260)
+  p('#a4c4ca',1157,233,1162,232,1155,247,1154,241)
+  p('#457696',1073,269,1081,243,1095,232,1084,264,1086,252)
+  p('#71b7ca',1075,261,1080,243,1092,233,1084,245)
+  outcrop(pen,1049,247,31,18,false)
+  p('#173f55',950,417,988,316,1012,327,991,359,980,423)
+  p('#365872',959,401,982,328,994,323,986,358,980,359,977,381)
+  p('#74959b',964,373,977,349,983,355,975,363)
+  shrub(pen,945,374,44,31,4,sun)
+  // A darker foothill and a few half-submerged stones silhouette
+  // the pale air at the bottom. The pool begins behind the bridge.
+  p('#0c4563',906,463,973,447,1071,464,1177,451,1266,456,1285,518,916,508)
+  p('#227d9b',930,483,1005,462,1077,472,1146,456,1204,450,1254,478,1183,485,1108,480,1015,493)
+  p('#55b5c4',976,481,1010,468,1038,471,1131,455,1177,462,1198,472,1160,480,1083,484)
+  boil(g,1140,473,127,143)
+  boil(g,1029,469,95,93)
+  boil(g,989,454,42,31)
+  boil(g,1229,417,39,35)
+  boulder(pen,1209,452,58,42,false)
+  boulder(pen,1225,480,67,57,false)
+  shrub(pen,1223,440,48,30,3)
+  boulder(pen,930,458,57,65,false)
+  boulder(pen,957,472,51,28,false)
+  shrub(pen,933,421,38,22,4,sun)
+  p('#b1edfc',976,472,1002,470,1014,472,993,475,973,474)
+  p('#93ccee',1184,457,1225,451,1247,451,1216,455)
  }
  function brook(g,p,pen){
   const {box,oval}=SceneRaster.pens(g)
@@ -426,6 +562,17 @@
   p(depth,882,483,1234,483,1450,720,655,720)
   p('#17426297',865,529,925,545,956,584,937,644,895,652,881,669,830,679,839,691,733,718,650,720)
   p('#103d5da3',1267,529,1215,564,1186,635,1224,636,1214,651,1306,669,1279,685,1391,716,1454,720)
+  // Ragged columns of reflected sky reappear beyond the bridge shadow.
+  for(const [x,y,w,h] of [[985,542,55,54],[1094,539,102,60],[994,643,67,84],[1127,652,126,73],[1223,667,68,60]]){
+   for(let i=0;i<h;i++){
+    const f=i/h
+    const band=round(3+w*seed(x+i)*(.15+.34*(1-f)))
+    const dx=round(w*(seed(y+i)-.5)*.56+sin(f*12+x)*9)
+    g.globalAlpha=(1-f)*(.15+seed(y*13+i)*.34)
+    box(x+dx-band*.5,y+i,band,1,i%3?'#8fdef6':'#e7fbff')
+   }
+  }
+  g.globalAlpha=1
   // Break the reflected light into horizontal runs. Leave a breathing
   // space of jade under the little tumble below the trestles.
   for(let i=0;i<625;i++){
@@ -441,18 +588,35 @@
    box(x,y,7+seed(i+3)*29,1,tint)
    if(i%3===1)box(x-4,y+1,9,2,tint)
   }
-  p('#275269',938,596,1033,595,1113,604,1144,623,1256,619,1292,629,1282,656,1141,653,1012,633,948,623)
-  p('#138595',947,589,1007,595,1033,593,1104,601,1158,609,1244,595,1283,623,1145,627,1046,602,950,599)
-  p('#7dd9de',937,596,986,592,1038,597,1098,602,1147,616,1240,612,1198,618,1148,621,1070,603,988,599)
-  for(const sheet of [[994,595,1005,631,61,-3],[1060,602,1084,644,64,-9],[1124,616,1149,654,62,-8],[1266,632,1273,661,34,-4]])pour(g,...sheet)
-  for(const [x,y,w,h] of [[950,631,64,42],[1030,642,36,26],[1098,655,55,32],[1165,664,106,63],[1226,675,53,32]]){
+  // At the foot of the bridge the current gathers into a shallow tongue
+  // over one diagonal shelf. A tilted stone turns its faster half.
+  p('#14435c',897,606,996,596,1033,599,1118,606,1209,586,1224,628,1150,650,1076,641,1022,631,947,627)
+  p('#0c7391',926,588,983,591,1038,596,1094,596,1149,603,1177,591,1216,603,1160,623,1112,609,1075,616,1010,600,951,599)
+  p('#56adc7',944,597,978,591,1012,598,1057,592,1073,602,1112,598,1153,605,1138,613,1081,606,1052,608,990,603)
+  p('#93dff0',949,596,987,593,1015,601,1061,596,1081,604,1131,600,1113,605,1088,609,1044,600,985,604)
+  p('#145773',1133,604,1178,589,1200,590,1237,618,1207,643,1164,648)
+  p('#257490',1145,605,1164,597,1177,597,1164,619)
+  pour(g,plume.rill)
+  pour(g,plume.swift)
+  pour(g,plume.over)
+  for(const [x,y,w,h] of [[966,631,54,37],[1059,640,37,28],[1164,659,89,58],[1226,671,53,32]]){
    oval(x+w*.46,y+2,w*.63,4,'#0b5162')
    boulder(pen,x,y,w,h,true)
    box(x+3,y,w*.62,2,'#b8ebff')
   }
-  splash(g,1016,632,57,22)
-  splash(g,1115,655,89,24)
-  splash(g,1276,662,37,16)
+  boil(g,1036,636,58,28)
+  boil(g,1129,647,65,37)
+  p('#084966',1052,651,1065,641,1110,650,1156,652,1174,661,1138,659,1142,666)
+  p('#247a8a',1054,648,1088,643,1112,649,1131,649,1138,660,1113,655,1115,661)
+  p('#7ac7c7',1058,651,1083,647,1127,656,1143,651,1155,653,1136,661,1104,657)
+  p('#b4edf4',1046,644,1084,639,1092,644,1104,646,1121,642,1103,649,1085,645,1080,643)
+  p('#cdfeff',1074,654,1104,649,1122,654,1111,652,1090,654,1083,653)
+  for(const [x,y,w] of [[951,628,74],[1062,638,41],[1166,659,88],[946,635,69],[1134,652,41]]){
+   for(let i=0;i<11;i++){
+    const k=seed(x+y+i)
+    box(x+k*w,y+sin(k*Math.PI)*3+seed(i)*4,min(3+w*.25,w*(1-k)),1,i%3?'#a1e2f1c1':'#c9f5ff')
+   }
+  }
  }
  // The timber bridge seats on two banks. Faces go down first, with
  // the end grain of the decking and both rows of spikes over them.
@@ -526,19 +690,119 @@
    if(!(i%3))line(x+6,y+7,x+8,y+3,'#46202b')
   }
  }
- function cascade(g,s,v,t){
-  // Two lips turn the flow white. Foam settles in the shadow of the
-  // span before the faster threads of AlpineAir carry it downstream.
-  const {box,noise}=SceneRaster.pens(g)
-  for(const [x,y,w,h] of [[1178,279,46,13],[1073,408,23,8],[1130,483,68,17],[1092,554,77,8],[1100,646,60,8]]){
-   for(let i=0;i<36;i++){
-    const u=noise(i+x)*2-1,a=(t*(.78+noise(i)) +noise(i+57))%1
-    const b=(1-u*u)*sin(Math.PI*a)
-    const k=x+u*(w+12*a)-6*a,q=y-h*b*noise(i+69)-2*a
-    box(k,q,2+9*b,i%4?2:3,y===554?'#8cd4ff6e':i%3?'#dbffff9c':'#eeffffd6')
-    if(i%3===1)box(k+2,q-3-5*b,2,2,'#ebfffccb')
+ // Each crest stretches with speed. Carry the cut between neighbouring
+ // folds down the very same paths as the stationary blue water.
+ function falling(g,run,t){
+  const {lane,spray,h,y,lip,key}=run
+  // Broad, passing ribs of moving light change the shape of the
+  // sheet. The dark cuts elongate just like the white ones.
+  for(let i=0;i<lip*.32;i++){
+   const k=key*41+i
+   const age=(seed(k)+t*(.8+.31*seed(k+19))*Math.sqrt(237/h))%1
+   const a=seed(k+96)
+   const j0=round(h*age*(.12+.88*age))
+   const len=round(2+(age*.21+.052)*h*(.6+.44*seed(k+34)))
+   g.globalAlpha=(.34+.28*seed(k+7))*min(1,age*9,(1-age)*6)
+   g.fillStyle=i%4===0?'#195d95':i%4===1?'#78caff':'#e4ffff'
+   const shift=.056*sin(19*k+age*7)
+   const breadth=(.054+seed(17+k)*.13)*(.61+age*.59)
+   for(let j=0;j<len&&j<=j0;j+=3){
+    const z=j/len
+    const [l,w]=lane[j0-j]
+    const r=w*breadth*(.17+3.3*z)*(1-z)
+    const x=l+(a+z*shift)*w
+    g.fillRect(round(x-r*.48),y+j0-j,max(1,round(r)),3)
    }
   }
+  for(const crest of spray){
+   const {phase,rate,len,a,tone,opacity,w}=crest
+   const f=(phase+t*rate)%1
+   const j0=round(h*f*(.12+.88*f))
+   const length=2+round(h*len*(.11+.89*f))
+   const fade=min(1,11*f,10*(1-f)),k=a<0||a>1
+   g.globalAlpha=opacity*fade*(k?.65:1)
+   g.fillStyle=tone
+   const step=j0<h*.23?2:3
+   for(let j=0;j<length;j+=step){
+    const n=j0-j
+    if(n<0)break
+    const [l,span]=lane[n]
+    const trail=j/length
+    const x=l+a*span+sin(phase*46+f*7-trail)*min(5,f*lip*.2)
+    const breadth=k?1:w*(1-trail)*(.45+.78*f)
+    if(k&&j%5>2)continue
+    g.fillRect(round(x),n+y,max(1,round(breadth)),step)
+   }
+  }
+ }
+ const foam=[
+  // Across the wet spur, the plunge pool and the three tongues of the sill.
+  [1118,240,43,53,51],[1141,471,90,94,92],[1030,469,59,68,68],[1226,417,21,18,13],
+  [1037,634,26,13,16],[1125,646,42,20,25]
+ ]
+ // Stamp small overlapping lobes instead of drawing hundreds of
+ // individual ellipses in the pool every frame.
+ let puffs
+ function puff(k){
+  const c=document.createElement('canvas')
+  c.width=58;c.height=36
+  const {oval}=SceneRaster.pens(c.getContext('2d'))
+  for(let i=0;i<15;i++){
+   const x=9+seed(i+73*k)*39
+   const y=16+seed(i+125*k+5)*11-7*(1-abs(x-28)/24)
+   oval(x,y,6+4*seed(k+i),5+5*seed(k-i),i%3?'#cdf1ff7e':'#eaffff78')
+  }
+  return c
+ }
+ function cascade(g,s,v,t,night){
+  const {box}=SceneRaster.pens(g)
+  const wind=s.rain||0
+  const white=night?'#b8ebff':'#f6ffff'
+  puffs??=[puff(1),puff(2),puff(3),puff(4)]
+  for(const run of Object.values(plume))falling(g,run,t)
+  for(const [x,y,w,h,n] of foam){
+   for(let j=0;j<n;j++){
+    const i=j+x
+    const phase=(seed(4*i+14)+t*(.95+1.42*seed(23*i))*Math.sqrt(36/h))%1
+    const a=seed(i+y)*2-1
+    const dx=a*(.52*w+phase*h*.97)
+    const dy=4*phase*(1-phase)*h*seed(i*3)*(.23+.77*abs(a))
+    g.globalAlpha=.91*(1-phase**2)
+    box(x+dx,y-dy,1+j%2,1+3*abs(.5-phase),white)
+   }
+   for(let j=0;j<n/3;j++){
+    const phase=(seed(y+j*23)+t*(.57+.69*seed(x+j)))%1
+    const a=seed(x+4*j)*2-1
+    const dx=a*w*(.69+phase*.39)
+    const dy=phase*h*(.1+seed(27*j)*.76)*(1-a*a)
+    const r=2+(h*.14+4)*phase
+    g.globalAlpha=.32*sin(phase*Math.PI)
+    g.drawImage(puffs[j%4],round(x+dx-r),round(y-dy-r),round(r*2.3),round(r*1.89))
+    g.globalAlpha=.69*(1-phase)
+    box(x+dx-3,y+2+8*phase,r*1.6,1+phase,white)
+   }
+  }
+  // A few veils shed by the largest impact drift out over the low
+  // shoulder. Their lee side tears away in the breeze.
+  for(let i=0;i<8;i++){
+   const f=(i*.61+t*(.24+seed(i)*.17))%1
+   const x=1149-133*seed(i)-f*(53+31*wind),y=466-f*(38+41*seed(i+2))
+   const r=34+f*41
+   g.globalAlpha=(.13+.048*wind)*sin(f*Math.PI)
+   g.drawImage(puffs[i%4],round(x-r),round(y-r*.63),round(r*2.2),round(r*1.34))
+  }
+  // The moving bars below the bridge approach the lip together,
+  // split round the rocks, then widen on their way down the pool.
+  for(let i=0;i<109;i++){
+   const near=i<64
+   const f=(seed(i)+t*(.47+seed(i+7)*.46))%1
+   const a=seed(i*3+1)-.5
+   const x=(near?1091:1077)+a*(near?163+157*f:182)+sin(f*7+i)*5
+   const y=near?654+f*69+sin(a*9)*2:541+f*(58+12*a)
+   g.globalAlpha=sin(f*Math.PI)*(near?.77:.51)*(.39+seed(i*13)*.64)
+   box(x,y,(near?6:4)+seed(i+2)*15,1+i%2,near?'#bcf6f1':'#9ae0fd')
+  }
+  g.globalAlpha=1
  }
  function banks(g,pen,p){
   const {shrub,boulder,sun,cedar,shade}=FernGrove

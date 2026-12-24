@@ -21,15 +21,15 @@ function visit(id,saved){
  return {s,place,tick,drop,saves:()=>saves}
 }
 for(const id of Object.keys(PLACES)){
- test(`${id} has two lanterns between the first and the last, and only they keep his place`,()=>{
+ test(`${id} saves progress only at the designated lanterns`,()=>{
   const g=visit(id),{a,camps,lamps}=g.place,lit=lamps.map(c=>camps.indexOf(c))
-  assert.equal(lit.length,4);assert.equal(lit[0],0);assert.equal(lit[3],camps.length-1)
-  for(let i=1;i<=lit[2];i++){
+  assert.equal(lit.length,id==='weepingstair'?5:4);assert.equal(lit[0],0);assert.equal(lit.at(-1),camps.length-1)
+  for(let i=1;i<=lit.at(-2);i++){
    g.drop(i);assert.equal(a.home,i)
    const last=lit.filter(k=>k<=i).at(-1)
    assert.equal(a.rest,last);assert.equal(g.s.discover[id]?.home??0,last)
   }
-  assert.equal(g.saves(),2)
+  assert.equal(g.saves(),lit.length-2)
  })
  test(`${id}: a fall goes back to the last lantern, however far on he was`,()=>{
   const g=visit(id),{a,camps,lamps}=g.place,first=camps.indexOf(lamps[1])
