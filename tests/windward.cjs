@@ -10,6 +10,7 @@ function visit(saved,every){
  const noop=()=>{},held=new Set(),window={},Discover={add(p){Object.assign(this,p)}}
  const s={room:'windward',p:{x:150,y:3880},dog:{},keys:{use:'e',up:'w',left:'a',right:'d',down:'s',call:'c'},discover:saved?{windward:saved}:{},calm:false}
  const v={t:0},exits=[],api={fx:noop,save:noop,toast:noop,go(i){exits.push(i);s.room=i}}
+ runInNewContext(readFileSync(join(__dirname,'../js/climb.js'),'utf8'),{window})
  runInNewContext(readFileSync(join(__dirname,'../js/windward.js'),'utf8').replace('LIT=[0,5,WAKE,SUMMIT]',m=>every?'LIT=camps.map((c,i)=>i)':m),{window,Discover,Journal:{remember:noop},SceneRaster:{snap:n=>n,scale:4/3},matchMedia:()=>({matches:false}),Alpine:{rooms:{crest:{trail:{cross:()=>[426]}}}},document:{hidden:false}})
  const room=Discover.rooms.windward,W=window.Windward;Discover.enter(s,api,null)
  const dirs=d=>{held.delete('arrowleft');held.delete('arrowright');if(d)held.add(d<0?'arrowleft':'arrowright')}

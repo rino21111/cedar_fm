@@ -58,12 +58,104 @@ window.Climb=(()=>{
   const t=a.currentTime
   river.gain.gain.setTargetAtTime(level,t,level?.18:.08);river.soft.frequency.setTargetAtTime(bright,t,.2)
  }
+ // Shared with Windward. Only boots in contact with the ground can kick
+ // up grit. Measure the stride after collisions, so pushing a wall is quiet.
+ const motion={
+  buffer:.145,grace:.115,
+  // Landing and standing must agree, even at the last pixel of a ledge.
+  onWalk(x,p){return x+6>=p.l&&x-6<=p.r},
+  // Releasing another binding while Space or a thumb is still down must
+  // not cut the jump short or drop a rider from a rope.
+  input(press,release,cancel){
+   const held=new Set()
+   function start(k){held.add(k);press()}
+   function end(k){if(held.delete(k)&&!held.size)release()}
+   function key(k,e,s){
+    if(k===' '||k==='arrowup'||k===s.keys.up||k==='enter'||k===s.keys.use){
+     if(!e.repeat)start(k)
+     return true
+    }
+    return k===s.keys.call
+   }
+   function reset(){held.clear();release();cancel()}
+   window.addEventListener?.('keyup',e=>end(e.key.toLowerCase()))
+   window.addEventListener?.('blur',reset)
+   return {key,reset,press:()=>start('touch'),release:()=>end('touch')}
+  },
+  reset(a){Object.assign(a,{skid:0,skidDir:0,kick:0,launch:0,wallGrace:0,kickFrom:0})},
+  tick(a,dt){
+   a.skid=max(0,a.skid-dt/.14);a.launch=max(0,a.launch-dt/.145);a.kick=max(0,a.kick-dt/.19)
+   a.wallGrace=max(0,a.wallGrace-dt)
+  },
+  drive(a,dt,vx,dir,ground,lock,kicked,p,emit){
+   const speed=abs(vx),turn=dir!==sign(vx)
+   if(ground&&turn&&speed>195&&!a.skid){
+    a.skidDir=sign(vx);a.skid=clamp(speed/RUN)*(dir?1:.72)
+    emit('skid',p.x,p.y,{side:a.skidDir,force:a.skid})
+   }
+   // First step plants firmly. Changing direction brakes before driving
+   // forward again. A kick carries hands-free, until the next steering input.
+   const push=ground?(!dir?5000:!vx?10800:turn?7800:4500)
+    :!dir?(kicked?0:speed>RUN?500:1900):lock?500:speed>RUN&&!turn?0:3400
+   return vx+clamp(dir*RUN-vx,-push*dt,push*dt)
+  },
+  walk(a,stride,dx,dt,p,emit,api,volume){
+   const next=stride+abs(dx)/118
+   // The two soles meet the ground at the quarter and three-quarter beats.
+   if(floor(next*2.5+.5)!==floor(stride*2.5+.5)&&abs(dx)>70*dt&&a.skid<.45){
+    api.fx('step',volume);emit('step',p.x,p.y)
+   }
+   return next
+  },
+  // Release trims the fastest part of the rise most. Approaching the apex
+  // the trim tends to zero, without a sudden threshold between jump heights.
+  trim(vy){return vy/Math.sqrt(1+(vy/310)**2)},
+  peel(a,side,down){
+   a.wallGrace=down?0:.075;a.kickFrom=side
+  }
+ }
+ // Frame the last foothold through a jump. A landing moves the view to the
+ // new ledge. Rides and longer falls need to show where he's going sooner.
+ function camera(W,H,sky=0){
+  let x=0,y=0,ledge=0,center=null,prev=0,lead=0,calm=false,mode=''
+  const start=(p,eye=325)=>{
+   x=p.x;ledge=p.y;y=clamp(ledge-eye,-sky,H-VIEW)
+   center=null;lead=0
+  }
+  function follow(dt,p,state,vy,reduced,eye=325,haste=5){
+   x=p.x;mode=state;calm=reduced
+   if(mode!=='air')ledge=p.y
+   const drop=max(0,p.y-ledge)
+   const look=calm?0:min(75,drop*.65,max(0,vy*.11))
+   const focus=clamp(ledge,p.y-14,p.y+(calm?115:88))+look
+   const rate=mode==='tug'||mode==='leap'?16:drop>14||mode==='ride'?10:haste+1
+   y=mix(y,clamp(focus-eye,-sky,H-VIEW),1-exp(-rate*dt))
+   // Even a crystal leap or a long pull back to a lantern must stay in shot.
+   y=clamp(clamp(y,p.y-407,p.y-171),-sky,H-VIEW)
+  }
+  function left(width,dt,snap){
+   if(snap||center===null){center=x;prev=x;lead=0}
+   // Look into a run by distance travelled. A tap, turn in place or change
+   // of facing on a wall can't swing the camera across a phone screen.
+   const dx=x-prev;prev=x
+   const reach=min(135,width*.23)
+   if(calm||mode==='tug'||mode==='wall')lead*=exp(-dt*9)
+   else lead=mix(lead,sign(dx)*reach,1-exp(-abs(dx)/95))
+   const still=min(width*.04,calm?32:12),goal=x+lead
+   const rate=mode==='tug'||mode==='leap'?18:10
+   center=mix(center,clamp(center,goal-still,goal+still),1-exp(-rate*dt))
+   const room=width*.24
+   center=clamp(clamp(center,x-room,x+room),width/2,W-width/2)
+   return center-width/2
+  }
+  return {start,follow,left,get y(){return y}}
+ }
  function place(def){
   const {id,W,H,paths,walls,on}=def,summit=def.camps.length-1,deep=def.deep??470
   // `a` is him, and everything the painter needs to know about him.
   const a={x:0,y:0,vx:0,vy:0,mode:'ground',face:1,clock:0,air:0,coyote:9,pressed:9,holding:false,cut:false,lock:0,on:null,wall:0,wallTime:0,wallOf:null,mantle:null,tug:null,
    stride:0,landed:9,impact:0,spin:0,home:0,rest:0,best:0,falls:0,shake:0,arrived:0,camp:null,wind:.5,rim:'#ffdca0',dir:0}
-  let S,A,high=0,want=0,steps=0,carry=0,cam=0,pad=null,touch=0,events=[],told={},keys=null
+  let S,A,high=0,want=0,carry=0,pad=null,touch=0,events=[],told={}
   const emit=(type,x,y,more)=>events.push({type,x,y,...more})
   const extra=()=>on.walks?.()??[]
   function surface(x,y0,y1){
@@ -76,7 +168,7 @@ window.Climb=(()=>{
   // Foot, top, and the few in between that he can count on
   const lit=i=>i===0||i===summit||(def.lamps??[]).includes(i),lamps=camps.filter((c,i)=>lit(i))
   const height=()=>clamp((camps[0].y-a.y)/(camps[0].y-camps[summit].y))
-  const goal=()=>clamp(a.y-(on.eye?.()??325)+clamp(a.vy*.16,-46,120),0,H-VIEW)
+  const cam=camera(W,H,def.sky),viewY=()=>SceneRaster.snap(cam.y)
   function sync(s){
    s.p.x=a.x;s.p.y=a.y;s.p.dir=a.face<0?'left':'right';s.p.seat=null
    // He rides in the pack, with his chin on the lid.
@@ -84,10 +176,12 @@ window.Climb=(()=>{
   }
   function settle(){
    const c=a.camp=camps[a.home=a.rest]
+   motion.reset(a);want=0;high=c.y
+   Object.assign(a,{air:0,wallOf:null,wallTime:0,coyote:9,lock:0,kicked:false,cut:false,stride:0,impact:0})
    Object.assign(a,{mode:'ground',on:under[a.home],x:c.x,y:c.y,vx:0,vy:0,face:c.face,spin:0,landed:9,mantle:null,tug:null,wall:0,shake:0})
   }
   function enter(s,api,from){
-   pad?.remove();pad=null
+   pad?.remove();pad=null;input.reset()
    rush(0)
   if(s.room!==id)return
    S=s;A=api
@@ -95,25 +189,24 @@ window.Climb=(()=>{
    a.home=(!from||from==='summit'||from==='crest')&&camps[saved?.home]?saved.home:0
    while(!lit(a.home))a.home--
    a.rest=a.home
-   Object.assign(a,{clock:0,falls:0,holding:false,pressed:9,arrived:a.home===summit?20:0});events=[];told={};touch=0
-   on.reset?.(true);settle();a.best=height();sync(s);cam=goal()
-   pad=window.Windward?.pad({press,release,turn:d=>{touch=d}},def.button)
+   Object.assign(a,{clock:0,falls:0,holding:false,pressed:9,arrived:a.home===summit?20:0});events=[];told={};touch=0;carry=0
+   on.reset?.(true);settle();a.best=height();sync(s);cam.start(a,on.eye?.())
+   pad=window.Windward?.pad({...input,turn:d=>{touch=d}},def.button)
    on.scene()?.begin?.()
   }
   function press(){a.pressed=0;a.holding=true}
   function release(){a.holding=false}
-  const jumpKey=(k,s)=>k===' '||k==='arrowup'||k===s.keys.up||k==='enter'||k===s.keys.use
-  function key(k,e,s){
-   keys=s.keys
-   if(jumpKey(k,s)){if(!e.repeat)press();return true}
-   return k===s.keys.call
-  }
-  window.addEventListener?.('keyup',e=>{if(keys&&jumpKey(e.key.toLowerCase(),{keys}))release()})
-  window.addEventListener?.('blur',()=>{release();touch=0})
+  const input=motion.input(press,release,()=>{pad?.cancelTouches();touch=0;a.pressed=9})
   function keep(more){S.discover[id]={...S.discover[id],...more}}
-  function leave(power){Object.assign(a,{mode:'air',on:null,kicked:false,vy:-power,air:0,coyote:9,pressed:9,cut:false,landed:9,spin:0});A.fx('cloth',.3)}
+  function leave(power){motion.reset(a);a.launch=1;Object.assign(a,{mode:'air',on:null,kicked:false,vy:-power,air:0,coyote:9,pressed:9,cut:false,landed:9,spin:0});A.fx('cloth',.3)}
+  function kick(q){
+   a.vx=-q*345;a.face=-q;a.lock=.17
+   emit('kick',a.x+q*HALF,a.y-16,{side:q});leave(585)
+   a.wall=0;a.kicked=true;a.launch=0;a.kick=1;A.fx('step',.4)
+  }
   function drop(){Object.assign(a,{mode:'air',on:null,vy:0,air:.2,cut:true});high=a.y}
   function land(p){
+   motion.reset(a)
    a.impact=clamp((a.vy-120)/620)
    Object.assign(a,{mode:'ground',on:p,vy:0,landed:0,wall:0,spin:0,y:at(p,a.x)})
    emit('land',a.x,a.y,{force:a.impact});A.fx('step',.3+a.impact*.35)
@@ -132,13 +225,15 @@ window.Climb=(()=>{
    if(!a.arrived)for(let i=a.home-1;i>=0;i--)if(p===under[i]){if(on.last?.())fall();else a.home=i;return}
   }
   function fall(){
+   if(a.mode==='tug')return
+   motion.reset(a);a.wall=0;a.mantle=null;a.pressed=9;a.holding=false
    a.falls++;Object.assign(a,{tug:{x:a.x,y:a.y,q:0},mode:'tug',vx:0,vy:0,spin:0,on:null})
    on.fall?.();emit('fall',a.x,a.y);A.fx('cloth',.5)
   }
   function below(ox,oy,x,y){
    let pick=null,top=1e9
    for(const p of [...paths,...extra()]){
-    if(x+6<p.l||x-6>p.r)continue
+    if(!motion.onWalk(x,p))continue
     const v=at(p,x);if(oy<=at(p,ox)+(p.rise??0)+2&&y>=v&&v<top){top=v;pick=p}
    }
    return pick
@@ -155,7 +250,7 @@ window.Climb=(()=>{
   function side(){
    a.x=clamp(a.x,14,W-14)
    if(a.mode==='ground'&&a.on?.ground)return null
-   const w=walls.find(w=>a.x+HALF>w.l&&a.x-HALF<w.r&&a.y-3>w.t&&a.y-TALL+3<w.b)
+   const w=walls.find(w=>a.x+HALF>=w.l&&a.x-HALF<=w.r&&a.y-3>w.t&&a.y-TALL+3<w.b)
    if(!w)return null
    const l=a.x+HALF-w.l,r=w.r-a.x+HALF
    if(min(l,r)>34)return null
@@ -171,11 +266,12 @@ window.Climb=(()=>{
   }
   function step(dt,dir,down){
    for(const k of ['clock','air','coyote','pressed','landed','wallTime'])a[k]+=dt
+   motion.tick(a,dt)
    a.lock=max(0,a.lock-dt);a.shake=max(0,a.shake-dt*1.6);a.dir=dir
    if(a.arrived)a.arrived+=dt
    on.tick?.(dt)
    if(a.mode==='tug'){
-    const c=a.camp,g=a.tug;g.q+=dt/.85
+    const c=a.camp,g=a.tug;g.q+=dt/.65
     const u=ease(g.q);a.x=mix(g.x,c.x,u);a.y=mix(g.y,c.y,u)-sin(u*PI)*70
     if(g.q>=1){a.home=a.rest;on.reset?.(false);settle();a.landed=0;a.impact=.3;emit('land',a.x,a.y,{force:.3})}
     return
@@ -190,35 +286,37 @@ window.Climb=(()=>{
    if(on.modes?.[a.mode]){on.modes[a.mode](dt,dir,down);return}
    if(a.mode==='wall'){
     const w=a.wallOf
-    if(a.y-TALL*.35>w.b||a.y<w.t+2){a.mode='air';a.wall=0;return}
+    if(a.y-TALL*.35>w.b||a.y<w.t+2){motion.peel(a,a.wall,down);a.mode='air';a.wall=0;return}
     a.face=a.wall
-    if(a.pressed<.14){
-     const q=a.wall;a.vx=-q*345;a.face=-q;a.lock=.17
-     emit('kick',a.x+q*HALF,a.y-16,{side:q});leave(585);a.wall=0;a.kicked=true;A.fx('step',.4);return
-    }
-    if(dir===-a.wall||down){want+=dt;if(want>.13||down){a.mode='air';a.vx=-a.wall*90;a.wall=0;want=0;a.lock=.12;return}}else want=0
+    if(a.pressed<motion.buffer){kick(a.wall);return}
+    if(dir===-a.wall||down){
+     want+=dt
+     if(want>.1||down){
+      motion.peel(a,a.wall,down)
+      a.mode='air';a.vx=-a.wall*90;a.wall=0;want=0;a.lock=.12;return
+     }
+    }else want=0
     a.vy+=((a.wallTime<.22?6:dir===a.wall?46:92)-a.vy)*(1-exp(-dt*11))
     if(catchEdge(w,a.wall))return
     const was=a.y;a.y+=a.vy*dt
     const f=below(a.x,was,a.x,a.y);if(f)land(f)
     return
    }
-   const ground=a.mode==='ground',top=dir*RUN,push=ground?(dir&&sign(a.vx)!==dir?9000:5200):a.lock?500:abs(a.vx)>RUN&&sign(a.vx)===dir?0:3400
-   // Off a wall he carries on across until he is told otherwise.
+   const ground=a.mode==='ground'
+   if(!ground&&a.wallGrace&&a.pressed<motion.buffer&&!down){kick(a.kickFrom);return}
    if(dir&&!a.lock||ground)a.kicked=false
-   if(dir)a.vx+=clamp(top-a.vx,-push*dt,push*dt)
-   else{const k=(ground?5600:a.kicked?0:abs(a.vx)>RUN?500:1900)*dt;a.vx-=clamp(a.vx,-k,k)}
+   a.vx=motion.drive(a,dt,a.vx,dir,ground,a.lock,a.kicked,a,emit)
    if(ground){
-    if(a.pressed<.13){leave(JUMP);emit('jump',a.x,a.y);return}
+    if(a.pressed<motion.buffer){leave(JUMP);emit('jump',a.x,a.y);return}
     if(on.ground?.(dt))return
-    a.stride+=abs(a.vx)*dt/118
-    if(floor(a.stride*2)!==steps){steps=floor(a.stride*2);if(abs(a.vx)>70){A.fx('step',.18);emit('step',a.x,a.y)}}
+    const from=a.x
     a.x+=a.vx*dt;side()
-    if(a.x<a.on.l-5||a.x>a.on.r+5){drop();a.air=0;a.coyote=0;return}
+    a.stride=motion.walk(a,a.stride,a.x-from,dt,a,emit,A,.18)
+    if(!motion.onWalk(a.x,a.on)){drop();a.air=0;a.coyote=0;return}
     a.y=at(a.on,a.x);return
    }
-   if(a.coyote<.1&&a.pressed<.13){leave(JUMP);emit('jump',a.x,a.y);return}
-   if(!a.holding&&!a.cut&&a.vy<-220){a.vy*=.36;a.cut=true}
+   if(a.coyote<motion.grace&&a.pressed<motion.buffer){leave(JUMP);emit('jump',a.x,a.y);return}
+   if(!a.holding&&!a.cut&&a.vy<0){a.vy=motion.trim(a.vy);a.cut=true}
    if(!on.lift?.(dt))a.vy=min(790,a.vy+G*(abs(a.vy)<85&&a.holding?.62:a.vy>0?1.12:1)*dt)
    if(a.spin)a.spin=min(1,a.spin+dt/.52)
    if(a.spin===1)a.spin=0
@@ -233,8 +331,8 @@ window.Climb=(()=>{
    }else bump(oy)
    if(w){
     const q=w.l>a.x?1:-1
-    if(catchEdge(w,q))return
-    if(a.vy>-300&&a.y-TALL*.35<w.b&&a.y-14>w.t&&dir!==-q&&!a.arrived&&!w.slick){
+    if(!down&&catchEdge(w,q))return
+    if(!down&&a.vy>-300&&a.y-TALL*.35<w.b&&a.y-14>w.t&&dir!==-q&&!a.arrived&&!w.slick){
      Object.assign(a,{mode:'wall',wall:q,wallOf:w,wallTime:0,vy:min(a.vy,60)*.3,vx:0,cut:true,spin:0});want=0
      emit('wall',a.x+q*HALF,a.y-34,{side:q});A.fx('step',.3)
     }
@@ -255,7 +353,7 @@ window.Climb=(()=>{
    carry=min(carry+dt*PACE,.078)
    while(carry>=STEP){carry-=STEP;step(STEP,dir,down)}
    sync(s);a.best=max(a.best,height())
-   cam+=(goal()-cam)*(s.calm?1:1-exp(-dt*(a.vy>450?9:on.haste?.()??5)))
+   cam.follow(dt,a,a.mode,a.vy,s.calm,on.eye?.(),on.haste?.())
    const finger=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches
    if(finger&&!turned&&a.clock>9&&a.mode==='ground'){turned=true;if(matchMedia('(orientation:portrait)').matches)A.toast('There is more to see with the phone on its side.',5200)}
    if(on.after?.(finger?'▲':'Space',dir))return true
@@ -268,11 +366,11 @@ window.Climb=(()=>{
   const c0=camps[0],room={title:def.title,climb:true,art:'icefall',outside:true,width:W,height:H,
    needs:[],arrival:[c0.x,c0.y,'right'],bounds:[14,200,W-14,H],
    trail:{point:(x,y)=>({x:clamp(x,14,W-14),y:clamp(y??c0.y,200,H)}),contains:()=>true,route:(p,q)=>[q],cross:()=>[c0.y,10],pace:()=>1},
-   describe:on.describe,key,traverse,viewY:()=>SceneRaster.snap(cam),viewpoint:()=>false,touch:()=>true,
-   landscape:(g,art,s,v)=>on.scene()?.landscape(g,s,v,on.look(),cam),
-   actors:(g,s,v)=>{on.scene()?.actors(g,s,v,on.look(),cam);return true}}
+   describe:on.describe,key:input.key,traverse,viewX:cam.left,viewY,viewpoint:()=>false,touch:()=>true,
+   landscape:(g,art,s,v)=>on.scene()?.landscape(g,s,v,on.look(),viewY()),
+   actors:(g,s,v)=>{on.scene()?.actors(g,s,v,on.look(),viewY());return true}}
   Discover.add({rooms:{[id]:room},enter})
   return {a,camps,lamps,surface,emit,press,release,enter,leave,drop,land,fall,side,bump,below,hint,go:(...x)=>A.go(...x),fx:(...x)=>A.fx(...x),summit}
  }
- return {place,at,walk,chime,rush,clamp,mix,ease,HALF,TALL,HAND,G,RUN,JUMP}
+ return {motion,place,at,walk,chime,rush,clamp,mix,ease,HALF,TALL,HAND,G,RUN,JUMP,camera}
 })()

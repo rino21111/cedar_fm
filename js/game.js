@@ -673,7 +673,7 @@ function controls(){
   lanternwood:'Left and right to run. Space or Up to jump, held longer to go higher. Keep holding it in the air near a lantern seed to catch it, lean where you want to go, and let go for a hop. Jump into a trunk to stick, then jump again to kick off.',
   weepingstair:'Left and right to run. Space or Up to jump, held longer to go higher. Keep holding it in the air inside a fall to ride it, lean where you want to go, and let go to leap. Wells and hanging moons turn the water round.',
   sleepingstones:'Left and right to run. Space or Up to jump, held longer to go higher. Everything moves in time with the radio. Keep holding jump in the air near a lit rune to hang on, and let go while it is moving to be thrown.',
-  starhollow:'Left and right to run. Space or Up to jump, held longer to go higher. The headlamp points the way he faces, and the crystal it touches is solid while the light is on it. Keep holding jump in the air to leap along the beam.',
+  starhollow:'Left and right to run. Space or Up to jump, held longer to go higher. The headlamp points the way he faces, and the crystal it touches is solid while the light is on it. Press jump again in the air and hold to aim. Release to leap along the beam.',
   crown:'Left and right to run. Space or Up to jump, held longer to go higher. Everything you learned on the way up works here. Keep holding jump in the air to take hold of whatever is near.',
   windward:'Left and right to run. Space or Up to jump, held longer to go higher. Press and hold it again in the air to throw your line at blue ice, lean with the swing and let go to fly. Jump into an ice wall to stick, then jump again to kick off.',
   ravine:'Follow the striped posts. Tap the bell to ring it.',
@@ -2014,7 +2014,7 @@ function houseTick(dt){
  }
 }
 const game=$('#game'),menu=$('#pocket'),more=$('#more'),narrow=matchMedia('(max-aspect-ratio:1/1)')
-let lastInput=0,cameraX=0,looking=false,lastRoom='',ahead=0
+let lastInput=0,cameraX=0,looking=false,lastRoom=''
 function camera(dt,snap=false){
  const width=roomWidth()
  if(lastRoom!==s.room){
@@ -2030,7 +2030,9 @@ function camera(dt,snap=false){
  }
  const scale=stage.clientWidth/width,extent=Math.min(width,game.clientWidth/scale)
  if(!scale)return
- if(!looking){
+ const viewX=Discover.rooms[s.room]?.viewX
+ if(viewX)cameraX=viewX(extent,dt,snap)
+ else if(!looking){
   const center=target?target.x:p.x
   let anchor=p.x+limit((center-p.x)*.4,-32,32)
   // Keep the dog beside either chair in shot as the table closes.
@@ -2049,10 +2051,6 @@ function camera(dt,snap=false){
   if(shore.active())anchor=shore.focus(anchor)
   // Leave a sliver of the next bend visible on a portrait phone.
   if(s.room==='lake'&&!target&&p.x>690)anchor+=Math.min(73,(p.x-690)*.6)
-  // On an upright phone the long climb is wider than the glass, so look where he is going.
-  if(Discover.rooms[s.room]?.climb&&extent<700){
-   const lead=extent*.2*(p.dir==='left'?-1:1);ahead+=(lead-ahead)*(snap?1:1-Math.exp(-dt*2.4));anchor+=ahead
-  }
   const goal=limit(anchor-extent*.5,0,width-extent)
   cameraX+=(goal-cameraX)*(snap||s.calm?1:1-Math.exp(-dt*8))
  }

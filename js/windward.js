@@ -9,7 +9,7 @@ window.Windward=(()=>{
  const {abs,min,max,sin,cos,PI,hypot,floor,sign,atan2,exp,sqrt}=Math
  const clamp=(x,a=0,b=1)=>min(b,max(a,x)),mix=(a,b,u)=>a+(b-a)*u
  const ease=u=>{u=clamp(u);return u*u*(3-2*u)}
- const W=1920,H=4020,VIEW=540,FOOT=3880
+ const W=1920,H=4020,FOOT=3880
  const HALF=11,TALL=54,HAND=60
  const STEP=1/120,PACE=1.12,G=1650,RUN=285,JUMP=590,REACH=285
  // The mountain. Everything he can touch is one of these.
@@ -44,7 +44,8 @@ window.Windward=(()=>{
  let mode,home=0,rest=0,vx=0,vy=0,face=1,clock=0,air=0,ground=9,pressed=9,holding=false,want=0,cut=false,lock=0
  let line=null,wall=0,wallTime=0,mantle=null,tug=null,stride=0,landed=9,impact=0,spin=0,last=null,since=0
  let fallen={},touched={},plume=9999,awake=false,quiet=0,shake=0,freeze=0,arrived=0,falls=0,best=0
- let events=[],pad=null,touchDir=0,touchDown=false,told={},cam={x:0,y:0},steps=0,carry=0,keys=null,kicked=false
+ let events=[],pad=null,touchDir=0,told={},cam={y:0},motion,carry=0,input,kicked=false
+ const feel={}
  const emit=(type,x,y,more)=>events.push({type,x,y,...more})
  const solid=()=>rock.concat(shelves.filter(a=>fallen[a.i]==null))
  let solids=solid()
@@ -56,13 +57,16 @@ window.Windward=(()=>{
  }
  function settle(s){
   const c=camps[home=rest]
+  motion.reset(feel);lock=air=impact=wallTime=want=stride=freeze=shake=0;kicked=cut=false;last=null;ground=9
   mode='ground';vx=vy=0;line=mantle=tug=null;wall=0;face=c.face;spin=0
   s.p.x=c.x;s.p.y=c.y;landed=9
   place(s)
  }
  function enter(s,api,from){
-  pad?.remove();pad=null
+  pad?.remove();pad=null;input?.reset()
   if(s.room!=='windward')return
+  motion=window.Climb.motion;carry=0
+  input??=motion.input(press,()=>{holding=false},()=>{pad?.cancelTouches();touchDir=0;pressed=9})
   const saved=s.discover.windward
   home=(!from||from==='summit'||from==='crest')&&camps[saved?.home]?saved.home:0
   while(!LIT.includes(home))home--
@@ -70,8 +74,8 @@ window.Windward=(()=>{
   events=[];told={};clock=0;falls=0;holding=false;pressed=9;touchDir=0;arrived=home===SUMMIT?20:0
   reset(s);settle(s)
   best=arrived?1:height(s)
-  cam={x:s.p.x,y:goalY(s)}
-  pad=controls({press,release:()=>{holding=false},turn:d=>{touchDir=d}},'Jump, or hold in the air to swing')
+  cam=window.Climb.camera(W,H);cam.start(s.p,awake?300:325)
+  pad=controls({...input,turn:d=>{touchDir=d}},'Jump, or hold in the air to swing')
   window.WindwardScene?.begin?.()
  }
  const height=s=>clamp((FOOT-s.p.y)/(FOOT-640))
@@ -80,7 +84,6 @@ window.Windward=(()=>{
   // He rides in the pack, with his chin on the lid.
   Object.assign(s.dog,{room:'windward',x:s.p.x-face*8,y:s.p.y-4,bed:false,couch:false,dir:s.p.dir})
  }
- const goalY=s=>clamp(s.p.y-(awake?300:325)+clamp(vy*.16,-46,120),0,H-VIEW)
  // Thumbs on a phone. Every place on the climb uses the same three buttons.
  function controls(to,label){
   if(!document.body?.append||!document.querySelector)return null
@@ -99,24 +102,31 @@ window.Windward=(()=>{
    to.turn(d);left.classList.toggle('on',d<0);right.classList.toggle('on',d>0)
   }
   const rest=()=>{to.turn(0);left.classList.remove('on');right.classList.remove('on')}
-  walk.onpointerdown=e=>{e.preventDefault();walk.setPointerCapture(e.pointerId);aim(e)}
-  walk.onpointermove=e=>{if(walk.hasPointerCapture(e.pointerId))aim(e)}
-  walk.onpointerup=walk.onpointercancel=walk.onlostpointercapture=rest
-  up.onpointerdown=e=>{e.preventDefault();up.setPointerCapture(e.pointerId);up.classList.add('on');to.press()}
-  up.onpointerup=up.onpointercancel=()=>{up.classList.remove('on');to.release()}
+  // Track each captured finger separately. A second touch lifting, or a
+  // capture lost during an OS gesture, cannot strand or cancel the other.
+  function bind(node,start,end,move){
+   let owner
+   node.onpointerdown=e=>{
+    e.preventDefault()
+    if(owner!=null)return
+    owner=e.pointerId;node.setPointerCapture(owner);start(e)
+   }
+   if(move)node.onpointermove=e=>{if(owner===e.pointerId)move(e)}
+   const cancel=()=>{owner=null;end()}
+   node.onpointerup=node.onpointercancel=node.onlostpointercapture=e=>{if(owner===e.pointerId)cancel()}
+   return cancel
+  }
+  const stop=bind(walk,aim,rest,aim)
+  const lift=bind(up,()=>{up.classList.add('on');to.press()},()=>{up.classList.remove('on');to.release()})
+  root.cancelTouches=()=>{stop();lift()}
   root.oncontextmenu=e=>e.preventDefault()
   document.querySelector('#game').append(root)
   return root
  }
  function press(){pressed=0;holding=true}
- const jumpKey=(k,s)=>k===' '||k==='arrowup'||k===s.keys.up||k==='enter'||k===s.keys.use
- function key(k,e,s){
-  keys=s.keys
-  if(jumpKey(k,s)){if(!e.repeat)press();return true}
-  return k===s.keys.call
- }
- window.addEventListener?.('keyup',e=>{if(keys&&jumpKey(e.key.toLowerCase(),{keys}))holding=false})
- window.addEventListener?.('blur',()=>{holding=false;touchDir=0})
+ function key(k,e,s){return input.key(k,e,s)}
+ // The same foothold that caught the boots must continue to support them.
+ const onIce=(x,a)=>x+HALF-1>a.l&&x-HALF+1<a.r
  const hit=(x,y)=>solids.find(a=>x+HALF>a.l&&x-HALF<a.r&&y>a.t&&y-TALL<a.b)
  function clear(x0,y0,x1,y1){
   for(let i=1;i<24;i++){
@@ -193,10 +203,17 @@ window.Windward=(()=>{
   }
  }
  function leave(power,api){
+  motion.reset(feel);feel.launch=1
   mode='air';kicked=false;vy=-power;air=0;ground=9;pressed=9;cut=false;landed=9;spin=0
   api.fx('cloth',.3)
  }
+ function kick(q,p,api){
+  vx=-q*345;face=-q;lock=.17
+  emit('kick',p.x+q*HALF,p.y-16,{side:q});leave(585,api)
+  wall=0;kicked=true;feel.launch=0;feel.kick=1;api.fx('step',.5)
+ }
  function land(a,s,api){
+  motion.reset(feel)
   impact=clamp((vy-120)/620);mode='ground';vy=0;landed=0;wall=0;spin=0;last=null
   s.p.y=a.t
   emit('land',s.p.x,a.t,{force:impact})
@@ -232,6 +249,8 @@ window.Windward=(()=>{
   api.fx('step',1);api.fx('iceBite',.6)
  }
  function fall(s,api){
+  if(mode==='tug')return
+  motion.reset(feel);wall=0;mantle=null;pressed=9;holding=false
   falls++
   const c=camps[rest]
   tug={x:s.p.x,y:s.p.y,q:0};mode='tug';line=null;vx=vy=0;spin=0
@@ -240,6 +259,7 @@ window.Windward=(()=>{
  }
  function step(dt,dir,down,s,api){
   const p=s.p
+  motion.tick(feel,dt)
   clock+=dt;air+=dt;ground+=dt;pressed+=dt;landed+=dt;since+=dt;lock=max(0,lock-dt);wallTime+=dt
   shake=max(0,shake-dt*(awake?.75:1.6))
   if(arrived)arrived+=dt
@@ -265,7 +285,7 @@ window.Windward=(()=>{
   for(const i in fallen)fallen[i]+=dt
   if(mode==='tug'){
    tug.q+=dt/.62
-   if(tug.q>=1){reset(s);settle(s);landed=0;impact=.6;cam.y=goalY(s);emit('land',p.x,p.y,{force:.5})}
+   if(tug.q>=1){reset(s);settle(s);landed=0;impact=.6;cam.start(s.p,awake?300:325);emit('land',p.x,p.y,{force:.5})}
    return
   }
   if(mode==='mantle'){
@@ -282,42 +302,43 @@ window.Windward=(()=>{
   if(mode==='swing'){swing(dt,dir,s,api);return}
   if(mode==='wall'){
    const a=solids.find(a=>p.y>a.t+2&&p.y-TALL<a.b&&(wall>0?abs(p.x+HALF-a.l)<2:abs(p.x-HALF-a.r)<2))
-   if(!a||p.y-TALL*.35>a.b){mode='air';p.x-=wall;wall=0;return}
+   if(!a||p.y-TALL*.35>a.b){motion.peel(feel,wall,down);mode='air';p.x-=wall;wall=0;return}
    face=wall
-   if(pressed<.14){
-    vx=-wall*345;face=-wall;lock=.17
-    emit('kick',p.x+wall*HALF,p.y-16,{side:wall});leave(585,api);wall=0;kicked=true;api.fx('step',.5)
-    return
-   }
-   if(dir===-wall||down){want+=dt;if(want>.13||down){mode='air';vx=-wall*90;wall=0;want=0;lock=.12;return}}else want=0
+   if(pressed<motion.buffer){kick(wall,p,api);return}
+   if(dir===-wall||down){
+    want+=dt
+    if(want>.1||down){
+     motion.peel(feel,wall,down)
+     mode='air';vx=-wall*90;wall=0;want=0;lock=.12;return
+    }
+   }else want=0
    vy+=((wallTime<.22?6:dir===wall?46:92)-vy)*(1-exp(-dt*11))
    if(catchEdge(a,wall,s,api))return
    p.y+=vy*dt
-   const floor=solids.find(b=>b!==a&&p.x+HALF-1>b.l&&p.x-HALF+1<b.r&&p.y>=b.t&&p.y<b.t+14)
+   const floor=solids.find(b=>b!==a&&onIce(p.x,b)&&p.y>=b.t&&p.y<b.t+14)
    if(floor){land(floor,s,api);return}
    return
   }
   const open=blowing(p),blow=open?gust()*WIND:0
-  const top=dir*RUN-blow,push=mode==='ground'?(dir&&sign(vx)!==dir?9000:5200):lock?500:abs(vx)>RUN&&sign(vx)===dir?0:3400
+  if(mode==='air'&&feel.wallGrace&&pressed<motion.buffer&&!down){kick(feel.kickFrom,p,api);return}
   if(dir&&!lock||mode==='ground')kicked=false
-  if(blow>4&&(mode==='air'||dir||open.rough)){const v=mode==='ground'&&!dir?-blow*.45:top;vx+=clamp(v-vx,-3400*dt,3400*dt)}
-  else if(dir)vx+=clamp(top-vx,-push*dt,push*dt)
-  else{const k=(mode==='ground'?5600:kicked?0:abs(vx)>RUN?500:1900)*dt;vx-=clamp(vx,-k,k)}
+  if(blow>4&&(mode==='air'||dir||open.rough)){const v=mode==='ground'&&!dir?-blow*.45:dir*RUN-blow;vx+=clamp(v-vx,-3400*dt,3400*dt)}
+  else vx=motion.drive(feel,dt,vx,dir,mode==='ground',lock,kicked,p,emit)
   if(mode==='ground'){
-   if(pressed<.13){leave(JUMP,api);emit('jump',p.x,p.y);return}
-   stride+=abs(vx)*dt/118
-   if(floor(stride*2)!==steps){steps=floor(stride*2);if(abs(vx)>70){api.fx('step',.24);emit('step',p.x,p.y)}}
+   if(pressed<motion.buffer){leave(JUMP,api);emit('jump',p.x,p.y);return}
+   const from=p.x
    p.x+=vx*dt
    side(s)
-   const a=solids.find(a=>abs(a.t-p.y)<3&&p.x+HALF*.5>a.l&&p.x-HALF*.5<a.r)
+   stride=motion.walk(feel,stride,p.x-from,dt,p,emit,api,.24)
+   const a=solids.find(a=>abs(a.t-p.y)<3&&onIce(p.x,a))
    if(!a){mode='air';air=0;ground=0;vy=0;cut=true;return}
    if(a.shelf&&awake&&touched[a.i]==null)touched[a.i]=0
    if(!awake&&home===WAKE&&a.i>=1&&a.shelf&&a.i<4)wake(s,api),touched[a.i]=0
    return
   }
   // In the air
-  if(ground<.1&&pressed<.13){leave(JUMP,api);emit('jump',p.x,p.y);return}
-  if(!holding&&!cut&&vy<-220){vy*=.36;cut=true}
+  if(ground<motion.grace&&pressed<motion.buffer){leave(JUMP,api);emit('jump',p.x,p.y);return}
+  if(!holding&&!cut&&vy<0){vy=motion.trim(vy);cut=true}
   vy=min(790,vy+G*(abs(vy)<85&&holding?.62:vy>0?1.12:1)*dt)
   if(spin)spin=min(1,spin+dt/.52)
   if(spin===1)spin=0
@@ -330,7 +351,7 @@ window.Windward=(()=>{
   const w=side(s)
   const was=p.y;p.y+=vy*dt
   if(vy>=0){
-   const a=solids.find(a=>p.x+HALF-1>a.l&&p.x-HALF+1<a.r&&was<=a.t+1&&p.y>=a.t)
+   const a=solids.find(a=>onIce(p.x,a)&&was<=a.t+1&&p.y>=a.t)
    if(a){land(a,s,api);return}
   }else{
    const a=solids.find(a=>p.x+HALF-1>a.l&&p.x-HALF+1<a.r&&was-TALL>=a.b-1&&p.y-TALL<a.b)
@@ -342,8 +363,8 @@ window.Windward=(()=>{
   }
   if(w){
    const s0=w.l>p.x?1:-1
-   if(catchEdge(w,s0,s,api))return
-   if(vy>-300&&p.y-TALL*.35<w.b&&p.y-14>w.t&&dir!==-s0){
+   if(!down&&catchEdge(w,s0,s,api))return
+   if(!down&&vy>-300&&p.y-TALL*.35<w.b&&p.y-14>w.t&&dir!==-s0){
     mode='wall';wall=s0;wallTime=0;want=0;vy=min(vy,60)*.3;vx=0;cut=true;spin=0
     emit('wall',p.x+s0*HALF,p.y-34,{side:s0});api.fx('step',.4)
    }
@@ -363,7 +384,7 @@ window.Windward=(()=>{
  function side(s){
   const p=s.p
   p.x=clamp(p.x,14,W-14)
-  const a=solids.find(a=>p.x+HALF>a.l&&p.x-HALF<a.r&&p.y-3>a.t&&p.y-TALL+3<a.b)
+  const a=solids.find(a=>p.x+HALF>=a.l&&p.x-HALF<=a.r&&p.y-3>a.t&&p.y-TALL+3<a.b)
   if(!a)return null
   const l=p.x+HALF-a.l,r=a.r-p.x+HALF
   if(min(l,r)>26)return null
@@ -422,8 +443,7 @@ window.Windward=(()=>{
   }
   place(s)
   best=max(best,height(s))
-  const q=s.calm?1:1-exp(-dt*(awake?7:vy>450?9:5))
-  cam.y+=(goalY(s)-cam.y)*q
+  cam.follow(dt,s.p,mode,vy,s.calm,awake?300:325,awake?7:5)
   const touch=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches
   if(clock>.8&&home===0)hint(s,api,'start',touch?'▲ to jump. Press and hold it again in the air to throw your line at the blue ice.':'Space to jump. Press and hold it again in the air to throw your line at the blue ice.',6500)
   if(mode==='swing'&&line.q>.25)hint(s,api,'swing','Lean with the swing. Let go to fly.')
@@ -467,7 +487,7 @@ window.Windward=(()=>{
  }
  function tick(s){if(air_&&s.room!=='windward')for(const k in air_)air_[k].gain.gain.value=0}
  function state(s){
-  return {gust:gust(),lull:LULL-clock%(LULL+BLOW),mode,vx,vy,face,clock,air,landed,impact,stride,spin,wall,wallTime,mantle,tug,line,home,rest,awake,plume,shake,arrived,best,fallen,touched,falls,
+  return {...feel,gust:gust(),lull:LULL-clock%(LULL+BLOW),mode,vx,vy,face,clock,air,landed,impact,stride,spin,wall,wallTime,mantle,tug,line,home,rest,awake,plume,shake,arrived,best,fallen,touched,falls,
    x:s.p.x,y:s.p.y,camp:camps[rest],rest,aim:target(s)}
  }
  const viewY=()=>SceneRaster.snap(cam.y)
@@ -475,9 +495,9 @@ window.Windward=(()=>{
   needs:[],arrival:[150,2380,'right'],bounds:[14,300,W-14,H],
   trail:{point:(x,y)=>({x:clamp(x,14,W-14),y:clamp(y??2380,300,H)}),contains:()=>true,route:(a,b)=>[b],cross:()=>[2380,10],pace:()=>1},
   describe:()=>mode==='swing'?'Let go of jump to fly.':home===SUMMIT?'Left, along the ridge.':'Up, before the sun gets to the ice.',
-  key,traverse,viewY,viewpoint:()=>false,touch:()=>true,
-  landscape:(g,art,s,v,t)=>window.WindwardScene?.landscape(g,s,v,t,state(s),cam.y),
-  actors:(g,s,v,t)=>{window.WindwardScene?.actors(g,s,v,t,state(s),cam.y);return true}}
+  key,traverse,viewX:(...args)=>cam.left?.(...args)??0,viewY,viewpoint:()=>false,touch:()=>true,
+  landscape:(g,art,s,v,t)=>window.WindwardScene?.landscape(g,s,v,t,state(s),viewY()),
+  actors:(g,s,v,t)=>{window.WindwardScene?.actors(g,s,v,t,state(s),viewY());return true}}
  Discover.add({rooms:{windward:room},enter,tick})
  return {W,H,rock,shelves,anchors,spikes,gaps,camps,lamps,REACH,HAND,TALL,look:s=>state(s),press,release:()=>{holding=false},target,pad:controls}
 })()
