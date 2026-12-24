@@ -122,3 +122,27 @@ test('the refuge close-up is painted at three times the scale of the picture in 
  assert.ok(x>=449&&x+w/3<=1270&&y>=171&&y+h/3<=426)
  assert.match(source,/needs:\['refugeview'\]/)
 })
+
+test('a room always gets its own canvas proportions on load, entry and return from a climb',()=>{
+ const rooms={lanternwood:{climb:true,width:1920,traverse(){}},sauna:{width:1620},camp:{}}
+ const classes=new Set()
+ const classList={toggle(name,force){
+  // With no force, even an explicit undefined toggles the current state.
+  if(force===undefined)force=!classes.has(name)
+  if(force)classes.add(name)
+  else classes.delete(name)
+ }}
+ const world={Discover:{rooms},s:{},stage:{classList,clientWidth:0,style:{}},game:{classList},
+  narrow:{matches:true},climbSurface(){},v:{}}
+ world.window=world
+ runInNewContext(text('js/home.js'),world)
+ world.roomWidth=()=>world.House.width(world.s.room)
+ const game=text('js/game.js')
+ runInNewContext(game.slice(game.indexOf('let lastInput='),game.indexOf('function toggleMenu(')),world)
+ for(const room of ['kitchen','music','bed','deck','kitchen','trail','lake','sauna','camp','lanternwood','bed','kitchen']){
+  world.s.room=room
+  world.camera(1,true)
+  const expected={panorama:['deck','lanternwood'].includes(room),trail:room==='trail',teastudio:room==='sauna'}
+  for(const [name,on] of Object.entries(expected))assert.equal(classes.has(name),on,room+' '+name)
+ }
+})

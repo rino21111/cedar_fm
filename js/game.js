@@ -2068,8 +2068,10 @@ function camera(dt,snap=false){
  if(lastRoom!==s.room){
   const previous=lastRoom
   snap=true;looking=false;lastRoom=s.room
-  stage.classList.toggle('panorama',s.room==='deck'||Discover.rooms[s.room]?.climb)
-  stage.classList.toggle('trail',s.room==='trail')
+  // Size the stage from the same width as the canvas. An optional room
+  // flag can be undefined, which makes DOMTokenList.toggle flip on entry.
+  stage.classList.toggle('panorama',width===1920)
+  stage.classList.toggle('trail',width===1440)
   stage.classList.toggle('teastudio',width===1620)
   game.classList.toggle('technical',!!Discover.rooms[s.room]?.traverse)
   if(Discover.rooms[previous]?.climb||Discover.rooms[s.room]?.climb)climbSurface(!!Discover.rooms[s.room]?.climb)
