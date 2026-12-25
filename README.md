@@ -221,7 +221,7 @@ Follow **PEAK** from High Saddle to **Windward Ice**. Keep moving across the thi
 
 Each place on the climb has its own hour, and the clock turns to it as you walk in. You start in the morning, reach High Saddle at sunset, spend the night there and come out on top soon after sunrise. **Hold time** in the clock keeps the hour you have.
 
-The climb is one way. From **Bellweather Peak** there are two ways down. Ski it, or take the gondola. It’s iced over, so choose **Free the last wheel** beside it first. Board the car for the observatory. Change there for **The forest** to return to the lower station. To pause a climb, use **Home** and return later at the **PEAK** sign.
+The climb is one way. From **Bellweather Peak** you can ski down or take the gondola. It stops at the tram station, **Cedar Falls**, the observatory, **Blue Tarn**, **High Saddle** and **Bellweather Peak**, once you've been there on foot. Walk up to the car, or tap the gondola by the clock from anywhere on the mountain, even halfway up a climb. Pick a place on the board and ride straight there. A climb you leave keeps its last lantern, so tap its name to carry on. At the peak the wheel is iced over. Choose **Free the last wheel** and the line runs all the way to the top. **Home** works anywhere too, and the **PEAK** sign at the station takes you back to where you stopped.
 
 Hold **Shift** to jog on foot. Tap the clock for the local temperature and forecast. At a tricky stretch, **… → Controls** explains how to move there.
 
@@ -265,6 +265,7 @@ The **Controls** panel has tips for wherever you are standing. You can always co
 * Choose a front and name your piece. Each firing is final. The journal keeps a picture and notes. Use the **Home** shelf to put a planter under the kitchen basil, try a vase with meadow flowers, take an apple from a bowl or brew through your own cone. A leaky mug can still hold pencils.
 * Fill the kettle at the spout and choose a jar. Watch the water and pour at the stage marked on the tin. When the liquid matches the dot, pour from the pot and take the cup. The plant book on the rug holds your notes. You can mark a favorite with a ribbon, tap the copper kettle beside the coffee dripper at home and tap it again after the whistle to pour. Tap the cup or press V to sip.
 * Tap a bowl to turn it, or drag to exchange two bowls. With keys, use the arrows to select, Enter to turn, and Shift with an arrow to swap.
+* On the mountain, **G** opens the gondola's route board. Use the arrows to pick a place and Enter to go.
 * At the tram, use 1–4 for the switches and Enter for the starter. Tap out your initials on the line key with dots and dashes. Enter ends a letter. S stamps your call.
 * At the summit telescope, wait in the loft if it’s still light. The paper chart shows the shape, relative brightness and compass bearing. Drag the sky or the brass scale beneath it. Turn the page with the arrows on the paper.
 * Tap any two stars of the pattern in the sky. A good pair inks both on the chart. Fill in the rest in any order. Confirmed stars stay marked between visits. Pinch, scroll or tap **1×** for a closer look. **Hint** points out one star.

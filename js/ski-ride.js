@@ -5,7 +5,8 @@ window.SkiRide=(()=>{
  'use strict'
  const {abs,min,max,sin,cos,atan,atan2,hypot,exp,floor,round,PI}=Math
  const H=window.SkiHill,{clamp,mix}=H,TAU=PI*2
- const FALL=640,SLOW=285,TAP=.17,FLIP=.72,REST=2.2
+ // The hill is measured for an easy pace. PACE is how fast the clock on it runs.
+ const PACE=1.42,FALL=640,SLOW=320,TAP=.17*PACE,FLIP=.76,REST=2.9
  const POINTS={flip:100,glide:60,smooth:30,bell:10,ring:100,rope:150,ice:80,high:200,pup:50}
  function make(){
   const a={},events=[]
@@ -75,7 +76,8 @@ window.SkiRide=(()=>{
   }
   const onRope=(r,x)=>{const u=clamp((x-r.x0)/(r.x1-r.x0));return mix(r.y0,r.y1,u)+26*sin(u*PI)}
   function advance(dt){
-   for(let left=dt;left>1e-6;left-=1/120)step(min(left,1/120))
+   // Even slices, however long the frame was, so he never jerks forward.
+   const n=Math.ceil(dt*PACE*120-1e-6);for(let i=0;i<n;i++)step(dt*PACE/n)
    const out=events.slice();events.length=0;return out
   }
   function step(dt){
@@ -157,5 +159,5 @@ window.SkiRide=(()=>{
   }
   return {a,place,hold,release,advance,onRope,events}
  }
- return {make,POINTS,TAP}
+ return {make,POINTS,TAP,PACE,REST}
 })()

@@ -34,9 +34,11 @@ window.Climb=(()=>{
  }
  function lantern(s,from,camps,lit,moved){
   const saved=s.discover[s.room]
-  // Returning from home can mean standing at the last lantern before
-  // the exit. Replaying a finished leg from below starts at its foot.
-  const replay=from==='station'?lastStop(s)==='crest':from&&(next(from)===s.room||saved?.topped)
+  // Coming back, from home or in the gondola, can mean standing at the last
+  // lantern before the exit. Replaying a finished leg starts at its foot, and
+  // an unfinished one never does.
+  const back=from==='station'||window.Upperline?.riding===s.room&&lastStop(s)===s.room
+  const replay=back?lastStop(s)==='crest':from&&saved?.topped
   if(replay&&saved)saved.home=0
   let i=Number.isInteger(saved?.home)&&camps[saved.home]?saved.home:0
   // Nobody who saved at a lantern that has since gone loses ground by it.
@@ -794,5 +796,5 @@ window.Climb=(()=>{
   }
   return {id,W,H,WEST,FACE,POOL,paths,ropes,spray,current,seams,walls,exit,ground,camps:route.camps,lamps:route.lamps,surface:route.surface,look,press:route.press,release:route.release,enter:route.enter}
   }
- return {next,trailhead,lantern,motion,place,pitch,at,walk,chime,rush,encounter,clamp,mix,ease,HALF,TALL,HAND,G,RUN,JUMP,camera}
+ return {route,next,trailhead,lantern,motion,place,pitch,at,walk,chime,rush,encounter,clamp,mix,ease,HALF,TALL,HAND,G,RUN,JUMP,camera}
 })()

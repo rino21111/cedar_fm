@@ -178,8 +178,8 @@ window.SkiScene=(()=>{
  const fresh=()=>{plates={}}
  // ---- the eye
  function follow(dt,a,extent,snap){
-  const base=clamp(extent/880,.6,1),up=H.ground(a.x)-a.y,high=clamp((up-90)/420)
-  const z=base*mix(1,.66,ease(high))*mix(1,.93,clamp((a.vx-450)/300)),wide=extent/z
+  const base=clamp(extent/1040,.52,.86),up=H.ground(a.x)-a.y,high=clamp((up-90)/420)
+  const z=base*mix(1,.76,ease(high))*mix(1,.93,clamp((a.vx-450)/300)),wide=extent/z
   const ahead=mix(.36,.27,clamp((a.vx-300)/350)),mid=mix(a.y-40,(a.y-40+H.ground(a.x+wide*.2))/2,.55)
   if(!cam||snap)cam={x:a.x-wide*ahead,mid,z,ahead,shake:0}
   cam.z+=(z-cam.z)*(1-exp(-dt*2.4));cam.ahead+=(ahead-cam.ahead)*(1-exp(-dt*1.5));cam.mid+=(mid-cam.mid)*(1-exp(-dt*(3.4+high*2)))

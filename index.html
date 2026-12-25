@@ -41,7 +41,7 @@
 <link rel="stylesheet" href="mementos.css?route=26">
 <link rel="stylesheet" href="journal.css?route=124">
 <link rel="stylesheet" href="bikestand.css?route=106">
-<link rel="stylesheet" href="windward.css?ice=9">
+<link rel="stylesheet" href="windward.css?ice=10">
 <link rel="stylesheet" href="ski.css?ski=3">
 <link rel="stylesheet" href="sportkite.css?route=144">
 <link rel="stylesheet" href="paperfold.css?route=143">
@@ -76,6 +76,7 @@
  <div id="hud">
    <button id="sky" aria-label="Time and weather"><i data-i="sun"></i><span>06:12</span></button>
    <button data-act="home" hidden aria-haspopup="dialog" aria-label="Teleport home" title="Teleport home"><i data-i="home"></i></button>
+   <button data-act="line" hidden aria-haspopup="dialog" aria-label="Gondola" aria-keyshortcuts="G" title="Gondola (G)"><i data-i="gondola"></i></button>
    <button data-act="journal" aria-label="Journal" aria-keyshortcuts="J" title="Journal (J)"><i data-i="journal"></i></button>
    <button id="more" aria-haspopup="true" aria-expanded="false" aria-controls="pocket" aria-label="Menu"><i data-i="dots"></i></button>
  </div>
@@ -211,7 +212,7 @@ window.CedarStart=(()=>{
 <script src="js/parlor.js?route=132"></script>
 <script src="js/stereo.js?route=149"></script>
 <script src="js/records.js?route=155"></script>
-<script src="js/ui.js?route=44"></script>
+<script src="js/ui.js?route=45"></script>
 <script src="js/bench.js?route=26"></script>
 <script src="js/valleyday.js?route=41"></script>
 <script src="js/weatherart.js?route=87"></script>
@@ -322,12 +323,14 @@ window.CedarStart=(()=>{
 <script src="js/tea-bench.js?route=89"></script>
 <script src="js/tealife.js?route=139"></script>
 <script src="js/spring.js?route=92"></script>
-<script src="js/lift.js?route=130"></script>
+<script src="js/lift.js?route=132"></script>
+<script src="js/gondola-stops.js?line=1"></script>
+<script src="js/route-board.js?line=1"></script>
 <script src="js/skyatlas.js?route=135"></script>
 <script src="js/starglass.js?route=135"></script>
 <script src="js/starfinder.js?route=135"></script>
 <script src="js/neighbors.js?route=149"></script>
-<script src="js/summit.js?route=150"></script>
+<script src="js/summit.js?route=151"></script>
 <script src="js/warroom.js?route=92"></script>
 <script src="js/tableloader.js?route=62"></script>
 <script src="js/tableview.js?route=55"></script>
@@ -381,7 +384,7 @@ window.CedarStart=(()=>{
 <script src="js/intake-room.js?route=89"></script>
 <script src="js/intake-finish.js?route=89"></script>
 <script src="js/passage.js?route=129"></script>
-<script src="js/alpine.js?route=162"></script>
+<script src="js/alpine.js?route=163"></script>
 <script src="js/alpineair.js?route=48"></script>
 <script src="js/peakview.js?route=68"></script>
 <script src="js/refuge.js?route=157"></script>
@@ -391,7 +394,7 @@ window.CedarStart=(()=>{
 <script src="js/windward-climber.js?ice=13"></script>
 <script src="js/climb-paint.js?paint=7"></script>
 <script src="js/mountain-ground.js?pitch=1"></script>
-<script src="js/climb.js?stair=19"></script>
+<script src="js/climb.js?stair=20"></script>
 <script src="js/mountain-pad.js?pitch=2"></script>
 <script src="js/mountain-keys.js?pitch=1"></script>
 <script src="js/mountain-sky.js?pitch=1"></script>
@@ -420,13 +423,13 @@ window.CedarStart=(()=>{
 <script src="js/crown-scene.js?crown=11"></script>
 <script src="js/crown.js?crown=10"></script>
 <script src="js/upperline.js?line=7"></script>
-<script src="js/mountain-arrival.js?pitch=1"></script>
-<script src="js/ski-hill.js?ski=3"></script>
-<script src="js/ski-ride.js?ski=3"></script>
-<script src="js/ski-sound.js?ski=3"></script>
-<script src="js/ski-scene.js?ski=3"></script>
-<script src="js/ski-card.js?ski=3"></script>
-<script src="js/ski.js?ski=3"></script>
+<script src="js/mountain-arrival.js?pitch=2"></script>
+<script src="js/ski-hill.js?ski=4"></script>
+<script src="js/ski-ride.js?ski=4"></script>
+<script src="js/ski-sound.js?ski=4"></script>
+<script src="js/ski-scene.js?ski=4"></script>
+<script src="js/ski-card.js?ski=4"></script>
+<script src="js/ski.js?ski=5"></script>
 <script src="js/breath.js?route=129"></script>
 <script src="js/beat.js?route=131"></script>
 <script src="js/drummachine.js?route=131"></script>
@@ -482,6 +485,6 @@ window.CedarStart=(()=>{
 <script src="js/choreo.js?route=52"></script>
 <script src="js/player-music.js?route=139"></script>
 <script src="js/room-music.js?route=131"></script>
-<script src="js/game.js?route=174"></script>
+<script src="js/game.js?route=175"></script>
 </body>
 </html>

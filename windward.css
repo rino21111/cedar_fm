@@ -35,14 +35,18 @@ body:has(#modal[open]) #windwardPad{display:none}
 }
 /* The name of a place, once, as he comes up into it. */
 #arrival{position:absolute;inset:19% 0 auto;z-index:8;display:grid;justify-items:center;gap:.5em;pointer-events:none;color:#fff3d5;font-family:var(--pixel);text-shadow:0 2px 0 #160e11,0 0 12px #160d12cc,0 0 3px #160d12;animation:arrival 3.3s both}
+#arrival.low{inset:auto 0 max(7%,36px)}
 #arrival strong{font-size:clamp(23px,3.1cqw,46px);font-weight:500;line-height:1;letter-spacing:.03em}
 #arrival span{font-size:clamp(13px,1.35cqw,20px);line-height:1;color:#ffd79a}
 @keyframes arrival{0%{opacity:0;translate:0 6px}14%,76%{opacity:1;translate:0}100%{opacity:0;translate:0}}
 @media(prefers-reduced-motion:reduce){@keyframes arrival{0%,90%{opacity:1}100%{opacity:0}}}
 @media(pointer:coarse){#game:has(#windwardPad) #feedback{bottom:auto;top:max(58px,calc(env(safe-area-inset-top) + 58px))}}
-.upper-line{display:grid;gap:7px;width:min(360px,86vw);margin:auto;padding:16px 0;align-content:center;min-height:100%;box-sizing:border-box}
-.upper-line button{display:flex;justify-content:space-between;align-items:baseline;gap:18px;padding:11px 16px;border:1px solid #ffe4b22e;border-radius:9px;background:#20162acc;color:#fff1cf;font:inherit;text-align:left;cursor:pointer}
-.upper-line button:first-child{background:#a5431fc9;border-color:#ffe4b28a}
-.upper-line button:hover,.upper-line button:focus-visible{border-color:#ffe4b2;outline:0;background:#4a2a35}
-.upper-line button:first-child:hover,.upper-line button:first-child:focus-visible{background:#c2552a}
-.upper-line span{opacity:.7;font-size:.86em}
+#game:has(#arrival) #reach{opacity:0}
+/* Line 04. The painting is one canvas. Every name on it is a real button. */
+.route-board{position:absolute;inset:0;overflow:hidden}
+.route-board canvas{display:block;width:100%;height:100%}
+.route-board button{position:absolute;margin:0;padding:0;border:0;border-radius:7px;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.route-board button[aria-disabled=true]{cursor:default}
+.route-board button:focus-visible{outline:2px solid #ffe4b2;outline-offset:1px}
+#modal:has(canvas.landed) #back{visibility:hidden}
+.route-note{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}

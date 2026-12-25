@@ -81,7 +81,7 @@ window.Ski=(()=>{
  function notes(){
   const finger=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches,b=finger?'▲':'Space'
   if(a.clock>1)hint('hold','Hold '+b+' to sink into a dip. Let go as the snow rises, and float.',6500)
-  if(a.air&&a.flown>.25&&a.clock>16)hint('flip','A quick tap in the air is a flip.',4200)
+  if(a.air&&a.flown>.25&&a.clock>14)hint('flip','A quick tap in the air is a flip.',4200)
   if(H.gusts.some(g=>a.x>g.l-500&&a.x<g.r))hint('gust','Stay light and the wind will carry you.',3800)
   if(H.shelves.some(g=>a.x>g.l&&a.x<g.r)&&!a.on)hint('high','There is a line up there. A long jump will find it.',4200)
  }
@@ -115,9 +115,9 @@ window.Ski=(()=>{
   g.textAlign='center';g.textBaseline='middle'
   text(g,round(total).toLocaleString('en'),mid,y,24)
   if(c.points){
-   const pop=clamp(1-(2.2-c.left)*5),n=c.links>1?c.points.toLocaleString('en')+' × '+c.links:'+'+c.points
+   const pop=clamp(1-(SkiRide.REST-c.left)*5),n=c.links>1?c.points.toLocaleString('en')+' × '+c.links:'+'+c.points
    text(g,n,mid,y+30,17+3*pop,c.links>5?'#ffb347':'#ffd672')
-   const w=90,u=a.air||a.rope?1:clamp(c.left/2.2);g.fillStyle='#12163a99';g.fillRect(mid-w/2-1.5,y+43,w+3,6);g.fillStyle='#ffc94f';g.fillRect(mid-w/2,y+44.5,w*u,3)
+   const w=90,u=a.air||a.rope?1:clamp(c.left/SkiRide.REST);g.fillStyle='#12163a99';g.fillRect(mid-w/2-1.5,y+43,w+3,6);g.fillStyle='#ffc94f';g.fillRect(mid-w/2,y+44.5,w*u,3)
   }
   if(name){
    const k=ease(name.t*2.6)*ease((3.4-name.t)*2),b=saved(s)?.best?.[name.p.id];g.globalAlpha=k
@@ -146,7 +146,7 @@ window.Ski=(()=>{
   const room=s.room
   try{await lift()}catch{api.go('station',632,424,'left');return}
   if(s.room!==room)return
-  CedarLift.ride(s,api,{up:true,title:'Up to Bellweather Peak',arrive:()=>api.go('crest',SKIS[0]+70,444,'left')})
+  Upperline.ride(s,api,'crest')
  }
  function pair(g,x,y,lean){
   // Stood up in the snow, tips together, poles over them
