@@ -139,10 +139,14 @@ window.SkiScene=(()=>{
   const c=canvas(1,256),g=c.getContext('2d'),q=g.createLinearGradient(0,0,0,256),L=look(id)
   q.addColorStop(0,L.deep+'00');q.addColorStop(.35,L.deep+'70');q.addColorStop(1,L.deep);g.fillStyle=q;g.fillRect(0,0,1,256);return shades[id]=c
  }
+ // How much hill one stretch has to hold
+ function reach(x0){
+  let lo=1e9,hi=-1e9;for(let x=x0;x<=x0+CW;x+=12){const y=H.ground(x);lo=min(lo,y);hi=max(hi,y)}
+  const top=floor(lo)-HEAD,tall=max(TALL,ceil((hi-lo+260)/400)*400);return {top,tall,end:top+tall}
+ }
  function*slice(x0,id){
   const i=round(x0/CW),L=look(id)
-  let lo=1e9,hi=-1e9;for(let x=x0;x<=x0+CW;x+=12){const y=H.ground(x);lo=min(lo,y);hi=max(hi,y)}
-  const top=floor(lo)-HEAD,tall=max(TALL,ceil((hi-lo+260)/400)*400),c=sheet(tall),g=c.getContext('2d')
+  const {top,tall,end}=reach(x0),c=sheet(tall),g=c.getContext('2d')
   g.scale(F,F);g.translate(-x0,-top)
   const edge=(a,b)=>{g.beginPath();g.moveTo(a,top+tall);for(let x=a;x<b;x+=6)g.lineTo(x,H.ground(x)+3);g.lineTo(b,H.ground(b)+3);g.lineTo(b,top+tall);g.closePath()}
   // Boulders standing behind his line
@@ -157,8 +161,10 @@ window.SkiScene=(()=>{
   // Beside a cliff the light comes in from the open side as well.
   for(let x=x0;x<x0+CW+2;x+=6){const y=H.ground(x),near=faces.length?clamp(min(...faces.map(f=>abs(f-x)))/420):1;g.globalAlpha=near;g.drawImage(dark,x,y,6,400);g.fillStyle=L.deep;g.fillRect(x,y+399,6,tall)}
   g.globalAlpha=1
-  // The picture can reach below this sheet. Let it end in the same dark.
-  const end=g.createLinearGradient(0,top+tall-260,0,top+tall-6);end.addColorStop(0,L.deep+'00');end.addColorStop(1,L.deep);g.fillStyle=end;g.fillRect(x0,top+tall-260,CW+2,260)
+  // The picture can reach below this sheet, so it ends in the dark. Its
+  // neighbours end higher or lower. Slope from one to the other.
+  const from=min(end,reach(x0-CW).end),to=min(end,reach(x0+CW).end);g.fillStyle=L.deep
+  for(let x=x0;x<x0+CW+2;x+=6){const y=mix(from,to,clamp((x-x0)/CW))-6;g.drawImage(dark,x,y-300,6,300);g.fillRect(x,y-1,6,end-y+1)}
   yield
   for(const q of H.ices)if(q.r>x0-60&&q.l<x0+CW+60){gorge(g,q,L,x0,top,tall);yield}
   for(const q of H.falls)if(q.r>x0-60&&q.l<x0+CW+60){gorge(g,q,L,x0,top,tall);yield}
@@ -251,12 +257,14 @@ window.SkiScene=(()=>{
  const fresh=()=>{plates={}}
  // ---- the eye
  // How tall the picture is. On an upright phone it fills the screen.
- const view=h=>{if(h!==V){V=h;cam=null}}
+ // A phone on its side is short, so the eye stands further back there.
+ let small=false
+ const view=(h,low=false)=>{if(h!==V||low!==small){V=h;small=low;cam=null}}
  /* The eye rides on a soft arm. It matches his speed rather than his place, so a
     landing or a burst moves him in the picture and never jolts the picture. */
  function follow(dt,a,extent,snap){
-  const upright=V>600,base=clamp(extent/1040,upright?.58:.52,.86),up=H.ground(a.ex)-a.y,high=clamp((up-110)/800),fast=clamp((a.vx-460)/320),home=a.leap===2?ease((a.x-H.FINISH+700)/800):0,far=a.leap===1?.56:home?1+(upright?.24:.12)*home:a.track?a.track.kind==='loop'?.84:.74:1
-  const z=base*mix(1,upright?.8:.66,ease(high))*mix(1.04,.92,fast)*far,wide=extent/z,ahead=a.track?.42:.3,want=a.track?a.y-60:mix(a.y-34,H.ground(a.ex+wide*.24)-60,a.leap===1?.36:.42)-(upright?(.06+.13*home)*540/.58:0),vx=a.evx*SkiRide.PACE*a.slow
+  const upright=V>600,base=small?.6:clamp(extent/1040,upright?.58:.52,.86),up=H.ground(a.ex)-a.y,high=clamp((up-110)/800),fast=clamp((a.vx-460)/320),home=a.leap===2?ease((a.x-H.FINISH+700)/800):0,far=a.leap===1?small?.74:.56:home?1+(upright?.24:small?.3:.12)*home:a.track?a.track.kind==='loop'?.84:.74:1
+  const z=base*mix(1,upright?.8:small?.76:.66,ease(high))*mix(1.04,.92,fast)*far,wide=extent/z,ahead=a.track?.42:small?.27:.3,want=a.track?a.y-60:mix(a.y-34,H.ground(a.ex+wide*.24)-60,a.leap===1?.36:small?.5:.42)-(upright?(.06+.13*home)*540/.58:0),vx=a.evx*SkiRide.PACE*a.slow
   if(!cam||snap)cam={x:0,z,vz:0,px:a.ex,vx,py:want,vy:0,ahead}
   cam.ahead+=(ahead-cam.ahead)*(1-exp(-dt*1.6))
   const n=max(1,ceil(dt*120))
