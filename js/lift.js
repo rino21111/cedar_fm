@@ -364,8 +364,9 @@
    rect(g,u,v,j%3?1:2,1,j%3?'#9f462d3a':night?'#10173848':'#fffabe63')
   }
  }
+ const running=s=>window.Upperline?.live(s)??!!s.discover.liftPower
  function platform(g,s,v,t,night){
-  const power=!!s.discover.liftPower
+  const power=running(s)
   const finish=window.RoomArt?.get(s)
   g.save()
   g.translate(64.5,244);g.rotate(-.092)
@@ -400,11 +401,11 @@
    rect(g,291.5+8.52*i,278,4.25,10,'#291716')
    rect(g,292+8.52*i,on?278:284,3.35,3.5,on?'#aaff82':'#ec5833')
   }
-  const lamp=power?'#63ff99':'#ff4320'
-  const pulse=power||s.calm||t%1.9<.65
-  for(const [x,y] of [[308,236],[717,207]]){
+  // One lamp over the starter and one over the car.
+  for(const [x,y,on] of [[308,236,s.discover.liftPower],[717,207,power]]){
+   const lamp=on?'#63ff99':'#ff4320',pulse=on||s.calm||t%1.9<.65
    rect(g,x-6,y-2,12,5,'#211421');rect(g,x-4,y-1,8,3,pulse?lamp:'#941719')
-   if(pulse){halo(g,x,y,power?15:21,lamp+'99');rect(g,x-2,y-1,4,1.5,'#fff5c2')}
+   if(pulse){halo(g,x,y,on?15:21,lamp+'99');rect(g,x-2,y-1,4,1.5,'#fff5c2')}
   }
   callBox(g,s,night)
   livery(g,632,331,'04',finish?17:14,night)
@@ -1168,7 +1169,7 @@
    A('stationExit','Back to the driveway',0,200,153,264,88,409,'left')
    A('tramRelay','Line 04 starter',246,228,112,123,311,400,'up')
    A('lineBell','Line bell',361,224,82,104,399,401,'up')
-   A('tramCabin',s.discover.liftPower?window.Upperline?.label(s)||'Ride to the observatory':'Check the tram',577,159,282,227,718,407,'up')
+   A('tramCabin',running(s)?window.Upperline?.label(s)||'Ride to the observatory':'Check the tram',577,159,282,227,718,407,'up')
   },
   edge(s,api,dx,dy){
    const {x,y}=s.p
@@ -1177,7 +1178,7 @@
    }
    if(s.room==='station'){
     if(dx<-.6&&x<54||dy<-.6&&x<154&&y<404){api.act('stationExit');return true}
-    if(dy<-.6&&x>676&&x<760&&y<396&&s.discover.liftPower){
+    if(dy<-.6&&x>676&&x<760&&y<396&&running(s)){
      api.act('tramCabin');return true
     }
    }
@@ -1195,7 +1196,7 @@
      api.hold('reach',.43);api.fx('click')
      api.show('Route 04 line bell',host=>lineBell(host,s,api));return true
     case 'tramCabin':
-     if(s.discover.liftPower){if(!window.Upperline?.board(s,api))ride(s,api)}
+     if(running(s)){if(!window.Upperline?.board(s,api))ride(s,api)}
      else{
       api.fx('offMark')
       api.toast('No power. The switch box is blinking.',2700)

@@ -685,17 +685,17 @@ function controls(){
   shed:'Tap a sign to ride to that stop. Hold left or right to pedal, then coast or brake with Space. Use Enter to park. On the inspection loop, alternate the arrows and brake with Space.',
   halt:'The bicycle is to the left. Tap a sign to ride there or pedal with the arrows. Use Enter near a stop to park.',
   meadow:'Find the two-line kite in the grass beyond the honey stand. Tap a sign to ride. B rings the bell. On the swing, tap the seat or press Space to push. Pick flowers beside the path.',
-  station:'The PEAK sign starts the climb or takes you back to your last stop. Use 1–4 for the switches and Enter for the starter. At the key, use dots and dashes. Enter ends a letter and S stamps your call.',
+  station:'The PEAK sign starts the climb or takes you back to your last stop. The gondola runs to anywhere you have been. Use 1–4 for the switches and Enter for the starter. At the key, use dots and dashes. Enter ends a letter and S stamps your call.',
   lanternwood:'Run left or right. Hold Space, Up or ▲ to jump and catch the edge. Keep holding to pull up. On a thin crack, move along it and jump again. Catch the rope the same way, then jump as you swing up.',
   weepingstair:'Hold Space, Up or ▲ to jump and reach. Move along a crack and jump again to push off. On a rope, jump on the upswing. Hold jump and follow the leaves through the rising spray.',
   sleepingstones:'Hold jump to catch the tops of the boulders or hop the low stones at the waterline. Move along a thin crack and jump again. On the rope, lean toward the far bank and leap on the upswing.',
   starhollow:'Jump into one wall and press jump again to kick across. Alternate sides to climb the gap. Hold jump to catch the lip, or to cling to the pale cracks.',
   crown:'Hold jump to catch a crack or a rope. Leap from one rope and keep holding jump for the next. If you come up short, try again from the needle between them. Finish to the left.',
   windward:'Thin snow splits underfoot. Keep moving or climb back up from the ice below. Hold jump to catch a rope, lean into the swing and jump again as the knot rises.',
-  ravine:'Ring the trail bell. Follow PEAK to climb. Go home to pause, then return to the trailhead to pick up here.',
-  timberline:'Tap the water to rest by the tarn. Tap the path to stand up. Follow PEAK to keep climbing.',
+  ravine:'Ring the trail bell. Follow PEAK to climb. The gondola runs down to the station and back up to anywhere you have been.',
+  timberline:'Tap the water to rest by the tarn. Tap the path to stand up. Follow PEAK to keep climbing or take the gondola down.',
   saddle:'Follow PEAK to the right for Windward Ice. Hold Shift to jog in either direction.'+(s.discover.binoculars?' Press N to watch the ridge.':''),
-  crest:'The red door leads inside. Free the last wheel, then ride the gondola to the observatory. Change there for the forest.',
+  crest:'The red door leads inside. Free the last wheel, then ride the gondola to anywhere you have been.',
   refuge:'Try the stove, the mug and the open register. Rest on the bunk or stop by the window.',
   summit:'Drag the sky and tap two stars from the chart. Arrows aim, Space marks a star. Page Up and Page Down turn the chart. H gives a hint. At the radio, arrows pick a tune and Enter broadcasts. A opens the arrangement, Space previews and Enter saves.',
   gameroom:'Tap the shelf under the plant to move or turn a game box. Sit at the table or tap the board. Choose Fight to play or The March for a campaign. Escape or × leaves your pieces set up. See your miniatures at the painting desk.',
@@ -2356,7 +2356,7 @@ document.addEventListener('keydown',e=>{
  // H or G would swap the look of the room. Settings has the same choices.
  // Keep a panned view in place when comparing the same part of a room.
  const compare=trial&&key==='h'&&artRooms[s.room]&&!Object.values(s.keys).includes(key)
- const compareWalk=trial&&key==='g'&&!Object.values(s.keys).includes(key)
+ const compareWalk=trial&&key==='g'&&!window.Climb?.route.includes(s.room)&&!Object.values(s.keys).includes(key)
  if(!compare&&!compareWalk&&!(artRooms[s.room]&&(key==='shift'||key==='escape')))looking=false
  if(Discover.rooms[s.room]?.key?.(key,e,s,v,field)){e.preventDefault();return}
  if(key==='escape'){

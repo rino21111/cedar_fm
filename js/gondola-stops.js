@@ -11,7 +11,9 @@ window.GondolaStops=(()=>{
  // which is 320 deep. `sill` is where a boot goes. `near` is drawn again over
  // the car, so it hangs beyond the bushes and comes up from behind the tree.
  const stops={
-  ravine:{x:270,y:26,gap:[96,490],near:'M0 0H215V165H128L0 165ZM0 160H94L102 255L109 297L118 322L134 344L150 352V540H0ZM150 334L178 324L215 322L232 330L246 326L255 318L270 321L288 312L300 306L312 309L321 296L340 291L360 292L374 297L382 306L396 314L420 310V540H150Z',step:62},
+  ravine:{x:270,y:26,gap:[96,490],near:'M0 0H215V165H128L0 165ZM0 160H94L102 255L109 297L118 322L134 344L150 352V540H0ZM150 334L178 324L215 322L232 330L246 326L255 318L270 321L288 312L300 306L312 309L321 296L340 291L360 292L374 297L382 306L396 314L420 310V540H150Z',
+   // The original painting has a wider gap and lupins on the right.
+   first:'M0 0H200V165H128L0 165ZM0 160H128L129 262L140 300L158 317L180 344L200 353V540H0ZM336 332L345 321L349 320L353 331L357 330L360 314L363 311L367 329L371 328L375 306L378 302L382 308L386 328L400 340V360H336Z',step:62},
   timberline:{x:1368,y:21,step:18},
   saddle:{x:900,y:50,snow:4,step:8},
   crest:{x:812,y:96,snow:12,gantry:true}
@@ -155,6 +157,8 @@ window.GondolaStops=(()=>{
   if(!stop||stop.gantry||!parts())return
   rope(g,cable(stop),-12,1632,true)
  }
+ const masks={}
+ const near=(s,stop)=>{const d=stop.first&&!window.RoomArt?.get(s)?stop.first:stop.near;return masks[d]??=new Path2D(d)}
  function car(g,s,t,{on=true,front}={}){
   const stop=stops[s.room],d=parts()
   if(!stop||!d)return
@@ -164,7 +168,7 @@ window.GondolaStops=(()=>{
   if(stop.gap){g.save();g.beginPath();g.rect(stop.gap[0],0,stop.gap[1]-stop.gap[0],300);g.clip();rope(g,cable(stop),stop.gap[0]-6,stop.gap[1],true);g.restore()}
   hang(g,stop,t,true,s.calm,g=>{g.drawImage(c.car,0,0);if(here.open)doorway(g,c.car,here.open,false)})
   if(front&&stop.near){
-   g.save();g.clip(stop.mask??=new Path2D(stop.near));g.drawImage(front,0,0,1620,540);g.restore()
+   g.save();g.clip(near(s,stop));g.drawImage(front,0,0,1620,540);g.restore()
   }
   landing(g,stop,stop.landing??=boards(stop))
  }

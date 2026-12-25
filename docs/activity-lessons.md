@@ -96,6 +96,12 @@ For music changes, listen through a loop boundary. Bring the 808, desk gates and
 
 **Keep his legs moving through the join.** He used to stop dead at the edge of one painting while the next was drawn. Now the climb ahead is painted a strip at a time while he walks the trail below it, he runs out of one picture and into the next, and the light in the walk matches the light in the climb on either side. Hold a direction and cross every join. The hint waits until the name of the place has gone.
 
+**One line, one ride, one board.** The gondola used to stop at the observatory, where a list of eight names on an empty page asked him to change cars. There was no way to it from the middle of a climb. Now every stop, every climb and the button by the clock open the same picture of the mountain, and one ride goes all the way. Leave a climb at its third lantern, ride down, ride back and look for the third lantern. Then walk back in from the trail below and look for it again.
+
+**Never show the room he has left.** The ride used to end, flash the old platform and then draw the curtain. The far platform is now loaded during the ride and the picture stays dark until he can step out on to it. Time the dark. It should be about a fifth of a second.
+
+**Hang the car in the picture.** The cable passes behind the trees, the car comes out from behind the cedar and the bushes hide its sill. Look at each stop with the car away as well as docked, by day and with its lamps lit.
+
 **Make the landing part of the choice.** Missing the high line on Tarn Boulders puts you on the low stones. On Summit Ridge an early leap between ropes can land you on the needle. Try reaching the far rope from there. A missed jump should leave a visible way forward or a short trip back.
 
 **Draw from the surface you can touch.** A thin warm line is a handhold. A broad top can take a boot. Follow the rope all the way back to its anchor and check the view from below, where the next move has to read before the player commits. Look for unconnected masses against open sky and watch the moving edge of the water as the camera climbs.
@@ -104,7 +110,7 @@ For music changes, listen through a loop boundary. Bring the 808, desk gates and
 
 **Check what an early jump costs.** Step off the fallen cedar early, then try a running start from its tip. Swing through the first pin on Granite Wall. A low release finds the nose and a high release the rowan. Ride the curl in the upper spray, then try holding right through it. The second line should put your hands on a lower crack with a way up. Check both with one thumb still on jump.
 
-**Walk the edges after the climb.** The left edge at each lookout is a place to stop. Check the PEAK sign after a trip home and the gondola transfer at the observatory with the lower line unpowered. Load an old descent save and check the dog, the lantern and the keepsakes.
+**Walk the edges after the climb.** The left edge at each lookout is a place to stop. Check the PEAK sign after a trip home and the ride down with the lower line unpowered. Load an old descent save and check the dog, the lantern and the keepsakes.
 
 [Watch the climb from Cedar Run to Summit Ridge](mountain-pitches.mp4) (recorded before the ground moved) · [What moves, and when](../js/mountain-ground.js) · [How it is painted](../js/mountain-moving.js)
 

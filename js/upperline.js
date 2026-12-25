@@ -7,6 +7,9 @@ window.Upperline=(()=>{
  'use strict'
  const been=(s,id)=>!!s.discover.visits?.includes(id)
  const running=s=>!!s.discover.upperLine
+ // The starter runs the car up from the station. It also stands there, lit,
+ // for anyone who has already ridden it down from a stop above.
+ const live=s=>!!s.discover.liftPower||running(s)||!!s.discover.lineDown
  const HEIGHT={station:1040,summit:1560}
  const height=id=>HEIGHT[id]??window.MountainArrival?.places[id]?.[1]??0
  // Where he steps down. The climbs have their own ideas about that.
@@ -44,6 +47,7 @@ window.Upperline=(()=>{
   const byCar=riding===s.room;riding=null
   // The picture of the ride stays up until there is somewhere to step out.
   if(byCar)api.close?.()
+  if(byCar&&s.room==='station')s.discover.lineDown??=s.day||1
   window.GondolaStops?.enter(s,from==null||byCar)
   // Anyone who was already at the top before any of this has the car running.
   if(!running(s)&&been(s,'crest')&&!been(s,'crown'))s.discover.upperLine=s.day||1
@@ -69,5 +73,5 @@ window.Upperline=(()=>{
   }
  }
  Discover.add({items,use,enter,tick})
- return {running,reached,places,label,board,ride,height,get riding(){return riding}}
+ return {running,live,reached,places,label,board,ride,height,get riding(){return riding}}
 })()

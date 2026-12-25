@@ -76,6 +76,13 @@ test('a climb he has finished starts over from its foot, unless he only stepped 
  s.discover.weepingstair.home=5;enter('weepingstair',null)
  ride('station');ride('weepingstair');assert.equal(leg('weepingstair').look(s).home,5)
 })
+test('riding down to a station with no power leaves the car there to ride back up',()=>{
+ const {w,s,enter,ride,trips}=mountain({visits:['station','ravine']})
+ enter('station','yard');assert.ok(!w.Upperline.live(s))
+ enter('ravine',null);ride('station')
+ assert.ok(w.Upperline.live(s));assert.ok(!s.discover.liftPower);assert.ok(!w.Upperline.reached(s,'summit'))
+ ride('ravine');assert.equal(s.room,'ravine');assert.equal(trips.length,0)
+})
 test('the car leaves the clock alone at a stop, and sets it for a climb',()=>{
  const {s,enter,ride,w}=mountain({upperLine:1,visits:['station','ravine','saddle','windward','crest']})
  enter('station','yard');s.minute=700;ride('saddle');assert.equal(s.minute,700)

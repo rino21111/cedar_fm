@@ -24,10 +24,11 @@ window.MountainArrival=(()=>{
  function hide(){
   clearTimeout(timer);card?.remove();card=null
  }
- function show(title,height){
+ // Off the car the name goes on the path below him, clear of the cable.
+ function show(title,height,low){
   hide()
   if(!document.body?.append||!document.querySelector)return
-  card=document.createElement('div');card.id='arrival';card.setAttribute('role','status')
+  card=document.createElement('div');card.id='arrival';card.className=low?'low':'';card.setAttribute('role','status')
   const name=document.createElement('strong'),at=document.createElement('span')
   name.textContent=title;at.textContent=height.toLocaleString('en-US')+' m'
   card.append(name,at);document.querySelector('#game').append(card)
@@ -63,7 +64,7 @@ window.MountainArrival=(()=>{
   window.FieldNotices?.drop()
   // The gondola leaves the clock alone, unless it sets him down on a climb.
   if(!byCar||Discover.rooms[s.room].climb)turn(s,place[0])
-  show(Discover.rooms[s.room].title,place[1])
+  show(Discover.rooms[s.room].title,place[1],byCar&&!Discover.rooms[s.room].climb)
  }
  // While he is in the car there is time to paint where it is going.
  let car=null
