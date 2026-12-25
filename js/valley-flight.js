@@ -34,9 +34,12 @@ window.ValleyFlight=(()=>{
   [172,3.6],[174.5,4.7],[177,5.6],[179,5],[181.5,6],[186,5.4],[188.5,4.4],[194.5,3.9],
   [322,4],[325,4.8],[328,5.6],[331,5.2]])plant(x,h)
  // Sunlit ground kicks off plumes of warm air: the bend in the path, the
- // meadow, the fire on the beach, bare rock and the open end of the island.
+ // meadow, the fire on the beach, bare rock, both ends of the island and
+ // then the dark timbers of the trestle. The breeze striking the cliff makes
+ // that one the strongest.
  const columns=[
-  {x:27,length:7.4},{x:61,length:8.2},{x:89,length:7},{x:132,length:8.2},{x:193,length:8.6}
+  {x:27,length:7.4},{x:61,length:8.2},{x:89,length:7},{x:132,length:8.2},{x:163,length:8.6,lift:1.7},{x:193,length:8.6},
+  {x:226,length:8.4},{x:260,length:8.4},{x:293,length:8.4}
  ]
  // ---- places to come down, apart from the hill and the lake
  const track={l:197.4,r:334,y:water+5.4,roof:water+8.1,gap:41,speed:9.5,cars:4,car:6.4}
@@ -77,7 +80,7 @@ window.ValleyFlight=(()=>{
    pull:clamp(.72+.045*m.stunt-.1*m.broad,.6,1.2),
    steady:.55*f.level}
   f.speed=hypot(f.u,f.v);f.path=atan2(f.v,f.u);f.turned=0
-  f.loops=f.rolls=f.rollSides=f.lifted=f.cores=f.turnTime=f.buffet=f.geese=f.skim=0
+  f.loops=f.rolls=f.rollSides=f.lifted=f.cores=f.turnTime=f.buffet=f.skim=0
   f.rising=0;f.piloted=false;f.stalling=false
   return f
  }
@@ -105,7 +108,7 @@ window.ValleyFlight=(()=>{
    const dx=(f.x-c.x)/c.length
    if(abs(dx)>2.6)return
    const k=exp(-dx*dx*1.6)*clamp((5-f.y)/7)
-   sum+=k
+   sum+=k*(c.lift||1)
    // Passing through is not catching it. Gain some height in the warm air.
    if(k<.5||f.pilot.visited&(1<<i))return
    if(f.pilot.core!==i){f.pilot.core=i;f.pilot.floor=f.y}
@@ -113,30 +116,6 @@ window.ValleyFlight=(()=>{
    if(f.y-f.pilot.floor>1.4){f.pilot.visited|=1<<i;f.cores++;f.lastCore=f.t}
   })
   return sum
- }
- /* Geese come up from behind over the meadow and hold a steady line across
-    the lake. The air behind each wing goes up, as it does for each other.
-    Only a quick plane can stay there. */
- const pace=6.1
- function flock(f,dt){
-  if(f.wind.geese===false)return 0
-  let q=f.flock
-  if(!q){
-   if(f.x<56||f.x>70)return 0
-   q=f.flock={x:f.x-15,y:max(ground(f.x)+7,f.y+1.6),t:0,near:0}
-  }
-  q.t+=dt
-  const lead=q.x-f.x
-  q.vx??=9.5
-  q.vx+=((lead<5&&!q.led?9.5:pace)-q.vx)*min(1,dt*1.8)
-  if(lead>=5)q.led=true
-  q.x+=q.vx*dt
-  const line=q.x>292?water+14+(q.x-292)*.5:water+13+2.2*sin(q.t*.42)
-  q.y+=clamp((line-q.y)*.5,-1.5,2.2)*dt
-  const back=q.x-f.x,up=f.y-q.y
-  q.near=q.led?exp(-(((back-4.2)/3.1)**4)-((up+.1)/1.7)**4):0
-  if(q.near>.5)f.geese+=dt
-  return q.near
  }
  function current(f,dt){
   const {along,phase=0,sun=0,strength=.36}=f.wind
@@ -146,7 +125,7 @@ window.ValleyFlight=(()=>{
   flow.along=(along||0)+strength*.37*sin(q)
   // A raised nose lingers in the warm air. Passing through it gains little.
   f.rising=thermal(f,dt)*(1.5+.85*sun)*(1+1.1*max(0,p.trim))
-  flow.up=f.rising+strength*.29*sin(q*1.42)*clamp(f.x/9)+2.3*flock(f,dt)
+  flow.up=f.rising+strength*.29*sin(q*1.42)*clamp(f.x/9)
   return flow
  }
  function step(f,dt){

@@ -12,7 +12,7 @@ const {begin,ground,steer,flick,contact,columns,trees,spots,places,track,water,s
 const {list}=window.PlaneAwards
 const reload=o=>JSON.parse(JSON.stringify(o))
 
-const still={along:0,across:0,strength:0,geese:false}
+const still={along:0,across:0,strength:0}
 function fold(design='dart',stock='letter'){
  const d=fresh(design,stock)
  let g
@@ -21,7 +21,7 @@ function fold(design='dart',stock='letter'){
 }
 
 function fly(p,{power=.8,angle=6,hook=0,wind={},pilot,deck=false,basket=0,level=false,edit}={}){
- const air={along:0,across:0,strength:0,geese:false,...wind}
+ const air={along:0,across:0,strength:0,...wind}
  const f=level?throwPlane(p,power,air,basket,!deck):launch(p,power,angle,air,basket,{hook})
  if(!deck&&!level)begin(f)
  edit?.(f)
@@ -47,7 +47,7 @@ test('every folded pattern comes down somewhere with a name even at the limits o
  const shots=[
   {},{power:.04,angle:-26,wind:{along:-1}},
   {power:1,angle:40,wind:{sun:1,along:1.7,strength:.6}},
-  {pilot:f=>steer(f,1)},{pilot:f=>steer(f,-1)},{wind:{...sunny,geese:true},pilot:soar}
+  {pilot:f=>steer(f,1)},{pilot:f=>steer(f,-1)},{wind:sunny,pilot:soar}
  ]
  const hits=new Set()
  for(const id of Object.keys(plans)){
@@ -113,18 +113,12 @@ test('a dive followed by a held climb goes all the way round, and a level glide 
  assert.ok(!list(reload({flight:{valleyRolls:1},planes:[{valleyLog:[{side:true,hit:'water',loops:1,rolls:1,rollSides:1}]}]})).includes('swift'))
 })
 
-test('the air behind the geese carries a plane that keeps up with them',()=>{
- const p=fold('glider'),wind={...sunny,geese:true}
- const draft=f=>{
-  const q=f.flock
-  if(!q?.led)return soar(f)
-  steer(f,(q.y-f.y)*.5+(4-(q.x-f.x))*.18-f.v*.35)
- }
- const alone=fly(p,{wind:sunny,pilot:soar}),led=fly(p,{wind,pilot:draft})
- assert.ok(led.geese>8)
- assert.ok(led.x>alone.x+100)
- assert.equal(led.hit,'farshore')
- assert.equal(alone.geese,0)
+test('linking updrafts carries a broad glider over the island and across the lake',()=>{
+ const p=fold('glider')
+ const alone=fly(p,{wind:sunny}),linked=fly(p,{wind:sunny,pilot:soar})
+ assert.ok(alone.x<columns.at(-3).x)
+ assert.equal(linked.hit,'farshore')
+ assert.ok(linked.cores>=6)
 })
 
 test('every place to land can be reached from above and remembers where the plane sat',()=>{
@@ -258,11 +252,7 @@ test('eleven patterns can be earned with starter sheets across reloads',()=>{
  earn('dart',{deck:true,power:.48,basket:distanceFor(1,1)},'osprey')
  earn('stunt',{deck:true,power:.94},'kestrel')
  earn('custom',{wind:sunny,pilot:soar},'loon','heron','manta','lark')
- earn('glider',{wind:{...sunny,geese:true},pilot:f=>{
-  const q=f.flock
-  if(q?.led)steer(f,(q.y-f.y)*.5+(4-(q.x-f.x))*.18-f.v*.35)
-  else soar(f)
- }},'aurora')
+ earn('glider',{wind:sunny,pilot:soar},'aurora')
  assert.ok(save.flight.valleyBest>=180)
  assert.equal(list(save).length,11)
 })

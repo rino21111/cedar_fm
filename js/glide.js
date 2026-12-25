@@ -316,7 +316,6 @@ window.Glide=(()=>{
    if(f.hit==='trees')return f.x>150?'Caught in the island cedars. Arrive a little higher.':'Caught in the cedars. Raise the nose a touch sooner.'
    if(f.v< -5.5)return place+' · Pull out of the dive sooner.'
    if(f.buffet>1.1)return 'Stalled. Ease off the nose sooner.'
-   if(f.geese>4)return place+' · '+round(f.geese)+' s with the geese.'
    if(f.loops)return place+' · '+(f.loops>1?f.loops+' loops on the way.':'One clean loop.')
    if(f.cores)return place+' · '+f.cores+(f.cores===1?' updraft':' updrafts')+', '+round(f.lifted)+' m of lift.'
    return place+' · '+(f.personal?'Best for this plane.':'A gentle landing.')
@@ -423,8 +422,6 @@ window.Glide=(()=>{
    if(flight.lastCore&&flight.t-flight.lastCore<1.1)
     return flight.cores===1?'Caught an updraft':flight.cores+' updrafts'
    if(flight.stalling)return 'Stall · Ease the nose down'
-   if(flight.flock?.near>.4)return 'Riding with the geese'
-   if(flight.flock?.led&&flight.flock.x-flight.x<13&&!book.geese)return 'Tuck in behind the geese for lift'
    if(flight.rising>1.2)return pilot.trim>.25?'Riding the rising air':'Nose up to ride the rising air'
    if(pilot.trim<-.35&&flight.speed>pilot.cruise*1.45&&!book.valleyLoops)return 'Now pull up hard to loop'
    if(!flight.piloted&&flight.t<4.2)return coarse?'Drag up to climb · Down to dive':'↑ Climb · ↓ Dive'
@@ -618,8 +615,6 @@ window.Glide=(()=>{
    angle=release?.angle??angle
    p.aim??={}
    p.aim[valley?'valley':'distance']={power,angle}
-   // Two flights in three, geese are heading down the valley as well.
-   if(valley)wind={...wind,geese:(book.outings||0)%3!==1}
    flight=throwPlane(p,power,wind,goal,valley,release||{angle,hook})
    flight.stroke=PaperThrow.stroke(hand,power,!release,s.calm)
    flight.cant=hand.roll+(release?0:.23*hook)
@@ -806,8 +801,7 @@ window.Glide=(()=>{
     // Ease the camera through a fast roll so the underside is readable.
     // The stopwatch and trace still use the same 120 Hz simulation.
     if(valley)pilot()
-    const cores=flight.cores
-    const loops=flight.loops,led=flight.flock?.led
+    const cores=flight.cores,loops=flight.loops
     const rate=valley?(fast?2:1):.86+.14*flight.kick*clamp((.39-flight.t)/.18)
     rest+=dt*(rate-(valley?0:.37*clamp((abs(flight.spin)-4)/10)))
     const hops=flight.bounces
@@ -818,7 +812,6 @@ window.Glide=(()=>{
     if(valley){
      if(flight.cores>cores)sound('chime',.27)
      if(flight.loops>loops)api.fx('paperSweep',.6)
-     if(!led&&flight.flock?.led)sound('geese',.5)
      thread()
      const brief=cue()
      if(note.textContent!==brief)note.textContent=brief

@@ -311,14 +311,6 @@ window.ValleySide=(()=>{
    for(let y=0,j=0;y<232;y+=20,j++)for(let x=-(j%2)*17;x<116;x+=34){const k=n(x+y*3+90);b(x+1,y+1,32,18,c[k<.3?1:k<.8?2:3]);b(x+1,y+1,32,2,c[k<.5?3:4]);b(x+1,y+16,32,3,c[1])}
    b(0,0,116,5,c[4]);b(0,5,116,4,c[1])
   })
-  // Five wing positions, all pointing east.
-  for(let i=0;i<5;i++)tile('goose'+i,62,56,30,28,(g,{line:l,oval:o,box:b},poly)=>{
-   const a=[-22,-11,2,12,18][i],body=tint('#8a6d5c','#4a5a82'),dark=tint('#2a2230','#0c1330'),pale=tint('#f3e6cd','#a9c3dc')
-   poly(tint('#5e493f','#2f3f66'),26,27,36,27,26+a*.2,27+a*.8-1,17,27+a*.86)
-   o(28,29,14,5,dark);o(28,29,13,4,body);o(24,32,9,2,pale);b(12,28,6,3,dark);b(15,30,4,2,pale)
-   l(40,28,51,24,dark,3);o(53,24,3,2,dark);b(52,25,3,2,pale);b(56,24,4,2,dark)
-   poly(dark,22,26,38,26,28+a*.35,25+a,14,26+a*1.12);poly(tint('#a98672','#6a7ea8'),24,26,36,26,27+a*.35,25+a*.8,18,26+a*.86)
-  })
   return out
  }
 
@@ -415,15 +407,6 @@ window.ValleySide=(()=>{
  function portals(g,v){
   const y=Y(200,track.y)-v.y
   for(const [x,d] of [[track.l,-30],[track.r,34]]){const u=X(x)-v.x+d;if(u>-90&&u<v.w+90)blit(g,art.props.portal,u,y-8)}
- }
- function geese(g,q,v){
-  if(!q)return
-  const x=X(q.x)-v.x,y=Y(q.x,q.y)-v.y
-  if(x<-260||x>v.w+120)return
-  for(const [i,dx,dy] of [[5,-100,-30],[3,-66,-22],[1,-33,-12],[0,0,0],[2,-36,13],[4,-72,25]]){
-   const beat=v.calm?.5:(v.clock*1.9+i*.17)%1,n=round((.5-.5*cos(beat*2*PI))*4)
-   blit(g,art.props['goose'+n],x+dx,y+dy+sin(v.clock*1.3+i)*2-(n-2)*1.2)
-  }
  }
  // ---- the end of the porch
  // The boards run on past the painted room to an open landing. The posts
@@ -619,11 +602,9 @@ window.ValleySide=(()=>{
     g.fillRect(snap((i*73.6-c.x*.4%w+w+y*.079)%w),snap(y),.75,6)
    }
   }
-  const depth=f&&f.flock
   const porch=()=>deck(g,v,q,s,q.scene)
   porch()
   if(art)nearby(g,v,time,q);else plainLand(g,v,time)
-  if(art)geese(g,depth,v)
   plumes(g,v,f)
   if(f)paper(g,p,f,v,q,time)
   const warm=!dark&&(q.dusk||s.minute>=1020)

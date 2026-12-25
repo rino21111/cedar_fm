@@ -76,7 +76,6 @@ window.FlightNotes=(()=>{
    // Flights seen from the side have no drift to plot.
    row.side=true
    row.loops=f.loops||0
-   row.geese=round((f.geese||0)*10)
   }else{
    // Zero marks a distance throw. Older logs did not store the target.
    row.target=round((f.bucket||0)*100)
@@ -222,7 +221,6 @@ window.FlightNotes=(()=>{
    const out=round(r.contact[0]/100)
    if(r.buffet>=80)return 'Stalled for '+(r.buffet/100).toFixed(1)+' s. Ease the nose down to regain speed, then level out.'
    if(r.hit==='trees')return 'Caught in the cedars at '+out+' m. '+(out>150?'Arrive a little higher.':'Raise the nose a little sooner.')
-   if(r.geese>=40)return 'Rode behind the geese for '+(r.geese/10).toFixed(1)+' s. The air just behind a wing is always going up.'
    if(r.loops)return r.loops===1?'One clean loop. A longer dive leaves speed for a second.':r.loops+' loops. Each one spends about a metre of height.'
    if(r.cores){
     const caught=r.cores===1?'Caught an updraft. ':'Caught '+r.cores+' updrafts. '
@@ -317,7 +315,6 @@ window.FlightNotes=(()=>{
    else row('Angle',r=>sign(r.angle||0)+'°')
   }
   if(valley&&rows.some(r=>r.loops))row('Loops',r=>r.loops??'–')
-  if(valley&&rows.some(r=>r.geese>9))row('With geese',r=>r.geese==null?'–':(r.geese/10).toFixed(1)+' s')
   if(rows.some(r=>r.rolls))row('Rolls',r=>r.rolls==null?'–':r.rolls+(['',' L',' R',' L+R'][r.rollSides]||''))
   if(rows.some(r=>abs(r.hook)>25))row('Wrist',r=>abs(r.hook)>25?(r.hook>0?'Right':'Left'):'Straight')
   if(rows.some(r=>r.quality!=null&&r.quality<100))row('Release',r=>r.quality==null?'–':r.quality+'%')
