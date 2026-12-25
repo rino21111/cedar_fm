@@ -7,114 +7,96 @@ const vm=require('node:vm')
 const root=path.join(__dirname,'..')
 
 function hill(){
- const window={},c=vm.createContext({window,Math,Float32Array,Float64Array,Map,Number,Array})
- for(const f of ['ski-mountain','ski-ride'])vm.runInContext(fs.readFileSync(path.join(root,'js',f+'.js'),'utf8'),c)
- return {M:window.SkiMountain,make:window.SkiRide.make}
+ const window={},c=vm.createContext({window,Math,Number,Array})
+ for(const f of ['ski-hill','ski-ride'])vm.runInContext(fs.readFileSync(path.join(root,'js',f+'.js'),'utf8'),c)
+ return {H:window.SkiHill,make:window.SkiRide.make}
 }
-// Aims for the open lane a little way ahead, the way a careful player would.
-function lane(M,a,look=18){
- const z=a.z+look,x=M.centre(z)+(z>1165&&z<1512?21:z<1590?0:M.lane(z)),d=Math.atan2(x-a.x,look)-a.yaw
- return Math.abs(d)<.06?0:Math.sign(d)
-}
-function ski(policy,{from=4,seconds=420,fps=60}={}){
- const {M,make}=hill(),ride=make(),a=ride.a,events=[];ride.place(from)
- let t=0,top=0
+function ski(policy,{from=40,seconds=200,fps=60,day=1}={}){
+ const {H,make}=hill(),ride=make(),a=ride.a,events=[];ride.place(from,day)
+ let t=0,slow=1e9
  while(t<seconds&&!a.done){
-  const [dir,crouch=false]=policy(a,t,M)
-  if(crouch&&!a.held)ride.press()
-  if(!crouch&&a.held)ride.release()
-  events.push(...ride.advance(1/fps,dir,false));t+=1/fps;top=Math.max(top,a.speed)
-  assert.ok([a.x,a.y,a.z,a.vx,a.vy,a.vz,a.yaw].every(Number.isFinite))
+  policy(ride,a,H,t);events.push(...ride.advance(1/fps));t+=1/fps;slow=Math.min(slow,a.vx)
+  assert.ok([a.x,a.y,a.vx,a.vy,a.v,a.angle].every(Number.isFinite))
+  if(!a.rope&&!a.on)assert.ok(a.y<=H.ground(a.x)+1,'under the snow at '+Math.round(a.x))
  }
- return {a,events,t,top,M,ride,falls:events.filter(e=>e.type==='tumble')}
+ return {a,events,t,slow,H}
 }
+const idle=()=>{}
+// Sinks down every fall and lets go near the steepest part of each rise.
+const flow=(r,a,H)=>{
+ if(a.rope)return
+ if(a.air){if(a.held)r.release();return}
+ const m=H.slope(a.x);if(m<-.2&&H.slope(a.x+8)>=m-.004)r.release();else r.hold()
+}
+const mash=(r,a,H,t)=>{if(Math.floor(t*2.2)%2)r.hold();else r.release()}
 
-test('the hill always goes down and never tears',()=>{
- const {M}=hill()
- let last=M.row(0).d
- for(let z=1;z<=M.LENGTH;z++){const d=M.row(z).d;assert.ok(d>=last);last=d}
- for(let z=1;z<M.LENGTH;z+=3)for(let u=-20;u<=20;u+=10){
-  if(M.FEATURES.some(f=>z>f.z-16&&z<(f.end||f.z)+12))continue
-  const x=M.centre(z)+u
-  assert.ok(Math.abs(M.height(x,z+.1)-M.height(x,z))<.25,'torn at '+z)
- }
- assert.ok(M.altitude(0)>M.altitude(M.LENGTH)+1500)
+test('the hill goes down through every place without a break',()=>{
+ const {H}=hill()
+ for(let x=0;x<H.LENGTH;x+=5)assert.ok(Math.abs(H.ground(x+1)-H.ground(x))<1.4,'a cliff at '+x)
+ for(const p of H.PLACES)assert.ok(H.ground(p.end)>H.ground(p.x)+800)
+ for(let x=0;x<H.LENGTH;x+=400)assert.ok(H.altitude(x)>=H.altitude(x+400))
 })
-test('every crack can be crossed on snow',()=>{
- const {M}=hill()
- for(const f of M.FEATURES.filter(f=>f.k==='gap')){
-  const open=[]
-  for(let u=-30;u<=30;u+=.5){let clear=true;for(let z=f.z-9;z<f.z+9;z+=.25)if(M.chasm(u,z))clear=false;if(clear)open.push(u)}
-  assert.ok(open.length>=6,'no way over the crack at '+f.z)
- }
+test('nothing on the hill can stop him, whatever is pressed',()=>{
+ for(const day of [1,2,3])for(const p of [idle,mash,flow,r=>r.hold()]){const r=ski(p,{day});assert.ok(r.a.done);assert.ok(r.slow>120,'slow '+r.slow);assert.ok(r.t<110,'long '+r.t)}
 })
-test('nothing stands in the lane',()=>{
- const {M}=hill()
- for(let i=0;i<M.LENGTH/M.CELL;i++)for(const o of M.things(i))if(o.r>.35&&(o.z<1165||o.z>1512)&&o.z<2850)
-  assert.ok(Math.abs(o.x-M.centre(o.z)-M.lane(o.z))>4,o.kind+' in the lane at '+o.z)
+test('timing is worth much more than doing nothing',()=>{
+ for(const day of [1,2,3]){const [a,b]=[idle,flow].map(p=>ski(p,{day}).a.score);assert.ok(b>a*6,b+' against '+a)}
 })
-for(const crouch of [false,true])test('following the lane '+(crouch?'in a crouch':'standing')+' reaches the station without a fall',()=>{
- const r=ski((a,t,M)=>[lane(M,a,crouch?22:16),crouch?!a.air:a.z<5])
- assert.ok(r.a.done);assert.deepEqual(r.falls.map(e=>Math.round(e.z)),[])
+test('the score is what each place added up to',()=>{
+ const {a}=ski(flow);assert.equal(Object.values(a.places).reduce((n,x)=>n+x,0),a.score);assert.equal(a.chain.points,0)
 })
-test('a crouch is worth having',()=>{
- const time=c=>ski((a,t,M)=>[lane(M,a,20),c?!a.air:a.z<5]).t
- assert.ok(time(true)<time(false)*.85)
+test('a chain multiplies, and a rough landing keeps what it was worth',()=>{
+ const {make,H}=hill(),r=make(),a=r.a;r.place(40,1)
+ r.advance(1/60);a.chain={points:200,links:3,left:2,names:[]}
+ Object.assign(a,{air:true,y:H.ground(a.x)-1,vx:300,vy:900})
+ const e=r.advance(1/30),bank=e.find(e=>e.type==='bank')
+ assert.equal(bank.why,'rough');assert.equal(bank.total,600);assert.equal(a.score,600);assert.ok(a.v>=280)
+})
+test('a tap in the air is a flip and a hold is a dive',()=>{
+ const start=()=>{const {make,H}=hill(),r=make();r.place(3000,1);Object.assign(r.a,{air:true,y:H.ground(3000)-420,vx:400,vy:-60});r.advance(1/60);return r}
+ const tap=start();tap.hold();tap.advance(.08);tap.release();let e=[];for(let i=0;i<50;i++)e.push(...tap.advance(1/60))
+ assert.ok(e.some(e=>e.type==='flip'));assert.ok(e.some(e=>e.type==='score'&&e.name==='Flip'))
+ const dive=start(),float=start();dive.hold();for(let i=0;i<24;i++){dive.advance(1/60);float.advance(1/60)}
+ dive.release();assert.equal(dive.a.flip,0);assert.ok(dive.a.y>float.a.y+30)
 })
 test('the ride is the same at 30 and 120 frames',()=>{
- const at=fps=>{
-  const {make}=hill(),r=make();r.place(200)
-  for(let i=0;i<9*fps;i++)r.advance(1/fps,Math.floor(i/fps)%2?-.5:.5,false)
-  return r.a
- }
- const a=at(30),b=at(120)
- assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.01)
+ const at=fps=>{const {make}=hill(),r=make();r.place(40,1);for(let i=0;i<12*fps;i++){if(Math.floor(i/fps)%2)r.hold();else r.release();r.advance(1/fps)}return r.a}
+ const a=at(30),b=at(120);assert.ok(Math.hypot(a.x-b.x,a.y-b.y)<1);assert.equal(a.score,b.score)
 })
-test('skis across the hill stop and stay stopped',()=>{
- const r=ski((a,t)=>[t>3?1:0,t<2],{from:220,seconds:12})
- assert.equal(r.falls.length,0);assert.ok(r.a.speed<.6)
+test('ropes and high lines hang clear of the snow and lead back to it',()=>{
+ const {H,make}=hill(),r=make()
+ for(const q of H.ropes){assert.ok(q.y1>q.y0);for(let x=q.x0;x<=q.x1;x+=10)assert.ok(H.ground(x)-r.onRope(q,x)-66>30,'feet drag at '+x)}
+ for(const s of H.shelves)for(let x=s.l;x<=s.r;x+=10)assert.ok(H.ground(x)-H.shelf(s,x)>40)
 })
-test('a player who does nothing after the first push still gets down',()=>{
- const r=ski((a,t)=>[0,t<.3])
- assert.ok(r.a.done);assert.ok(r.falls.length<9)
-})
-test('hopeless steering is slow but never stuck',()=>{
- for(const n of [1.1,1.9,2.7,3.6]){
-  let since=0,mark=4
-  ski((a,t)=>{
-   if(a.z>mark+4){mark=a.z;since=t}
-   assert.ok(t-since<45,'stuck at '+Math.round(a.z)+' with '+n)
-   return [Math.sin(t*n)>0?1:-1,Math.sin(t*n*.37)>0]
-  },{seconds:500})
+test('every high line and rope can be reached from the crest before it',()=>{
+ const {H,make}=hill(),crests=H.PLACES.flatMap(p=>p.crests)
+ for(const goal of [...H.shelves.map(s=>['on',s,s.l]),...H.ropes.map(q=>['rope',q,q.x0])]){
+  const [cx]=crests.findLast(c=>c[0]<goal[2]);let hit=false
+  // Every day, every speed he can carry and a few places to let go
+  for(const v of [480,560,640,720])for(const back of [60,120,180,240]){
+   const r=make(),a=r.a;r.place(cx-back-140,1);a.v=v;r.hold()
+   for(let i=0;i<220&&!hit;i++){if(a.held&&a.x>cx-back)r.release();r.advance(1/60);if(a[goal[0]]===goal[1])hit=true}
+  }
+  assert.ok(hit,goal[0]+' out of reach at '+Math.round(goal[2]))
  }
 })
-test('a fall costs under three seconds and none of the hill',()=>{
- const r=ski(()=>[0],{from:622,seconds:.02}),{a,ride,M}=r
- const g=M.FEATURES.find(f=>f.k==='gap'&&f.z===622)
- ride.place(612,M.centre(612)-8);a.vz=3;a.go=true
- let down=0,far=0
- for(let i=0;i<900;i++){ride.advance(1/60,0,false);if(a.mode==='tumble'){down++;assert.ok(a.z>=far-3)}far=Math.max(far,a.z)}
- assert.ok(g&&down>0,'the slow line should drop in');assert.ok(down/60<3);assert.ok(a.z>640)
+test('the ice breaks behind him, never under him',()=>{
+ const {a,events,H}=ski(idle)
+ assert.equal(events.filter(e=>e.name==='Thin ice').length,H.ices.length)
+ assert.ok(H.ices.every(i=>a.broken[i.id]===2))
 })
-test('letting go at a lip carries farther than rolling over it',()=>{
- const air=jump=>{
-  const {M,make}=hill(),r=make(),a=r.a,f=M.FEATURES.find(f=>f.k==='lip');r.place(f.z-26,M.centre(f.z)+f.u);a.vz=15;a.go=true;r.press()
-  let best=0
-  for(let i=0;i<300;i++){if(jump&&a.held&&a.z>f.z-1.6)r.release();for(const e of r.advance(1/60,0,false))if(e.type==='land')best=Math.max(best,e.time)}
-  return best
+test('the pup gets out, keeps up and always gets back in',()=>{
+ for(const p of [idle,flow,mash]){
+  let far=0;const {a,events,H}=ski((r,a,H,t)=>{if(a.pup.out)far=Math.max(far,Math.abs(a.pup.x-a.x));p(r,a,H,t)}),n=t=>events.filter(e=>e.type===t).length
+  assert.equal(n('pupOut'),n('pupIn'));assert.equal(a.pup.out,false);assert.ok(n('pupOut')>0);assert.ok(far<520,far)
  }
- assert.ok(air(true)>air(false)+.15);assert.ok(air(true)>.8)
 })
-test('the bells ring once each on a line that passes them',()=>{
- const {M,make}=hill()
- for(const b of M.MARKS.filter(m=>m.kind==='bell')){
-  const r=make(),a=r.a;r.place(b.z-25,b.x-2.5);a.vz=11;a.go=true
-  const got=[];for(let i=0;i<260;i++)got.push(...r.advance(1/60,a.z>b.z-4?0:Math.max(-1,Math.min(1,(Math.atan2(b.x-2.5-a.x,b.z+4-a.z)-a.yaw)*4)),false).filter(e=>e.type==='bell'))
-  assert.equal(got.length,1);assert.equal(got[0].n,b.n)
- }
+test('the snow changes from day to day and the bells move with it',()=>{
+ const {H}=hill(),kinds=new Set(Array.from({length:6},(_,i)=>H.snow(i+1).id));assert.equal(kinds.size,3)
+ assert.notEqual(H.hang(1)[0].list[0].x,H.hang(2)[0].list[0].x)
 })
 test('the pages load in order and the climb keeps its place',()=>{
- const page=fs.readFileSync(path.join(root,'index.html'),'utf8'),order=['upperline','ski-mountain','ski-ride','ski-view','ski-runner','ski-air','ski-card','ski'].map(n=>page.indexOf('js/'+n+'.js?'))
- assert.ok(order.every((n,i)=>n>0&&(!i||n>order[i-1])))
+ const page=fs.readFileSync(path.join(root,'index.html'),'utf8'),order=['mountain-stone','climb-paint','windward-climber','ski-hill','ski-ride','ski-sound','ski-scene','ski-card','ski'].map(n=>page.indexOf('js/'+n+'.js?'))
+ assert.ok(order.every(n=>n>0));assert.ok(order.slice(3).every((n,i)=>n>Math.max(...order.slice(0,3))&&(!i||n>order[i+2])))
  assert.match(fs.readFileSync(path.join(root,'js/upperline.js'),'utf8'),/s\.room!=='ski'&&/)
 })

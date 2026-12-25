@@ -227,13 +227,13 @@ Hold **Shift** to jog on foot. Tap the clock for the local temperature and forec
 
 ### Skiing down
 
-A pair of skis stands in the snow by the door of the summit hut. Choose **Ski down to the forest** to go all the way to the lower tram station, with the pup in the pack looking back at where you have been.
+A pair of skis stands in the snow by the door of the summit hut. Choose **Ski down to the forest**, and go back past the places you climbed, from the sunrise on **Summit Ridge** to the stars over **Windward Ice**. It ends at the lower tram station.
 
-**← →** turn the skis. A long, round turn keeps its speed, and a hard one skids it off. Hold a turn until the skis are across the hill to stop. Hold **Space**, **Up** or **▲** to crouch out of the wind and go faster. Let go at the edge of anything to jump, and turn in the air to spin. Square up before you land. A fall costs a moment, never the run.
+There is one thing to press: **Space**, **Up**, **▲** or the mouse button. Hold it to sink into a dip and gather speed. Let go as the snow rises and he floats off the crest. A quick tap in the air is a flip, and holding brings him down sooner. Nothing on the hill can stop you.
 
-You go past everything you climbed. Cross the cracks in **Windward Ice** with some speed or look for a snow bridge. Past **High Saddle**, left is **the Chimney** and right goes round its shoulder. Crouch to glide over **Blue Tarn**. The shelves on **the Granite Wall** can all be jumped or skied around. **Cedar Run** has a clear lane through the trees if you look for it. Three trail bells hang close enough to ring as you pass.
+Flips, long glides, soft landings, ropes, thin ice, rows of bells and the high lines all score. Link them before the bar under the score runs out and they multiply. A rough landing ends the chain, but you keep what it was worth. In a wide stretch the pup jumps out to run beside you and rings the low bells himself.
 
-At the bottom a trail map shows the line you took. Once the gondola is running, ride back up with the skis. Until the next day, your last line is still there in the snow. A reload starts you at the last place you passed. **Home** ends the run.
+At the bottom a trail map shows your line through each place and your best there. Your best run skis with you next time as a pale figure. New snow, wind and fast days take turns, and the bells hang a little differently each morning. **Home** ends the run.
 
 <details>
 <summary>Lookouts and the refuge</summary>

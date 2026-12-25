@@ -497,12 +497,13 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 #### The way down
 
-**New** · Drawn in code from one height formula, with the game's own paintings for the trees, the station, the sky and the two of them
+**New** · Drawn in code from the climb's own skies, granite and climber
 
-- **Reuse.** Cut firs, cedars and birches from the road paintings and lay snow on the upper side of each bough. Use the summit panorama above the clouds and the valley below them. The bottom station is the lower tram station's own picture.
-- **By hand.** Sixteen tones for each kind of ground, from blue shade to warm sun. Break them on the slope, never on a gradient. Wind lays the snow in long shallow strokes. Red blazes and bells stay the warmest things on the hill.
-- **Play check.** Look for hard edges where near snow meets far, trees that pop in and any stone without a shadow. Ride at dusk and after dark, when each blaze carries a lantern. Check portrait, landscape and Less motion.
-- **Source.** [`ski-mountain.js`](../js/ski-mountain.js), [`ski-ride.js`](../js/ski-ride.js), [`ski-view.js`](../js/ski-view.js), [`ski-runner.js`](../js/ski-runner.js), [`ski-air.js`](../js/ski-air.js), [`ski-card.js`](../js/ski-card.js), [`ski.js`](../js/ski.js)
+- **Reuse.** The painted skies of Summit Ridge and Windward Ice, the joints of the granite, the climber on his skeleton and the pup's running frames. Only the skis, bells and snow are new.
+- **By hand.** Snow lies in five bands, from a lit edge to a cold underside, and goes thin where the hill is steep. Falls catch more light than rises, so the next wave can be read early. Spires behind the line carry the haze of the hour. Gold means it will carry him, as it does on the climb.
+- **The day runs backwards.** Sunrise on the ridge comes first, then the stars that were still out over the ice. The stone and the sky change together over a couple of crests, with no cut.
+- **Play check.** Look for a seam between stretches of rock, a gap under broken ice and a sky that slides too fast. Watch a whole run in portrait, where he must still see the next crest. Check Less motion.
+- **Source.** [`ski-hill.js`](../js/ski-hill.js), [`ski-ride.js`](../js/ski-ride.js), [`ski-scene.js`](../js/ski-scene.js), [`ski-sound.js`](../js/ski-sound.js), [`ski-card.js`](../js/ski-card.js), [`ski.js`](../js/ski.js)
 
 <a id="room-refuge"></a>
 

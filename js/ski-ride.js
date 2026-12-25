@@ -1,205 +1,161 @@
-/* Two skis, a slope and a passenger. Steering turns the skis, and the edges
-   bring the rest of him round after them. A clean arc keeps its speed, a
-   skid spends it, and skis held square to the hill stop. Holding the button
-   crouches him out of the wind. Letting go stands him up in one push, which
-   on the edge of anything is a jump. No picture or sound in here. */
+/* How it feels. One button. Hold it and he sinks into the skis: heavy in a
+   dip, quick down a fall. Let go and he is light, and the next crest throws
+   him. A tap in the air is a flip. Nothing on the hill can stop him. */
 window.SkiRide=(()=>{
  'use strict'
- const {abs,min,max,sin,cos,PI,hypot,atan2,exp,sqrt,sign,floor,round}=Math
- const M=window.SkiMountain,{clamp,mix}=M,TAU=PI*2
- const G=11.2,STEP=1/120
- const turnTo=(a,b)=>{let d=(b-a)%TAU;if(d>PI)d-=TAU;if(d<-PI)d+=TAU;return d}
- // How each kind of ground holds an edge, and how much it drags
- const GRIP=[8.5,3.1,3.5,2.3,5,8,6],RUB=[.034,.014,.4,.011,.27,.03,.2]
+ const {abs,min,max,sin,cos,atan,atan2,hypot,exp,floor,round,PI}=Math
+ const H=window.SkiHill,{clamp,mix}=H,TAU=PI*2
+ const FALL=640,SLOW=285,TAP=.17,FLIP=.72,REST=2.2
+ const POINTS={flip:100,glide:60,smooth:30,bell:10,ring:100,rope:150,ice:80,high:200,pup:50}
  function make(){
-  const a={x:0,y:0,z:4,vx:0,vy:0,vz:0,yaw:0,edge:0,tuck:0,held:false,air:false,airTime:0,gap:0,spin:0,turned:0,charge:0,since:9,
-   mode:'ride',clock:0,kind:0,slip:0,speed:0,land:9,impact:0,wobble:0,down:0,push:0,far:0,falls:0,lost:0,fall:0,side:0,stopped:0,pole:0,rung:[],slope:0}
-  let events=[]
-  const emit=(type,more)=>events.push({type,x:a.x,y:a.y,z:a.z,...more})
-  function place(z,x){
-   Object.assign(a,{z,x:x??M.centre(z)+(z<1180||z>1500?M.lane(z)*(z>200&&z<2700?1:0):20),vx:0,vy:0,vz:0,yaw:0,edge:0,tuck:0,held:false,air:false,spin:0,turned:0,mode:'ride',wobble:0,down:0,stopped:0,far:z,land:9,impact:0,since:9,slip:0,speed:0,rung:[],rise:null})
-   a.y=M.height(a.x,a.z);events=[]
+  const a={},events=[]
+  let snow,bells,press=0
+  const tell=(type,more)=>events.push({type,x:a.x,y:a.y,...more})
+  function place(x,day){
+   snow=H.snow(day);bells=H.hang(day).map(b=>({...b,got:0,list:b.list.map(q=>({...q,rung:null}))}))
+   Object.assign(a,{x,y:H.ground(x),v:SLOW,vx:SLOW,vy:0,on:null,air:false,held:false,sink:0,charge:0,angle:atan(H.slope(x)),flip:0,turn:0,spun:0,flown:0,landed:9,force:0,
+    rope:null,roped:0,gust:0,clock:0,done:false,broken:{},snow,bells,seen:{},rough:0,
+    chain:{points:0,links:0,left:0,names:[]},score:0,places:{},pup:{out:false,x,y:0,vx:0,vy:0,air:false,back:0,turn:0,hop:0}})
+   press=0;events.length=0
   }
-  function press(){a.held=true;a.charge=0}
+  // ---- the score: everything he links together multiplies
+  function link(name,points,joins=true){
+   const c=a.chain;c.points+=points
+   if(joins){c.links++;c.names.push(name);if(c.names.length>4)c.names.shift()}
+   c.left=REST;tell('score',{name,points,joins})
+  }
+  function bank(why){
+   const c=a.chain
+   if(c.points){
+    const n=c.points*max(1,c.links),p=H.place(why==='place'?a.x-90:a.x)
+    a.score+=n;a.places[p.id]=(a.places[p.id]||0)+n;tell('bank',{total:n,links:c.links,why})
+   }
+   a.chain={points:0,links:0,left:0,names:[]}
+  }
+  function hold(){if(a.held||a.done)return;a.held=true;press=a.clock;if(a.rope)off(false)}
   function release(){
    if(!a.held)return
    a.held=false
-   if(a.mode==='ride'&&(!a.air||a.airTime<.13&&!a.popped))pop()
-   else if(a.air)a.want=0
-  }
-  function pop(){
-   const power=clamp(a.charge/.35)
-   const lift=mix(2.3,4.5,power)
-   // Standing still he only bobs.
-   a.vy=(a.air?a.vy:a.rise||0)+lift*clamp(a.speed/5,.35,1)
-   a.air=true;a.airTime=max(a.airTime,0);a.popped=true;a.turned=0;a.y+=.02
-   emit('pop',{power})
-  }
-  function tumble(why){
-   if(a.mode==='tumble')return
-   a.mode='tumble';a.down=0;a.falls++;a.why=why;a.lost=a.speed;a.held=false;a.tuck=0;a.side=sign(a.edge)||1
-   a.air=false;a.spin=0
-   emit('tumble',{why,force:clamp(a.speed/18,.3,1)})
-  }
-  // A clear bit of snow to stand up on
-  function clear(x,z){
-   for(let i=0;i<24;i++){
-    const u=x+(i%2?1:-1)*ceilHalf(i)*1.4
-    if(!M.chasm(u-M.centre(z),z)&&!blocked(u,z,1.6)&&steep(u,z)<1.1)return u
+   if(a.air&&a.clock-press<TAP&&!a.flip)flip()
+   else if(!a.air&&!a.rope){
+    // Standing up out of the crouch. It is worth most on the way up a rise.
+    const up=clamp(.35-a.slope*1.7,.12,1),k=a.charge
+    if(k>.15)leave(-(110+230*k)*up)
    }
-   return M.centre(z)
+   a.charge=0
   }
-  const ceilHalf=i=>Math.ceil(i/2)
-  const steep=(x,z)=>hypot(...M.normal(x,z))
-  function blocked(x,z,room){
-   const i=floor(z/M.CELL)
-   for(let k=i-1;k<=i+1;k++)for(const o of M.things(k))if(o.r&&hypot(o.x-x,o.z-z)<o.r+room)return o
-   return null
+  function flip(){a.flip=.0001;tell('flip')}
+  function leave(pop=0){
+   const s=H.steep(a.on,a.x),d=hypot(1,s);a.vx=a.v/d;a.vy=a.v*s/d+pop
+   a.air=true;a.on=null;a.flown=0;a.spun=0;a.flip=0;a.turn=0;tell('leave',{pop})
   }
-  function meet(){
-   const i=floor(a.z/M.CELL)
-   for(let k=i-1;k<=i+1;k++)for(const o of M.things(k)){
-    const dx=a.x-o.x,dz=a.z-o.z,d=hypot(dx,dz)
-    if(o.kind==='bell'&&d<4.6&&!a.rung.includes(o.n)){a.rung.push(o.n);emit('bell',{n:o.n,at:o})}
-    if(o.kind==='pole'&&d<.7&&!(o.hit>a.clock-1)){o.hit=a.clock;emit('pole',{at:o})}
-    if(!o.r||d>o.r+.32||a.y>M.height(o.x,o.z)+(o.kind==='rock'?o.tall*.8:o.tall))continue
-    const nx=dx/(d||1),nz=dz/(d||1),into=-(a.vx*nx+a.vz*nz)
-    a.x=o.x+nx*(o.r+.34);a.z=o.z+nz*(o.r+.34)
-    if(into>5.2){a.vx+=nx*into*1.25;a.vz+=nz*into*1.25;emit('hit',{at:o});tumble(o.kind);return}
-    if(into>0){a.vx+=nx*into;a.vz+=nz*into;if(into>1.6){a.wobble=max(a.wobble,.5);emit('brush',{at:o})}}
-   }
+  function land(on,y,m){
+   const d=hypot(1,m),along=(a.vx+a.vy*m)/d,into=(a.vy-a.vx*m)/d,limit=520*snow.soft
+   const midway=a.flip>0&&a.flip<.82,rough=midway||into>limit
+   if(a.flip>=.82)done()
+   a.air=false;a.on=on;a.y=y;a.landed=0;a.force=clamp(into/520);a.flip=0;a.turn=0
+   a.v=clamp(along*(rough?.8:into<270?1.06:1),SLOW,740)
+   if(a.flown>1)link('Glide',round(POINTS.glide*(a.flown-.5)))
+   if(on&&!a.seen['s'+on.id]){a.seen['s'+on.id]=1;link('High line',POINTS.high)}
+   if(rough){a.rough++;bank('rough')}
+   else if(into<250&&a.flown>.5)link('Smooth',POINTS.smooth)
+   else if(a.chain.points)a.chain.left=REST
+   tell('land',{rough,into,time:a.flown,force:a.force})
   }
-  function step(dt,dir,brake){
-   a.clock+=dt;a.land+=dt;a.since+=dt;a.wobble=max(0,a.wobble-dt*1.3);a.pole=max(0,a.pole-dt)
-   if(a.mode==='tumble'){
-    a.down+=dt
-    const k=exp(-dt*2.6)
-    a.vx*=k;a.vz*=k
-    let x=a.x+a.vx*dt,z=a.z+a.vz*dt
-    if(M.height(x,z)-M.height(a.x,a.z)<.12){a.x=x;a.z=z}
-    // Slide out of whatever he went into, on the downhill side.
-    const c=M.chasm(a.x-M.centre(a.z),a.z)
-    if(c||M.chasm(a.x-M.centre(a.z),a.z-1.6))a.z+=dt*7
-    const h=M.height(a.x,a.z);a.y+=(h-a.y)*(1-exp(-dt*14))
-    if(a.down>1.45&&!c){
-     const u=clear(a.x,a.z)
-     a.x+=clamp(u-a.x,-dt*5,dt*5)
-     if(abs(u-a.x)<.06&&a.down>1.75){Object.assign(a,{mode:'ride',vx:0,vz:0,vy:0,yaw:0,edge:0,wobble:0,air:false});a.y=M.height(a.x,a.z);emit('up')}
+  function done(){a.spun++;a.flip=0;a.turn=0;link(a.spun>1?a.spun+' flips':'Flip',POINTS.flip*a.spun)}
+  function hook(r){
+   a.rope=r;a.air=false;a.roped=0;a.v=max(380,a.vx);a.flip=0;a.turn=0;a.seen['r'+r.id]=1
+   if(a.flown>1)link('Glide',round(POINTS.glide*(a.flown-.5)))
+   tell('hook')
+  }
+  function off(end){
+   const r=a.rope,q=atan2(r.y1-r.y0,r.x1-r.x0);a.rope=null;a.air=true;a.flown=0;a.spun=0
+   a.vx=a.v*cos(q);a.vy=a.v*sin(q)-(end?300:190)
+   link('Rope',round(POINTS.rope*clamp(a.roped/1.1,.2)));tell('off')
+  }
+  const onRope=(r,x)=>{const u=clamp((x-r.x0)/(r.x1-r.x0));return mix(r.y0,r.y1,u)+26*sin(u*PI)}
+  function advance(dt){
+   for(let left=dt;left>1e-6;left-=1/120)step(min(left,1/120))
+   const out=events.slice();events.length=0;return out
+  }
+  function step(dt){
+   a.clock+=dt;a.landed+=dt
+   const x0=a.x,y0=a.y,heavy=a.held&&(!a.air||a.clock-press>TAP)
+   a.sink+=((heavy?1:0)-a.sink)*(1-exp(-dt*(heavy?13:16)))
+   a.gust=0
+   if(a.rope){
+    const r=a.rope,q=atan2(r.y1-r.y0,r.x1-r.x0);a.roped+=dt
+    a.v=min(760,a.v+(FALL*.55*sin(q)+40)*dt);a.x+=a.v*cos(q)*dt;a.y=onRope(r,a.x)+66
+    a.angle+=(q*.5-a.angle)*(1-exp(-dt*9));a.vx=a.v*cos(q);a.vy=a.v*sin(q)
+    if(a.x>=r.x1)off(true)
+   }else if(a.air){
+    a.flown+=dt
+    const g=H.gusts.find(g=>a.x>g.l&&a.x<g.r&&a.y<H.ground(a.x)-24)
+    let pull=FALL*(heavy?2.7:1)
+    if(g&&!heavy){a.gust=1;pull*=mix(1,.34,min(1,snow.lift));if(a.vy>70)pull=-140*snow.lift}
+    a.vy+=pull*dt;a.vx=max(SLOW,a.vx*(1-dt*.05))
+    a.x+=a.vx*dt;a.y+=a.vy*dt
+    // A flip always goes all the way round. The question is whether there is room.
+    if(a.flip){a.flip+=dt/FLIP;const u=clamp(a.flip);a.turn=-TAU*(u*u*(3-2*u)*.45+u*.55);if(a.flip>=1)done()}
+    const want=atan2(a.vy,a.vx)*.72;a.angle+=(want-a.angle)*(1-exp(-dt*6))
+    for(const r of H.ropes)if(!a.seen['r'+r.id]&&a.x>r.x0-10&&a.x<r.x1-160&&!heavy){const y=onRope(r,a.x);if(a.y-66<y+58&&a.y-66>y-56&&a.vy>-260){hook(r);break}}
+    if(a.air){
+     for(const s of H.shelves)if(a.x>=s.l&&a.x<=s.r&&a.vy>0){const y=H.shelf(s,a.x);if(a.y>=y&&y0<=y+16){land(s,y,H.steep(s,a.x));break}}
+     const y=H.ground(a.x);if(a.air&&a.y>=y)land(null,y,H.slope(a.x))
     }
-    a.speed=hypot(a.vx,a.vz);return
-   }
-   const p=M.row(a.z),u=a.x-p.cx
-   if(a.held)a.charge+=dt
-   a.tuck+=((a.held?1:0)-a.tuck)*(1-exp(-dt*9))
-   a.edge+=(dir-a.edge)*(1-exp(-dt*(dir?6.5:8)))
-   const v=hypot(a.vx,a.vz)
-   if(a.air){fly(dt,dir);meet();return}
-   const [gx,gz]=M.normal(a.x,a.z),g2=1/(1+gx*gx+gz*gz),s=hypot(gx,gz)
-   a.slope=s;a.kind=M.ground(a.x,a.z,s,p)
-   const k=a.kind
-   if(k===5&&M.chasm(u,a.z,.55)){tumble('gap');return}
-   if(k===6&&!a.wet){a.wet=true;emit('splash');a.wobble=1;a.vx*=.72;a.vz*=.72}
-   if(k!==6)a.wet=false
-   // Gravity finds the way down.
-   a.vx-=G*gx*g2*dt;a.vz-=G*gz*g2*dt
-   // The way down the hill, as his own feet feel it
-   const line=clamp(atan2(-gx,max(.05,-gz)),-1,1)*clamp(s*4)
-   const rate=(1.05+9/(4.4+v))*mix(1,.58,a.tuck)*(k===1||k===3?.86:1)
-   a.yaw+=a.edge*rate*dt
-   if(!dir)a.yaw+=turnTo(a.yaw,mix(line,atan2(a.vx,max(.01,a.vz)),v>4?.45:0))*(1-exp(-dt*(v<2?2.2:1.15)))
-   a.yaw=clamp(a.yaw,-1.5,1.5)
-   const sx=sin(a.yaw),sz=cos(a.yaw)
-   let along=a.vx*sx+a.vz*sz,over=a.vx*sz-a.vz*sx
-   const slip=atan2(abs(over),abs(along)+.4)
-   a.slip+=((v>2?slip:0)-a.slip)*(1-exp(-dt*14))
-   const kept=over*exp(-GRIP[k]*dt*(brake?.7:1)),paid=over*over-kept*kept
-   // An edge that follows its own line hands the speed on.
-   const keep=clamp(1.02-slip*1.15)
-   along=(sign(along)||1)*sqrt(along*along+paid*keep);over=kept
-   // Skis across the hill grind to a stop and hold there.
-   const across=clamp((abs(turnTo(line,a.yaw))-.8)/.55)
-   let rub=G*RUB[k]+(k===0?.35*slip*G*.6:0)+across*3.4*clamp(v/3+.35)+(brake?5.4:0)
-   const drag=mix(.0108,.0053,a.tuck)+(p.snow<.99?.002:0)
-   const next=max(0,abs(along)-(rub+drag*along*along)*dt)
-   along=sign(along)*next
-   if(v<1.4&&across>.6){along*=exp(-dt*9);over*=exp(-dt*9)}
-   a.vx=along*sx+over*sz;a.vz=along*sz-over*sx
-   // Too flat to run. Lean on the poles.
-   if(v<4.2&&!brake&&across<.6&&a.z>1&&a.z<M.LENGTH-26&&a.go){
-    a.vx+=sx*dt*2.9;a.vz+=sz*dt*2.9
-    if(!a.pole){a.pole=.85;emit('pole-plant')}
-   }
-   // The sides of the run lean in on him.
-   const out=abs(u)-p.w-15
-   if(out>0){a.vx-=sign(u)*out*3.2*dt;if(out>9)a.x-=sign(u)*(out-9)}
-   // The platform. Turn them side-on and stop.
-   const end=a.z-(M.LENGTH-34)
-   if(end>0){const k=exp(-dt*(.5+end*.085));a.vx*=k;a.vz*=k;a.yaw+=turnTo(a.yaw,1.2)*(1-exp(-dt*clamp(end/9)*5));if(end>24||hypot(a.vx,a.vz)<.7){a.vx=a.vz=0;if(!a.done){a.done=true;emit('done')}}}
-   const ox=a.x,oz=a.z,oy=a.y
-   let x=a.x+a.vx*dt,z=max(1,a.z+a.vz*dt),h=M.height(x,z)
-   const run=hypot(x-ox,z-oz)
-   // Steeper than a ski can climb is a wall.
-   if(run>1e-4&&(h-oy)/run>1.35){
-    const n=hypot(gx,gz)||1,wx=gx/n,wz=gz/n,into=a.vx*wx+a.vz*wz
-    if(into>8.5){a.vx-=wx*into*1.2;a.vz-=wz*into*1.2;tumble('wall');return}
-    if(into>0){a.vx-=wx*into*1.1;a.vz-=wz*into*1.1}
-    x=ox+a.vx*dt;z=max(1,oz+a.vz*dt);h=M.height(x,z)
-    if(h-oy>run*1.6+.02){x=ox-wx*.02;z=oz-wz*.02;h=M.height(x,z)}
-    if(v>3){a.wobble=max(a.wobble,.4)}
-   }
-   // Would he leave the ground if his knees did nothing about it?
-   const rise=(h-oy)/dt,was=a.rise??rise
-   a.rise=mix(was,rise,1-exp(-dt*22))
-   if(v>1.5){
-    const t=.34,far=M.height(x+a.vx*t,z+a.vz*t),free=h+min(a.rise,was)*t-G*t*t/2
-    if(was-rise>2.1||v>5&&free-far>.5&&a.rise-rise>-.4&&M.height(x+a.vx*.1,z+a.vz*.1)<h+a.rise*.1-G*.005-.07){
-     a.air=true;a.airTime=0;a.popped=false;a.turned=0;a.vy=was;a.rise=was;a.x=x;a.z=z;a.y=max(h,oy+a.vy*dt)
-     emit('leave');return
+   }else{
+    const m=H.steep(a.on,a.x),d=hypot(1,m)
+    a.slope=m
+    a.v+=(FALL*(a.held&&m>0?1.75:1)*m/d-a.v*a.v*.00052*snow.drag-(a.held&&m<-.05&&a.v>360?90:0))*dt
+    if(a.v<SLOW)a.v+=(SLOW-a.v)*(1-exp(-dt*6));a.v=min(a.v,740)
+    a.charge=a.held?min(1,a.charge+dt*2.1):0
+    a.vx=a.v/d;a.vy=a.v*m/d;a.x+=a.vx*dt
+    if(a.on&&a.x>a.on.r){a.x=a.on.r;a.v=max(a.v,340);leave(-90)}
+    else{
+     const y=H.height(a.on,a.x),free=a.y+a.vy*dt,g=FALL*(a.held?3.2:1)
+     // He is off the snow when it drops away faster than he can fall.
+     const next=H.steep(a.on,a.x),turn=(next-m)/dt*a.vx/(d*d)*1
+     if(turn>g&&next>m&&y>free-.5){a.y=y;leave(0)}
+     else{a.y=y;a.angle+=(atan(next)-a.angle)*(1-exp(-dt*22))}
     }
    }
-   a.x=x;a.z=z;a.y=h;a.speed=hypot(a.vx,a.vz)
-   meet()
+   // ---- what he passes
+   for(const b of bells)for(const q of b.list)if(q.rung==null&&abs(q.x-a.x)<34&&abs(q.y-(a.y-34))<52)ring(b,q,false)
+   for(const i of H.ices)if(x0<i.r&&a.x>=i.r&&a.broken[i.id]){link('Thin ice',POINTS.ice);a.broken[i.id]=2}
+   for(const i of H.ices)if(!a.air&&!a.rope&&!a.on&&a.x>i.l&&a.x<i.r){if(!a.broken[i.id]){a.broken[i.id]=1}if(floor(x0/26)!==floor(a.x/26))tell('crack')}
+   for(const p of H.PLACES)if(p.x&&x0<p.x&&a.x>=p.x){bank('place');tell('place',{place:p})}
+   if(!a.done&&a.x>=H.LENGTH+420){bank('place');a.done=true;a.held=false;tell('done')}
+   const c=a.chain
+   if(c.points&&!a.air&&!a.rope&&(c.left-=dt)<=0)bank('rest')
+   dog(dt)
   }
-  function fly(dt,dir){
-   a.airTime+=dt
-   a.vy-=G*dt
-   // Turn from the shoulders. Letting go squares him up to the landing.
-   const free=clamp((a.airTime-.1)/.2)
-   a.spin+=(dir*5.6*free-a.spin)*(1-exp(-dt*(dir?6:9)))
-   a.yaw+=a.spin*dt;a.turned+=a.spin*dt
-   a.edge=mix(a.edge,dir*.4,1-exp(-dt*6))
-   if(!dir){
-    const face=atan2(a.vx,max(.01,a.vz)),d=turnTo(a.yaw,face)
-    if(abs(d)<1.25)a.yaw+=d*(1-exp(-dt*4.5))
+  function ring(b,q,pup){
+   q.rung=a.clock;b.got++;link('Bell',POINTS.bell,false);tell('bell',{n:b.list.indexOf(q),pup,x:q.x,y:q.y})
+   if(b.got===b.list.length)link('All the bells',POINTS.ring)
+  }
+  /* His turn. He bounds down the snow beside the skis, takes the crests at his
+     own pace, rings whatever hangs low enough, and jumps back in. */
+  function dog(dt){
+   const p=a.pup,q=H.pups.find(q=>a.x>q.l&&a.x<q.r)
+   if(!p.out){
+    if(q&&!a.air&&!a.rope&&!a.seen['p'+q.l]){a.seen['p'+q.l]=1;Object.assign(p,{out:true,x:a.x-14,y:a.y-44,vx:a.vx+90,vy:-190,air:true,back:0,since:0});tell('pupOut')}
+    return
    }
-   a.vx+=dir*1.6*dt
-   a.x+=a.vx*dt;a.z=max(1,a.z+a.vz*dt);a.y+=a.vy*dt
-   const h=M.height(a.x,a.z)
-   a.gap=a.y-h
-   if(a.y>h)return
-   // Still going over the edge. The tails have not left it yet.
-   if(a.airTime<.09&&!a.popped){a.y=h;return}
-   const f=.02,ground=(M.height(a.x+a.vx*f,a.z+a.vz*f)-h)/f,hit=min(ground,1)-a.vy
-   const off=abs(turnTo(atan2(a.vx,max(.01,a.vz)),a.yaw)),turns=round(abs(a.turned)/TAU)
-   a.air=false;a.y=h;a.gap=0;a.spin=0;a.rise=max(ground,a.vy-1);a.vy=0;a.land=0;a.impact=clamp(hit/11);a.speed=hypot(a.vx,a.vz)
-   a.yaw=turnTo(0,a.yaw)
-   const c=M.chasm(a.x-M.centre(a.z),a.z)
-   if(c&&c.k==='gap'){tumble('gap');return}
-   if(a.speed>4&&(off>1.05||hit>14)){tumble(hit>14?'height':'twist');return}
-   if(off>.5||hit>10.5){a.wobble=1;a.vx*=.8;a.vz*=.8}
-   a.yaw=clamp(a.yaw,-1.5,1.5)
-   emit('land',{force:a.impact,time:a.airTime,turns:off<1.05?turns:0,clean:off<.5&&hit<10.5})
-   if(a.held)a.charge=0
+   p.since+=dt
+   if(p.back){
+    p.back+=dt/.5;const u=min(1,p.back);p.x=mix(p.fx,a.x-10,u);p.y=mix(p.fy,a.y-40,u)-70*sin(u*PI);p.vy=u<.5?-120:120
+    if(u>=1){p.out=false;p.back=0;link('Pup',POINTS.pup);tell('pupIn')}
+    return
+   }
+   const lead=a.x+74+38*sin(a.clock*1.3)
+   p.vx+=((a.vx+(lead-p.x)*2.2)-p.vx)*(1-exp(-dt*3));p.vx=max(120,p.vx);p.x+=p.vx*dt
+   const g=H.ground(p.x)
+   if(p.air){p.vy+=FALL*1.15*dt;p.y+=p.vy*dt;if(p.y>=g){p.y=g;p.air=false;p.hop=0;tell('paws',{x:p.x,y:p.y})}}
+   else{p.hop+=dt;p.y=g;const m=H.slope(p.x);p.vy=p.vx*m;if(p.hop>.34){p.air=true;p.vy-=130+60*H.rand(floor(p.x))}}
+   for(const b of bells)for(const k of b.list)if(k.rung==null&&abs(k.x-p.x)<30&&abs(k.y-(p.y-18))<40)ring(b,k,true)
+   if((!q||p.since>14)&&!a.rope){p.back=.0001;p.fx=p.x;p.fy=p.y}
   }
-  let carry=0
-  function advance(dt,dir,brake){
-   if(dir||a.held)a.go=true
-   carry=min(carry+dt,.1)
-   while(carry>=STEP){carry-=STEP;step(STEP,dir,brake)}
-   a.far=max(a.far,a.z)
-   const out=events;events=[];return out
-  }
-  return {a,place,press,release,advance}
+  return {a,place,hold,release,advance,onRope,events}
  }
- return {make,turnTo,G}
+ return {make,POINTS,TAP}
 })()

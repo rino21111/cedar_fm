@@ -1,61 +1,54 @@
 /* The long way home. The skis stand by the hut on Bellweather Peak. The run
-   goes down past everything the climb went up, and ends at the lower station
-   where the climb began. See ski-mountain.js for the hill, ski-ride.js for
-   how it feels and ski-view.js for how it looks. */
+   goes down past the places the climb came up through, and ends where the
+   climb began. ski-hill.js is the hill, ski-ride.js how it feels, ski-scene.js
+   how it looks. */
 window.Ski=(()=>{
  'use strict'
- const {abs,min,max,sin,cos,PI,floor,round,exp,hypot}=Math
- const M=window.SkiMountain,{clamp,mix,ease}=M
- const W=1584
+ const {abs,min,max,round,floor,PI}=Math
+ const H=window.SkiHill,{clamp,mix,ease}=H,W=1584,RATE=8
  const ride=SkiRide.make(),a=ride.a
- a.pitch=0;a.sx=0
- let S,A,pad=null,touch=0,tracks=[],line=null,place='',held=false,ready=false,slow=0,frames=0,cw=1,extent=960,clock=0,finish=0,ghost=0
- // One old line in the snow per day. New snow covers it.
+ let S,A,pad=null,ready=false,extent=960,over=0,tape=[],ghost=null,name=null,count=0,total=0
  const saved=s=>s.discover.ski
- function keep(more){S.discover.ski={...S.discover.ski,...more}}
- function begin(s,z,x){
-  tracks=[];ride.place(z,x);place=placeAt(z).id;finish=0;clock=0;a.done=false;a.go=false;a.pitch=0
-  SkiRunner.begin();SkiView.begin(z);SkiView.follow(0,a,s,extent*4/3,true)
-  const old=saved(s)
-  line=old?.day===s.day&&old.line?unpack(old.line):null
+ const keep=more=>{S.discover.ski={...S.discover.ski,...more}}
+ // ---- his line, small enough to keep, played back beside him next time
+ const pack=t=>t.map((q,i)=>{const p=t[i-1]||[0,0];return [q[0]-p[0],q[1]-p[1],q[2],q[3]]}).flat()
+ function unpack(l){const out=[];let x=0,y=0;for(let i=0;i+3<l.length;i+=4)out.push([x+=l[i],y+=l[i+1],l[i+2],l[i+3]]);return out}
+ function player(l){
+  if(!l?.length)return null
+  const t=unpack(l)
+  return at=>{
+   const i=floor(at*RATE),p=t[i],q=t[i+1];if(!p||!q)return null
+   const u=at*RATE-i,wrap=abs(q[3]-p[3])>30
+   return {x:mix(p[0],q[0],u)*2,y:mix(p[1],q[1],u)*2,angle:mix(p[2],q[2],u)/50,turn:wrap?0:mix(p[3],q[3],u)/10,air:p[3]!==0}
+  }
  }
- const placeAt=z=>M.PLACES.findLast(p=>z>=p.z)||M.PLACES[0]
- // The line he took, small enough to keep. Tenths of a metre from the middle.
- function pack(list){
-  const out=[];let next=0
-  for(const t of list)if(t.z>=next){out.push(round((t.x-M.centre(t.z))*10));next=t.z+6}
-  return out
- }
- function unpack(p){
-  return p.map((u,i)=>{const z=i*6;return {x:M.centre(z)+u/10,z,yaw:0,slip:0}}).map((t,i,l)=>{const n=l[i+1]||t;return {...t,yaw:Math.atan2(n.x-t.x,max(.1,n.z-t.z))}})
+ function begin(s){
+  ride.place(40,s.day||1);over=0;tape=[];count=total=0;name=null
+  ghost=player(saved(s)?.line);SkiScene.fresh();SkiScene.begin(a);SkiScene.follow(0,a,extent,true)
  }
  function enter(s,api,from){
   pad?.remove();pad=null;input.reset()
-  if(s.room!=='ski'){
-   SkiSound.stop()
-   if(from==='ski'){SkiView.drop();ready=false}
-   return
-  }
-  S=s;A=api
-  // A reload puts him back at the last place he had come to.
-  const at=from==null?M.PLACES.find(p=>p.id===saved(s)?.at):null
-  begin(s,at&&at.id!=='foot'?at.z+5:4)
-  if(from)keep({at:'top'})
-  pad=window.MountainPad?.({press:input.press,release:input.release,turn:d=>{touch=d}},'Hold to crouch. Let go to jump.','windward')
+  if(s.room!=='ski'){SkiSound.stop();if(from==='ski'){SkiScene.drop();ready=false}return}
+  S=s;A=api;begin(s)
+  pad=window.MountainPad?.({press:input.press,release:input.release,turn(){}},'Hold to sink into the snow. Let go to float.','windward')
   pad?.classList.add('ski')
-  ready=true
+  ready=true;call(H.PLACES[0])
   window.FieldActivities?.start(s,'ski')
  }
  const input=(()=>{
   const keys=new Set()
-  const press=()=>ride.press(),release=()=>ride.release()
+  const press=()=>ride.hold(),release=()=>ride.release()
   function key(k,e,s){
-   if(k===' '||k==='arrowup'||k===s.keys.up||k==='enter'||k===s.keys.use){if(!e.repeat){if(!keys.size)press();keys.add(k)}return true}
-   return k===s.keys.call
+   if([' ','arrowup','arrowdown','enter',s.keys.up,s.keys.down,s.keys.use].includes(k)){if(!e.repeat){if(!keys.size)press();keys.add(k)}return true}
+   return k===s.keys.call||k==='arrowleft'||k==='arrowright'
   }
   window.addEventListener?.('keyup',e=>{const k=e.key.toLowerCase();if(keys.delete(k)&&!keys.size)release()})
-  function reset(){const on=keys.size||a.held;keys.clear();if(on)a.held=false;pad?.cancelTouches?.();touch=0}
+  function reset(){keys.clear();a.held=false;a.charge=0;pad?.cancelTouches?.()}
   window.addEventListener?.('blur',reset)
+  // A mouse on the picture does the same as the key.
+  const down=e=>e.pointerType==='mouse'&&!e.button&&S?.room==='ski'&&ready&&!a.done&&e.target?.closest?.('#stage')
+  window.addEventListener?.('pointerdown',e=>{if(down(e))press()})
+  window.addEventListener?.('pointerup',e=>{if(e.pointerType==='mouse'&&!keys.size)release()})
   return {key,reset,press,release}
  })()
  const told={}
@@ -63,106 +56,80 @@ window.Ski=(()=>{
   if(told[id]||saved(S)?.told?.[id])return
   told[id]=true;keep({told:{...saved(S)?.told,[id]:true}});A.toast(text,ms)
  }
- function traverse(s,v,api,dt,keys){
+ const call=p=>{name={p,t:0}}
+ function traverse(s,v,api,dt){
   if(!ready)return true
   S=s;A=api
-  const on=d=>keys.has('arrow'+d)||keys.has(s.keys[d])
-  const dir=clamp(+on('right')-+on('left')+touch,-1,1)
   if(dt){
-   clock+=dt
-   if(finish)finish+=dt
-   const events=ride.advance(dt,finish?0:dir,on('down'))
-   // Skis follow the arc through the air and the slope on the ground.
-   const want=a.air?clamp(a.vy/max(6,a.speed),-.75,.5):0
-   a.pitch+=(want-a.pitch)*(1-exp(-dt*7))
-   for(const o of M.MARKS)if(o.hit!=null)o.bent=.34*exp(-(a.clock-o.hit)*2.6)*cos((a.clock-o.hit)*13)
-   if(a.mode==='ride'&&!a.air&&a.speed>.4){
-    const l=tracks[tracks.length-1]
-    if(!l||hypot(l.x-a.x,l.z-a.z)>.55)tracks.push({x:a.x,z:a.z,yaw:a.yaw,slip:clamp(a.slip*1.4)})
-   }else if(tracks.length&&!tracks[tracks.length-1].gap)tracks.push({x:a.x,z:a.z,gap:true})
-   for(const e of events)happen(e,s,api)
-   SkiRunner.advance(dt,a,events,s.calm)
-   SkiSound.advance(s,a,events)
-   SkiView.lay(a.z,60)
-   SkiView.follow(dt,a,s,extent*4/3)
-   notes(s,dir)
-   const p=placeAt(a.z)
-   if(p.id!==place){place=p.id;if(p.id==='woods')lift().catch(()=>{});if(p.id!=='foot'){keep({at:p.id});api.save()}SkiSigns.show(p,a)}
-   SkiSigns.advance(dt);SkiAir.dt=dt
+   if(over)over+=dt
+   const events=ride.advance(dt)
+   if(!a.done&&tape.length<=a.clock*RATE&&tape.length<2400)tape.push([round(a.x/2),round(a.y/2),round(a.angle*50),a.flip?min(-1,round(a.turn*10)):a.air?-1:0])
+   for(const e of events)happen(e,s)
+   SkiScene.advance(dt,s,a,events);SkiSound.advance(s,a,events)
+   if(!a.done)SkiScene.follow(dt,a,extent)
+   if(name&&(name.t+=dt)>3.4)name=null
+   total+=(a.score-total)*(1-Math.exp(-dt*7));count+=dt
+   notes()
   }
-  s.p.x=W/2;s.p.y=420;s.p.dir='up';s.p.seat=null
-  Object.assign(s.dog,{room:'ski',x:W/2,y:414,bed:false,couch:false,dir:'down'})
-  v.player={t:v.t,jacket:true,alpine:true,boots:true,pose:'stand',dir:'up',calm:s.calm}
-  v.pet={t:v.t,pose:'stand',dir:'down'}
-  if(finish>2.4&&!s.done){finish=-1e9;arrive(s,api)}
+  s.p.x=W/2;s.p.y=420;s.p.dir='right';s.p.seat=null
+  Object.assign(s.dog,{room:'ski',x:W/2,y:414,bed:false,couch:false,dir:'right'})
+  v.player={t:v.t,jacket:true,alpine:true,boots:true,pose:'stand',dir:'right',calm:s.calm}
+  v.pet={t:v.t,pose:'stand',dir:'right'}
+  if(over>1.7){over=-1e9;arrive(s,api)}
   return true
  }
- function notes(s,dir){
+ function notes(){
   const finger=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches,b=finger?'▲':'Space'
-  if(!a.go&&clock>.9)hint('go',finger?'Slide a thumb left and right to turn. Hold ▲ to crouch and go faster.':'Left and right turn the skis. Hold Space to crouch and go faster.',6000)
-  if(a.z>172&&a.z<205)hint('pop','Let go of '+b+' at the lip to jump.',3800)
-  if(a.z>585&&a.z<612)hint('gap','Take the cracks with some speed, or find the bridge.',4200)
-  if(a.speed>21&&a.z>300)hint('stop','Too fast? Hold a turn until the skis are across the hill.',4400)
-  if(a.z>1118&&a.z<1160)hint('fork','Left is the Chimney. Right goes round.',3800)
-  if(a.z>1600&&a.z<1640&&a.speed<9)hint('glide','Crouch to keep gliding.',3000)
+  if(a.clock>1)hint('hold','Hold '+b+' to sink into a dip. Let go as the snow rises, and float.',6500)
+  if(a.air&&a.flown>.25&&a.clock>16)hint('flip','A quick tap in the air is a flip.',4200)
+  if(H.gusts.some(g=>a.x>g.l-500&&a.x<g.r))hint('gust','Stay light and the wind will carry you.',3800)
+  if(H.shelves.some(g=>a.x>g.l&&a.x<g.r)&&!a.on)hint('high','There is a line up there. A long jump will find it.',4200)
  }
- function happen(e,s,api){
-  if(e.type==='bell'){Climb.chime?.([293.665,369.994,440][e.n],1.2);ringing[e.n]=a.clock;const n=a.rung;if(n.length===3&&!saved(s)?.bells){keep({bells:s.day||1});Journal.remember?.(s,'skiBells','I rang all three trail bells on the way down without stopping.')}}
-  if(e.type==='land'&&e.turns&&!saved(s)?.spun){keep({spun:true});Journal.remember?.(s,'skiSpin','All the way round in the air, and landed it. I think he had his eyes shut.')}
-  if(e.type==='done'){finish=.001;keep({at:'foot'})}
+ function happen(e,s){
+  if(e.type==='place')call(e.place)
+  if(e.type==='done')over=.001
  }
- const ringing={}
  function arrive(s,api){
-  const now=pack(tracks),old=saved(s)
-  keep({runs:(old?.runs||0)+1,line:now,day:s.day,minute:s.minute,falls:a.falls,first:old?.first||{day:s.day,minute:s.minute}})
-  if(!old?.runs)Journal.remember?.(s,'skiRun','We skied all the way from the top of Bellweather to the tram station. He watched where we had been the whole way down.')
-  api.save()
-  SkiCard.open(s,api,now,old?.line)
+  const old=saved(s)||{},best={...old.best},gained=[]
+  for(const p of H.PLACES){const n=a.places[p.id]||0;if(n>(best[p.id]||0)){if(best[p.id])gained.push(p.id);best[p.id]=n}}
+  const line=pack(tape),record=a.score>=(old.top||0)
+  const run={score:a.score,places:{...a.places},line,old:old.line,best:old.best||{},top:old.top||0,record:record&&!!old.top,gained}
+  keep({runs:(old.runs||0)+1,best,top:max(old.top||0,a.score),line:record?line:old.line,day:s.day,minute:s.minute,first:old.first||{day:s.day,minute:s.minute}})
+  if(!old.runs)Journal.remember?.(s,'skiRun','We skied down from the top of Bellweather. He kept jumping out to run beside me, and he never once wanted to stop.')
+  api.save();SkiCard.open(s,api,run)
  }
+ function again(){begin(S);call(H.PLACES[0])}
  // ---- what the room looks like
- const cam=()=>SkiView.cam
  function viewX(width){extent=width;return (W-width)/2}
- const dusk=s=>{const m=s.minute;return {blue:1-clamp((m-296)/94)*clamp((1164-m)/96),gold:clamp(1-abs((m<720?365:1084)-m)/126)*(1-s.rain)}}
+ const left=()=>SceneRaster.snap((W-extent)/2)
  function landscape(g,art,s,v){
-  if(!ready)begin(s,4),ready=true
-  const left=SceneRaster.snap((W-extent)/2),wide=round(extent*4/3)
-  const t0=performance.now()
-  g.save();g.translate(left,0);g.beginPath();g.rect(0,0,extent,540);g.clip();g.scale(.75,.75)
-  if(line){const c=SkiView.cam.z;line.from=max(0,floor((c-2)/6));line.to=floor((c+165)/6)}
-  const pic=SkiView.render(g,a,s,wide,cw,tracks,line)
-  cable(g,s,v)
-  g.imageSmoothingEnabled=false
-  g.drawImage(pic,0,0)
-  const spent=performance.now()-t0
-  // A slow machine gets wider columns before it gets fewer frames.
-  if(++frames>20&&cw===1){slow=mix(slow,spent,.06);if(slow>13.5)cw=2}
-  g.restore()
+  if(!ready){S=s;begin(s);ready=true}
+  g.save();g.translate(left(),0);g.beginPath();g.rect(0,0,extent,540);g.clip()
+  SkiScene.paint(g,s,a,extent,v.t,ghost);SkiScene.finish(g,s,a,extent,v.t);g.restore()
  }
- function cable(g,s,v){
-  // It hangs behind the trees, so it goes down first.
-  const t=M.MARKS.filter(m=>m.kind==='tower'||m.kind==='station')
-  g.save();g.strokeStyle='#1a1b2ccc'
-  let last=null
-  for(const m of t){
-   const y=M.height(m.x,m.z)+(m.kind==='station'?12.8:15.4),p=SkiView.project(m.x+(m.kind==='station'?7:0),y,m.z)
-   if(last&&p[2]>4&&last[2]>4){g.lineWidth=clamp(90/p[2],1,3);g.beginPath();g.moveTo(last[0],last[1]);g.quadraticCurveTo((last[0]+p[0])/2,(last[1]+p[1])/2+14,p[0],p[1]);g.stroke()}
-   last=p
+ const touch=()=>typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches
+ function text(g,t,x,y,size,c='#fff6dc',w=600){for(const [d,k] of [[size>20?2.4:1.6,'#12163adc'],[0,c]]){g.fillStyle=k;PanelType.draw(g,t,x+d*.7,y+d,size,w)}}
+ function actors(g,s){
+  g.save();g.translate(left(),0);g.beginPath();g.rect(0,0,extent,540);g.clip()
+  const mid=extent/2,c=a.chain,y=touch()?78:56
+  g.textAlign='center';g.textBaseline='middle'
+  text(g,round(total).toLocaleString('en'),mid,y,24)
+  if(c.points){
+   const pop=clamp(1-(2.2-c.left)*5),n=c.links>1?c.points.toLocaleString('en')+' × '+c.links:'+'+c.points
+   text(g,n,mid,y+30,17+3*pop,c.links>5?'#ffb347':'#ffd672')
+   const w=90,u=a.air||a.rope?1:clamp(c.left/2.2);g.fillStyle='#12163a99';g.fillRect(mid-w/2-1.5,y+43,w+3,6);g.fillStyle='#ffc94f';g.fillRect(mid-w/2,y+44.5,w*u,3)
   }
-  g.restore()
- }
- function actors(g,s,v,t,night){
-  const left=SceneRaster.snap((W-extent)/2),w=round(extent*4/3),{blue,gold}=dusk(s)
-  g.save();g.translate(left,0);g.beginPath();g.rect(0,0,extent,540);g.clip();g.scale(.75,.75)
-  SkiRunner.draw(g,a,blue)
-  SkiAir.draw(g,s,a,w,{blue,gold},v.t)
-  SkiSigns.draw(g,w)
-  g.restore()
-  return true
+  if(name){
+   const k=ease(name.t*2.6)*ease((3.4-name.t)*2),b=saved(s)?.best?.[name.p.id];g.globalAlpha=k
+   text(g,name.p.name,mid,186,extent<700?25:32,'#fff6dc',extent*.86)
+   text(g,b?'Best '+b.toLocaleString('en'):name.p===H.PLACES[0]?a.snow.name:H.altitude(name.p.x).toLocaleString('en',{maximumFractionDigits:0})+' m',mid,216,16,'#ffd489',extent*.8);g.globalAlpha=1
+  }
+  g.restore();return true
  }
  const room={title:'The way down',climb:true,art:'bluepeaks',directArt:true,refineForeground:true,outside:true,width:W,height:540,
-  needs:SkiView.NEED,arrival:[W/2,420,'up'],bounds:[14,200,W-14,540],
+  needs:['bluepeaks'],arrival:[W/2,420,'right'],bounds:[14,200,W-14,540],
   trail:{point:()=>({x:W/2,y:420}),contains:()=>true,route:(p,q)=>[q],cross:()=>[420,10],pace:()=>1},
-  describe:()=>placeAt(a.z).name,key:input.key,resetInput:input.reset,traverse,viewX,viewpoint:()=>false,touch:()=>true,landscape,actors}
+  describe:()=>H.place(a.x).name,key:input.key,resetInput:input.reset,traverse,viewX,viewpoint:()=>false,touch:()=>true,landscape,actors}
  // ---- the two ends
  const SKIS=[560,432]
  function items(s,put){
@@ -171,11 +138,11 @@ window.Ski=(()=>{
  }
  function use(id,s,api){
   if(id==='skiDown'){api.fx('cloth',.5);api.go('ski');return true}
-  if(id==='skiUp'){again(s,api);return true}
+  if(id==='skiUp'){up(s,api);return true}
  }
  // The view from the car is painted from two more pictures.
  const lift=()=>Promise.all(['inlet-sky','deck'].map(n=>Scene.load(n)))
- async function again(s,api){
+ async function up(s,api){
   const room=s.room
   try{await lift()}catch{api.go('station',632,424,'left');return}
   if(s.room!==room)return
@@ -200,5 +167,5 @@ window.Ski=(()=>{
   if(s.room==='station'&&saved(s)?.runs)pair(g,568,430,.05)
  }
  Discover.add({rooms:{ski:room},enter,items,use,under,keepsakes:s=>SkiCard.keepsakes(s)})
- return {a,ride,begin,unpack,pack,again,placeAt,dusk,get tracks(){return tracks},get extent(){return extent}}
+ return {a,ride,begin,again,pack,unpack,get extent(){return extent}}
 })()
