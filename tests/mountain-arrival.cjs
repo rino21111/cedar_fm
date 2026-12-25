@@ -9,7 +9,7 @@ const next=id=>ROUTE[ROUTE.indexOf(id)+1]
 
 function mountain(){
  const timers=[],days=[],plugs=[],rooms=Object.fromEntries(ROUTE.map(id=>[id,{title:id,climb:!['ravine','timberline','saddle','crest'].includes(id)}]))
- const window={Climb:{next},ValleyDay:{nextDay(s){s.day++;days.push(s.day)},at:s=>({rain:s.day/10})}}
+ const window={Climb:{next,trailhead:()=>'lanternwood'},ValleyDay:{nextDay(s){s.day++;days.push(s.day)},at:s=>({rain:s.day/10})}}
  const world={window,Climb:window.Climb,ValleyDay:window.ValleyDay,Discover:{rooms,add(p){plugs.push(p)}},document:{},
   setTimeout(f){timers.push(f);return timers.length},clearTimeout(n){if(n)timers[n-1]=null}}
  runInNewContext(read('mountain-arrival'),world)
@@ -46,5 +46,9 @@ test('the climb above is painted from the trail below it, and stops if he turns 
  m.window.WeepingstairScene={warm:()=>++steps>=5}
  const run=()=>{for(let i=0;i<40;i++){const f=m.timers.findLast(Boolean);if(!f)return;m.timers.fill(null);f()}}
  m.enter(s,'lanternwood');run();assert.equal(steps,5)
- steps=0;m.enter(s,'lanternwood');s.room='station';run();assert.equal(steps,0)
+ steps=0;m.enter(s,'lanternwood');s.room='yard';run();assert.equal(steps,0)
+ // At the station it waits until he heads for the sign.
+ m.window.LanternwoodScene=m.window.WeepingstairScene
+ Object.assign(s,{room:'station',p:{x:300}});m.enter(s,'yard');run();assert.equal(steps,0)
+ s.p.x=700;run();assert.equal(steps,5)
 })

@@ -136,7 +136,7 @@ window.MountainStone=(()=>{
  // A wall kick needs a vertical plane that reads at running speed. The plane
  // is true to a pixel or two, pale where boots have worn it. The rest of the
  // block is broken rock, and it hangs down to a point instead of stopping.
- function face(g,w,walls=[]){
+ function face(g,w,walls=[],paths=[]){
   const {l,r,t,b}=w,c=cleft,wide=r-l,mixed=(a,b,u)=>a+(b-a)*u,pen=SceneRaster.shape(g),{box,noise}=SceneRaster.pens(g)
   const below=walls.some(q=>q!==w&&abs(q.t-b)<3&&q.l<r&&q.r>l),cut=(y,s)=>round(2.4*noise(floor(y/19)*7+s*31+l))
   const above=walls.find(q=>q!==w&&abs(q.b-t)<3&&q.l<r&&q.r>l),foot=min(74,wide*.34)*(below?.62:1),left=[],right=[]
@@ -145,19 +145,22 @@ window.MountainStone=(()=>{
   if(above?.r<r-6)right.splice(0,2,[above.r-3,t],[mixed(above.r,r,.55),t+9],[r-2,t+31])
   const hang=[[r-3,b-9],[r-wide*.07,b+foot*.2],[r-wide*.2,b+foot*.14],[r-wide*.31,b+foot*.62],[l+wide*.52,b+foot],
    [l+wide*.4,b+foot*.71],[l+wide*.27,b+foot*.8],[l+wide*.14,b+foot*.26],[l+wide*.05,b+foot*.11],[l+2,b-7]]
+  // With no ledge laid across it, the top breaks up to a point as well.
+  const bare=!above&&!paths.some(q=>q.l<r-20&&q.r>l+20&&abs(at(q,(max(l,q.l)+min(r,q.r))/2)-t)<30)
+  const crown=bare?[[l+3,t+5],[l+wide*.13,t-19],[l+wide*.28,t-27],[l+wide*.37,t-55],[l+wide*.55,t-68],[l+wide*.66,t-39],[l+wide*.83,t-30],[r-4,t+7]]:[]
   g.save();g.beginPath()
-  for(const [x,y] of [...right,...hang,...left.reverse()])g.lineTo(round(x),round(y))
+  for(const [x,y] of [...crown,...right,...hang,...left.reverse()])g.lineTo(round(x),round(y))
   g.closePath();g.fillStyle=c[1];g.fill();g.clip()
   // Columns, each broken at its own height, lit from the open side.
   const n=max(2,round(wide/92)),span=wide/n
-  for(let i=n-1;i>=0;i--)for(let y=b+foot-250-70*noise(i*5+l),j=0;y>t-300;y-=262,j++)
+  for(let i=n-1;i>=0;i--)for(let y=b+foot-250-70*noise(i*5+l),j=0;y>t-370;y-=262,j++)
    GraniteArt.joint(pen,l+i*span-span*.12,y+34*noise(i*9+j),span*1.32,322,i===0||j%3===1&&i<n-1?1:0,c)
   const f=g.createLinearGradient(0,b-150,0,b+foot)
   f.addColorStop(0,'#17132900');f.addColorStop(1,'#171329b8')
   if(!below){g.fillStyle=f;g.fillRect(l,b-150,wide,150+foot)}
   for(const s of [1,-1]){
    const u=s>0?l:r,px=(x,y,w,h,k)=>box(s>0?u+x:u-x-w,y,w,h,k)
-   for(let y=round(t)+(above&&abs((s>0?above.l-l:above.r-r))>6?34:0);y<b-6;y++){
+   for(let y=round(t)+(bare?6:0)+(above&&abs((s>0?above.l-l:above.r-r))>6?34:0);y<b-6;y++){
     const e=cut(t+floor((y-t)/19)*19,s>0?1:2),grain=noise(floor(y/3)+l)
     px(e,y,3+round(1.6*grain),1,c[4]);px(e,y,1+round(grain),1,c[s>0?6:5])
    }
@@ -238,7 +241,7 @@ window.MountainStone=(()=>{
   }
   for(const z of d.pines||[])if(visible(z[1]-z[2],z[1]+8))foliage(pen,...z)
   if(d.falls&&visible(915,1670))for(const f of d.falls)GraniteStream.chute(g,...f)
-  for(const w of [...W.walls].sort((a,b)=>b.t-a.t))if(visible(w.t,w.b+80))face(g,w,W.walls)
+  for(const w of [...W.walls].sort((a,b)=>b.t-a.t))if(visible(w.t,w.b+80))face(g,w,W.walls,W.paths)
   if(d.water&&visible(d.water-94,d.water+23)){
    // Reflections break up where the creek runs around the stone.
    const {box,noise}=SceneRaster.pens(g)

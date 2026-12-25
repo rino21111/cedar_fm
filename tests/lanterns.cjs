@@ -45,6 +45,8 @@ for(const id of Object.keys(PLACES)){
  })
  test(`${id}: a save from when every ledge had a lantern begins at the one below`,()=>{
   const {camps,lamps}=visit(id).place,lit=lamps.map(c=>camps.indexOf(c))
-  for(let i=0;i<camps.length;i++)assert.equal(visit(id,{home:i}).place.a.rest,lit.filter(k=>k<=i).at(-1))
+  // The Granite Wall had one more until the first two stretches became one.
+  const moved=id==='weepingstair'?{4:5}:{}
+  for(let i=0;i<camps.length;i++)assert.equal(visit(id,{home:i}).place.a.rest,moved[i]??lit.filter(k=>k<=i).at(-1))
  })
 }

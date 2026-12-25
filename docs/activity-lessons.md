@@ -90,6 +90,12 @@ For music changes, listen through a loop boundary. Bring the 808, desk gates and
 
 **Warn in the paint.** A trickle thickens, grit runs, a flag lifts, an icicle shakes. Every one of them should say where and when before it can touch him. Stand still and watch two rounds with the sound off. If you can't call the third, the warning is too quiet. Then check that nothing decorative has a flat, bright top. Anything that looks like a step will be jumped at.
 
+**Hang it from something.** An icicle needs a brow of rock, an avalanche needs a lip loaded with snow and a balanced slab needs a stone to rock on. Painted alone in the air each of them read as a pickup, a hat or a pendant. Look at every moving part against open sky and ask what is holding it up. A wall to kick off needs a worn edge, not a row of teeth. Teeth look like they hurt.
+
+**Measure how late he can jump.** Try every takeoff point along a ledge and count the pixels that work. Most jumps on this mountain forgive about 60 to 75, or a quarter of a second at a run. Nine of them allowed less than half of that and nobody could have said why they felt unfair. Widen those first. Save the hard part for reading the ground.
+
+**Keep his legs moving through the join.** He used to stop dead at the edge of one painting while the next was drawn. Now the climb ahead is painted a strip at a time while he walks the trail below it, he runs out of one picture and into the next, and the light in the walk matches the light in the climb on either side. Hold a direction and cross every join. The hint waits until the name of the place has gone.
+
 **Make the landing part of the choice.** Missing the high line on Tarn Boulders puts you on the low stones. On Summit Ridge an early leap between ropes can land you on the needle. Try reaching the far rope from there. A missed jump should leave a visible way forward or a short trip back.
 
 **Draw from the surface you can touch.** A thin warm line is a handhold. A broad top can take a boot. Follow the rope all the way back to its anchor and check the view from below, where the next move has to read before the player commits. Look for unconnected masses against open sky and watch the moving edge of the water as the camera climbs.

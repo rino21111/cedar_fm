@@ -219,7 +219,9 @@ Rest at **Blue Tarn** above the wall. Cross **Tarn Boulders** on the high blocks
 
 Follow **PEAK** from High Saddle to **Windward Ice**. Keep moving across the thin snow bridges. If one gives way, look for a crack or a shelf below. Blue ice is slick, so brake early. Past the last lantern before the cornice the bridges go one after another. Don’t stop. On **Summit Ridge**, the flags show the wind. Let a gust carry you across, or wait for the lull if it’s in your face. There, jump from the first rope and keep holding to catch the second. The needle between them gives you another chance. Head left for the pennant.
 
-The climb is one way. At **Bellweather Peak**, choose **Free the last wheel** beside the gondola. Board the car for the observatory. Change there for **The forest** to return to the lower station. To pause a climb, use **Home** and return later at the **PEAK** sign.
+Each place on the climb has its own hour, and the clock turns to it as you walk in. You start in the morning, reach High Saddle at sunset, spend the night there and come out on top soon after sunrise. **Hold time** in the clock keeps the hour you have.
+
+The climb is one way. At **Bellweather Peak**, the gondola is iced over. Choose **Free the last wheel** beside it. Board the car for the observatory. Change there for **The forest** to return to the lower station. To pause a climb, use **Home** and return later at the **PEAK** sign.
 
 Hold **Shift** to jog on foot. Tap the clock for the local temperature and forecast. At a tricky stretch, **… → Controls** explains how to move there.
 

@@ -42,11 +42,18 @@ window.MountainArrival=(()=>{
   clearTimeout(painting)
   const scene=Discover.rooms[id]?.climb&&window[id[0].toUpperCase()+id.slice(1)+'Scene'],here=s.room
   if(!scene?.warm)return
-  const on=()=>{if(s.room===here&&!scene.warm(s))painting=setTimeout(on,70)}
+  const on=()=>{
+   if(s.room!==here)return
+   // At the station he may only be there for the gondola. Wait until he
+   // is on his way to the sign.
+   if(here==='station'&&s.p.x<600)painting=setTimeout(on,400)
+   else if(!scene.warm(s))painting=setTimeout(on,70)
+  }
   painting=setTimeout(on,900)
  }
  function enter(s,api,from){
   hide();clearTimeout(painting)
+  if(s.room==='station')paint(s,Climb.trailhead(s))
   const place=places[s.room]
   if(!place)return
   if(!Discover.rooms[s.room].climb)paint(s,Climb.next(s.room))

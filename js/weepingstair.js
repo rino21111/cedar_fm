@@ -116,7 +116,7 @@ window.Weepingstair=(()=>{
  ]
  return Climb.pitch({
   id:'weepingstair',title:'The Granite Wall',W,H,WEST,FACE,POOL,paths,seams,spray,ropes,slides,
-  walls:[{l:1198,r:1244,t:POOL+240,b:POOL+366},{l:1355,r:1404,t:POOL+366,b:POOL+408}],camps,lamps:[5,8],
+  walls:[{l:1198,r:1244,t:POOL+240,b:POOL+366},{l:1355,r:1404,t:POOL+366,b:POOL+408}],camps,lamps:[5,8],moved:{4:5},
   memory:'He shook the spray out of his ears. When I looked down, the trees by the pool were tiny.',
   arrival:'Blue Tarn, over the rim.',description:'The granite is warm on the dry side of the falls.'
  })

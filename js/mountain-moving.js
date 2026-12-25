@@ -374,9 +374,12 @@ window.MountainMoving=(()=>{
  // face, peaked so nobody takes it for a step, with a fringe along the break.
  function rime(g,x,y,c){
   const {box,noise}=SceneRaster.pens(g),d=noise(x+y)>.5?1:-1,p=SceneRaster.shape(g)(x,y,d,1),lip=i=>round(y+2-abs(i-4)*.16+2.4*sin(i*.19+x))
-  p(c[0],-37,5,-33,-9,-17,-22,-4,-37,9,-25,27,-15,38,-1,33,6,8,9,-20,8)
-  p(c[2],-31,2,-27,-9,-14,-20,-4,-32,-1,-14,-8,4);p(c[1],-1,-14,8,-22,24,-13,32,-1,14,4,-8,4)
-  p(c[3],-26,-6,-14,-18,-6,-27,-9,-13,-20,-4);p(c[2],10,-17,23,-11,28,-3,17,-6)
+  // Drawn on the rock that is there. On its own it would be a hat.
+  g.save();g.globalCompositeOperation='source-atop'
+  p(c[0],-37,5,-34,-5,-19,-12,-6,-21,11,-15,27,-9,38,1,33,6,8,9,-20,8)
+  p(c[2],-31,2,-28,-5,-15,-11,-6,-18,-1,-8,-8,4);p(c[1],-1,-8,9,-13,24,-7,32,1,14,4,-8,4)
+  p(c[3],-26,-4,-15,-10,-7,-15,-9,-8,-20,-3);p(c[2],10,-10,23,-6,28,-1,17,-3)
+  g.restore()
   for(let i=-32;i<34;i++){
    const n=noise(floor(i/3)*7+x),e=1-abs(i)/36,h=round(3+3*e+(n>.45?19*(n-.4)*(.4+e):0)-(i%3?1.5:0)),v=lip(i*d)
    box(x+i,v-3,1,h+4,'#22679b');box(x+i,v-3,1,h+2,i%3===1?'#a9e8f6':'#5fb8d8');box(x+i,v-4,1,2,'#8ed8ea')
@@ -463,8 +466,8 @@ window.MountainMoving=(()=>{
     for(const [a,b] of [[l.l-6,y+9],[l.l-1,y+4],[l.l+14,y+5],[m-6,y+1],[l.r-20,y+4],[l.r+2,y+4],[l.r+7,y+10],[l.r+1,y+33],[m+18,y+50],[m+3,y+59],[m-21,y+47],[l.l+2,y+36]])g.lineTo(round(a),round(b))
     g.closePath();g.fillStyle=face[0];g.fill();g.clip()
     // Fresh rock at the back of it, in the shade of its own rim.
-    GraniteArt.joint(pen,l.l-8,y-34,w*.62,128,-1,face);GraniteArt.joint(pen,m-4,y-26,w*.62,124,-1,face)
-    const f=g.createLinearGradient(0,y,0,y+52);f.addColorStop(0,'#070c1cd9');f.addColorStop(1,'#070c1c40')
+    GraniteArt.joint(pen,l.l-8,y-34,w*.62,128,0,face);GraniteArt.joint(pen,m-4,y-26,w*.62,124,-1,face)
+    const f=g.createLinearGradient(0,y,0,y+52);f.addColorStop(0,'#070c1cc4');f.addColorStop(.5,'#070c1c5c');f.addColorStop(1,'#070c1c10')
     g.fillStyle=f;g.fillRect(l.l-9,y-1,w+18,64)
     for(let i=0;i<w;i++)if(noise(i+y)>.45)box(l.l+i,y+39+12*sin(i/w*PI)-3*noise(floor(i/5)),1,1,c[3])
     g.restore()

@@ -32,13 +32,15 @@ window.Climb=(()=>{
   if(last==='crest'&&s.discover.upperLine)return 'lanternwood'
   return last||'lanternwood'
  }
- function lantern(s,from,camps,lit){
+ function lantern(s,from,camps,lit,moved){
   const saved=s.discover[s.room]
   // Returning from home can mean standing at the last lantern before
   // the exit. Replaying a finished leg from below starts at its foot.
   const replay=from==='station'?lastStop(s)==='crest':from&&(next(from)===s.room||saved?.topped)
   if(replay&&saved)saved.home=0
   let i=Number.isInteger(saved?.home)&&camps[saved.home]?saved.home:0
+  // Nobody who saved at a lantern that has since gone loses ground by it.
+  if(moved?.[i])i=moved[i]
   while(i&&!lit(i))i--
   return i
  }
@@ -259,7 +261,7 @@ window.Climb=(()=>{
    S=s;A=api
    // Retry a missed download once on a return visit, never every frame.
    if(encounters[id])encounters[id].failed=false
-   a.home=lantern(s,from,camps,lit)
+   a.home=lantern(s,from,camps,lit,def.moved)
    a.rest=a.home
    Object.assign(a,{clock:0,falls:0,holding:false,pressed:9,arrived:a.home===summit?20:0});events=[];told={};touch=0;carry=0
    on.reset?.(true);settle();a.best=height()
@@ -496,7 +498,7 @@ window.Climb=(()=>{
   const handLines=[...paths,...seams]
   let grip,releaseAge,launch,peak,wet,ground
   const route=Climb.place({
-   id,title:def.title,W,H,paths,walls,camps,lamps:def.lamps,memory:def.memory,
+   id,title:def.title,W,H,paths,walls,camps,lamps:def.lamps,moved:def.moved,memory:def.memory,
    button:'Jump and reach. Move along a crack, then jump again.',
    on:{scene,look,reset,tick,air,after,takeoff:()=>ground.takeoff(a.on,612),
     lift:updraft,modes:{hang,pull,swing},fall:reset,land:p=>{launch=null;free=0;ground.land(p)},
