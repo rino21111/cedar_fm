@@ -709,7 +709,9 @@ window.Journal=(()=>{
      if(b.valleyBest)sub(page,'Valley distance · '+b.valleyBest.toFixed(2)+' m')
      if(b.valleyTime)sub(page,'Valley time aloft · '+b.valleyTime.toFixed(2)+' s')
      if(window.PlaneAwards)sub(page,'Extra plans · '+window.PlaneAwards.list(d.paperPlanes).length+' / '+window.PlaneAwards.total)
+     if(b.spots?.length)sub(page,'Valley landings · '+b.spots.length+' / '+Object.keys(window.ValleyFlight?.places||{}).length)
      if(b.rolls)sub(page,'Rolls in one flight · '+b.rolls)
+     if(b.valleyLoops)sub(page,'Loops in one flight · '+b.valleyLoops)
      if(b.updrafts)sub(page,'Updrafts in one flight · '+b.updrafts)
      if(b.streak)sub(page,'Best basket streak · '+b.streak)
     }

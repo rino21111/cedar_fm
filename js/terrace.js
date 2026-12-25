@@ -263,6 +263,12 @@ window.Terrace=(()=>{
   const refined=s.deckArt==='refined',art=layers(img,coffee,refined)
   DeckValley.draw(ctx,art.view,s,v,t,night,dawn,details,flight)
   if(rain)rain()
+  porch(ctx,img,art,s,v,t,night)
+ }
+ // Everything on the near side of the view, for the room and for the
+ // paper planes that leave from its far end.
+ function porch(ctx,img,art,s,v,t,night){
+  const refined=s.deckArt==='refined'
   WeatherArt.eaves(ctx,s,t,night)
   if(refined)DeckBoards.draw(ctx,art.floor,s,t,img.key==='deck-night')
   ctx.drawImage(art.front,0,0,1920,540)
@@ -274,5 +280,7 @@ window.Terrace=(()=>{
   window.Perch?.tubes(ctx,s,v,t,img)
   Hearth.patio(ctx,t,night,s.rain,s.pizza?.fire||PizzaFire.cold(),s.deckArt==='refined')
  }
- return {paint,through,outlook}
+ const front=(ctx,img,s,v,t,night)=>porch(ctx,img,layers(img,null,s.deckArt==='refined'),s,v,t,night)
+ const floor=img=>layers(img,null,true).floor
+ return {paint,front,floor,through,outlook}
 })()

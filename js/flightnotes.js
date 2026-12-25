@@ -73,6 +73,10 @@ window.FlightNotes=(()=>{
    row.buffet=round((f.buffet||0)*100)
    row.lifted=round((f.lifted||0)*10)
    row.cores=f.cores||0
+   // Flights seen from the side have no drift to plot.
+   row.side=true
+   row.loops=f.loops||0
+   row.geese=round((f.geese||0)*10)
   }else{
    // Zero marks a distance throw. Older logs did not store the target.
    row.target=round((f.bucket||0)*100)
@@ -83,75 +87,94 @@ window.FlightNotes=(()=>{
  }
 
  const ink='#135b55',rust='#a04b30'
+ // The whole flight on one profile of the hill and the lake, with height
+ // stretched so a loop or a stall still shows on a long crossing.
+ function profile(c,rows){
+  const V=window.ValleyFlight,fresh=rows.some(r=>r.side)
+  const axis=n=>rows.flatMap(r=>r.path.filter((_,i)=>i%3===n))
+  const visited=rows.reduce((mask,r)=>mask|(r.side?r.visited:0),0)
+  const metres=max(...axis(0))/100
+  const tick=[1,2,5,10,20,25,50].find(n=>n*5>=metres)||100
+  const end=max(2,ceil(metres/tick))*tick
+  const left=39,right=294,top=24,bottom=175
+  const span=n=>max(5,ceil(n/500)*5)
+  const values=axis(1)
+  if(fresh)values.push(100*V.ground(min(metres,V.shore)))
+  const high=span(max(...values)),low=span(-min(...values)+100)
+  const scale=(bottom-top)/(100*(high+low)),base=top+high*100*scale
+  const x=v=>left+v*(right-left)/(end*100),y=v=>base-v*scale
+  c.lineJoin='round'
+  c.fillStyle='#70422b';c.font='15px Cedar,monospace'
+  c.fillText('Height from deck · m',left,15)
+  c.font='14px Cedar,monospace';c.textAlign='right'
+  c.fillText('+'+high,left-5,top+5,left-6)
+  c.fillText('−'+low,left-5,bottom+3,left-6)
+  if(min(bottom-base,base-top)>12)c.fillText('0',left-5,base+4)
+  c.textAlign='left'
+  if(fresh){
+   // Pencil in the warm air that one of these throws found.
+   V.columns.forEach((t,i)=>{
+    if(!(visited&(1<<i)))return
+    const l=x(100*(t.x-t.length*.55)),r=min(right,x(100*(t.x+t.length*.55)))
+    c.fillStyle='#dc8b1e3d';c.fillRect(l,top,r-l,bottom-top)
+    c.fillStyle='#9d5b22a0'
+    for(let v=bottom-3;v>top;v-=7){c.fillRect(l,v-3,1,3);c.fillRect(r-1,v-3,1,3)}
+   })
+   for(let u=left;u<right;u++){
+    const m=(u-left)*end/(right-left),v=max(top,y(V.ground(m)*100))
+    if(v>=bottom)continue
+    c.fillStyle=V.wet(m)?'#548994':'#8d753177';c.globalAlpha=V.wet(m)?.34:1
+    c.fillRect(u,v,1,bottom-v);c.globalAlpha=1
+   }
+   c.fillStyle='#5163349c'
+   for(const t of V.trees){
+    const u=x(t.x*100),v=y(t.top*100),b=min(bottom,y(t.base*100)),w=max(1.4,x(t.r*100)-left)
+    if(u>right-2||v>=b)continue
+    c.beginPath();c.moveTo(u,v);c.lineTo(u-w,b);c.lineTo(u+w,b);c.fill()
+   }
+   // The nest, the pier and the trestle are worth aiming for again.
+   c.fillStyle='#70422bb0'
+   const bar=(l,r,h)=>{const a=x(l*100),b=min(right,x(r*100)),v=y(h*100);if(b>a&&v<bottom)c.fillRect(a,v,b-a,1.6)}
+   bar(46,50,V.spots[0].top());bar(94,104,V.spots[1].top());bar(V.track.l,V.track.r,V.track.y)
+   if(x(4780)<right){const v=y(100*V.spots[0].top()),b=min(bottom,y(100*V.ground(47.8)));if(b>v)c.fillRect(x(4780)-.7,v,1.4,b-v)}
+  }
+  c.fillStyle='#70422b';c.strokeStyle='#8b5a4096';c.lineWidth=1;c.setLineDash([])
+  c.beginPath();c.moveTo(left,top);c.lineTo(left,bottom);c.lineTo(right,bottom)
+  c.moveTo(left,base);c.lineTo(right,base);c.stroke()
+  c.textAlign='center'
+  for(let m=0;m<=end;m+=tick){
+   const u=x(m*100)
+   c.fillRect(u,bottom-2,1,5);c.fillText(m+(m===end?' m':''),u,193,m===end?2*(319-right):40)
+  }
+  c.textAlign='left'
+  for(let k=rows.length-1;k>=0;k--)flightLine(c,rows[k],k,x,y,1)
+ }
+ function flightLine(c,{path,contact},k,x,y,n){
+  c.beginPath();c.strokeStyle=k?rust:ink;c.lineWidth=k?1.7:2.2
+  c.setLineDash(k?[4,3]:[])
+  for(let j=0;j<path.length;j+=3)c.lineTo(x(path[j]),y(path[j+n]))
+  c.stroke()
+  c.setLineDash([])
+  c.beginPath();c.arc(x(contact[0]),y(contact[n]),3.4,0,Math.PI*2)
+  c.fillStyle='#fae3b6';c.fill();c.stroke()
+ }
  function chart(canvas,rows,valley){
   const c=canvas.getContext('2d')
   c.scale(2,2)
-  const axis=n=>rows.flatMap(r=>r.path.filter((_,i)=>i%3===n))
+  if(valley){profile(c,rows);return}
   const basket=window.Glide?.model.basket
-  const visited=rows.reduce((mask,r)=>mask|r.visited,0)
-  const thermals=(window.ValleyFlight?.columns||[]).filter((_,i)=>visited&(1<<i))
-  const metres=max(...axis(0),...thermals.map(t=>100*(t.x+t.length)),...rows.map(r=>r.target?r.target+100*basket.reach:0))/100
-  const tick=valley?([1,2,5,10,20,25,50,75].find(n=>n*5>=metres)||100):(metres<=10?2.5:5)
-  const end=valley?max(2,ceil(metres/tick))*tick:max(5,ceil(metres/5)*5)
-  const left=valley?39:20,right=valley?294:300
+  const metres=max(...rows.flatMap(r=>r.path.filter((_,i)=>i%3===0)),...rows.map(r=>r.target?r.target+100*basket.reach:0))/100
+  const tick=metres<=10?2.5:5,end=max(5,ceil(metres/5)*5),left=20,right=300
   const x=v=>left+v*(right-left)/(end*100)
   c.lineJoin='round'
   for(let i=0;i<2;i++){
-   const top=i?114:22,bottom=i?175:86
-   let base=i?144:86,scale=i?.16:-.129
+   const top=i?114:22,bottom=i?175:86,base=i?144:86,scale=i?.16:-.129
    c.fillStyle='#70422b'
    c.font='15px Cedar,monospace'
-   const label=valley?(i?'Drift from above · m':'Height from deck · m'):(i?'From above':'From the side')
-   c.fillText(label,left,i?109:15)
+   c.fillText(i?'From above':'From the side',left,i?109:15)
    c.font='14px Cedar,monospace'
-   if(valley){
-    // The same vertical scales cover both attempts. Deck level stays at
-    // zero even when a flight dips far below the launch point.
-    const values=axis(i+1)
-    if(i)for(const t of thermals)values.push((abs(t.z)+t.r)*100)
-    else if(window.ValleyFlight)values.push(window.ValleyFlight.ground(metres)*100)
-    const span=n=>max(5,ceil(n/500)*5)
-    const high=span(i?max(...values.map(abs)):max(...values))
-    const low=i?high:span(-min(...values))
-    scale=(i?1:-1)*(bottom-top)/(100*(high+low))
-    base=top+abs(scale)*high*100
-    c.textAlign='right'
-    c.fillText((i?'L ':'+')+high,left-5,top+5,left-6)
-    c.fillText((i?'R ':'−')+low,left-5,bottom+3,left-6)
-    if(!i&&min(bottom-base,base-top)>12)c.fillText('0',left-5,base+4)
-    c.textAlign='left'
-   }else if(i){c.fillText('L',4,122);c.fillText('R',4,173)}
+   if(i){c.fillText('L',4,122);c.fillText('R',4,173)}
    const y=v=>base+v*scale
-   if(valley&&i){
-    // Trace just the warm air that one of these throws actually found.
-    // The ellipse is the same core contour as the airborne leaves.
-    const radius=Math.sqrt(-Math.log(.58))
-    c.fillStyle='#dc8b1e67';c.strokeStyle='#9d5b22c9';c.lineWidth=1
-    for(const t of thermals){
-     c.beginPath()
-     c.ellipse(x(t.x*100),y(t.z*100),(x(t.length*100)-left)*radius,max(1.6,t.r*100*scale*radius),0,0,2*Math.PI)
-     c.fill();c.stroke()
-    }
-   }
-   if(valley&&!i&&window.ValleyFlight){
-    // Pencil in the actual slope and shoreline so the descent is legible.
-    const {ground,coast}=window.ValleyFlight
-    const drift=rows[0].contact[2]/100
-    for(let u=left;u<right;u++){
-     const metres=(u-left)*end/(right-left),v=y(ground(metres,drift)*100)
-     if(v>bottom)continue
-     c.fillStyle=metres<coast(drift)?'#8d75313b':'#54899457'
-     c.fillRect(u,v,1,bottom-v)
-    }
-    // A tree stops the plane above the ground. Mark the impact with
-    // a tiny conifer instead of leaving a circle hanging in mid-air.
-    for(const r of rows)if(r.hit==='trees'){
-     const [d,h]=r.contact,u=x(d),v=y(h),base=y(100*ground(d/100,r.contact[2]/100))
-     c.fillStyle='#5163349c'
-     c.fillRect(u-.7,v,1.4,base-v)
-     c.beginPath();c.moveTo(u,v);c.lineTo(u-4,base-2);c.lineTo(u+4,base-2);c.fill()
-    }
-   }
    c.fillStyle='#70422b';c.strokeStyle='#8b5a4096';c.lineWidth=1;c.setLineDash([])
    c.beginPath();c.moveTo(left,top);c.lineTo(left,bottom)
    c.moveTo(left,base);c.lineTo(right,base);c.stroke()
@@ -178,23 +201,16 @@ window.FlightNotes=(()=>{
     }
     c.fill();c.stroke();c.restore()
    }
-   for(let k=rows.length-1;k>=0;k--){
-    const {path,contact}=rows[k]
-    c.beginPath();c.strokeStyle=k?rust:ink;c.lineWidth=k?1.7:2.2
-    c.setLineDash(k?[4,3]:[])
-    for(let j=0;j<path.length;j+=3)c.lineTo(x(path[j]),y(path[j+1+i]))
-    c.stroke()
-    c.setLineDash([])
-    c.beginPath();c.arc(x(contact[0]),y(contact[i+1]),3.4,0,Math.PI*2)
-    c.fillStyle='#fae3b6';c.fill();c.stroke()
-   }
+   for(let k=rows.length-1;k>=0;k--)flightLine(c,rows[k],k,x,y,i+1)
   }
  }
  function remark(p,[r,prior],valley){
   if(valley&&r.hit==='rail')return 'Caught the railing. Give the next throw a quicker flick.'
   if(r.hit==='basket')return 'Over the wicker and into the basket.'
-  if(r.target&&r.hit==='lip'&&r.bounces)return 'Skipped into the wicker. Aim a little higher to clear the near rim.'
-  if(r.target&&(r.hit==='lip'||r.crossing&&r.hit==='floor')){
+  // The basket is always out. Talk about it after a throw that went there.
+  const near=r.target&&(r.hit==='lip'||abs(r.contact[0]-r.target)<170)
+  if(near&&r.hit==='lip'&&r.bounces)return 'Skipped into the wicker. Aim a little higher to clear the near rim.'
+  if(near&&(r.hit==='lip'||r.crossing&&r.hit==='floor')){
    const [off,side]=r.crossing||[r.contact[0]-r.target,r.contact[2]]
    const {mouth,reach}=window.Glide.model.basket
    const wide=abs(side)*reach>abs(off)*mouth
@@ -202,28 +218,26 @@ window.FlightNotes=(()=>{
    return 'At rim height, '+(wide?abs(side)+' cm '+(side>0?'right':'left')+' of centre':
     abs(off)+' cm '+(off>0?'past the centre':'short of centre'))+'.'
   }
-  if(valley&&(r.piloted||r.cores)){
-   if(r.buffet>=15)return 'Stalled for '+(r.buffet/100).toFixed(1)+' s. Ease the nose down to regain speed, then level out.'
-   if(r.hit==='trees'){
-    const right=r.contact[2]>0
-    return 'Trees on the '+(right?'right':'left')+' at '+round(r.contact[0]/100)+' m. Bank '+(right?'left':'right')+' a little earlier.'
-   }
+  if(valley&&(r.piloted||r.cores||r.loops)){
+   const out=round(r.contact[0]/100)
+   if(r.buffet>=80)return 'Stalled for '+(r.buffet/100).toFixed(1)+' s. Ease the nose down to regain speed, then level out.'
+   if(r.hit==='trees')return 'Caught in the cedars at '+out+' m. '+(out>150?'Arrive a little higher.':'Raise the nose a little sooner.')
+   if(r.geese>=40)return 'Rode behind the geese for '+(r.geese/10).toFixed(1)+' s. The air just behind a wing is always going up.'
+   if(r.loops)return r.loops===1?'One clean loop. A longer dive leaves speed for a second.':r.loops+' loops. Each one spends about a metre of height.'
    if(r.cores){
     const caught=r.cores===1?'Caught an updraft. ':'Caught '+r.cores+' updrafts. '
     if(prior?.lifted!=null&&r.lifted-prior.lifted>=10)
      return caught+((r.lifted-prior.lifted)/10).toFixed(1)+' m more lift than last time.'
-    if(r.visited)return caught+'The gold ovals mark rising air on the lower chart.'
-    return caught+'Small turns help you stay in the rising air.'
+    if(r.visited)return caught+'The gold bands mark rising air on the chart.'
+    return caught+'Raise the nose in rising air to stay in it longer.'
    }
-   if(r.turnTime>r.time*.7)return 'You steered for most of the flight. Let the wings settle between turns.'
-   if(abs(r.contact[2])>500&&r.gust*r.contact[2]>0)
-    return 'Drifted with the crosswind. Try a small bank to the '+(r.contact[2]>0?'left.':'right.')
-   if(r.lifted>=10)return 'Skimmed the edge of an updraft. Aim for the middle of the rising air.'
+   if(r.turnTime>r.time*.7)return 'You steered for most of the flight. Let the wings settle now and then.'
+   if(r.lifted>=10)return 'Passed through rising air. Raise the nose there to climb.'
   }
   if(r.rollSides===3)return 'Rolled both left and right on the same flight.'
   if(r.rolls)return r.rolls===1?'A full roll before landing.':'A run of '+r.rolls+' rolls before landing.'
   if(r.hit==='beam')return 'The nose reached the rafters. Try a flatter throw.'
-  if(!r.piloted&&abs(r.contact[2])>(valley?500:42)){
+  if(!r.piloted&&abs(r.contact[2])>(valley?500:42)&&!r.side){
    if(abs(p.alignment)>.15&&r.contact[2]*p.alignment>0)
     return 'The folds lean '+(p.alignment>0?'right. Try left trim.':'left. Try right trim.')
    if(r.trim&&r.contact[2]*r.trim>0)return 'The plane turned with the wing trim. Try one step closer to level.'
@@ -251,7 +265,7 @@ window.FlightNotes=(()=>{
   sheet.className='fl-notes'+(valley?' fl-valley':'')+(guided?' fl-pilot':'')
   sheet.setAttribute('aria-label',valley?'Valley flight log':'Flight log')
   sheet.innerHTML='<div class="fl-paper"><div class="fl-head"><b>Flight log</b><span></span></div>'+
-   '<div class="fl-body"><div><canvas width="640" height="400" aria-label="Flight paths from the side and above"></canvas>'+
+   '<div class="fl-body"><div><canvas width="640" height="400" aria-label="'+(valley?'Flight paths over the hill and lake':'Flight paths from the side and above')+'"></canvas>'+
    '<small>○ First contact</small></div><table></table></div>'+
    '<div class="fl-foot"><span></span><button type="button">Done</button></div></div>'
   const get=s=>sheet.querySelector(s)
@@ -262,8 +276,7 @@ window.FlightNotes=(()=>{
    get('small').textContent='○ Landing'
    if(p.valleyBest)get('small').textContent+='  ·  Best '+p.valleyBest.toFixed(2)+' m'
    if(p.valleyTime)get('small').textContent+='  ·  '+p.valleyTime.toFixed(2)+' s'
-  }else if(rows[0].target)get('small').textContent+='  ·  Basket at '+(rows[0].target/100).toFixed(1)+' m'
-  else{
+  }else{
    if(p.best)get('small').textContent+='  ·  Best '+p.best.toFixed(2)+' m'
    if(p.time)get('small').textContent+='  ·  '+p.time.toFixed(2)+' s'
   }
@@ -275,9 +288,9 @@ window.FlightNotes=(()=>{
    return tr
   }
   row('',(r,i)=>i?'Prior':'Last')
-  if(valley)row('Landing',r=>r.hit[0].toUpperCase()+r.hit.slice(1))
+  if(valley)row('Landing',r=>window.ValleyFlight?.places[r.hit]||r.hit[0].toUpperCase()+r.hit.slice(1))
   else{
-   if(rows.some(r=>r.target))row('Target',r=>r.target==null?'–':r.target?(r.target/100).toFixed(1)+' m':'Deck')
+   if(rows.some(r=>r.target))row('Basket',r=>r.target==null?'–':r.target?(r.target/100).toFixed(1)+' m':'–')
    const result={basket:'Caught',lip:'Rim',floor:'Boards',end:'Far post',edge:'Edge',beam:'Rafters',stall:'Stall'}
    row('Result',r=>r.hit==='lip'&&r.bounces?'Wicker':result[r.hit])
   }
@@ -295,18 +308,20 @@ window.FlightNotes=(()=>{
   if(valley){
    const wind=(n,a,b)=>n==null?'–':abs(n)<5?'Calm':(abs(n)/100).toFixed(1)+' '+(n>0?a:b)
    row('Wind m/s',r=>wind(r.along,'tail','head'))
-   row('Cross m/s',r=>wind(r.gust,'R','L'))
+   if(rows.some(r=>!r.side))row('Cross m/s',r=>wind(r.gust,'R','L'))
   }
   row('Throw speed',r=>r.speed==null?'–':(r.speed/10).toFixed(1)+' m/s')
-  // Valley angles only appear when comparing with a pre-steering log.
+  // Older Valley throws could also aim to either side.
   if(!valley||rows.some(r=>r.angle||r.bearing)){
-   if(valley)row('Pitch / aim',r=>sign(r.angle||0)+'° / '+abs(r.bearing||0)+'°'+(r.bearing>0?'R':r.bearing<0?'L':''))
+   if(valley&&rows.some(r=>!r.side))row('Pitch / aim',r=>sign(r.angle||0)+'° / '+abs(r.bearing||0)+'°'+(r.bearing>0?'R':r.bearing<0?'L':''))
    else row('Angle',r=>sign(r.angle||0)+'°')
   }
+  if(valley&&rows.some(r=>r.loops))row('Loops',r=>r.loops??'–')
+  if(valley&&rows.some(r=>r.geese>9))row('With geese',r=>r.geese==null?'–':(r.geese/10).toFixed(1)+' s')
   if(rows.some(r=>r.rolls))row('Rolls',r=>r.rolls==null?'–':r.rolls+(['',' L',' R',' L+R'][r.rollSides]||''))
   if(rows.some(r=>abs(r.hook)>25))row('Wrist',r=>abs(r.hook)>25?(r.hook>0?'Right':'Left'):'Straight')
   if(rows.some(r=>r.quality!=null&&r.quality<100))row('Release',r=>r.quality==null?'–':r.quality+'%')
-  row('Drift',r=>valley&&abs(r.contact[2])>=100?
+  if(rows.some(r=>!r.side))row('Drift',r=>r.side?'–':valley&&abs(r.contact[2])>=100?
    (abs(r.contact[2])/100).toFixed(1)+' m '+(r.contact[2]>0?'R':'L'):side(r.contact[2]).replace(' ',' cm '))
   row('Trim',r=>r.trim==null?'–':side(r.trim))
   row('Tail / tips',r=>r.flap==null||r.tips==null?'–':sign(r.flap)+' / '+sign(r.tips))

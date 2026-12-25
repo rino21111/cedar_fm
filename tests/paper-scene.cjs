@@ -55,24 +55,41 @@ test('the Valley sky paints without newer array methods or canvas readback',()=>
 })
 
 test('when scenery runs out of memory the same flight paints and the cache can recover',()=>{
- const screen={canvas:{width:1280},scale(){},save(){},restore(){},translate(){},
-  fillRect(){},rotate(){},beginPath(){},arc(){},fill(){},moveTo(){},lineTo(){},stroke(){}}
- const c={window:null,console:{warn(){}},SceneRaster:{release(...tiles){for(const t of tiles)t.width=0}}}
+ const gradient=()=>({addColorStop(){}})
+ const screen={canvas:{width:1280},createLinearGradient:gradient,createRadialGradient:gradient}
+ for(const k of ['scale','save','restore','translate','fillRect','rotate','beginPath','closePath','arc','ellipse','rect','clip','fill','moveTo','lineTo','stroke'])screen[k]=()=>{}
+ const c={window:null,console:{warn(){}},SceneRaster:{pens:()=>({line(){},box(){}}),release(...tiles){for(const t of tiles)t.width=0}}}
  c.window=c
- let builds=0,frames=0,paper=0
+ let builds=0,paper=0,floors=0
  const tile={width:500}
- c.GlideSky={build(dark,own){builds++;own(tile);throw new Error('canvas limit')}}
- c.ValleyCompact={landscape(g,v){frames++;assert.ok(v.cx>90)},foliage(){}}
- c.PlaneArt={chase(g,p,x,y){paper++;assert.ok(Number.isFinite(x+y))}}
- for(const file of ['valley-flight','valley-chase'])runInNewContext(source(file),c)
- const flight={x:130,y:-9,z:0,theta:.1,roll:.01,u:10,w:0,pilot:{trim:0}}
- const frame=()=>c.ValleyChase.draw(screen,{minute:630,rain:0},{},
-  {w:960,t:1,flight,hand:{x:0,y:0,roll:0},dark:false})
- frame();frame()
+ c.Glade={paint(dark,own){builds++;own(tile);throw new Error('canvas limit')}}
+ c.PlaneArt={paper(g,p,x,y){paper++;assert.ok(Number.isFinite(x+y))}}
+ for(const file of ['valley-flight','valley-side'])runInNewContext(source(file),c)
+ const V=c.ValleySide
+ const scene={floor(){floors++},front(){},people(){}},grip={x:0,y:0}
+ const flights=[1,30,96,130,186,260,330].map(x=>({x,y:-2,z:0,theta:.1,roll:.01,u:6,v:0,hit:null}))
+ for(const flight of flights){
+  V.rewind()
+  for(let i=0;i<60;i++)V.follow(flight,.05,960,540)
+  V.draw(screen,{minute:630,rain:.4},{},{w:960,H:540,t:1,time:4,flight,grip,dark:false,scene})
+ }
  assert.equal(builds,1)
  assert.equal(tile.width,0)
- assert.equal(paper,2)
- assert.equal(frames,2)
- c.ValleyChase.clear();frame()
+ assert.equal(paper,flights.length)
+ assert.ok(floors>0&&floors<flights.length)
+ V.clear()
+ V.draw(screen,{minute:630,rain:0},{},{w:960,H:540,t:1,time:4,flight:flights[0],grip,dark:false,scene})
  assert.equal(builds,2)
+})
+
+test('the painted valley and the flight model agree about where things are',()=>{
+ const c={document:{}};c.window=c
+ for(const file of ['valley-flight','valley-side'])runInNewContext(source(file),c)
+ const {X,Y,edge,boards,level}=c.ValleySide.model,F=c.ValleyFlight
+ // The boards run out where the porch does, and nothing doubles back.
+ assert.ok(Math.abs(edge(boards)-X(F.porch))<18)
+ for(let x=-2;x<370;x+=.25)assert.ok(X(x+.25)>X(x))
+ for(const x of [1,6,40,200])for(let y=-20;y<6;y+=.5)assert.ok(Y(x,y+.5)<Y(x,y))
+ assert.ok(Math.abs(Y(0,0)-boards)<1e-9)
+ assert.equal(level,Y(200,F.water))
 })

@@ -140,9 +140,9 @@ For music changes, listen through a loop boundary. Bring the 808, desk gates and
 
 | Place | What to try | What should matter |
 | --- | --- | --- |
-| Deck and Basket | Finish otherwise similar flicks high and low. | The arm should follow the grip on deck. Release angle and speed change the throw. |
-| Valley | Give a diagonal flick, then a faster forward one. | Launch straight over the rail. Momentum changes speed. Steering starts in flight. Leave the Valley view free of a hand overlay. |
-| In flight | Double-tap a side at two airspeeds. Compare a Tumbler with a broad glider. | Folds, trim and speed affect rolling. Rising leaves reveal lift. Rolls and updrafts earned their place. Loops felt disconnected and were removed. |
+| Deck | Finish otherwise similar flicks high and low. | The arm should follow the grip on deck. Release angle and speed change the throw. The basket is always out, and a distance throw over it is not a miss. |
+| Valley | Give the same diagonal flick off the end of the deck. | It should feel like the deck throw it grew from. Angle and speed carry over. Up is always nose up. |
+| In flight | Double-tap a side at two airspeeds. Dive, then pull up and hold. Compare a Tumbler with a broad glider. | Folds, trim and speed affect rolling. Rising leaves reveal lift. Loops as a separate gesture seen from behind felt disconnected and were removed. From the side they come out of the dive itself. |
 
 Sample the same gesture at different rates. A short coast, a pause to cancel and a jittery lift-off should feel different. Check that the scene draws behind the controls on entry and re-entry. We once shipped a working toolbar over a black Valley view.
 

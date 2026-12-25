@@ -93,12 +93,15 @@ test('a rim strike or flyover cannot count as a catch and streaks survive a relo
  ;({p,book}=reload({p,book}))
  assert.equal(toss(.4).hit,'basket')
  assert.equal(book.run,2)
+ // A distance throw sails well past the basket and leaves the run alone.
  assert.equal(toss(.74).hit,'floor')
+ assert.equal(book.run,2)
+ assert.ok(p.best>0)
+ // A near miss ends it.
+ assert.equal(toss(.2).hit,'floor')
  assert.equal(book.run,0)
  assert.equal(book.streak,2)
  assert.equal(p.landings,2)
- assert.equal(p.best,0)
- assert.equal(book.best,undefined)
 })
 
 test('a throw uses its launch gust and reaches a stable, finite resting state',()=>{

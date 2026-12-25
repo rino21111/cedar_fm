@@ -1,4 +1,4 @@
-/* The inlet from above. One water plane, with the actual sky, train
+/* The lake below the porch. One water plane, with the actual sky, train
    and headlands reflected at the depth of their own shorelines. */
 window.FlightLake=(()=>{
  'use strict'
@@ -78,7 +78,7 @@ window.FlightLake=(()=>{
   return {banks,water:water.canvas}
  }
  function reflect(g,tile,x,y,w,h,offset,t,amount,depth){
-  const end=min(540-y,depth)
+  const end=min(g.canvas.height*.75-y,depth)
   const step=depth<55?1.5:2.25
   for(let j=0;j<end;j+=step){
    const src=offset-1-floor(j*tile.height/h*1.22+(sin(j*2.3+t*2)+.52*sin(j*.47-t*1.1))*(1.5+j*.056))
@@ -91,77 +91,55 @@ window.FlightLake=(()=>{
   }
   g.globalAlpha=1
  }
+ // The lake is one flat sheet seen from the side. A row's distance from the
+ // eye sets how far it slides as the plane goes by: the far shore hardly
+ // moves and the water under the wing keeps pace with it.
  function draw(g,art,view){
-  const {w,cx,cy,cz,focal,mid,night,base,horizon,clock,sky}=view
+  const {w,H,left,mid,night,base,horizon,level,clock,sky}=view
   const {banks,water}=art
-  const height=cy-ValleyFlight.water
-  const lake=g.createLinearGradient(0,base,0,540)
+  const lake=g.createLinearGradient(0,base,0,max(base+240,H))
   const colours=night?['#061331','#123368','#105595','#08264a']:['#2982be','#369fdf','#1faed9','#097c9b']
   colours.forEach((c,i)=>lake.addColorStop([0,.17,.48,1][i],c))
-  g.fillStyle=lake;g.fillRect(0,base,w,541-base)
-  reflect(g,sky,0,base,w,540,round(base*4/3),clock,.53,288)
-  const bank=banks[0],bx=mid-1030-cz*1.16
-  g.drawImage(bank.tile,bx,snap(base-bank.base*.81),2060,bank.tile.height*.81)
-  reflect(g,bank.tile,bx,base,2060,bank.tile.height*.81,bank.base,clock,.89,49)
-  // Compress ripples in the distance. Vary the phase within each crest
-  // as well as with time so the surface moves in still air too.
-  const wet=ValleyFlight.shore
-  for(let row=base;row<540;row+=1.5){
-   const k=(row-horizon)/height
-   const d=focal/k
-   const x=cx+d
-   if(x<wet-7)break
-   const v=floor(x*71-clock*1.5)&511
-   const span=min(1024,62*w/k)
-   const u=512+cz*62-span*.5+sin(v*.094+clock*1.8)*2
-   const first=u-1024*floor(u/1024),a=min(span,1024-first)
-   g.globalAlpha=.12+.2*clamp((row-base)/240)
-   g.drawImage(water,first,v,a,1,0,row,w*a/span,1.5)
-   if(a<span)g.drawImage(water,0,v,span-a,1,w*a/span,row,w*(span-a)/span,1.5)
+  g.fillStyle=lake;g.fillRect(0,base,w,H+1-base)
+  if(sky)reflect(g,sky,0,base,w,sky.height*.75,round(base*4/3),clock,.5,min(250,H-base))
+  const depth=row=>(row-horizon)/(level-horizon)
+  for(let row=base;row<H;row+=1.5){
+   const r=depth(row),span=min(1024,w*1.1/max(.4,r)),k=span/w
+   const v=floor(230/r**.7-clock*1.5)&511
+   const u=(left*r+mid*(r-1))*k+sin(v*.094+clock*1.8)*2
+   const first=floor(u-1024*floor(u/1024)),a=min(span,1024-first)
+   g.globalAlpha=.13+.24*clamp(r)
+   g.drawImage(water,first,v,a,1,0,row,a/k,1.5)
+   if(a<span)g.drawImage(water,0,v,span-a,1,a/k,row,(span-a)/k,1.5)
   }
-  g.globalAlpha=1
-  // A broken path of light under the sun or moon. Each dash belongs
-  // to one moving patch of water, so it slips beneath the camera.
-  const sx=mid+min(69,w*.13)
-  for(let i=0;i<620;i++){
-   const d=1+(i*29.672-cx+clock*.07+800)%159
-   if(cx+d<wet-5)continue
-   const k=focal/d,y=horizon+height*k
-   if(y>540||y<base)continue
-   const dx=i*39.211+11*sin(i*47.86)-cz,delta=dx-48*floor(dx/48)-24
-   const x=mid+delta*k
-   if(x<0||x>w)continue
-   const beam=clamp(1-abs(x-sx)/(33+(y-base)*.57))
+  // A broken path of light under the sun or moon, and loose glints beside
+  // it. Each one belongs to a patch of water, so it slips past.
+  const sx=w*.62
+  for(let i=0;i<420;i++){
+   const n=((i*.61803)%1)**1.7,row=base+3+n*(H-base),r=depth(row)
+   const lane=i*197.3-left*r*.75,x=lane-w*1.2*floor(lane/(w*1.2))-w*.1
+   const beam=clamp(1-abs(x-sx)/(33+(row-base)*.4))
    const a=sin(i*7.39+clock*2.4)*.53+.52
-   if(a<.41-.29*beam)continue
-   const width=clamp(k*(.13+i%8*.022),1.5,24)
+   if(a<.62-.45*beam)continue
+   const width=clamp(26*r*(.4+i%8*.09),1.5,26)
    g.fillStyle=night?'#bfebff':'#fff7cb'
-   g.globalAlpha=a*(.29+beam*.71)
-   g.fillRect(snap(x),snap(y),snap(width),1.5)
-   if(a*beam>.52){
-    g.fillRect(snap(x-width*.17),snap(y-2.25),snap(width*.45),.75)
-    g.fillRect(snap(x+width*.39),snap(y-width*.27),.75,snap(width*.63))
-   }
+   g.globalAlpha=a*(.2+beam*.75)
+   g.fillRect(snap(x),snap(row),snap(width),1.5)
+   if(a*beam>.52)g.fillRect(snap(x-width*.17),snap(row-2.25),snap(width*.45),.75)
   }
   g.globalAlpha=1
-  for(const b of ValleyFlight.banks){
-   if(b.x<=cx+2)continue
-   const k=focal/(b.x-cx),span=k*b.width
-   const x=mid+(b.z-cz)*k-span*.5
-   if(x>=w||x+span<0)continue
-   const y=snap(horizon+height*k)
-   const {tile,base:line}=banks[b.i]
-   const h=span*tile.height/tile.width
-   if(y-h>540)continue
-   reflect(g,tile,x,y,span,h,line,clock,.68,min(140,h*.92))
-   const scale=clamp(((b.x-cx)-48)/200)
-   g.globalAlpha=1-scale*.45
-   g.imageSmoothingEnabled=span<tile.width*.88
-   g.drawImage(tile,snap(x),snap(y-line*h/tile.height),snap(span),snap(h))
-   g.imageSmoothingEnabled=false
+  // Wooded points stand between the far shore and the flight.
+  for(const [r,at,i] of [[.1,520,1],[.1,1900,3],[.17,1040,2],[.17,2700,1],[.27,3560,3]]){
+   const {tile,base:line}=banks[i],tw=tile.width*.75,th=tile.height*.75
+   const x=at-left*r-mid*(r-1)
+   if(x>w||x+tw<0)continue
+   const y=horizon+(level-horizon)*r
+   if(y-th>H)continue
+   reflect(g,tile,x,y,tw,th,line,clock,.6,min(110,th*.92))
+   g.globalAlpha=.62+r*1.2
+   g.drawImage(tile,snap(x),snap(y-line*.75),tw,th)
    g.globalAlpha=1
   }
-  g.globalAlpha=1
  }
- return {build,draw}
+ return {build,draw,reflect}
 })()

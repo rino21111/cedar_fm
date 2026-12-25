@@ -1,18 +1,16 @@
-/* Forward is right on the deck and up over the valley. The deck also
-   uses the vertical stroke to aim. Speeds are in arm lengths per second. */
+/* Forward is right, on the deck and off the end of it, and the slope of
+   the stroke sets the aim. Speeds are in arm lengths per second. */
 window.PaperThrow=(()=>{
  'use strict'
  const {min,max,abs,exp,hypot,atan2,PI}=Math
  const clamp=(x,a=0,b=1)=>min(b,max(a,x))
- const empty=()=>({valid:false,power:0,speed:0})
- function forwardStroke(samples,span,aimed){
+ function forwardStroke(samples,span){
   if(!Number.isFinite(span)||span<=0||!samples?.length)return null
   const pts=[]
   for(const p of samples){
-   if(!Number.isFinite(p?.x)||!Number.isFinite(p.t)||aimed&&!Number.isFinite(p.y))continue
+   if(!Number.isFinite(p?.x)||!Number.isFinite(p.t)||!Number.isFinite(p.y))continue
    const prior=pts[pts.length-1]
    if(prior&&p.t<prior.t)continue
-   if(!aimed&&prior&&p.x===prior.x&&p.t===prior.t)continue
    pts.push(p)
   }
   if(pts.length<2)return null
@@ -21,49 +19,24 @@ window.PaperThrow=(()=>{
   // A finger stops for a moment as it leaves the glass. Ignore those
   // final repeats. Resting longer, or reversing direction, cancels.
   while(last>0){
-   const p=pts[last-1],dx=p.x-end.x
-   if((aimed?hypot(dx,p.y-end.y):abs(dx))>=1.5)break
+   const p=pts[last-1]
+   if(hypot(p.x-end.x,p.y-end.y)>=1.5)break
    last--
   }
   if(!last||end.t-pts[last].t>180)return null
   // Compare with the reversal itself, even after a very slow backswing.
-  const margin=aimed?max(2,.012*span):max(3,.015*span)
+  const margin=max(2,.012*span)
   let start=last
   for(let i=last-1;i>=0;i--){
    if(pts[i].x>pts[start].x+margin)break
    if(pts[i].x<pts[start].x)start=i
   }
-  return {pts,start,last,a:pts[start],b:pts[last],end}
+  return {pts,start,last,a:pts[start],b:pts[last]}
  }
- // The valley launch uses only forward momentum. Once clear of the
- // rail the player can steer, independently of the gesture.
- function measure(samples,span){
-  const swing=forwardStroke(samples,span,false)
-  if(!swing)return empty()
-  const {pts,start,last,a,b,end}=swing,slop=max(7,.046*span)
-  if(b.x-a.x<slop)return empty()
-  // Keep the momentum of the driving stroke through a short finger
-  // follow-through. A long, slow push cannot charge up a fast launch.
-  const pause=max(0,end.t-b.t-84)
-  let speed=0,left=start
-  for(let i=start+1;i<=last;i++){
-   const p=pts[i],age=b.t-p.t
-   if(age>280||p.x-a.x<slop)continue
-   const dt=min(72,p.t-a.t),cut=p.t-dt
-   while(left+1<i&&pts[left+1].t<cut)left++
-   const l=pts[left],r=pts[left+1]
-   const dx=p.x-l.x-(r.x-l.x)*clamp((cut-l.t)/max(1,r.t-l.t))
-   const decay=exp(-(max(0,age-33)+pause)/76)
-   speed=max(speed,dx*1000/(span*max(24,dt))*decay)
-  }
-  if(speed<.22)return empty()
-  return {valid:true,power:clamp((speed-.22)/4.96),speed}
- }
- // On the deck and in basket practice the final stroke determines
- // both the angle and the speed of release.
+ // The end of the stroke determines both the angle and the speed of release.
  function deck(samples,span,stunt=false){
   const miss=()=>({valid:false,power:0,angle:0,hook:0,speed:0})
-  const swing=forwardStroke(samples,span,true)
+  const swing=forwardStroke(samples,span)
   if(!swing)return miss()
   const {pts,start,last,a,b}=swing
   if(b.x-a.x<max(7,span*.05))return miss()
@@ -96,12 +69,12 @@ window.PaperThrow=(()=>{
   return {valid:true,power,angle:clamp(aim*180/PI,-26,40),hook,speed}
  }
  // The stick follows long vertical drags. Keep the launch stroke
- // separate from flight controls, where pushing forward means nose down.
+ // separate from flight controls, where up is always nose up.
  function steer(s,x,y){
   s.travel=max(s.travel,hypot(x-s.x,y-s.y))
   const axis=n=>Math.sign(n)*clamp((abs(n)-2)/s.span)
   s.center=clamp(s.center,y-s.span-2,y+s.span+2)
-  s.bank=axis(x-s.x);s.nose=axis(y-s.center)
+  s.nose=axis(s.center-y)
   return s.nose
  }
  // Use the farthest point from the press, in CSS pixels. A steering
@@ -157,5 +130,5 @@ window.PaperThrow=(()=>{
    return start+(1-start)*u*(moving+(1-moving)*u)
   }}
  }
- return {measure,deck,steer,isTap,rollTaps,grip,carry,stroke}
+ return {deck,steer,isTap,rollTaps,grip,carry,stroke}
 })()

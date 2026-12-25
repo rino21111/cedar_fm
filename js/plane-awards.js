@@ -23,7 +23,7 @@ window.PlaneAwards=(()=>{
   let bothWays=!!(b.bothWays||b.valleyCombo),updrafts=b.updrafts||0
   for(const plane of book.planes||[])for(const row of plane.valleyLog||[]){
    if(row.hit==='stall')continue
-   if(row.rollSides===3||row.loops>0&&row.rolls>0)bothWays=true
+   if(row.rollSides===3||row.loops>0&&row.rolls>0&&!row.side)bothWays=true
    updrafts=Math.max(updrafts,row.cores||0)
   }
   return {bothWays,updrafts}

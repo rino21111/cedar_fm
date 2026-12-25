@@ -75,13 +75,6 @@
 @media(max-width:375px){
  .paper-flight nav button{padding-inline:.23em;font-size:12px}
 }
-.paper-flight .gl-wind{
- position:absolute;top:max(68px,calc(env(safe-area-inset-top) + 58px));left:max(14px,env(safe-area-inset-left));
- padding:.3em .55em;background:#1f1a20a6;color:#f8efcf;pointer-events:none;border-radius:4px;
- font-family:var(--pixel),sans-serif;text-shadow:0 1px #201316;font-variant-numeric:tabular-nums
-}
-.paper-flight.gl-notes .gl-wind{visibility:hidden}
-@media(max-height:390px){.paper-flight .gl-wind{top:54px}}
 .paper-flight.gl-pilot nav{display:none}
 .paper-flight.gl-pilot .gl-field{cursor:crosshair}
 .paper-flight.gl-pilot .gl-status{pointer-events:none}

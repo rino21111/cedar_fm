@@ -1466,6 +1466,17 @@
         fieldCall(name,(b,g,q=1,t=0)=>hit(b,g*v,q,p,t,ambience));
         deadlines.bird=Math.max(deadlines.bird,now-zero+rnd(11,20));
         break;
+      case 'geese': {
+        // Two notes that break upward, answered from along the line.
+        let phase=0
+        const honk=sample('goose.honk',.31,(t,w)=>{
+          phase+=(t<.082?338:462-90*t+11*sin(t*56)+17*w)/24000
+          return (sin(phase)+.71*sin(2*phase)+.62*sin(3*phase)+.27*sin(5*phase)+.07*w)*env(t,.013,.094)
+        })
+        for(const [t,q,g] of [[0,1,.071],[.37,.91,.052],[.62,1.12,.034],[1.09,.96,.057],[1.38,.86,.029]])
+          hit(honk,g*v,q,clip(p-.35+.19*t,-1,1),t,ambience)
+        break;
+      }
       case 'shutter':
         play(sharp(),.117,1.21);
         play(wood(),.104,.91,.022);

@@ -220,11 +220,13 @@ window.GlideSky=(()=>{
   box(0,-7,3,7,red);box(-3,-4,6,1,'#ffe69d');box(2,-5,2,2,'#fff9c9')
   g.restore()
  }
- function draw(g,art,{w,base,drift=0,t=0,rain=0,dusk=false,night=false,calm=false}){
+ function draw(g,art,{w,base,top=0,drift=0,t=0,rain=0,dusk=false,night=false,calm=false}){
   const b=round(base*4/3),clock=calm?0:t
   const offset=round((b-315)*.52)
   const lane=-round(drift*.88),crest=-round(drift*.49)
-  g.save();g.beginPath();g.rect(0,0,w,base);g.clip()
+  g.save();g.beginPath();g.rect(0,0,w,base+top);g.clip()
+  // An upright phone sees higher than the painting goes.
+  if(top){g.fillStyle=night?'#030c2b':'#196ad0';g.fillRect(0,0,w,top+1);g.translate(0,top)}
   g.scale(.75,.75);g.translate(round(w*2/3),0);g.imageSmoothingEnabled=false
   g.drawImage(art.sky,-mid,0)
   g.drawImage(art.clouds,-mid-round(drift*.06)+round(18*sin(clock*.055)),night?round(offset*.77):offset)

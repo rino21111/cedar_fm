@@ -5,7 +5,7 @@ const {join}=require('node:path')
 const {runInNewContext}=require('node:vm')
 const window={}
 runInNewContext(readFileSync(join(__dirname,'../js/paperthrow.js'),'utf8'),{window})
-const {measure,deck}=window.PaperThrow
+const {deck}=window.PaperThrow
 
 // Coordinates are in fractions of one arm extension. The input samples
 // use browser pixels and millisecond timestamps, including pointer-up.
@@ -17,49 +17,17 @@ function gesture(read,reach,ms,{arc=()=>0,span=320,n=15,delay=0,progress=t=>t,st
  if(delay)pts.push({...pts[n],t:pts[n].t+delay})
  return read(pts,span,stunt)
 }
-const swipe=(...args)=>gesture(measure,...args)
 const deckSwipe=(...args)=>gesture(deck,...args)
 
-test('valley power follows the speed of the forward stroke',()=>{
- const targets=[.22,.3,.4,.6,1]
- for(const power of targets){
-  const shoot=ms=>swipe((.22+power*4.96)*ms/1000,ms).power
-  assert.ok(Math.abs(shoot(180)-power)<.001)
-  assert.ok(Math.abs(shoot(80)-shoot(280))<.001)
- }
- assert.equal(swipe(.37,70).power,1)
- assert.ok(swipe(.7,180).power>swipe(.7,420).power+.39)
-})
-
-test('valley momentum survives changes to screen size, sample density and lift-off delay',()=>{
- const ref=swipe(.70,222)
- for(const span of [145,260,366])for(const n of [1,5,14,31,80]){
-  const release=swipe(.70,222,{span,n,arc:t=>t*.34,delay:61})
-  assert.ok(Math.abs(release.power-ref.power)<.005)
-  assert.deepEqual(Object.keys(release).sort(),['power','speed','valid'])
- }
-})
-
-test('in the valley, curves, jitter and lateral movement cannot aim or spin the plane',()=>{
- for(const sign of [-1,1])for(const n of [5,12,24,90]){
-  const arc=t=>sign*.85*Math.max(t-.62,0)
-  const ordinary=swipe(.72,180,{n})
-  assert.deepEqual(swipe(.72,180,{arc,n}),ordinary)
-  assert.deepEqual(swipe(.72,180,{n,arc:t=>Math.sin(t*41)/160}),ordinary)
- }
- const test=xs=>measure(xs.map((x,i)=>({x,t:i*30})),320)
+test('jitter near lift-off is forgiven and a hold cancels the throw',()=>{
+ const test=ys=>deck(ys.map((x,i)=>({x,y:0,t:i*30})),320)
  assert.ok(test([0,80,150,147]).valid)
  assert.equal(test([0,80,150,121]).valid,false)
+ assert.ok(deckSwipe(.43,106,{delay:66}).valid)
+ assert.equal(deckSwipe(.43,106,{delay:200}).valid,false)
 })
 
-test('a short coast carries the driving stroke, but a hold dissipates the momentum',()=>{
- const power=ms=>swipe(.43,106,{delay:ms}).power
- assert.ok(Math.abs(power(66)-power(0))<1e-8)
- assert.ok(power(145)<power(0)*.5)
- assert.equal(power(200),0)
-})
-
-for(const [mode,read] of [['valley',measure],['deck',deck]]){
+for(const [mode,read] of [['throws',deck]]){
  const swipe=(...args)=>gesture(read,...args)
  test(mode+' – acceleration at release matters, a stopped hand cancels and a new windup starts fresh',()=>{
   const smooth=swipe(.72,230)
@@ -136,17 +104,13 @@ test('deck throws tolerate finger jitter and small lift-off reversals',()=>{
  assert.ok(deck([0,80,150,147].map((x,i)=>({x,y:0,t:i*30})),320).valid)
 })
 
-test('a diagonal changes deck speed and angle but never affects valley launch',()=>{
+test('a diagonal changes the speed and angle of a throw',()=>{
  const up=t=>t*.5,down=t=>-t*.5
  const level=deckSwipe(.5,220),dive=deckSwipe(.5,220,{arc:down}),climb=deckSwipe(.5,220,{arc:up})
  assert.equal(climb.angle,40)
  assert.equal(dive.angle,-26)
  assert.ok(Math.abs(climb.speed-Math.SQRT2*level.speed)<1e-8)
  assert.equal(climb.power,dive.power)
- assert.deepEqual(swipe(.5,220,{arc:up}),swipe(.5,220))
- const axial=[{x:0,t:0},{x:88,t:33}]
- assert.ok(measure(axial,320).valid)
- assert.equal(deck(axial,320).valid,false)
  assert.equal(deckSwipe(.2,105,{arc:t=>t*.8}).valid,false)
 })
 
@@ -243,22 +207,20 @@ function stick(){
  return {x:120,y:400,center:400,span:70,travel:0}
 }
 
-test('Valley steering pushes the nose down moving up, and pulls it up moving down',()=>{
+test('Valley steering raises the nose moving up and lowers it moving down',()=>{
  const s=stick(),{steer}=window.PaperThrow
- steer(s,120,400,10)
- assert.equal(steer(s,80,328,70),-1)
- assert.ok(s.bank<0)
- assert.equal(steer(s,192,472,680),1)
- assert.equal(s.nose,1)
- assert.equal(s.bank,1)
+ steer(s,120,400)
+ assert.equal(steer(s,80,328),1)
+ assert.equal(steer(s,192,472),-1)
+ assert.equal(s.nose,-1)
 })
 
-test('reversing a long drag passes through neutral and smoothly returns to climb',()=>{
+test('reversing a long drag passes through neutral and smoothly returns to a dive',()=>{
  const s=stick(),{steer}=window.PaperThrow
- assert.equal(steer(s,120,115),-1)
- assert.ok(steer(s,120,140)<0)
- assert.equal(steer(s,120,187),0)
- assert.ok(steer(s,120,210)>0&&s.nose<.5)
- assert.equal(steer(s,120,270),1)
+ assert.equal(steer(s,120,115),1)
+ assert.ok(steer(s,120,140)>0)
+ assert.ok(steer(s,120,187)===0)
+ assert.ok(steer(s,120,210)<0&&s.nose>-.5)
+ assert.equal(steer(s,120,270),-1)
  assert.equal(s.travel,285)
 })
