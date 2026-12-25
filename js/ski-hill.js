@@ -195,7 +195,8 @@ window.SkiHill=(()=>{
  const LENGTH=x,LEAP={x,y,to:x+3000,down:330,time:3.55}
  keys.push([x+130,y+370],[x+2560,y+370],[x+2760,y+296],[LEAP.to,y+LEAP.down],[LEAP.to+700,y+440],[LEAP.to+3000,y+450],[LEAP.to+9000,y+460])
  lakes.push({l:x+130,r:x+2560,y:y+370,id:lakes.length,wide:true})
- const FINISH=LEAP.to+1150
+ // Where the snow runs out, and where he comes to a stand by the car
+ const FINISH=LEAP.to+1150,STOP=FINISH+240,melt=x=>clamp((x-(FINISH-900))/760)
  for(const q of pups)q.r=q.crest[min(q.crest.length-1,q.n-1+q.waves)][0]-80
  // The snow, and how steep it is there
  let last=1
@@ -225,5 +226,5 @@ window.SkiHill=(()=>{
  function hang(day){
   return bells.map(b=>{if(b.list[0].track!=null||b.list[0].snow)return {...b,list:b.list.map(q=>({...q}))};const u=rand(b.id+1,day||1),far=(u-.5)*90,up=(rand(b.id+1,(day||1)+40)-.35)*34;return {...b,list:b.list.map(q=>({x:q.x+far,y:q.y-up}))}})
  }
- return {PLACES,LENGTH,LEAP,FINISH,START,shelves,gusts,ropes,ices,bells,pups,signs,tracks,caves,lakes,pads,slides,falls,curtains,boughs,sights,spot,keys,ground,slope,shelf,height,steep,place:at,altitude,snow,hang,clamp,mix,ease,rand}
+ return {PLACES,LENGTH,LEAP,FINISH,STOP,melt,START,shelves,gusts,ropes,ices,bells,pups,signs,tracks,caves,lakes,pads,slides,falls,curtains,boughs,sights,spot,keys,ground,slope,shelf,height,steep,place:at,altitude,snow,hang,clamp,mix,ease,rand}
 })()

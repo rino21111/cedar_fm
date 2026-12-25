@@ -41,6 +41,7 @@ window.SkiSound=(()=>{
    if(e.type==='pupOut'||e.type==='pupIn')fx('leash',.4)
    if(e.type==='bell')Climb.chime?.(SCALE[e.n%7],e.pup?.8:1.1)
    if(e.type==='slide')fx('crunch',.9)
+   if(e.type==='still')fx('step',.6)
    if(e.type==='shatter'){fx('crunch',.5);[6,4,5].forEach((n,i)=>Climb.chime?.(SCALE[n]*2,.35,.5,i*.05))}
    if(e.type==='dump'){fx('crunch',.4);fx('cloth',.4)}
    if(e.type==='breach'){fx('crunch',1);fx('step',.9)}

@@ -31,9 +31,10 @@ window.SkiCard=(()=>{
   for(const [o,c] of [[0,L.lit],[.05,L.mid],[.13,L.shade],[.24,L.deep]]){g.fillStyle=c;g.beginPath();g.moveTo(0,h);for(let i=0;i<=20;i++){const u=i/20;g.lineTo(u*w,h*(.64+o+.2*u+.05*Math.sin(u*7)))}g.lineTo(w,h);g.fill()}
  }
  const caption=k=>k?.spun>1?k.spun+' times round, over the lake':k?.spun?'Once round, over the lake':'Over the lake'
- function open(s,api,run){
+ // `then` hears once whether he is going straight back up.
+ function open(s,api,run,then){
   let left=false,frame=0
-  const home=()=>{if(left)return;left=true;api.go('station',632,424,'left')}
+  const leave=again=>{if(left)return;left=true;then(again)}
   api.show('Your run down the mountain',host=>{
    const root=document.createElement('div');root.className='ski-card'
    const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
@@ -53,7 +54,7 @@ window.SkiCard=(()=>{
     li.append(cv,name,make('span','ski-now',n(now)));list.append(li);views.push([cv,(g,w,h)=>glimpse(g,p,w,h)])
    })
    const row=make('div','ski-go'),button=(text,go)=>{const b=make('button','',text);b.type='button';b.onclick=()=>{api.fx('click');go()};row.append(b);return b}
-   const first=button('Ski it again',()=>{left=true;api.close();Ski.again()}),last=button('Take them off',()=>{api.close();home()})
+   const first=button('Ski it again',()=>{leave(true);api.close()}),last=button('Take them off',()=>api.close())
    const side=make('section','ski-side');side.append(list,row);root.append(top,side);host.append(root);first.focus({preventScroll:true})
    function size(){
     const dpr=min(3,window.devicePixelRatio||1)
@@ -68,9 +69,10 @@ window.SkiCard=(()=>{
    return {
     key(e){
      if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return false
-     (document.activeElement===first?last:first).focus();return true
+     const to=document.activeElement===first?last:first
+     to.focus();return true
     },
-    destroy(){cancelAnimationFrame(frame);watch.disconnect();if(!left)setTimeout(home,0)}
+    destroy(){cancelAnimationFrame(frame);watch.disconnect();leave(false)}
    }
   })
  }

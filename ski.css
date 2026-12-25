@@ -46,3 +46,5 @@
 #windwardPad.ski :is(.walk,.shelf){display:none}
 #windwardPad.ski .up,#windwardPad.ski .up.on{position:absolute;inset:0;width:100%;height:100%;opacity:0;background:none!important}
 #game:has(#windwardPad.ski) #feedback{top:auto;bottom:max(12%,calc(env(safe-area-inset-bottom) + 40px))}
+/* The hill has its own hours, so the clock steps aside */
+#game:has(#windwardPad.ski) #sky{visibility:hidden}

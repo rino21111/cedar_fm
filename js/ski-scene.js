@@ -70,16 +70,20 @@ window.SkiScene=(()=>{
  function prepare(){if(ready)return;plan??=build();while(!plan.next().done);plan=null;ready=true}
  // ---- the snow he rides
  const thick=x=>25+5*sin(x*.021)+4*sin(x*.057+1)+3*sin(x*.13)
+ // Down by the station it is still summer. The snow gives out in patches.
+ const MOSS={deep:'#12262b',shade:'#1f4a3a',mid:'#37713f',snow:'#5b9a46',lit:'#a3c95c'}
  function crust(g,x0,x1,top,id,deep=1,bare=()=>false){
-  const L=look(id)
+  const winter=look(id)
   for(let x=x0;x<x1;x+=1.5){
    if(bare(x))continue
+   const gone=H.melt(x),green=gone>0&&top===H.ground&&.5+.3*sin(x*.031)+.2*sin(x*.083+2)+.08*(rand(floor(x/4),6)-.5)<gone*1.15,L=green?MOSS:winter
    const y=top(x),m=(top(x+4)-top(x-4))/8,n=rand(floor(x/3),2),d=thick(x)*deep*clamp(1.15-abs(m)*.45,.5,1),fall=clamp(m*2.2+.1)
    const box=(c,a,b)=>{g.fillStyle=c;g.fillRect(x,round((y+a)*F)/F,1.6,b)}
    box(L.deep,0,d+7+3*n);box(L.shade,0,d+3*n)
    box(L.mid,0,d*.68+3*n+3*sin(x*.044))
    box(L.snow,0,d*mix(.36,.52,fall)+2*n+2*sin(x*.075+2));box(L.lit,-1,3+3*fall)
    // Ripples the wind has left
+   if(green){if(rand(floor(x/3),7)<.5)box(rand(floor(x),8)<.5?L.lit:L.snow,-3-6*rand(floor(x/3),9),7);continue}
    if(sin(x*.09+sin(x*.017)*5)>.72)box(fall>.5?L.lit:L.mid,8+4*sin(x*.05),1.5)
    if(rand(floor(x/1.5),4)<.035){const l=(6+16*rand(floor(x),5))*deep;for(let i=0;i<3;i++){g.fillStyle=i?L.shade:L.snow;g.fillRect(x+i,y+d,1,l*(1-i*.3))}}
   }
@@ -143,7 +147,7 @@ window.SkiScene=(()=>{
   const edge=(a,b)=>{g.beginPath();g.moveTo(a,top+tall);for(let x=a;x<b;x+=6)g.lineTo(x,H.ground(x)+3);g.lineTo(b,H.ground(b)+3);g.lineTo(b,top+tall);g.closePath()}
   // Boulders standing behind his line
   for(let k=0;k<3;k++){
-   const x=x0+40+rand(i*3+k,21)*(CW-90),w=26+44*rand(i*3+k,22);if(rand(i*3+k,23)<.45||cut(x)||cut(x+w)||wet(x)||wet(x+w)||abs(H.slope(x))>1)continue
+   const x=x0+40+rand(i*3+k,21)*(CW-90),w=26+44*rand(i*3+k,22);if(rand(i*3+k,23)<.45||x+w>H.STOP-340&&x<H.STOP+300||cut(x)||cut(x+w)||wet(x)||wet(x+w)||abs(H.slope(x))>1)continue
    rock(g,x,max(H.ground(x),H.ground(x+w))+8,w,w*.7,id)
   }
   yield
@@ -220,6 +224,7 @@ window.SkiScene=(()=>{
    if(e.type==='skip')for(let i=0;i<2;i++)rings.push({x:e.x,y:e.y+3,r:60+40*i,q:-.12*i,c:L.ice[0],flat:true})
    if(e.type==='bounce'||e.type==='leap')snow(26,a.x,a.y,.9)
    if(e.type==='slide')shake=.8
+   if(e.type==='still')snow(calm?6:16,a.x+16,a.y,.5)
    if(e.type==='breach'){shake=.5;for(let i=0;i<(calm?16:64);i++)add(e.x+rnd(-90,140),e.y,rnd(-180,320),-rnd(60,560),rnd(.7,1.5),rnd(4,15),L.ice[i%3],620,i%2?'shard':undefined)}
    if(e.type==='track'&&e.kind==='loop')rings.push({x:a.x+70,y:a.y-160,r:210,q:0,c:L.ice[1]})
    if(e.type==='photo')flash=1
@@ -250,8 +255,8 @@ window.SkiScene=(()=>{
  /* The eye rides on a soft arm. It matches his speed rather than his place, so a
     landing or a burst moves him in the picture and never jolts the picture. */
  function follow(dt,a,extent,snap){
-  const upright=V>600,base=clamp(extent/1040,upright?.58:.52,.86),up=H.ground(a.ex)-a.y,high=clamp((up-110)/800),fast=clamp((a.vx-460)/320),far=a.leap===1?.56:a.track?a.track.kind==='loop'?.84:.74:1
-  const z=base*mix(1,upright?.8:.66,ease(high))*mix(1.04,.92,fast)*far,wide=extent/z,ahead=a.track?.42:.3,want=a.track?a.y-60:mix(a.y-34,H.ground(a.ex+wide*.24)-60,a.leap===1?.36:.42),vx=a.evx*SkiRide.PACE*a.slow
+  const upright=V>600,base=clamp(extent/1040,upright?.58:.52,.86),up=H.ground(a.ex)-a.y,high=clamp((up-110)/800),fast=clamp((a.vx-460)/320),home=a.leap===2?ease((a.x-H.FINISH+700)/800):0,far=a.leap===1?.56:home?1+(upright?.24:.12)*home:a.track?a.track.kind==='loop'?.84:.74:1
+  const z=base*mix(1,upright?.8:.66,ease(high))*mix(1.04,.92,fast)*far,wide=extent/z,ahead=a.track?.42:.3,want=a.track?a.y-60:mix(a.y-34,H.ground(a.ex+wide*.24)-60,a.leap===1?.36:.42)-(upright?(.06+.13*home)*540/.58:0),vx=a.evx*SkiRide.PACE*a.slow
   if(!cam||snap)cam={x:0,z,vz:0,px:a.ex,vx,py:want,vy:0,ahead}
   cam.ahead+=(ahead-cam.ahead)*(1-exp(-dt*1.6))
   const n=max(1,ceil(dt*120))
@@ -289,13 +294,14 @@ window.SkiScene=(()=>{
   for(const q of H.caves)if(on(q.l,q.r)){P.cave(g,q,cam,L,tile('windward'));for(const c of H.curtains)if(on(c.x-60,c.x+200))P.curtain(g,c,a,L)}
   P.trees(g,l,r);P.boughs(g,l,r,a,t,L);P.cabins(g,l,r,a,t,L)
   for(const q of H.tracks)if(q.kind==='spiral'&&on(q.cx-q.R-80,q.cx+q.R+80)){const id=H.place(q.l-9).id;P.pillar(g,q,id,tile(id))}
-  if(on(H.FINISH-900,H.FINISH+600))P.stop(g,t,L)
+  if(on(H.STOP-400,H.STOP+400))P.stop(g);if(l<1500)P.peak(g)
   for(const s of H.shelves)if(on(s.l,s.r))stilts(g,s)
   for(const q of H.signs)if(on(q.x-60,q.x+60))sign(g,q,t)
   for(const q of H.ropes)if(on(q.x0-60,q.x1+60))posts(g,q)
   for(const q of H.tracks)if(q.kind==='loop'&&on(q.l-q.R-90,q.r+q.R+90))P.loop(g,q,L)
   if(old)trail(g,a,old,t)
   for(let i=floor(l/CW);i<=floor(r/CW);i++){const c=chunk(i);g.drawImage(c.c,c.x,c.y,c.c.width/F,c.c.height/F);const y=c.y+c.c.height/F;if(y<cam.y+cam.tall){g.fillStyle=look(c.id).deep;g.fillRect(c.x,y-1,CW+1,cam.tall);for(const q of H.lakes)if(q.r>c.x&&q.l<c.x+CW){const b=max(q.l,c.x);g.fillStyle=look(c.id).void[1];g.fillRect(b,y-1,min(q.r,c.x+CW+1)-b,cam.tall)}}}
+  if(on(H.STOP-400,H.STOP+400))P.platform(g)
   for(const q of H.ices)if(on(q.l,q.r))bridge(g,q,a,L)
   for(const q of H.lakes)if(on(q.l,q.r))mirror(g,q,p,l,r)
   for(const q of H.sights){
@@ -405,8 +411,11 @@ window.SkiScene=(()=>{
  function sign(g,q,t){
   const y=H.ground(q.x)+6
   if(q.kind==='cairn'){for(const [dx,dy,w,h] of [[0,0,40,15],[2,13,31,12],[-2,24,24,11],[2,34,15,9]]){g.fillStyle='#1b1a30';g.beginPath();g.ellipse(q.x+dx,y-dy-h/2,w/2+1.6,h/2+1.6,0,0,7);g.fill();g.fillStyle='#8b7f92';g.beginPath();g.ellipse(q.x+dx,y-dy-h/2,w/2,h/2,0,0,7);g.fill();g.fillStyle='#d9c4bd';g.beginPath();g.ellipse(q.x+dx-w*.1,y-dy-h*.7,w*.32,h*.2,0,0,7);g.fill()}return}
-  line(g,'#160d10',7,q.x,y,q.x,y-92);line(g,'#8e5634',4,q.x,y,q.x,y-92);line(g,'#ffc07e',1.4,q.x-1,y,q.x-1,y-91)
-  for(let j=0;j<44;j++){const v=y-88+sin(j*.18-t*7)*j*.1+j*.06,h=24-j*.42;g.fillStyle='#7f2838';g.fillRect(q.x+3+j,v,1.4,h+2);g.fillStyle=sin(j*.18-t*7+.8)>0?'#ff6f33':'#e9472b';g.fillRect(q.x+3+j,v,1.4,h);g.fillStyle='#ffca69';g.fillRect(q.x+3+j,v,1.4,2)}
+flag(g,q.x,y,t)
+ }
+ function flag(g,x,y,t){
+  line(g,'#160d10',7,x,y,x,y-92);line(g,'#8e5634',4,x,y,x,y-92);line(g,'#ffc07e',1.4,x-1,y,x-1,y-91)
+  for(let j=0;j<44;j++){const v=y-88+sin(j*.18-t*7)*j*.1+j*.06,h=24-j*.42;g.fillStyle='#7f2838';g.fillRect(x+3+j,v,1.4,h+2);g.fillStyle=sin(j*.18-t*7+.8)>0?'#ff6f33':'#e9472b';g.fillRect(x+3+j,v,1.4,h);g.fillStyle='#ffca69';g.fillRect(x+3+j,v,1.4,2)}
  }
  function bell(g,q,a,t){
   const age=q.rung==null?9:a.clock-q.rung;if(q.rung!=null&&age>1.1)return
@@ -482,5 +491,5 @@ window.SkiScene=(()=>{
   }
   g.globalAlpha=1
  }
- return {postcard,view,open:open_,skies:id=>skies[id],range:id=>strips[id+1],begin,prepare,drop,fresh,advance,follow,paint,finish,man,sky,get cam(){return cam},build,look,shine:()=>shown}
+ return {postcard,view,flag,open:open_,skies:id=>skies[id],range:id=>strips[id+1],begin,prepare,drop,fresh,advance,follow,paint,finish,man,sky,get cam(){return cam},build,look,shine:()=>shown}
 })()

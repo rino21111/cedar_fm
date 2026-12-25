@@ -17,14 +17,14 @@ window.SkiPlaces=(()=>{
  const look=id=>LOOK[id]||LOOK.windward,cols=s=>MountainStone.palette(s).face
  const shine=(g,...p)=>{ClimbPaint.shine(g,...p);g.globalAlpha=1}
  // ---- the paintings this borrows from the rest of the game
- const art={},FILES={grotto:'windward-grotto.webp',boughs:'lanternwood-boughs.webp',grove:'roadgrove.png',station:'station.png',hart:'whitehart.png',billows:'windward-billows.webp'}
+ const art={},FILES={grotto:'windward-grotto.webp',boughs:'lanternwood-boughs.webp',grove:'roadgrove.png',station:'station.png',crest:'crest.png',hart:'whitehart.png',billows:'windward-billows.webp'}
  let loading=null
  const load=()=>loading??=Promise.all(Object.entries(FILES).map(([k,f])=>SceneRaster.loadImage(new Image(),f).then(i=>{art[k]=i},()=>{}))).then(()=>true)
  let made={}
  // Everything that would otherwise be made the first time it comes into view
  function*warm(){
   const c=canvas(4,4),g=c.getContext('2d');for(const k in art){g.drawImage(art[k],0,0,4,4);yield}
-  if(art.grotto)hall();yield;skin();yield;puff('crown');yield;if(art.billows)for(let i=0;i<3;i++)bank(i);yield;cabin();yield
+  if(art.grotto)hall();yield;skin();yield;puff('crown');yield;if(art.billows)for(let i=0;i<3;i++)bank(i);yield;cabin();yield;if(art.station){halt();yield;planks();yield}if(art.crest){stone();yield}
   for(const id of ['sleepingstones','weepingstair','lanternwood'])for(let i=0;i<4;i++){clump(id,i);yield}
  }
  function drop(){for(const k in made){for(const c of [made[k]].flat())if(c?.getContext)c.width=0;delete made[k]}}
@@ -341,13 +341,53 @@ window.SkiPlaces=(()=>{
   }
  }
  // The lower station, and the car waiting
- function stop(g,t,L){
-  const x=H.FINISH+190,y=H.ground(x),b=(c,...p)=>{g.fillStyle=c;g.fillRect(...p)}
-  for(const [c,w] of [['#160d18',7],['#8a94a8',2.6]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x-2600,y-1500);g.lineTo(x+4,y-222);g.lineTo(x+320,y-214);g.stroke()}
-  b('#160d18',x+218,y-226,26,240);b('#7c4a2c',x+222,y-222,18,236);b('#c57a40',x+223,y-222,4,236);b('#160d18',x-60,y-232,310,20);b('#8e5634',x-56,y-229,302,13);b('#d0874a',x-56,y-229,302,3)
-  gondola(g,x,y-118,.55,.01*sin(t))
-  b('#160d18',x-190,y-6,470,22);b('#8e5634',x-187,y-3,464,8);for(let i=0;i<16;i++)b('#4e2c22',x-187+i*29,y-3,2,14)
-  for(const [w,h,c] of [[240,12,L.shade],[236,9,L.snow],[220,4,L.lit]]){g.fillStyle=c;g.beginPath();g.ellipse(x+45,y-5,w,h,0,PI,PI*2);g.fill()}
+ /* The two ends of the run are the rooms he walks in and out of, so they are
+    cut from the same paintings. */
+ function cut(img,z,parts,rounds=[]){
+  const c=canvas(img.naturalWidth*z,img.naturalHeight*z),k=c.getContext('2d');k.scale(z,z);k.imageSmoothingQuality='high'
+  k.beginPath();for(const p of parts){k.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)k.lineTo(p[i],p[i+1]);k.closePath()}
+  for(const [x,y,r] of rounds){k.moveTo(x+r,y);k.arc(x,y,r,0,PI*2)}
+  k.clip();k.drawImage(img,0,0);return c
  }
- return {LOOK,look,air,warm,load,drop,sky,grove,trees,loop,pillar,cave,roof,curtain,ice,fish,huts,cabins,boughs,tunnel,log,hart,slide,cloud,ravens,stop,puff,art}
+ const bar=(x,y,w,h)=>[x,y,x+w,y,x+w,y+h,x,y+h]
+ const Z=.36,FEET=739,HERE=1045
+ const halt=()=>once('halt',()=>{
+  // One layer at a time, or two shapes that cross would cancel out.
+  const parts=[bar(585,65,750,41),bar(585,65,55,56),bar(592,118,20,56),bar(790,168,400,30),
+   [852,302,990,195,1002,198,854,330],[855,240,975,104,993,104,858,268],[990,104,1008,104,1062,172,1042,172],[1070,172,1105,120,1120,125,1085,172],[638,106,660,106,716,170,690,170],[750,170,808,115,808,138,772,170],
+   [807,70,852,70,854,520,862,565,882,570,882,668,790,668,790,570,806,565,812,520],
+   [208,262,280,172,790,172,792,262,788,264,788,668,256,668,256,500,252,270],
+   bar(1495,537,165,10),bar(1495,579,165,9),bar(1495,617,165,10),bar(1497,537,11,118),bar(1518,537,10,118),bar(1647,537,13,118),bar(1481,648,62,21),bar(1632,648,40,21),
+   [1225,115,1270,115,1275,230,1290,255,1308,290,1358,290,1358,322,1440,332,1470,350,1480,380,1480,630,1468,652,1040,652,1020,630,1018,380,1030,345,1060,330,1130,328,1135,290,1190,288,1212,255,1220,230],bar(880,657,602,14)]
+  const c=canvas(1672*Z*F,680*Z*F),g=c.getContext('2d')
+  const lay=(...a)=>{const q=cut(art.station,Z*F,...a);g.drawImage(q,0,0);q.width=0}
+  for(const p of parts)lay([p]);lay([],[[1160,133,46],[1330,133,46]])
+  // The post on the far side stands out of the picture
+  g.scale(Z*F,Z*F);for(const [x,y,w,h,q] of [[1482,160,34,500,'#211c28'],[1487,163,22,494,'#725046'],[1489,163,6,494,'#e7b163'],[1340,170,176,26,'#211c28'],[1342,173,170,17,'#66483e'],[1342,173,170,4,'#f4c17c']]){g.fillStyle=q;g.fillRect(x,y,w,h)}
+  return c
+ })
+ const planks=()=>once('planks',()=>{const c=canvas(1672*Z*F,190*Z*F),g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(art.station,0,670,1672,190,0,0,c.width,c.height);return c})
+ const stone=()=>once('stone',()=>{const p=[122,600,130,545,150,500,195,490,190,435,205,395,255,360,255,310,275,270,310,245,355,232,358,190,390,155,420,140,430,110,480,88,530,90,565,110,610,135,622,165,620,195,660,200,682,220,680,265,665,282,720,285,750,335,748,370,752,395,750,440,800,440,830,475,835,505,855,545,872,620,840,632,780,630,700,612,560,580,500,590,420,620,340,635,240,610,180,590].map((v,i)=>i%2?20+v/4:30+v/4)
+  const c=canvas(270*.4*F,190*.4*F),g=c.getContext('2d');g.scale(.4*F,.4*F);g.imageSmoothingQuality='high';g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.clip();g.drawImage(art.crest,1580,350,270,190,0,0,270,190);return c})
+ const haul=(g,...p)=>{for(const [c,w] of [['#160d18',4.6],['#8a7a80',1.6]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()}}
+ // The far end of the peak: the cairn with its brass sight, and the cable going down
+ function peak(g){
+  const y=H.ground(-70);if(!art.crest)return
+  haul(g,-900,y-420,2600,y+330)
+  g.drawImage(stone(),-70-54,y-68,108,76)
+ }
+ // The lower station, as it stands. The platform comes in front of the snow.
+ function stop(g){
+  if(!art.station)return
+  const x=H.STOP-HERE*Z,y=H.ground(H.STOP)-FEET*Z
+  haul(g,x-2300,y-1360,x+1160*Z,y+84*Z,x+1330*Z,y+84*Z);g.drawImage(halt(),x,y,1672*Z,680*Z)
+ }
+ function platform(g){
+  if(!art.station)return
+  const x=H.STOP-HERE*Z,y=H.ground(H.STOP)-FEET*Z,l=x+190*Z,w=1482*Z,t=y+670*Z,h=150*Z
+  g.fillStyle='#1b1016';g.fillRect(l-3,t+h-2,w+6,16);for(let i=0;i<7;i++)g.fillRect(l+10+i*(w-32)/6,t+h,12,24)
+  g.save();g.beginPath();g.moveTo(l,t);g.lineTo(l+w,t);g.lineTo(l+w,t+h);g.lineTo(l-14,t+h);g.closePath();g.clip();g.drawImage(planks(),x,t,1672*Z,190*Z);g.restore()
+  g.fillStyle='#6d3524';g.fillRect(l-14,t+h,w+14,8);g.fillStyle='#c9743c';g.fillRect(l-14,t+h,w+14,2)
+ }
+ return {LOOK,look,air,warm,load,drop,sky,grove,trees,loop,pillar,cave,roof,curtain,ice,fish,huts,cabins,boughs,tunnel,log,hart,slide,cloud,ravens,stop,peak,platform,puff,art}
 })()

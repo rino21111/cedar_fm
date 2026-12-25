@@ -16,7 +16,7 @@ window.SkiRide=(()=>{
   function place(x,day){
    snow=H.snow(day);bells=H.hang(day).map(b=>({...b,got:0,list:b.list.map(q=>({...q,rung:null}))}))
    Object.assign(a,{x,y:H.ground(x),v:SLOW,vx:SLOW,vy:0,on:null,air:false,held:false,sink:0,float:1,boost:0,jumped:false,ready:-9,angle:atan(H.slope(x)),flip:0,turn:0,spun:0,flown:0,landed:9,force:0,
-    rope:null,roped:0,gust:0,clock:0,done:false,broken:{},hit:{},track:null,s:0,hop:0,hv:0,roll:0,face:1,front:true,ex:x,evx:SLOW,slide:null,leap:0,photo:null,skips:0,beast:null,slow:1,
+    rope:null,roped:0,gust:0,clock:0,done:false,broken:{},hit:{},track:null,s:0,hop:0,hv:0,roll:0,face:1,front:true,ex:x,evx:SLOW,slide:null,leap:0,photo:null,still:false,skips:0,beast:null,slow:1,
     snow,bells,seen:{},rough:0,
     chain:{points:0,links:0,left:0,names:[]},score:0,places:{},pup:{out:false,x,y:0,vx:0,vy:0,air:false,back:0,turn:0,hop:0}})
    press=0;events.length=0
@@ -236,6 +236,8 @@ window.SkiRide=(()=>{
    // The run out: he lets the skis slide round and stops by the tram.
    if(a.leap&&!a.air){
     const u=clamp((a.x-H.LEAP.to-300)/(H.FINISH-H.LEAP.to-300));a.v=min(a.v,mix(690,170,u))
+    // Onto the boards, and to a stand beside the car
+    if(a.done){const k=clamp((H.STOP-a.x)/(H.STOP-H.FINISH));a.v=170*Math.sqrt(k);if(k<.004&&!a.still){a.still=true;a.v=0;a.x=H.STOP;tell('still')}if(a.still){a.v=a.vx=0;a.x=H.STOP}}
    }
    if(a.ex==null){a.ex=a.x;a.evx=a.vx}
    passing(x0,dt)

@@ -227,7 +227,7 @@ Hold **Shift** to jog on foot. Tap the clock for the local temperature and forec
 
 ### Skiing down
 
-A pair of skis stands in the snow by the door of the summit hut. Choose **Ski down to the forest** and go back past every place you climbed. It takes two to three minutes and ends at the lower tram station.
+The skis stand at the far end of **Bellweather Peak**, past the cairn, beside a red flag. Choose **Ski down to the forest** or just walk off the end of the peak. You go back past every place you climbed and stop beside the gondola at the lower tram station. It takes two to three minutes.
 
 There is one thing to press: **Space**, **Up** or the mouse button. On a phone, tap anywhere on the picture. Held upright, the hill fills the whole screen. Press it and he jumps, the same as on the climb. Keep holding and he turns over. Press again in the air for another flip. Land one and the skis run faster for a while. Nothing on the hill can stop you.
 
@@ -240,7 +240,7 @@ There is one thing to press: **Space**, **Up** or the mouse button. On a phone, 
 
 The last jump goes over the lake in slow motion, with time for as many flips as you like, and somebody takes a photo.
 
-Everything scores. Link things before the bar under the score runs out and they multiply, up to ten times. A flip you don't finish ends the chain, but you keep what it was worth. At the bottom you get the photo, what the run came to and how you did in each place. The photo and a trail map with your line on it go into **Journal → Finds**. Your best run skis with you next time as a pale figure. New snow, wind and fast days take turns, and the bells hang a little differently each morning. **Home** ends the run.
+Everything scores. Link things before the bar under the score runs out and they multiply, up to ten times. A flip you don't finish ends the chain, but you keep what it was worth. At the station you get the photo, what the run came to and how you did in each place. The photo and a trail map with your line on it go into **Journal → Finds**. Your best run skis with you next time as a pale figure. New snow, wind and fast days take turns, and the bells hang a little differently each morning. The skis stay by the car, so you can ride up and go again. After your first run the way down is marked on the gondola map. **Home** ends the run.
 
 <details>
 <summary>Lookouts and the refuge</summary>

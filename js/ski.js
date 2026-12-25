@@ -1,13 +1,13 @@
-/* The long way home. The skis stand by the hut on Bellweather Peak. The run
-   goes down past the places the climb came up through, and ends where the
-   climb began. ski-hill.js is the hill, ski-ride.js how it feels, ski-scene.js
+/* The long way home. The skis stand at the far end of Bellweather Peak. The run
+   goes down past the places the climb came up through, and ends at the lower
+   station, where the climb began. ski-hill.js is the hill, ski-ride.js how it feels, ski-scene.js
    how it looks. */
 window.Ski=(()=>{
  'use strict'
  const {abs,min,max,round,floor,PI}=Math
  const H=window.SkiHill,{clamp,mix,ease}=H,W=1584,RATE=8
  const ride=SkiRide.make(),a=ride.a
- let S,A,pad=null,ready=false,extent=960,over=0,tape=[],ghost=null,name=null,owed=0,pace=1/60,total=0,count=null
+ let S,A,pad=null,ready=false,extent=960,over=0,tape=[],ghost=null,name=null,owed=0,pace=1/60,total=0,count=null,done=null,off=false
  const saved=s=>s.discover.ski
  // A line only fits the hill it was skied on.
  const HILL=round(H.LENGTH),drawn=k=>k?.hill===HILL?k.line:null
@@ -30,7 +30,15 @@ window.Ski=(()=>{
  }
  function enter(s,api,from){
   pad?.remove();pad=null;upright.close();input.reset()
-  if(s.room!=='ski'){SkiSound.stop();if(from==='ski'){SkiScene.drop();ready=false}return}
+  off=false
+  if(s.room!=='ski'){
+   SkiSound.stop();ready=false
+   if(from==='ski'&&s.room==='station'&&done)show(s,api)
+   else if(from==='ski')SkiScene.drop()
+   if(s.room==='crest')offer(s,api)
+   return
+  }
+  done=null
   S=s;A=api;begin(s)
   pad=window.MountainPad?.({press:input.press,release:input.release,turn(){}},'Jump. Keep holding to flip.','windward')
   pad?.classList.add('ski');upright.open()
@@ -80,7 +88,7 @@ window.Ski=(()=>{
   Object.assign(s.dog,{room:'ski',x:W/2,y:414,bed:false,couch:false,dir:'right'})
   v.player={t:v.t,jacket:true,alpine:true,boots:true,pose:'stand',dir:'right',calm:s.calm}
   v.pet={t:v.t,pose:'stand',dir:'right'}
-  if(over>1.7){over=-1e9;arrive(s,api)}
+  if(over>2.9){over=-1e9;arrive(s,api)}
   return true
  }
  function notes(){
@@ -102,9 +110,27 @@ window.Ski=(()=>{
   const run={score:a.score,places:{...a.places},line,old:drawn(old),best:old.best||{},top:old.top||0,record:!!old.top&&a.score>=old.top,gained,photo,count}
   keep({runs:(old.runs||0)+1,best,top:max(old.top||0,a.score),line:record?line:old.line,hill:HILL,photo,day:s.day,minute:s.minute,first:old.first||{day:s.day,minute:s.minute}})
   if(!old.runs)Journal.remember?.(s,'skiRun','We skied down from the top of Bellweather. He kept jumping out to run beside me, and he never once wanted to stop.')
-  api.save();SkiCard.open(s,api,run)
+  api.save();done=run;api.through('station',...FOOT)
  }
- function again(){begin(S);call(H.PLACES[0])}
+ // He steps out of his skis beside the car. The run is read out there.
+ const FOOT=[600,424,'right']
+ function show(s,api){
+  const run=done;done=null
+  const wait=()=>{
+   if(s.room!=='station'){SkiScene.drop();return}
+   if(document.querySelector('#modal[open]')){setTimeout(wait,400);return}
+   SkiCard.open(s,api,run,again=>{if(again)setTimeout(()=>api.go('ski'),0);else SkiScene.drop()})
+  }
+  setTimeout(wait,s.calm?200:900)
+ }
+ // Said once, up where he can't see them from the path.
+ function offer(s,api){
+  if(saved(s)?.runs||saved(s)?.told?.skis)return
+  setTimeout(()=>{
+   if(s.room!=='crest'||document.querySelector('#modal[open]')||saved(s)?.told?.skis)return
+   s.discover.ski={...saved(s),told:{...saved(s)?.told,skis:true}};api.toast('My skis are at the far end, past the cairn.',4600)
+  },4200)
+ }
  // ---- what the room looks like
  /* Held upright, a phone gets a picture of its own that fills the screen. The
     house's canvas is far too wide for that, so this one lies over it. */
@@ -162,13 +188,17 @@ window.Ski=(()=>{
   trail:{point:()=>({x:W/2,y:420}),contains:()=>true,route:(p,q)=>[q],cross:()=>[420,10],pace:()=>1},
   describe:()=>H.place(a.x).name,key:input.key,resetInput:input.reset,traverse,viewX,viewpoint:()=>false,touch:()=>true,landscape,actors}
  // ---- the two ends
- const SKIS=[560,432]
+ const SKIS=[1478,452]
  function items(s,put){
-  if(s.room==='crest')put('skiDown','Ski down to the forest',SKIS[0]-30,300,60,136,SKIS[0]+34,440,'left')
-  if(s.room==='station'&&saved(s)?.runs&&Upperline.running(s))put('skiUp','Back up with the skis',540,300,56,130,600,424,'left')
+  if(s.room==='crest')put('skiDown','Ski down to the forest',SKIS[0]-34,322,92,138,SKIS[0]-52,452,'right')
+  if(s.room==='station'&&saved(s)?.runs&&Upperline.running(s))put('skiUp','Back up with the skis',RACK-26,306,52,130,RACK+34,428,'left')
  }
+ const RACK=538
+ // Skis on, and off the end of the mountain
+ function set(s,api){if(!off)api.fx('cloth',.5);off=true;if(s.calm)api.go('ski');else{s.p.dir='right';api.through('ski',...room.arrival)}}
+ function edge(s,api,dx){if(s.room!=='crest'||dx<.6||s.p.x<1582)return false;set(s,api);return true}
  function use(id,s,api){
-  if(id==='skiDown'){api.fx('cloth',.5);api.go('ski');return true}
+  if(id==='skiDown'){set(s,api);return true}
   if(id==='skiUp'){up(s,api);return true}
  }
  // The view from the car is painted from two more pictures.
@@ -179,7 +209,7 @@ window.Ski=(()=>{
   if(s.room!==room)return
   Upperline.ride(s,api,'crest')
  }
- function pair(g,x,y,lean){
+ function pair(g,x,y,lean,snow=true){
   // Stood up in the snow, tips together, poles over them
   const l=(w,c,...p)=>{g.lineCap='round';g.strokeStyle=c;g.lineWidth=w;g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()}
   g.save();g.translate(x,y);g.rotate(lean)
@@ -190,13 +220,15 @@ window.Ski=(()=>{
    g.fillStyle='#1d1420';g.fillRect(mix(foot,top,.42)-6,-54,12,8);g.fillStyle='#8d4827';g.fillRect(mix(foot,top,.42)-4.5,-52.5,9,5)
   }
   for(const q of [1,-1]){l(3.6,'#1d1420',q*22,-1,-q*9,-98);l(1.7,'#cbd5e8',q*22,-1,-q*9,-98);l(5.6,'#1d1420',-q*6.6,-90,-q*9.4,-100);l(3.6,'#a5371f',-q*6.6,-90,-q*9.4,-100)}
-  g.fillStyle='#f3f5ff';g.beginPath();g.ellipse(0,1,20,5,0,0,PI*2);g.fill()
+  if(snow){g.fillStyle='#f3f5ff';g.beginPath();g.ellipse(0,1,20,5,0,0,PI*2);g.fill()}
   g.restore()
  }
+ // The same flag that stands beside the run
+ function flag(g,x,y,s){const t=s.calm?0:performance.now()/1000;g.save();g.translate(x,y);g.scale(1.5,1.5);SkiScene.flag(g,0,0,t);g.restore()}
  function under(g,s){
-  if(s.room==='crest')pair(g,SKIS[0],SKIS[1],-.03)
-  if(s.room==='station'&&saved(s)?.runs)pair(g,568,430,.05)
+  if(s.room==='crest'){flag(g,SKIS[0]+44,SKIS[1]-6,s);if(!off)pair(g,SKIS[0],SKIS[1],-.03)}
+  if(s.room==='station'&&saved(s)?.runs)pair(g,RACK,424,.05,false)
  }
- Discover.add({rooms:{ski:room},enter,items,use,under,keepsakes:s=>SkiCard.keepsakes(s)})
- return {a,ride,begin,again,drawn,pack,unpack,get extent(){return extent}}
+ Discover.add({rooms:{ski:room},enter,items,use,edge,under,keepsakes:s=>SkiCard.keepsakes(s)})
+ return {a,ride,begin,drawn,pack,unpack,get extent(){return extent}}
 })()
