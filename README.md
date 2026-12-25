@@ -227,13 +227,20 @@ Hold **Shift** to jog on foot. Tap the clock for the local temperature and forec
 
 ### Skiing down
 
-A pair of skis stands in the snow by the door of the summit hut. Choose **Ski down to the forest**, and go back past the places you climbed, from the sunrise on **Summit Ridge** to the stars over **Windward Ice**. It ends at the lower tram station.
+A pair of skis stands in the snow by the door of the summit hut. Choose **Ski down to the forest** and go back past every place you climbed. It takes two to three minutes and ends at the lower tram station.
 
-There is one thing to press: **Space**, **Up**, **▲** or the mouse button. Press it and he jumps, the same as on the climb. Keep holding and he turns over. Press again in the air for another flip. Land one and the skis run faster for a while. A jump from a crest goes furthest. Nothing on the hill can stop you.
+There is one thing to press: **Space**, **Up**, **▲** or the mouse button. Press it and he jumps, the same as on the climb. Keep holding and he turns over. Press again in the air for another flip. Land one and the skis run faster for a while. Nothing on the hill can stop you.
 
-Flips, long glides, soft landings, ropes, thin ice, rows of bells and the high lines all score. Link them before the bar under the score runs out and they multiply. A rough landing ends the chain, but you keep what it was worth. In a wide stretch the pup jumps out to run beside you and rings the low bells himself.
+* **Summit Ridge** ends with the cornice letting go. Ride the front of the avalanche down through the clouds.
+* **Windward Ice** goes under the glacier. Break the icicles and go round the frozen waves.
+* **The Chimney** drops away in steps, then winds three times round a pillar. Hop on the way round for the bells.
+* **Blue Tarn** is frozen flat. Press as you touch the ice to skip like a stone. Something under there is keeping up with you.
+* **The Granite Wall** has gondola roofs to bounce along, three ropes in a row and the falls, frozen top to bottom.
+* **Cedar Run** has snow to knock off the boughs, a fallen cedar to ride and a tree to ski through. Keep a chain going and see who joins you.
 
-At the bottom a trail map shows your line through each place and your best there. Your best run skis with you next time as a pale figure. New snow, wind and fast days take turns, and the bells hang a little differently each morning. **Home** ends the run.
+The last jump goes over the lake in slow motion, with time for as many flips as you like, and somebody takes a photo.
+
+Everything scores. Link things before the bar under the score runs out and they multiply, up to ten times. A flip you don't finish ends the chain, but you keep what it was worth. At the bottom a trail map shows your line and your best in each place. The map and the photo go into **Journal → Finds**. Your best run skis with you next time as a pale figure. New snow, wind and fast days take turns, and the bells hang a little differently each morning. **Home** ends the run.
 
 <details>
 <summary>Lookouts and the refuge</summary>

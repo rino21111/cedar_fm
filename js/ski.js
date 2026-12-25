@@ -67,7 +67,7 @@ window.Ski=(()=>{
    // Screens do not hand out frames evenly. Spread the difference, or he shivers.
    owed+=dt;pace=mix(pace,dt,.12);dt=owed>pace*1.6||owed<pace*.4?owed:pace;owed-=dt
    const events=ride.advance(dt)
-   if(!a.done&&tape.length<=a.clock*RATE&&tape.length<2400)tape.push([round(a.x/2),round(a.y/2),round(a.angle*50),a.flip?min(-1,round(a.turn*10)):a.air?-1:0])
+   if(!a.done&&tape.length<=a.clock*RATE&&tape.length<3200)tape.push([round(a.x/2),round(a.y/2),round(a.angle*50),a.flip||a.roll?min(-1,round((a.turn+a.roll)*10)):a.air?-1:0])
    for(const e of events)happen(e,s)
    SkiScene.advance(dt,s,a,events);SkiSound.advance(s,a,events)
    if(!a.done)SkiScene.follow(dt,a,extent)
@@ -95,8 +95,8 @@ window.Ski=(()=>{
   const old=saved(s)||{},best={...old.best},gained=[]
   for(const p of H.PLACES){const n=a.places[p.id]||0;if(n>(best[p.id]||0)){if(best[p.id])gained.push(p.id);best[p.id]=n}}
   const line=pack(tape),record=a.score>=(old.top||0)||!drawn(old)
-  const run={score:a.score,places:{...a.places},line,old:drawn(old),best:old.best||{},top:old.top||0,record:!!old.top&&a.score>=old.top,gained}
-  keep({runs:(old.runs||0)+1,best,top:max(old.top||0,a.score),line:record?line:old.line,hill:HILL,day:s.day,minute:s.minute,first:old.first||{day:s.day,minute:s.minute}})
+  const run={score:a.score,places:{...a.places},line,old:drawn(old),best:old.best||{},top:old.top||0,record:!!old.top&&a.score>=old.top,gained,photo:a.photo}
+  keep({runs:(old.runs||0)+1,best,top:max(old.top||0,a.score),line:record?line:old.line,hill:HILL,photo:a.photo,day:s.day,minute:s.minute,first:old.first||{day:s.day,minute:s.minute}})
   if(!old.runs)Journal.remember?.(s,'skiRun','We skied down from the top of Bellweather. He kept jumping out to run beside me, and he never once wanted to stop.')
   api.save();SkiCard.open(s,api,run)
  }
@@ -130,7 +130,7 @@ window.Ski=(()=>{
   g.restore();return true
  }
  const room={title:'The way down',climb:true,steady:true,art:'bluepeaks',directArt:true,refineForeground:true,outside:true,width:W,height:540,
-  needs:['bluepeaks'],arrival:[W/2,420,'right'],bounds:[14,200,W-14,540],
+  needs:['bluepeaks'],prepare:()=>SkiPlaces.load().then(SkiScene.open),arrival:[W/2,420,'right'],bounds:[14,200,W-14,540],
   trail:{point:()=>({x:W/2,y:420}),contains:()=>true,route:(p,q)=>[q],cross:()=>[420,10],pace:()=>1},
   describe:()=>H.place(a.x).name,key:input.key,resetInput:input.reset,traverse,viewX,viewpoint:()=>false,touch:()=>true,landscape,actors}
  // ---- the two ends

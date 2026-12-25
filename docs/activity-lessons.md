@@ -120,6 +120,10 @@ For music changes, listen through a loop boundary. Bring the 808, desk gates and
 
 **Smooth is mostly what you take away.** The hill became one long fall with a gentle roll in it. The snow never grabs his speed. The camera follows on a soft arm, so a landing moves him in the picture and never jolts the picture. Rock is painted a couple of milliseconds at a time, well ahead of him, and nothing is saved until the run is over. Measure the change in camera speed from frame to frame before touching the art.
 
+**Give every place its own verb.** Two places with the same roll in them felt like one long place, however different the paint. Now each has a shape of its own and one thing that happens nowhere else: chased on the ridge, looped in the ice, wound round a pillar, skipped over the tarn, thrown from roof to roof, dusted with snow in the wood. A quiet stretch comes before each one. Play any ten seconds with the colours covered and say where you are.
+
+**Let the big moments come to him.** A set piece a player can miss by pressing at the wrong time is a set piece most players never see. The hill steers a jump a little toward a rope, a roof or the foot of a loop. Skill changes what it is worth, not whether it happens.
+
 **Land with the hill.** A third of the first jumps came down on the face of the next rise, which felt like the player's mistake and wasn't. Now the falls are longer and he floats or sinks a little to meet one. Measure where jumps land from every crest and speed before changing how they look.
 
 **Give a second run something to look for.** Points come from linking things, so the same hill asks a new question each time: is there a way from this rope to that row of bells? Put the high lines where a first run sees them and a second reaches them. Keep a best for each place, since a whole run is a long time to be perfect. A rough landing ends a chain and never takes anything away. [Test the hill and the ride](../tests/ski.cjs)

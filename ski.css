@@ -2,9 +2,10 @@
 .ski-card{display:flex;flex-direction:column;gap:12px;width:100%;max-width:640px;margin:auto;padding:10px;box-sizing:border-box}
 .ski-total{margin:0;display:flex;align-items:baseline;justify-content:center;gap:12px;color:#ffe4b2}
 .ski-total b{font-size:34px;color:#fff6dc}
-.ski-card ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ski-card ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ski-card li{position:relative;border:3px solid #4a2a22;outline:1px solid #ffce7c;outline-offset:-3px;overflow:hidden}
-.ski-card canvas{display:block;width:100%;height:clamp(76px,19dvh,128px)}
+.ski-card canvas{display:block;width:100%;height:clamp(64px,13dvh,116px)}
+.ski-card .ski-photo{height:clamp(84px,22dvh,190px);border:5px solid #f6ead2;box-sizing:border-box;box-shadow:0 3px 0 #0006}
 .ski-card li div{position:absolute;inset:8px 12px auto;display:flex;align-items:baseline;gap:10px;color:#fff6dc;text-shadow:0 2px 0 #12163a,0 0 6px #12163a}
 .ski-card strong{flex:1;font-size:17px}.ski-now{font-size:20px;font-weight:700}.ski-card small{font-size:13px;color:#ffe4b2;white-space:nowrap}.ski-card small.new{color:#ffc94f;font-weight:700}
 .ski-go{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
@@ -15,6 +16,8 @@
 #windwardPad.ski .walk{display:none}
 #windwardPad.ski{justify-content:flex-end}
 #windwardPad.ski .up::after{inset:-58dvh -30vw -60px -100vw}
+@media(max-width:520px){.ski-card li div{flex-wrap:wrap;gap:0 8px;inset:6px 9px auto}.ski-card strong{flex-basis:100%;font-size:15px}.ski-now{font-size:17px}}
+@media(max-height:460px){.ski-card .ski-photo{width:210px;height:104px;margin:auto}.ski-card{max-width:760px;gap:7px;padding:4px}.ski-card ol{grid-template-columns:repeat(3,1fr)}.ski-total b{font-size:26px}.ski-card li div{flex-wrap:wrap;gap:0 8px;inset:4px 8px auto}.ski-card strong{flex-basis:100%;font-size:14px}.ski-now{font-size:16px}}
 @media(max-aspect-ratio:1/1){
  #windwardPad.ski{justify-content:center}
  #windwardPad.ski .up{width:132px;height:132px}

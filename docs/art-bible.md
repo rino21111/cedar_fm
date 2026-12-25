@@ -499,11 +499,11 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 **New** · Drawn in code from the climb's own skies, granite and climber
 
-- **Reuse.** The painted skies of Summit Ridge and Windward Ice, the joints of the granite, the climber on his skeleton and the pup's running frames. Only the skis, bells and snow are new.
-- **By hand.** Snow lies in five bands, from a lit edge to a cold underside, and goes thin where the hill is steep. Falls catch more light than rises, so the next wave can be read early. Spires behind the line carry the haze of the hour. Gold means it will carry him, as it does on the climb.
-- **The day runs backwards.** Sunrise on the ridge comes first, then the stars that were still out over the ice. The stone and the sky change together over a couple of crests, with no cut.
-- **Play check.** Look for a seam between stretches of rock, a gap under broken ice and a sky that slides too fast. Watch a whole run in portrait, where he must still see the next crest. Check Less motion.
-- **Source.** [`ski-hill.js`](../js/ski-hill.js), [`ski-ride.js`](../js/ski-ride.js), [`ski-scene.js`](../js/ski-scene.js), [`ski-sound.js`](../js/ski-sound.js), [`ski-card.js`](../js/ski-card.js), [`ski.js`](../js/ski.js)
+- **Reuse.** The skies and valleys behind the climb, the joints of its granite, the climber on his skeleton and the pup's running frames. The ice cave borrows the Windward grotto, the wood borrows the roadside firs with snow laid on their lit sides, and the gondolas come from the station.
+- **By hand.** Snow lies in five bands, from a lit edge to a cold underside, and goes thin where the hill is steep. Falls catch more light than rises, so the next wave can be read early. Rock beside a cliff stays lit from the open side. Gold means it will carry him, as it does on the climb.
+- **The day runs backwards.** Sunrise on the ridge, stars over the ice, last light in the Chimney, a clear blue afternoon on the tarn and the wall, morning mist in the cedars. Cloud hides the change from the ridge to the ice. Everywhere else the stone and the sky change together over a couple of crests, with no cut.
+- **Play check.** Look for a seam between stretches of rock, a gap under broken ice and a sky that slides too fast. Follow him behind the pillar and out again. Watch a whole run in portrait, where he must still see the next crest. Check Less motion.
+- **Source.** [`ski-hill.js`](../js/ski-hill.js), [`ski-ride.js`](../js/ski-ride.js), [`ski-places.js`](../js/ski-places.js), [`ski-scene.js`](../js/ski-scene.js), [`ski-sound.js`](../js/ski-sound.js), [`ski-card.js`](../js/ski-card.js), [`ski.js`](../js/ski.js)
 
 <a id="room-refuge"></a>
 
