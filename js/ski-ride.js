@@ -14,7 +14,7 @@ window.SkiRide=(()=>{
   const tell=(type,more)=>events.push({type,x:a.x,y:a.y,...more})
   function place(x,day){
    snow=H.snow(day);bells=H.hang(day).map(b=>({...b,got:0,list:b.list.map(q=>({...q,rung:null}))}))
-   Object.assign(a,{x,y:H.ground(x),v:SLOW,vx:SLOW,vy:0,on:null,air:false,held:false,sink:0,charge:0,angle:atan(H.slope(x)),flip:0,turn:0,spun:0,flown:0,landed:9,force:0,
+   Object.assign(a,{x,y:H.ground(x),v:SLOW,vx:SLOW,vy:0,on:null,air:false,held:false,sink:0,charge:0,spring:null,float:1,sinks:2.7,diving:false,angle:atan(H.slope(x)),flip:0,turn:0,spun:0,flown:0,landed:9,force:0,
     rope:null,roped:0,gust:0,clock:0,done:false,broken:{},snow,bells,seen:{},rough:0,
     chain:{points:0,links:0,left:0,names:[]},score:0,places:{},pup:{out:false,x,y:0,vx:0,vy:0,air:false,back:0,turn:0,hop:0}})
    press=0;events.length=0
@@ -33,23 +33,53 @@ window.SkiRide=(()=>{
    }
    a.chain={points:0,links:0,left:0,names:[]}
   }
-  function hold(){if(a.held||a.done)return;a.held=true;press=a.clock;if(a.rope)off(false)}
+  function hold(){if(a.held||a.done)return;a.held=true;a.spring=null;press=a.clock;if(a.rope)off(false)}
   function release(){
    if(!a.held)return
    a.held=false
    if(a.air&&a.clock-press<TAP&&!a.flip)flip()
+   else if(a.air)aim()
    else if(!a.air&&!a.rope){
-    // Standing up out of the crouch. It is worth most on the way up a rise.
-    const up=clamp(.35-a.slope*1.7,.12,1),k=a.charge
-    if(k>.15)leave(-(110+230*k)*up)
+    /* Standing up out of the crouch. Anywhere on the rise will do: he saves it
+       for the lip, because a jump from lower down only meets the same hill. */
+    if(a.charge>.15&&H.steep(a.on,a.x+90)<-.04)a.spring={k:a.charge,most:0,t:0}
+    else if(a.charge>.15&&a.slope<.12)leave(-60-90*a.charge)
    }
    a.charge=0
   }
   function flip(){a.flip=.0001;tell('flip')}
   function leave(pop=0){
    const s=H.steep(a.on,a.x),d=hypot(1,s);a.vx=a.v/d;a.vy=a.v*s/d+pop
-   a.air=true;a.on=null;a.flown=0;a.spun=0;a.flip=0;a.turn=0;tell('leave',{pop})
+   a.air=true;a.on=null;a.flown=0;a.spun=0;a.flip=0;a.turn=0;a.spring=null;aim();tell('leave',{pop})
   }
+  /* A jump should come down with the hill, not into it. When he leaves the snow
+     he looks for the fall his jump could meet most softly, and floats or sinks a
+     little to reach it. Diving still puts him wherever he likes. */
+  function aim(){
+   let best=1e9;a.float=1
+   for(let i=0;i<=26;i++){
+    const f=.42*3.8**(i/26),p=fly(f),miss=p.m<.16?3+(.16-p.m)*5:0
+    const cost=miss+Math.max(0,p.into-60)/260+abs(Math.log(f))*.45-p.t*.42-(p.shelf?.9:0)
+    if(cost<best){best=cost;a.float=f}
+   }
+  }
+  // Holding brings him down now, unless that would be into the next rise.
+  function dive(){
+   let best=1e9;a.sinks=2.7
+   for(const f of [2.7,3.4,2.1,4.3,1.6,5.2,1.2]){const p=fly(f,true),cost=(p.m<.1?2+(.1-p.m)*4:0)+abs(Math.log(f/2.7))*.5+p.into/900;if(cost<best){best=cost;a.sinks=f}}
+   a.diving=true
+  }
+  function fly(f,down=false){
+   let x=a.x,y=a.y,vy=a.vy,t=0;const h=1/40
+   while(t<5){
+    const g=!down&&gusty(x,y);vy+=pulled(vy,!!g,false,f)*h;x+=a.vx*h;y+=vy*h;t+=h
+    if(t>.08&&y>=H.ground(x))break
+    if(vy>0)for(const s of H.shelves)if(x>s.l&&x<s.r-200&&y>=H.shelf(s,x)&&y-vy*h<=H.shelf(s,x)+10){const m=H.steep(s,x);return {m:.2,into:(vy-a.vx*m)/hypot(1,m),t,shelf:true}}
+   }
+   const m=H.slope(x);return {m,into:(vy-a.vx*m)/hypot(1,m),t}
+  }
+  const gusty=(x,y)=>H.gusts.find(g=>x>g.l&&x<g.r&&y<H.ground(x)-24)
+  const pulled=(vy,g,heavy,f)=>heavy?FALL*a.sinks:g?vy>70?-140*snow.lift:FALL*mix(1,.34,min(1,snow.lift)):FALL*f
   function land(on,y,m){
    const d=hypot(1,m),along=(a.vx+a.vy*m)/d,into=(a.vy-a.vx*m)/d,limit=520*snow.soft
    const midway=a.flip>0&&a.flip<.82,rough=midway||into>limit
@@ -71,7 +101,7 @@ window.SkiRide=(()=>{
   }
   function off(end){
    const r=a.rope,q=atan2(r.y1-r.y0,r.x1-r.x0);a.rope=null;a.air=true;a.flown=0;a.spun=0
-   a.vx=a.v*cos(q);a.vy=a.v*sin(q)-(end?300:190)
+   a.vx=a.v*cos(q);a.vy=a.v*sin(q)-(end?300:190);aim()
    link('Rope',round(POINTS.rope*clamp(a.roped/1.1,.2)));tell('off')
   }
   const onRope=(r,x)=>{const u=clamp((x-r.x0)/(r.x1-r.x0));return mix(r.y0,r.y1,u)+26*sin(u*PI)}
@@ -92,10 +122,9 @@ window.SkiRide=(()=>{
     if(a.x>=r.x1)off(true)
    }else if(a.air){
     a.flown+=dt
-    const g=H.gusts.find(g=>a.x>g.l&&a.x<g.r&&a.y<H.ground(a.x)-24)
-    let pull=FALL*(heavy?2.7:1)
-    if(g&&!heavy){a.gust=1;pull*=mix(1,.34,min(1,snow.lift));if(a.vy>70)pull=-140*snow.lift}
-    a.vy+=pull*dt;a.vx=max(SLOW,a.vx*(1-dt*.05))
+    if(!heavy)a.diving=false;else if(!a.diving)dive()
+    const g=gusty(a.x,a.y);if(g&&!heavy)a.gust=1
+    a.vy+=pulled(a.vy,!!g,heavy,a.float)*dt;a.vx=max(SLOW,a.vx)
     a.x+=a.vx*dt;a.y+=a.vy*dt
     // A flip always goes all the way round. The question is whether there is room.
     if(a.flip){a.flip+=dt/FLIP;const u=clamp(a.flip);a.turn=-TAU*(u*u*(3-2*u)*.45+u*.55);if(a.flip>=1)done()}
@@ -110,6 +139,10 @@ window.SkiRide=(()=>{
     a.slope=m
     a.v+=(FALL*(a.held&&m>0?1.75:1)*m/d-a.v*a.v*.00052*snow.drag-(a.held&&m<-.05&&a.v>360?90:0))*dt
     if(a.v<SLOW)a.v+=(SLOW-a.v)*(1-exp(-dt*6));a.v=min(a.v,740)
+    if(a.spring){
+     const q=a.spring;q.t+=dt;q.most=min(q.most,m)
+     if(q.most<-.04&&m>q.most*.72||q.t>1.2){leave(-(70+150*q.k));return passing(x0,dt)}
+    }
     a.charge=a.held?min(1,a.charge+dt*2.1):0
     a.vx=a.v/d;a.vy=a.v*m/d;a.x+=a.vx*dt
     if(a.on&&a.x>a.on.r){a.x=a.on.r;a.v=max(a.v,340);leave(-90)}
@@ -121,7 +154,10 @@ window.SkiRide=(()=>{
      else{a.y=y;a.angle+=(atan(next)-a.angle)*(1-exp(-dt*22))}
     }
    }
-   // ---- what he passes
+   passing(x0,dt)
+  }
+  // ---- what he passes
+  function passing(x0,dt){
    for(const b of bells)for(const q of b.list)if(q.rung==null&&abs(q.x-a.x)<34&&abs(q.y-(a.y-34))<52)ring(b,q,false)
    for(const i of H.ices)if(x0<i.r&&a.x>=i.r&&a.broken[i.id]){link('Thin ice',POINTS.ice);a.broken[i.id]=2}
    for(const i of H.ices)if(!a.air&&!a.rope&&!a.on&&a.x>i.l&&a.x<i.r){if(!a.broken[i.id]){a.broken[i.id]=1}if(floor(x0/26)!==floor(a.x/26))tell('crack')}

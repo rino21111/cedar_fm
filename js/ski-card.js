@@ -53,7 +53,7 @@ window.SkiCard=(()=>{
  }
  function keepsakes(s){
   const k=s.discover.ski
-  if(!k?.runs||!k.line)return []
+  if(!k?.runs||!Ski.drawn(k))return []
   return [{id:'skiLine',kind:'Trail map',title:'The way down',day:k.day,minute:k.minute,room:'ski',
    note:'Best run '+n(k.top)+(k.runs>1?', out of '+k.runs:'')+'.',
    paint(g){const l=Ski.unpack(k.line),h=77/H.PLACES.length;H.PLACES.forEach((p,i)=>{g.save();g.translate(0,i*h);g.beginPath();g.rect(0,0,112,h);g.clip();band(g,p,112,h,l,null);g.restore()})}}]

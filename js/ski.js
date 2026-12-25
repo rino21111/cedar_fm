@@ -9,6 +9,8 @@ window.Ski=(()=>{
  const ride=SkiRide.make(),a=ride.a
  let S,A,pad=null,ready=false,extent=960,over=0,tape=[],ghost=null,name=null,count=0,total=0
  const saved=s=>s.discover.ski
+ // A line only fits the hill it was skied on.
+ const HILL=round(H.LENGTH),drawn=k=>k?.hill===HILL?k.line:null
  const keep=more=>{S.discover.ski={...S.discover.ski,...more}}
  // ---- his line, small enough to keep, played back beside him next time
  const pack=t=>t.map((q,i)=>{const p=t[i-1]||[0,0];return [q[0]-p[0],q[1]-p[1],q[2],q[3]]}).flat()
@@ -24,7 +26,7 @@ window.Ski=(()=>{
  }
  function begin(s){
   ride.place(40,s.day||1);over=0;tape=[];count=total=0;name=null
-  ghost=player(saved(s)?.line);SkiScene.fresh();SkiScene.begin(a);SkiScene.follow(0,a,extent,true)
+  ghost=player(drawn(saved(s)));SkiScene.fresh();SkiScene.begin(a);SkiScene.follow(0,a,extent,true)
  }
  function enter(s,api,from){
   pad?.remove();pad=null;input.reset()
@@ -92,9 +94,9 @@ window.Ski=(()=>{
  function arrive(s,api){
   const old=saved(s)||{},best={...old.best},gained=[]
   for(const p of H.PLACES){const n=a.places[p.id]||0;if(n>(best[p.id]||0)){if(best[p.id])gained.push(p.id);best[p.id]=n}}
-  const line=pack(tape),record=a.score>=(old.top||0)
-  const run={score:a.score,places:{...a.places},line,old:old.line,best:old.best||{},top:old.top||0,record:record&&!!old.top,gained}
-  keep({runs:(old.runs||0)+1,best,top:max(old.top||0,a.score),line:record?line:old.line,day:s.day,minute:s.minute,first:old.first||{day:s.day,minute:s.minute}})
+  const line=pack(tape),record=a.score>=(old.top||0)||!drawn(old)
+  const run={score:a.score,places:{...a.places},line,old:drawn(old),best:old.best||{},top:old.top||0,record:!!old.top&&a.score>=old.top,gained}
+  keep({runs:(old.runs||0)+1,best,top:max(old.top||0,a.score),line:record?line:old.line,hill:HILL,day:s.day,minute:s.minute,first:old.first||{day:s.day,minute:s.minute}})
   if(!old.runs)Journal.remember?.(s,'skiRun','We skied down from the top of Bellweather. He kept jumping out to run beside me, and he never once wanted to stop.')
   api.save();SkiCard.open(s,api,run)
  }
@@ -167,5 +169,5 @@ window.Ski=(()=>{
   if(s.room==='station'&&saved(s)?.runs)pair(g,568,430,.05)
  }
  Discover.add({rooms:{ski:room},enter,items,use,under,keepsakes:s=>SkiCard.keepsakes(s)})
- return {a,ride,begin,again,pack,unpack,get extent(){return extent}}
+ return {a,ride,begin,again,drawn,pack,unpack,get extent(){return extent}}
 })()

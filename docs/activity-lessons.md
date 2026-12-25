@@ -118,6 +118,8 @@ For music changes, listen through a loop boundary. Bring the 808, desk gates and
 
 **One button, three feelings.** Holding is heavy, letting go is light and a tap is a flip. The hill supplies the rest, because every fall runs into a rise. Compare a rider who does nothing, one who presses at random and one who lets go on the way up. All three must reach the bottom. The last should score many times more than the first.
 
+**Land with the hill.** A third of the first jumps came down on the face of the next rise, which felt like the player's mistake and wasn't. Now a jump is saved for the lip, the falls are longer and he floats or sinks a little to meet one. Measure where jumps land from every crest, speed and release before changing how they look.
+
 **Give a second run something to look for.** Points come from linking things, so the same hill asks a new question each time: is there a way from this rope to that row of bells? Put the high lines where a first run sees them and a second reaches them. Keep a best for each place, since a whole run is a long time to be perfect. A rough landing ends a chain and never takes anything away. [Test the hill and the ride](../tests/ski.cjs)
 
 **Give the thumbs a place to rest.** The arrows once sat off center in faint circles over a black band. Now the mountain carries on below an upright picture, and the keys are cut from the stone of the place you're in. On its side the phone shows more of the climb and the keys keep to the corners. Try both, then slide a thumb from left to right without lifting it.

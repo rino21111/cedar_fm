@@ -66,6 +66,16 @@ test('the ride is the same at 30 and 120 frames',()=>{
  const at=fps=>{const {make}=hill(),r=make();r.place(40,1);for(let i=0;i<12*fps;i++){if(Math.floor(i/fps)%2)r.hold();else r.release();r.advance(1/fps)}return r.a}
  const a=at(30),b=at(120);assert.ok(Math.abs(a.x-b.x)<60,a.x-b.x)
 })
+test('jumps come down with the hill, whoever is pressing',()=>{
+ // A run of presses and rests of any length, the way a first-time player would
+ const wild=seed=>{let next=0,n=seed;return (r,a,H,t)=>{if(t<next)return;n=(n*16807)%2147483647;next=t+.12+(n%1000)/1000*.9;if(a.held)r.release();else r.hold()}}
+ let all=0,rise=0
+ for(const day of [1,2,3])for(const p of [flow,mash,...[7,19,53,101,211].map(wild)]){
+  const {H,make}=hill(),r=make(),a=r.a;r.place(40,day);let t=0
+  while(!a.done&&t<200){p(r,a,H,t);for(const e of r.advance(1/60))if(e.type==='land'&&e.time>.5&&!a.on){all++;if(H.slope(e.x)<-.08)rise++}t+=1/60}
+ }
+ assert.ok(all>200);assert.ok(rise/all<.06,rise+' of '+all+' landed on a rise')
+})
 test('ropes and high lines hang clear of the snow and lead back to it',()=>{
  const {H,make}=hill(),r=make()
  for(const q of H.ropes){assert.ok(q.y1>q.y0);for(let x=q.x0;x<=q.x1;x+=10)assert.ok(H.ground(x)-r.onRope(q,x)-66>30,'feet drag at '+x)}

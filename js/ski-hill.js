@@ -41,23 +41,24 @@ window.SkiHill=(()=>{
    [980,300,330,85,{pup:3}],
    [560,160,310,80,{arc:[430,-60,4]}],
    [580,170,330,85],
-   [700,270,430,160,{gust:[240,960],arc:[600,-290]}],
+   [700,270,430,160,{gust:[240,700],arc:[600,-290]}],
    [760,280,380,120,{ice:[90,640],sign:'cairn'}],
    [820,320,460,180,{rope:[260,185,1190,190]}],
    [640,220,340,100,{ice:[40,520]}],
    [900,340,470,190,{arc:[620,-330],gust:[320,1100]}]
   ]}
  ]
- const START=260
+ // Falls are a third longer than they were first drawn, so there is hill to land on.
+ const START=260,LONG=1.3
  const keys=[[-2000,-60],[0,0],[START,0]],shelves=[],gusts=[],ropes=[],ices=[],bells=[],pups=[],signs=[]
  let x=START,y=0
  for(const p of PLACES){
   p.x=x===START?0:x
   const crest=[]
   for(const w of p.waves){
-   const [fall,drop,run,rise,more={}]=w,top=x
+   const [fall,drop,run,rise,more={}]=w.map((n,i)=>i<2?n*LONG:n),top=x
    keys.push([x+=fall,y+=drop],[x+=run,y-=rise]);crest.push([x,y])
-   if(more.ice)ices.push({l:top+more.ice[0],r:top+more.ice[1],id:ices.length})
+   if(more.ice)ices.push({l:top+more.ice[0]*LONG,r:top+more.ice[1]*LONG,id:ices.length})
    if(more.pup)pups.push({l:x-60,waves:more.pup,place:p,n:crest.length})
    if(more.sign)signs.push({x:x-40,kind:more.sign})
    if(more.shelf){const [a,up,long,down]=more.shelf;shelves.push({l:x+a,r:x+a+long,y:y-up,down,id:shelves.length+1})}
