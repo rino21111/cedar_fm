@@ -220,6 +220,9 @@ window.Climb=(()=>{
   const a={x:0,y:0,vx:0,vy:0,mode:'ground',face:1,clock:0,air:0,coyote:9,pressed:9,holding:false,cut:false,lock:0,on:null,wall:0,wallTime:0,wallOf:null,mantle:null,tug:null,
    stride:0,landed:9,impact:0,spin:0,home:0,rest:0,best:0,falls:0,shake:0,arrived:0,camp:null,wind:.5,rim:'#ffdca0',dir:0}
   let S,A,high=0,want=0,carry=0,pad=null,touch=0,events=[],told={}
+  // He runs in from the edge of the picture and off the far side of it.
+  // `quiet` keeps the first hint back until the name of the place has gone.
+  let inward=0,outward=0,gone=0,quiet=0
   const emit=(type,x,y,more)=>events.push({type,x,y,...more})
   const extra=()=>on.walks?.()??[]
   function surface(x,y0,y1){
@@ -245,12 +248,12 @@ window.Climb=(()=>{
    Object.assign(a,{mode:'ground',on:under[a.home],x:c.x,y:c.y,vx:0,vy:0,face:c.face,spin:0,landed:9,mantle:null,tug:null,wall:0,shake:0})
   }
   function enter(s,api,from){
-   pad?.remove();pad=null;input.reset()
+   pad?.remove();pad=null;input.reset();inward=outward=gone=quiet=0
    rush(0)
    if(s.room!==id){
     // The next stop can be home. Release this room's large painted
-    // layers even when no other climb is about to load.
-    if(from===id)on.scene()?.drop?.()
+    // layers, and any painted ahead of a climb he then turned back from.
+    if(from===id||next(s.room)!==id)on.scene()?.drop?.()
     return
    }
    S=s;A=api
@@ -259,7 +262,13 @@ window.Climb=(()=>{
    a.home=lantern(s,from,camps,lit)
    a.rest=a.home
    Object.assign(a,{clock:0,falls:0,holding:false,pressed:9,arrived:a.home===summit?20:0});events=[];told={};touch=0;carry=0
-   on.reset?.(true);settle();a.best=height();sync(s);cam.start(a,on.eye?.())
+   on.reset?.(true);settle();a.best=height()
+   if(from&&!a.home&&!s.calm){
+    const w=under[0],c=camps[0],left=c.x<W/2
+    inward=left?1:-1;a.face=inward;quiet=2.9
+    a.x=left?max(w.l,-12):min(w.r,W+12);a.y=at(w,a.x)
+   }
+   sync(s);cam.start(a,on.eye?.())
    pad=window.Windward?.pad({...input,turn:d=>{touch=d}},def.button,id)
    on.scene()?.begin?.()
   }
@@ -323,7 +332,7 @@ window.Climb=(()=>{
   }
   // Out of whatever wall he has met, and which it was
   function side(){
-   a.x=clamp(a.x,14,W-14)
+   if(!inward&&!outward)a.x=clamp(a.x,14,W-14)
    if(a.mode==='ground'&&a.on?.ground)return null
    const w=walls.find(w=>a.x+HALF>=w.l&&a.x-HALF<=w.r&&a.y-3>w.t&&a.y-TALL+3<w.b)
    if(!w)return null
@@ -340,6 +349,13 @@ window.Climb=(()=>{
    a.y=w.b+TALL;a.vy=30;return true
   }
   function step(dt,dir,down){
+   if(outward)dir=outward
+   else if(inward){
+    if(dir||down||a.pressed<motion.buffer||(camps[0].x-a.x)*inward<34){
+     // Whoever takes over early starts from inside the picture.
+     inward=0;a.x=clamp(a.x,14,W-14)
+    }else dir=inward
+   }
    for(const k of ['clock','air','coyote','pressed','landed','wallTime'])a[k]+=dt
    motion.tick(a,dt)
    a.lock=max(0,a.lock-dt);a.shake=max(0,a.shake-dt*1.6);a.dir=dir
@@ -388,7 +404,7 @@ window.Climb=(()=>{
     const from=a.x
     a.x+=a.vx*dt;side()
     a.stride=motion.walk(a,a.stride,a.x-from,dt,a,emit,A,.18)
-    if(!motion.onWalk(a.x,a.on)){drop();a.air=0;a.coyote=0;return}
+    if(!motion.onWalk(a.x,a.on)&&!outward){drop();a.air=0;a.coyote=0;return}
     a.y=at(a.on,a.x);return
    }
    if(a.coyote<motion.grace&&a.pressed<motion.buffer){jump();return}
@@ -418,7 +434,7 @@ window.Climb=(()=>{
    if(a.y>min(H-60,a.camp.y+deep)||a.vy>300&&a.y>high+320&&surface(a.x,a.y,a.y+560)==null)fall()
   }
   function hint(name,text,ms=5200){
-   if(told[name]||S.discover[id]?.told?.[name])return
+   if(a.clock<quiet||told[name]||S.discover[id]?.told?.[name])return
    told[name]=true;keep({told:{...S.discover[id]?.told,[name]:true}});A.toast(text,ms)
   }
   function traverse(s,v,api,dt,held){
@@ -428,6 +444,8 @@ window.Climb=(()=>{
    const dir=clamp(+axis('right')-+axis('left')+touch,-1,1),down=axis('down')
    carry=min(carry+dt*PACE,.078)
    while(carry>=STEP){carry-=STEP;step(STEP,dir,down)}
+   // The way on is shut. Hand him back.
+   if(outward&&(gone+=dt)>2.5){outward=gone=0;a.x=clamp(a.x,14,W-14)}
    sync(s);a.best=max(a.best,height())
    cam.follow(dt,a,on.viewMode?.()??a.mode,a.vy,s.calm,on.eye?.(),on.haste?.())
    const finger=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches
@@ -446,7 +464,15 @@ window.Climb=(()=>{
    landscape:(g,art,s,v)=>on.scene()?.landscape(g,s,v,on.look(),viewY()),
    actors:(g,s,v)=>{on.scene()?.actors(g,s,v,on.look(),viewY());return true}}
   Discover.add({rooms:{[id]:room},enter})
-  return {a,camps,lamps,surface,emit,press,release,enter,leave,drop,land,fall,side,bump,below,hint,onward:()=>A.go(next(id)),fx:(...x)=>A.fx(...x),summit}
+  function onward(d){
+   if(outward)return
+   outward=d;gone=0
+   const to=next(id),p=Discover.rooms[to]?.climb?null:Discover.rooms[to]?.trail
+   // On the open trail he comes in walking as well.
+   if(p&&A.through)A.through(to,62,p.cross(62)[0],'right')
+   else A.go(to)
+  }
+  return {a,camps,lamps,surface,emit,press,release,enter,leave,drop,land,fall,side,bump,below,hint,onward,fx:(...x)=>A.fx(...x),summit}
  }
  // Climbers share a physical reach, hand traverse, mantle and pendulum.
  // A route supplies its own rock profile and where to set protection.
@@ -741,7 +767,7 @@ window.Climb=(()=>{
    if(a.mode==='hang'&&grip.p.seam&&grip.time>.44)route.hint('reach','Move along the crack. Press '+b+' to push off.',4600)
    if(a.mode==='hang'&&!grip.p.seam&&grip.time>.8)route.hint('mantle','Hold '+b+' to pull up.',3200)
    if(a.arrived&&a.mode==='ground'&&dir===exit&&(exit>0?a.x>=W-36:a.x<=36)){
-    route.onward();return true
+    route.onward(exit);return true
    }
   }
   function wallHints(b,dir){
@@ -756,7 +782,7 @@ window.Climb=(()=>{
    if(a.on?.name==='base'&&a.landed>.16)route.hint('granite',`Hold ${b} to reach the pale crack above.`,3900)
    if(a.mode==='hang'&&grip.p.seam&&grip.time>.45)route.hint('hands',`Move along the crack. Press ${b} again to spring up.`,4650)
    if(a.mode==='hang'&&!grip.p.seam&&grip.time>.85)route.hint('pull',`Hold ${b} to pull up.`,3300)
-   if(a.arrived&&a.on?.name==='rim'&&a.x>1548&&dir>0){route.onward();return true}
+   if(a.arrived&&a.on?.name==='rim'&&a.x>1548&&dir>0){route.onward(1);return true}
    if(a.arrived>4&&a.on?.name==='rim')route.hint('tarn','Blue Tarn is just over the rim.',3900)
 
   }

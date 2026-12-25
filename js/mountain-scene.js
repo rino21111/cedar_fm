@@ -15,22 +15,42 @@ window.MountainScene=(()=>{
   return c
  }
  function make(name,d){
-  let W,back,front,sky,flock,drift,burst,bits=[],thin,moving
-  function prepare(){
-   if(front)return true
+  let W,back,front,sky,flock,drift,burst,bits=[],thin,moving,work,half=[]
+  // The whole mountain in one go behind the curtain, or in strips while he
+  // is still on the trail below it.
+  function*build(strip){
    W=window[name]
    sky=W.id==='windward'||W.id==='crown'
    drift=sky?960:1760
-   back=sky?layer(W.W,drift,g=>MountainSky.paint(g,W.id,W.W,drift)):layer(1152,1280,g=>{
+   const far=sky?layer(W.W,drift,g=>MountainSky.paint(g,W.id,W.W,drift)):layer(1152,1280,g=>{
     g.scale(8/11,8/11);MountainValley.paint(g,W.id,W.W,drift)
    })
+   half=[far];yield
    // Some mobile GPUs can't upload a texture taller than 4096.
-   front=[0,W.H/2].map(y=>layer(W.W,W.H/2,g=>{
-    g.translate(0,-y);MountainStone.paint(g,W,d,y,W.H/2)
-   }))
+   const near=[],h=W.H/2
+   for(const y of [0,h]){
+    const c=layer(W.W,h,()=>{}),g=c.getContext('2d',{willReadFrequently:true}),band=strip||h
+    near.push(c);half.push(c)
+    for(let v=0;v<h;v+=band){
+     const tall=min(band,h-v)
+     g.save();g.beginPath();g.rect(0,v,W.W,tall);g.clip();g.translate(0,-y)
+     MountainStone.paint(g,W,d,y+v,tall);g.restore();yield
+    }
+   }
    thin=W.paths.filter(l=>l.kind==='snow')
    moving=MountainMoving.make(W,MountainStone.palette(W.id).ledge,d.flags);moving.prepare()
+   back=far;front=near;half=[]
+  }
+  function prepare(){
+   if(front)return true
+   work??=build();while(!work.next().done);work=null
    return true
+  }
+  function warm(){
+   if(front)return true
+   work??=build(210)
+   if(work.next().done)work=null
+   return !!front
   }
   function begin(){
    prepare()
@@ -38,8 +58,8 @@ window.MountainScene=(()=>{
    WindwardClimber.begin()
   }
   function drop(){
-   for(const c of [back,...front||[]])if(c)c.width=0
-   moving?.drop();front=back=flock=burst=moving=null;bits=[]
+   for(const c of [back,...front||[],...half])if(c)c.width=0
+   moving?.drop();front=back=flock=burst=moving=work=null;bits=[];half=[]
   }
   function advance(dt,s,a,events){
    WindwardClimber.advance(dt,s,a.rising?{...a,mode:'ride'}:a)
@@ -125,7 +145,7 @@ window.MountainScene=(()=>{
    }
    g.restore()
   }
-  return {begin,prepare,drop,ready:()=>!!front,landscape,actors,advance,get interest(){return flock?.interest}}
+  return {begin,prepare,warm,drop,ready:()=>!!front,landscape,actors,advance,get interest(){return flock?.interest}}
  }
  return {make}
 })()

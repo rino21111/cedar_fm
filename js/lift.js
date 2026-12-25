@@ -1068,7 +1068,105 @@
  }
  // Deck click follows the moving cabin, not an invisible patch of sky.
  // A quiet indication of where it runs leaves the player to find the turn.
- window.CedarLift={ride,pass,ring,signature}
+ // The top of the line, on Bellweather Peak. Same car, same castings and the
+ // same riveted steel as the lower station, smaller for the distance and with
+ // a winter on it. Everything but the turning wheel is painted once.
+ const top={scale:.5,x:172,wheel:[32,41]}
+ let terminal=null
+ function snowOn(g,x,w,y,deep,seedling=0){
+  for(let i=0;i<w;i++){
+   const e=min(1,min(i,w-1-i)/9)**.5,n=noise(floor(i/4)+x+seedling),h=round(e*(deep+deep*.5*sin(i*.045+x)+3*n)),v=round(y(x+i))
+   if(h<1)continue
+   rect(g,x+i,v-h,1,h+2,'#8fa6d8');rect(g,x+i,v-h,1,h,'#c6d5f3');rect(g,x+i,v-h,1,max(1,h*.62),'#eaf1fd');rect(g,x+i,v-h,1,min(h,2),'#ffffff')
+  }
+ }
+ function teeth(g,x,w,y,long){
+  for(let i=3;i<w-3;i+=4+round(5*noise(i+x))){
+   const h=long*(.25+.75*noise(i*3+x))
+   for(let j=0;j<h;j++){const u=1-j/h,q=1.6*u;rect(g,x+i-q,y(x+i)+j,max(1,q*2),1,j%7===3?'#ffffff':'#bfe0f7');rect(g,x+i+q-.5,y(x+i)+j,.7,1,'#7fb2dc')}
+  }
+ }
+ function steel(g,beam,x,y,u,v,w){
+  const h=Math.hypot(u-x,v-y)
+  g.save();g.translate(x,y);g.rotate(-Math.atan2(u-x,v-y))
+  rect(g,-w/2-1,0,w+2,h,'#1c1320')
+  for(let q=0;q<h;q+=150)g.drawImage(beam,0,60,28,min(300,(h-q)*2),-w/2,q,w,min(150,h-q))
+  rect(g,-w/2,0,w,h,'#3a233552');rect(g,-w/2,0,1,h,'#f2b57a88');g.restore()
+ }
+ function parked(st,on){
+  if(terminal?.on===on)return terminal
+  const beam=tile(28,409),k=top.scale
+  beam.getContext('2d').drawImage(st,820,105,26,409,0,0,28,409)
+  const d={...rig(st,false),car:cabinSprite(st,false),beam}
+  const frame=tile(340,310),f=frame.getContext('2d')
+  for(const a of [31,302]){
+   steel(f,beam,a-3,30,a-15,300,8);steel(f,beam,a+3,30,a+15,300,8)
+   for(let y=62,i=0;y<270;y+=54,i++){
+    const u=(y-30)/270,q=(y+54-30)/270
+    steel(f,beam,a+(i%2?-3-12*u:3+12*u),y,a+(i%2?3+12*q:-3-12*q),min(296,y+54),4)
+   }
+   snowOn(f,a-32,64,()=>302,11)
+  }
+  for(let x=20,i=0;x<306;x+=22,i++)steel(f,beam,x,i%2?34:15,x+22,i%2?15:34,4)
+  steel(f,beam,14,36,322,36,7);steel(f,beam,14,13,322,13,7)
+  snowOn(f,12,312,()=>10,5)
+  if(!on)teeth(f,14,306,()=>39,17)
+  // Hung from the same pin as at the bottom of the hill.
+  const pose=g=>{g.imageSmoothingQuality='high';g.save();g.translate(150,62);g.scale(k,k);g.translate(-243,129)}
+  const inside=(g,...c)=>{
+   rect(g,12,71,470,165,grad(g,71,165,...c))
+   for(const a of [74,142,355,420]){rect(g,a,84,5,144,'#21172d');rect(g,a,84,1,144,'#b68154')}
+   rect(g,12,189,470,5,'#241a26');rect(g,12,189,470,1,'#e8ad6b')
+   g.save();g.transform(1,0,-.47,1,0,0)
+   for(const a of [120,300,470]){rect(g,a,68,30,170,'#d9f4ff24');rect(g,a+38,68,6,170,'#d9f4ff24')}
+   g.restore()
+  }
+  const car=tile(300,320),g=car.getContext('2d')
+  pose(g);g.drawImage(d.fork,0,-188)
+  g.save();g.clip(panes);inside(g,'#1b3048','#2d5673','#1c2638');g.restore()
+  g.drawImage(d.car,0,0);livery(g,108,278,'04',24,false)
+  if(!on){
+   // Rimed over since autumn.
+   g.save();g.clip(shell);rect(g,0,0,490,366,'#d6e8ff5c')
+   for(let i=0;i<520;i++){const x=noise(i)*490,y=30+noise(i+600)*330,edge=min(x,490-x,y-30,360-y);if(edge<46*noise(i+77)+10)rect(g,x,y,3+7*noise(i+9),2,'#f3f9ffb0')}
+   g.restore()
+  }
+  g.restore()
+  g.save();g.translate(150,46);g.scale(-k,k);wheelPair(g,d,.4,false);g.drawImage(d.fork,219,1,49,48,-24,-24,49,48);g.restore()
+  const roof=x=>143+80*max(0,abs(x-150)/118-.66)**1.6
+  snowOn(g,38,224,roof,on?6:12,3);teeth(g,42,216,x=>roof(x)+1,on?5:12)
+  if(!on)teeth(g,46,208,()=>304,15)
+  // The lamps inside, laid back over the picture once the dark is on it.
+  const lit=tile(300,320),b=lit.getContext('2d')
+  pose(b);b.save();b.clip(panes);inside(b,'#8a4a2a','#ffbd63','#a85a31')
+  for(const a of [122,381])halo(b,a,140,96,'#ffe9a6cc')
+  b.restore();b.restore()
+  return terminal={on,frame,car,lit,wheel:d.wheel}
+ }
+ const swing=(t,on,calm)=>on&&!calm?1.2*sin(t*1.1):0
+ function summit(g,x,t,{on,calm}){
+  const st=Discover.art('station');if(!st)return
+  const p=parked(st,on),y=96,col=['#1b1a26','#5b4a48','#a98f7e']
+  // Two ropes run out over the lip and down the far side of the mountain.
+  const drop=(u,lift)=>y+46-lift+(u-x)*.13+max(0,u-x)**2*.00021
+  g.save();g.fillStyle='#3d4f9a3b';g.beginPath();g.ellipse(x+6,412,124,9,0,0,7);g.fill()
+  g.drawImage(p.frame,x-top.x,y)
+  for(const [lift,wide] of [[17,2],[0,4]])for(let u=x-138;u<x+812;u+=6){
+   const a=drop(u,lift),b=drop(u+6,lift)
+   line(g,u,a,u+6.5,b,wide+1.6,col[0]);line(g,u,a-.5,u+6.5,b-.5,wide-.6,on?col[1]:'#cfdcf4')
+   if(wide>2&&on)line(g,u+(u%12?1:3),a-1.4,u+3,b-.4,.9,col[2])
+  }
+  g.save();g.translate(x-top.x+top.wheel[0],y+top.wheel[1]);g.rotate(on&&!calm?t*.7:.3);g.drawImage(p.wheel,-23,-23,46,46);g.restore()
+  g.drawImage(p.car,round(x-150),round(y+swing(t,on,calm)));g.restore()
+ }
+ function lamps(g,x,t,{on,calm,dark}){
+  if(!on||!dark||!terminal)return
+  const y=round(96+swing(t,on,calm))
+  g.save();g.globalAlpha=min(1,dark*.95);g.drawImage(terminal.lit,round(x-150),y)
+  halo(g,x-60,y+206,58,'#ffb4443d');halo(g,x+70,y+206,58,'#ffb4443d');halo(g,x,y+300,96,'#ff9b3a24')
+  g.restore()
+ }
+ window.CedarLift={ride,pass,ring,signature,summit,lamps}
  Discover.add({
   rooms:{station:{title:'Lower tram station',outside:true,art:'station',needs:['inlet-sky','deck'],bounds:[35,390,933,511],arrival:[120,415,'right']}},
   items(s,A){

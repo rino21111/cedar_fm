@@ -23,8 +23,8 @@ function visit(id,saved){
 for(const id of Object.keys(PLACES)){
  test(`${id} saves progress only at the designated lanterns`,()=>{
   const g=visit(id),{a,camps,lamps}=g.place,lit=lamps.map(c=>camps.indexOf(c))
-  // The two longest places have one more, on common ground
-  assert.equal(lit.length,['weepingstair','starhollow'].includes(id)?5:4);assert.equal(lit[0],0);assert.equal(lit.at(-1),camps.length-1)
+  // The Chimney is the longest and has one more, on common ground
+  assert.equal(lit.length,id==='starhollow'?5:4);assert.equal(lit[0],0);assert.equal(lit.at(-1),camps.length-1)
   for(let i=1;i<=lit.at(-2);i++){
    g.drop(i);assert.equal(a.home,i)
    const last=lit.filter(k=>k<=i).at(-1)

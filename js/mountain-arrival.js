@@ -1,0 +1,60 @@
+// Coming up the trail from one place to the next. Every place on the climb is
+// painted at its own hour, so the clock turns to it as he arrives. Morning in
+// the cedars, sunset in the chimney, first light on the ridge, and one night
+// out at High Saddle in between.
+window.MountainArrival=(()=>{
+ 'use strict'
+ const places={
+  lanternwood:[600,1080],ravine:[690,1270],weepingstair:[775,1290],timberline:[890,1910],
+  sleepingstones:[985,1930],starhollow:[1085,2240],saddle:[1106,2530],windward:[290,2560],
+  crown:[352,2710],crest:[394,2846]
+ }
+ const DAY=1440
+ // Whoever has asked the time to hold keeps their own light.
+ function turn(s,hour){
+  if(s.hold||!Number.isFinite(s.minute))return
+  const on=((hour-s.minute)%DAY+DAY)%DAY
+  // Only a night out moves the calendar. An hour lost to a long climb
+  // or a late start is made up without skipping a day.
+  if(on<DAY/2&&s.minute+on>=DAY)window.ValleyDay?.nextDay(s)
+  s.minute=hour
+  if(window.ValleyDay)s.rain=ValleyDay.at(s).rain
+ }
+ let card,timer,painting
+ function hide(){
+  clearTimeout(timer);card?.remove();card=null
+ }
+ function show(title,height){
+  hide()
+  if(!document.body?.append||!document.querySelector)return
+  card=document.createElement('div');card.id='arrival';card.setAttribute('role','status')
+  const name=document.createElement('strong'),at=document.createElement('span')
+  name.textContent=title;at.textContent=height.toLocaleString('en-US')+' m'
+  card.append(name,at);document.querySelector('#game').append(card)
+  timer=setTimeout(hide,3300)
+ }
+ // The climbs are painted at one hour, so they bring it with them. The walks
+ // follow any clock. Only the trail below turns it for those.
+ const trail=(from,room)=>window.Climb.next(from)===room||from==='station'&&!!Discover.rooms[room].climb
+ // Paint the next climb a strip at a time while he walks the trail below it.
+ // It used to stop him in his tracks at the edge of the picture.
+ function paint(s,id){
+  clearTimeout(painting)
+  const scene=Discover.rooms[id]?.climb&&window[id[0].toUpperCase()+id.slice(1)+'Scene'],here=s.room
+  if(!scene?.warm)return
+  const on=()=>{if(s.room===here&&!scene.warm(s))painting=setTimeout(on,70)}
+  painting=setTimeout(on,900)
+ }
+ function enter(s,api,from){
+  hide();clearTimeout(painting)
+  const place=places[s.room]
+  if(!place)return
+  if(!Discover.rooms[s.room].climb)paint(s,Climb.next(s.room))
+  if(!from||!trail(from,s.room))return
+  // One name on screen. The journal still stamps the page.
+  window.FieldNotices?.drop()
+  turn(s,place[0]);show(Discover.rooms[s.room].title,place[1])
+ }
+ Discover.add({enter})
+ return {places,turn}
+})()

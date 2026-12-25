@@ -36,8 +36,8 @@ window.Lanternwood=Climb.pitch({
   // Three in a row, each off the bounce of the last.
   ['low',[[88,1851],[166,1848],[240,1846]],'bough',{root:-1}],
   ['flint',[[-12,1716],[58,1704],[112,1708]],'left'],
-  ['mid',[[384,1628],[452,1631],[526,1634]],'bough',{root:1}],
-  ['brink',[[748,1520],[796,1511],[846,1519]]],
+  ['mid',[[368,1634],[446,1637],[526,1640]],'bough',{root:1}],
+  ['brink',[[706,1524],[778,1513],[846,1519]]],
   // A cascade, or three pulls up the dry bank on the right.
   ['lower',[[990,1455],[1055,1451],[1127,1442]]],
   ['alder',[[1433,1204],[1510,1215],[1595,1200]],'right'],
@@ -46,7 +46,7 @@ window.Lanternwood=Climb.pitch({
   ['spruce',[[535,917],[598,909],[666,919]]],
   ['crow',[[268,826],[327,818],[380,823]]],
   ['high',[[96,744],[176,741],[262,739]],'bough',{root:-1}],
-  ['ledge',[[462,562],[540,553],[624,552]]],
+  ['ledge',[[412,567],[518,555],[624,552]]],
   // One last bough under the notch. Only its spring reaches the rim.
   ['last',[[1078,510],[1150,513],[1234,516]],'bough',{root:1}],
   ['rim',[[1293,320],[1464,310],[1602,314]],'right']

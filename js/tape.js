@@ -34,7 +34,7 @@
   const fieldInput = () => capture ? !!capture.field : state[sourceKey()] ?? true;
   const locations = {
     fork:['Lupines','on the switchbacks'],highwire:['Rattleback','above the gorge'],icefall:['Glasswater','under the ice'],crag:['The Prow','on the crag'],
-    ravine:['Cedar Falls','on the footbridge'],timberline:['Blue Tarn','by the tarn'],saddle:['High saddle','in the pass'],
+    ravine:['Cedar Falls','on the footbridge'],timberline:['Blue Tarn','by the tarn'],saddle:['High Saddle','in the pass'],
     crest:['Bellweather','on the summit'],refuge:['Refuge','at the refuge'],
     bed:['Bedroom','at the window'], kitchen:['Kitchen','in the kitchen'], music:['Studio','in the studio'],
     spring:['Fern Falls','by the falls'], sauna:['Tea house','by the window'],

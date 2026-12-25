@@ -18,8 +18,8 @@ body:has(#modal[open]) #windwardPad{display:none}
 /* On its side a phone is wider than the picture was. Show more mountain
    there, and leave the corners to the thumbs. */
 @media(pointer:coarse) and (min-aspect-ratio:16/9){
- #game:has(#stage.granite){width:100vw;height:100dvh;aspect-ratio:auto}
- #stage.granite{width:auto}
+ #game:has(#stage:is(.granite,.lookout)){width:100vw;height:100dvh;aspect-ratio:auto}
+ #stage:is(.granite,.lookout){width:auto}
  #windwardPad button{width:63px;height:60px}
  #windwardPad .up{width:72px;height:72px}
 }
@@ -33,6 +33,12 @@ body:has(#modal[open]) #windwardPad{display:none}
  #windwardPad .shelf{display:block;position:absolute;inset:0;width:100%;height:100%;image-rendering:crisp-edges;image-rendering:pixelated}
  #windwardPad button{opacity:1}
 }
+/* The name of a place, once, as he comes up into it. */
+#arrival{position:absolute;inset:19% 0 auto;z-index:8;display:grid;justify-items:center;gap:.5em;pointer-events:none;color:#fff3d5;font-family:var(--pixel);text-shadow:0 2px 0 #160e11,0 0 12px #160d12cc,0 0 3px #160d12;animation:arrival 3.3s both}
+#arrival strong{font-size:clamp(23px,3.1cqw,46px);font-weight:500;line-height:1;letter-spacing:.03em}
+#arrival span{font-size:clamp(13px,1.35cqw,20px);line-height:1;color:#ffd79a}
+@keyframes arrival{0%{opacity:0;translate:0 6px}14%,76%{opacity:1;translate:0}100%{opacity:0;translate:0}}
+@media(prefers-reduced-motion:reduce){@keyframes arrival{0%,90%{opacity:1}100%{opacity:0}}}
 @media(pointer:coarse){#game:has(#windwardPad) #feedback{bottom:auto;top:max(58px,calc(env(safe-area-inset-top) + 58px))}}
 .upper-line{display:grid;gap:7px;width:min(360px,86vw);margin:auto;padding:16px 0;align-content:center;min-height:100%;box-sizing:border-box}
 .upper-line button{display:flex;justify-content:space-between;align-items:baseline;gap:18px;padding:11px 16px;border:1px solid #ffe4b22e;border-radius:9px;background:#20162acc;color:#fff1cf;font:inherit;text-align:left;cursor:pointer}

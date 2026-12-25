@@ -9,7 +9,7 @@ window.Journal=(()=>{
  // Permanent plate numbers. New species follow the existing guide.
  const order='jay swallow chickadee nutcracker nuthatch eagle robin flicker raven bufflehead kingfisher hummingbird osprey loon bluebird harlequin dipper owl tanager pileated egret rosyfinch ptarmigan'.split(' ')
  const two=n=>String(n).padStart(2,'0')
- const siteName={home:'Home',trail:'Cedar trail',lake:'The lake',island:'One Pine Island',falls:'Fern Falls',saddle:'High saddle',
+ const siteName={home:'Home',trail:'Cedar trail',lake:'The lake',island:'One Pine Island',falls:'Fern Falls',saddle:'High Saddle',
   yard:'Driveway',meadow:'Bluebell meadow',shed:'Signal works',halt:'Hollow Halt',haltline:'Hollow Halt',
   camp:'Camp Sundown',offshore:'Open water',summit:'Summit observatory',station:'Lower tram station',
   ravine:'Cedar Falls',fork:'Lupine Switchbacks',timberline:'Blue Tarn',highwire:'Rattleback Bridge',crag:'Above the clouds',crest:'Bellweather Peak'}

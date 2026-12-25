@@ -27,7 +27,7 @@ window.Weepingstair=(()=>{
  low('rowan',[[328,560],[410,552],[502,541],[590,542]])
  low('chock',[[647,439],[671,435],[700,423]])
  low('right',[[774,338],[784,336],[877,321],[926,317]])
- low('pine',[[381,270],[453,240],[551,222],[600,215]])
+ low('pine',[[381,270],[453,242],[551,228],[618,224]])
  low('notch',[[733,107],[756,102],[875,87],[956,79]])
  // Across the lower drop, a quick updraft instead of the chimney. Both
  // ways put the player on the same takeoff at the head of the narrows.
@@ -60,7 +60,7 @@ window.Weepingstair=(()=>{
  high('corner2',[[742,316],[794,309],[858,304]])
  high('lip',[[699,230],[724,224],[764,217]])
  high('falls',[[321,147],[391,135],[494,137],[608,144]])
- high('rim',[[793,35],[834,27],[855,22],[934,19],[990,21],[1024,19]])
+ high('rim',[[775,42],[834,31],[855,25],[934,19],[990,21],[1024,19]])
  function crack(name,offset,x,y,r,dy){
   if(offset){x+=WEST;r+=WEST}
   const mid=mix(x,r,.55)
@@ -116,7 +116,7 @@ window.Weepingstair=(()=>{
  ]
  return Climb.pitch({
   id:'weepingstair',title:'The Granite Wall',W,H,WEST,FACE,POOL,paths,seams,spray,ropes,slides,
-  walls:[{l:1198,r:1244,t:POOL+240,b:POOL+366},{l:1355,r:1404,t:POOL+366,b:POOL+408}],camps,lamps:[4,5,8],
+  walls:[{l:1198,r:1244,t:POOL+240,b:POOL+366},{l:1355,r:1404,t:POOL+366,b:POOL+408}],camps,lamps:[5,8],
   memory:'He shook the spray out of his ears. When I looked down, the trees by the pool were tiny.',
   arrival:'Blue Tarn, over the rim.',description:'The granite is warm on the dry side of the falls.'
  })

@@ -13,7 +13,7 @@ window.Starhollow=Climb.pitch({
   ['lip',[[908,3320],[1030,3314],[1130,3309]]],
   ['step',[[1284,3229],[1318,3224],[1351,3219]],'loose',{wait:.85}],
   ['corner',[[1441,3113],[1465,3098],[1590,3108]],'right'],
-  ['col',[[957,2861],[1046,2874],[1154,2866]]],
+  ['col',[[936,2862],[1040,2874],[1154,2866]]],
   ['cradle',[[321,2772],[424,2781],[495,2777]]],
   ['ledge',[[445,2644],[503,2646],[554,2634]]],
   ['wedged',[[324,2546],[372,2543],[421,2549]],'loose',{wait:.95}],
@@ -21,14 +21,14 @@ window.Starhollow=Climb.pitch({
   // faces below, then hold for longer to cross the wider gap above.
   ['rest',[[70,2434],[185,2427],[353,2431],[523,2418]],'left'],
   ['recess',[[520,1911],[614,1904],[730,1910]]],
-  ['catwalk',[[892,1816],[924,1810],[958,1815]],'loose',{wait:.8}],
+  ['catwalk',[[892,1816],[924,1810],[958,1815]],'loose',{wait:.95}],
   ['hat',[[1104,1699],[1140,1693],[1176,1698]],'loose',{wait:.7}],
   ['slot',[[1292,1574],[1340,1554],[1497,1558]]],
   // Climb out the other side this time. The longest hand traverse has
   // two starts, a high crack and a shorter recovery crack below it.
   ['nub',[[1259,1264],[1300,1264]]],
   ['notch',[[1054,1127],[1142,1120],[1211,1140],[1260,1169]]],
-  ['wing',[[462,782],[512,776],[566,781]],'loose',{wait:.85}],
+  ['wing',[[462,782],[512,776],[566,781]],'loose',{wait:1}],
   ['beak',[[213,703],[272,688],[328,694]],'boulder'],
   ['release',[[462,611],[502,605],[608,600]]],
   // Daylight again. A rope, the last pocket below the ridge, open air.

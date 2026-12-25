@@ -45,7 +45,7 @@ for(const id of ['lanternwood','sleepingstones','starhollow','windward','crown']
    encounter(s,x){calls.push(x)}},WindwardClimber:{begin:noop,advance:noop},
    MountainValley:{paint:noop},MountainSky:{paint:noop},MountainStone:{paint:noop,palette:()=>({})},
    MountainMoving:{make:()=>({prepare(){moving++},drop(){moving--}})},
-   document:{createElement(){const c={getContext:()=>({scale:noop,translate:noop})};layers.push(c);return c}}}
+   document:{createElement(){const c={getContext:()=>({scale:noop,translate:noop,save:noop,restore:noop,beginPath:noop,rect:noop,clip:noop})};layers.push(c);return c}}}
   for(const f of ['mountain-birds','mountain-scene',id+'-scene']){
    runInNewContext(readFileSync(join(__dirname,'../js/'+f+'.js'),'utf8'),world)
    Object.assign(world,world.window)
@@ -71,6 +71,12 @@ for(const id of ['lanternwood','sleepingstones','starhollow','windward','crown']
   assert.ok(layers.every(c=>!c.width));assert.equal(moving,0)
   scene.begin();assert.equal(layers.length,6)
   scene.drop()
+  // Painted a strip at a time from the trail below, then opened, or not.
+  const s={[id+'Art']:'refined'},before=layers.length
+  let steps=1;while(!scene.warm(s))assert.ok(++steps<60)
+  assert.ok(steps>4);assert.equal(layers.length-before,3);assert.ok(scene.ready())
+  scene.drop();scene.warm(s);scene.warm(s);scene.drop()
+  assert.equal(scene.ready(),false);assert.ok(layers.every(c=>!c.width))
  })
 }
 
