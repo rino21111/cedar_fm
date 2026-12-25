@@ -24,7 +24,7 @@ window.SkiPlaces=(()=>{
  // Everything that would otherwise be made the first time it comes into view
  function*warm(){
   const c=canvas(4,4),g=c.getContext('2d');for(const k in art){g.drawImage(art[k],0,0,4,4);yield}
-  if(art.grotto)hall();yield;skin();yield;puff('crown');yield;cabin();yield
+  if(art.grotto)hall();yield;skin();yield;puff('crown');yield;if(art.billows)for(let i=0;i<3;i++)bank(i);yield;cabin();yield
   for(const id of ['sleepingstones','weepingstair','lanternwood'])for(let i=0;i<4;i++){clump(id,i);yield}
  }
  function drop(){for(const k in made){for(const c of [made[k]].flat())if(c?.getContext)c.width=0;delete made[k]}}
@@ -314,14 +314,21 @@ window.SkiPlaces=(()=>{
   }
   g.globalAlpha=1
  }
+ // The painted clouds run off the edge of their picture, so each one fades out
+ const BANKS=[[0,392,186],[424,192,118],[640,246,152]]
+ const bank=n=>once('bank'+n,()=>{
+  const [sx,w,h]=BANKS[n],c=canvas(w,h),g=c.getContext('2d');g.drawImage(art.billows,sx,0,w,h,0,0,w,h);g.globalCompositeOperation='destination-in'
+  for(const [x,y,u,v] of [[w,0,.16,.34],[0,h,.42,.2]]){const q=g.createLinearGradient(0,0,x,y);for(let i=0;i<=8;i++){const k=ease(i/8).toFixed(3);q.addColorStop(u*i/8,`rgba(0,0,0,${k})`);q.addColorStop(1-v*i/8,`rgba(0,0,0,${k})`)}g.fillStyle=q;g.fillRect(0,0,w,h)}
+  return c
+ })
  // Down through the clouds, between the ridge and the ice
  function cloud(g,a,w,t,calm){
   const p=H.PLACES[1],u=1-abs(a.x-p.x-100)/1500;if(u<=0)return
-  const s=art.billows,k=ease(u*1.7);if(!s)return
+  const k=ease(u*1.7);if(!art.billows)return
   g.globalAlpha=ease(u*1.5-.35)*.86;g.fillStyle=mixed(clamp((a.x-p.x+700)/1400));g.fillRect(0,0,w,540);g.imageSmoothingEnabled=true
   for(let i=0;i<20;i++){
-   const [sx,sw,sh]=[[0,392,186],[424,192,118],[640,246,152],[0,392,186]][i%4],z=(1.1+1.5*rand(i,141))*(i<8?.7:1.5),v=calm?.25:1,W=w+sw*z*2,x=((rand(i,142)*W-t*v*(300+190*z))%W+W)%W-sw*z,y=((rand(i,144)*1100-t*v*(130+90*z))%1100+1100)%1100-300
-   g.globalAlpha=k*.94;g.drawImage(s,sx,0,sw,sh,x,y,sw*z,sh*z)
+   const s=bank(i%4%3),sw=s.width,sh=s.height,z=(1.1+1.5*rand(i,141))*(i<8?.7:1.5),v=calm?.25:1,W=w+sw*z*2,x=((rand(i,142)*W-t*v*(300+190*z))%W+W)%W-sw*z,y=((rand(i,144)*1100-t*v*(130+90*z))%1100+1100)%1100-300
+   g.globalAlpha=k*.94;g.drawImage(s,x,y,sw*z,sh*z)
   }
   g.globalAlpha=1
  }
