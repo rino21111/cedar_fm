@@ -259,8 +259,9 @@ window.SkiRide=(()=>{
     if(x0<q.l&&a.x>=q.l){a.slide={x:a.x-760,at:a.clock,r:q.r};tell('slide')}
     if(a.slide){
      // It only ever chases. It can't catch him.
-     const f=a.slide,gone=a.x>=q.r;f.x+=dt*(gone?max(0,520-(a.clock-f.out)*300):(a.vx+(a.x-150-f.x)*1.1))
-     if(!gone){a.boost=max(a.boost,120);if(!a.air&&a.v<800)a.v+=260*dt}else if(!f.out){f.out=a.clock;link('Avalanche',POINTS.slide);tell('slideOut')}
+     const f=a.slide,gone=a.x>=q.r;if(gone&&!f.out){f.out=a.clock;link('Avalanche',POINTS.slide);tell('slideOut')}
+     f.x+=dt*(gone?max(0,520-(a.clock-f.out)*300):(a.vx+(a.x-150-f.x)*1.1))
+     if(!gone){a.boost=max(a.boost,120);if(!a.air&&a.v<800)a.v+=260*dt}
      if(f.out&&a.clock-f.out>4)a.slide=null
     }
    }

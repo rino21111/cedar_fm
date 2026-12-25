@@ -115,7 +115,7 @@ test('everyone meets the big moments, even without pressing a thing',()=>{
  for(const b of events.filter(e=>e.type==='bounce'))assert.ok(b.n<4)
 })
 test('the avalanche chases and never catches',()=>{
- for(const p of [idle,flow,mash])ski((r,a,H,t)=>{p(r,a,H,t);if(a.slide&&!a.slide.out)assert.ok(a.slide.x<a.x-90,'caught at '+a.x)})
+ for(const p of [idle,flow,mash])ski((r,a,H,t)=>{p(r,a,H,t);assert.ok(!a.slide||Number.isFinite(a.slide.x),'the avalanche is nowhere at '+a.x);if(a.slide&&!a.slide.out)assert.ok(a.slide.x<a.x-90,'caught at '+a.x)})
 })
 test('the last jump always reaches the far shore',()=>{
  for(const p of [idle,flow,mash,r=>r.hold()]){let air=0;const {H}=ski((r,a,H,t)=>{p(r,a,H,t);if(a.leap===1&&a.air&&H.ground(a.x)-a.y<2&&a.x>H.LEAP.x+200)air=a.x});assert.ok(!air||air>H.LEAP.to-300)}
@@ -151,4 +151,18 @@ test('the pages load in order and the climb keeps its place',()=>{
  const page=fs.readFileSync(path.join(root,'index.html'),'utf8'),order=['mountain-stone','climb-paint','windward-climber','ski-hill','ski-ride','ski-places','ski-sound','ski-scene','ski-card','ski'].map(n=>page.indexOf('js/'+n+'.js?'))
  assert.ok(order.every(n=>n>0));assert.ok(order.slice(3).every((n,i)=>n>Math.max(...order.slice(0,3))&&(!i||n>order[i+2])))
  assert.match(fs.readFileSync(path.join(root,'js/upperline.js'),'utf8'),/s\.room!=='ski'&&/)
+})
+
+test('the sound gets a real number on every frame of a run',()=>{
+ let asked=0
+ const param=()=>({value:0,setTargetAtTime(v){asked++;assert.ok(Number.isFinite(v))}})
+ const node=()=>({gain:param(),frequency:param(),Q:param(),connect(){},start(){},stop(){}})
+ const {H,make}=hill(),window={SkiHill:H,Sound:{ctx:{state:'running',sampleRate:100,currentTime:0,createBuffer:(n,l)=>({getChannelData:()=>new Float32Array(l)}),createBufferSource:node,createBiquadFilter:node,createGain:node},fieldBus:{},fx(){}}}
+ const c=vm.createContext({window,Sound:window.Sound,Climb:{chime:(...n)=>assert.ok(n.every(Number.isFinite))},document:{hidden:false},Math,Number,Array,Float32Array})
+ let code=fs.readFileSync(path.join(root,'js/ski-sound.js'),'utf8')
+ // Ask without the safety net, so a bad number shows up here.
+ code=code.replace('if(!Number.isFinite(g+f))return;','');vm.runInContext(code,c)
+ const ride=make(),a=ride.a;ride.place(40,1)
+ for(let t=0;t<200&&!a.done;t+=1/60){flow(ride,a,H,t);window.SkiSound.advance({muted:false},a,ride.advance(1/60))}
+ assert.ok(a.done&&asked>10000)
 })

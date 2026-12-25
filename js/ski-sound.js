@@ -22,7 +22,8 @@ window.SkiSound=(()=>{
   start()
   if(set){
    const t=Sound.ctx.currentTime,on=s.muted||document.hidden||a.done?0:1,v=clamp((a.vx-200)/520),snow=a.air||a.rope?0:1
-   const to=(k,g,f)=>{set[k].g.gain.setTargetAtTime(g*on,t,.05);set[k].b.frequency.setTargetAtTime(f,t,.08)}
+   // A bad number here must never stop the picture.
+   const to=(k,g,f)=>{if(!Number.isFinite(g+f))return;set[k].g.gain.setTargetAtTime(g*on,t,.05);set[k].b.frequency.setTargetAtTime(f,t,.08)}
    to('glide',snow*(.05+v*.14)*(1+a.sink*.5),260+v*520-a.sink*90)
    to('wind',.015+v*v*.1+(a.air?.04:0)+a.gust*.09,330+v*520+a.gust*180)
    // The avalanche is loudest when it is right behind him.
