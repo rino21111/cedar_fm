@@ -110,16 +110,28 @@ window.Ski=(()=>{
   const run={score:a.score,places:{...a.places},line,old:drawn(old),best:old.best||{},top:old.top||0,record:!!old.top&&a.score>=old.top,gained,photo,count}
   keep({runs:(old.runs||0)+1,best,top:max(old.top||0,a.score),line:record?line:old.line,hill:HILL,photo,day:s.day,minute:s.minute,first:old.first||{day:s.day,minute:s.minute}})
   if(!old.runs)Journal.remember?.(s,'skiRun','We skied down from the top of Bellweather. He kept jumping out to run beside me, and he never once wanted to stop.')
-  api.save();done=run;api.through('station',...FOOT)
+  api.save();done=run;hush(true);api.through('station',...FOOT)
+ }
+ /* Whoever is still tapping for one more jump would board the car with it, or
+    press straight through the result. Nothing counts until that has been up a
+    moment. */
+ const TAPS=['keydown','pointerdown','mousedown','touchstart','touchend','click']
+ let deaf=false,wake=0
+ const swallow=e=>{if(e.cancelable)e.preventDefault();e.stopImmediatePropagation()}
+ function hush(on){
+  clearTimeout(wake);if(on)wake=setTimeout(hush,9000,false)
+  if(on===deaf)return
+  deaf=on;for(const t of TAPS)window[on?'addEventListener':'removeEventListener']?.(t,swallow,{capture:true,passive:false})
  }
  // He steps out of his skis beside the car. The run is read out there.
  const FOOT=[600,424,'right']
  function show(s,api){
   const run=done;done=null
   const wait=()=>{
-   if(s.room!=='station'){SkiScene.drop();return}
+   if(s.room!=='station'){hush(false);SkiScene.drop();return}
    if(document.querySelector('#modal[open]')){setTimeout(wait,400);return}
    SkiCard.open(s,api,run,again=>{if(again)setTimeout(()=>api.go('ski'),0);else SkiScene.drop()})
+   clearTimeout(wake);wake=setTimeout(hush,800,false)
   }
   setTimeout(wait,s.calm?200:900)
  }
