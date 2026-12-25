@@ -417,6 +417,16 @@ const field=api({
   if(!window.RoomMusic?.carrying())close()
   change(room,'discovery',Number.isFinite(x)?[x,y,dir||'up']:undefined)
  },
+ // Step off the gondola. The ride stays on screen, dark, until he can.
+ land(room,x,y,dir){
+  if(busy)return false
+  change(room,'discovery',Number.isFinite(x)?[x,y,dir||'down']:undefined)
+  return true
+ },
+ prepare(room){
+  window.MountainArrival?.ahead(s,room)
+  if(!Discover.rooms[room]?.climb)loadRoom(room).catch(()=>{})
+ },
  show(title,fn){
   const fromRoom=!modal.open
   dialog(title,'sun',fn,'','discover')
@@ -709,6 +719,7 @@ function controls(){
   '<kbd>Esc</kbd><span>Go back or open settings</span>'+
   '<kbd>T</kbd><span>Time and weather</span>'+
   '<kbd>J</kbd><span>Journal</span>'+
+  (window.Climb?.route.includes(s.room)&&!trial?'<kbd>G</kbd><span>Gondola</span>':'')+
   (s.room==='music'?'<kbd>Z</kbd><span>Dance together in the middle of the room while music plays. Walk to stop.</span>':'')+
   (s.discover.binoculars?'<kbd>N</kbd><span>Binoculars at a viewpoint</span>':'')+
   (s.discover.camera?'<kbd>P</kbd><span>Camera</span>':'')+
@@ -972,6 +983,7 @@ function warmHouse(){
 }
 function arrive(from){
  $('#hud [data-act=home]').hidden=homeProperty.has(s.room)
+ $('#hud [data-act=line]').hidden=!window.Climb?.route.includes(s.room)
  if(from&&homeRooms.includes(s.room)&&!homeRooms.includes(from))warmHouse()
  // Called on a completed crossing and when resuming an old save.
  // A normal crossing already saves once the room has been set up.
@@ -2161,6 +2173,7 @@ const actions={
  turntable:()=>{if(s.recordHand&&s.room==='music')field.act('turntable')},
  stop:()=>Tape.stop(),
  journal:()=>Journal.open(s,field),
+ line:()=>Upperline.board(s,field),
  binoculars:()=>{
   const site=window.CedarBirds?.homeOrHabitat(s)
   if(site)device(site==='home'?'look':'birding')
@@ -2384,7 +2397,7 @@ document.addEventListener('keydown',e=>{
   return
  }
  if(key==='z'&&s.room==='music'){e.preventDefault();dance();return}
- const action={j:actions.journal,...(s.discover.binoculars?{n:actions.binoculars}:{}),...(s.cup==='hand'?{v:sip}:{}),t:sky,...(s.discover.recorder?{r:Tape.status().recording?actions.stop:actions.tape}:{}),...(s.discover.camera?{p:actions.camera}:{}),f:fullscreen,m:actions.sound,'?':controls,[s.keys.call]:callDog,[s.keys.use]:interact,' ':interact,enter:interact}
+ const action={j:actions.journal,...(window.Climb?.route.includes(s.room)?{g:actions.line}:{}),...(s.discover.binoculars?{n:actions.binoculars}:{}),...(s.cup==='hand'?{v:sip}:{}),t:sky,...(s.discover.recorder?{r:Tape.status().recording?actions.stop:actions.tape}:{}),...(s.discover.camera?{p:actions.camera}:{}),f:fullscreen,m:actions.sound,'?':controls,[s.keys.call]:callDog,[s.keys.use]:interact,' ':interact,enter:interact}
  if(action[key]){e.preventDefault();action[key]()}
 })
 document.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()))

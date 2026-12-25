@@ -776,7 +776,7 @@
   g.restore()
   return c
  }
- function passengers(g,x,y,k,t,s,night,d,pitch,up,angle,empty=false){
+ function passengers(g,x,y,k,t,s,night,d,pitch,up,angle,empty=false,snowy=false){
   // A short pendulum at the hanger. The body rocks by only a fraction
   // of a degree when leaving the platform or crossing a guide wheel.
   g.save();g.translate(round(x),round(y));g.rotate(pitch);g.scale(k,k)
@@ -812,7 +812,7 @@
    rect(g,d,68,22,170,'#d7fbff13');rect(g,d+26,68,4,170,'#d7fbff14')
   }
   g.restore();g.restore()
-  g.drawImage(d.car,0,0)
+  g.drawImage(snowy?d.capped:d.car,0,snowy?-24:0)
   livery(g,108,278,empty?'03':'04',24,night)
   if(s.discover.lineCall&&!empty)livery(g,384,276,s.discover.lineCall,21,night)
   if(empty){
@@ -846,26 +846,75 @@
   rect(g,0,0,w,h,grad(g,0,h,'#10223c00','#19385125','#0c1b36bd'))
   return c
  }
- function ridge(st,night){
-  const pine=DeckValley.firs(Discover.art('deck'),false)
-  const hills=SceneRaster.prepare(Discover.art('inlet-sky'),2100,700)
-  const g=hills.getContext('2d')
+ // What goes past the window. Forest over the lake at the bottom, green
+ // valleys under the glacier halfway, and nothing but cloud at the top.
+ const zone=h=>h<1700?0:h<2200?1:2,PLATES=['inlet-sky','cirque','bluepeaks'],DARK='#191525'
+ const views=kinds=>Promise.all(['station','deck','inlet-sky',...kinds.map(k=>PLATES[k]),...(kinds.some(k=>k>1)||kinds[0]!==kinds[1]?['bluepeaks']:[])].map(n=>window.Scene?.load?.(n)))
+ function outside(kind,night){
+  const art=Discover.art(PLATES[kind])||Discover.art('inlet-sky')
+  const hills=SceneRaster.prepare(art,2100,700),g=hills.getContext('2d')
   if(night){
-   rect(g,0,0,2100,700,grad(g,0,700,'#03082de6','#06174ecc','#021a42bd'))
+   rect(g,0,0,2100,700,grad(g,0,700,'#03082de6','#06174ecc',kind===2?'#0b2456a8':'#021a42bd'))
    for(let i=0;i<410;i++){
-    const a=noise(4+i)*2100,b=noise(551+i)*283
+    const a=noise(4+i)*2100,b=noise(551+i)*(kind?150:283)
     rect(g,a,b,i%11?1:2,1,'#c4effe9e')
    }
   }
+  if(kind===2)return {hills,lines:[]}
+  const pine=DeckValley.firs(Discover.art('deck'),false)
+  return {hills,lines:kind?[null,treeline(pine,2880,250,0,night),treeline(pine,3720,400,2,night)]:
+   [treeline(pine,2210,257,0,night),treeline(pine,2880,341,1,night),treeline(pine,3720,514,2,night)]}
+ }
+ // One deep bank of cloud with a torn top and underside, cut from the
+ // painting of the view off the summit. He rides up through it and it stays
+ // behind him as the floor.
+ function cloudbank(night){
+  const w=2100,h=1240,c=tile(w,h),g=c.getContext('2d'),art=Discover.art('bluepeaks')
+  if(!art)return c
+  // Only the open cloud, below the last of the hills.
+  const k=w/art.width,from=478,deep=round((art.height-from)*k),torn=112
+  const strip=under=>{
+   const c=tile(w,deep),g=c.getContext('2d');g.imageSmoothingEnabled=false
+   g.drawImage(art,0,from,art.width,art.height-from,0,0,w,deep)
+   for(const flip of under?[false,true]:[false]){
+    const y=flip?deep-torn:0
+    try{
+     const px=g.getImageData(0,y,w,torn),d=px.data
+     for(let j=0;j<torn;j++)for(let i=0;i<w;i++){
+      const n=(j*w+i)*4,u=(flip?torn-1-j:j)/torn
+      // The bright heads of the clouds stand clear first.
+      if((d[n]+d[n+1])/510<.99-u*1.05)d[n+3]=0
+     }
+     g.putImageData(px,0,y)
+    }catch(e){
+     if(e.name!=='SecurityError')throw e
+     g.save();g.globalCompositeOperation='destination-in';const m=g.createLinearGradient(0,0,0,deep)
+     m.addColorStop(0,'#0000');m.addColorStop(.4,'#000');m.addColorStop(under?.6:1,'#000');m.addColorStop(1,under?'#0000':'#000')
+     g.fillStyle=m;g.fillRect(0,0,w,deep);g.restore();break
+    }
+   }
+   return c
+  }
+  const body=strip(false),last=strip(true),pitch=deep-torn+8
+  for(let y=0,i=0;y+deep<=h;y+=pitch,i++){
+   const end=y+pitch+deep>h
+   g.save();g.translate(0,y);if(i%2){g.translate(w,0);g.scale(-1,1)}
+   // Slide every row along so no two heads line up.
+   const x=(i*617)%w,row=end?last:body
+   g.drawImage(row,x,0);g.drawImage(row,x-w,0);g.restore()
+  }
+  if(night){g.globalCompositeOperation='source-atop';rect(g,0,0,w,h,'#0b1a4cc4')}
+  return c
+ }
+ function ridge(st,night,from=0,to=from){
   // A truss built from the same riveted uprights as the lower station.
   const beam=tile(28,409),b=beam.getContext('2d')
   b.drawImage(st,820,105,26,409,0,0,28,409)
   if(night)rect(b,0,0,28,409,'#071636c9')
-  return {hills,beam,...rig(st,night),car:cabinSprite(st,night),lines:[
-   treeline(pine,2210,257,0,night),
-   treeline(pine,2880,341,1,night),
-   treeline(pine,3720,514,2,night)
-  ]}
+  const car=cabinSprite(st,night),high=from===2||to===2,views={}
+  for(const k of [from,to])views[k]??=outside(k,night)
+  return {beam,...rig(st,night),car,capped:high&&window.GondolaStops?.capped?.(car,night)||car,views,from,to,
+   bank:from!==to||high?cloudbank(night):null}
  }
  function brace(g,d,x,y,end,bottom,night){
   const h=Math.hypot(end-x,bottom-y)
@@ -876,7 +925,9 @@
   rect(g,-3.7,0,1,h,night?'#9f735b6b':'#f4b76f8c')
   g.restore()
  }
- function scenery(g,w,h,s,d,t,m,night,up){
+ // `m` is how far up the cable the car hangs, `q` how much of the ride is done.
+ function scenery(g,w,h,s,d,t,m,night,up,q=0){
+  const crossing=d.from!==d.to,over=q<.5||!crossing?d.from:d.to,view=d.views[over],high=over===2
   const scale=h/540
   g.save();g.scale(scale,scale)
   w/=scale;h=540
@@ -885,8 +936,8 @@
   const cx=w/2+(m-.5)*w*min(.19,w/2300),cy=99-32*m+(.82-k)*235
   const Y=x=>cy-(x-cx)*.154
   const dx=round((w-2100)/2+82-160*m)
-  g.drawImage(d.hills,dx,round(-116+72*m))
-  if(!night&&s.rain<.4){
+  g.drawImage(view.hills,dx,round(high?-76+60*m:-116+72*m))
+  if(!night&&s.rain<.4&&!over){
    // Backlit ripples move in the lake plane, well behind the trees.
    for(let j=0;j<110;j++){
     const a=dx+noise(j)*2100,b=round(411+72*m+noise(j+434)*55)
@@ -895,9 +946,21 @@
    }
   }
   if(Aurora.active(s,night))Aurora.sky(g,w/2-564,-32,1130,241,t,1-.46*s.rain)
-  const offset=(j,dx)=>round((w-d.lines[j].width)/2+dx*(.5-m))
-  g.drawImage(d.lines[0],offset(0,330),round(287+45*m))
-  g.drawImage(d.lines[1],offset(1,880),round(229+145*m))
+  const offset=(j,dx)=>round((w-view.lines[j].width)/2+dx*(.5-m))
+  if(view.lines[0])g.drawImage(view.lines[0],offset(0,330),round(287+45*m))
+  if(view.lines[1])g.drawImage(view.lines[1],offset(1,880),round((over?330:229)+145*m))
+  // Up through the cloud, down past it, or along above it.
+  let bank=null
+  if(d.bank){
+   const rest=452-30*m
+   if(!crossing)bank=rest
+   else{
+    const lo=min(d.from,d.to),rise=up?q:1-q,u=clamp((rise-.27)/.46)
+    bank=u<=0?null:-d.bank.height+(rest+d.bank.height)*(u*u*(3-2*u))
+    if(max(d.from,d.to)<2&&u>=1)bank=null
+   }
+   if(bank!==null)g.drawImage(d.bank,round((w-2100)/2-260*(m-.5)),round(bank))
+  }
   if(!night)rect(g,0,0,w,h,grad(g,0,h,'#86d4ef0c','#f0ffe938','#1837541a'))
   // The return rope is just beyond the support. Use the same travel
   // parameter for the other cabin so both ends always dock together.
@@ -906,7 +969,7 @@
   const distance=1790*Math.hypot(1,.154)*m
   rope(g,rearY,w,night,u,true)
   if(farX>-190&&farX<w+190)
-   passengers(g,farX,rearY(farX),farK,t,s,night,d,-.004*sin(t*2.05),!up,-distance/(32*farK),true)
+   passengers(g,farX,rearY(farX),farK,t,s,night,d,-.004*sin(t*2.05),!up,-distance/(32*farK),true,high)
   // One support tower passes behind the riders. Its guide wheels stay
   // tangent to the haul rope and turn at the cabin's line speed.
   if(u>-140&&u<w+140){
@@ -934,6 +997,7 @@
    rect(g,-108,-3,216,26,colors[0]);rect(g,-106,-1,212,21,colors[1])
    g.save();g.rotate(-PI/2);g.drawImage(d.beam,0,124,28,272,-19,-106,18,212);g.restore()
    rect(g,-106,0,212,2,colors[2]);rect(g,-106,14,212,4,colors[0])
+   if(high){rect(g,-107,-8,214,8,night?'#7f97cc':'#c6d5f3');rect(g,-107,-8,214,5,night?'#b4c5ea':'#ffffff')}
    rect(g,-106,16,212,1,colors[2]);chips(g,-104,1,206,20,148)
    for(let i=-72;i<=72;i+=36){
     rect(g,i-6,-3,12,26,colors[0]);rect(g,i-4,-1,8,21,colors[1])
@@ -961,10 +1025,18 @@
   }
   rope(g,Y,w,night,u,false)
   const bob=sin(t*2.25)*.006+sin(t*5.2)*.0017
-  passengers(g,cx,cy,k,t,s,night,d,bob,up,distance/(32*k))
+  passengers(g,cx,cy,k,t,s,night,d,bob,up,distance/(32*k),false,high)
   // Air and vegetation are drawn at their own depths, never translated
   // with the glass or the passenger sprites.
-  g.drawImage(d.lines[2],offset(2,1740),round(322+91*m))
+  // The tops of the nearest trees sink away as the car climbs out of them.
+  const sunk=crossing?1-clamp(1-abs(q-(over===d.from?0:1))/.44):0
+  if(view.lines[2])g.drawImage(view.lines[2],offset(2,1740),round((over?392:322)+91*m+340*sunk*sunk*(3-2*sunk)))
+  else if(bank!==null&&!crossing)g.drawImage(d.bank,round((w-2100)/2-900*(m-.5)),round(bank+52))
+  // Wisps on this side of the glass too.
+  if(bank!==null&&crossing){
+   const deep=clamp((min(bank+d.bank.height,540)-max(bank,0))/420)*clamp(1-(bank-60)/300)
+   if(deep>0){g.save();g.globalAlpha=.72*deep;g.drawImage(d.bank,round((w-2100)/2+190*(m-.5)-90),round(bank+70));g.restore()}
+  }
   if(!night&&(s.minute<510||s.minute>=1020)){
    const sun=clamp(max((510-s.minute)/185,(s.minute-1020)/90))
    g.save();g.globalAlpha=.45+sun*.55
@@ -1012,15 +1084,30 @@
  }
  function ride(s,api,trip={}){
   const up=trip.up??s.room!=='summit',night=s.minute<325||s.minute>=1110
+  // Old callers only know the lower line.
+  const from=trip.from??(up?1040:1560),to=trip.to??(up?1560:1040)
+  const room=trip.room??(trip.arrive?null:up?'summit':'station')
   api.show(trip.title||(up?'Ascent to the observatory':'Descent to the forest'),host=>{
-   const cv=canvasView(host,'Riding the aerial tram. Tap or press Enter to arrive.')
-   const g=cv.getContext('2d')
-   const d=ridge(api.art('station'),night)
-   let frame,start,closed=false,previous=-1
-   const duration=s.calm?1.2:9.7
-   const hush=motor(s,duration),chimes=signature(s.discover.lineCall)
+   const cv=canvasView(host,'Riding the gondola. Tap or press Enter to arrive.')
+   const g=cv.getContext('2d'),kinds=[zone(from),zone(to)]
+   let d=null,frame,start,closed=false,previous=-1,ending=0,landed=false,waiting=0
+   // A short hop is a short ride at the same pace.
+   const duration=s.calm?1.2:4.7+4.4*clamp(abs(to-from)/1800),span=s.calm?1:clamp(duration/9.7,.4,1)
+   const chimes=signature(s.discover.lineCall)
+   let hush=null
+   // Dark until the view is in. Then get the far end ready while there is
+   // something to look at.
+   const begin=()=>{if(d||closed)return;d=ridge(api.art('station'),night,...kinds);if(room)api.prepare?.(room)}
+   views(kinds).then(begin,begin);const late=setTimeout(begin,6000)
    function arrive(){
-    if(closed)return
+    if(closed||landed)return
+    landed=true;hush?.()
+    if(room&&trip.arrive){
+     // Stay dark until the far platform is there. `close` comes with it.
+     if(trip.arrive()===false){api.close();return}
+     waiting=setTimeout(()=>{if(!closed)api.close()},12000)
+     return
+    }
     api.close()
     if(trip.arrive)trip.arrive()
     else if(up)api.go('summit')
@@ -1034,139 +1121,42 @@
    }
    function draw(now){
     if(closed)return
-    start??=now
+    if(!d||landed){rect(g,0,0,cv.width,cv.height,DARK);if(!landed)frame=requestAnimationFrame(draw);return}
+    if(start==null){start=now;hush=motor(s,duration)}
     const u=(now-start)/1000
-    if(u>duration){arrive();return}
+    if(u>duration||ending&&now-ending>190){rect(g,0,0,cv.width,cv.height,DARK);cv.classList.add('landed');arrive();return}
     const t=s.calm?2.4:u
-    const q=s.calm?.54:ease((u-.16)/(duration-.5))
-    scenery(g,cv.width,cv.height,s,d,t,up?q:1-q,night,up)
+    const q=s.calm?.54:ease((u-.16)/(duration-.5)),m=.5+span*(q-.5)
+    scenery(g,cv.width,cv.height,s,d,t,up?m:1-m,night,up,q)
     if(!s.calm){
      for(const note of chimes)if(previous<note.time&&u>=note.time)ring(api,note.mark,.66)
-     if(previous<.67&&u>=.67)api.fx('pedal',.61)
-     if(previous<4.66&&u>=4.66)api.fx('reel',.64)
-     if(previous<5.06&&u>=5.06)api.fx('reel',.38)
-     if(previous<8.39&&u>=8.39)ring(api,'-',.65)
-     if(previous<8.65&&u>=8.65)api.fx('slider',.65)
+     const at=(time,fn)=>{if(previous<time&&u>=time)fn()}
+     at(.67,()=>api.fx('pedal',.61))
+     at(duration*.48,()=>api.fx('reel',.64));at(duration*.48+.4,()=>api.fx('reel',.38))
+     at(duration-1.3,()=>ring(api,'-',.65));at(duration-1.05,()=>api.fx('slider',.65))
      previous=u
     }
-    const fade=1-clamp(min(u,duration-u)*3.8)
-    if(fade>0)rect(g,0,0,cv.width,cv.height,'rgba(7,10,21,'+fade+')')
+    const left=ending?(190-(now-ending))/1000*1.4:duration-u,fade=1-clamp(min(u,left)*3.8)
+    if(fade>0)rect(g,0,0,cv.width,cv.height,'rgba(25,21,37,'+fade+')')
     frame=requestAnimationFrame(draw)
    }
-   cv.onpointerup=e=>{if(e.button===0)arrive()}
+   const skip=()=>{if(!ending&&!landed&&start)ending=performance.now()}
+   cv.onpointerup=e=>{if(e.button===0)skip()}
    const observer=new ResizeObserver(size);observer.observe(cv)
    api.fx('slider');size();frame=requestAnimationFrame(draw)
    return {
     key(e){
-     if(e.key==='Tab'||e.key==='Escape')return false
-     if((e.key===' '||e.key==='Enter')&&!e.repeat)arrive()
+     if(e.key==='Tab'||e.key==='Escape')return landed
+     if((e.key===' '||e.key==='Enter')&&!e.repeat)skip()
      return true
     },
-    destroy(){closed=true;hush?.();cancelAnimationFrame(frame);observer.disconnect()}
+    destroy(){closed=true;clearTimeout(waiting);clearTimeout(late);hush?.();cancelAnimationFrame(frame);observer.disconnect()}
    }
   })
  }
  // Deck click follows the moving cabin, not an invisible patch of sky.
  // A quiet indication of where it runs leaves the player to find the turn.
- // The top of the line, on Bellweather Peak. Same car, same castings and the
- // same riveted steel as the lower station, smaller for the distance and with
- // a winter on it. Everything but the turning wheel is painted once.
- const top={scale:.5,x:172,wheel:[32,41]}
- let terminal=null
- function snowOn(g,x,w,y,deep,seedling=0){
-  for(let i=0;i<w;i++){
-   const e=min(1,min(i,w-1-i)/9)**.5,n=noise(floor(i/4)+x+seedling),h=round(e*(deep+deep*.5*sin(i*.045+x)+3*n)),v=round(y(x+i))
-   if(h<1)continue
-   rect(g,x+i,v-h,1,h+2,'#8fa6d8');rect(g,x+i,v-h,1,h,'#c6d5f3');rect(g,x+i,v-h,1,max(1,h*.62),'#eaf1fd');rect(g,x+i,v-h,1,min(h,2),'#ffffff')
-  }
- }
- function teeth(g,x,w,y,long){
-  for(let i=3;i<w-3;i+=4+round(5*noise(i+x))){
-   const h=long*(.25+.75*noise(i*3+x))
-   for(let j=0;j<h;j++){const u=1-j/h,q=1.6*u;rect(g,x+i-q,y(x+i)+j,max(1,q*2),1,j%7===3?'#ffffff':'#bfe0f7');rect(g,x+i+q-.5,y(x+i)+j,.7,1,'#7fb2dc')}
-  }
- }
- function steel(g,beam,x,y,u,v,w){
-  const h=Math.hypot(u-x,v-y)
-  g.save();g.translate(x,y);g.rotate(-Math.atan2(u-x,v-y))
-  rect(g,-w/2-1,0,w+2,h,'#1c1320')
-  for(let q=0;q<h;q+=150)g.drawImage(beam,0,60,28,min(300,(h-q)*2),-w/2,q,w,min(150,h-q))
-  rect(g,-w/2,0,w,h,'#3a233552');rect(g,-w/2,0,1,h,'#f2b57a88');g.restore()
- }
- function parked(st,on){
-  if(terminal?.on===on)return terminal
-  const beam=tile(28,409),k=top.scale
-  beam.getContext('2d').drawImage(st,820,105,26,409,0,0,28,409)
-  const d={...rig(st,false),car:cabinSprite(st,false),beam}
-  const frame=tile(340,310),f=frame.getContext('2d')
-  for(const a of [31,302]){
-   steel(f,beam,a-3,30,a-15,300,8);steel(f,beam,a+3,30,a+15,300,8)
-   for(let y=62,i=0;y<270;y+=54,i++){
-    const u=(y-30)/270,q=(y+54-30)/270
-    steel(f,beam,a+(i%2?-3-12*u:3+12*u),y,a+(i%2?3+12*q:-3-12*q),min(296,y+54),4)
-   }
-   snowOn(f,a-32,64,()=>302,11)
-  }
-  for(let x=20,i=0;x<306;x+=22,i++)steel(f,beam,x,i%2?34:15,x+22,i%2?15:34,4)
-  steel(f,beam,14,36,322,36,7);steel(f,beam,14,13,322,13,7)
-  snowOn(f,12,312,()=>10,5)
-  if(!on)teeth(f,14,306,()=>39,17)
-  // Hung from the same pin as at the bottom of the hill.
-  const pose=g=>{g.imageSmoothingQuality='high';g.save();g.translate(150,62);g.scale(k,k);g.translate(-243,129)}
-  const inside=(g,...c)=>{
-   rect(g,12,71,470,165,grad(g,71,165,...c))
-   for(const a of [74,142,355,420]){rect(g,a,84,5,144,'#21172d');rect(g,a,84,1,144,'#b68154')}
-   rect(g,12,189,470,5,'#241a26');rect(g,12,189,470,1,'#e8ad6b')
-   g.save();g.transform(1,0,-.47,1,0,0)
-   for(const a of [120,300,470]){rect(g,a,68,30,170,'#d9f4ff24');rect(g,a+38,68,6,170,'#d9f4ff24')}
-   g.restore()
-  }
-  const car=tile(300,320),g=car.getContext('2d')
-  pose(g);g.drawImage(d.fork,0,-188)
-  g.save();g.clip(panes);inside(g,'#1b3048','#2d5673','#1c2638');g.restore()
-  g.drawImage(d.car,0,0);livery(g,108,278,'04',24,false)
-  if(!on){
-   // Rimed over since autumn.
-   g.save();g.clip(shell);rect(g,0,0,490,366,'#d6e8ff5c')
-   for(let i=0;i<520;i++){const x=noise(i)*490,y=30+noise(i+600)*330,edge=min(x,490-x,y-30,360-y);if(edge<46*noise(i+77)+10)rect(g,x,y,3+7*noise(i+9),2,'#f3f9ffb0')}
-   g.restore()
-  }
-  g.restore()
-  g.save();g.translate(150,46);g.scale(-k,k);wheelPair(g,d,.4,false);g.drawImage(d.fork,219,1,49,48,-24,-24,49,48);g.restore()
-  const roof=x=>143+80*max(0,abs(x-150)/118-.66)**1.6
-  snowOn(g,38,224,roof,on?6:12,3);teeth(g,42,216,x=>roof(x)+1,on?5:12)
-  if(!on)teeth(g,46,208,()=>304,15)
-  // The lamps inside, laid back over the picture once the dark is on it.
-  const lit=tile(300,320),b=lit.getContext('2d')
-  pose(b);b.save();b.clip(panes);inside(b,'#8a4a2a','#ffbd63','#a85a31')
-  for(const a of [122,381])halo(b,a,140,96,'#ffe9a6cc')
-  b.restore();b.restore()
-  return terminal={on,frame,car,lit,wheel:d.wheel}
- }
- const swing=(t,on,calm)=>on&&!calm?1.2*sin(t*1.1):0
- function summit(g,x,t,{on,calm}){
-  const st=Discover.art('station');if(!st)return
-  const p=parked(st,on),y=96,col=['#1b1a26','#5b4a48','#a98f7e']
-  // Two ropes run out over the lip and down the far side of the mountain.
-  const drop=(u,lift)=>y+46-lift+(u-x)*.13+max(0,u-x)**2*.00021
-  g.save();g.fillStyle='#3d4f9a3b';g.beginPath();g.ellipse(x+6,412,124,9,0,0,7);g.fill()
-  g.drawImage(p.frame,x-top.x,y)
-  for(const [lift,wide] of [[17,2],[0,4]])for(let u=x-138;u<x+812;u+=6){
-   const a=drop(u,lift),b=drop(u+6,lift)
-   line(g,u,a,u+6.5,b,wide+1.6,col[0]);line(g,u,a-.5,u+6.5,b-.5,wide-.6,on?col[1]:'#cfdcf4')
-   if(wide>2&&on)line(g,u+(u%12?1:3),a-1.4,u+3,b-.4,.9,col[2])
-  }
-  g.save();g.translate(x-top.x+top.wheel[0],y+top.wheel[1]);g.rotate(on&&!calm?t*.7:.3);g.drawImage(p.wheel,-23,-23,46,46);g.restore()
-  g.drawImage(p.car,round(x-150),round(y+swing(t,on,calm)));g.restore()
- }
- function lamps(g,x,t,{on,calm,dark}){
-  if(!on||!dark||!terminal)return
-  const y=round(96+swing(t,on,calm))
-  g.save();g.globalAlpha=min(1,dark*.95);g.drawImage(terminal.lit,round(x-150),y)
-  halo(g,x-60,y+206,58,'#ffb4443d');halo(g,x+70,y+206,58,'#ffb4443d');halo(g,x,y+300,96,'#ff9b3a24')
-  g.restore()
- }
- window.CedarLift={ride,pass,ring,signature,summit,lamps}
+ window.CedarLift={ride,views,pass,ring,signature,kit:{noise,tile,rect,oval,halo,line,label,grad,box,chips,brass,stud,screw,livery,canvasView,shell,panes,rig,cabinSprite,wheelPair}}
  Discover.add({
   rooms:{station:{title:'Lower tram station',outside:true,art:'station',needs:['inlet-sky','deck'],bounds:[35,390,933,511],arrival:[120,415,'right']}},
   items(s,A){
@@ -1178,7 +1168,7 @@
    A('stationExit','Back to the driveway',0,200,153,264,88,409,'left')
    A('tramRelay','Line 04 starter',246,228,112,123,311,400,'up')
    A('lineBell','Line bell',361,224,82,104,399,401,'up')
-   A('tramCabin',s.discover.liftPower?'Ride to the observatory':'Check the tram',577,159,282,227,718,407,'up')
+   A('tramCabin',s.discover.liftPower?window.Upperline?.label(s)||'Ride to the observatory':'Check the tram',577,159,282,227,718,407,'up')
   },
   edge(s,api,dx,dy){
    const {x,y}=s.p
@@ -1205,7 +1195,7 @@
      api.hold('reach',.43);api.fx('click')
      api.show('Route 04 line bell',host=>lineBell(host,s,api));return true
     case 'tramCabin':
-     if(s.discover.liftPower)ride(s,api)
+     if(s.discover.liftPower){if(!window.Upperline?.board(s,api))ride(s,api)}
      else{
       api.fx('offMark')
       api.toast('No power. The switch box is blinking.',2700)

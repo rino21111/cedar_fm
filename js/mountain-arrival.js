@@ -57,11 +57,23 @@ window.MountainArrival=(()=>{
   const place=places[s.room]
   if(!place)return
   if(!Discover.rooms[s.room].climb)paint(s,Climb.next(s.room))
-  if(!from||!trail(from,s.room))return
+  const byCar=car===s.room;car=null
+  if(!from||!byCar&&!trail(from,s.room))return
   // One name on screen. The journal still stamps the page.
   window.FieldNotices?.drop()
-  turn(s,place[0]);show(Discover.rooms[s.room].title,place[1])
+  // The gondola leaves the clock alone, unless it sets him down on a climb.
+  if(!byCar||Discover.rooms[s.room].climb)turn(s,place[0])
+  show(Discover.rooms[s.room].title,place[1])
+ }
+ // While he is in the car there is time to paint where it is going.
+ let car=null
+ function ahead(s,id){
+  car=id;clearTimeout(painting)
+  const scene=Discover.rooms[id]?.climb&&window[id[0].toUpperCase()+id.slice(1)+'Scene']
+  if(!scene?.warm)return
+  const on=()=>{if(car===id&&!scene.warm(s))painting=setTimeout(on,60)}
+  painting=setTimeout(on,500)
  }
  Discover.add({enter})
- return {places,turn}
+ return {places,turn,ahead}
 })()

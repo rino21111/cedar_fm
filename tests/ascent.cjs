@@ -115,23 +115,27 @@ test('the old descent cannot be taken on foot or by tapping. Home preserves the 
  assert.equal(s.discover.lanternwood.topped,true)
 })
 
-test('the wheel unlocks a gondola ride. No lower trail or instantaneous transfer from the peak',()=>{
+test('the wheel unlocks the whole line. One ride from the peak to anywhere he has been, and no walking back down',()=>{
  const {enter,items,s,Discover,w,api}=mountain({visits:[...climbs]})
- const go=[],trips=[]
- api.go=id=>go.push(id)
- w.CedarLift={ride(s,api,trip){trips.push(trip)}}
+ const go=[],trips=[],shown=[]
+ api.go=(id,...at)=>go.push([id,...at]);api.show=(title,draw)=>shown.push([title,draw])
+ w.CedarLift={kit:{},ride(s,api,trip){trips.push(trip)}}
+ for(const f of ['mountain-arrival','route-board'])runInNewContext(readFileSync(join(__dirname,'../js/'+f+'.js'),'utf8'),Object.assign(w,{setTimeout:()=>0,clearTimeout(){}}))
  enter('crest','crown')
  assert.equal(items().upperCar,'Free the last wheel')
  Discover.handle('use','upperCar',s,api)
  assert.ok(s.discover.upperLine)
- assert.equal(trips.length,0)
- assert.match(items().upperCar,/observatory/)
+ assert.equal(shown.length,0)
+ assert.match(items().upperCar,/Ride the gondola/)
  Discover.handle('use','upperCar',s,api)
+ assert.deepEqual(shown.map(e=>e[0]),['Line 04'])
  assert.deepEqual(go,[])
+ w.Upperline.ride(s,api,'station')
  assert.equal(trips.length,1)
- assert.equal(trips[0].up,false)
+ assert.equal(trips[0].up,false);assert.equal(trips[0].room,'station');assert.ok(trips[0].from>trips[0].to)
  trips[0].arrive()
- assert.deepEqual(go,['summit'])
+ assert.deepEqual(go,[['station',718,412,'down']])
+ w.Upperline.ride(s,api,'crest');assert.equal(trips.length,1)
 })
 
 test('the game no longer boots the retired descent. Earlier souvenirs stay readable',()=>{

@@ -74,7 +74,7 @@ window.Alpine=(()=>{
  for(const [r,title] of Object.entries(names)){
   const path=trail(r)
   rooms[r]={title,art:r,width:W,outside:true,landscape,directArt:r==='saddle',refineForeground:true,trail:path,bounds:[left,240,right,526],
-   arrival:[164,path.cross(164)[0],'right'],needs:({ravine:['inlet-sky'],timberline:['cirque'],crest:['bluepeaks','valley','station','inlet-sky','deck']})[r]||[],postcard:r==='crest'?0:310}
+   arrival:[164,path.cross(164)[0],'right'],needs:({ravine:['inlet-sky','station'],timberline:['cirque','station'],saddle:['station'],crest:['bluepeaks','valley','station','inlet-sky','deck']})[r]||[],postcard:r==='crest'?0:310}
  }
  function leaveHut(api){api.go('crest',448,418,'down')}
  function onward(s,api){
@@ -272,8 +272,11 @@ window.Alpine=(()=>{
   g.restore()
   g.imageSmoothingEnabled=false
   soar(g,dx,s)
+  // Out over the drop. The edge of the path hides its sill.
+  GondolaStops.line(g,s)
   g.restore()
   RoomArt.animate(g,s,v,t,night,dawn)
+  GondolaStops.car(g,s,t)
   waymarks(g,s,t)
   light(g,s,blue)
   if(blue>.05){
@@ -286,6 +289,7 @@ window.Alpine=(()=>{
   if(blue>.01){
    g.save();g.globalAlpha=blue*(.26-.07*s.rain);waymarks(g,s,t);g.restore()
   }
+  GondolaStops.lamps(g,s,t,blue)
  }
  const blueKey=(r,g,b)=>Math.min(clamp((b-84)/40),clamp((b-g+12)/20),clamp((b-r+9)/16))
  const trunks=new Path2D('M39 31L35 58L26.8 91L23.8 118L29 144L42 169L60 195H0L19 183L13.5 162L8.5 145L6 125L7.5 104L11.5 87L18 67L24 52L28 38Z'+
@@ -431,11 +435,14 @@ window.Alpine=(()=>{
   // Use the finished crowns and roof for both the foreground and its
   // night mask. Keep references to retire the variants on room exit.
   const foreground=refined?(cache.refinedFront??=RoomArt.plate(cache.foreground,s,r)):cache.foreground
+  // The cable crosses the sky, behind the trees. The car hangs this side of it.
+  GondolaStops.line(g,s)
   g.drawImage(foreground,0,0,W,540)
   RoomArt.animate(g,s,v,t,night,dawn)
   localBird(g,s)
+  const line={on:r!=='crest'||Upperline.running(s),front:foreground}
+  GondolaStops.car(g,s,t,line)
   waymarks(g,s,t)
-  if(r==='crest')window.Upperline?.car(g,s,t)
   light(g,s,blue)
   if(blue>.05){
    g.save()
@@ -460,8 +467,8 @@ window.Alpine=(()=>{
    waymarks(g,s,t)
    g.restore()
   }
+  GondolaStops.lamps(g,s,t,blue,line)
   if(r==='crest'){
-   window.Upperline?.lamps(g,s,t,blue)
    // Re-light the window and door of the snow shelter after the night wash.
    const lit=window.Refuge?.lit(s)
    if(blue||lit){
