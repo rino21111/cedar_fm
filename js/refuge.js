@@ -119,6 +119,13 @@
  function shade(s,heat=warmth(s)){
   return clamp(.04+.09*(1-heat)+.64*(1-ValleyDay.at(s).daylight)+.11*s.rain)
  }
+ function sunless(g,s){
+  const dim=clamp(1-ValleyDay.at(s).daylight+s.rain*.8),boards=dim&&Discover.art('refuge-shade.webp')
+  if(!boards)return
+  g.save();g.globalAlpha*=dim
+  g.drawImage(boards,0,0,960,540)
+  g.restore()
+ }
  function under(g,s,v,t){
   if(s.room!=='refuge')return
   const q=cabin(s)
@@ -127,6 +134,8 @@
   const heat=warmth(s)
   const flicker=.93+.04*sin(t*7.5)+.03*sin(t*11.1+2)
   g.save()
+  // Morning sun is painted on the boards. Shade them as it goes.
+  sunless(g,s)
   // Cool the wood away from the fire, retaining the original grain.
   g.globalAlpha=shade(s,heat)
   box(g,0,0,960,540,'#091633')
@@ -874,7 +883,7 @@
   return true
  }
  window.Refuge={lit}
- Discover.add({rooms:{refuge:{title:'Mountain refuge',art:'refuge',needs:['refugeview'],furnish:lowerBunk,bounds:[37,338,930,510,[145,305,261,344],[742,301,961,349]],arrival:[86,368,'right']}},
+ Discover.add({rooms:{refuge:{title:'Mountain refuge',art:'refuge',needs:['refugeview','refuge-shade.webp'],furnish:lowerBunk,bounds:[37,338,930,510,[145,305,261,344],[742,301,961,349]],arrival:[86,368,'right']}},
   items,use,under,tick,keepsakes,
   edge(s,api,dx,dy){
    if(s.room==='refuge'&&dy<-.65&&s.p.y<344&&s.p.x>36&&s.p.x<137){api.act('refugeDoor');return true}

@@ -74,7 +74,7 @@ window.Alpine=(()=>{
  for(const [r,title] of Object.entries(names)){
   const path=trail(r)
   rooms[r]={title,art:r,width:W,outside:true,landscape,directArt:r==='saddle',refineForeground:true,trail:path,bounds:[left,240,right,526],
-   arrival:[164,path.cross(164)[0],'right'],needs:({ravine:['inlet-sky','station'],timberline:['cirque','station'],saddle:['station'],crest:['bluepeaks','valley','station','inlet-sky','deck']})[r]||[],postcard:r==='crest'?0:310}
+   arrival:[164,path.cross(164)[0],'right'],needs:({ravine:['inlet-sky','station'],timberline:['cirque','station'],saddle:['station'],crest:['bluepeaks','valley','station','inlet-sky','deck','crest-shade.webp']})[r]||[],postcard:r==='crest'?0:310}
  }
  function leaveHut(api){api.go('crest',448,418,'down')}
  function onward(s,api){
@@ -439,6 +439,9 @@ window.Alpine=(()=>{
   GondolaStops.line(g,s)
   g.drawImage(foreground,0,0,W,540)
   RoomArt.animate(g,s,v,t,night,dawn)
+  // The hut is painted in morning sun. Shade its boards as that goes.
+  const boards=r==='crest'&&Scene.art('crest-shade.webp'),dim=clamp(Math.max(blue,s.rain*.8))
+  if(boards&&dim){g.save();g.globalAlpha=dim;g.drawImage(boards,0,0,W,540);g.restore()}
   localBird(g,s)
   const line={on:r!=='crest'||Upperline.running(s),front:foreground}
   GondolaStops.car(g,s,t,line)

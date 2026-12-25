@@ -17,7 +17,7 @@ def data_url(path):
 
 def css(match):
     source = (ROOT / match[1].split('?', 1)[0]).read_text(encoding='utf-8')
-    source = re.sub(r'url\("assets/(.*?\.ttf)"\)', lambda font: 'url("' + data_url(ASSETS / font[1]) + '")', source)
+    source = re.sub(r'url\("assets/(.*?\.ttf)(?:\?\w+)?"\)', lambda font: 'url("' + data_url(ASSETS / font[1]) + '")', source)
     return '<style>\n' + source + '\n</style>'
 
 

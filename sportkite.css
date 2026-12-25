@@ -17,15 +17,17 @@
 .sk-mode button{color:#44251e;text-shadow:none;background:repeating-linear-gradient(78deg,#7e431608 0 1px,transparent 1px 5px),linear-gradient(157deg,#ffedbf,#f6d39e);border:1px solid #784624;border-radius:3px 5px 2px 6px;box-shadow:inset 1px 1px #fff7dc,0 2px #cc8743,0 3px #543025,0 6px 9px #1c0d1666;outline-offset:3px}
 #modal[data-type=sportkite] #back,.sk-mode [data-kite=again]{width:38px;padding:0}
 .sk-mode [data-kite=menu]::after{content:"";height:6px;width:6px;border-right:2px solid;border-bottom:2px solid;transform:translateY(-2px) rotate(45deg)}
-.sk-mode [data-kite=again]{font:26px Arial,sans-serif}
+.sk-mode [data-kite=again]{font-size:21px;line-height:1}
 #modal[data-type=sportkite] #back i{font-size:14px}
 #modal[data-type=sportkite] #back:hover{background:#112338dd;color:white}
 .sk-mode button:hover{filter:brightness(1.07)}
-.sk-mode span{margin-left:4px;text-shadow:1px 1px 2px #1d1733,0 1px 5px #101333;font-variant-numeric:tabular-nums}
-.sk-caption{position:absolute;left:50%;top:39%;transform:translate(-50%,-50%);width:max-content;max-width:84%;text-align:center;pointer-events:none;text-shadow:0 1px 1px #151521,0 1px 4px #080c21,0 1px 9px #131331}
+.sk-mode span{margin-left:4px;text-shadow:1px 0 #171427,-1px 0 #171427,0 1px #171427,0 -1px #171427,1px 1px #171427,-1px 1px #171427;font-variant-numeric:tabular-nums}
+.sk-caption{position:absolute;left:50%;top:39%;transform:translate(-50%,-50%);width:max-content;max-width:84%;text-align:center;pointer-events:none}
+.sk-caption:has(>:not(:empty)){padding:.4em .9em .46em;background:var(--slip);color:var(--slip-ink);border:var(--slip-line);border-radius:var(--slip-corners);box-shadow:var(--slip-edge);text-shadow:none}
 .sk-caption strong,.sk-caption span{display:block}
 .sk-caption strong{font-size:1.24em;letter-spacing:.01em}
 .sk-caption strong:not(:empty)+span{margin-top:6px}
+.sk-caption span:empty{display:none}
 .sk-flying .sk-caption{top:auto;bottom:max(18px,env(safe-area-inset-bottom));max-width:50%}
 .sk-book{position:absolute;inset:0;background:#110e1d72;display:grid;place-items:center;padding:16px}
 .sk-book>div{width:min(100%,440px);max-height:calc(100dvh - 40px);overflow:auto;padding:1.3em;background:linear-gradient(110deg,#f8d292,#ffebc1 35%,#efbf7a);border-radius:4px;box-shadow:0 3px #74422a,0 6px 24px #1d101975;color:#4a291e}

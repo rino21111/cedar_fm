@@ -48,7 +48,7 @@
   if(art[name])return art[name].ready
   const a=art[name]=new Image()
   a.key=name
-  a.ready=SceneRaster.loadImage(a,name+'.png').then(()=>{
+  a.ready=SceneRaster.loadImage(a,name.includes('.')?name:name+'.png').then(()=>{
    // The pool is also seen through the glasses, on film and while swimming.
    const view=name==='fernpool'?SceneRaster.fernPool(a):a
    view.ok=true;view.ready=a.ready;art[name]=view

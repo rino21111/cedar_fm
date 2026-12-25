@@ -121,7 +121,7 @@ test('the refuge close-up is painted at three times the scale of the picture in 
  const source=text('js/refuge.js')
  const [,x,y]=source.match(/pane=near\?\{x:(\d+)\*3\*unit,y:(\d+)\*3\*unit/).map(Number)
  assert.ok(x>=449&&x+w/3<=1270&&y>=171&&y+h/3<=426)
- assert.match(source,/needs:\['refugeview'\]/)
+ assert.match(source,/needs:\['refugeview'[,\]]/)
 })
 
 test('a room always gets its own canvas proportions on load, entry and return from a climb',()=>{

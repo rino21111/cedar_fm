@@ -410,7 +410,7 @@ window.Journal=(()=>{
    function grid(){
     const key=section,all=shelves[key]
     const list=el(left,'div','fj-grid fj-grid-'+key)
-    const cols=({birds:5,fish:2,secrets:4,records:3,books:2,pantry:2})[key]
+    const cols=({birds:5,fish:3,secrets:4,records:3,books:2,pantry:2})[key]
     const count=Math.max(totals[key],all.length)
     list.style.setProperty('--cols',cols)
     list.style.setProperty('--rows',Math.ceil(count/cols))
