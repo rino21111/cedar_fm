@@ -48,7 +48,13 @@ window.SkiPlaces=(()=>{
   return once('grove'+id,()=>{
    const s=art.grove;if(!s)return null
    const L=look(id),c=canvas(836,471),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(s,0,0,836,471)
-   const d=g.getImageData(0,0,836,471),p=d.data,hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),snow=hex(L.snow),lit=hex(L.lit),haze=hex(L.shade)
+   let d;try{d=g.getImageData(0,0,836,471)}catch{
+    // Some browsers won't let a framed page read its own pictures. Lift the
+    // light sides by blending instead.
+    const again=()=>g.drawImage(s,0,0,836,471),fill=(op,c)=>{g.globalCompositeOperation=op;g.fillStyle=c;g.fillRect(0,0,836,471)}
+    g.globalCompositeOperation='lighter';again();fill('saturation','#7c8580');fill('soft-light',L.lit);fill('multiply',L.snow);fill('source-over',L.shade+'58');g.globalCompositeOperation='destination-in';again();return c
+   }
+   const p=d.data,hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),snow=hex(L.snow),lit=hex(L.lit),haze=hex(L.shade)
    for(let i=0;i<p.length;i+=4){
     if(!p[i+3])continue
     const v=p[i]*.3+p[i+1]*.6+p[i+2]*.1,leaf=p[i+1]>p[i]*.92,k=leaf?clamp((v-70)/52):0,to=v>150?lit:snow
