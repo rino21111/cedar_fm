@@ -218,12 +218,15 @@ window.Climb=(()=>{
   }
   return {start,follow,left,get y(){return y}}
  }
+ // How far he drops before anyone gives up on him, and how much of the
+ // mountain is in the picture below him while he does.
+ const DROP=352,SIGHT=369
  function place(def){
-  const {id,W,H,paths,walls,on}=def,summit=def.camps.length-1,deep=def.deep??470
+  const {id,W,H,paths,walls,on}=def,summit=def.camps.length-1,bottom=def.bottom??H-60
   // `a` is him, and everything the painter needs to know about him.
   const a={x:0,y:0,vx:0,vy:0,mode:'ground',face:1,clock:0,air:0,coyote:9,pressed:9,holding:false,cut:false,lock:0,on:null,wall:0,wallTime:0,wallOf:null,mantle:null,tug:null,
-   stride:0,landed:9,impact:0,spin:0,home:0,rest:0,best:0,falls:0,shake:0,arrived:0,camp:null,wind:.5,rim:'#ffdca0',dir:0}
-  let S,A,high=0,want=0,carry=0,pad=null,touch=0,events=[],told={}
+   stride:0,landed:9,impact:0,spin:0,home:0,rest:0,best:0,winded:0,falls:0,shake:0,arrived:0,camp:null,wind:.5,rim:'#ffdca0',dir:0}
+  let S,A,high=0,foot=0,want=0,carry=0,pad=null,touch=0,events=[],told={}
   // He runs in from the edge of the picture and off the far side of it.
   // `quiet` keeps the first hint back until the name of the place has gone.
   let inward=0,outward=0,gone=0,quiet=0
@@ -248,7 +251,7 @@ window.Climb=(()=>{
   function settle(){
    const c=a.camp=camps[a.home=a.rest]
    motion.reset(a);want=0;high=c.y
-   Object.assign(a,{air:0,wallOf:null,wallTime:0,coyote:9,lock:0,kicked:false,cut:false,stride:0,impact:0})
+   Object.assign(a,{air:0,winded:0,wallOf:null,wallTime:0,coyote:9,lock:0,kicked:false,cut:false,stride:0,impact:0})
    Object.assign(a,{mode:'ground',on:under[a.home],x:c.x,y:c.y,vx:0,vy:0,face:c.face,spin:0,landed:9,mantle:null,tug:null,wall:0,shake:0})
   }
   function enter(s,api,from){
@@ -296,6 +299,9 @@ window.Climb=(()=>{
   function land(p){
    motion.reset(a)
    a.impact=clamp((a.vy-120)/620)
+   // A long drop takes the wind out of him for a moment. A bough gives.
+   a.heavy=a.y>high+DROP&&p.kind!=='bough'
+   a.winded=a.heavy?.32:0
    Object.assign(a,{mode:'ground',on:p,vy:0,landed:0,wall:0,spin:0,y:at(p,a.x)})
    emit('land',a.x,a.y,{force:a.impact});A.fx('step',.3+a.impact*.35)
    on.land?.(p)
@@ -360,8 +366,10 @@ window.Climb=(()=>{
      inward=0;a.x=clamp(a.x,14,W-14)
     }else dir=inward
    }
+   a.winded=max(0,a.winded-dt);if(a.winded)dir=0
    for(const k of ['clock','air','coyote','pressed','landed','wallTime'])a[k]+=dt
    motion.tick(a,dt)
+   if(a.mode!=='air')high=foot=a.y
    a.lock=max(0,a.lock-dt);a.shake=max(0,a.shake-dt*1.6);a.dir=dir
    if(a.arrived)a.arrived+=dt
    on.tick?.(dt)
@@ -433,9 +441,30 @@ window.Climb=(()=>{
      emit('wall',a.x+q*HALF,a.y-34,{side:q});A.fx('step',.3)
     }
    }
-   // Too low, or a long way down with nothing under him
    if(a.vy<=0)high=a.y
-   if(a.y>min(H-60,a.camp.y+deep)||a.vy>300&&a.y>high+320&&surface(a.x,a.y,a.y+560)==null)fall()
+   if(a.y>bottom||a.vy>0&&lost())fall()
+  }
+  // How long until he has dropped this far
+  function until(d){
+   const g=G*1.12,v=max(0,a.vy),q=(790-v)/g,near=v*q+g*q*q/2
+   return d<near?(Math.sqrt(v*v+2*g*d)-v)/g:q+(d-near)/790
+  }
+  // A lantern takes him back only when there is nothing left to come down on.
+  // Above it, any ledge or crack he could still steer to will do. Below it, or
+  // below wherever he jumped from if that is lower, only ground that is in the
+  // picture and right under his boots. Never so far down that climbing back to
+  // the lantern would cost him more than the fall did.
+  function lost(){
+   if(a.y<high+DROP)return false
+   const base=max(a.camp.y,foot)+60,under=a.y>base
+   for(const p of [...paths,...extra(),...(on.holds??[])]){
+    if(p.age<0||under&&p.seam)continue
+    const y=at(p,clamp(a.x,p.l,p.r)),d=y-a.y
+    if(d<-4||(under?d>SIGHT||y>a.camp.y+DROP:y>base))continue
+    const t=until(max(0,d)),x=a.x+a.vx*t,far=under?18:RUN*t+18
+    if((under?x:a.x)>p.l-far&&(under?x:a.x)<p.r+far)return false
+   }
+   return true
   }
   function hint(name,text,ms=5200){
    if(a.clock<quiet||told[name]||S.discover[id]?.told?.[name])return
@@ -482,7 +511,7 @@ window.Climb=(()=>{
  // A route supplies its own rock profile and where to set protection.
  function pitch(def){
   const {id,W,H,WEST=0,FACE=0,POOL=0,camps,walls=[],spray=[],exit=1}=def
-  const wall=id==='weepingstair',bottom=wall?POOL+1281:H-60
+  const wall=id==='weepingstair'
   const scene=()=>window[id[0].toUpperCase()+id.slice(1)+'Scene']
   const paths=def.paths||def.ledges.map(([name,line,kind,more])=>walk(line,{name,kind,...more}))
   const seams=def.seams||(def.cracks||[]).map(([name,x,y,r,dy=0])=>walk(
@@ -498,11 +527,11 @@ window.Climb=(()=>{
   const rises=j=>!j.beat||MountainGround.beat(j,a.clock).on
   let sling=null,draft=null,blown=0,free=0
   const handLines=[...paths,...seams]
-  let grip,releaseAge,launch,peak,wet,ground
+  let grip,releaseAge,launch,wet,ground
   const route=Climb.place({
-   id,title:def.title,W,H,paths,walls,camps,lamps:def.lamps,moved:def.moved,memory:def.memory,
+   id,title:def.title,W,H,paths,walls,camps,bottom:wall?POOL+1281:H-60,lamps:def.lamps,moved:def.moved,memory:def.memory,
    button:'Jump and reach. Move along a crack, then jump again.',
-   on:{scene,look,reset,tick,air,after,takeoff:()=>ground.takeoff(a.on,612),
+   on:{scene,look,reset,tick,air,after,holds:seams,takeoff:()=>ground.takeoff(a.on,612),
     lift:updraft,modes:{hang,pull,swing},fall:reset,land:p=>{launch=null;free=0;ground.land(p)},
     eye:()=>331+(draft?22:0),haste:()=>6,viewMode:()=>draft?'ride':a.mode,
     describe:()=>a.arrived?def.arrival||'Over the rim.':def.description}
@@ -616,7 +645,7 @@ window.Climb=(()=>{
    sling=draft=a.line=null;blown=free=a.charge=0
    for(const p of snow)p.age=0
    for(const r of ropes)r.angle=r.speed=r.away=0
-   grip=launch=a.pose=null;releaseAge=9;peak=Infinity;wet=0;a.wet=a.rising=false
+   grip=launch=a.pose=null;releaseAge=9;wet=0;a.wet=a.rising=false
    ground.reset()
   }
   function tick(dt){
@@ -653,18 +682,7 @@ window.Climb=(()=>{
    a.wet=!!draft&&!draft.dry||wall&&x>68&&(y>405&&y<1290&&x<367||y>1440&&y<3330&&x<340)
    a.rising=!!draft
    if(a.wet)wet=.6
-   if(['ground','hang','swing','pull','wall'].includes(a.mode))peak=a.y
-   else if(a.mode!=='tug'){
-    peak=min(peak,a.y)
-    if(a.vy>0&&(a.y>bottom||a.y>peak+352&&!between()||a.y>a.camp.y+164))route.fall()
-   }
   }
-  // Inside a cleft the floor is always under him, however far down.
-  const beside=side=>walls.some(w=>{
-   const gap=side>0?w.l-a.x:a.x-w.r
-   return gap>-9&&gap<230&&a.y>w.t&&a.y<w.b+170
-  })
-  const between=()=>beside(1)&&beside(-1)
   // A lip above the boots within arm's reach. Air steering sets which
   // edge a hand can touch. No homing or steering toward a chosen route.
   function air(){

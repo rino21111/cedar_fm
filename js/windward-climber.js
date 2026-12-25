@@ -21,7 +21,7 @@ window.WindwardClimber=(()=>{
  }
  function grounded(o,a,t){
   const run=clamp(abs(a.vx)/275),brake=a.skid||0
-  const hit=(a.impact||0)*clamp(1-a.landed/.24),dip=hit*(.58+.8*sin(PI*clamp(a.landed/.15)))
+  const give=a.heavy?.44:.24,hit=(a.impact||0)*clamp(1-a.landed/give),dip=hit*(.58+.8*sin(PI*clamp(a.landed/give/.63)))
   if(run>.06){
    // Touch down at the forward limit, follow through under the hip,
    // then kick the heel up before bringing the knee through.

@@ -155,7 +155,7 @@ test('a shorter final swing needs the last hand traverse',()=>{
 test('a slip from the ridge returns to the last saved lantern',()=>{
  const g=visit('windward',{home:10})
  assert.equal(g.a.home,9)
- for(let i=0;i<100&&!g.a.falls;i++)g.tick(1)
+ for(let i=0;i<240&&!g.a.falls;i++)g.tick(1)
  g.wait(55)
  assert.equal(g.a.falls,1)
  assert.equal(g.a.on.name,'col')

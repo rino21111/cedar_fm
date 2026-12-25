@@ -104,6 +104,8 @@ For music changes, listen through a loop boundary. Bring the 808, desk gates and
 
 **Make the landing part of the choice.** Missing the high line on Tarn Boulders puts you on the low stones. On Summit Ridge an early leap between ropes can land you on the needle. Try reaching the far rope from there. A missed jump should leave a visible way forward or a short trip back.
 
+**Let a fall finish.** Every drop of more than a few body lengths used to end at the last lantern, even with a ledge coming up under his boots. One reset in five happened with ground in the picture. Now he falls until there is nothing left to steer to, lands on whatever he reaches and needs a moment to get his breath. A lantern still catches him before he drops far below it. Step off both ends of every ledge, once with your hands off and once steering, and look at what was below each time he was taken back.
+
 **Draw from the surface you can touch.** A thin warm line is a handhold. A broad top can take a boot. Follow the rope all the way back to its anchor and check the view from below, where the next move has to read before the player commits. Look for unconnected masses against open sky and watch the moving edge of the water as the camera climbs.
 
 **Let the mountain notice the player.** A dipper leaves the fallen cedar as you approach. The dog notices a passing bird and shakes off the falls. Keep the landing edge visible, let movement interrupt an idle gesture immediately, and check that missing sounds never delay a jump. Switch Less motion mid-flight and check that an animal keeps its place.
