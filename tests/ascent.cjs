@@ -17,7 +17,7 @@ function mountain(discover={}){
  const {Discover,Climb}=w
  const s={room:'station',p:{},dog:{},day:4,muted:true,keys:{},discover}
  let destination
- const api={state:s,fx:noop,save:noop,toast:noop,go:id=>destination=id}
+ const api={state:s,hold:noop,fx:noop,save:noop,toast:noop,go:id=>destination=id}
  function enter(room,from=s.room){
   s.room=room
   const [x,y,dir]=Discover.rooms[room]?.arrival??[900,421,'right']
@@ -41,7 +41,7 @@ function mountain(discover={}){
   return list
  }
  const leg=id=>w[id[0].toUpperCase()+id.slice(1)]
- return {Discover,Climb,s,loaded,enter,exit,items,leg}
+ return {Discover,Climb,s,loaded,enter,exit,items,leg,w,api}
 }
 
 test('PEAK starts below the unpowered tram. Both taps and walking lead through three lookouts to the peak',()=>{
@@ -92,17 +92,17 @@ test('old walks do not skip climbs. Pre-move lanterns still work, even at the fi
  }
  const {exit}=mountain({visits:['ravine','fork','timberline','saddle','crest']})
  assert.equal(exit(true),'lanternwood')
- assert.equal(mountain({visits:climbs,crown:{topped:true}}).exit(true),'crown')
+ assert.equal(mountain({visits:[...climbs],crown:{topped:true}}).exit(true),'crown')
 })
 
-test('the last pause survives a downhill walk. The tram unlock allows a fresh replay without losing finds',()=>{
- const {enter,exit,s,Discover,leg}=mountain({visits:climbs,lanternwood:{home:11,topped:true},peakBells:7})
- for(const [id,back] of [['ravine','station'],['timberline','fork'],['saddle','highwire'],['crest','crag']]){
-  if(back!=='station')Discover.rooms[back]={arrive(dir,api){assert.equal(dir,-1);api.go(back)}}
+test('the old descent cannot be taken on foot or by tapping. Home preserves the last pause. The tram unlock allows a fresh replay without losing finds',()=>{
+ const {enter,exit,s,items,leg}=mountain({visits:[...climbs],lanternwood:{home:11,topped:true},peakBells:7})
+ for(const id of ['ravine','timberline','saddle','crest']){
   enter(id,route[route.indexOf(id)-1])
-  assert.equal(exit(false,-1),back)
-  assert.equal(exit(true,-1),back)
-  enter('station',back)
+  assert.equal(items().peakBack,undefined)
+  assert.equal(exit(false,-1),null)
+  assert.equal(exit(true,-1),null)
+  enter('station','yard')
   assert.equal(exit(false),id)
  }
  s.discover.upperLine=4
@@ -113,4 +113,40 @@ test('the last pause survives a downhill walk. The tram unlock allows a fresh re
  assert.equal(leg('lanternwood').look(s).home,0)
  assert.equal(s.discover.peakBells,7)
  assert.equal(s.discover.lanternwood.topped,true)
+})
+
+test('the wheel unlocks a gondola ride. No lower trail or instantaneous transfer from the peak',()=>{
+ const {enter,items,s,Discover,w,api}=mountain({visits:[...climbs]})
+ const go=[],trips=[]
+ api.go=id=>go.push(id)
+ w.CedarLift={ride(s,api,trip){trips.push(trip)}}
+ enter('crest','crown')
+ assert.equal(items().upperCar,'Free the last wheel')
+ Discover.handle('use','upperCar',s,api)
+ assert.ok(s.discover.upperLine)
+ assert.equal(trips.length,0)
+ assert.match(items().upperCar,/observatory/)
+ Discover.handle('use','upperCar',s,api)
+ assert.deepEqual(go,[])
+ assert.equal(trips.length,1)
+ assert.equal(trips[0].up,false)
+ trips[0].arrive()
+ assert.deepEqual(go,['summit'])
+})
+
+test('the game no longer boots the retired descent. Earlier souvenirs stay readable',()=>{
+ const index=readFileSync(join(__dirname,'../index.html'),'utf8')
+ assert.doesNotMatch(index,/src="js\/(fork|crag|icefall|highwire|scrambler)\.js/)
+ const {w,Discover,s}=mountain()
+ const source=readFileSync(join(__dirname,'../js/mountain-archive.js'),'utf8')
+ runInNewContext(source,w)
+ assert.equal(Discover.keepsakes(s).length,0)
+ s.discover.lupine={day:1}
+ s.discover.grottoEcho={day:2}
+ s.discover.windFeather={day:3}
+ const old=Discover.keepsakes(s)
+ assert.deepEqual(Array.from(old,e=>e.id),['lupine','grottoEcho','windFeather'])
+ w.Scene={art:()=>null}
+ const g=new Proxy({},{get:(t,k)=>t[k]||(()=>{})})
+ for(const e of old)e.paint(g)
 })

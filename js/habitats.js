@@ -23,7 +23,6 @@ window.CedarHabitat=(()=>{
    if(!nook&&!pane)return null
   }
   if(room==='deck'&&!(p.seat==='deck'||p.seat==='deckLeft'||!p.seat&&p.y<=380&&(p.x<756||p.x>906)))return null
-  if(room==='crag'&&!Discover.rooms.crag.viewpoint())return null
   if(room==='halt'&&discover.nightLine)return 'haltline'
   if(room==='kitchen'&&(p.x<298||p.x>713||p.y>358))return null
   if(room==='music'&&(p.x<270||p.x>659||p.y>363))return null

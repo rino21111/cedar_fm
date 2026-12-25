@@ -23,7 +23,7 @@ function wildlife(id){
 test('the dog notices swifts after topping out of the last chimney, even at rest',()=>{
  const {W,a,tick,birds}=wildlife('starhollow')
  const ledge=W.paths.find(p=>p.name==='wing')
- a.x=520;a.y=W.surface(a.x,818,881)
+ a.x=520;a.y=W.surface(a.x,ledge.path[0][1]-50,ledge.path[0][1]+50)
  for(let j=0;j<60;j++)tick()
  assert.equal(birds.interest,null)
  a.on=ledge

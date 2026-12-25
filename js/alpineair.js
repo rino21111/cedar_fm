@@ -5,8 +5,8 @@ window.AlpineAir=(()=>{
  'use strict'
  const {abs,atan2,sin,cos,PI,round,floor,min,max,hypot}=Math, tau=2*PI
  const W=1620,grid=.75,px=x=>round(x/grid)*grid
- const level={ravine:0,fork:1,timberline:1,highwire:2,saddle:2,crag:3,crest:3,refuge:3,icefall:2}
- const here=r=>Object.hasOwn(level,r),trail=r=>r!=='refuge'&&r!=='icefall'&&here(r)
+ const level={ravine:0,timberline:1,saddle:2,crest:3,refuge:3}
+ const here=r=>Object.hasOwn(level,r),trail=r=>r!=='refuge'&&here(r)
  const clamp=x=>max(0,min(x,1)),wrap=(x,w)=>x-w*floor(x/w)
  const ease=x=>{x=clamp(x);return x*x*(3-2*x)}
  const rnd=Float32Array.from({length:2048},(_,i)=>abs(sin(i*704.33+43.31)*38195.132)%1)
@@ -228,14 +228,14 @@ window.AlpineAir=(()=>{
   }
   g.globalAlpha=1
  }
- function plank(r,x){return r==='ravine'&&x>613&&x<979||r==='highwire'&&Highwire.deck(x)}
+ function plank(r,x){return r==='ravine'&&x>613&&x<979}
  function icy(x,y,r){return !!window.Alpine?.snow(x,y,r)}
  function surface(r,paw){
   if(!trail(r)||!party)return null
   const a=paw?party.dog:party.p
   if(plank(r,a.x))return 'planks'
   if(icy(a.x,a.y,r))return 'snow'
-  return r==='saddle'||r==='crag'?'scree':'path'
+  return r==='saddle'?'scree':'path'
  }
  function ripples(g,t,night){
   g.fillStyle=night?'#96c2e3':'#ecfcff'
@@ -456,7 +456,7 @@ window.AlpineAir=(()=>{
    advection+=dt*(wind*112+3)
    cloud+=dt*(4.4+wind*13)
   }
-  if(room!=='crag'){track(v,false,dt);track(v,true,dt)}
+  track(v,false,dt);track(v,true,dt)
   while(breaths.length&&v.t-breaths[0].t>1.2)breaths.shift()
  }
  function under(g,s,v,t,night){
@@ -474,7 +474,7 @@ window.AlpineAir=(()=>{
   if(room==='crest'&&fire)chimney(g,t,night)
   mist(g,eye)
   if(!s.calm){
-   if(rain>.02&&room!=='crag'){
+   if(rain>.02){
     g.save();g.translate(0,-(Discover.rooms[room].viewY?.(s,v)||0));ripples(g,t,night);g.restore()
    }
    weather(g,t,eye,night,false)

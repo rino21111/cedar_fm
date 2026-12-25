@@ -13,7 +13,7 @@ window.Journal=(()=>{
   yard:'Driveway',meadow:'Bluebell meadow',shed:'Signal works',halt:'Hollow Halt',haltline:'Hollow Halt',
   camp:'Camp Sundown',offshore:'Open water',summit:'Summit observatory',station:'Lower tram station',
   ravine:'Cedar Falls',fork:'Lupine Switchbacks',timberline:'Blue Tarn',highwire:'Rattleback Bridge',crag:'Above the clouds',crest:'Bellweather Peak'}
- const name=id=>House.names[id]||''
+ const name=id=>House.names[id]||FieldCollections.history[id]||''
  const date=p=>[p.day?'Day '+p.day:'',Number.isFinite(p.minute)?UI.clock(p.minute):''].filter(Boolean).join('  ·  ')
  const names={egret:'egret',loon:'loon',kingfisher:'kingfisher',osprey:'osprey'}
  const lines={
@@ -279,7 +279,8 @@ window.Journal=(()=>{
    const birdList=CedarBirds.birds,fishList=CedarFish.fish
    const species=new Map(birdList.map(q=>[q.id,q]))
    const birdOrder=[...new Set([...order,...species.keys()])].map(id=>species.get(id)).filter(Boolean)
-   const totals=FieldCollections.totals
+   const totals={...FieldCollections.totals}
+   totals.places+=b.places.filter(p=>FieldCollections.history[p.room]).length
    let shelves,items,linkedShot,entries=[],idx=0,side=!!current,artChoice='favorite',lastFind='secrets'
    let controls=[],stopPreview,disposed=false,waiting=false
    const isPizza=e=>e===draft||favorites.includes(e)

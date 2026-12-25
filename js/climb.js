@@ -534,12 +534,10 @@ window.Climb=(()=>{
    // You can cut back on a late release. Banking at the right time
    // carries more horizontal speed and gives a little extra height.
    const impulse=clamp(a.vx*side,0,455)
-   // The pool rope teaches letting go. Beyond it, a push under the
-   // anchor carries mostly sideways. On the rising arc it carries up.
    const angle=r.angle*side
-   const lift=r.style==='easy'?1:clamp((angle-.14)/(r.style!=='wind'?.69:.81))*clamp(1+a.vx*side/300)
+   const lift=clamp((angle-.14)/(r.style!=='wind'?.69:.81))*clamp(1+a.vx*side/300)
    const reach=clamp((angle-.54)/.58)
-   const returning=r.style!=='easy'&&a.vx*side<0
+   const returning=a.vx*side<0
    a.face=side
    a.vx=returning?a.vx*.8+side*68:side*(230+impulse*.53)*mix(.48,1,lift)
    route.leave((592+clamp(-a.vy*.49+reach*72,-91,178))*mix(.30,1,lift))

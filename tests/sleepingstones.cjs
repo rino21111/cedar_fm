@@ -18,7 +18,7 @@ function onto(g,dir,name){
  assert.equal(a.on?.name,name,[name,Math.round(a.x),a.mode].join(' '))
 }
 function upper(g){
- run(g,1,[[130,'shore'],[315,'erratic'],[538,'brow'],[776,'spur'],[1016,'anvil']])
+ run(g,1,[[130,'shore'],[310,'erratic'],[540,'brow'],[778,'spur'],[1016,'anvil']])
  onto(g,1,'poolview')
 }
 function lower(g){
@@ -37,22 +37,29 @@ function swing(g,dir,at,x,name){
  assert.ok(a.vx*dir>0)
  jump(x,name)
 }
+function skyline(g){
+ const {move:m,jump:j}=g
+ run(g,1,[[418,'rest'],[607,'paper'],[859,'block']]);onto(g,1,'knife')
+ m(1101);j(1215,'shelf');m(1334);j(1415,'fir');j(1297,'shoulder')
+ m(1168)
+}
 function climb(g){
  const {move:m,jump:j,a}=g
  upper(g)
- run(g,-1,[[1156,'poolview'],[930,'blade'],[695,'cat'],[475,'wedge']])
+ run(g,-1,[[1155,'poolview'],[931,'blade'],[704,'cat'],[457,'wedge']])
  onto(g,-1,'shield')
  m(306);j(219,'jamb');j(150,'spruce')
- run(g,1,[[270,'spruce'],[449,'coin']])
+ run(g,1,[[282,'spruce'],[443,'coin']])
  onto(g,1,'belay')
- m(692);swing(g,1,1022,1280,'apron')
- j(1444,'pine');m(1393);j(1205,'perch');j(1088,'bridge');m(957);m(853);j(703,'incline')
+ m(692);swing(g,1,1060,1280,'apron')
+ j(1444,'pine');m(1393);j(1205,'perch');j(1088,'bridge');m(1034);j(854,'rail');m(818);j(608,'incline')
  m(621);j(491,'heel');j(415,'cap');m(366);j(192,'toe');j(327,'rest')
- run(g,1,[[405,'rest'],[613,'paper'],[879,'block']]);onto(g,1,'knife')
- m(1101);j(1215,'shelf');m(1334);j(1415,'fir');j(1297,'shoulder')
- m(1168);swing(g,-1,820,579,'cairn')
+ skyline(g)
+ const rope=g.W.ropes[1]
+ for(let i=0;i<480&&!(rope.angle>.28&&rope.speed>0);i++)g.tick()
+ swing(g,-1,800,579,'cairn')
  m(651);j(736,'rib');m(872);j(1040,'snag')
- run(g,1,[[1096,'snag'],[1292,'fang']]);onto(g,1,'rim')
+ run(g,1,[[1109,'snag'],[1292,'fang']]);onto(g,1,'rim')
  assert.ok(a.arrived)
 }
 for(const hz of [30,60,120])test('Tarn Boulders to the next trail, '+hz+' Hz',()=>{
@@ -79,17 +86,27 @@ test('a short swing finds a seam, a longer one clears the lower ledge, a running
  for(const high of [false,true]){
   const g=start(6,high),{move:m,jump:j,a,tick}=g
   m(692)
-  if(high)swing(g,1,1102,1430,'pine')
+  if(high)swing(g,1,1130,1430,'pine')
   else{
-   swing(g,1,972,1199,'rescue')
+   swing(g,1,1000,1199,'rescue')
    j(1262,'apron');j(1430,'pine')
   }
   m(1393);j(1205,'perch');j(1088,'bridge')
-  m(957);m(853);j(703,'incline')
+  m(1034);j(854,'rail');m(818);j(608,'incline')
   for(let i=0;i<60&&a.x>614;i++)tick(-1)
   j(412,'cap')
   assert.equal(a.falls,0)
  }
+})
+test('running straight at the wind rope as it blows away misses the knot',()=>{
+ const g=start(8,true),{W,tick,press,release,a,wait}=g
+ skyline(g)
+ const rope=W.ropes[1]
+ for(let i=0;i<480&&!(rope.angle<-.3&&rope.speed<0);i++)tick()
+ press()
+ for(let i=0;i<150&&a.mode!=='swing'&&!a.falls;i++)tick(-1)
+ release();wait(65)
+ assert.equal(a.falls,1);assert.equal(a.on?.name,'rest')
 })
 test('letting go under the anchor falls short and resets the rope at the same lantern',()=>{
  const {a,move,tick,press,release,W,wait}=start(6,true)

@@ -1,65 +1,71 @@
-// Windward Ice. The first step off the moraine is solid. The next
-// two snow bridges sound hollow. Backtrack below them on the blue ice
-// or keep the same stride until the first belay swings into reach.
+// Windward Ice. The fast line along the cornices asks for running
+// takeoffs. A boot through the crust puts you on the blue ice below.
 window.Windward=Climb.pitch({
  id:'windward',title:'Windward Ice',W:1584,H:4200,exit:-1,
  description:'Across the glacier, before sunrise.',
  memory:'The snow cracked beneath my boots. We swung out over the blue ice and saw the first light on the ridge.',
- hints:{moraine:'The thin snow gives way underfoot. Keep moving.',saddle:'Watch the knot. Jump as it swings back to you.'},
+ hints:{
+  moraine:'Thin snow breaks underfoot. Run to the far edge before you jump.',
+  saddle:'Jump as the knot swings back toward you.',
+  ledge:'Reach right along the crack. Then spring back left.',
+  headwall:'Stay on the rope until you swing high above the ice.'
+ },
  ledges:[
   ['moraine',[[-20,4044],[139,4027],[290,4026],[342,4014]],'left'],
-  ['tooth',[[266,3933],[336,3924],[424,3922]]],
-  ['hollow',[[480,3836],[552,3841],[611,3831]],'snow'],
-  ['bridge',[[670,3746],[734,3739],[822,3734]],'snow'],
+  ['tooth',[[266,3933],[336,3924],[395,3925]]],
+  ['hollow',[[515,3836],[552,3841],[586,3831]],'snow'],
+  ['bridge',[[731,3746],[769,3739],[808,3734]],'snow'],
   ['runout',[[406,4056],[535,4044],[760,4047],[897,4017]]],
-  ['floe',[[729,3934],[811,3938],[892,3934]],'boulder'],
-  ['heel',[[874,3837],[926,3830],[1001,3812]]],
-  ['lowerHorn',[[1173,3576],[1306,3563],[1428,3573],[1596,3558]],'right'],
-  ['serac',[[972,3247],[1074,3242],[1184,3248]]],
+  ['floe',[[704,3934],[755,3938],[784,3934]],'boulder'],
+  ['heel',[[919,3837],[955,3830],[987,3825]]],
+  ['lowerHorn',[[1333,3576],[1406,3563],[1468,3573],[1596,3558]],'right'],
+  ['serac',[[957,3247],[1018,3242],[1085,3248]]],
   // The snow line skirts the top of the crevasse. The solid ledges
   // below offer a way up if the bridge breaks or the takeoff is late.
-  ['cornice',[[758,3157],[810,3156],[893,3144]],'snow'],
-  ['knife',[[512,3065],[573,3062],[668,3072]],'snow'],
-  ['blue',[[685,3315],[747,3306],[889,3309]]],
-  ['cleft',[[445,3206],[512,3201],[594,3215]]],
-  ['elbow',[[234,2972],[324,2958],[441,2976]]],
-  ['lip',[[-12,2851],[126,2842],[210,2853]],'left'],
-  ['saddle',[[248,2733],[349,2726],[431,2716]]],
-  // A low shelf catches a missed rope. A late release can sail over
-  // the lower horn altogether and put the boots on the upper one.
+  ['cornice',[[727,3157],[755,3156],[817,3144]],'snow'],
+  ['knife',[[490,3065],[535,3062],[578,3072]],'snow'],
+  ['blue',[[694,3315],[770,3306],[838,3309]]],
+  ['cleft',[[478,3206],[516,3201],[555,3215]]],
+  ['elbow',[[231,2972],[303,2958],[354,2976]]],
+  ['lip',[[-12,2851],[81,2842],[141,2853]],'left'],
+  ['saddle',[[266,2733],[339,2726],[409,2716]]],
+  // Steer into the long swing. A shallow release catches a seam,
+  // a late one can clear the broken shelf altogether.
   ['apron',[[534,2820],[611,2812],[732,2829]]],
-  ['blade',[[879,2522],[974,2513],[1069,2502]]],
-  ['upperHorn',[[1048,2399],[1170,2380],[1325,2384]]],
+  ['blade',[[955,2522],[990,2513],[1041,2509]],'snow'],
+  ['upperHorn',[[1134,2409],[1250,2380],[1365,2384]]],
   ['spur',[[1176,2151],[1250,2145],[1363,2144],[1504,2129]],'right'],
-  ['crest',[[975,2058],[1044,2054],[1112,2062]],'snow'],
-  ['shard',[[759,1973],[822,1962],[906,1967]],'snow'],
-  ['ledge',[[515,1878],[596,1870],[686,1871]]],
-  ['buttress',[[167,1653],[248,1643],[376,1658]]],
+  ['crest',[[950,2058],[998,2054],[1031,2062]],'snow'],
+  ['shard',[[702,1973],[752,1962],[802,1967]],'snow'],
+  // Back and forth under the lip. Traverse the fold and push back
+  // toward the buttress before reaching for the far side of the shelf.
+  ['ledge',[[431,1878],[498,1870],[552,1871]]],
+  ['buttress',[[223,1653],[288,1643],[347,1658]]],
   ['col',[[-14,1437],[105,1434],[222,1422]],'left'],
-  // Step into the moving rope from the lip above the buttress. There
-  // is one short crossing on foot before the long swing to the ridge.
-  ['strata',[[273,1339],[358,1329],[421,1336]]],
-  ['drift',[[468,1243],[543,1249],[613,1234]],'snow'],
-  ['takeoff',[[658,1157],[743,1143],[804,1151]]],
-  ['icefall',[[1151,966],[1256,959],[1374,974]]],
-  ['fin',[[1306,838],[1435,820],[1599,822]],'right'],
-  ['headwall',[[922,589],[1030,585],[1167,595]]],
-  ['rim',[[-13,321],[123,313],[248,320],[361,332]],'left']
+  // Beyond the last lantern, the swing ends on a thin white fin.
+  // Run straight off it, or catch the crack below it for a second try.
+  ['strata',[[319,1339],[355,1329],[382,1336]]],
+  ['drift',[[523,1243],[550,1249],[590,1234]],'snow'],
+  ['takeoff',[[715,1157],[757,1143],[804,1151]]],
+  ['icefall',[[1237,966],[1276,959],[1318,968]],'snow'],
+  ['fin',[[1434,838],[1492,820],[1599,822]],'right'],
+  ['headwall',[[926,589],[972,585],[1022,595]]],
+  ['rim',[[-13,321],[123,313],[167,320],[216,332]],'left']
  ],
  cracks:[
-  ['catch',1040,3704,1183,-12],
-  ['blueVein',1246,3458,1414,-21],['tongue',1069,3325,1250,16],
-  ['cold',327,3102,435,-11],
-  ['seam',788,2632,933,-21],
-  ['axe',1282,2252,1485,-19],
-  ['fold',323,1754,512,21],['shelf',94,1545,223,-17],
-  ['scar',1033,1042,1187,21],
-  ['flake',1130,691,1323,24],['last',358,448,512,-18]
+  ['catch',1112,3704,1259,-12],
+  ['blueVein',1153,3449,1384,5],['tongue',944,3333,1056,-7],
+  ['cold',300,3102,384,-11],
+  ['seam',825,2632,943,-21],
+  ['axe',1309,2251,1485,-16],
+  ['fold',506,1754,668,21],['shelf',63,1545,157,-17],
+  ['scar',1101,1042,1223,21],
+  ['flake',1069,691,1290,24],['last',217,448,408,-18]
  ],
- ropes:[[953,3325,270,1],[569,2321,300,1,'wind'],[947,741,290,1,'wind'],[768,143,332,-1]],
+ ropes:[[988,3325,270,1],[620,2321,300,1,'wind'],[1003,741,290,1,'wind'],[740,143,332,-1]],
  camps:[
-  [148,4027,1],[1310,3563,-1],[1056,3244,-1],[334,2960,-1],[146,2845,1],[378,2722,1],
-  [1158,2382,1],[1286,2144,-1],[275,1646,-1],[136,1433,1],[976,588,-1],[163,315,-1]
+  [148,4027,1],[1427,3566,-1],[1029,3244,-1],[301,2960,-1],[87,2845,1],[365,2722,1],
+  [1240,2382,1],[1286,2144,-1],[329,1646,-1],[136,1433,1],[976,588,-1],[163,315,-1]
  ],
  lamps:[5,9]
 })

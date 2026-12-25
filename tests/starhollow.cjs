@@ -32,22 +32,30 @@ function reachRope(g){
 function upper(g){
  const {move:m,jump:j}=g
  m(442);chimney(g,1,'recess')
- m(706);j(905,'catwalk');j(1097,'hat');j(1253,'slot')
+ m(716);j(917,'catwalk');m(938);j(1127,'hat');j(1334,'slot')
  m(1389);chimney(g,-1,'nub');j(1181,'notch')
+}
+function cross(g,at=605){
+ const {move:m,jump:j,press,tick,release,a}=g
+ m(289);j(476,'heel');j(639,'flake');j(790,'boots')
+ m(807);chimney(g,1,'lip')
+ m(1112);j(1301,'step');j(1471,'corner')
+ m(1453);j(1302,'thread');m(1210);j(1059,'col')
+ m(977);press()
+ for(let i=0;i<100&&a.mode!=='swing';i++)tick(-1)
+ release()
+ assert.equal(a.mode,'swing')
+ for(let i=0;i<105&&a.x>at;i++)tick(-1)
 }
 function climb(g){
  const {move:m,jump:j}=g
- m(265);j(466,'heel');j(621,'flake');j(790,'boots')
- m(807);chimney(g,1,'lip')
- m(1108);j(1297,'step');j(1422,'corner')
- m(1388);j(1281,'thread');m(1210);j(1059,'col')
- m(942);j(812,'across');m(688);j(553,'ledge')
+ cross(g);j(512,'ledge')
  m(486);j(377,'wedged');j(229,'rest')
  upper(g)
- m(1091);j(996,'split');m(756);j(560,'wing')
- m(509);j(351,'beak');j(440,'release')
+ m(1091);j(996,'split');m(944);j(768,'rail');m(716);j(560,'wing')
+ m(472);j(303,'beak');j(485,'release')
  reachRope(g)
- for(let i=0;i<120&&g.a.x<983;i++)g.tick(1)
+ for(let i=0;i<120&&g.a.x<1014;i++)g.tick(1)
  j(1191,'pocket');m(1248);j(1425,'rim')
  assert.ok(g.a.arrived)
 }
@@ -57,6 +65,12 @@ for(const hz of [30,60,120])test('three chimneys to High Saddle, '+hz+' Hz',()=>
  assert.deepEqual(g.saves,[7,11,12])
  for(let i=0;i<80&&!g.exits.length;i++)g.tick(1)
  assert.deepEqual(g.exits,['saddle'])
+})
+test('a low release across the col lands in the cradle and can rejoin the route',()=>{
+ const g=start()
+ cross(g,642)
+ g.jump(426,'cradle');g.jump(482,'ledge')
+ assert.equal(g.a.falls,0)
 })
 test('leaving a foot too long slides back to safety, kicking in time reaches the recess',()=>{
  const g=start(7,true),{a,tick,move,press,release,wait}=g
@@ -79,13 +93,13 @@ test('a short hop off the notch can recover on the lower crack and join the trav
  release();wait(16)
  assert.equal(a.mode,'hang')
  assert.equal(a.pose.l,g.W.seams.find(c=>c.name==='sill').l)
- jump(799,'split');move(756);jump(560,'wing')
+ jump(983,'split');move(944);jump(768,'rail');move(716);jump(560,'wing')
 })
 test('the wind gap allows a short release to a finger crack or a big swing straight to the rim',()=>{
  for(const high of [false,true]){
   const g=start(11,high),{a,tick,jump:j,move:m}=g
   reachRope(g)
-  for(let i=0;i<100&&a.x<(high?1053:888);i++)tick(1)
+  for(let i=0;i<100&&a.x<(high?1110:939);i++)tick(1)
   if(!high){
    j(1067,'last');m(1133);j(1193,'pocket');m(1250)
   }

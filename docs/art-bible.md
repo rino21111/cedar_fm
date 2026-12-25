@@ -10,7 +10,7 @@ Cedar FM should feel like a place someone knows by heart. Keep the warm cabin, t
 
 The **Refined lake** is the visual standard. The original bedroom is the warmth reference. The covered deck is the reference for a long view with a moving camera. The player and dog keep their current size, proportions, walk cycles and equipment.
 
-This is the editable guide. All 32 locations have an Original and Refined comparison in the game. The [playable index](../art-trials.html) includes 18 activities and close-ups. The Edition 01 PDF and CSV remain snapshots of the first six comparisons at `743c942`. Where the PDF shows the old artwork, use it as a record of the starting point.
+This is the editable guide. The [playable index](../art-trials.html) compares Original and Refined artwork at 28 locations and in 17 activities and close-ups. The Edition 01 PDF and CSV remain snapshots of the first six comparisons at `743c942`. Where the PDF shows the old artwork, use it as a record of the starting point.
 
 **Review order.** Begin with the pier at the lake, follow the launch out to Camp Sundown and compare its gable from the boat and on foot. Try a minigame from the index and walk out of its room. Check the view behind the player again after returning.
 
@@ -118,9 +118,9 @@ A room entry may borrow a visual idea or call existing code. Use this inventory 
 
 **Dry boards and water.** Trace the limits of each window and the feet of the objects in the way. Project warm light and shadows onto boards. In the tea house the light moves with the rails. In the observatory the three legs meet at the shadow of a single tripod collar. Reserve recognizable reflected scenery for water and glass. In the boathouse and intake, break up light on the damp boards or stone.
 
-**Watch the coordinate system.** The deck spans 2560 drawing pixels and the trail spans 1920. The switchbacks use a 1620 x 1080 logical map. The Prow scrolls vertically. The driveway stores its base mirrored and the hobby room retains its original overlay coordinates. Resolve those transforms before reusing marks from a screenshot.
+**Watch the coordinate system.** The deck spans 2560 drawing pixels and the trail spans 1920. The six climbs scroll vertically. Check handholds and rope anchors at both edges of the camera. The driveway stores its base mirrored and the hobby room retains its original overlay coordinates. Resolve those transforms before reusing marks from a screenshot.
 
-**Where to look.** [`home.js`](../js/home.js), [`discover.js`](../js/discover.js), [`scenes.js`](../js/scenes.js), [`woods.js`](../js/woods.js), [`terrace.js`](../js/terrace.js), [`bedroom-floor.js`](../js/bedroom-floor.js), [`interior-floor.js`](../js/interior-floor.js), [`bedroom-actors.js`](../js/bedroom-actors.js).
+**Where to look.** [`home.js`](../js/home.js) and [`discover.js`](../js/discover.js), [`scenes.js`](../js/scenes.js), [`woods.js`](../js/woods.js), [`terrace.js`](../js/terrace.js), [`bedroom-floor.js`](../js/bedroom-floor.js), [`interior-floor.js`](../js/interior-floor.js), [`bedroom-actors.js`](../js/bedroom-actors.js).
 
 ### Shared drawing tools and remaining candidates
 
@@ -138,14 +138,14 @@ The following two changes remain proposals.
 
 ## Room index
 
-The game registers 32 locations through [`home.js`](../js/home.js), [`discover.js`](../js/discover.js). Each has one primary task. A redraw means selected surfaces within the existing layout. A motion pass starts with working poses, controls and masks. The counts describe scope, with no time estimate implied.
+The art trials cover 28 locations from [`home.js`](../js/home.js) and [`discover.js`](../js/discover.js). Each has one primary task. A redraw means selected surfaces within the existing layout. A motion pass starts with working poses, controls and masks. The counts describe scope, with no time estimate implied.
 
 | Main task | Rooms | Meaning |
 | --- | --- | --- |
 | Anchor | 1 | Protect the reference. Change it only for a named defect. |
 | Tune | 10 | Keep the scene. Repair a small number of distracting joins. |
-| Redraw | 11 | Rebuild selected surfaces or silhouettes on the existing layout. |
-| Motion | 10 | Map moving parts, poses and gameplay masks before painting. |
+| Redraw | 10 | Rebuild selected surfaces or silhouettes on the existing layout. |
+| Motion | 7 | Map moving parts, poses and gameplay masks before painting. |
 
 | Pass | Aim | Locations |
 | --- | --- | --- |
@@ -154,7 +154,7 @@ The game registers 32 locations through [`home.js`](../js/home.js), [`discover.j
 | 02 · Finish the examples | Close the remaining gaps in the five other Refined scenes. | [Bedroom](#room-bed), [Kitchen](#room-kitchen), [Music room](#room-music), [Covered deck](#room-deck), [Driveway](#room-yard) |
 | 03 · Follow the water and the house | Work along linked views, pickups and thresholds. | [Fern Falls](#room-spring), [Fern Falls hideaway](#room-sauna), [Intake No. 4](#room-passage), [One Pine Island](#room-island), [Camp Sundown](#room-camp), [The rec hall](#room-lodge), [Hobby room](#room-basement), [Game room](#room-gameroom) |
 | 04 · Follow the vehicles | Test the stops, rides and glass against each other. | [Signal works](#room-shed), [Bluebell meadow](#room-meadow), [Hollow Halt](#room-halt), [The Night Line](#room-carriage), [The Glasshouse](#room-glasshouse), [Lower tram station](#room-station), [Summit observatory](#room-summit) |
-| 05 · Climb the mountain | Start with the moving supports and the paths between them. | [Cedar Falls](#room-ravine), [Lupine Switchbacks](#room-fork), [Blue Tarn](#room-timberline), [Rattleback Bridge](#room-highwire), [High saddle](#room-saddle), [Glasswater Grotto](#room-icefall), [The Prow](#room-crag), [Bellweather Peak](#room-crest), [Mountain refuge](#room-refuge) |
+| 05 · Climb the mountain | Check each lookout against the climb above and below it. | [Cedar Falls](#room-ravine), [Blue Tarn](#room-timberline), [High saddle](#room-saddle), [Bellweather Peak](#room-crest), [Mountain refuge](#room-refuge) |
 
 The room notes follow the illustrated spreads. The pass number above and in the CSV gives the recommended production order. The comparison queries are under [Review sheet](#review-sheet).
 
@@ -419,7 +419,7 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 - **Reuse.** Keep the tram machinery, existing door masks, route sign and powered state. Share that state with the cabin seen across the valley.
 - **By hand.** Give orange car 04 a clear silhouette. Align the cable over its grip and support the truss on posts. Frame the four starter lights against a dark panel. Protect the PEAK sign.
-- **Play check.** Use the starter and board. Check moving door edges and the parked car on return. Try the walking route past the sign and check the distant tram from the deck.
+- **Play check.** Use the starter and board. Check moving door edges and the parked car on return. Follow the PEAK sign into Cedar Run. Watch the leap from the log, the short catch below the belay and the last rope in the wind. Check the distant tram from the deck.
 - **Source.** [`ascent-termini.js`](../js/ascent-termini.js), [`lift.js`](../js/lift.js), [`alpine.js`](../js/alpine.js), [`deck-view.js`](../js/deck-view.js)
 
 ### Two ways up
@@ -457,17 +457,6 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 ### On the upper trail
 
-<a id="room-fork"></a>
-
-#### Lupine Switchbacks `fork`
-
-**Redraw** · Pass 05 · Refined trial available · Original in PDF p. 23
-
-- **Reuse.** Keep the tall switchback camera, path and pickup logic. Use the meadow's planned flower grouping and the lake's quiet walking strip as paint references.
-- **By hand.** Separate each bend with its own bank of lupines. Reserve crisp stones for the real steps and put a solid face across the false granite exit. Respect the full 1620 x 1080 logical route.
-- **Play check.** Tap each bend going up, then backtrack. Watch for sliding blossoms and dog overlap on both axes. Try the closed spur. Kneel at the spring twice and check for one pressed lupine.
-- **Source.** [`ascent-trail.js`](../js/ascent-trail.js), [`fork.js`](../js/fork.js), [`alpine.js`](../js/alpine.js)
-
 <a id="room-timberline"></a>
 
 #### Blue Tarn `timberline`
@@ -479,19 +468,6 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 - **Play check.** Pan across the tarn. Sit, call the dog, then stand and walk both ways. Check the seat edge, the reflection beneath it and access to the bell.
 - **Source.** [`ascent-trail.js`](../js/ascent-trail.js), [`alpine.js`](../js/alpine.js), [`alpineseat.js`](../js/alpineseat.js)
 
-### Exposed crossings
-
-<a id="room-highwire"></a>
-
-#### Rattleback Bridge `highwire`
-
-**Motion** · Pass 05 · Refined trial available · Original in PDF p. 24
-
-- **Reuse.** Keep the gorge in the background and all 72 working planks in the bridge renderer. Borrow the pier's seam and nail colors for the moving boards.
-- **By hand.** Draw each board end with the current flex. Preserve the three stretches of broken planks and their alternating safe sides. Split cables around the actors and carry moving shadows below the ropes.
-- **Play check.** Cross each break in both directions with the dog. Check foot placement, rail overlap and flex under load. Repeat in Less motion and verify the route stays clear.
-- **Source.** [`highwire.js`](../js/highwire.js)
-
 <a id="room-saddle"></a>
 
 #### High saddle `saddle`
@@ -501,31 +477,7 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 - **Reuse.** Keep cloud inversion, wind tracks and the shared eagle flight. Use the lake's receding bands as a contrast guide for the cold valley.
 - **By hand.** Let wind scour the ridge into long pale streaks. Separate boot grit from snow and save deep blue for the leeward face. Leave open sky around the eagle and a clear final bell.
 - **Play check.** Wait through a thermal, cross the crest of the path and ring the bell. Inspect tracks in the wind. Check the eagle in the climbing view for a duplicate silhouette.
-- **Source.** [`peak-art.js`](../js/peak-art.js), [`alpine.js`](../js/alpine.js), [`alpineair.js`](../js/alpineair.js), [`crag.js`](../js/crag.js)
-
-### Ice and rock
-
-<a id="room-icefall"></a>
-
-#### Glasswater Grotto `icefall`
-
-**Motion** · Pass 05 · Refined trial available · Original in PDF p. 25
-
-- **Reuse.** Keep the moving ice platforms, landing tests, crystal responses and dog timing. Reuse the principle of a single moving water boundary where surfaces meet.
-- **By hand.** Separate lamp-lit left tunnel from the blue ice. Hold one bright edge on each usable floe. Pull stray highlights out of the gaps and confine shafts of light to the rock openings.
-- **Play check.** Cross both sets of floes with the dog and test the echo crystals. Repeat in Less motion. The landings and sound cues must stay readable when decorative glints stop.
-- **Source.** [`icefall.js`](../js/icefall.js)
-
-<a id="room-crag"></a>
-
-#### The Prow `crag`
-
-**Motion** · Pass 05 · Refined trial available · Original in PDF p. 25
-
-- **Reuse.** Keep the vertical camera, hold coordinates, handline and existing climb poses. Use the shared eagle once. Group stone into planes behind the route.
-- **By hand.** Light the usable flakes from one side. Preserve extra holds 5, 13 and 17. Keep cracks behind hands a value darker than their fingers. Let the packed dog clear the rock face.
-- **Play check.** Climb, backtrack and rappel. Reload on the route. Inspect hand and boot contact at every added hold and check the dog and rope at the top and bottom.
-- **Source.** [`crag.js`](../js/crag.js), [`scrambler.js`](../js/scrambler.js), [`alpineair.js`](../js/alpineair.js)
+- **Source.** [`peak-art.js`](../js/peak-art.js), [`alpine.js`](../js/alpine.js), [`alpineair.js`](../js/alpineair.js)
 
 ### At the top
 
@@ -538,8 +490,8 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 - **Reuse.** Keep the summit panorama, sight and refuge lighting state. Carry the ridge color sequence into snow shadow and use the existing warm window lights.
 - **By hand.** Reserve red for the door and a small warm flash for the brass sight. Group snow into broad wind shelves. Separate the cairn from the cloud line and keep the chimney rooted to the roof.
 - **Through the glass.** From the snow, the window looks into the hut. The bunks are on the left and the stove on the right, reversed from inside. Keep the ridge out of the panes and show flames only while the stove burns. Original keeps its painted window.
-- **Play check.** Focus the sight on Home until the postcard saves. Light the stove inside and check the windows and chimney on returning. Pan back to the cairn in fading light.
-- **Source.** [`peak-art.js`](../js/peak-art.js), [`peakview.js`](../js/peakview.js), [`alpine.js`](../js/alpine.js), [`refuge.js`](../js/refuge.js)
+- **Play check.** Focus the sight on Home until the postcard saves. Light the stove inside and check the windows and chimney on returning. Pan back to the cairn in fading light. Free the last wheel, ride the gondola to the observatory and change there for the forest.
+- **Source.** [`peak-art.js`](../js/peak-art.js), [`peakview.js`](../js/peakview.js), [`upperline.js`](../js/upperline.js), [`alpine.js`](../js/alpine.js), [`refuge.js`](../js/refuge.js)
 
 <a id="room-refuge"></a>
 
@@ -612,12 +564,8 @@ From the project root, run `python3 -m http.server 8000` and use the trial links
 | Lower tram station | [`?station=refined`](http://localhost:8000/?station=refined) |
 | Summit observatory | [`?summit=refined`](http://localhost:8000/?summit=refined) |
 | Cedar Falls | [`?ravine=refined`](http://localhost:8000/?ravine=refined) |
-| Lupine Switchbacks | [`?fork=refined`](http://localhost:8000/?fork=refined) |
 | Blue Tarn | [`?timberline=refined`](http://localhost:8000/?timberline=refined) |
-| Rattleback Bridge | [`?highwire=refined`](http://localhost:8000/?highwire=refined) |
 | High saddle | [`?saddle=refined`](http://localhost:8000/?saddle=refined) |
-| Glasswater Grotto | [`?icefall=refined`](http://localhost:8000/?icefall=refined) |
-| The Prow | [`?crag=refined`](http://localhost:8000/?crag=refined) |
 | Bellweather Peak | [`?crest=refined`](http://localhost:8000/?crest=refined) |
 | Mountain refuge | [`?refuge=refined`](http://localhost:8000/?refuge=refined) |
 

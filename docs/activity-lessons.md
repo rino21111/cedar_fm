@@ -92,6 +92,10 @@ For music changes, listen through a loop boundary. Bring the 808, desk gates and
 
 **Let the mountain notice the player.** A dipper leaves the fallen cedar as you approach. The dog notices a passing bird and shakes off the falls. Keep the landing edge visible, let movement interrupt an idle gesture immediately, and check that missing sounds never delay a jump. Switch Less motion mid-flight and check that an animal keeps its place.
 
+**Check what an early jump costs.** Step off the fallen cedar early, then try a running start from its tip. Swing through the first pin on Granite Wall. A low release finds the nose and a high release the rowan. Ride the curl in the upper spray, then try holding right through it. The second line should put your hands on a lower crack with a way up. Check both with one thumb still on jump.
+
+**Walk the edges after the climb.** The left edge at each lookout is a place to stop. Check the PEAK sign after a trip home and the gondola transfer at the observatory with the lower line unpowered. Load an old descent save and check the dog, the lantern and the keepsakes.
+
 [Watch the climb from Cedar Run to Summit Ridge](mountain-pitches.mp4)
 
 **Test the first press after a turn.** Hold a direction, rotate the phone and place a thumb on the new layout. Late resize events at the same size must leave that new press alone. Overlap two directions briefly and lift each finger in turn. Check that the last one down has control and that lifting both brings you to a stop.

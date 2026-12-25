@@ -1,5 +1,5 @@
 /* The lower Bellweather trail. Paint on the masked near plane at 2160
-   pixels across. The switchbacks use the same pitch up the whole hill. */
+   pixels across. */
 (()=>{
  'use strict'
  const {round,min,max,sin,cos,abs,floor,ceil}=Math
@@ -10,7 +10,7 @@
  // The same strip of worn clay bends around each turn. Accumulate
  // distances before painting so no end caps show through at a fork.
  function trail(g,room){
-  const fork=room==='fork',tarn=room==='timberline',w=1080,h=g.canvas.height/2
+  const tarn=room==='timberline',w=1080,h=g.canvas.height/2
   const coverage=new Uint8Array(w*h)
   function span(x,y,u,v,r,b){
    const dx=u-x,dy=v-y,len=dx*dx+dy*dy,reach=max(r,b)
@@ -22,16 +22,7 @@
     if(d<1)coverage[k]=max(coverage[k],round(255*(1-d)))
    }
   }
-  if(fork){
-   const radius=y=>17+y*.023
-   Fork.eachLane(({pts,steps})=>{
-    if(steps)return
-    for(let i=1;i<pts.length;i++){
-     const a=pts[i-1],b=pts[i]
-     span(a.x*4/3,a.y*4/3,b.x*4/3,b.y*4/3,radius(a.y),radius(b.y))
-    }
-   })
-  }else{
+  {
    const {cross}=Alpine.rooms[room].trail
    // The path narrows into board ends on each abutment.
    for(let x=0;x<1620;x+=18){
@@ -54,7 +45,7 @@
      // Basalt and pine on either side break the long cast shadows.
      const gap=dapple(u/74,y/25)+.6*dapple(u/28,y/13)+.56*dapple(x/8,y/3)
      const light=clamp(.44+gap*1.7+.22*sin(.035*u))
-     let color=round(2+edge*3+light*(fork?5:4)+dapple(x/12,y/6)+Number(tarn))
+     let color=round(2+edge*3+light*4+dapple(x/12,y/6)+Number(tarn))
      if(room==='ravine'){
       // Two openings in the crowns and a narrow split in the shadow of
       // the big cedar. Sun falls to the left across the packed earth.
@@ -1081,9 +1072,7 @@
   }
  }
  RoomArt.add('timberline',{paint(g){trail(g,'timberline');water(g);seat(g);larches(g)},animate:breeze})
- // Lupines grow in banks just to the side of a turn. The palmate
- // leaves stay on the near plane. Each spire sways around a fixed stem.
- const heads=[],purple=[
+ const purple=[
   ['#302762','#52359a','#864fd1','#b58af5','#ffd8fc'],
   ['#242459','#3738a2','#6d6deb','#acafff','#f4eeff'],
   ['#4d295e','#733196','#a255ce','#de8ce9','#ffe4ef']
@@ -1104,124 +1093,4 @@
   box(9,1,3,4,a[3]);box(10,0,2,2,a[4])
   return c
  }
- function lupines(g,cx,cy,n,r,h,hue){
-  const {noise,box,line,oval}=SceneRaster.pens(g)
-  for(let j=0;j<n;j++){
-   const a=(2*j+1)/n-1
-   const x=round(cx+r*a+noise(j+cx)*11),y=round(cy+noise(j+cy)*15)
-   const height=round(h*(1-.35*abs(a))*(.74+.42*noise(x+y)))
-   const top=flower(j%4?hue:(hue+1)%3,round(height*.55))
-   const lean=round(9*a-4+noise(x)*10)
-   heads.push({x,y,height,top,lean})
-   oval(x,y,12,3,'#1034348c')
-   for(let i=-3;i<4;i++){
-    const u=x+i*6+noise(i+x)*9-3,v=y-8-13*noise(j+i+30)
-    line(x,y,u,v,'#0e3736',4)
-    line(x,y-2,u,v,'#507e2d',3)
-    line(x+i*3,y-6,u,v-3,i%2?'#85ab3a':'#bbc634')
-    box(u-1,v-3,4,2,'#ede65b')
-   }
-   for(let i=0;i<16;i++){
-    const u=x+noise(i+x)*42-21,v=y+noise(i+y)*8
-    line(u,v,u+3*sin(i),v-4-noise(i)*6,i%3?'#406024':'#71962f',3)
-    box(u-1,v-4,4,2,i%3?'#9aad25':'#e4dc4b')
-   }
-  }
- }
- function blossoms(g,s,v,t){
-  const {line}=SceneRaster.pens(g),wind=s.calm?0:AlpineAir.sound().wind||0
-  for(const {x,y,height,top,lean} of heads){
-   const bend=wind*height*.09*(.58+sin(t*1.48+x*.029)+.34*cos(t*3.7+y))
-   const u=round(x+lean-bend),q=y-height
-   const a=round(x+(u-x)*.39)
-   line(x,y-6,a,q+top.height-7,'#173136',3)
-   line(x+1,y-6,a+1,q+top.height-7,'#8eaf40')
-   line(a,q+top.height-7,u,q+top.height-11,'#6e9c3c',2)
-   g.drawImage(top,u-10,q)
-  }
- }
- // Three flights, each with a different rise and a worn center. Keep
- // the bronze of the path showing between the upper and lower runs.
- function stairs(g,x,y,w,index){
-  const {box,line,noise}=SceneRaster.pens(g),shape=SceneRaster.shape(g)
-  const split=round(w*(.29+.31*noise(y)))
-  for(const [offset,b] of [[0,split],[split,w-split]]){
-   const a=x+offset,d=y-round(noise(b)*3)
-   const p=shape(a,d,b/48,1)
-   p('#352737',-1,-8,4,-15,46,-16,49,-4,48,8,4,8,-1,5)
-   p('#514652',0,-4,48,-4,47,6,3,7,0,5)
-   p('#77605b',1,-4,43,-4,36,4,26,3,21,6,1,4)
-   p('#b5865f',0,-6,18,-3,13,2,8,2,5,4,0,2)
-   p('#dfa164',-1,-6,6,-14,46,-14,48,-7,31,-4,16,-6,4,-4)
-   p(index%3?'#eec081':'#f5cc85',1,-8,6,-13,44,-13,46,-7,31,-6,22,-8,16,-7)
-   p('#ffecb3',-1,-6,8,-10,19,-10,22,-8,40,-8,44,-6,26,-5,18,-7,2,-4)
-   if(index%3!==1)line(a+b-8,d-7,a+b-13,d+3,'#644547')
-   for(let j=0;j<13;j++){
-    const u=a+noise(j+d)*b*.77,v=d+3-noise(j+a)*14
-    box(u,v,1+5*noise(j),1,j%2?'#6042415f':'#ffe7a98c')
-   }
-   for(let i=0;i<12;i++){
-    const u=offset?x+w-4:x+1,v=d-10+noise(i+x)*16
-    const k=u+(offset?1:-1)*noise(i+y)*11
-    line(k,v,k-4+noise(i)*8,v-6,noise(i+d)>.5?'#273634':'#72772b',2)
-    if(i%3===0)box(k-2,v-5,4,2,'#b7be42')
-   }
-  }
- }
- // The old lower spur is a pocket in a wall of granite. A split slab
- // leans over the end of the tread, with no sunlit continuation behind it.
- function bluff(g){
-  g.save()
-  g.translate(22,0)
-  const p=SceneRaster.shape(g)(1858,1062),{box,line,noise}=SceneRaster.pens(g)
-  p('#172637',-10,25,12,-22,51,-45,90,-57,137,-94,181,-105,213,-96,233,-76,281,-58,318,-74,318,55,254,71,206,66,153,74,90,50,46,53)
-  p('#444b5c',-5,23,17,-19,60,-46,81,-45,77,18,39,44)
-  p('#72818a',-5,23,13,-14,41,-24,68,-47,91,-48,37,-2,25,29)
-  p('#c49a6c',6,7,25,-24,47,-34,67,-43,65,-39,49,-31,23,-16)
-  p('#314056',45,40,71,-31,94,-53,141,-94,167,-87,129,4,111,47)
-  p('#596375',53,35,70,-17,82,-18,94,-46,120,-58,108,-32,90,-19,91,14,71,24,65,39)
-  p('#89919a',73,-18,108,-71,159,-103,181,-94,155,-67,131,-69,113,-48,99,-46)
-  p('#e1b67b',102,-59,142,-94,161,-101,174,-95,161,-91,147,-89,144,-80,122,-80)
-  p('#ffdc9a',135,-90,166,-106,197,-99,183,-97,169,-100,153,-94)
-  p('#5e626b',108,39,128,-20,178,-90,195,-99,217,-91,228,-52,217,30,166,50)
-  p('#c5986b',117,31,138,-32,184,-91,207,-89,179,-65,164,-30,157,-32,136,14)
-  p('#e6c28d',159,-32,182,-84,201,-93,215,-86,194,-80,185,-62)
-  p('#3b4153',165,35,181,-10,202,-16,207,-33,211,3,200,41)
-  p('#74615d',212,35,229,-60,248,-68,278,-49,318,-73,318,51,261,61)
-  p('#3d4956',225,45,245,-43,267,-41,275,-24,301,-42,318,27,259,54)
-  for(let i=0;i<283;i++){
-   const x=1893+noise(i)*239,y=1009+noise(i+33)*87
-   if(x+y<2947)continue
-   const d=noise(i+57)*7
-   line(x,y,x-d,y+1.6*d,i%4?'#081c3a55':'#ffeea578',1+i%2)
-  }
-  for(const [cx,cy,w] of [[1874,1086,29],[1926,1105,53],[2025,1112,72],[2138,1101,58],[1989,974,24],[1923,1021,33]]){
-   for(let i=0;i<w;i++){
-    const x=cx+noise(i+cy)*2*w-w,y=cy+noise(i+cx)*17
-    box(x,y,8,6,'#193330')
-    line(x,y,x+6,y-5,'#48612a',5)
-    line(x,y-2,x+7,y-9,i%3?'#7f962e':'#c2c637',2)
-   }
-  }
-  g.restore()
- }
- function bends(g){
-  trail(g,'fork')
-  for(const flight of [
-   [[911,642,85],[882,665,82],[851,689,85],[824,712,81],[791,737,90],[756,764,94],[713,792,99],[676,819,94]],
-   [[1493,934,92],[1479,957,87],[1469,981,88],[1418,1023,90],[1425,1046,92],[1464,1068,89]],
-   [[1676,414,130],[1711,438,116],[1741,463,103],[1756,487,112],[1780,513,110],[1806,541,104],[1820,569,105]]
-  ])flight.forEach(([x,y,w],i)=>stairs(g,x,y,w,i))
-  bluff(g)
-  heads.length=0
-  for(const bank of [
-   [219,716,5,47,60,1],[358,968,5,54,66,0],[539,790,4,33,54,2],
-   [711,613,7,74,72,0],[839,791,3,27,43,1],[1143,829,6,63,81,2],
-   [1411,807,8,81,89,1],[1640,981,4,45,59,0],[1884,1015,7,54,99,2],
-   [1937,1129,5,46,62,0],[2097,1114,6,72,78,1],[1191,537,6,65,72,0],
-   [1996,630,5,43,52,2],[2100,318,6,60,91,1],[1211,236,5,51,51,2],
-   [1547,125,8,86,66,1],[708,1427,9,121,92,0],[1708,1436,8,109,111,2]
-  ])lupines(g,...bank)
- }
- RoomArt.add('fork',{paint:bends,animate:blossoms})
 })()

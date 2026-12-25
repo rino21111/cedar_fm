@@ -3,11 +3,12 @@
    book. A stored souvenir still belongs to the player. */
 window.FieldCollections=(()=>{
  'use strict'
+ const history={fork:'Lupine Switchbacks',highwire:'Rattleback Bridge',icefall:'Glasswater Grotto',crag:'The Prow'}
  const secretIds=new Set([
   'shoreAgate','mailBookmark','railMini','campDuck',
   'found-beat','found-sax',
   ...Object.keys(Expansion.cases).map(id=>'module-'+id),
-  'mountainAir','lupine','grottoEcho','windFeather','summitSeal','peakCard','weatherGlass'
+  'mountainAir','summitSeal','peakCard','weatherGlass'
  ])
  const totals={
   activities:FieldActivities.total,
@@ -125,7 +126,7 @@ window.FieldCollections=(()=>{
    visits.delete(place.room)
    if(!place.day&&arrivals.has(place.room))Object.assign(place,date(arrivals.get(place.room)))
   }
-  for(const room of visits)if(Object.hasOwn(House.names,room)){
+  for(const room of visits)if(Object.hasOwn(House.names,room)||Object.hasOwn(history,room)){
    const arrival=arrivals.get(room)
    b.places.push({room,...date(arrival),...(arrival&&{rain:arrival.rain})})
   }
@@ -192,5 +193,5 @@ window.FieldCollections=(()=>{
    set.sort((a,b)=>(order.get(a.id)??order.size)-(order.get(b.id)??order.size))
   return groups
  }
- return {totals,sync,record,catalog}
+ return {totals,sync,record,catalog,history}
 })()

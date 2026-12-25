@@ -41,8 +41,9 @@ function resume(saved,returning=true){
  const CedarStart={returning,fail(message){this.failed=message}}
  const writes=[]
  const state=runInNewContext(init+'\ns',{
-  URLSearchParams,location:{search:''},window:{},BedroomStyle:{labels:{original:'Original',refined:'Refined'}},
-  CedarStart,names:{saddle:'High saddle',icefall:'Glasswater Grotto'},House:{beachChair:{x:0,y:0},homecoming:{p:{x:284,y:281},dog:{x:322,y:326}}},
+  URLSearchParams,location:{search:''},window:{Discover:{rooms:Object.fromEntries(
+   ['saddle','timberline','crest'].map(id=>[id,{arrival:[164,404,'right']}]))}},BedroomStyle:{labels:{original:'Original',refined:'Refined'}},
+  CedarStart,names:{saddle:'High saddle',timberline:'Blue Tarn',crest:'Bellweather Peak'},House:{beachChair:{x:0,y:0},homecoming:{p:{x:284,y:281},dog:{x:322,y:326}}},
   matchMedia:()=>({matches:false}),localStorage:{
    getItem:k=>saved[k],setItem:(...a)=>writes.push(a)
   }
@@ -56,7 +57,7 @@ test('returning home is opt-in and keeps the visit, controls and discoveries fro
   discover:{visits:['saddle','icefall'],binoculars:true,iceStop:{on:3,t:89}},
   keys:{use:'q'},skipBest:12}
  const saved={'cedarFM.house.1':'{','cedarFM.house.1.prev':JSON.stringify(source)}
- assert.equal(resume(saved,false).state.room,'icefall')
+ assert.equal(resume(saved,false).state.room,'saddle')
  const {state,error}=resume(saved)
  assert.equal(error,undefined)
  assert.equal(state.room,'bed')
@@ -74,4 +75,20 @@ test('returning home is opt-in and keeps the visit, controls and discoveries fro
 test('a recovery link opened in a different profile cannot start a replacement game',()=>{
  assert.match(resume({}).error,/No saved game/)
  assert.equal(resume({},false).error,undefined)
+})
+
+test('retired downhill rooms reopen at the lookout with the dog and original climb progress',()=>{
+ for(const [room,lookout] of Object.entries({fork:'timberline',highwire:'saddle',icefall:'saddle',crag:'crest'})){
+  const original={room,day:34,minute:1327,p:{x:17,y:1250,seat:'rock'},dog:{room,x:300,y:1202},
+   discover:{visits:[room],peakTrail:'windward',windward:{home:4},windFeather:{day:12}}}
+  const saved={'cedarFM.house.1':JSON.stringify(original)}
+  const {state:s}=resume(saved,false)
+  assert.equal(s.room,lookout)
+  assert.deepEqual([s.p.x,s.p.y,s.p.dir,s.p.seat],[164,404,'right',null])
+  assert.deepEqual([s.dog.room,s.dog.x,s.dog.y],[lookout,120,410])
+  assert.equal(s.day,34)
+  assert.equal(s.discover.peakTrail,'windward')
+  assert.equal(s.discover.windward.home,4)
+  assert.equal(s.discover.windFeather.day,12)
+ }
 })

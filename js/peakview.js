@@ -33,7 +33,7 @@ window.PeakView=(()=>{
  const home={x:1556,y:493,f:.94,r:200,h:106,label:'Home'}
  const marks=[
   {x:336,y:294,f:.37,r:144,h:82,label:'The railway bridge'},
-  {x:672,y:552,f:.78,r:162,h:116,label:'The switchbacks'},
+  {x:672,y:552,f:.78,r:162,h:116,label:'The winding trail'},
   {x:1145,y:320,f:.52,r:104,h:76,label:'The little island'},
   {x:1436,y:321,f:.64,r:65,h:63,label:'A single sail'},
   {x:1646,y:130,f:.2,r:90,h:104,label:'The relay'},

@@ -11,9 +11,6 @@ window.Alpine=(()=>{
   saddle:[[0,510,14],[43,492,15],[75,480,16],[102,462,14],[128,448,14],[159,435,16],[188,435,17],[266,441,20],[457,416,21],[693,385,20],[955,358,16],[1085,344,14],[1190,337,15],[1349,316,16],[1450,306,16],[1568,292,17],[1620,289,16]],
   crest:[[0,426,29],[225,443,35],[392,448,44],[602,448,49],[1100,448,49],[1350,446,41],[1500,439,40],[1620,427,32]]
  }
- // Approach each lookout by climbing. The old trail is still walkable
- // downhill, including the spring, bridge, ice caves and the rope.
- const downhill={ravine:'station',timberline:'fork',saddle:'highwire',crest:'crag'}
  const title=r=>r==='station'?'Tram station':Discover.rooms[r]?.title||r
  const rooms={},left=26,right=W-left
  const snow=(x,y,r)=>r==='crest'||r==='saddle'&&x>1050+Math.sin(y*.09)*32
@@ -80,15 +77,10 @@ window.Alpine=(()=>{
    arrival:[164,path.cross(164)[0],'right'],needs:({ravine:['inlet-sky'],timberline:['cirque'],crest:['bluepeaks','valley','station','inlet-sky','deck']})[r]||[],postcard:r==='crest'?0:310}
  }
  function leaveHut(api){api.go('crest',448,418,'down')}
- function walk(s,dir,api){
-  const r=s.room
-  if(r==='station')api.go(Climb.trailhead(s))
-  else if(dir>0){
-   const next=Climb.next(r)
-   if(!next)return false
-   api.go(next)
-  }else if(downhill[r]==='station')api.go('station',826,419,'left')
-  else Discover.rooms[downhill[r]].arrive(-1,api)
+ function onward(s,api){
+  const next=s.room==='station'?Climb.trailhead(s):Climb.next(s.room)
+  if(!next)return false
+  api.go(next)
   return true
  }
  const bells={ravine:[1034,354,1270],timberline:[1047,350,1910],saddle:[1122,318,2530]}
@@ -102,7 +94,6 @@ window.Alpine=(()=>{
   }
   if(!rooms[r])return
   const {trail}=rooms[r]
-  A('peakBack','Down · '+title(downhill[r]),0,trail.cross(0)[0]-164,114,264,40,trail.cross(40)[0],'left')
   if(r!=='crest'){
    A('peakOn',title(Climb.next(r)),W-114,trail.cross(W)[0]-123,114,218,W-40,trail.cross(W-40)[0],'right')
    const [x,y,alt]=bells[r]
@@ -119,8 +110,7 @@ window.Alpine=(()=>{
   const r=s.room
   if(!rooms[r]&&r!=='station')return false
   switch(id){
-   case 'peakStart':case 'peakOn':return walk(s,1,api)
-   case 'peakBack':return walk(s,-1,api)
+   case 'peakStart':case 'peakOn':return onward(s,api)
    case 'peakDoor':api.fx('door');api.go('refuge');return true
    case 'peakView':PeakView.open(s,api);return true
    case 'peakPool':AlpineSeat.rest(s,api);return true
@@ -130,10 +120,9 @@ window.Alpine=(()=>{
  }
  function edge(s,api,dx,dy){
   const {x,y}=s.p,r=s.room
-  if(r==='station'&&dx>.6&&x>=925)return walk(s,1,api)
+  if(r==='station'&&dx>.6&&x>=925)return onward(s,api)
   if(!rooms[r])return false
-  if(dx<-.6&&x<=34)return walk(s,-1,api)
-  if(dx>.6&&x>=W-34)return walk(s,1,api)
+  if(dx>.6&&x>=W-34)return onward(s,api)
   if(r==='crest'&&dy<-.6&&Math.abs(x-448)<37&&y<414){api.act('peakDoor');return true}
  }
  function enter(s,api,from){
@@ -389,7 +378,7 @@ window.Alpine=(()=>{
   g.restore()
  }
  function light(g,s,blue){
-  const high=s.room==='crest'||s.room==='crag',rain=s.rain*(high?.44:1)
+  const high=s.room==='crest',rain=s.rain*(high?.44:1)
   // Below the inversion the rain is still visible from the peak.
   if(rain>.025){
    g.fillStyle='rgba(49,67,102,'+rain*.33+')'
@@ -425,14 +414,6 @@ window.Alpine=(()=>{
     veil.addColorStop(.65,high?'#0b174677':'#0a173985')
     veil.addColorStop(1,high?'#09153c83':'#07112da0')
     wash=veil
-   }else if(['highwire','crag','fork'].includes(s.room)){
-    const rock=s.room==='crag',bridge=s.room==='highwire'
-    const dir=s.p.dir==='left'?-1:s.p.dir==='right'?1:0
-    const x=snap(s.p.x+(rock?0:dir*63))
-    const y=snap(s.p.y-(Discover.rooms[s.room].viewY?.(s)||0)-(rock?156:bridge?14:29))
-    wash=g.createRadialGradient(x,y,16,x,y,rock?405:495)
-    wash.addColorStop(0,'#301e324f');wash.addColorStop(.35,'#14193691')
-    wash.addColorStop(.72,'#101a3ab8');wash.addColorStop(1,'#091231d8')
    }
    g.fillStyle=wash;g.globalAlpha=blue;g.fillRect(0,0,W,540);g.globalAlpha=1
   }
@@ -575,12 +556,11 @@ window.Alpine=(()=>{
  function waymarks(g,s,t){
   g.save()
   const r=s.room
-  for(const dir of [-1,1]){
-   if(dir===1&&r==='crest')continue
-   const x=dir<0?77:W-74
+  if(r!=='crest'){
+   const x=W-74
    const [h,w]=rooms[r].trail.cross(x),y=snap(h-w-4)
    contact(g,x,y,86);blaze(g,x,y,86)
-   plate(g,x-32,y-62,64,dir<0?'DOWN':'PEAK',dir)
+   plate(g,x-32,y-62,64,'PEAK',1)
    if(snow(x,y,r)){
     box(g,x-7,y-88,14,3,'#e4f5ff');box(g,x-4,y-89.5,9,1.5,'#fff')
     box(g,x-32,y-64,64,2,'#e4f5ff');box(g,x-21,y-65,17,1.5,'#fff')
