@@ -169,6 +169,8 @@ window.SkiMountain=(()=>{
  function ground(x,z,steep,p=row(z)){
   const u=x-p.cx,c=chasm(u,z)
   if(c)return c.k==='creek'?6:5
+  // The sides of a crack are ice all the way down.
+  if(steep>1&&nearby(z).some(f=>(f.k==='gap'||f.k==='creek')&&abs(z-crack(f,u))<f.g+1.6&&open(f,u)>.05))return 1
   // Stone shows where snow can't hold, in broken outcrops rather than a band.
   if(steep>1&&steep>1.02+(z<1175||z>1520?.18+.9*noise(x/11+30,z/9):.12*noise(x/7,z/7)))return 2
   if(z>1560&&z<1740&&tarn(u,z))return 3

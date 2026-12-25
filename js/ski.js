@@ -87,7 +87,7 @@ window.Ski=(()=>{
    SkiView.follow(dt,a,s,extent*4/3)
    notes(s,dir)
    const p=placeAt(a.z)
-   if(p.id!==place){place=p.id;if(p.id!=='foot'){keep({at:p.id});api.save()}SkiSigns.show(p,a)}
+   if(p.id!==place){place=p.id;if(p.id==='woods')lift().catch(()=>{});if(p.id!=='foot'){keep({at:p.id});api.save()}SkiSigns.show(p,a)}
    SkiSigns.advance(dt);SkiAir.dt=dt
   }
   s.p.x=W/2;s.p.y=420;s.p.dir='up';s.p.seat=null
@@ -173,7 +173,12 @@ window.Ski=(()=>{
   if(id==='skiDown'){api.fx('cloth',.5);api.go('ski');return true}
   if(id==='skiUp'){again(s,api);return true}
  }
- function again(s,api){
+ // The view from the car is painted from two more pictures.
+ const lift=()=>Promise.all(['inlet-sky','deck'].map(n=>Scene.load(n)))
+ async function again(s,api){
+  const room=s.room
+  try{await lift()}catch{api.go('station',632,424,'left');return}
+  if(s.room!==room)return
   CedarLift.ride(s,api,{up:true,title:'Up to Bellweather Peak',arrive:()=>api.go('crest',SKIS[0]+70,444,'left')})
  }
  function pair(g,x,y,lean){

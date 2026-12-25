@@ -133,7 +133,8 @@ window.SkiCard=(()=>{
    return {
     key(e){
      if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)||!first)return false
-     (document.activeElement===first?last:first).focus();return true
+     const next=document.activeElement===first?last:first
+     next.focus();return true
     },
     destroy(){watch.disconnect();if(!left)setTimeout(home,0)}
    }

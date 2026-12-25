@@ -46,7 +46,7 @@ window.SkiAir=(()=>{
    g.save();g.globalCompositeOperation='screen';g.globalAlpha=gold*.2;g.fillStyle='#ff7a3c';g.fillRect(0,0,w,H);g.restore()
   }
   if(blue<=.01)return
-  g.save();g.globalCompositeOperation='multiply';g.globalAlpha=blue
+  g.save();g.globalCompositeOperation='multiply';g.globalAlpha=blue*.84
   const q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,'#1c2b62');q.addColorStop(.3,'#30488c');q.addColorStop(1,'#4c69b4')
   g.fillStyle=q;g.fillRect(0,0,w,H);g.restore()
   const p=window.SkiMountain.row(a.z)
@@ -61,13 +61,13 @@ window.SkiAir=(()=>{
   g.globalCompositeOperation='screen'
   // His lamp, thrown down the hill ahead of the tips
   const r=280+a.speed*6,x=(a.sx||w/2)+sin(a.yaw-SkiView.cam.yaw)*150,y=SkiView.cam.cy+250
-  g.globalAlpha=blue*.5;g.drawImage(glow('#8f9ac8'),x-r*1.15,y-r*.62,r*2.3,r*1.5)
+  g.globalAlpha=blue*.62;g.drawImage(glow('#a9a6b4'),x-r*1.15,y-r*.62,r*2.3,r*1.5)
   // A lantern on every blaze
   for(const [px,py,d] of SkiView.shown){
    if(!SkiView.seen(px,py,d))continue
-   const k=clamp(420/d,7,150),haze=exp(-d/SkiView.haze.reach*1.2)
+   const k=clamp(700/d,13,170),haze=exp(-d/SkiView.haze.reach*1.2)
    g.globalAlpha=blue*haze;g.drawImage(glow('#ff9a3c'),px-k,py-k*.9,k*2,k*2)
-   const c=clamp(46/d,2,9);g.globalAlpha=min(1,blue*haze*1.4);g.fillStyle='#fff0b4';g.fillRect(round(px-c/2),round(py-c/2),round(c),round(c*1.25))
+   const c=clamp(70/d,3,10);g.globalAlpha=min(1,blue*haze*1.4);g.fillStyle='#fff0b4';g.fillRect(round(px-c/2),round(py-c/2),round(c),round(c*1.25))
   }
   g.restore();g.globalAlpha=1
  }
