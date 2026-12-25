@@ -12,7 +12,7 @@ window.Journal=(()=>{
  const siteName={home:'Home',trail:'Cedar trail',lake:'The lake',island:'One Pine Island',falls:'Fern Falls',saddle:'High saddle',
   yard:'Driveway',meadow:'Bluebell meadow',shed:'Signal works',halt:'Hollow Halt',haltline:'Hollow Halt',
   camp:'Camp Sundown',offshore:'Open water',summit:'Summit observatory',station:'Lower tram station',
-  ravine:'Cedar Falls',fork:'Lupine Switchbacks',timberline:'Blue Tarn',highwire:'Rattleback Bridge',crag:'Above the clouds',crest:'Bellweather Peak'}
+  ravine:'Cedar Falls',fork:'Lupine Switchbacks',timberline:'Blue Tarn',highwire:'Rattleback Bridge',crag:'Above the clouds',crest:'Bellweather Peak',ski:'The way down'}
  const name=id=>House.names[id]||FieldCollections.history[id]||''
  const date=p=>[p.day?'Day '+p.day:'',Number.isFinite(p.minute)?UI.clock(p.minute):''].filter(Boolean).join('  ·  ')
  const names={egret:'egret',loon:'loon',kingfisher:'kingfisher',osprey:'osprey'}
@@ -42,6 +42,7 @@ window.Journal=(()=>{
   timberline:'One last larch, and a whole second lake tucked into the mountain.',
   saddle:'We found the first snow. He left four little prints for every two of mine.',
   crest:'Bellweather Peak, 2,846 m. The clouds moved beneath us.',
+  ski:'It took us all day to climb. He faced backwards the whole way down and watched it go.',
   refuge:'Two bunks, an iron stove and a window on the whole range.',
   station:'Even with my eyes shut I could tell which way the cable went.',
   summit:'Even the clouds have shadows from up here.',

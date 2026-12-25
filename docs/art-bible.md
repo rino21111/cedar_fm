@@ -493,6 +493,17 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 - **Play check.** Focus the sight on Home until the postcard saves. Light the stove inside and check the windows and chimney on returning. Pan back to the cairn in fading light. Free the last wheel, ride the gondola to the observatory and change there for the forest.
 - **Source.** [`peak-art.js`](../js/peak-art.js), [`peakview.js`](../js/peakview.js), [`upperline.js`](../js/upperline.js), [`alpine.js`](../js/alpine.js), [`refuge.js`](../js/refuge.js)
 
+<a id="room-ski"></a>
+
+#### The way down
+
+**New** · Drawn in code from one height formula, with the game's own paintings for the trees, the station, the sky and the two of them
+
+- **Reuse.** Cut firs, cedars and birches from the road paintings and lay snow on the upper side of each bough. Use the summit panorama above the clouds and the valley below them. The bottom station is the lower tram station's own picture.
+- **By hand.** Sixteen tones for each kind of ground, from blue shade to warm sun. Break them on the slope, never on a gradient. Wind lays the snow in long shallow strokes. Red blazes and bells stay the warmest things on the hill.
+- **Play check.** Look for hard edges where near snow meets far, trees that pop in and any stone without a shadow. Ride at dusk and after dark, when each blaze carries a lantern. Check portrait, landscape and Less motion.
+- **Source.** [`ski-mountain.js`](../js/ski-mountain.js), [`ski-ride.js`](../js/ski-ride.js), [`ski-view.js`](../js/ski-view.js), [`ski-runner.js`](../js/ski-runner.js), [`ski-air.js`](../js/ski-air.js), [`ski-card.js`](../js/ski-card.js), [`ski.js`](../js/ski.js)
+
 <a id="room-refuge"></a>
 
 #### Mountain refuge `refuge`

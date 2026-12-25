@@ -102,6 +102,12 @@ For music changes, listen through a loop boundary. Bring the 808, desk gates and
 
 [Watch the climb from Cedar Run to Summit Ridge](mountain-pitches.mp4) (recorded before the ground moved) · [What moves, and when](../js/mountain-ground.js) · [How it is painted](../js/mountain-moving.js)
 
+**Come down a different way than you went up.** The climb looks at the mountain from the side, one hold at a time. The ski run turns the camera around and lets the same places go by in a few minutes. Keep them in order and recognizable, so the tarn he rested at is now something to glide across. Falling is part of it. Let him sit up in the snow, let the pup shake off, and have him moving again in under two seconds. Never send him back up the hill.
+
+**Let the skis do what skis do.** A round turn keeps speed, a forced one spends it and skis across the hill stop. Those three facts are the whole game, so nothing on screen has to explain or score them. Try the run four ways: without touching anything, always crouched, never crouched and holding one turn. Each should end somewhere sensible. Then look back at the line on the trail map. It should show what kind of run it was.
+
+**Leave a way through everything.** Each crack in the ice has a bridge, each shelf has a drifted ramp beside it and the woods keep a winding lane open. Check them with a rider that only follows the lane. If that rider falls, the hill is wrong, not the player. [Test the hill and the ride](../tests/ski.cjs)
+
 **Give the thumbs a place to rest.** The arrows once sat off center in faint circles over a black band. Now the mountain carries on below an upright picture, and the keys are cut from the stone of the place you're in. On its side the phone shows more of the climb and the keys keep to the corners. Try both, then slide a thumb from left to right without lifting it.
 
 **Test the first press after a turn.** Hold a direction, rotate the phone and place a thumb on the new layout. Late resize events at the same size must leave that new press alone. Overlap two directions briefly and lift each finger in turn. Check that the last one down has control and that lifting both brings you to a stop.

@@ -219,9 +219,19 @@ Rest at **Blue Tarn** above the wall. Cross **Tarn Boulders** on the high blocks
 
 Follow **PEAK** from High Saddle to **Windward Ice**. Keep moving across the thin snow bridges. If one gives way, look for a crack or a shelf below. Blue ice is slick, so brake early. Past the last lantern before the cornice the bridges go one after another. Don’t stop. On **Summit Ridge**, the flags show the wind. Let a gust carry you across, or wait for the lull if it’s in your face. There, jump from the first rope and keep holding to catch the second. The needle between them gives you another chance. Head left for the pennant.
 
-The climb is one way. At **Bellweather Peak**, choose **Free the last wheel** beside the gondola. Board the car for the observatory. Change there for **The forest** to return to the lower station. To pause a climb, use **Home** and return later at the **PEAK** sign.
+The climb is one way. From **Bellweather Peak** there are two ways down. Ski it, or choose **Free the last wheel** beside the gondola. Board the car for the observatory. Change there for **The forest** to return to the lower station. To pause a climb, use **Home** and return later at the **PEAK** sign.
 
 Hold **Shift** to jog on foot. Tap the clock for the local temperature and forecast. At a tricky stretch, **… → Controls** explains how to move there.
+
+### Skiing down
+
+A pair of skis stands in the snow by the door of the summit hut. Choose **Ski down to the forest** to go all the way to the lower tram station, with the pup in the pack looking back at where you have been.
+
+**← →** turn the skis. A long, round turn keeps its speed, and a hard one skids it off. Hold a turn until the skis are across the hill to stop. Hold **Space**, **Up** or **▲** to crouch out of the wind and go faster. Let go at the edge of anything to jump, and turn in the air to spin. Square up before you land. A fall costs a moment, never the run.
+
+You go past everything you climbed. Cross the cracks in **Windward Ice** with some speed or look for a snow bridge. Past **High Saddle**, left is **the Chimney** and right goes round its shoulder. Crouch to glide over **Blue Tarn**. The shelves on **the Granite Wall** can all be jumped or skied around. **Cedar Run** has a clear lane through the trees if you look for it. Three trail bells hang close enough to ring as you pass.
+
+At the bottom a trail map shows the line you took. Once the gondola is running, ride back up with the skis. Until the next day, your last line is still there in the snow. A reload starts you at the last place you passed. **Home** ends the run.
 
 <details>
 <summary>Lookouts and the refuge</summary>

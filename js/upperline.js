@@ -39,7 +39,7 @@ window.Upperline=(()=>{
   if(!running(s)&&been(s,'crest')&&!been(s,'crown'))s.discover.upperLine=s.day||1
   // Commit the new stop only on arrival. Going home
   // leaves the last leg of the ascent available at the PEAK sign.
-  if(Discover.rooms[s.room]?.climb||Climb.next(from)===s.room)s.discover.peakTrail=s.room
+  if(s.room!=='ski'&&Discover.rooms[s.room]?.climb||Climb.next(from)===s.room)s.discover.peakTrail=s.room
  }
  const CAR=812
  function items(s,A){

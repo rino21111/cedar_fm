@@ -56,6 +56,7 @@ window.FieldActivities=(()=>{
  add('signals','Signal box','A row of levers and the distant clatter of points.','Points and signals')
  add('bells','Line bells','A pattern of rings travels down the wire.','Hollow Halt · line bells','Signal works · line bells')
  add('tram','Mountain tram','Four cells, a lever and a cable that disappears into the clouds.','Line 04 starter','Ascent to the observatory','Descent to the forest')
+ add('ski','Skiing','Two long lines in the snow, all the way from the peak to the trees.')
  add('telegraph','Telegraph','Short taps and long ones, with a little space in between.','Route 04 line bell')
  add('stars','Stargazing','Pinpoints in the dark slowly take the shape of the chart.','Star finder')
  add('hike','Mountain hiking','Cool air coming up through the trees. My boots sound different on rock.')

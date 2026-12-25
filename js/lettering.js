@@ -127,5 +127,6 @@ window.PanelType=(()=>{
   for(const c of canvases)observer.observe(c)
   return ()=>observer.disconnect()
  }
- return {draw,legend,fit,watch}
+ const measure=(value,size)=>layout(String(value),max(7,round(size*.72)),Infinity)?.width??0
+ return {draw,measure,legend,fit,watch}
 })()

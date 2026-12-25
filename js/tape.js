@@ -35,7 +35,7 @@
   const locations = {
     fork:['Lupines','on the switchbacks'],highwire:['Rattleback','above the gorge'],icefall:['Glasswater','under the ice'],crag:['The Prow','on the crag'],
     ravine:['Cedar Falls','on the footbridge'],timberline:['Blue Tarn','by the tarn'],saddle:['High saddle','in the pass'],
-    crest:['Bellweather','on the summit'],refuge:['Refuge','at the refuge'],
+    crest:['Bellweather','on the summit'],refuge:['Refuge','at the refuge'],ski:['The way down','on the slopes'],
     bed:['Bedroom','at the window'], kitchen:['Kitchen','in the kitchen'], music:['Studio','in the studio'],
     spring:['Fern Falls','by the falls'], sauna:['Tea house','by the window'],
     shed:['Signal Works','by the crossing'],meadow:['Meadow','in the meadow'],halt:['Hollow Halt','at the station'],
@@ -48,7 +48,7 @@
     const {room='bed', minute=0, day=1, rain=0} = sky();
     const [place, name] = locations[room] || locations.bed;
     const hour = n2(Math.floor(minute / 60) % 24) + ':' + n2(Math.floor(minute % 60));
-    const period = rain>.22&&room!=='refuge' ? ['highwire','saddle','crag','crest'].includes(room)?'Snow':'Rain' : minute<325 || minute>=1110 ? 'Night' :
+    const period = rain>.22&&room!=='refuge' ? ['highwire','saddle','crag','crest','ski'].includes(room)?'Snow':'Rain' : minute<325 || minute>=1110 ? 'Night' :
       minute<510 ? 'Dawn' : minute<720 ? 'Morning' : minute<1010 ? 'Sun' : 'Dusk';
     return {
       name:period + ' ' + name,
