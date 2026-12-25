@@ -21,28 +21,29 @@ function swing(g,index,x,airborne=false){
  assert.ok(a.vx*d>0)
 }
 function pass(g){
- for(const [x,name] of [[1300,'pass'],[1091,'block'],[930,'prow']]){
-  run(g,-1,x)
-  assert.equal(g.a.on?.name,name)
-  g.release();g.press()
- }
+ // Only a gust at his back carries him over the first gap.
+ g.move(1420);g.gust(0,true,1.2)
+ g.move(1380);g.jump(1096,'block');g.move(1064);g.jump(960,'prow')
+ run(g,-1,884);g.press()
  swing(g,0,549,true)
  g.jump(298,'step')
 }
 function crest(g){
  const {move:m,jump:j}=g
- m(1148);j(1038,'highTraverse');m(880);j(770,'toe');m(696);j(569,'cap')
- j(698,'brow');m(837);j(957,'ridge');m(1044);j(1190,'summitBlock')
- m(1137);j(1019,'launch');m(963)
+ m(1148);j(1038,'highTraverse');m(880);j(770,'toe')
+ m(720);g.gust(2,false,1.3);m(690);j(456,'cap')
+ m(430);g.gust(2,true,1.4);m(505);j(838,'ridge')
+ m(886);j(1060,'balance');m(1168);j(1340,'summitBlock')
+ m(1300);g.gust(3,true,1.05);j(1060,'launch');m(963)
 }
 function climb(g){
  const {move:m,jump:j}=g
  pass(g)
- m(385);j(512,'traverse');m(615);j(748,'saddle');m(841);j(915,'pocket')
- j(1044,'nose');m(1206);j(1288,'spur');j(1265,'tower');m(1189)
+ m(385);j(512,'traverse');m(615);j(748,'saddle');m(820);g.gust(1,false,1.55);m(856);j(1036,'gendarme');m(1072);j(1200,'nose')
+ m(1290);j(1310,'spur');j(1265,'tower');m(1189)
  swing(g,1,814);j(582,'loft');m(447);j(294,'stair');m(184);j(137,'slot');j(256,'belay')
  m(407);swing(g,2,754);swing(g,3,1225)
- j(1350,'beak');j(1450,'box');m(1390);j(1260,'shoulder')
+ j(1420,'shelf');m(1302);j(1268,'beak');g.gap(0,1700,0,1.3);m(1424);j(1450,'box');m(1390);j(1260,'shoulder')
  crest(g)
  swing(g,4,578);j(406,'point');run(g,-1,350);j(121,'rim')
  assert.ok(g.a.arrived)
@@ -69,7 +70,7 @@ test('the inside route climbs the broken flake instead of crossing to the tower'
 test('an early launch lands on the needle and the second rope is still reachable',()=>{
  const g=visit('crown',{home:5}),{jump:j,move:m}=g
  m(407);swing(g,2,674);j(857,'needle');m(912)
- swing(g,3,1225);j(1380,'shelf');j(1350,'beak')
+ swing(g,3,1225);j(1420,'shelf');m(1302);j(1268,'beak')
  assert.equal(g.a.falls,0)
 })
 test('a short final swing can be saved on the crack under the point',()=>{

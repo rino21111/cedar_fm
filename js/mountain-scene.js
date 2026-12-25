@@ -15,7 +15,7 @@ window.MountainScene=(()=>{
   return c
  }
  function make(name,d){
-  let W,back,front,sky,flock,drift,burst,bits=[],thin
+  let W,back,front,sky,flock,drift,burst,bits=[],thin,moving
   function prepare(){
    if(front)return true
    W=window[name]
@@ -29,6 +29,7 @@ window.MountainScene=(()=>{
     g.translate(0,-y);MountainStone.paint(g,W,d,y,W.H/2)
    }))
    thin=W.paths.filter(l=>l.kind==='snow')
+   moving=MountainMoving.make(W,MountainStone.palette(W.id).ledge,d.flags);moving.prepare()
    return true
   }
   function begin(){
@@ -38,7 +39,7 @@ window.MountainScene=(()=>{
   }
   function drop(){
    for(const c of [back,...front||[]])if(c)c.width=0
-   front=back=flock=burst=null;bits=[]
+   moving?.drop();front=back=flock=burst=moving=null;bits=[]
   }
   function advance(dt,s,a,events){
    WindwardClimber.advance(dt,s,a.rising?{...a,mode:'ride'}:a)
@@ -51,11 +52,13 @@ window.MountainScene=(()=>{
     if(s.calm)continue
     if(e.type==='burst')burst={...e,age:0}
     const broken=e.type==='break',splash=a.wet||e.type==='spray'||d.water&&e.y>d.water-71
-    const count=broken?28:splash?13:e.type==='land'?5+6*e.force:4
+    const ice=e.type==='shatter',leaves=e.type==='spring',wide=e.p?e.p.r-e.p.l:ice?20:16
+    const cold=e.p?e.p.kind==='snow':ice||splash||sky&&e.type!=='slip'
+    const count=broken?28:ice?18:leaves||e.type==='hit'?14:splash?13:e.type==='wedge'||e.type==='slip'?11:e.type==='land'?5+6*e.force:4
     for(let i=0;i<count&&bits.length<90;i++){
-     const r=Math.random(),w=broken?2+r*9:1+r*2
-     bits.push({x:e.x+(Math.random()-.5)*(broken?e.p.r-e.p.l:16),y:e.y,vx:120*(Math.random()-.5),
-      vy:broken?76*r:-r*(splash?165:102),w,c:broken||sky||splash?['#e9ffff','#99d6ef','#c5f7ec'][i%3]:['#ffd186','#594754','#d69655'][i%3],
+     const r=Math.random(),w=broken?2+r*(cold?9:6):ice?1+r*4:1+r*2
+     bits.push({x:e.x+(Math.random()-.5)*wide,y:e.y,vx:(ice||leaves?210:120)*(Math.random()-.5),
+      vy:broken?76*r:-r*(splash||ice||leaves?165:102),w,c:leaves?['#91be42','#1b7955','#ceca37'][i%3]:cold?['#e9ffff','#99d6ef','#c5f7ec'][i%3]:['#ffd186','#594754','#d69655'][i%3],
       life:.21+r*.36,age:0})
     }
    }
@@ -78,10 +81,8 @@ window.MountainScene=(()=>{
      g.fillRect(round(x),round(y),round(12+10*sin(t*2+j)),1+j%2)
     }
    }
-   if(d.falls){
-    GraniteStream.motion(g,t,cam,d.falls)
-    WeepingstairScene.air(g,t,cam,a,W,burst)
-   }
+   if(d.falls)GraniteStream.motion(g,t,cam,d.falls)
+   if(W.spray.length)WeepingstairScene.air(g,t,cam,a,W,burst)
    for(const l of thin)if(abs(l.path[0][1]-cam-270)<345)MountainStone.bridge(g,l,t)
    if(d.pennant){
     const [x,y]=d.pennant
@@ -94,6 +95,7 @@ window.MountainScene=(()=>{
      g.fillStyle='#ffca69';g.fillRect(x+5+j,v,1,2)
     }
    }
+   moving.behind(g,t,cam,a)
    WeepingstairScene.lines(g,t,cam,a,W)
    for(const c of W.lamps)if(c.y>cam-10&&c.y<cam+610)WeepingstairScene.lamp(g,c,W.camps.indexOf(c)<=a.rest,t,W)
    flock?.draw(g,t,cam)
@@ -109,6 +111,7 @@ window.MountainScene=(()=>{
    g.restore()
    GraniteClimber.draw(g,a,a.pose)
    if(d.falls)GraniteStream.veil(g,t,cam,a.x,a.y,d.falls)
+   moving?.front(g,t,cam,a,s.calm)
    g.save()
    if(sky&&!s.calm){
     for(let i=0;i<69;i++){

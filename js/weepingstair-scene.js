@@ -7,7 +7,7 @@ window.WeepingstairScene=(()=>{
  const {seed,shine}=ClimbPaint
  const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}
  const files=['face','pool','billows']
- let art={},loading,interest,fishAge,swiftAge,bits=[],wakes=[],butterflies=[],burst=null
+ let moving=null,art={},loading,interest,fishAge,swiftAge,bits=[],wakes=[],butterflies=[],burst=null
  function prepare(s){
   if(s&&RoomArt.refined(s,'weepingstair')){
    art.gorge??=GraniteArt.make()
@@ -22,7 +22,7 @@ window.WeepingstairScene=(()=>{
   }).catch(()=>{if(visit===art&&!art.gorge)drop();return false})
   return loading
  }
- function drop(){art.gorge?.drop();art={};loading=null;bits=[];wakes=[];interest=burst=null;butterflies=[]}
+ function drop(){moving?.drop();moving=null;art.gorge?.drop();art={};loading=null;bits=[];wakes=[];interest=burst=null;butterflies=[]}
  function begin(){
   if(!art.gorge)prepare()
   bits=[];wakes=[];interest=burst=null;fishAge=swiftAge=null
@@ -71,6 +71,7 @@ window.WeepingstairScene=(()=>{
    if(s.calm)continue
    if(e.type==='spray')chips(e.x,e.y,18,true)
    if(e.type==='burst')burst={x:e.x,y:e.y,power:clamp(e.power??0),age:0}
+   if(e.type==='hit')chips(e.x,e.y,16,true)
    if(e.type==='grab'||e.type==='kick'||e.type==='wall')chips(e.x,e.y,6,a.wet)
    if(e.type==='land'||e.type==='jump')chips(e.x,e.y,5,e.y>pool+1190||a.wet)
   }
@@ -316,6 +317,11 @@ window.WeepingstairScene=(()=>{
   for(const j of W.spray){
    const {base,top,r}=j
    if(base<cam-20||top>cam+590)continue
+   // One that comes and goes shows a wisp or two before it blows.
+   const b=j.beat&&MountainGround.beat(j,a.clock)
+   const strength=!b?1:b.on?clamp(b.u*5+.35)*clamp(b.left*4):.34*clamp(1-b.left*2.2)
+   if(!strength)continue
+   const [deep,bright,core]=j.dry?['88,74,96','255,226,190','#ffe9cf']:['4,115,131','97,252,232','#a2fff2']
    const rising=a.rising&&a.y>=top-12&&a.y<base+32
    const power=rising?clamp(a.charge??0):0,h=base-top
    const center=y=>W.current(j,y)
@@ -324,14 +330,14 @@ window.WeepingstairScene=(()=>{
    const pools=j.bend?4:1
    for(let i=0;i<pools;i++){
     const y=base-h*(i+.5)/pools
-    shine(g,center(y),y,r*1.2,'4,115,131',.47,h*.68/pools)
+    shine(g,center(y),y,r*1.2,deep,.47*strength,h*.68/pools)
    }
    for(let i=0;i<7;i++){
     const q=(t*.87+i*.143+seed(i)*.046)%1,side=i%2?1:-1
-    const f=sin(q*PI),y=base-h*q,phase=q*7+i*1.8
+    const f=sin(q*PI)*strength,y=base-h*q,phase=q*7+i*1.8
     const u=center(y)+side*r*(.51+.24*sin(phase))*(1-.39*power)
     const bend=side*(18+9*cos(phase)),len=(37+39*f)*(.75+.52*seed(i+18))
-    shine(g,u,y,r*.52,'97,252,232',f*(.23+.17*power),len)
+    shine(g,u,y,r*.52,bright,f*(.23+.17*power),len)
     g.save()
     g.translate(u,y)
     g.rotate(Math.atan2(center(y-24)-center(y+24),48))
@@ -340,8 +346,8 @@ window.WeepingstairScene=(()=>{
     g.bezierCurveTo(u+bend,y+len*.29,u+bend*.67,y-len*.24,u-bend*.42,y-len*.42)
     g.bezierCurveTo(u+bend*.48,y-len*.28,u+bend*.64,y+len*.25,u,y+len*.58)
     g.globalAlpha=f*(.72+.25*power)
-    g.fillStyle=i%3?'#a2fff2':'#f5ffff';g.fill()
-    g.fillStyle='#edffff'
+    g.fillStyle=i%3?core:'#f5ffff';g.fill()
+    g.fillStyle='#fffdf6'
     g.fillRect(Math.round(u-bend*.64),Math.round(y-len*.46),2,3)
     g.restore()
    }
@@ -352,7 +358,7 @@ window.WeepingstairScene=(()=>{
     const u=center(base-q*h)+r*(.17+.28*seed(i+6))*(1-.48*power)*sin(phase)
     g.save();g.translate(Math.round(u),Math.round(base-q*h))
     g.rotate(.91*cos(phase)+sin(turn*.63))
-    g.globalAlpha=clamp(sin(PI*q)*2.34)
+    g.globalAlpha=clamp(sin(PI*q)*2.34)*strength
     const w=5+Math.round(10*abs(cos(turn))),height=i%3?17:14
     g.drawImage(img,-Math.round(w*.5),-8,w,height)
     g.restore()
@@ -405,6 +411,8 @@ window.WeepingstairScene=(()=>{
   art.gorge??=GraniteArt.make()
   art.gorge.draw(g,t,cam,refined||!art.face?null:(c,time,y)=>original(c,time,y,s))
   bank(g,s,t,cam)
+  // The pulses belong to the climb, whichever painting is behind them.
+  if(Weepingstair.ground)(moving??=MountainMoving.make(Weepingstair,GraniteArt.stone)).behind(g,t,cam,a,!refined&&!!art.face)
   air(g,t,cam,a)
   lines(g,t,cam,a)
   for(const c of lamps)if(c.y>cam-10&&c.y<cam+610)lamp(g,c,camps.indexOf(c)<=a.rest,t)

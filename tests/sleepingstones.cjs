@@ -18,11 +18,11 @@ function onto(g,dir,name){
  assert.equal(a.on?.name,name,[name,Math.round(a.x),a.mode].join(' '))
 }
 function upper(g){
- run(g,1,[[130,'shore'],[310,'erratic'],[540,'brow'],[778,'spur'],[1016,'anvil']])
+ run(g,1,[[130,'shore'],[310,'erratic'],[540,'brow'],[812,'spur'],[1016,'anvil']])
  onto(g,1,'poolview')
 }
 function lower(g){
- run(g,1,[[265,'shore'],[511,'wade'],[761,'raft'],[1003,'turtle'],[1240,'skiff']])
+ run(g,1,[[265,'shore'],[511,'wade'],[764,'raft'],[1012,'turtle'],[1262,'skiff']])
  onto(g,1,'buttress')
  const {move,jump}=g
  move(1370);jump(1374,'stripe');jump(1258,'scoop');jump(1221,'poolview')
@@ -39,32 +39,33 @@ function swing(g,dir,at,x,name){
 }
 function skyline(g){
  const {move:m,jump:j}=g
- run(g,1,[[418,'rest'],[607,'paper'],[859,'block']]);onto(g,1,'knife')
- m(1101);j(1215,'shelf');m(1334);j(1415,'fir');j(1297,'shoulder')
+ run(g,1,[[418,'rest'],[672,'paper'],[932,'block']]);onto(g,1,'knife')
+ m(1134);j(1215,'shelf');m(1334);j(1415,'fir');j(1297,'shoulder')
  m(1168)
 }
-function climb(g){
+function climb(g,direct=true){
  const {move:m,jump:j,a}=g
  upper(g)
- run(g,-1,[[1155,'poolview'],[931,'blade'],[704,'cat'],[457,'wedge']])
+ run(g,-1,[[1153,'poolview'],[892,'blade'],[664,'cat'],[416,'wedge']])
  onto(g,-1,'shield')
  m(306);j(219,'jamb');j(150,'spruce')
- run(g,1,[[282,'spruce'],[443,'coin']])
- onto(g,1,'belay')
+ m(282);j(372,'beam');g.tip(1,604,'belay')
  m(692);swing(g,1,1060,1280,'apron')
- j(1444,'pine');m(1393);j(1205,'perch');j(1088,'bridge');m(1034);j(854,'rail');m(818);j(608,'incline')
- m(621);j(491,'heel');j(415,'cap');m(366);j(192,'toe');j(327,'rest')
+ j(1444,'pine');m(1393);j(1205,'perch');m(1150);j(1090,'bridge');m(1012);j(850,'lever')
+ if(direct){g.tip(-1,590,'incline');m(502);j(270,'toe')}
+ else{m(700);j(520,'heel');j(415,'cap');m(350);j(262,'toe')}
+ j(327,'rest')
  skyline(g)
  const rope=g.W.ropes[1]
  for(let i=0;i<480&&!(rope.angle>.28&&rope.speed>0);i++)g.tick()
  swing(g,-1,800,579,'cairn')
- m(651);j(736,'rib');m(872);j(1040,'snag')
- run(g,1,[[1109,'snag'],[1292,'fang']]);onto(g,1,'rim')
+ m(651);j(736,'rib');m(872);j(1000,'snag');g.tip(1,1224,'fang')
+ run(g,1,[[1278,'fang']]);onto(g,1,'rim')
  assert.ok(a.arrived)
 }
 for(const hz of [30,60,120])test('Tarn Boulders to the next trail, '+hz+' Hz',()=>{
  const g=start(0,hz!==60,hz)
- climb(g)
+ climb(g,hz===60)
  assert.deepEqual(g.saves,[6,8,9])
  for(let i=0;i<80&&!g.exits.length;i++)g.tick(1)
  assert.deepEqual(g.exits,['starhollow'])
@@ -91,10 +92,9 @@ test('a short swing finds a seam, a longer one clears the lower ledge, a running
    swing(g,1,1000,1199,'rescue')
    j(1262,'apron');j(1430,'pine')
   }
-  m(1393);j(1205,'perch');j(1088,'bridge')
-  m(1034);j(854,'rail');m(818);j(608,'incline')
-  for(let i=0;i<60&&a.x>614;i++)tick(-1)
-  j(412,'cap')
+  m(1393);j(1205,'perch');m(1150);j(1090,'bridge')
+  m(1012);j(850,'lever');m(high?842:700)
+  j(high?800:520,high?'lever':'heel')
   assert.equal(a.falls,0)
  }
 })

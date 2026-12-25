@@ -102,11 +102,20 @@ window.Weepingstair=(()=>{
   [858,3283,248,1],[793,2181,330,-1],[807,495,295,1,'wind']
  ]
  const spray=[
-  {x:836,base:3172,top:2894,r:44,jet:739,bend:-32},
+  {x:836,base:3172,top:2894,r:44,jet:739,bend:-32,beat:[2.3,1.3]},
   {x:778,base:2114,top:1774,r:50,jet:857,bend:80}
  ]
+ // The snow above lets go in pulses. Each of these runs dry for a breath,
+ // and each of them crosses the way up more than once.
+ const slides=[
+  {kind:'melt',x:1236,w:48,t:3712,b:4036,beat:[1.3,1.8]},
+  {kind:'melt',x:590,w:54,t:2202,b:2760,beat:[1.5,1.7],at:.4},
+  {kind:'melt',x:322,w:44,t:1784,b:2446,beat:[1.25,1.75],at:1.1},
+  {kind:'melt',x:1149,w:46,t:1272,b:1724,beat:[1.35,1.6],at:.7},
+  {kind:'melt',x:1279,w:42,t:431,b:716,beat:[1.5,1.35],open:true}
+ ]
  return Climb.pitch({
-  id:'weepingstair',title:'The Granite Wall',W,H,WEST,FACE,POOL,paths,seams,spray,ropes,
+  id:'weepingstair',title:'The Granite Wall',W,H,WEST,FACE,POOL,paths,seams,spray,ropes,slides,
   walls:[{l:1198,r:1244,t:POOL+240,b:POOL+366},{l:1355,r:1404,t:POOL+366,b:POOL+408}],camps,lamps:[4,5,8],
   memory:'He shook the spray out of his ears. When I looked down, the trees by the pool were tiny.',
   arrival:'Blue Tarn, over the rim.',description:'The granite is warm on the dry side of the falls.'

@@ -9,8 +9,7 @@ window.GraniteStream=(()=>{
  // throw, extra width in the plunge, and the exposed side of the rock.
  // Optional final flag means a side channel merges into another fall.
  const curtains=[
-  // The final gap above the handholds carries a narrow outflow from the tarn.
-  [632,429,46,707,24,29,3],
+  // The gap above the last handholds runs in pulses. The climb pours that one.
   [300,429,21,726,8,17,3],[306,732,23,1059,-47,20,1],
   [171,430,22,615,-49,26,1],[137,619,24,860,8,21,1,true],[197,426,94,1071,-59,85,0],
   [83,1118,43,1425,-17,25,2],[132,1118,80,1803,87,61,1],[175,1119,99,1803,102,68,1],

@@ -40,9 +40,11 @@ for(const id of ['lanternwood','sleepingstones','starhollow','windward','crown']
  test(id+' paints locally and releases its layers when leaving',()=>{
   const {W}=pitch(id),name=id[0].toUpperCase()+id.slice(1)
   const layers=[],noop=()=>{},calls=[]
+  let moving=0
   const world={window:{[name]:W},Climb:{clamp:x=>x,at:(p,x)=>W.surface(x,p.path[0][1]-50,p.path[0][1]+50),
    encounter(s,x){calls.push(x)}},WindwardClimber:{begin:noop,advance:noop},
-   MountainValley:{paint:noop},MountainSky:{paint:noop},MountainStone:{paint:noop},
+   MountainValley:{paint:noop},MountainSky:{paint:noop},MountainStone:{paint:noop,palette:()=>({})},
+   MountainMoving:{make:()=>({prepare(){moving++},drop(){moving--}})},
    document:{createElement(){const c={getContext:()=>({scale:noop,translate:noop})};layers.push(c);return c}}}
   for(const f of ['mountain-birds','mountain-scene',id+'-scene']){
    runInNewContext(readFileSync(join(__dirname,'../js/'+f+'.js'),'utf8'),world)
@@ -66,7 +68,7 @@ for(const id of ['lanternwood','sleepingstones','starhollow','windward','crown']
   }
   scene.drop()
   assert.equal(scene.ready(),false)
-  assert.ok(layers.every(c=>!c.width))
+  assert.ok(layers.every(c=>!c.width));assert.equal(moving,0)
   scene.begin();assert.equal(layers.length,6)
   scene.drop()
  })

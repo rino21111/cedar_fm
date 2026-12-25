@@ -86,6 +86,10 @@ For music changes, listen through a loop boundary. Bring the 808, desk gates and
 
 **Start with what the player remembers doing.** Scrambling over boulders, picking a dry crossing and pushing off opposing walls belong to this mountain. Asking the player to learn a new power every few hundred metres made the climb feel like a string of unrelated games. A new profile, a change of light and a different use for the same reach can give a place an identity.
 
+**Give the ground a habit.** Matching the stone from top to bottom made the six places look like one mountain and play like one mountain, too. The hands still know the same few moves. What changed is the footing. Logs drift and boughs spring in Cedar Run, springs pulse on the Granite Wall, slabs tip at the tarn, stones fall in the Chimney, ice and snow let go on Windward and the wind crosses Summit Ridge. Each place gets one or two of these. Show it first where a miss is cheap, then where it counts.
+
+**Warn in the paint.** A trickle thickens, grit runs, a flag lifts, an icicle shakes. Every one of them should say where and when before it can touch him. Stand still and watch two rounds with the sound off. If you can't call the third, the warning is too quiet. Then check that nothing decorative has a flat, bright top. Anything that looks like a step will be jumped at.
+
 **Make the landing part of the choice.** Missing the high line on Tarn Boulders puts you on the low stones. On Summit Ridge an early leap between ropes can land you on the needle. Try reaching the far rope from there. A missed jump should leave a visible way forward or a short trip back.
 
 **Draw from the surface you can touch.** A thin warm line is a handhold. A broad top can take a boot. Follow the rope all the way back to its anchor and check the view from below, where the next move has to read before the player commits. Look for unconnected masses against open sky and watch the moving edge of the water as the camera climbs.
@@ -96,7 +100,9 @@ For music changes, listen through a loop boundary. Bring the 808, desk gates and
 
 **Walk the edges after the climb.** The left edge at each lookout is a place to stop. Check the PEAK sign after a trip home and the gondola transfer at the observatory with the lower line unpowered. Load an old descent save and check the dog, the lantern and the keepsakes.
 
-[Watch the climb from Cedar Run to Summit Ridge](mountain-pitches.mp4)
+[Watch the climb from Cedar Run to Summit Ridge](mountain-pitches.mp4) (recorded before the ground moved) · [What moves, and when](../js/mountain-ground.js) · [How it is painted](../js/mountain-moving.js)
+
+**Give the thumbs a place to rest.** The arrows once sat off center in faint circles over a black band. Now the mountain carries on below an upright picture, and the keys are cut from the stone of the place you're in. On its side the phone shows more of the climb and the keys keep to the corners. Try both, then slide a thumb from left to right without lifting it.
 
 **Test the first press after a turn.** Hold a direction, rotate the phone and place a thumb on the new layout. Late resize events at the same size must leave that new press alone. Overlap two directions briefly and lift each finger in turn. Check that the last one down has control and that lifting both brings you to a stop.
 

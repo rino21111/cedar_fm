@@ -13,7 +13,7 @@ function visit(id,saved){
  const v={t:0},api={fx:noop,save(){saves++},toast:noop,go:noop}
  const world={window,Discover,Journal:{remember:noop},SceneRaster:{snap:n=>n,scale:4/3},matchMedia:()=>({matches:false}),document:{hidden:false}}
  const load=f=>runInNewContext(readFileSync(join(__dirname,`../js/${f}.js`),'utf8'),world)
- load('climb');world.Climb={...window.Climb,place:def=>place=window.Climb.place(def)};load(id)
+ load('climb');load('mountain-ground');world.MountainGround=window.MountainGround;world.Climb={...window.Climb,place:def=>place=window.Climb.place(def)};load(id)
  window[PLACES[id]].enter(s,api,null)
  const tick=()=>{v.t+=1/60;Discover.rooms[id].traverse(s,v,api,1/60,held)}
  // Sets him down on a ledge as if he had just jumped to it
@@ -23,7 +23,8 @@ function visit(id,saved){
 for(const id of Object.keys(PLACES)){
  test(`${id} saves progress only at the designated lanterns`,()=>{
   const g=visit(id),{a,camps,lamps}=g.place,lit=lamps.map(c=>camps.indexOf(c))
-  assert.equal(lit.length,id==='weepingstair'?5:4);assert.equal(lit[0],0);assert.equal(lit.at(-1),camps.length-1)
+  // The two longest places have one more, on common ground
+  assert.equal(lit.length,['weepingstair','starhollow'].includes(id)?5:4);assert.equal(lit[0],0);assert.equal(lit.at(-1),camps.length-1)
   for(let i=1;i<=lit.at(-2);i++){
    g.drop(i);assert.equal(a.home,i)
    const last=lit.filter(k=>k<=i).at(-1)

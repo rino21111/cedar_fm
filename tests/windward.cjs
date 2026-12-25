@@ -38,8 +38,9 @@ function saddle(g){
  g.jump(104,'lip');g.move(126);g.jump(337,'saddle');g.move(392)
 }
 function horn(g){
- arc(g,1,1,815);g.jump(987,'blade');g.move(1029);g.jump(1198,'upperHorn')
- g.move(1322);g.jump(1401,'axe');g.jump(1320,'spur');g.move(1211)
+ arc(g,1,1,815);g.jump(987,'blade');g.gap(0,2430,.1,.95);g.move(1008);g.jump(1218,'upperHorn')
+ g.move(1348);g.jump(1401,'axe');g.jump(1320,'spur');g.move(1211)
+ g.gap(0,2090,.1,1.05)
 }
 function fold(g){
  steps(g,-1,[[1195,'spur'],[963,'crest'],[722,'shard']])
@@ -47,18 +48,27 @@ function fold(g){
  g.jump(603,'fold');g.move(517);g.jump(322,'buttress')
  g.move(276);g.jump(110,'shelf');g.jump(117,'col')
 }
-function takeoff(g){
- steps(g,1,[[197,'col'],[371,'strata'],[578,'drift']])
- run(g,1,776);g.release();g.wait(11)
+// Everything behind him is falling. Only a run without a pause gets across.
+function bound(g,marks){
+ const {a}=g
+ for(const [x,name] of marks){
+  for(let i=0;i<110&&!(a.on?.name===name&&a.x>=x);i++)g.tick(a.on?.name===name||a.x<x+20?1:0)
+  assert.equal(a.on?.name,name)
+  g.release();g.press()
+ }
+}
+function cornice(g){
+ bound(g,[[200,'col'],[374,'strata'],[566,'drift'],[766,'wave'],[976,'curl'],[1190,'brow'],[1390,'icefall']])
+ for(let i=0;i<90&&g.a.on?.name!=='fin';i++)g.tick(g.a.x<1470?1:0)
+ g.release();assert.equal(g.a.on?.name,'fin')
 }
 function headwall(g){
- takeoff(g)
- arc(g,2,1,1184);g.jump(1309,'icefall');g.jump(1460,'fin')
+ cornice(g)
  g.move(1447);g.jump(1250,'flake');g.move(1100);g.jump(974,'headwall');g.move(943)
 }
 function climb(g){
  moraine(g);saddle(g);horn(g);fold(g);headwall(g)
- arc(g,3,-1,488);g.jump(148,'rim')
+ arc(g,2,-1,488);g.jump(148,'rim')
  assert.ok(g.a.arrived)
 }
 for(const touch of [false,true])test('over the glacier on '+(touch?'touch':'keys')+' and on to the summit ridge',()=>{
@@ -91,7 +101,7 @@ test('a lost cornice can be recovered via the crack above the cleft',()=>{
 })
 test('the top of the rising arc bypasses the lower landing',()=>{
  const g=visit('windward',{home:5})
- g.move(392);arc(g,1,1,851);g.jump(1190,'upperHorn')
+ g.move(392);g.gap(0,2380,1.7,3);arc(g,1,1,851);g.jump(1218,'upperHorn')
  assert.equal(g.a.home,6)
 })
 test('jumping early on the snow bridge misses the rope',()=>{
@@ -113,17 +123,32 @@ test('releasing just past the bottom of the saddle swing loses the crossing',()=
 test('a shallow swing can still be saved by climbing the seam',()=>{
  const g=visit('windward',{home:5})
  g.move(392);arc(g,1,1,691);g.jump(890,'seam')
- g.jump(993,'blade');g.move(1029);g.jump(1198,'upperHorn')
+ g.jump(993,'blade');g.gap(0,2430,.1,.95);g.move(1008);g.jump(1218,'upperHorn')
  assert.equal(g.a.home,6)
 })
-test('recover on the lower scar if the icefall is out of reach',()=>{
- const g=visit('windward',{home:9})
- takeoff(g);arc(g,2,1,1090);g.jump(1150,'scar')
- g.move(1205);g.jump(1306,'icefall');g.jump(1460,'fin')
+test('a pause on the cornice is one too many, and the run starts over whole',()=>{
+ const g=visit('windward',{home:9}),{a,W}=g
+ bound(g,[[200,'col'],[374,'strata'],[566,'drift']])
+ for(let i=0;i<60&&a.on?.name!=='wave';i++)g.tick(1)
+ g.release();assert.equal(a.on?.name,'wave')
+ for(let i=0;i<200&&!a.falls;i++)g.tick()
+ g.wait(60)
+ assert.equal(a.falls,1);assert.equal(a.on?.name,'col')
+ assert.ok(W.paths.filter(p=>p.kind==='snow').every(p=>p.age===0))
+ cornice(g)
+})
+test('the bridges go in turn even if he never touches them',()=>{
+ const g=visit('windward',{home:9}),{a,W}=g
+ steps(g,1,[[197,'col']])
+ const brow=W.paths.find(p=>p.name==='brow')
+ for(let i=0;i<60&&a.on?.name!=='strata';i++)g.tick(1)
+ g.release();const start=a.clock
+ while(!(brow.age<0)&&a.clock<start+9)g.tick(a.on?.name==='strata'&&a.x>330?-1:0)
+ assert.ok(brow.age<0||a.falls)
 })
 test('a shorter final swing needs the last hand traverse',()=>{
  const g=visit('windward',{home:9})
- headwall(g);arc(g,3,-1,560);g.jump(148,'last')
+ headwall(g);arc(g,2,-1,560);g.jump(148,'last')
  g.move(236);g.jump(146,'rim')
  assert.ok(g.a.arrived)
 })

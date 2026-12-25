@@ -1,16 +1,18 @@
- // Thumbs on a phone. Every place on the climb uses the same three buttons.
-window.MountainPad=function controls(to,label){
+// Thumbs on a phone. Every place on the climb uses the same three keys,
+// cut from its own stone.
+window.MountainPad=function controls(to,label,id){
   'use strict'
   if(!document.body?.append||!document.querySelector)return null
   const root=document.createElement('div');root.id='windwardPad'
-  const make=(name,text,label)=>{
-   const b=document.createElement('button')
-   b.type='button';b.className=name;b.textContent=text;b.setAttribute('aria-label',label);b.tabIndex=-1
+  const make=(name,label)=>{
+   const b=document.createElement('button'),art=window.MountainKeys?.key(name,id)
+   b.type='button';b.className=name;b.setAttribute('aria-label',label);b.tabIndex=-1
+   if(art)b.style.backgroundImage=`url(${art})`
    root.append(b);return b
   }
   const walk=document.createElement('div');walk.className='walk';root.append(walk)
-  const left=make('left','◀\uFE0E','Left'),right=make('right','▶\uFE0E','Right');walk.append(left,right)
-  const up=make('up','▲',label)
+  const left=make('left','Left'),right=make('right','Right');walk.append(left,right)
+  const up=make('up',label)
   const aim=e=>{
    const b=walk.getBoundingClientRect()
    const d=e.clientX<b.left+b.width/2?-1:1
@@ -71,5 +73,6 @@ window.MountainPad=function controls(to,label){
   root.cancelTouches=()=>{direction.cancel();jump.cancel()}
   root.oncontextmenu=e=>e.preventDefault()
   document.querySelector('#game').append(root)
+  window.MountainKeys?.shelf(root,id)
   return root
  }

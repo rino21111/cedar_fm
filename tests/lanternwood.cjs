@@ -4,21 +4,25 @@ const {visit}=require('./support/pitch.cjs')
 const start=(home=0,touch=false,hz=60)=>visit('lanternwood',{home},touch,hz)
 
 function approach(g,low){
- const {jump,move}=g
+ const {jump,move,spring,until,W}=g
  if(low){
-  move(435);jump(640,'toe');move(678);jump(900,'flat')
-  move(940);jump(1130,'shore');move(1120);jump(1102,'stone')
+  const [raft,float]=['raft','float'].map(n=>W.paths.find(p=>p.name===n))
+  move(440);until(()=>raft.l<520);jump(raft.l+50,'raft')
+  until(()=>float.l-raft.r<150);jump(float.l+40,'float')
+  until(()=>float.r>940);move(float.r-14);jump(1160,'shore');move(1122);jump(1102,'stone')
  }else{
-  move(220);jump(339,'stump');move(377);jump(630,'log')
+  move(290);jump(264,'sapling');spring(590,'log')
   move(850);jump(1098,'stone')
  }
  move(1150);jump(1342,'fork');move(1317);jump(1124,'bluff')
- move(1146);jump(1245,'first');move(1316);jump(1472,'fir')
- move(1435);jump(1215,'bench');move(1178);jump(916,'belay')
+ move(1152);jump(1400,'limb')
+ if(low){spring(1510,'fir');move(1476);jump(1440,'limb')}
+ spring(1190,'bench')
+ move(1144);jump(960,'belay')
 }
 function swing(g,index,releaseX){
  const {a,W,tick,press,release,move}=g,rope=W.ropes[index],d=rope.dir
- move(index?662:872)
+ move(index?610:872)
  if(index)for(let i=0;i<175&&!(rope.angle>.22&&rope.speed<0);i++)tick()
  press()
  for(let i=0;i<95&&a.mode!=='swing';i++)tick(d)
@@ -33,10 +37,11 @@ function cross(g,low){
  g.jump(186,'buttress')
 }
 function cascade(g,dry){
- const {a,tick,press,release,move,jump}=g
- move(248);jump(462,'fern');move(433);jump(365,'shelter')
- move(333);jump(181,'flint');move(248);jump(465,'path')
- move(557);jump(797,'brink')
+ const {a,tick,press,release,move,jump,spring}=g
+ move(248);jump(462,'fern');move(433);jump(190,'low')
+ spring(dry?70:450,dry?'flint':'mid')
+ if(dry){move(100);jump(165,'low');spring(450,'mid')}
+ spring(790,'brink')
  if(dry){
   move(831);jump(1071,'lower');move(1110);jump(1256,'rib')
   move(1307);jump(1495,'alder');move(1446);jump(1206,'spur')
@@ -49,15 +54,11 @@ function cascade(g,dry){
  }
 }
 function crest(g,low){
- const {move,jump}=g
+ const {move,jump,spring}=g
  move(834);jump(595,'spruce');move(548);jump(315,'crow')
- move(347);jump(367,'break');move(437);jump(600,'ledge')
- if(low){
-  swing(g,1,1015);jump(1210,'lip');move(1138);jump(1103,'turn')
-  move(1127);jump(1400,'rim')
- }else{
-  swing(g,1,1094);jump(1430,'rim')
- }
+ if(low){move(347);jump(367,'break');move(445);jump(500,'ledge')}
+ else{move(280);jump(200,'high');spring(520,'ledge')}
+ swing(g,1,1015);jump(1160,'last');spring(1400,'rim')
 }
 function climb(g,low=false){
  approach(g,low);cross(g,low);cascade(g,low);crest(g,low)
@@ -74,8 +75,8 @@ module.exports={climb}
 
 test('an early leap from the log drops short of the next ledge',()=>{
  const g=start()
- g.move(220);g.jump(339,'stump');g.move(377);g.jump(630,'log')
- g.move(765);g.press()
+ g.move(290);g.jump(264,'sapling');g.spring(590,'log')
+ g.move(745);g.press()
  for(let i=0;i<90&&!g.a.falls;i++)g.tick(1)
  g.release();g.wait(60)
  assert.equal(g.a.falls,1);assert.equal(g.a.on?.name,'bank')
@@ -90,7 +91,7 @@ test('leaping under the first pin loses height and returns to the belay',()=>{
 test('the moving rope needs an upswing even after a clean catch',()=>{
  const g=start(9)
  g.move(834);g.jump(595,'spruce');g.move(548);g.jump(315,'crow')
- g.move(347);g.jump(367,'break');g.move(437);g.jump(600,'ledge')
+ g.move(347);g.jump(367,'break');g.move(445);g.jump(500,'ledge')
  swing(g,1,860);g.press()
  for(let i=0;i<120&&!g.a.falls;i++)g.tick(1)
  g.release();g.wait(60)

@@ -7,8 +7,9 @@ const {runInNewContext}=require('node:vm')
 const {visit:enterPitch}=require('./support/pitch.cjs')
 const visit=(saved,touch,hz=60)=>({...enterPitch('weepingstair',saved,touch,hz),hz})
 
-function crossing({move,jump}){
- move(469);move(826);jump(990,'first');jump(1179,'second');jump(1417,'base')
+function crossing({move,jump,gap}){
+ move(469);move(826);jump(990,'first');jump(1179,'second')
+ gap(0,3960,0,.9);jump(1417,'base')
  move(1362);jump(1331,'quartz')
 }
 function pendulum(g,dir,launch,target,name){
@@ -24,9 +25,8 @@ function pendulum(g,dir,launch,target,name){
  assert.equal(a.line,null)
 }
 test('releasing at the top of the long updraft still lets the hands catch the high shelf',()=>{
- const g=visit({home:5},true),{a,move,jump,press,release,tick,wait}=g
- move(961);pendulum(g,-1,643,370,'promontory')
- move(235);jump(183,'spur');jump(335,'overhang');move(368);jump(575,'approach')
+ const g=visit({home:5},true),{a,move,press,release,tick,wait}=g
+ gorge(g)
  for(let i=0;i<45&&a.x<695;i++)tick(1)
  press()
  for(let i=0;i<45&&a.x<816;i++)tick(1)
@@ -80,8 +80,9 @@ test('the opening links four running jumps to the first swing on one continuous 
 })
 test('lifting a thumb below the crest coasts up to the eddy, riding through clears the sill',()=>{
  for(const ride of [false,true]){
-  const {a,press,release,move,tick,wait}=visit({home:4},true)
-  move(978);press()
+  const g=visit({home:4},true),{a,press,release,move,tick,wait,until}=g
+  move(978);until(()=>rides(g))
+  press()
   for(let i=0;i<44&&a.x>806;i++)tick(-1)
   for(let i=0;i<67&&a.y>2930;i++)tick()
   assert.ok(a.rising)
@@ -93,24 +94,28 @@ test('lifting a thumb below the crest coasts up to the eddy, riding through clea
   assert.equal(a.falls,0)
  }
 })
+// The first column blows for a couple of seconds and rests.
+const rides=g=>{const b=g.beat(g.W.spray[0]);return b.on&&b.u<.35}
 function gorge(g){
- const {move:m,jump:j}=g
- m(961)
- pendulum(g,-1,643,370,'promontory')
- m(235);j(183,'spur');j(335,'overhang');m(368);j(575,'approach');m(682)
+ const {move:m,jump:j,gap}=g
+ m(961);gap(1,2420,.8,1.9)
+ pendulum(g,-1,643,410,'promontory')
+ m(372);gap(2,2440,0,.75);m(235);j(183,'spur')
+ j(262,'overhang');gap(2,2220,0,.8);m(370);j(575,'approach');m(682)
 }
 function climb(g,dry=false){
  const rate=(g.hz||60)/60
- const {a,move:m,jump:j,tick,press,release,wait}=g
+ const {a,move:m,jump:j,tick,press,release,wait,gap,until}=g
  if(dry){
   crossing(g)
-  m(1258);j(1186,'ferns');j(1177,'undercling');m(1247);j(1328,'corner')
+  m(1284);gap(0,3750,0,.9);m(1258);j(1186,'ferns');j(1177,'undercling');m(1247);j(1328,'corner')
   j(1199,'rowan');j(1280,'chock');j(1434,'right');m(1399);j(1202,'pine')
   m(1174);j(1341,'notch');j(1282,'turn');m(1189);j(1100,'anchor')
  }else{
   m(170);j(295,'root');j(483,'split');j(684,'launch');m(736)
   pendulum(g,1,1062,1149,'rowan')
-  m(978);press()
+  m(978);until(()=>rides(g))
+  press()
   for(let i=0;i<48*rate&&a.x>818;i++)tick(-1)
   for(let i=0;i<90*rate&&a.mode==='air';i++)tick()
   release();assert.equal(a.on?.name,'sill')
@@ -125,18 +130,18 @@ function climb(g,dry=false){
  wait(48*rate);release()
  assert.equal(a.mode,'hang')
  assert.equal(a.pose?.l,g.W.seams.find(l=>l.name==='rib').l)
- m(1064);j(954,'shelf');m(1054);j(1170,'slab');m(1314)
+ m(1064);j(954,'shelf');m(1040);gap(3,1450,0,.8);m(1054);j(1180,'slab');m(1314)
  if(dry){
   j(1422,'dry');m(1413);j(1220,'dry2');j(1235,'flowers');j(1173,'shale')
   j(1042,'spruce');m(1048);j(1140,'slant')
  }else{
-  j(1216,'traverse');m(1060);j(974,'lookout');m(924)
+  j(1206,'traverse');gap(3,1310,0,1);m(1060);j(974,'lookout');m(924)
   j(710,'hollow');m(556);j(495,'cairn');j(618,'arches');m(651)
   const rope=g.W.ropes[2]
   for(let i=0;i<180*rate&&!(rope.angle<-.25&&rope.speed<0);i++)tick()
   pendulum(g,1,977,1170,'slant')
  }
- m(1260);j(1372,'corner2');j(1343,'lip');j(1160,'falls')
+ m(1232);gap(4,620,0,.95);m(1260);j(1372,'corner2');j(1343,'lip');gap(4,480,0,.75);j(1160,'falls')
  for(let i=0;i<60*rate&&a.x<1214;i++)tick(1)
  j(1450,'rim')
  assert.deepEqual(g.saves,[4,5,8,9])
@@ -254,7 +259,7 @@ test('a tap kicks off a crack as strongly as holding the button',()=>{
  const heights=[]
  for(const tap of [true,false]){
   const g=visit({home:8},true)
-  g.move(1314);g.jump(1216,'traverse');g.move(1048)
+  g.move(1314);g.jump(1206,'traverse');g.gap(3,1310,0,1.2);g.move(1048)
   const y=g.a.y
   g.press();g.tick(-1)
   if(tap)g.release()
@@ -367,16 +372,23 @@ test('tapping straight off the second rope falls short and retries at the same l
  }
 })
 test('a well-timed gorge release skips the lower landing and lets the player climb across the flake',()=>{
- const g=visit({home:5}),{a,move,jump}=g
- move(961);pendulum(g,-1,571,185,'spur')
- jump(335,'overhang')
+ const g=visit({home:5}),{a,move,jump,gap}=g
+ // Two streams to pass in a single flight.
+ move(961)
+ for(;;){
+  gap(1,2420,.7,1.9)
+  const at=a.clock;gap(2,2280,1.3,2.3)
+  if(a.clock===at)break
+ }
+ pendulum(g,-1,571,185,'spur')
+ jump(262,'overhang');gap(2,2220,0,.8)
  assert.equal(a.mode,'hang')
  move(368);jump(575,'approach')
 })
 test('the high rope can swing out of reach and return for the next attempt',()=>{
  const g=visit({home:8},true),{W,tick,wait,a,press,release,move,jump}=g
  const rope=W.ropes[2]
- move(1220);jump(1194,'traverse');move(1060);jump(974,'lookout')
+ move(1220);jump(1206,'traverse');g.gap(3,1310,0,1);move(1060);jump(974,'lookout')
  move(924);jump(710,'hollow');move(556);jump(495,'cairn');jump(618,'arches');move(651)
  for(let i=0;i<170&&!(rope.angle>0&&rope.speed>0);i++)tick()
  assert.ok(rope.angle>0)
@@ -394,14 +406,14 @@ test('the high rope can swing out of reach and return for the next attempt',()=>
  assert.equal(a.falls,0)
 })
 test('a short jump at the headwaters lands below the rim with a way back up',()=>{
- const {a,move,jump,tick,saves}=visit({home:8},true)
+ const {a,move,jump,tick,saves,gap}=visit({home:8},true)
  move(1314);jump(1422,'dry');move(1413);jump(1220,'dry2');jump(1235,'flowers')
  jump(1173,'shale');jump(1042,'spruce');move(1048);jump(1140,'slant')
- move(1260);jump(1372,'corner2');jump(1343,'lip');jump(1160,'falls')
- jump(1358,'lip')
+ move(1232);gap(4,620,0,.95);move(1260);jump(1372,'corner2');jump(1343,'lip');gap(4,480,0,.75);jump(1160,'falls')
+ gap(4,480,0,.9);jump(1358,'lip')
  assert.equal(a.arrived,0)
  assert.deepEqual(saves,[])
- jump(1160,'falls')
+ gap(4,480,0,.75);jump(1160,'falls')
  for(let i=0;i<50&&a.x<1228;i++)tick(1)
  jump(1440,'rim')
  assert.deepEqual(saves,[9])

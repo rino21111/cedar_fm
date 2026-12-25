@@ -260,7 +260,7 @@ window.Climb=(()=>{
    a.rest=a.home
    Object.assign(a,{clock:0,falls:0,holding:false,pressed:9,arrived:a.home===summit?20:0});events=[];told={};touch=0;carry=0
    on.reset?.(true);settle();a.best=height();sync(s);cam.start(a,on.eye?.())
-   pad=window.Windward?.pad({...input,turn:d=>{touch=d}},def.button)
+   pad=window.Windward?.pad({...input,turn:d=>{touch=d}},def.button,id)
    on.scene()?.begin?.()
   }
   function press(){a.pressed=0;a.holding=true}
@@ -268,7 +268,12 @@ window.Climb=(()=>{
   const input=motion.input(press,release,()=>{pad?.cancelTouches();touch=0;a.pressed=9})
   function keep(more){S.discover[id]={...S.discover[id],...more}}
   function leave(power){motion.reset(a);a.launch=1;Object.assign(a,{mode:'air',on:null,kicked:false,vy:-power,air:0,coyote:9,pressed:9,cut:false,landed:9,spin:0});A.fx('cloth',.3)}
-  function jump(){leave(on.takeoff?.()??JUMP);emit('jump',a.x,a.y)}
+  function jump(){
+   leave(on.takeoff?.()??JUMP)
+   // A bough lets go of him all at once. Nothing is left to hold back.
+   if(a.sprung){a.cut=true;a.sprung=false;emit('spring',a.x,a.y)}
+   emit('jump',a.x,a.y)
+  }
   function kick(q){
    a.vx=-q*345;a.face=-q;a.lock=.17
    emit('kick',a.x+q*HALF,a.y-16,{side:q});leave(585)
@@ -375,7 +380,8 @@ window.Climb=(()=>{
    const ground=a.mode==='ground'
    if(!ground&&a.wallGrace&&a.pressed<motion.buffer&&!down){kick(a.kickFrom);return}
    if(dir&&!a.lock||ground)a.kicked=false
-   a.vx=motion.drive(a,dt,a.vx,dir,ground,a.lock,a.kicked,a,emit)
+   const pace=motion.drive(a,dt,a.vx,dir,ground,a.lock,a.kicked,a,emit),hold=ground?a.on?.grip??1:1
+   a.vx=hold<1?mix(a.vx,pace,hold):pace
    if(ground){
     if(a.pressed<motion.buffer){jump();return}
     if(on.ground?.(dt))return
@@ -402,7 +408,7 @@ window.Climb=(()=>{
    if(w){
     const q=w.l>a.x?1:-1
     if(!down&&catchEdge(w,q))return
-    if(!down&&a.vy>-300&&a.y-TALL*.35<w.b&&a.y-14>w.t&&dir!==-q&&!a.arrived&&!w.slick){
+    if(!down&&a.vy>-300&&a.y-TALL*.35<w.b&&a.y-14>w.t&&dir!==-q&&!a.arrived&&!w.slick&&!a.knock){
      Object.assign(a,{mode:'wall',wall:q,wallOf:w,wallTime:0,vy:min(a.vy,60)*.3,vx:0,cut:true,spin:0});want=0
      emit('wall',a.x+q*HALF,a.y-34,{side:q});A.fx('step',.3)
     }
@@ -448,7 +454,7 @@ window.Climb=(()=>{
   const {id,W,H,WEST=0,FACE=0,POOL=0,camps,walls=[],spray=[],exit=1}=def
   const wall=id==='weepingstair',bottom=wall?POOL+1281:H-60
   const scene=()=>window[id[0].toUpperCase()+id.slice(1)+'Scene']
-  const paths=def.paths||def.ledges.map(([name,line,kind])=>walk(line,{name,kind}))
+  const paths=def.paths||def.ledges.map(([name,line,kind,more])=>walk(line,{name,kind,...more}))
   const seams=def.seams||(def.cracks||[]).map(([name,x,y,r,dy=0])=>walk(
    [[x,y],[mix(x,r,.55),y+dy*.5-2],[r,y+dy]],{name,seam:true}))
   const ropes=(def.ropes||[]).map(([x,y,len,dir,style])=>({x,y,len,dir,style,angle:0,speed:0,away:0}))
@@ -458,14 +464,16 @@ window.Climb=(()=>{
    const h=clamp((j.base-y)/(j.base-j.top))
    return j.bend?j.x+j.bend*sin(h*PI)-22*h:j.x
   }
+  // Some of the water only comes in pulses, and the draught comes with it.
+  const rises=j=>!j.beat||MountainGround.beat(j,a.clock).on
   let sling=null,draft=null,blown=0,free=0
   const handLines=[...paths,...seams]
-  let grip,releaseAge,launch,peak,wet
+  let grip,releaseAge,launch,peak,wet,ground
   const route=Climb.place({
    id,title:def.title,W,H,paths,walls,camps,lamps:def.lamps,memory:def.memory,
    button:'Jump and reach. Move along a crack, then jump again.',
-   on:{scene,look,reset,tick,air,after,takeoff:()=>612,
-    lift:updraft,modes:{hang,pull,swing},fall:reset,land:()=>{launch=null;free=0},
+   on:{scene,look,reset,tick,air,after,takeoff:()=>ground.takeoff(a.on,612),
+    lift:updraft,modes:{hang,pull,swing},fall:reset,land:p=>{launch=null;free=0;ground.land(p)},
     eye:()=>331+(draft?22:0),haste:()=>6,viewMode:()=>draft?'ride':a.mode,
     describe:()=>a.arrived?def.arrival||'Over the rim.':def.description}
   })
@@ -473,6 +481,17 @@ window.Climb=(()=>{
    prepare:s=>scene().prepare(s)})
   const {a,emit}=route
   Object.assign(a,{rim:'#ffe2a1',wind:.4})
+  // Whatever he was on or holding, he is off it now.
+  function lose(){
+   if(sling){sling.a.away=.62;sling=a.line=null}
+   draft=null;grip=launch=a.pose=null;releaseAge=9;free=0;a.wall=0
+   route.drop()
+  }
+  function carry(p,dx){
+   a.x+=dx
+   if(grip?.p===p){grip.x+=dx;grip.ox+=dx;if(grip.tx!=null)grip.tx+=dx}
+  }
+  ground=MountainGround.make({def,paths,a,held:()=>grip?.p,lose,carry,emit,fx:(...x)=>route.fx(...x)})
   // A pendulum with an initial push from the run-up. Keep swinging hands
   // free of the rock. Pump in the direction of travel or wait for a return.
   function ropesTick(dt){
@@ -549,7 +568,7 @@ window.Climb=(()=>{
   function updraft(dt){
    blown=max(0,blown-dt)
    if(!a.holding||blown)return false
-   const j=spray.find(j=>abs(a.x-current(j,a.y))<j.r&&a.y>=j.top&&a.y<j.base+26)
+   const j=spray.find(j=>rises(j)&&abs(a.x-current(j,a.y))<j.r&&a.y>=j.top&&a.y<j.base+26)
    if(!j)return false
    if(!draft&&a.vy<380){
     a.charge=0;draft=j;emit('spray',a.x,a.y)
@@ -560,7 +579,7 @@ window.Climb=(()=>{
    const core=clamp((1-abs(a.x-current(j,a.y))/j.r)*1.8)
    a.charge=clamp(a.charge+dt*core*2.65)
    a.vy+=(-430-110*core-a.vy)*(1-Math.exp(-dt*11))
-   a.wet=true
+   a.wet=!j.dry
    return true
   }
   function reset(){
@@ -568,10 +587,12 @@ window.Climb=(()=>{
    for(const p of snow)p.age=0
    for(const r of ropes)r.angle=r.speed=r.away=0
    grip=launch=a.pose=null;releaseAge=9;peak=Infinity;wet=0;a.wet=a.rising=false
+   ground.reset()
   }
   function tick(dt){
    free=max(0,free-dt)
    ropesTick(dt)
+   ground.tick(dt)
    for(const p of snow){
     if(p.age<0){p.age=min(0,p.age+dt);continue}
     if(!p.age&&a.on!==p)continue
@@ -583,7 +604,7 @@ window.Climb=(()=>{
      }
     }
    }
-   if(draft&&(!a.holding||a.mode!=='air'||a.y<=draft.top||abs(a.x-current(draft,a.y))>=draft.r)){
+   if(draft&&(!a.holding||a.mode!=='air'||!rises(draft)||a.y<=draft.top||abs(a.x-current(draft,a.y))>=draft.r)){
     if(a.mode==='air'&&a.vy<0){
      const crest=a.y<=draft.top
      const power=crest?a.charge:0
@@ -599,18 +620,25 @@ window.Climb=(()=>{
    a.pose=null
    wet=max(0,wet-dt)
    const x=a.x-WEST,y=a.y-FACE
-   a.wet=!!draft||wall&&x>68&&(y>405&&y<1290&&x<367||y>1440&&y<3330&&x<340)
+   a.wet=!!draft&&!draft.dry||wall&&x>68&&(y>405&&y<1290&&x<367||y>1440&&y<3330&&x<340)
    a.rising=!!draft
    if(a.wet)wet=.6
-   if(a.mode==='ground'||a.mode==='hang'||a.mode==='swing'||a.mode==='pull')peak=a.y
+   if(['ground','hang','swing','pull','wall'].includes(a.mode))peak=a.y
    else if(a.mode!=='tug'){
     peak=min(peak,a.y)
-    if(a.vy>0&&(a.y>bottom||a.y>peak+352||a.y>a.camp.y+164))route.fall()
+    if(a.vy>0&&(a.y>bottom||a.y>peak+352&&!between()||a.y>a.camp.y+164))route.fall()
    }
   }
+  // Inside a cleft the floor is always under him, however far down.
+  const beside=side=>walls.some(w=>{
+   const gap=side>0?w.l-a.x:a.x-w.r
+   return gap>-9&&gap<230&&a.y>w.t&&a.y<w.b+170
+  })
+  const between=()=>beside(1)&&beside(-1)
   // A lip above the boots within arm's reach. Air steering sets which
   // edge a hand can touch. No homing or steering toward a chosen route.
   function air(){
+   if(a.knock)return false
    if(ropeGrab())return true
    if(draft)return false
    // The boots can pass a flake on the way up. If jump was held
@@ -736,7 +764,7 @@ window.Climb=(()=>{
    if(a.mode==='wall')a.pose={kind:'brace',side:a.wall,x:a.x+11*a.wall,y:a.y-29,q:clamp(a.wallTime/.14)}
    return a
   }
-  return {id,W,H,WEST,FACE,POOL,paths,ropes,spray,current,seams,walls,exit,camps:route.camps,lamps:route.lamps,surface:route.surface,look,press:route.press,release:route.release,enter:route.enter}
+  return {id,W,H,WEST,FACE,POOL,paths,ropes,spray,current,seams,walls,exit,ground,camps:route.camps,lamps:route.lamps,surface:route.surface,look,press:route.press,release:route.release,enter:route.enter}
   }
  return {next,trailhead,lantern,motion,place,pitch,at,walk,chime,rush,encounter,clamp,mix,ease,HALF,TALL,HAND,G,RUN,JUMP,camera}
 })()

@@ -23,9 +23,9 @@ function visit(ice=false,{wall=0,end=950,native=false}={}){
  const scene={advance(dt,s,a,list){events.push(...list)}}
  window.WindwardScene=scene
  const ctx={window,Discover,document,SceneRaster:{snap:x=>x}}
- for(const file of ['climb','mountain-pad','windward']){
+ for(const file of ['climb','mountain-ground','mountain-pad','windward']){
   runInNewContext(readFileSync(join(__dirname,'../js/'+file+'.js'),'utf8'),ctx)
-  ctx.Climb=window.Climb
+  ctx.Climb=window.Climb;ctx.MountainGround=window.MountainGround
  }
  const {Climb,Windward}=window
  const ridge=ice?null:Climb.place({id:'ridge',W:1920,H:1600,camps:[[150,960,1],[1200,640,1]],

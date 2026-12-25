@@ -2,7 +2,7 @@
 // boot ledges. A saved belay always sits on the same break in the rock.
 window.MountainStone=(()=>{
  'use strict'
- const {sin,cos,min,max,round,abs,PI}=Math
+ const {sin,cos,min,max,round,abs,floor,PI}=Math
  const {at,clamp}=Climb
  const colors=s=>s.split(' ').map(c=>'#'+c)
  const blue=colors('102347 133963 175684 257ca3 439cbb 68c4d5 9ce3e6 c9f5f5 fffff4')
@@ -83,7 +83,9 @@ window.MountainStone=(()=>{
   for(let x=l.l;x<l.r;x+=2){
    const y=at(l,x),h=sin(.052*x)+sin(.093*x)+sin(.19*x)*.4
    if(!ice&&h<-.25)continue
-   const depth=9+noise(x)*4+h*3
+   // It feathers out to nothing where the wind has scoured the rock.
+   const depth=(9+noise(x)*4+h*3)*(ice?1:clamp((h+.25)*2.3))
+   if(depth<1)continue
    box(x,y,2,depth+4,ice?'#27729d':'#827997')
    box(x,y,2,depth,ice?'#84d9ec':'#dbadc3')
    box(x,y-3,2,7+h,ice?'#deffff':'#ffdfc7')
@@ -157,10 +159,16 @@ window.MountainStone=(()=>{
    p('#ffdfa0',-15,-9,-8,-13,9,-12,3,-10)
   }
  }
+ // A room paints its faces in one range of stone, and its ledges in another.
+ function palette(id){
+  const {stone,wet,high}=GraniteArt
+  const face={windward:blue,crown:dawn,lanternwood:wet,sleepingstones:stone}[id]||cleft
+  return {face,ledge:{lanternwood:stone,sleepingstones:high,weepingstair:stone}[id]||face}
+ }
+ const LIVE=['drift','bough','rock','loose']
  function paint(g,W,d,offset,height){
   const {id}=W,ice=id==='windward',summit=id==='crown',cedar=id==='lanternwood',tarn=id==='sleepingstones'
-  const {stone,wet,high}=GraniteArt
-  const c=ice?blue:summit?dawn:cedar?wet:tarn?stone:cleft
+  const {face:c,ledge}=palette(id),fixed=W.paths.filter(l=>!LIVE.includes(l.kind))
   const pen=SceneRaster.shape(g),field=SceneRaster.dapple(SceneRaster.pens(g).noise)
   const visible=(lo,hi)=>lo<=offset+height&&hi>=offset
   for(const [i,pts] of d.rock.entries()){
@@ -168,7 +176,7 @@ window.MountainStone=(()=>{
    if(visible(min(...ys),max(...ys)))spur(g,pts,c,i*17,ice)
   }
   if(d.water&&visible(d.water-80,W.H))water(g,d.water,cedar)
-  for(const l of [...W.seams,...W.paths.filter(l=>l.kind==='snow')]){
+  for(const l of [...W.seams,...fixed.filter(l=>l.kind==='snow')]){
    const x=l.l,r=l.r,y=at(l,x),w=r-x
    if(!visible(y-50,y+240))continue
    // A brow of darker rock underneath every finger crack. It runs
@@ -202,8 +210,9 @@ window.MountainStone=(()=>{
     box(x,y,noise(i+113)*48,noise(i)*2+1,i%4?'#9aecda98':'#e2fff6')
    }
   }
+  MountainMoving.supports(g,W,ledge,visible,d.trunks)
   if(cedar&&visible(2850,3130))log(g,{...W.paths.find(l=>l.kind==='log'),green:true},field)
-  for(const l of W.paths){
+  for(const l of fixed){
    const x=l.l,y=at(l,x),w=l.r-x
    if(!visible(y-80,y+265)||l.kind==='snow'||l.kind==='log')continue
    const flower=d.gardens?.includes(l.name)
@@ -222,8 +231,9 @@ window.MountainStone=(()=>{
    const shallow=!!d.ford?.includes(l.name)
    const depth=d.depth?.[l.name]??(l.kind==='boulder'?102:clamp(w*.4,43,124)+19*sin(y))
    const path={...l,green:!!flower}
-   GraniteArt.slab(g,path,field,{palette:cedar?stone:tarn?high:c,depth,shallow,water:d.water,sand:false})
-   if(ice||summit)snowcap(g,l,ice)
+   GraniteArt.slab(g,path,field,{palette:ledge,depth,shallow,water:d.water,sand:false})
+   if(l.kind==='ice')MountainMoving.glaze(g,l)
+   else if(ice||summit)snowcap(g,l,ice)
    if(!shallow&&depth>72&&l.kind!=='boulder'){
     // Short diagonal joints in the long outer faces. Shadow in the
     // recess, a highlight where the last sun reaches around the arête.
@@ -236,7 +246,7 @@ window.MountainStone=(()=>{
    }
   }
   if(cedar||tarn){
-   for(const l of W.paths){
+   for(const l of fixed){
     const y=at(l,l.l)
     if(!visible(y,y+154)||d.ford.includes(l.name)||l.kind==='log'||(l.name==='head'))continue
     const x=l.l+(l.r-l.l)*(y%2?.16:.81)
@@ -248,5 +258,29 @@ window.MountainStone=(()=>{
   }
   for(const f of W.seams)if(visible(at(f,f.l)-45,at(f,f.l)+90))GraniteArt.fissure(g,f)
  }
- return {paint,bridge}
+ // The same mountain, cut away under the picture and out of the light.
+ function shelf(g,id,w,h){
+  const {face:c}=palette(id),pen=SceneRaster.shape(g),{box,noise}=SceneRaster.pens(g),lip=16
+  g.save();g.beginPath();g.rect(0,lip,w,h);g.clip()
+  g.fillStyle=c[1];g.fillRect(0,lip,w,h)
+  for(let y=h+60,k=0;y>-90;y-=128)for(let x=w+30;x>-40;k++){
+   const span=78+noise(k*7+3)*62
+   x-=span*.86
+   GraniteArt.joint(pen,x-12,y-150+noise(k*3)*34,span,170,round(noise(k*5)*2)-1,c)
+  }
+  const f=g.createLinearGradient(0,lip,0,h)
+  f.addColorStop(0,'#060a18d9');f.addColorStop(.2,'#080d1d85');f.addColorStop(1,'#080d1db8')
+  g.fillStyle=f;g.fillRect(0,lip,w,h);g.restore()
+  const green=['lanternwood','weepingstair','sleepingstones'].includes(id),cold=id==='windward'||id==='crown'
+  for(let x=0;x<w;x++){
+   const y=round(lip-3+2.6*Math.sin(x*.031)+1.6*Math.sin(x*.11)+1.4*noise(floor(x/5)))
+   box(x,y,1,h>0?9:0,c[0]);box(x,y,1,2,cold?'#dff6ff':c[5]);box(x,y+2,1,2,cold?(id==='crown'?'#c9a4c6':'#7cc7e2'):c[3])
+   if(cold&&noise(floor(x/3)*7)>.76)box(x,y+4,1,4+9*noise(x),id==='crown'?'#a98bb4':'#8fdcec')
+  }
+  if(green)for(let i=0;i<w/21;i++){
+   const x=i*21-14+9*noise(i*3)
+   if(noise(i*11)>.3)FernGrove.shrub(pen,x,lip+7+4*noise(i),34+20*noise(i*5),13+9*noise(i*7),3+(i%3>1),i%2?FernGrove.shade:FernGrove.cedar)
+  }
+ }
+ return {paint,bridge,palette,shelf}
 })()
