@@ -125,3 +125,11 @@
  .clay-bench[data-page="shape"] .clay-pedal .clay-motor {min-height:34px}
  .clay-bench[data-page="shape"] .clay-tools button {min-height:37px}
 }
+/* On a wide screen the hint takes the plain bottom edge and the buttons sit
+   above it, so it never runs over the wheel's tray or the coals. Its line
+   stays reserved, or the buttons would jump as hints come and go. */
+@container (aspect-ratio >= 1.12) {
+ .clay-bench footer {flex-direction:column-reverse;justify-content:start;gap:1.2cqh;bottom:max(1.4%,env(safe-area-inset-bottom))}
+ .clay-bench p:empty {display:block}
+ .clay-bench p {min-height:1.23em}
+}

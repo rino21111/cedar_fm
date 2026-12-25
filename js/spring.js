@@ -1050,7 +1050,7 @@
    ;['#49150e78','#f795360c','#fff8bb30','#f68b1808','#310e1594'].forEach((c,i)=>paper.addColorStop(i/4,c))
    fill(g,-46,-27,92,56,paper)
    for(let i=0;i<55;i++)fill(g,-44+round(seed(i+12)*86),-26+round(seed(i)*53),1+4*seed(i+5),1,'#904a1a20')
-   caption(g,kind.name,0,-14,17,'#36201c',null)
+   caption(g,kind.name,0,-14,15,'#36201c',null)
    caption(g,kind.heat,11,11,17,'#522f24',null)
    oval(g,-30,9,10,10,'#4b251a');oval(g,-30,9,8.7,8.7,liquor(i,1))
    if(refined){

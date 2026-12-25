@@ -42,5 +42,9 @@
  width:clamp(78px,24cqw,118px);padding:.41em .32em
 }
 .clay-bench[data-heat=ready] small {
- display:block;font-size:.86em;line-height:1.25;color:#f7c783;margin-top:.2em
+ display:block;font-size:.86em;line-height:1.25;color:#8a3b1c;margin-top:.2em
+}
+/* A two-line glaze hint needs the room under the wheel on an upright phone. */
+@container (aspect-ratio < 1.12) {
+ .clay-bench[data-heat=work] footer {bottom:max(2.6%,calc(env(safe-area-inset-bottom) + 6px))}
 }
