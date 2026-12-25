@@ -1,12 +1,12 @@
-/* How it feels. One button. Hold it and he sinks into the skis: heavy in a
-   dip, quick down a fall. Let go and he is light, and the next crest throws
-   him. A tap in the air is a flip. Nothing on the hill can stop him. */
+/* How it feels. One button, the same one that jumps on the climb. Press and he
+   jumps, that instant. Keep holding and he turns over. Land it and the skis run
+   faster for a while. Nothing on the hill can stop him. */
 window.SkiRide=(()=>{
  'use strict'
  const {abs,min,max,sin,cos,atan,atan2,hypot,exp,floor,round,PI}=Math
  const H=window.SkiHill,{clamp,mix}=H,TAU=PI*2
  // The hill is measured for an easy pace. PACE is how fast the clock on it runs.
- const PACE=1.42,FALL=640,SLOW=320,TAP=.17*PACE,FLIP=.76,REST=2.9
+ const PACE=1.42,FALL=640,SLOW=430,FAST=690,JUMP=345,EARLY=.36,LATE=.2,FLIP=.84,REST=2.6,MOST=10
  const POINTS={flip:100,glide:60,smooth:30,bell:10,ring:100,rope:150,ice:80,high:200,pup:50}
  function make(){
   const a={},events=[]
@@ -14,7 +14,7 @@ window.SkiRide=(()=>{
   const tell=(type,more)=>events.push({type,x:a.x,y:a.y,...more})
   function place(x,day){
    snow=H.snow(day);bells=H.hang(day).map(b=>({...b,got:0,list:b.list.map(q=>({...q,rung:null}))}))
-   Object.assign(a,{x,y:H.ground(x),v:SLOW,vx:SLOW,vy:0,on:null,air:false,held:false,sink:0,charge:0,spring:null,float:1,sinks:2.7,diving:false,angle:atan(H.slope(x)),flip:0,turn:0,spun:0,flown:0,landed:9,force:0,
+   Object.assign(a,{x,y:H.ground(x),v:SLOW,vx:SLOW,vy:0,on:null,air:false,held:false,sink:0,float:1,boost:0,jumped:false,ready:-9,angle:atan(H.slope(x)),flip:0,turn:0,spun:0,flown:0,landed:9,force:0,
     rope:null,roped:0,gust:0,clock:0,done:false,broken:{},snow,bells,seen:{},rough:0,
     chain:{points:0,links:0,left:0,names:[]},score:0,places:{},pup:{out:false,x,y:0,vx:0,vy:0,air:false,back:0,turn:0,hop:0}})
    press=0;events.length=0
@@ -28,80 +28,77 @@ window.SkiRide=(()=>{
   function bank(why){
    const c=a.chain
    if(c.points){
-    const n=c.points*max(1,c.links),p=H.place(why==='place'?a.x-90:a.x)
+    const n=c.points*clamp(c.links,1,MOST),p=H.place(why==='place'?a.x-90:a.x)
     a.score+=n;a.places[p.id]=(a.places[p.id]||0)+n;tell('bank',{total:n,links:c.links,why})
    }
    a.chain={points:0,links:0,left:0,names:[]}
   }
-  function hold(){if(a.held||a.done)return;a.held=true;a.spring=null;press=a.clock;if(a.rope)off(false)}
-  function release(){
-   if(!a.held)return
-   a.held=false
-   if(a.air&&a.clock-press<TAP&&!a.flip)flip()
-   else if(a.air)aim()
-   else if(!a.air&&!a.rope){
-    /* Standing up out of the crouch. Anywhere on the rise will do: he saves it
-       for the lip, because a jump from lower down only meets the same hill. */
-    if(a.charge>.15&&H.steep(a.on,a.x+90)<-.04)a.spring={k:a.charge,most:0,t:0}
-    else if(a.charge>.15&&a.slope<.12)leave(-60-90*a.charge)
-   }
-   a.charge=0
+  function hold(){
+   if(a.held||a.done)return
+   a.held=true;press=a.clock
+   if(a.rope)return off(false)
+   // Just off a lip still counts as on it.
+   if(!a.air||!a.jumped&&a.flown<LATE)return jump()
+   // Too close to the snow to turn over: he is asking for the next jump.
+   if(!a.flip&&fly(a.float).t<FLIP*.8)a.ready=a.clock
+   else if(!a.flip)flip()
   }
+  function release(){a.held=false}
+  function jump(){a.ready=-9;if(!a.air)leave(-JUMP);else{a.vy=min(a.vy,a.vx*H.slope(a.x))-JUMP;aim();tell('leave',{pop:-JUMP})}a.jumped=true}
   function flip(){a.flip=.0001;tell('flip')}
   function leave(pop=0){
    const s=H.steep(a.on,a.x),d=hypot(1,s);a.vx=a.v/d;a.vy=a.v*s/d+pop
-   a.air=true;a.on=null;a.flown=0;a.spun=0;a.flip=0;a.turn=0;a.spring=null;aim();tell('leave',{pop})
+   a.air=true;a.on=null;a.flown=0;a.spun=0;a.flip=0;a.turn=0;a.jumped=false;aim();tell('leave',{pop})
   }
   /* A jump should come down with the hill, not into it. When he leaves the snow
      he looks for the fall his jump could meet most softly, and floats or sinks a
-     little to reach it. Diving still puts him wherever he likes. */
+     little to reach it. */
   function aim(){
    let best=1e9;a.float=1
    for(let i=0;i<=26;i++){
-    const f=.42*3.8**(i/26),p=fly(f),miss=p.m<.16?3+(.16-p.m)*5:0
+    const f=.55*2.4**(i/26),p=fly(f),miss=p.m<.16?3+(.16-p.m)*5:0
     const cost=miss+Math.max(0,p.into-60)/260+abs(Math.log(f))*.45-p.t*.42-(p.shelf?.9:0)
     if(cost<best){best=cost;a.float=f}
    }
   }
-  // Holding brings him down now, unless that would be into the next rise.
-  function dive(){
-   let best=1e9;a.sinks=2.7
-   for(const f of [2.7,3.4,2.1,4.3,1.6,5.2,1.2]){const p=fly(f,true),cost=(p.m<.1?2+(.1-p.m)*4:0)+abs(Math.log(f/2.7))*.5+p.into/900;if(cost<best){best=cost;a.sinks=f}}
-   a.diving=true
-  }
-  function fly(f,down=false){
+  function fly(f){
    let x=a.x,y=a.y,vy=a.vy,t=0;const h=1/40
    while(t<5){
-    const g=!down&&gusty(x,y);vy+=pulled(vy,!!g,false,f)*h;x+=a.vx*h;y+=vy*h;t+=h
+    const g=gusty(x,y);vy+=pulled(vy,!!g,f)*h;x+=a.vx*h;y+=vy*h;t+=h
     if(t>.08&&y>=H.ground(x))break
     if(vy>0)for(const s of H.shelves)if(x>s.l&&x<s.r-200&&y>=H.shelf(s,x)&&y-vy*h<=H.shelf(s,x)+10){const m=H.steep(s,x);return {m:.2,into:(vy-a.vx*m)/hypot(1,m),t,shelf:true}}
    }
    const m=H.slope(x);return {m,into:(vy-a.vx*m)/hypot(1,m),t}
   }
   const gusty=(x,y)=>H.gusts.find(g=>x>g.l&&x<g.r&&y<H.ground(x)-24)
-  const pulled=(vy,g,heavy,f)=>heavy?FALL*a.sinks:g?vy>70?-140*snow.lift:FALL*mix(1,.34,min(1,snow.lift)):FALL*f
+  const pulled=(vy,g,f)=>g?vy>70?-140*snow.lift:FALL*mix(1,.34,min(1,snow.lift)):FALL*f
   function land(on,y,m){
-   const d=hypot(1,m),along=(a.vx+a.vy*m)/d,into=(a.vy-a.vx*m)/d,limit=520*snow.soft
-   const midway=a.flip>0&&a.flip<.82,rough=midway||into>limit
-   if(a.flip>=.82)done()
-   a.air=false;a.on=on;a.y=y;a.landed=0;a.force=clamp(into/520);a.flip=0;a.turn=0
-   a.v=clamp(along*(rough?.8:into<270?1.06:1),SLOW,740)
-   if(a.flown>1)link('Glide',round(POINTS.glide*(a.flown-.5)))
+   const d=hypot(1,m),along=(a.vx+a.vy*m)/d,into=(a.vy-a.vx*m)/d
+   // A flip that is nearly round is let off. One that isn't costs the chain.
+   if(a.flip>.7)done()
+   const rough=a.flip>0||into>640*snow.soft,tricks=a.spun
+   a.air=false;a.on=on;a.y=y;a.landed=0;a.force=clamp(into/560);a.flip=0;a.turn=0
+   // The snow never grabs. He keeps nearly all of what he came in with.
+   a.v=clamp(max(along,a.vx*.97)*(rough?.86:1),SLOW,FAST+a.boost)
+   if(tricks&&!rough){a.boost=min(170,a.boost+60+40*tricks);a.v+=70;tell('boost')}
+   if(a.flown>1.7)link('Glide',round(POINTS.glide*(a.flown-1)))
    if(on&&!a.seen['s'+on.id]){a.seen['s'+on.id]=1;link('High line',POINTS.high)}
    if(rough){a.rough++;bank('rough')}
-   else if(into<250&&a.flown>.5)link('Smooth',POINTS.smooth)
+   else if(into<230&&a.flown>1.1)link('Smooth',POINTS.smooth)
    else if(a.chain.points)a.chain.left=REST
    tell('land',{rough,into,time:a.flown,force:a.force})
+   // A press just before the snow is the next jump, and so is one still held.
+   if(!rough&&a.clock-a.ready<(a.held?1:EARLY))jump()
   }
   function done(){a.spun++;a.flip=0;a.turn=0;link(a.spun>1?a.spun+' flips':'Flip',POINTS.flip*a.spun)}
   function hook(r){
-   a.rope=r;a.air=false;a.roped=0;a.v=max(380,a.vx);a.flip=0;a.turn=0;a.seen['r'+r.id]=1
+   a.rope=r;a.air=false;a.roped=0;a.v=max(480,a.vx);a.flip=0;a.turn=0;a.seen['r'+r.id]=1
    if(a.flown>1)link('Glide',round(POINTS.glide*(a.flown-.5)))
    tell('hook')
   }
   function off(end){
    const r=a.rope,q=atan2(r.y1-r.y0,r.x1-r.x0);a.rope=null;a.air=true;a.flown=0;a.spun=0
-   a.vx=a.v*cos(q);a.vy=a.v*sin(q)-(end?300:190);aim()
+   a.vx=a.v*cos(q);a.vy=a.v*sin(q)-(end?250:300);a.jumped=true;aim()
    link('Rope',round(POINTS.rope*clamp(a.roped/1.1,.2)));tell('off')
   }
   const onRope=(r,x)=>{const u=clamp((x-r.x0)/(r.x1-r.x0));return mix(r.y0,r.y1,u)+26*sin(u*PI)}
@@ -112,8 +109,10 @@ window.SkiRide=(()=>{
   }
   function step(dt){
    a.clock+=dt;a.landed+=dt
-   const x0=a.x,y0=a.y,heavy=a.held&&(!a.air||a.clock-press>TAP)
-   a.sink+=((heavy?1:0)-a.sink)*(1-exp(-dt*(heavy?13:16)))
+   const x0=a.x,y0=a.y
+   // He gets low as it gets fast. Nothing to press for that.
+   a.boost*=exp(-dt*.42);const low=a.air?0:clamp((a.v-520)/230)*.75
+   a.sink+=(low-a.sink)*(1-exp(-dt*5))
    a.gust=0
    if(a.rope){
     const r=a.rope,q=atan2(r.y1-r.y0,r.x1-r.x0);a.roped+=dt
@@ -122,14 +121,14 @@ window.SkiRide=(()=>{
     if(a.x>=r.x1)off(true)
    }else if(a.air){
     a.flown+=dt
-    if(!heavy)a.diving=false;else if(!a.diving)dive()
-    const g=gusty(a.x,a.y);if(g&&!heavy)a.gust=1
-    a.vy+=pulled(a.vy,!!g,heavy,a.float)*dt;a.vx=max(SLOW,a.vx)
+    const g=gusty(a.x,a.y);if(g)a.gust=1
+    a.vy+=pulled(a.vy,!!g,a.float)*dt;a.vx=max(SLOW,a.vx)
     a.x+=a.vx*dt;a.y+=a.vy*dt
-    // A flip always goes all the way round. The question is whether there is room.
-    if(a.flip){a.flip+=dt/FLIP;const u=clamp(a.flip);a.turn=-TAU*(u*u*(3-2*u)*.45+u*.55);if(a.flip>=1)done()}
-    const want=atan2(a.vy,a.vx)*.72;a.angle+=(want-a.angle)*(1-exp(-dt*6))
-    for(const r of H.ropes)if(!a.seen['r'+r.id]&&a.x>r.x0-10&&a.x<r.x1-160&&!heavy){const y=onRope(r,a.x);if(a.y-66<y+58&&a.y-66>y-56&&a.vy>-260){hook(r);break}}
+    // Holding on after a jump turns him over, once there is room to come round.
+    if(a.held&&!a.flip&&a.clock-press>.2&&a.flown>.2&&a.clock-a.ready>1&&fly(a.float).t>FLIP*.8)flip()
+    if(a.flip){a.flip+=dt/FLIP;const u=clamp(a.flip);a.turn=-TAU*(a.held&&a.spun?u:u*u*(3-2*u)*.5+u*.5);if(a.flip>=1)done()}
+    const want=atan2(a.vy,a.vx)*.7;a.angle+=(want-a.angle)*(1-exp(-dt*5))
+    for(const r of H.ropes)if(!a.seen['r'+r.id]&&a.x>r.x0-10&&a.x<r.x1-160&&!a.flip){const y=onRope(r,a.x);if(a.y-66<y+58&&a.y-66>y-56&&a.vy>-260){hook(r);break}}
     if(a.air){
      for(const s of H.shelves)if(a.x>=s.l&&a.x<=s.r&&a.vy>0){const y=H.shelf(s,a.x);if(a.y>=y&&y0<=y+16){land(s,y,H.steep(s,a.x));break}}
      const y=H.ground(a.x);if(a.air&&a.y>=y)land(null,y,H.slope(a.x))
@@ -137,21 +136,18 @@ window.SkiRide=(()=>{
    }else{
     const m=H.steep(a.on,a.x),d=hypot(1,m)
     a.slope=m
-    a.v+=(FALL*(a.held&&m>0?1.75:1)*m/d-a.v*a.v*.00052*snow.drag-(a.held&&m<-.05&&a.v>360?90:0))*dt
-    if(a.v<SLOW)a.v+=(SLOW-a.v)*(1-exp(-dt*6));a.v=min(a.v,740)
-    if(a.spring){
-     const q=a.spring;q.t+=dt;q.most=min(q.most,m)
-     if(q.most<-.04&&m>q.most*.72||q.t>1.2){leave(-(70+150*q.k));return passing(x0,dt)}
-    }
-    a.charge=a.held?min(1,a.charge+dt*2.1):0
+    // Falls pull and rises hardly push back, so the pace swells and never stalls.
+    const top=FAST+a.boost
+    a.v+=(FALL*(m>0?.62:.3)*m/d-(a.v-SLOW)*.32*snow.drag)*dt
+    if(a.v<SLOW)a.v+=(SLOW-a.v)*(1-exp(-dt*3));else if(a.v>top)a.v+=(top-a.v)*(1-exp(-dt*2))
     a.vx=a.v/d;a.vy=a.v*m/d;a.x+=a.vx*dt
-    if(a.on&&a.x>a.on.r){a.x=a.on.r;a.v=max(a.v,340);leave(-90)}
+    if(a.on&&a.x>a.on.r){a.x=a.on.r;leave(-120)}
     else{
-     const y=H.height(a.on,a.x),free=a.y+a.vy*dt,g=FALL*(a.held?3.2:1)
+     const y=H.height(a.on,a.x),free=a.y+a.vy*dt,g=FALL*1.25
      // He is off the snow when it drops away faster than he can fall.
      const next=H.steep(a.on,a.x),turn=(next-m)/dt*a.vx/(d*d)*1
      if(turn>g&&next>m&&y>free-.5){a.y=y;leave(0)}
-     else{a.y=y;a.angle+=(atan(next)-a.angle)*(1-exp(-dt*22))}
+     else{a.y=y;a.angle+=(atan(next)-a.angle)*(1-exp(-dt*16))}
     }
    }
    passing(x0,dt)
@@ -176,7 +172,7 @@ window.SkiRide=(()=>{
   function dog(dt){
    const p=a.pup,q=H.pups.find(q=>a.x>q.l&&a.x<q.r)
    if(!p.out){
-    if(q&&!a.air&&!a.rope&&!a.seen['p'+q.l]){a.seen['p'+q.l]=1;Object.assign(p,{out:true,x:a.x-14,y:a.y-44,vx:a.vx+90,vy:-190,air:true,back:0,since:0});tell('pupOut')}
+    if(q&&!a.air&&!a.rope&&!a.seen['p'+q.l]){a.seen['p'+q.l]=1;Object.assign(p,{out:true,x:a.x-14,y:a.y-44,vx:a.vx+110,vy:-190,air:true,back:0,since:0});tell('pupOut')}
     return
    }
    p.since+=dt
@@ -195,5 +191,5 @@ window.SkiRide=(()=>{
   }
   return {a,place,hold,release,advance,onRope,events}
  }
- return {make,POINTS,TAP,PACE,REST}
+ return {make,POINTS,PACE,REST,MOST}
 })()

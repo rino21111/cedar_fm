@@ -229,7 +229,7 @@ Hold **Shift** to jog on foot. Tap the clock for the local temperature and forec
 
 A pair of skis stands in the snow by the door of the summit hut. Choose **Ski down to the forest**, and go back past the places you climbed, from the sunrise on **Summit Ridge** to the stars over **Windward Ice**. It ends at the lower tram station.
 
-There is one thing to press: **Space**, **Up**, **▲** or the mouse button. Hold it to sink into a dip and gather speed. Let go as the snow rises and he floats off the crest. A quick tap in the air is a flip, and holding brings him down sooner. Nothing on the hill can stop you.
+There is one thing to press: **Space**, **Up**, **▲** or the mouse button. Press it and he jumps, the same as on the climb. Keep holding and he turns over. Press again in the air for another flip. Land one and the skis run faster for a while. A jump from a crest goes furthest. Nothing on the hill can stop you.
 
 Flips, long glides, soft landings, ropes, thin ice, rows of bells and the high lines all score. Link them before the bar under the score runs out and they multiply. A rough landing ends the chain, but you keep what it was worth. In a wide stretch the pup jumps out to run beside you and rings the low bells himself.
 

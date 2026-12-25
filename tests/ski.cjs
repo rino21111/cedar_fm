@@ -22,13 +22,13 @@ function ski(policy,{from=40,seconds=200,fps=60,day=1}={}){
  return {a,events,t,slow,H}
 }
 const idle=()=>{}
-// Sinks down every fall and lets go near the steepest part of each rise.
+// Jumps off every lip and turns over once if the jump is long enough.
 const flow=(r,a,H)=>{
- if(a.rope)return
- if(a.air){if(a.held)r.release();return}
- const m=H.slope(a.x);if(m<-.2&&H.slope(a.x+8)>=m-.004)r.release();else r.hold()
+ if(a.rope){r.release();return}
+ if(a.air){if(a.jumped&&a.flown>.35&&a.spun<1&&!a.flip&&!a.held)r.hold();else if(a.flown>.5||a.flown<.3)r.release();return}
+ if(H.slope(a.x)>-.05&&H.slope(a.x-40)<-.02)r.hold();else r.release()
 }
-const mash=(r,a,H,t)=>{if(Math.floor(t*2.2)%2)r.hold();else r.release()}
+const mash=(r,a,H,t)=>{if(t%1.1<.1)r.hold();else r.release()}
 
 test('the hill goes down through every place without a break',()=>{
  const {H}=hill()
@@ -37,13 +37,16 @@ test('the hill goes down through every place without a break',()=>{
  for(let x=0;x<H.LENGTH;x+=400)assert.ok(H.altitude(x)>=H.altitude(x+400))
 })
 test('nothing on the hill can stop him, whatever is pressed',()=>{
- for(const day of [1,2,3])for(const p of [idle,mash,flow,r=>r.hold()]){const r=ski(p,{day});assert.ok(r.a.done);assert.ok(r.slow>120,'slow '+r.slow);assert.ok(r.t<110,'long '+r.t)}
+ for(const day of [1,2,3])for(const p of [idle,mash,flow,r=>r.hold()]){const r=ski(p,{day});assert.ok(r.a.done);assert.ok(r.slow>=300,'slow '+r.slow);assert.ok(r.t<60,'long '+r.t)}
 })
 test('timing is worth much more than doing nothing',()=>{
- for(const day of [1,2,3]){const [a,b]=[idle,flow].map(p=>ski(p,{day}).a.score);assert.ok(b>a*6,b+' against '+a)}
+ for(const day of [1,2,3]){const [a,b]=[idle,flow].map(p=>ski(p,{day}).a.score);assert.ok(b>a*5,b+' against '+a)}
 })
-test('it keeps moving: a good run through two places takes under a minute',()=>{
- const r=ski(flow);assert.ok(r.t<60,r.t);assert.ok(ski(idle).t<70)
+test('the pace swells but never stalls or lurches',()=>{
+ for(const p of [idle,flow,mash]){
+  let last=null,jolt=0;ski((r,a,H,t)=>{p(r,a,H,t);if(last&&t>1)jolt=Math.max(jolt,Math.abs(a.vx-last));last=a.vx})
+  assert.ok(jolt<175,'speed jumped by '+jolt)
+ }
 })
 test('the score is what each place added up to',()=>{
  const {a}=ski(flow);assert.equal(Object.values(a.places).reduce((n,x)=>n+x,0),a.score);assert.equal(a.chain.points,0)
@@ -55,16 +58,23 @@ test('a chain multiplies, and a rough landing keeps what it was worth',()=>{
  const e=r.advance(1/30),bank=e.find(e=>e.type==='bank')
  assert.equal(bank.why,'rough');assert.equal(bank.total,600);assert.equal(a.score,600);assert.ok(a.v>=280)
 })
-test('a tap in the air is a flip and a hold is a dive',()=>{
- const start=()=>{const {make,H}=hill(),r=make();r.place(3000,1);Object.assign(r.a,{air:true,y:H.ground(3000)-420,vx:400,vy:-60});r.advance(1/60);return r}
- const tap=start();tap.hold();tap.advance(.08);tap.release();let e=[];for(let i=0;i<50;i++)e.push(...tap.advance(1/60))
- assert.ok(e.some(e=>e.type==='flip'));assert.ok(e.some(e=>e.type==='score'&&e.name==='Flip'))
- const dive=start(),float=start();dive.hold();for(let i=0;i<24;i++){dive.advance(1/60);float.advance(1/60)}
- dive.release();assert.equal(dive.a.flip,0);assert.ok(dive.a.y>float.a.y+30)
+test('a press jumps at once and holding on turns him over',()=>{
+ const {H,make}=hill(),r=make(),a=r.a,crest=H.PLACES[0].crests[3][0];r.place(crest-60,1);r.advance(1/60);a.v=600
+ r.hold();assert.ok(a.air&&a.vy<-200,'the jump waits');r.release()
+ let e=[];for(let i=0;i<20;i++)e.push(...r.advance(1/60));assert.ok(!e.some(e=>e.type==='flip'),'a tap is only a jump')
+ const q=make();q.place(crest-60,1);q.advance(1/60);q.a.v=600;q.hold();e=[]
+ for(let i=0;i<200;i++){if(q.a.spun)q.release();e.push(...q.advance(1/60))}
+ assert.ok(e.some(e=>e.type==='score'&&e.name==='Flip'));assert.ok(e.some(e=>e.type==='boost'))
+})
+test('a press just before landing becomes the next jump',()=>{
+ const {H,make}=hill(),r=make(),a=r.a,x=H.PLACES[0].crests[3][0]+260;r.place(x,1)
+ Object.assign(a,{air:true,jumped:true,flown:1,y:H.ground(x)-14,vx:560,vy:260});r.advance(1/120);r.hold();r.release()
+ const e=[];for(let i=0;i<14;i++)e.push(...r.advance(1/60))
+ assert.ok(e.findIndex(e=>e.type==='land')>=0&&e.some(e=>e.type==='leave'&&e.pop<-300))
 })
 test('the ride is the same at 30 and 120 frames',()=>{
- const at=fps=>{const {make}=hill(),r=make();r.place(40,1);for(let i=0;i<12*fps;i++){if(Math.floor(i/fps)%2)r.hold();else r.release();r.advance(1/fps)}return r.a}
- const a=at(30),b=at(120);assert.ok(Math.abs(a.x-b.x)<60,a.x-b.x)
+ const at=fps=>{const {make}=hill(),r=make();r.place(40,1);for(let i=0;i<9*fps;i++){if(i===4*fps)r.hold();if(i===4.2*fps)r.release();r.advance(1/fps)}return r.a}
+ const a=at(30),b=at(120);assert.ok(Math.hypot(a.x-b.x,a.y-b.y)<25,a.x-b.x)
 })
 test('jumps come down with the hill, whoever is pressing',()=>{
  // A run of presses and rests of any length, the way a first-time player would
@@ -85,10 +95,10 @@ test('every high line and rope can be reached from the crest before it',()=>{
  const {H,make}=hill(),crests=H.PLACES.flatMap(p=>p.crests)
  for(const goal of [...H.shelves.map(s=>['on',s,s.l]),...H.ropes.map(q=>['rope',q,q.x0])]){
   const [cx]=crests.findLast(c=>c[0]<goal[2]);let hit=false
-  // Every day, every speed he can carry and a few places to let go
-  for(const v of [480,560,640,720])for(const back of [60,120,180,240]){
-   const r=make(),a=r.a;r.place(cx-back-140,1);a.v=v;r.hold()
-   for(let i=0;i<220&&!hit;i++){if(a.held&&a.x>cx-back)r.release();r.advance(1/60);if(a[goal[0]]===goal[1])hit=true}
+  // Every speed he can carry, and a few places to jump from
+  for(const v of [480,560,640,720])for(const back of [0,40,90,150]){
+   const r=make(),a=r.a;r.place(cx-back-140,1);a.v=v
+   for(let i=0;i<220&&!hit;i++){if(a.x>cx-back&&!a.jumped)r.hold();else r.release();r.advance(1/60);if(a[goal[0]]===goal[1])hit=true}
   }
   assert.ok(hit,goal[0]+' out of reach at '+Math.round(goal[2]))
  }

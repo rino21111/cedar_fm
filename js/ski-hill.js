@@ -48,7 +48,8 @@ window.SkiHill=(()=>{
    [900,340,470,190,{arc:[620,-330],gust:[320,1100]}]
   ]}
  ]
- // Falls are a third longer than they were first drawn, so there is hill to land on.
+ // One long run with a roll in it, not a row of hills. A rise is only a lip to
+ // leave from: higher where there is something up there to reach.
  const START=260,LONG=1.3
  const keys=[[-2000,-60],[0,0],[START,0]],shelves=[],gusts=[],ropes=[],ices=[],bells=[],pups=[],signs=[]
  let x=START,y=0
@@ -56,7 +57,7 @@ window.SkiHill=(()=>{
   p.x=x===START?0:x
   const crest=[]
   for(const w of p.waves){
-   const [fall,drop,run,rise,more={}]=w.map((n,i)=>i<2?n*LONG:n),top=x
+   const more=w[4]||{},kick=more.arc||more.shelf||more.rope||more.gust,[fall,drop]=w.map(n=>n*LONG),run=w[2]*.8,rise=w[3]*(kick?.42:.26),top=x
    keys.push([x+=fall,y+=drop],[x+=run,y-=rise]);crest.push([x,y])
    if(more.ice)ices.push({l:top+more.ice[0]*LONG,r:top+more.ice[1]*LONG,id:ices.length})
    if(more.pup)pups.push({l:x-60,waves:more.pup,place:p,n:crest.length})

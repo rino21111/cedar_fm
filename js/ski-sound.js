@@ -30,6 +30,7 @@ window.SkiSound=(()=>{
    if(e.type==='land'&&e.time>.2){fx('step',.4+min(.6,e.force*.6));if(e.rough)fx('crunch',.5)}
    if(e.type==='leave'&&e.pop<-60)fx('cloth',.35)
    if(e.type==='flip')fx('cloth',.5)
+   if(e.type==='boost')Climb.chime?.(SCALE[5],.5,.8)
    if(e.type==='crack')fx('crunch',.32)
    if(e.type==='hook')fx('tag',.6)
    if(e.type==='off')fx('cloth',.4)

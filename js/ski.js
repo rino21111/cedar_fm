@@ -7,7 +7,7 @@ window.Ski=(()=>{
  const {abs,min,max,round,floor,PI}=Math
  const H=window.SkiHill,{clamp,mix,ease}=H,W=1584,RATE=8
  const ride=SkiRide.make(),a=ride.a
- let S,A,pad=null,ready=false,extent=960,over=0,tape=[],ghost=null,name=null,count=0,total=0
+ let S,A,pad=null,ready=false,extent=960,over=0,tape=[],ghost=null,name=null,owed=0,pace=1/60,total=0
  const saved=s=>s.discover.ski
  // A line only fits the hill it was skied on.
  const HILL=round(H.LENGTH),drawn=k=>k?.hill===HILL?k.line:null
@@ -25,14 +25,14 @@ window.Ski=(()=>{
   }
  }
  function begin(s){
-  ride.place(40,s.day||1);over=0;tape=[];count=total=0;name=null
+  ride.place(40,s.day||1);over=0;tape=[];owed=total=0;pace=1/60;name=null
   ghost=player(drawn(saved(s)));SkiScene.fresh();SkiScene.begin(a);SkiScene.follow(0,a,extent,true)
  }
  function enter(s,api,from){
   pad?.remove();pad=null;input.reset()
   if(s.room!=='ski'){SkiSound.stop();if(from==='ski'){SkiScene.drop();ready=false}return}
   S=s;A=api;begin(s)
-  pad=window.MountainPad?.({press:input.press,release:input.release,turn(){}},'Hold to sink into the snow. Let go to float.','windward')
+  pad=window.MountainPad?.({press:input.press,release:input.release,turn(){}},'Jump. Keep holding to flip.','windward')
   pad?.classList.add('ski')
   ready=true;call(H.PLACES[0])
   window.FieldActivities?.start(s,'ski')
@@ -45,7 +45,7 @@ window.Ski=(()=>{
    return k===s.keys.call||k==='arrowleft'||k==='arrowright'
   }
   window.addEventListener?.('keyup',e=>{const k=e.key.toLowerCase();if(keys.delete(k)&&!keys.size)release()})
-  function reset(){keys.clear();a.held=false;a.charge=0;pad?.cancelTouches?.()}
+  function reset(){keys.clear();a.held=false;pad?.cancelTouches?.()}
   window.addEventListener?.('blur',reset)
   // A mouse on the picture does the same as the key.
   const down=e=>e.pointerType==='mouse'&&!e.button&&S?.room==='ski'&&ready&&!a.done&&e.target?.closest?.('#stage')
@@ -64,13 +64,15 @@ window.Ski=(()=>{
   S=s;A=api
   if(dt){
    if(over)over+=dt
+   // Screens do not hand out frames evenly. Spread the difference, or he shivers.
+   owed+=dt;pace=mix(pace,dt,.12);dt=owed>pace*1.6||owed<pace*.4?owed:pace;owed-=dt
    const events=ride.advance(dt)
    if(!a.done&&tape.length<=a.clock*RATE&&tape.length<2400)tape.push([round(a.x/2),round(a.y/2),round(a.angle*50),a.flip?min(-1,round(a.turn*10)):a.air?-1:0])
    for(const e of events)happen(e,s)
    SkiScene.advance(dt,s,a,events);SkiSound.advance(s,a,events)
    if(!a.done)SkiScene.follow(dt,a,extent)
    if(name&&(name.t+=dt)>3.4)name=null
-   total+=(a.score-total)*(1-Math.exp(-dt*7));count+=dt
+   total+=(a.score-total)*(1-Math.exp(-dt*7))
    notes()
   }
   s.p.x=W/2;s.p.y=420;s.p.dir='right';s.p.seat=null
@@ -81,11 +83,9 @@ window.Ski=(()=>{
   return true
  }
  function notes(){
-  const finger=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches,b=finger?'▲':'Space'
-  if(a.clock>1)hint('hold','Hold '+b+' to sink into a dip. Let go as the snow rises, and float.',6500)
-  if(a.air&&a.flown>.25&&a.clock>14)hint('flip','A quick tap in the air is a flip.',4200)
-  if(H.gusts.some(g=>a.x>g.l-500&&a.x<g.r))hint('gust','Stay light and the wind will carry you.',3800)
-  if(H.shelves.some(g=>a.x>g.l&&a.x<g.r)&&!a.on)hint('high','There is a line up there. A long jump will find it.',4200)
+  if(a.clock>1)hint('jump',(touch()?'Tap ▲':'Press Space')+' to jump. Keep holding to flip.',5200)
+  if(H.gusts.some(g=>a.x>g.l-500&&a.x<g.r))hint('gust','Jump here and the wind will carry you.',3800)
+  if(H.shelves.some(g=>a.x>g.l&&a.x<g.r)&&!a.on)hint('high','There is a line up there. Jump from the lip to reach it.',4200)
  }
  function happen(e,s){
   if(e.type==='place')call(e.place)
@@ -109,7 +109,8 @@ window.Ski=(()=>{
   g.save();g.translate(left(),0);g.beginPath();g.rect(0,0,extent,540);g.clip()
   SkiScene.paint(g,s,a,extent,v.t,ghost);SkiScene.finish(g,s,a,extent,v.t);g.restore()
  }
- const touch=()=>typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches
+ let coarse=null
+ const touch=()=>coarse??=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches
  function text(g,t,x,y,size,c='#fff6dc',w=600){for(const [d,k] of [[size>20?2.4:1.6,'#12163adc'],[0,c]]){g.fillStyle=k;PanelType.draw(g,t,x+d*.7,y+d,size,w)}}
  function actors(g,s){
   g.save();g.translate(left(),0);g.beginPath();g.rect(0,0,extent,540);g.clip()
@@ -117,7 +118,7 @@ window.Ski=(()=>{
   g.textAlign='center';g.textBaseline='middle'
   text(g,round(total).toLocaleString('en'),mid,y,24)
   if(c.points){
-   const pop=clamp(1-(SkiRide.REST-c.left)*5),n=c.links>1?c.points.toLocaleString('en')+' × '+c.links:'+'+c.points
+   const pop=clamp(1-(SkiRide.REST-c.left)*5),n=c.links>1?c.points.toLocaleString('en')+' × '+min(c.links,SkiRide.MOST):'+'+c.points
    text(g,n,mid,y+30,17+3*pop,c.links>5?'#ffb347':'#ffd672')
    const w=90,u=a.air||a.rope?1:clamp(c.left/SkiRide.REST);g.fillStyle='#12163a99';g.fillRect(mid-w/2-1.5,y+43,w+3,6);g.fillStyle='#ffc94f';g.fillRect(mid-w/2,y+44.5,w*u,3)
   }
@@ -128,7 +129,7 @@ window.Ski=(()=>{
   }
   g.restore();return true
  }
- const room={title:'The way down',climb:true,art:'bluepeaks',directArt:true,refineForeground:true,outside:true,width:W,height:540,
+ const room={title:'The way down',climb:true,steady:true,art:'bluepeaks',directArt:true,refineForeground:true,outside:true,width:W,height:540,
   needs:['bluepeaks'],arrival:[W/2,420,'right'],bounds:[14,200,W-14,540],
   trail:{point:()=>({x:W/2,y:420}),contains:()=>true,route:(p,q)=>[q],cross:()=>[420,10],pace:()=>1},
   describe:()=>H.place(a.x).name,key:input.key,resetInput:input.reset,traverse,viewX,viewpoint:()=>false,touch:()=>true,landscape,actors}

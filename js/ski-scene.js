@@ -4,14 +4,14 @@
 window.SkiScene=(()=>{
  'use strict'
  const {abs,min,max,sin,cos,PI,floor,ceil,round,hypot,atan2,exp,atan}=Math
- const H=window.SkiHill,{clamp,mix,ease,rand}=H,F=4/3,CW=480,DEEP=600,BLEND=420,GOLD='#ffc94f'
+ const H=window.SkiHill,{clamp,mix,ease,rand}=H,F=4/3,CW=480,TALL=800,BLEND=420,HEAD=60,GOLD='#ffc94f'
  const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=max(1,ceil(w));c.height=max(1,ceil(h));return c}
  const LOOK={
   crown:{lit:'#fff6df',snow:'#ffdfc7',mid:'#efb9bd',shade:'#a98bb4',deep:'#4c4168',haze:'198,132,150',near:'112,82,124',spray:['#fffaf0','#ffe0cb','#e8b8c6'],rim:'#ffdca0',streak:'#fff2d8',void:['#4a4478','#17163a'],ice:['#f6ffff','#aee4ee','#5fb2cf','#2c6c97']},
   windward:{lit:'#f6ffff',snow:'#d3f4f8',mid:'#8fd3e6',shade:'#3f83b4',deep:'#143a6b',haze:'60,104,156',near:'30,66,118',spray:['#ffffff','#d9f8ff','#9bdcf0'],rim:'#bfeaff',streak:'#dff8ff',void:['#1d6d92','#071a3e'],ice:['#f4ffff','#9fe6ea','#4fb3cb','#1f6f98']}
  }
  const look=id=>LOOK[id]||LOOK.windward
- let skies={},tiles={},strips={},chunks=new Map(),decks={},ready=false,plan=null,bits=[],rings=[],words=[],cam=null,dog=null,shown=null,tracks=[],stage=null
+ let skies={},tiles={},strips={},chunks=new Map(),decks={},ready=false,plan=null,bits=[],rings=[],words=[],cam=null,dog=null,shown=null,tracks=[],stage=null,wake=[]
  const cols=s=>MountainStone.palette(s).face
  // ---- once, behind the curtain
  function tile(id){
@@ -54,7 +54,7 @@ window.SkiScene=(()=>{
   if(skies[id])return skies[id]
   const c=canvas(1584,960);MountainSky.paint(c.getContext('2d',{willReadFrequently:true}),id,1584,960);return skies[id]=c
  }
- function*build(){for(const p of H.PLACES){sky(p.id);yield;strip(p.id,0);yield;strip(p.id,1);yield}for(let i=-1;i<3;i++){chunk(i);yield}}
+ function*build(){for(const p of H.PLACES){sky(p.id);yield;strip(p.id,0);yield;strip(p.id,1);yield}for(let i=-1;i<4;i++){chunk(i);yield}for(const s of H.shelves){deck(s);yield}}
  function prepare(){if(ready)return;plan??=build();while(!plan.next().done);plan=null;ready=true}
  // ---- the snow he rides
  const thick=x=>25+5*sin(x*.021)+4*sin(x*.057+1)+3*sin(x*.13)
@@ -73,25 +73,57 @@ window.SkiScene=(()=>{
   }
  }
  const cut=x=>H.ices.find(i=>x>i.l&&x<i.r)
+ /* One stretch of hill is a few thousand strokes. Painted in one go it costs a
+    frame, and at this speed that is a stumble twice a second. So each is worked
+    on a little at a time, well before he gets there, on canvases that go round. */
+ const spare=[],work=new Map()
+ function sheet(){
+  const c=spare.pop()||canvas((CW+2)*F,TALL*F),g=c.getContext('2d')
+  g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,c.width,c.height);return c
+ }
  function chunk(i){
-  if(chunks.has(i))return chunks.get(i)
-  const x0=i*CW,at=H.place(x0+CW/2),c=slice(x0,at.id)
+  const c=chunks.get(i);if(c)return c
+  const w=work.get(i)||stretch(i);work.delete(i)
+  let q;do q=w.next();while(!q.done)
+  return keep(i,q.value)
+ }
+ function keep(i,c){
+  chunks.set(i,c)
+  if(chunks.size>12){let far=i;for(const k of chunks.keys())if(abs(k-i)>abs(far-i))far=k;spare.push(chunks.get(far).c);chunks.delete(far)}
+  return c
+ }
+ function ahead(from,to,ms){
+  const stop=performance.now()+ms
+  for(let i=from;i<=to;i++){
+   if(chunks.has(i))continue
+   if(!work.has(i))work.set(i,stretch(i))
+   const w=work.get(i)
+   while(performance.now()<stop){const q=w.next();if(q.done){work.delete(i);keep(i,q.value);break}}
+   if(performance.now()>=stop)return
+  }
+ }
+ function*stretch(i){
+  const x0=i*CW,at=H.place(x0+CW/2),c=yield*slice(x0,at.id)
   // One kind of stone gives way to the next over a couple of crests.
   for(const p of H.PLACES){
    const a=p.x-BLEND,b=p.x+BLEND;if(!p.x||x0+CW+2<a||x0>b)continue
-   const other=H.PLACES[H.PLACES.indexOf(p)-(at===p?1:0)],o=slice(x0,other.id),g=o.c.getContext('2d'),first=at!==p
+   const other=H.PLACES[H.PLACES.indexOf(p)-(at===p?1:0)],o=yield*slice(x0,other.id),g=o.c.getContext('2d'),first=at!==p
    const q=g.createLinearGradient(a,0,b,0);q.addColorStop(0,first?'#0000':'#000');q.addColorStop(1,first?'#000':'#0000')
-   g.globalCompositeOperation='destination-in';g.fillStyle=q;g.fillRect(x0-9,c.y-9,CW+40,o.c.height)
-   const k=c.c.getContext('2d');k.save();k.setTransform(1,0,0,1,0,0);k.drawImage(o.c,0,0);k.restore();o.c.width=0
+   g.globalCompositeOperation='destination-in';g.fillStyle=q;g.fillRect(x0-9,c.y-9,CW+40,TALL+20)
+   const k=c.c.getContext('2d');k.save();k.setTransform(1,0,0,1,0,0);k.drawImage(o.c,0,0);k.restore();spare.push(o.c)
   }
-  chunks.set(i,c)
-  if(chunks.size>14){const [k,v]=chunks.entries().next().value;v.c.width=0;chunks.delete(k)}
   return c
  }
- function slice(x0,id){
+ const shades={}
+ function shade(id){
+  if(shades[id])return shades[id]
+  const c=canvas(1,256),g=c.getContext('2d'),q=g.createLinearGradient(0,0,0,256),L=look(id)
+  q.addColorStop(0,L.deep+'00');q.addColorStop(.35,L.deep+'70');q.addColorStop(1,L.deep);g.fillStyle=q;g.fillRect(0,0,1,256);return shades[id]=c
+ }
+ function*slice(x0,id){
   const i=round(x0/CW),L=look(id)
-  let lo=1e9,hi=-1e9;for(let x=x0;x<=x0+CW;x+=12){const y=H.ground(x);lo=min(lo,y);hi=max(hi,y)}
-  const top=floor(lo)-60,tall=hi-lo+DEEP,c=canvas((CW+2)*F,tall*F),g=c.getContext('2d')
+  let lo=1e9;for(let x=x0;x<=x0+CW;x+=12)lo=min(lo,H.ground(x))
+  const top=floor(lo)-HEAD,tall=TALL,c=sheet(),g=c.getContext('2d')
   g.scale(F,F);g.translate(-x0,-top)
   const edge=(a,b)=>{g.beginPath();g.moveTo(a,top+tall);for(let x=a;x<b;x+=6)g.lineTo(x,H.ground(x)+3);g.lineTo(b,H.ground(b)+3);g.lineTo(b,top+tall);g.closePath()}
   // Boulders standing behind his line
@@ -99,12 +131,15 @@ window.SkiScene=(()=>{
    const x=x0+40+rand(i*3+k,21)*(CW-90),w=26+44*rand(i*3+k,22);if(rand(i*3+k,23)<.45||cut(x)||cut(x+w))continue
    rock(g,x,max(H.ground(x),H.ground(x+w))+8,w,w*.7,id)
   }
-  g.save();edge(x0,x0+CW+2);g.clip();g.fillStyle=g.createPattern(tile(id),'repeat');g.fillRect(x0,top,CW+2,tall)
+  yield
+  g.save();edge(x0,x0+CW+2);g.clip();g.fillStyle=g.createPattern(tile(id),'repeat');g.fillRect(x0,top,CW+2,tall);yield
   // Out of the light the further in it goes
-  for(let x=x0;x<x0+CW+2;x+=6){const y=H.ground(x),q=g.createLinearGradient(0,y,0,y+420);q.addColorStop(0,L.deep+'00');q.addColorStop(.35,L.deep+'70');q.addColorStop(1,L.deep);g.fillStyle=q;g.fillRect(x,y,6,tall)}
-  for(const q of H.ices)if(q.r>x0-60&&q.l<x0+CW+60)gorge(g,q,L,x0,top,tall)
+  const dark=shade(id)
+  for(let x=x0;x<x0+CW+2;x+=6){const y=H.ground(x);g.drawImage(dark,x,y,6,400);g.fillStyle=L.deep;g.fillRect(x,y+399,6,tall)}
+  yield
+  for(const q of H.ices)if(q.r>x0-60&&q.l<x0+CW+60){gorge(g,q,L,x0,top,tall);yield}
   g.restore()
-  crust(g,x0,x0+CW+2,H.ground,id,1,x=>!!cut(x))
+  for(let x=x0;x<x0+CW+2;x+=30){crust(g,x,min(x+30,x0+CW+2),H.ground,id,1,x=>!!cut(x));yield}
   return {c,x:x0,y:top,id}
  }
  function rock(g,x,y,w,h,id){
@@ -116,7 +151,7 @@ window.SkiScene=(()=>{
  function gorge(g,q,L,x0,top,tall){
   const {l,r}=q,a=H.ground(l),b=H.ground(r),w=r-l,foot=max(a,b)+430
   const wall=(s,k)=>s<0?l+10+14*rand(k,l)+k*4:r-10-14*rand(k,r)-k*4
-  g.save();g.beginPath();for(let k=0;k<14;k++)g.lineTo(wall(-1,k),a-20+k*34);for(let k=13;k>=0;k--)g.lineTo(wall(1,k),b-20+k*34);g.closePath();g.clip()
+  g.save();g.beginPath();for(let k=0;k<14;k++)g.lineTo(wall(-1,k),a-20+k*34);g.lineTo(wall(-1,13),top+tall);g.lineTo(wall(1,13),top+tall);for(let k=13;k>=0;k--)g.lineTo(wall(1,k),b-20+k*34);g.closePath();g.clip()
   const f=g.createLinearGradient(0,min(a,b),0,foot);f.addColorStop(0,L.void[0]);f.addColorStop(.7,L.void[1]);f.addColorStop(1,L.void[1]);g.fillStyle=f;g.fillRect(l,top,w,tall)
   for(let i=0;i<w/38;i++){
    const x=l+i*38+rand(i,l)*20,z=12+rand(i,l+1)*24,y=H.ground(x)+70+rand(i,l+2)*190,h=foot+200-y,o=.25+.5*rand(i,l+3)
@@ -141,13 +176,13 @@ window.SkiScene=(()=>{
  // ---- small things
  const add=(x,y,vx,vy,life,size,c,fall=300,kind)=>{if(bits.length<420)bits.push({x,y,vx,vy,life,q:0,size,c,fall,kind})}
  const rnd=(a,b)=>a+Math.random()*(b-a)
- function begin(a){bits=[];rings=[];words=[];tracks=[];cam=null;shown=null;WindwardClimber.begin();dog??=SceneRaster.loadImage(new Image(),'pup-move.png').catch(()=>null);dog.then?.(i=>dog=i)}
- function drop(){for(const o of [skies,tiles,strips])for(const k in o){o[k].width=0;delete o[k]}for(const v of chunks.values())v.c.width=0;for(const k in decks){decks[k].c.width=0;delete decks[k]}chunks=new Map();ready=false;plan=null;stage=null}
+ function begin(a){bits=[];rings=[];words=[];tracks=[];wake=[];cam=null;shown=null;WindwardClimber.begin();dog??=SceneRaster.loadImage(new Image(),'pup-move.png').catch(()=>null);dog.then?.(i=>dog=i)}
+ function drop(){for(const o of [skies,tiles,strips])for(const k in o){o[k].width=0;delete o[k]}for(const v of chunks.values())v.c.width=0;for(const c of spare)c.width=0;spare.length=0;work.clear();for(const k in shades)delete shades[k];for(const k in decks){decks[k].c.width=0;delete decks[k]}chunks=new Map();ready=false;plan=null;stage=null}
  function advance(dt,s,a,events){
   const L=look(H.place(a.x).id),calm=s.calm
   const snow=(n,x,y,p,back=1)=>{for(let i=0;i<(calm?n*.3:n);i++)add(x+rnd(-14,8),y-2,a.vx*.35*rnd(.2,1)*back-rnd(20,150)*p,-rnd(10,190)*p,rnd(.3,.85),rnd(2,6),L.spray[i%3])}
   if(!a.air&&!a.rope&&!a.done){
-   if(Math.random()<dt*(18+a.v*.05+a.sink*46))snow(1+(a.held?1:0),a.x-24,a.y,.45+a.sink*.5)
+   if(Math.random()<dt*(18+a.v*.05+a.sink*46))snow(1,a.x-24,a.y,.45+a.sink*.5)
    const t=tracks[tracks.length-1];if(t&&t.on===a.on&&a.x-t.r<60)t.r=a.x;else tracks.push({l:a.x,r:a.x,on:a.on});if(tracks.length>30)tracks.shift()
   }
   for(const e of events){
@@ -166,8 +201,8 @@ window.SkiScene=(()=>{
   for(const r of rings)r.q+=dt/.6;rings=rings.filter(r=>r.q<1)
   for(const w of words)w.q+=dt/1.25;words=words.filter(w=>w.q<1)
   for(const i of H.ices)if(a.broken[i.id]){const k=ices(i);for(const p of k)if(p.t==null&&a.x>p.x+p.w+34)p.t=a.clock+rand(p.x,3)*.1}
-  // One more piece of the hill, before it is needed
-  const n=floor((a.x+1500)/CW);for(let i=n-3;i<=n;i++)if(!chunks.has(i)){chunk(i);break}
+  // The next stretches of hill, a couple of milliseconds at a time
+  const n=floor(a.x/CW);ahead(n-1,n+5,a.clock<3?4:2.2)
  }
  let plates={}
  function ices(q){
@@ -177,22 +212,30 @@ window.SkiScene=(()=>{
  }
  const fresh=()=>{plates={}}
  // ---- the eye
+ /* The eye rides on a soft arm. It matches his speed rather than his place, so a
+    landing or a burst moves him in the picture and never jolts the picture. */
  function follow(dt,a,extent,snap){
-  const base=clamp(extent/1040,.52,.86),up=H.ground(a.x)-a.y,high=clamp((up-90)/420)
-  const z=base*mix(1,.76,ease(high))*mix(1,.93,clamp((a.vx-450)/300)),wide=extent/z
-  const ahead=mix(.36,.27,clamp((a.vx-300)/350)),mid=mix(a.y-40,(a.y-40+H.ground(a.x+wide*.2))/2,.55)
-  if(!cam||snap)cam={x:a.x-wide*ahead,mid,z,ahead,shake:0}
-  cam.z+=(z-cam.z)*(1-exp(-dt*2.4));cam.ahead+=(ahead-cam.ahead)*(1-exp(-dt*1.5));cam.mid+=(mid-cam.mid)*(1-exp(-dt*(3.4+high*2)))
-  cam.wide=extent/cam.z;cam.tall=540/cam.z;cam.x=a.x-cam.wide*cam.ahead
-  cam.mid=clamp(cam.mid,a.y+80-cam.tall*.66,a.y-80+cam.tall*.38);cam.y=cam.mid-cam.tall*.47
+  const base=clamp(extent/1040,.52,.86),up=H.ground(a.x)-a.y,high=clamp((up-110)/420),fast=clamp((a.vx-460)/320)
+  const z=base*mix(1,.78,ease(high))*mix(1.04,.92,fast),wide=extent/z,want=mix(a.y-34,H.ground(a.x+wide*.24)-60,.42)
+  if(!cam||snap)cam={x:0,z,vz:0,px:a.x,vx:a.vx*SkiRide.PACE,py:want,vy:0}
+  const n=max(1,ceil(dt*120)),vx=a.vx*SkiRide.PACE
+  for(let i=0;i<n;i++){
+   const h=dt/n,W=6,V=4.2,Z=1.9
+   cam.vx+=((a.x-(1-(i+1)/n)*vx*dt-cam.px)*W*W+(vx-cam.vx)*2*W)*h;cam.px+=cam.vx*h
+   cam.vy+=((want-cam.py)*V*V-cam.vy*2*V)*h;cam.py+=cam.vy*h
+   cam.vz+=((z-cam.z)*Z*Z-cam.vz*2*Z)*h;cam.z+=cam.vz*h
+  }
+  cam.wide=extent/cam.z;cam.tall=540/cam.z;cam.x=cam.px-cam.wide*.3
+  // Never lose him off the edge, however big the jump.
+  cam.y=clamp(cam.py,a.y+36-cam.tall*.62,a.y-104+cam.tall*.4)-cam.tall*.47
  }
  const trend=x=>{const p=H.place(x),a=H.ground(p.x),b=H.ground(p.end);return mix(a,b,(x-p.x)/(p.end-p.x))}
  function backdrop(g,a,w,p,al){
   const u=clamp((cam.x-p.x)/(p.end-p.x),-.1,1.1),img=skies[p.id],off=clamp((cam.y+cam.tall*.5-trend(cam.x+cam.wide*.4))/500,-1,1)
-  g.globalAlpha=al;g.drawImage(img,-mix(150,1584-w-150>150?620:300,u)*(1584-w)/800|0,-mix(20,250,clamp(u))-off*26)
+  g.globalAlpha=al;g.drawImage(img,-mix(150,1584-w-150>150?620:300,u)*(1584-w)/800,-mix(20,250,clamp(u))-off*26)
   for(const k of [0,1]){
    const s=strips[p.id+k],r=k?.34:.14,o=-(((cam.x*r)%1600)+1600)%1600,y=(k?92:4)-off*(k?110:44)
-   for(let x=o;x<w;x+=1600)g.drawImage(s,round(x),round(y))
+   for(let x=o;x<w;x+=1600)g.drawImage(s,x,y)
   }
   g.globalAlpha=1
  }
@@ -234,7 +277,7 @@ window.SkiScene=(()=>{
   // What it was worth, left in the air behind him
   g.textAlign='center';g.textBaseline='middle'
   for(const q of words){
-   const y=q.y-34*ease(q.q*1.4)-q.up*25,k=clamp(q.q*9)*clamp((1-q.q)*3),z=17/cam.z,x=max(cam.x+95/cam.z,q.x+(a.x-q.x)*.55)
+   const y=q.y-34*ease(q.q*1.4)-q.up*24/cam.z,k=clamp(q.q*9)*clamp((1-q.q)*3),z=17/cam.z,x=max(cam.x+95/cam.z,q.x+(a.x-q.x)*.84)
    g.globalAlpha=k;for(const [d,c] of [[1.6,'#14173ae0'],[0,'#fff6dc']]){g.fillStyle=c;PanelType.draw(g,q.text+' +'+q.n,x+d,y+d,z,420)}
   }
   g.globalAlpha=1;g.restore()
@@ -315,7 +358,14 @@ window.SkiScene=(()=>{
   for(const k in to)pose[k]+=(to[k]-pose[k])*(1-exp(-dt*(spin?22:15)))
   const y=a.on?H.shelf(a.on,clamp(a.x,a.on.l,a.on.r)):H.ground(a.x)
   if(a.air&&y-a.y<230&&y>a.y){const k=1-(y-a.y)/230;g.globalAlpha=.42*k;g.fillStyle='#1b2350';g.save();g.translate(a.x,y+3);g.rotate(atan(H.steep(a.on,a.x)));g.beginPath();g.ellipse(0,0,26*(.5+.5*k),3.4,0,0,7);g.fill();g.restore();g.globalAlpha=1}
-  if(a.air&&a.vx>420&&!s.calm){g.strokeStyle=L.streak;for(let i=0;i<4;i++){g.globalAlpha=.2;g.lineWidth=1.6;const v=a.y-14-i*13,z=40+30*rand(i+floor(t*12),4);g.beginPath();g.moveTo(a.x-26,v-a.vy*.02);g.lineTo(a.x-26-z,v-a.vy*z/a.vx);g.stroke()}g.globalAlpha=1}
+  // The burst he gets from landing a flip, drawn out behind him
+  wake.push(a.x-12,a.y-26);if(wake.length>36)wake.splice(0,2)
+  if(a.boost>25&&!s.calm){
+   g.lineCap='round';g.strokeStyle=GOLD;const n=wake.length/2,k=clamp(a.boost/120)
+   for(let i=1;i<n;i++){const u=i/n;g.globalAlpha=u*u*.55*k;g.lineWidth=1+7*u;g.beginPath();g.moveTo(wake[i*2-2],wake[i*2-1]);g.lineTo(wake[i*2],wake[i*2+1]);g.stroke()}
+   g.globalAlpha=1
+  }
+  if(a.air&&a.vx>640&&!s.calm){g.strokeStyle=L.streak;for(let i=0;i<4;i++){g.globalAlpha=.2;g.lineWidth=1.6;const v=a.y-14-i*13,z=40+30*rand(i+floor(t*12),4);g.beginPath();g.moveTo(a.x-26,v-a.vy*.02);g.lineTo(a.x-26-z,v-a.vy*z/a.vx);g.stroke()}g.globalAlpha=1}
   man(g,a.x,a.y,a.angle,a.turn,pose,a,L.rim,a.rope?1:0)
  }
  const K=1.12

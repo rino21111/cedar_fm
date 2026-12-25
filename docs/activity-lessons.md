@@ -116,9 +116,11 @@ For music changes, listen through a loop boundary. Bring the 808, desk gates and
 
 **Let the way down be the reward.** Our first ski run turned the camera around and asked for steering, stopping and a clear lane through the trees. It worked, but it was a second test after a long climb, and it no longer looked like the mountain he had just been on. Keep the side view, the same rock and the same small man. Take away falling, turning back and the clock.
 
-**One button, three feelings.** Holding is heavy, letting go is light and a tap is a flip. The hill supplies the rest, because every fall runs into a rise. Compare a rider who does nothing, one who presses at random and one who lets go on the way up. All three must reach the bottom. The last should score many times more than the first.
+**Let the press be the jump.** The first controls held to sink and let go to float, and saved the jump for the lip. It was clever, and it felt late every time. Now a press leaves the snow at once and holding on turns him over. A press just before landing becomes the next jump. Compare a rider who does nothing, one who presses at random and one who jumps from the lips. All three must reach the bottom, and doing nothing should score far less.
 
-**Land with the hill.** A third of the first jumps came down on the face of the next rise, which felt like the player's mistake and wasn't. Now a jump is saved for the lip, the falls are longer and he floats or sinks a little to meet one. Measure where jumps land from every crest, speed and release before changing how they look.
+**Smooth is mostly what you take away.** The hill became one long fall with a gentle roll in it. The snow never grabs his speed. The camera follows on a soft arm, so a landing moves him in the picture and never jolts the picture. Rock is painted a couple of milliseconds at a time, well ahead of him, and nothing is saved until the run is over. Measure the change in camera speed from frame to frame before touching the art.
+
+**Land with the hill.** A third of the first jumps came down on the face of the next rise, which felt like the player's mistake and wasn't. Now the falls are longer and he floats or sinks a little to meet one. Measure where jumps land from every crest and speed before changing how they look.
 
 **Give a second run something to look for.** Points come from linking things, so the same hill asks a new question each time: is there a way from this rope to that row of bells? Put the high lines where a first run sees them and a second reaches them. Keep a best for each place, since a whole run is a long time to be perfect. A rough landing ends a chain and never takes anything away. [Test the hill and the ride](../tests/ski.cjs)
 
