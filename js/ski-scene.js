@@ -359,7 +359,7 @@ window.SkiScene=(()=>{
   g.textAlign='center';g.textBaseline='middle'
   for(const q of words){
    const y=max(cam.y+(122+(3-min(3,q.up))*22)/cam.z,q.y+(a.y-96-q.y)*.84-34*ease(q.q*1.4)-q.up*24/cam.z),k=clamp(q.q*9)*clamp((1-q.q)*3),z=17/cam.z,x=max(cam.x+124/cam.z,q.x+(a.x-q.x)*.84)
-   g.globalAlpha=k;for(const [d,c] of [[1.6,'#14173ae0'],[0,'#fff6dc']]){g.fillStyle=c;PanelType.draw(g,q.text+' +'+q.n,x+d,y+d,z,420)}
+   g.globalAlpha=k;for(const [u,v,c] of [[1.4,0],[-1.4,0],[0,-1.4],[0,2],[1.4,1.4],[-1.4,1.4],[0,0,'#fff6dc']]){g.fillStyle=c||'#161a3c';PanelType.draw(g,q.text+' +'+q.n,x+u,y+v,z,420)}
   }
   g.globalAlpha=1;g.restore()
   if(!s.calm&&!H.caves.some(q=>a.x>q.l+300&&a.x<q.r-200))weather(g,s,a,w,t,L)

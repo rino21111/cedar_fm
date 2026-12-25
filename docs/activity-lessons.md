@@ -177,6 +177,8 @@ If almost every first try earns top marks, compare actual outcomes before tighte
 
 ## Discovery
 
+**Say it on the same slip of paper.** Hints used to be dark see-through boxes in some places and cream cards in others. They now share the `--slip` colours in `style.css` with the signs, buttons and recipe cards. Use those for any new hint. Text drawn straight onto the scenery, such as the ski score or the name of a summit, needs a dark edge on every side, because snow, sun and cloud all pass behind it.
+
 **Let a familiar shape be enough.** At the summit, circling the next star made a whole constellation solvable by repeating one key. The paper chart now gives a bearing and a pattern. Any pair can establish the shape. Confirmation belongs on the chart and in the sound of the two stars. A hint can point out a single star when requested.
 
 **Try it.** Start at opposite ends of the W. Turn to another page, move the telescope and come back. Check that the sky stayed put while the pages turned. Return the following evening, find the middle star and finish the song. Listen to it on the radio and play it from the patch book at home.

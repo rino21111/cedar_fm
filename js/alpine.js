@@ -287,7 +287,7 @@ window.Alpine=(()=>{
    g.restore()
   }
   if(blue>.01){
-   g.save();g.globalAlpha=blue*(.26-.07*s.rain);waymarks(g,s,t);g.restore()
+   g.save();g.globalAlpha=blue*(.1-.03*s.rain);waymarks(g,s,t);g.restore()
   }
   GondolaStops.lamps(g,s,t,blue)
  }
@@ -463,7 +463,7 @@ window.Alpine=(()=>{
   // Catch a little reflected light on the pale blazes and brass.
   if(blue>.01){
    g.save()
-   g.globalAlpha=blue*(.26-.07*s.rain)
+   g.globalAlpha=blue*(.1-.03*s.rain)
    waymarks(g,s,t)
    g.restore()
   }

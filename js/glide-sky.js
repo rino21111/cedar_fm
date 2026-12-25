@@ -79,8 +79,11 @@ window.GlideSky=(()=>{
    }
   }
   for(let i=0;i<179;i++){
-   const x=i*14-mid,h=.34+rand()*.55
-   puff(x,round(137+sin(i*.42)*8+cos(i*.19)*11-23*h),h,-1)
+   // Loose drifts with sky between them. Even spacing looked like a string of beads.
+   const h=.34+rand()*.55,drift=sin(i*.23)+sin(i*.61+1.3)
+   if(drift<-.3)continue
+   const x=i*14-mid+round(18*sin(i*7.1))
+   puff(x,round(137+sin(i*.42)*8+cos(i*.19)*11-23*h),h*min(1.25,.72+.4*drift),-1)
   }
   // Successive jagged ridges. Break the upper edge into scree, then
   // let low haze soften the highest contrast toward the saddle.

@@ -777,7 +777,7 @@
   g.restore()
   return c
  }
- function passengers(g,x,y,k,t,s,night,d,pitch,up,angle,empty=false,snowy=false){
+ function passengers(g,x,y,k,t,s,night,d,pitch,up,angle,empty=false,snowy=false,coat=false){
   // A short pendulum at the hanger. The body rocks by only a fraction
   // of a degree when leaving the platform or crossing a guide wheel.
   g.save();g.translate(round(x),round(y));g.rotate(pitch);g.scale(k,k)
@@ -796,7 +796,7 @@
   halo(g,371,127,130,night?'#ffc955ba':'#ffac4155')
   if(!empty){
    g.save();g.translate(106,312);g.scale(1.65,1.65)
-   Sprites.person(g,0,0,{pose:'stand',dir:t>3.9&&t<7.1?'down':up?'right':'left',jacket:s.jacket,t})
+   Sprites.person(g,0,0,{pose:'stand',dir:t>3.9&&t<7.1?'down':up?'right':'left',jacket:s.jacket||coat,alpine:coat,t})
    g.restore()
    // Settle the paws against the padded bench inside the right pane.
    rect(g,337,210,108,8,'#431d20')
@@ -960,8 +960,9 @@
     bank=u<=0?null:-d.bank.height+(rest+d.bank.height)*(u*u*(3-2*u))
     if(max(d.from,d.to)<2&&u>=1)bank=null
    }
-   if(bank!==null)g.drawImage(d.bank,round((w-2100)/2-260*(m-.5)),round(bank))
   }
+  const cloud=()=>g.drawImage(d.bank,round((w-2100)/2-260*(m-.5)),round(bank))
+  if(bank!==null&&!crossing)cloud()
   if(!night)rect(g,0,0,w,h,grad(g,0,h,'#86d4ef0c','#f0ffe938','#1837541a'))
   // The return rope is just beyond the support. Use the same travel
   // parameter for the other cabin so both ends always dock together.
@@ -1024,9 +1025,12 @@
    for(const b of [-19,-15])rect(g,u-24,y+b,14,1,colors[0])
    if(night)halo(g,u-18,y-18,34,'#ff854d8c')
   }
+  // On the way through, the cloud swallows the tower and the other car too.
+  if(bank!==null&&crossing)cloud()
   rope(g,Y,w,night,u,false)
   const bob=sin(t*2.25)*.006+sin(t*5.2)*.0017
-  passengers(g,cx,cy,k,t,s,night,d,bob,up,distance/(32*k),false,high)
+  // He buttons up somewhere inside the cloud, as he is dressed for it on arrival.
+  passengers(g,cx,cy,k,t,s,night,d,bob,up,distance/(32*k),false,high,over>0)
   // Air and vegetation are drawn at their own depths, never translated
   // with the glass or the passenger sprites.
   // The tops of the nearest trees sink away as the car climbs out of them.
@@ -1036,7 +1040,7 @@
   // Wisps on this side of the glass too.
   if(bank!==null&&crossing){
    const deep=clamp((min(bank+d.bank.height,540)-max(bank,0))/420)*clamp(1-(bank-60)/300)
-   if(deep>0){g.save();g.globalAlpha=.72*deep;g.drawImage(d.bank,round((w-2100)/2+190*(m-.5)-90),round(bank+70));g.restore()}
+   if(deep>0){g.save();g.globalAlpha=.5*deep;g.drawImage(d.bank,round((w-2100)/2+190*(m-.5)-90),round(bank+70));g.restore()}
   }
   if(!night&&(s.minute<510||s.minute>=1020)){
    const sun=clamp(max((510-s.minute)/185,(s.minute-1020)/90))

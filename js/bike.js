@@ -624,7 +624,7 @@ function tracks(g,start,w,x,y=428){
  }
 }
 function gate(g,i){
- g.translate(114,-231)
+ g.translate(114,-173)
  // Cast-iron signal standards stand behind the rails, with feet bolted
  // to separate sleepers. The numbered brass slip is held in two clips.
  const iron='#171a20'
@@ -651,6 +651,9 @@ function gate(g,i){
  rect(g,-98,293,196,1.6,'#743e1c')
  for(let j=0;j<76;j++)rect(g,-92+pr(j)*180,284+pr(j+6)*10,1+pr(j+3)*6,.87,j%3?'#4f171573':'#fff5bc58')
  for(const a of [-74,-61,61,74])rivet(g,a,290,2.4)
+ // Raised on two straps, so the reading clears his head when he stops here.
+ for(const x of [-34,28]){rect(g,x,250,8,38,iron);rect(g,x+1,250,5,37,'#8a683b');rect(g,x+1,250,1.5,37,'#edba70');rivet(g,x+3.5,288,1.8)}
+ g.save();g.translate(0,-58)
  box(g,-53,237,106,76,4,iron);box(g,-52,238,104,72,4,'#8a683b')
  box(g,-51,239,102,70,4,'#edba70');box(g,-50,240,100,68,3,'#18302b')
  box(g,-47,243,94,62,2,grad(g,243,62,'#38544b','#244943','#182d2a'))
@@ -677,6 +680,7 @@ function gate(g,i){
    rect(g,11,279+offset,12,4,paint);rect(g,9,277+offset,4,4,paint)
   }else text(g,String(targets[i]),17,283+offset,27,paint)
  }
+ g.restore()
  for(const k of [-1,1]){
   const x=k*98
   oval(g,x,284,13,13,iron);oval(g,x,283,11.4,11.3,'#705031');oval(g,x,284,10,10,'#271a1d')
@@ -716,8 +720,8 @@ function landscape(g,q,s,t,w,hand=false){
      rect(g,u+k,442,2,3,'#180f18');rect(g,u+k,442,1.6,1.5,'#e2ab52')
     }
    }
-   const signal=roadCel('checkpoint'+i,228,168,b=>gate(b,i))
-   g.drawImage(signal,a-114,231,228,168)
+   const signal=roadCel('checkpoint'+i,228,226,b=>gate(b,i))
+   g.drawImage(signal,a-114,173,228,226)
    for(const k of [-1,1]){
     const col=done?'#6ef59f':close?'#ff693c':'#ffd266',u=a+k*98
     oval(g,u,284,8.7,8.7,col);oval(g,u,287,7.3,5.5,'#9329194a')
@@ -2115,7 +2119,7 @@ function parked(g,s,t,dark){
   b.translate(112,144);b.scale(-1.1066,1.1066);b.rotate(-.032)
   rider(b,s,t,.62,1,false,false,true)
   b.restore();b.save();b.globalCompositeOperation='source-atop'
-  rect(b,0,0,224,156,'#10183988');b.restore()
+  rect(b,0,0,224,156,'#0c1638b0');b.restore()
   g.drawImage(c,-84,-108,168,117)
  }else{
   g.scale(-.83,.83);g.rotate(-.032)

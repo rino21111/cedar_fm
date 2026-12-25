@@ -71,6 +71,21 @@ window.ValleySide=(()=>{
     return g.canvas
    })
   }
+  // Lay the meadow in overlapping widths, each cut from a different height, and
+  // fade one into the next. Turning it back on itself drew faces in the grass.
+  // In the open they come from either side of the footpath in turn, so the
+  // sunny ends meet and so do the shady ones.
+  function turf(g,x,y,end,top,froms,wide,lap,alpha){
+   const n=floor(x/wide),u=round(x-n*wide)
+   const cut=(n,u,a)=>{
+    const from=froms[((n%froms.length)+froms.length)%froms.length]
+    const v=380+round(clamp(200+300*(noise(n,wide)-.5)+y-top(n*wide),0,400)),h=min(end,meadow.height-v)
+    g.globalAlpha=a;g.drawImage(meadow,from+u,v,1,h,x,y,1,h)
+   }
+   if(u<lap){cut(n-1,u+wide,alpha);cut(n,u,alpha*ease((u+.5)/lap))}
+   else cut(n,u,alpha)
+   g.globalAlpha=1
+  }
   // One stretch of ground: a lit lip of grass over a face that falls into
   // shade, cut from the same meadow that lies below the porch.
   function earth(g,x0,x1,top,look,deep,floorAt=()=>1e9,isle=false,open=()=>0){
@@ -89,9 +104,9 @@ window.ValleySide=(()=>{
      continue
     }
     // The shade of the trees thins out over a few steps into the open.
-    const dim=kind==='bluff'?0:kind,lane=640+abs(((x%480)+480)%480-240),v=((y%500)+500)%500
-    g.drawImage(meadow,lane,v+380,1,min(end,1000),x,y,1,min(end,1000))
-    if(dim>0){g.globalAlpha=dim;g.drawImage(meadow,60+abs(((x%840)+840)%840-420),v+380,1,min(end,1000),x,y,1,min(end,1000));g.globalAlpha=1}
+    const dim=kind==='bluff'?0:kind
+    if(dim<1)turf(g,x,y,end,top,[748,1140],108,44,1)
+    if(dim>0)turf(g,x,y,end,top,[60],320,100,dim)
     if(kind==='bluff'){
      // Turf over broken rock, hanging down a little further in places.
      const cap=round(16+9*sin(x*.031)+6*sin(x*.11)+7*noise(x>>2,41))
@@ -109,8 +124,10 @@ window.ValleySide=(()=>{
    g.save();g.globalCompositeOperation='source-atop'
    for(let x=x0;x<x1;x+=6){
     g.globalAlpha=1-open(x)
-    const y=top(x),q=g.createLinearGradient(0,y,0,y+min(deep,420)),k=look(x),dark=k!=='bluff'&&k<.5
-    q.addColorStop(0,tint('#0b303700','#04112f00'));q.addColorStop(.3,dark?tint('#0b303726','#04112f40'):tint('#0b303788','#04112f88'))
+    const y=top(x),q=g.createLinearGradient(0,y,0,y+min(deep,420)),k=look(x)
+    // Under the trees the grass is dark already. Ease from one to the other.
+    const thin=k>=0?1-clamp(k):0,part=(a,b)=>round(mix(a,b,thin)).toString(16).padStart(2,'0')
+    q.addColorStop(0,tint('#0b303700','#04112f00'));q.addColorStop(.3,tint('#0b3037'+part(136,38),'#04112f'+part(136,64)))
     q.addColorStop(1,isle?tint('#0a263388','#040f2999'):tint('#0a2633f2','#040f29f2'))
     g.fillStyle=q;g.fillRect(x,y-4,6,deep+4)
    }

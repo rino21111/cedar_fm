@@ -805,8 +805,11 @@ function puddle(g,p,x,s,t,dark){
     else{
      const ripple=noise(x/11+sin(y)*2,y/1.5),cloud=sin(x*.055+n*2+sin(y*.3))+sin(x*.021+n)
      color=cloud>1.05&&ripple>.3?pale:ripple>.62?mid:deep
-     const stem=(x+n*23+168)%61
-     if(stem<9+n&&ripple>.22&&y<9)color=trunk
+     // Trunks upside down. Each ripple pushes its own slice aside, and they
+     // thin out and break up toward the near edge.
+     const row=floor(y/1.5),near=clamp((y+16)/26),sway=2.4*sin(row*1.3+n)+1.3*sin(row*2.9)
+     const stem=abs((x+sway+n*23+168)%61-10)
+     if(stem<4.6-2.2*near+noise(3,row*2)&&noise(9,row*5)>.12+.62*near)color=trunk
     }
     rect(c,88+x,27+y,step,step,color)
    }

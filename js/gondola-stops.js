@@ -244,8 +244,11 @@ window.GondolaStops=(()=>{
  const sprite=()=>{const d=parts();return d&&cabin(d,stops.ravine).car}
  function capped(car,night){
   const layer=()=>tile(490,390),c=layer(),g=c.getContext('2d'),snow=layer(),b=snow.getContext('2d')
-  const roof=x=>57+80*max(0,abs(x-243)/236-.66)**1.6
-  snowOn(b,20,448,roof,17,3);teeth(b,34,424,x=>roof(x)+2,12)
+  // The two shoulders are the curves the cabin itself was cut along, so the
+  // snow lies down over the corners instead of bridging them.
+  const fall=(x,a,b,c,p,q,r)=>{const m=a-2*b+c,k=clamp((a-b+max(0,(b-a)**2-m*(a-x))**.5)/m);return p*(1-k)**2+2*q*k*(1-k)+r*k*k}
+  const roof=x=>26+(x<79?fall(max(x,20),20,30,79,77,39,33):x>417?fall(min(x,470),417,458,470,32,36,77):33)
+  snowOn(b,27,436,roof,15,3);teeth(b,40,412,x=>roof(x)+1,11)
   if(night){b.globalCompositeOperation='source-atop';rect(b,0,0,490,390,'#16245cb0')}
   g.drawImage(car,0,24);g.drawImage(snow,0,0)
   return c

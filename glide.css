@@ -8,28 +8,28 @@
 .paper-flight.gl-drag .gl-field{cursor:grabbing}
 .paper-flight.gl-air .gl-field{cursor:default}
 .paper-flight nav,.paper-flight .gl-status{
- position:absolute;display:flex;gap:3px;align-items:center;background:#201512ba;
- border:1px solid #ffdb9542;box-shadow:0 2px 6px #210f154d;border-radius:6px
+ position:absolute;display:flex;gap:3px;align-items:center;background:var(--slip);color:var(--slip-ink);
+ border:var(--slip-line);box-shadow:var(--slip-edge);border-radius:var(--slip-corners)
 }
 .paper-flight button{
  display:inline-flex;justify-content:center;align-items:center;font:inherit;line-height:1.16;
  color:inherit;min-height:37px;border:1px solid transparent;box-shadow:none;background:none;
- padding:.38em .62em;border-radius:4px;text-shadow:0 1px #2c1316;cursor:pointer
+ padding:.38em .62em;border-radius:2px;cursor:pointer
 }
 .paper-flight nav{top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));padding:2px}
-.paper-flight :is(button[aria-pressed=true],[data-plane=again]){background:#ffc6812c;color:#fff4cd;border-color:#f7b97d73}
-.paper-flight button:hover:not(:disabled){background-color:#ec8a3e45}
-.paper-flight button:focus-visible{outline:2px solid #ffcd8e;outline-offset:2px}
+.paper-flight :is(button[aria-pressed=true],[data-plane=again]){background:#324d44;color:#ffecb7;border-color:#22362f}
+.paper-flight button:hover:not(:disabled,[aria-pressed=true],[data-plane=again]){background-color:#ec8a3e45}
+.paper-flight button:focus-visible{outline:2px solid #9d3f23;outline-offset:2px}
 .paper-flight .gl-status{
  bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
  padding:.53em .94em;width:max-content;max-width:calc(100% - 20px);gap:.65em;
- pointer-events:none;text-align:center;text-shadow:0 1px #2c1316
+ pointer-events:none;text-align:center
 }
 .paper-flight .gl-status button{pointer-events:auto;flex-shrink:0}
 .paper-flight.gl-wait .gl-status{bottom:auto;top:52%}
 .paper-flight.gl-wait .gl-field{cursor:default}
 .paper-flight button:disabled{opacity:.56;cursor:default}
-.paper-flight .gl-status strong{color:#ffce83;font-weight:500;white-space:nowrap}
+.paper-flight .gl-status strong{color:#9a3a1c;font-weight:500;white-space:nowrap}
 .paper-flight .gl-status span:not(:empty):before{content:'  ·  ';white-space:pre}
 .paper-flight .gl-tune{
  position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);
@@ -71,7 +71,7 @@
  .paper-flight .gl-tune div:nth-of-type(3){grid-row:3}
  .paper-flight .gl-tune div:last-child{grid-column:1 / -1}
 }
-.paper-flight .gl-status small:not(:empty){display:block;color:#ffe193;margin-top:.13em;font-size:.96em}
+.paper-flight .gl-status small:not(:empty){display:block;color:#7b4a25;margin-top:.13em;font-size:.96em}
 @media(max-width:375px){
  .paper-flight nav button{padding-inline:.23em;font-size:12px}
 }

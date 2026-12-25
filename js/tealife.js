@@ -287,7 +287,7 @@ window.TeaLife=(()=>{
   }
   if(dusk){
    g.save();g.globalAlpha=dusk
-   rect(g,542,81,640,167,'#071137bd')
+   rect(g,542,81,640,167,'#071137d2')
    glow(g,mid,198,117,110,'#72cddd',.23)
    if(watch==='hart'){
     glow(g,944+bank,191,85,74,'#afedff',.22*visitor)

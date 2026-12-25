@@ -1,6 +1,6 @@
 @font-face{font-family:Cedar;src:url("assets/cedar.ttf");font-weight:400 600;font-display:swap}
 @font-face{font-family:Cedar;src:url("assets/cedar-bold.ttf");font-weight:700 900;font-display:swap}
-:root{--ink:#172132;--ivory:#fff0cc;--orange:#ff9554;--aqua:#8dd2b4;--panel:#1c2939;--mono:ui-monospace,"Cascadia Mono",Consolas,"Liberation Mono",monospace;--pixel:Cedar,var(--mono);--shadow:0 3px 0 #0a0f19;color-scheme:dark}
+:root{--ink:#172132;--ivory:#fff0cc;--orange:#ff9554;--aqua:#8dd2b4;--panel:#1c2939;--mono:ui-monospace,"Cascadia Mono",Consolas,"Liberation Mono",monospace;--pixel:Cedar,var(--mono);--shadow:0 3px 0 #0a0f19;--slip:linear-gradient(157deg,#ffedbf,#f6d39e);--slip-ink:#44251e;--slip-line:1px solid #784624;--slip-corners:3px 5px 2px 6px;--slip-edge:inset 1px 1px #fff7dc,0 2px #cc8743,0 3px #543025;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:#0d111c;color:var(--ivory);font:16px system-ui, sans-serif;margin:0;display:flex;align-items:center;justify-content:center;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none}
@@ -39,7 +39,7 @@ i[data-i] svg{width:1em;height:1em;fill:currentColor;display:block}
 #hud [data-act=journal]{margin-left:auto}
 :is(#hud,#quick) button:is([data-act],#more){flex:0 1 44px;font-size:clamp(18px,1.55cqw,22px)}
 #hud #more{font-size:22px}
-:is(#hud,#quick) [data-act] i{filter:drop-shadow(0 1px 1px #14091a) drop-shadow(0 0 3px #170d16bd)}
+:is(#hud,#quick) [data-act] i{filter:drop-shadow(1px 0 #1b1424) drop-shadow(-1px 0 #1b1424) drop-shadow(0 1px #1b1424) drop-shadow(0 -1px #1b1424)}
 #game.resting #hud [data-act]:not(:hover,:focus-visible){opacity:.74}
 body:has(#modal[open]) #hud [data-act]{visibility:hidden}
 #more[aria-expanded=true]{color:#ffa862;opacity:1}
@@ -123,6 +123,8 @@ body:has(#modal[open]) #hud [data-act]{visibility:hidden}
 #pocket button:hover,#pocket button:focus-visible{background:#fff1c418}
 #pocket kbd{margin-left:auto;color:#c9b7a6;font:12px var(--pixel)}
 #flash:not(:empty),#caption:not(:empty){position:fixed;left:50%;transform:translateX(-50%);bottom:max(4dvh,calc(env(safe-area-inset-bottom) + 6px));z-index:18;font:clamp(15px,1.26vw,20px)/1.25 var(--pixel);color:#fff4d7;text-shadow:1px 1px 2px #080510;padding:.42em .8em;max-width:88vw;width:max-content;text-align:center;border-radius:4px;background:#161018a8;pointer-events:none;animation:whisper .16s ease-out}
+/* Said on the same slip of paper as the signs, buttons and recipe cards. */
+#flash:not(:empty){color:var(--slip-ink);background:var(--slip);border:var(--slip-line);border-radius:var(--slip-corners);box-shadow:var(--slip-edge);text-shadow:none;text-wrap:balance}
 #caption:not(:empty){position:absolute;bottom:11%;font:14px/1.25 var(--mono)}
 @keyframes whisper{from{opacity:0;transform:translate(-50%,3px)}}
 @media (pointer:coarse){#pocket kbd{display:none}#pocket button{min-height:44px}}
@@ -157,7 +159,7 @@ body:has(#modal[open]) #hud [data-act]{visibility:hidden}
 #modal.small #host{height:auto;max-height:79dvh}
 #modal.medium{width:min(94vw,680px)}
 #modal.medium #host{height:auto;max-height:79dvh}
-#flash.over:not(:empty){bottom:5dvh;color:var(--ivory)}
+#flash.over:not(:empty){bottom:5dvh}
 @media(max-height:520px) and (orientation:landscape){
  #modal{width:97vw}#modal header{height:31px;font-size:16px}#host{height:84dvh}
 }

@@ -56,11 +56,13 @@
 }
 .bd-refined .bd-cue:not(:empty){
  bottom:calc(100% + 8px);
- background:#07111cce;
- color:#fff1ce;
- padding:.24em .55em;
- border-radius:3px;
- text-shadow:0 2px #050d18
+ background:var(--slip);
+ color:var(--slip-ink);
+ padding:.24em .6em;
+ border:var(--slip-line);
+ border-radius:var(--slip-corners);
+ box-shadow:var(--slip-edge);
+ text-shadow:none
 }
 .bd-refined button:focus-visible{outline:2px solid #ffdb7a;outline-offset:3px}
 @media(max-height:430px){
