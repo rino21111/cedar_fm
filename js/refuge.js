@@ -214,7 +214,7 @@
   if(night)path(g,'M-14 -21Q-19 -13 -9 -14Q-14 -10 -18 -15Q-19 -19 -14 -21Z',ink)
   else oval(g,-13,-16,3.6,3.6,ink)
   path(g,'M17 -19L18 -16L21 -15L18 -14L17 -11L16 -14L13 -15L16 -16Z',ink)
-  g.fillStyle=ink;g.font='bold 10px monospace';g.textAlign='center';g.textBaseline='middle'
+  g.fillStyle=ink;g.font='bold 10px Cedar,monospace';g.textAlign='center';g.textBaseline='middle'
   PanelType.draw(g,'2846 M',0,17,10,38)
   g.restore()
  }

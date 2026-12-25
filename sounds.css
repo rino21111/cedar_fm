@@ -9,7 +9,7 @@
 .cs-head span{color:#f9dbac;flex:1}
 .cs-case button{font:inherit;line-height:1.15;text-transform:none;letter-spacing:0;text-shadow:none;touch-action:manipulation}
 .cs-case button:focus-visible{outline-offset:-3px;outline:2px solid #f49647}
-.cs-case .cs-close{flex:0 0 42px;height:42px;font:26px/1 system-ui;margin-right:-6px}
+.cs-case .cs-close{flex:0 0 42px;height:42px;font:24px/1 var(--pixel);margin-right:-6px}
 .cs-tabs{gap:3px;margin-bottom:6px}
 .cs-tab{flex:1;min-height:38px;border-bottom:2px solid #695448;color:#e2c399}
 .cs-tab[aria-pressed=true]{background:#44332e;color:#fff0cc;border-color:#ffa559}
@@ -22,8 +22,8 @@
 .cs-case .cs-use{min-width:0;flex:1;position:relative;padding:5px 27px 5px 11px;text-align:left;height:54px}
 .cs-strip strong{font:italic 19px/1.18 Georgia,serif}
 .cs-strip small{font-size:13px;color:#694727;line-height:1.25}
-.cs-use:after{content:"›";position:absolute;right:9px;top:50%;transform:translateY(-50%);color:#805638;font:22px system-ui}
-.cs-use[aria-pressed=true]:after{content:"✓";color:#305748;font:bold 17px system-ui}
+.cs-use:after{content:"›";position:absolute;right:9px;top:50%;transform:translateY(-50%);color:#805638;font:20px var(--pixel)}
+.cs-use[aria-pressed=true]:after{content:"✓";color:#305748;font:bold 16px var(--pixel)}
 .cs-strip[data-selected]{background:#c6dfbb;box-shadow:inset 0 -2px #7e9a73,inset 0 2px #e6f4d6}
 .cs-foot{min-height:43px;color:#d5bf9d;font-size:14px;padding-left:4px}
 .cs-foot span{flex:1;overflow-wrap:anywhere}

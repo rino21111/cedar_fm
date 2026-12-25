@@ -27,7 +27,7 @@
  min-width:54px;min-height:45px;
  padding:6px 14px;font-size:16px
 }
-.cedarCycle.riding .cycleHand:last-of-type button {font:500 30px/1 system-ui;padding:0 19px 4px}
+.cedarCycle.riding .cycleHand:last-of-type button {font:700 30px/1 Cedar,monospace;padding:0 19px 4px}
 .cedarCycle.riding .cc-stop {
  bottom:max(15px,calc(env(safe-area-inset-bottom) + 4px));
  padding:6px 15px;font-size:17px;line-height:1

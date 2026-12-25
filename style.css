@@ -1,6 +1,6 @@
-@font-face{font-family:Cedar;src:url("assets/cedar.ttf?2");font-weight:400 600;font-display:swap}
-@font-face{font-family:Cedar;src:url("assets/cedar-bold.ttf?2");font-weight:700 900;font-display:swap}
-:root{--ink:#172132;--ivory:#fff0cc;--orange:#ff9554;--aqua:#8dd2b4;--panel:#1c2939;--mono:ui-monospace,"Cascadia Mono",Consolas,"Liberation Mono",monospace;--pixel:Cedar,var(--mono);--shadow:0 3px 0 #0a0f19;--slip:linear-gradient(157deg,#ffedbf,#f6d39e);--slip-ink:#44251e;--slip-line:1px solid #784624;--slip-corners:3px 5px 2px 6px;--slip-edge:inset 1px 1px #fff7dc,0 2px #cc8743,0 3px #543025;color-scheme:dark}
+@font-face{font-family:Cedar;src:url("assets/cedar.ttf?3");font-weight:400 600;font-display:swap}
+@font-face{font-family:Cedar;src:url("assets/cedar-bold.ttf?3");font-weight:700 900;font-display:swap}
+:root{--ink:#172132;--ivory:#fff0cc;--orange:#ff9554;--aqua:#8dd2b4;--panel:#1c2939;--mono:Cedar,ui-monospace,"Cascadia Mono",Consolas,"Liberation Mono",monospace;--pixel:Cedar,var(--mono);--shadow:0 3px 0 #0a0f19;--slip:linear-gradient(157deg,#ffedbf,#f6d39e);--slip-ink:#44251e;--slip-line:1px solid #784624;--slip-corners:3px 5px 2px 6px;--slip-edge:inset 1px 1px #fff7dc,0 2px #cc8743,0 3px #543025;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:#0d111c;color:var(--ivory);font:16px system-ui, sans-serif;margin:0;display:flex;align-items:center;justify-content:center;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none}

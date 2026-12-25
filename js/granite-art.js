@@ -263,7 +263,7 @@ window.GraniteArt=(()=>{
   slabSurface(g,l,field,c,sand,shallow)
  }
  function slabSurface(g,l,field,c,sand,shallow){
-  const {name,l:x,r:end}=l,w=end-x,y=at(l,x),green=l.green??gardens.includes(name)
+  const {name,l:x,r:end}=l,w=end-x,y=at(l,x),lawn=c.lawn??grass,green=l.green??gardens.includes(name)
   const {box,noise,oval,dot}=SceneRaster.pens(g)
   // A crossing of sun and shade like the path at Fern Falls. Keep the
   // thin broken band of pale granite free of roots and hanging moss.
@@ -277,10 +277,10 @@ window.GraniteArt=(()=>{
    const shade=clamp((canopy+.4)*1.1)
    const band=green&&((u<.18&&x>5)||u>.76||sand&&u<.13)
    const moss=band&&shade>.28+.32*sin(i*.042)+.12*cos(i*.22)
-   const cap=moss?grass:bed
+   const cap=moss?lawn:bed
    const d=round(4+field(i/9,v/26)*4+(moss?7+7*sin(i*.17):0))
-   box(i,lip-2,2,d+4,moss?grass[0]:c[1])
-   box(i,lip-2,2,d+1,moss?grass[3]:bed[3])
+   box(i,lip-2,2,d+4,moss?lawn[0]:c[1])
+   box(i,lip-2,2,d+1,moss?lawn[3]:bed[3])
    box(i,lip-2,2,3,cap[5])
    for(let j=0;j<width-1;j+=2){
     const light=shade+.63*field((i+j)/19,j/7)+.23*field(i/5,j/4)

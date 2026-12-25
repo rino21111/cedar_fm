@@ -67,7 +67,7 @@
 .v60-grades button b{font-size:1.44em;font-family:var(--pixel)}
 @container (width < 250px){
  .v60-grades{gap:2px}
- .v60-grades button{font:12px/1 Arial,sans-serif;letter-spacing:-.02em;padding-inline:0}
+ .v60-grades button{font:13px/1 var(--pixel);padding-inline:0}
  .v60-grades button b{font-weight:700;font-size:16px}
 }
 .v60-grades button[aria-pressed=true]{background:#344d45;color:#ffe5af}

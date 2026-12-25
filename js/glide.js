@@ -862,7 +862,7 @@ window.Glide=(()=>{
     line(x-2,y+2,x+1,y-(m%5?5:12),shade)
     line(x-3,y+1,x,y-(m%5?6:13),pale)
     if(m%5===0){
-     g.font='bold 13px monospace';g.textAlign='center'
+     g.font='bold 13px Cedar,monospace';g.textAlign='center'
      g.fillStyle=shade;g.fillText(m+'m',x-1,y+17)
      g.fillStyle=pale;g.fillText(m+'m',x-2,y+16)
     }

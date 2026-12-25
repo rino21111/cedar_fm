@@ -880,7 +880,7 @@ window.Pancakes=(()=>{
    }
    if(keyboard){
     g.save()
-    g.font='bold 16px monospace';g.textAlign='center'
+    g.font='bold 16px Cedar,monospace';g.textAlign='center'
     q.pan.forEach(c=>{
      const y=c.y+c.r-4
      oval(c.x,y,11,11,'#341b17c9')

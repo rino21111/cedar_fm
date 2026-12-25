@@ -2,7 +2,8 @@
 python3 tools/font-symbols.py
 
 Without these each device borrows its own thin, smooth arrows in the middle of
-a pixel sentence. Writes assets/cedar.ttf and assets/cedar-bold.ttf in place,
+a pixel sentence. The capital T is squared off so it never reads as an up
+arrow, and the capital Z so it never reads as a 2. Writes assets/cedar.ttf and assets/cedar-bold.ttf in place,
 and can be run again safely. Needs fonttools.
 """
 from pathlib import Path
@@ -31,6 +32,8 @@ MARKS = {
     '↻': (0, '.####.#', '#....##', '#...###', '#......', '#.....#', '.#...#.', '..###..'),
     '♯': (0, '.#.#.', '.#.#.', '#####', '.#.#.', '#####', '.#.#.', '.#.#.'),
     '♭': (0, '#...', '#...', '#...', '###.', '#..#', '#.#.', '##..'),
+    'T': (0, '#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'),
+    'Z': (0, '#####', '....#', '...#.', '..#..', '.#...', '#....', '#####'),
 }
 
 for name in ('cedar', 'cedar-bold'):
@@ -63,7 +66,7 @@ for name in ('cedar', 'cedar-bold'):
                 c = end
         glyph = pen.glyph()
         glyph.flags[0] |= 0x40  # the bars overlap
-        label = f'uni{ord(mark):04X}'
+        label = cmap.get(ord(mark), f'uni{ord(mark):04X}')
         if label not in order:
             order.append(label)
             font.setGlyphOrder(order)

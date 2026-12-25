@@ -20,7 +20,8 @@
  align-items:center;gap:var(--gap) calc(1.45 * var(--gap));
 }
 .cf-tray{width:min(94vw,calc(129dvh + var(--case) - 122px),1530px);grid-template-rows:auto auto}
-.cf-note{grid-column:1/-1;min-height:1.3em;text-align:center;text-shadow:0 1px 2px #1a0b0b,0 0 5px #14070c;line-height:1.26}
+.cf-note{grid-column:1/-1;min-height:1.3em;text-align:center;line-height:1.26;justify-self:center}
+.cf-note:not(:empty){display:grid;align-content:center;padding:.3em .78em;background:var(--slip);color:var(--slip-ink);border:var(--slip-line);border-radius:var(--slip-corners);box-shadow:var(--slip-edge);text-shadow:none}
 .cf-bath{
  position:relative;width:100%;margin:0;min-width:0;padding:3.4% 4.7% 4.2%;border-radius:2.2%;
  background:
@@ -253,7 +254,7 @@
 }
 .cf-guide p{font-family:var(--mono);font-size:.91em;line-height:1.36;margin:0 0 .78em}
 .cf-guide button{width:100%}
-.cf-lab .cf-note{padding:0 .25em;white-space:normal;text-wrap:balance}
+.cf-lab .cf-note{white-space:normal;text-wrap:balance}
 .cf-lab .cf-note:empty{min-height:0}
 .cf-lab .cf-console{align-self:center}
 @media(min-aspect-ratio:1/1) and (min-height:531px){

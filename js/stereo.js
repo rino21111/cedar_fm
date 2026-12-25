@@ -34,7 +34,7 @@
       }
     });
     return '<div class="cr-meter"><svg viewBox="0 0 280 119" aria-hidden="true">'+
-      '<g text-anchor="middle" font-family="monospace" font-weight="bold" dominant-baseline="central">'+face+
+      '<g text-anchor="middle" font-family="Cedar,monospace" font-weight="bold" dominant-baseline="central">'+face+
       '<text x="140" y="74" font-size="20" fill="'+ink+'" letter-spacing="2">VU</text>'+
       '<text x="140" y="99" font-size="14" letter-spacing="2" fill="#795428">'+side+'</text></g>'+
       '<g class="cr-pointer"><path d="M138 171 139.4 27h1.2l1.4 144" fill="#271c18"/></g></svg></div>';
@@ -44,7 +44,7 @@
     for(let i=0;i<=100;i++){
       const x=24+i*4.5;
       ticks+='<path d="M'+x+' 61v-'+(i%10===0?22:i%5===0?15:9)+'" stroke="currentColor" stroke-width="'+(i%5===0?2:1.3)+'"/>';
-      if(i%10===0)ticks+='<text x="'+x+'" y="29" text-anchor="middle" fill="currentColor" font-family="monospace" font-size="17">'+(88+i/5)+'</text>';
+      if(i%10===0)ticks+='<text x="'+x+'" y="29" text-anchor="middle" fill="currentColor" font-family="Cedar,monospace" font-size="17">'+(88+i/5)+'</text>';
     }
     return '<svg class="cr-dial" viewBox="0 0 498 80" aria-hidden="true">'+ticks+
       '<path d="M24 61H474" stroke="currentColor" stroke-width="1"/>'+

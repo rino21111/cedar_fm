@@ -177,7 +177,7 @@ If almost every first try earns top marks, compare actual outcomes before tighte
 
 ## Discovery
 
-**Say it on the same slip of paper.** Hints used to be dark see-through boxes in some places and cream cards in others. They now share the `--slip` colours in `style.css` with the signs, buttons and recipe cards. Use those for any new hint. Text drawn straight onto the scenery, such as the ski score or the name of a summit, needs a dark edge on every side, because snow, sun and cloud all pass behind it. The Cedar lettering has its own arrows, marks, sharps and flats. If a new symbol looks thin beside the letters, add it to `tools/font-symbols.py`.
+**Say it on the same slip of paper.** Hints used to be dark see-through boxes in some places and cream cards in others. They now share the `--slip` colours in `style.css` with the signs, buttons and recipe cards. Use those for any new hint. Text drawn straight onto the scenery, such as the ski score or the name of a summit, needs a dark edge on every side, because snow, sun and cloud all pass behind it. The Cedar lettering has its own arrows, marks, sharps and flats. If a new symbol looks thin beside the letters, add it to `tools/font-symbols.py`. The same file squares off T and Z, which used to read as an up arrow and a 2 on the key hints.
 
 **Let a familiar shape be enough.** At the summit, circling the next star made a whole constellation solvable by repeating one key. The paper chart now gives a bearing and a pattern. Any pair can establish the shape. Confirmation belongs on the chart and in the sound of the two stars. A hint can point out a single star when requested.
 

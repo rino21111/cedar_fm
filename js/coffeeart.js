@@ -281,7 +281,7 @@ window.CoffeeArt=(()=>{
    // front marks have room for figures, staggered on two rows.
    if(abs(i-clicks)<=2){
     turn(x,(i%2?14:25)+y)
-    g.fillStyle='#221217';g.font='bold 13px monospace';g.textAlign='center'
+    g.fillStyle='#221217';g.font='bold 13px Cedar,monospace';g.textAlign='center'
     PanelType.draw(g,i,0,6,13)
     g.fillStyle=hi?'#fff6c4':'#f9ca82'
     PanelType.draw(g,i,0,5,13)
@@ -1042,7 +1042,7 @@ window.CoffeeArt=(()=>{
    const y=95+i*10,x=36+i*2
    path('#ffe8b3d4',[x+7+(i%2?0:6),y,x,y+2],1.5)
   }
-  g.font='bold 10px monospace';g.fillStyle='#ffedc9';g.textAlign='right'
+  g.font='bold 10px Cedar,monospace';g.fillStyle='#ffedc9';g.textAlign='right'
   for(let i=0;i<4;i++){
    const x=32+i*4,y=101+i*20,value=400-100*i
    if(refined){

@@ -199,11 +199,13 @@ window.MountainStone=(()=>{
    p('#ffdfa0',-15,-9,-8,-13,9,-12,3,-10)
   }
  }
+ // Evening has reached the grass in the Chimney before the ridge above it.
+ const dusk=Object.assign([...cleft],{lawn:'11283c 163a48 234d4a 3b6552 5c7a52 7d8e55 a39c62 c9ac78 ecc792'.split(' ').map(n=>'#'+n)})
  // A room paints its faces in one range of stone, and its ledges in another.
  function palette(id){
   const {stone,wet,high}=GraniteArt
   const face={windward:blue,crown:dawn,lanternwood:wet,sleepingstones:stone}[id]||cleft
-  return {face,ledge:{lanternwood:stone,sleepingstones:high,weepingstair:stone}[id]||face}
+  return {face,ledge:{lanternwood:stone,sleepingstones:high,weepingstair:stone,starhollow:dusk}[id]||face}
  }
  const LIVE=['drift','bough','rock','loose']
  function paint(g,W,d,offset,height){
