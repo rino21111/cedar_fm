@@ -22,7 +22,7 @@ window.Climb=(()=>{
   const d=s.discover
   if(route.includes(d.peakTrail))return d.peakTrail
   // Earlier saves had two trails. Only climbing rooms establish progress
-  // there, and the last lantern of the Crown is still short of the peak.
+  // there, and the last lantern of Summit Ridge is still short of the peak.
   const visited=id=>d.visits?.includes(id)
   if(d.crown?.topped&&visited('crest'))return 'crest'
   return route.findLast(id=>Discover.rooms[id]?.climb&&visited(id))
@@ -224,7 +224,7 @@ window.Climb=(()=>{
   const extra=()=>on.walks?.()??[]
   function surface(x,y0,y1){
    let best=null
-   for(const p of [...paths,...extra()])if(x>=p.l&&x<=p.r){const y=at(p,x);if(y>=y0&&y<=y1&&(best==null||y<best))best=y}
+   for(const p of [...paths,...extra()])if(!(p.age<0)&&x>=p.l&&x<=p.r){const y=at(p,x);if(y>=y0&&y<=y1&&(best==null||y<best))best=y}
    return best
   }
   const camps=def.camps.map(([x,y,face])=>({x,y:surface(x,y-80,y+80),face}))
@@ -303,7 +303,7 @@ window.Climb=(()=>{
   function below(ox,oy,x,y){
    let pick=null,top=1e9
    for(const p of [...paths,...extra()]){
-    if(!motion.onWalk(x,p))continue
+    if(p.age<0||!motion.onWalk(x,p))continue
     const v=at(p,x);if(oy<=at(p,ox)+(p.rise??0)+2&&y>=v&&v<top){top=v;pick=p}
    }
    return pick
@@ -442,5 +442,303 @@ window.Climb=(()=>{
   Discover.add({rooms:{[id]:room},enter})
   return {a,camps,lamps,surface,emit,press,release,enter,leave,drop,land,fall,side,bump,below,hint,onward:()=>A.go(next(id)),fx:(...x)=>A.fx(...x),summit}
  }
- return {next,trailhead,lantern,motion,place,at,walk,chime,rush,encounter,clamp,mix,ease,HALF,TALL,HAND,G,RUN,JUMP,camera}
+ // Climbers share a physical reach, hand traverse, mantle and pendulum.
+ // A route supplies its own rock profile and where to set protection.
+ function pitch(def){
+  const {id,W,H,WEST=0,FACE=0,POOL=0,camps,walls=[],spray=[],exit=1}=def
+  const wall=id==='weepingstair',bottom=wall?POOL+1281:H-60
+  const scene=()=>window[id[0].toUpperCase()+id.slice(1)+'Scene']
+  const paths=def.paths||def.ledges.map(([name,line,kind])=>walk(line,{name,kind}))
+  const seams=def.seams||(def.cracks||[]).map(([name,x,y,r,dy=0])=>walk(
+   [[x,y],[mix(x,r,.55),y+dy*.5-2],[r,y+dy]],{name,seam:true}))
+  const ropes=(def.ropes||[]).map(([x,y,len,dir,style])=>({x,y,len,dir,style,angle:0,speed:0,away:0}))
+  const snow=paths.filter(p=>p.kind==='snow')
+  for(const p of snow)p.age=0
+  function current(j,y){
+   const h=clamp((j.base-y)/(j.base-j.top))
+   return j.bend?j.x+j.bend*sin(h*PI)-22*h:j.x
+  }
+  let sling=null,draft=null,blown=0,free=0
+  const handLines=[...paths,...seams]
+  let grip,releaseAge,launch,peak,wet
+  const route=Climb.place({
+   id,title:def.title,W,H,paths,walls,camps,lamps:def.lamps,memory:def.memory,
+   button:'Jump and reach. Move along a crack, then jump again.',
+   on:{scene,look,reset,tick,air,after,takeoff:()=>612,
+    lift:updraft,modes:{hang,pull,swing},fall:reset,land:()=>{launch=null;free=0},
+    eye:()=>331+(draft?22:0),haste:()=>6,viewMode:()=>draft?'ride':a.mode,
+    describe:()=>a.arrived?def.arrival||'Over the rim.':def.description}
+  })
+  Object.assign(Discover.rooms[id],{art:'timberline',directArt:true,refineForeground:true,
+   prepare:s=>scene().prepare(s)})
+  const {a,emit}=route
+  Object.assign(a,{rim:'#ffe2a1',wind:.4})
+  // A pendulum with an initial push from the run-up. Keep swinging hands
+  // free of the rock. Pump in the direction of travel or wait for a return.
+  function ropesTick(dt){
+   for(const r of ropes){
+    r.away=max(0,r.away-dt)
+    if(sling?.a===r)continue
+    // Open to the wind above the treeline. The same oscillation drives
+    // both the visible knot and the catch test. Let go and it settles
+    // back into the wind from whatever position the rider left it.
+    if(r.style==='wind'){
+     const frequency=2.22,wind=.44*frequency*Math.cos(a.clock*frequency)
+     r.speed+=dt*(3*(wind-r.speed)-frequency*frequency*r.angle)
+    }else r.speed+=(-1300/r.len*sin(r.angle)-r.speed*4.4)*dt
+    r.angle+=r.speed*dt
+   }
+  }
+  function ropeGrab(){
+   if(!a.holding||a.vy< -405||a.vy>525)return false
+   for(const r of ropes){
+    if(r.away)continue
+    // Measure along the actual moving strand. A hand reaches the knots
+    // near its end, never the higher, unmarked part of the line.
+    const dx=a.x-r.x,dy=a.y-55-r.y,ux=sin(r.angle),uy=Math.cos(r.angle)
+    const gripDist=clamp(dx*ux+dy*uy,r.len-77,r.len)
+    if(Math.hypot(dx-gripDist*ux,dy-gripDist*uy)>35)continue
+    const len=clamp(Math.hypot(dx,dy+26)-28,r.len-77,r.len)
+    const angle=Math.atan2(dx,a.y-29-r.y)
+    const speed=a.vx*Math.cos(angle)-a.vy*sin(angle)+(r.style==='wind'?r.speed*len*.24:0)
+    const dir=Math.sign(speed)||r.dir
+    r.angle=angle;r.speed=dir*clamp(abs(speed)*1.24,286,430)/len
+    a.line=sling={a:r,len,age:0,side:dir,ox:a.x,oy:a.y}
+    free=0;a.mode='swing';a.face=dir;a.pressed=9;a.pose=grip=launch=null
+    motion.reset(a)
+    emit('rope',a.x,a.y-55);route.fx('cloth',.5)
+    return true
+   }
+  }
+  function swing(dt,dir,down){
+   const {a:r,len}=sling
+   sling.age+=dt
+   // Ease out near the top of a pumped swing. A natural turning point
+   // gives the player time to choose the high line without a hard bounce.
+   const arc=abs(r.angle),pump=dir&&r.speed*dir>0?595:235
+   const restoring=1460*sin(r.angle)+Math.sign(r.angle)*max(0,arc-.88)**2*14700
+   r.speed+=dt*((pump*dir*clamp(1.4-arc)-restoring)/len-.3*r.speed)
+   r.angle+=r.speed*dt
+   const dx=sin(r.angle),dy=Math.cos(r.angle)
+   const take=ease(sling.age/.075)
+   a.x=mix(sling.ox,r.x+dx*(len+28),take)
+   a.y=mix(sling.oy,r.y+dy*(len+28)+29,take)
+   a.vx=dy*r.speed*(len+28);a.vy=-dx*r.speed*(len+28)
+   if(abs(a.vx)>65)sling.side=Math.sign(a.vx)
+   a.face=sling.side
+   if(sling.age<.08||!down&&a.pressed>=motion.buffer)return
+   const side=dir||a.face
+   r.away=.62;sling=a.line=null
+   free=.85
+   if(down){a.vx*=.55;route.drop();return}
+   // You can cut back on a late release. Banking at the right time
+   // carries more horizontal speed and gives a little extra height.
+   const impulse=clamp(a.vx*side,0,455)
+   // The pool rope teaches letting go. Beyond it, a push under the
+   // anchor carries mostly sideways. On the rising arc it carries up.
+   const angle=r.angle*side
+   const lift=r.style==='easy'?1:clamp((angle-.14)/(r.style!=='wind'?.69:.81))*clamp(1+a.vx*side/300)
+   const reach=clamp((angle-.54)/.58)
+   const returning=r.style!=='easy'&&a.vx*side<0
+   a.face=side
+   a.vx=returning?a.vx*.8+side*68:side*(230+impulse*.53)*mix(.48,1,lift)
+   route.leave((592+clamp(-a.vy*.49+reach*72,-91,178))*mix(.30,1,lift))
+   a.cut=a.kicked=true;a.kick=1;a.launch=0
+   emit('kick',a.x,a.y-43,{side})
+  }
+  // The wind at the foot of a fall rolls back up with the spray.
+  // Holding jump rides it, steering out of the column ends it early.
+  function updraft(dt){
+   blown=max(0,blown-dt)
+   if(!a.holding||blown)return false
+   const j=spray.find(j=>abs(a.x-current(j,a.y))<j.r&&a.y>=j.top&&a.y<j.base+26)
+   if(!j)return false
+   if(!draft&&a.vy<380){
+    a.charge=0;draft=j;emit('spray',a.x,a.y)
+   }
+   if(draft!==j)return false
+   // A glancing pass gives a small lift. Ride the bright core to the
+   // crest to convert the whole pitch into one sweeping jump.
+   const core=clamp((1-abs(a.x-current(j,a.y))/j.r)*1.8)
+   a.charge=clamp(a.charge+dt*core*2.65)
+   a.vy+=(-430-110*core-a.vy)*(1-Math.exp(-dt*11))
+   a.wet=true
+   return true
+  }
+  function reset(){
+   sling=draft=a.line=null;blown=free=a.charge=0
+   for(const p of snow)p.age=0
+   for(const r of ropes)r.angle=r.speed=r.away=0
+   grip=launch=a.pose=null;releaseAge=9;peak=Infinity;wet=0;a.wet=a.rising=false
+  }
+  function tick(dt){
+   free=max(0,free-dt)
+   ropesTick(dt)
+   for(const p of snow){
+    if(p.age<0){p.age=min(0,p.age+dt);continue}
+    if(!p.age&&a.on!==p)continue
+    p.age+=dt
+    if(p.age>=.8){
+     p.age=-2.6;emit('break',(p.l+p.r)/2,at(p,(p.l+p.r)/2),{p})
+     if(a.on===p||grip?.p===p){
+      grip=a.pose=launch=null;route.drop();releaseAge=9
+     }
+    }
+   }
+   if(draft&&(!a.holding||a.mode!=='air'||a.y<=draft.top||abs(a.x-current(draft,a.y))>=draft.r)){
+    if(a.mode==='air'&&a.vy<0){
+     const crest=a.y<=draft.top
+     const power=crest?a.charge:0
+     if(crest)a.vy=min(a.vy,-mix(545,draft.jet,power))
+     a.cut=true;free=.72;a.launch=power
+     a.vx*=1.11
+     emit('burst',a.x,a.y,{power})
+    }
+    a.charge=0
+    draft=null;blown=.4
+   }
+   releaseAge=a.holding?0:releaseAge+dt
+   a.pose=null
+   wet=max(0,wet-dt)
+   const x=a.x-WEST,y=a.y-FACE
+   a.wet=!!draft||wall&&x>68&&(y>405&&y<1290&&x<367||y>1440&&y<3330&&x<340)
+   a.rising=!!draft
+   if(a.wet)wet=.6
+   if(a.mode==='ground'||a.mode==='hang'||a.mode==='swing'||a.mode==='pull')peak=a.y
+   else if(a.mode!=='tug'){
+    peak=min(peak,a.y)
+    if(a.vy>0&&(a.y>bottom||a.y>peak+352||a.y>a.camp.y+164))route.fall()
+   }
+  }
+  // A lip above the boots within arm's reach. Air steering sets which
+  // edge a hand can touch. No homing or steering toward a chosen route.
+  function air(){
+   if(ropeGrab())return true
+   if(draft)return false
+   // The boots can pass a flake on the way up. If jump was held
+   // through the push, lifting a thumb at the apex should still let the
+   // hands take the weight on the way back down. Short hops stay short.
+   // The time spent in a column can exceed the entire normal jump.
+   // Measure the extra reach from the exit, not from the takeoff below.
+   const committed=free||a.air<.65&&(launch||a.air-releaseAge>=.22)
+   if(a.vy< -290||releaseAge>.17&&!committed)return
+   const hand=a.x+a.face*11
+   let best=null,score=100
+   for(const p of handLines){
+    if(p.age<0||hand<p.l-11||hand>p.r+11)continue
+    const x=clamp(hand,p.l+2,p.r-2),y=at(p,x),d=a.y-y
+    if(d>62||d<6)continue
+    if(launch===p&&a.air<.48)continue
+    // If the feet will clear the break, let the whole body pass it
+    // cleanly. Reach once, on the way back down.
+    if(a.vy<0&&d-a.vy*a.vy/3300<(p.seam?24:4))continue
+    const cost=abs(d-39)+abs(hand-x)*.8
+    if(cost<score){score=cost;best={p,x,y,d}}
+   }
+   if(!best)return
+   const {p,x,y,d}=best,side=a.face
+   const pose={kind:'reach',side,x,y,l:p.l,r:p.r,q:clamp(1-(d-39)/25)*clamp((d-6)/18)}
+   a.pose=pose
+   if(a.vy<0||d>45||p.seam&&d<24)return
+   const speed=clamp(a.vx*side/Climb.RUN)
+   const vault=p.seam?0:speed*clamp((48-d)/30)
+   grip={p,x,y,side,vault,time:0,rest:p.seam?39:min(39,d+6),ox:a.x,oy:a.y,vx:a.vx}
+   free=0;a.mode='hang';a.vx=a.vy=0;a.coyote=9;a.kicked=false;a.lock=0
+   // If the next press was a fraction early, let the catch absorb the
+   // weight before it springs. A continuing hold never chains jumps.
+   a.pressed=a.pressed<motion.buffer?0:9
+   motion.reset(a)
+   emit('grab',x,y,{side});route.fx('cloth',.48)
+   a.pose={...pose,kind:'hang',q:0}
+   return true
+  }
+  function pose(kind,q){
+   const {x,y,p,side}=grip
+   return {kind,q,x,y,side,l:p.l,r:p.r}
+  }
+  function hang(dt,dir,down){
+   const g=grip,{p,side}=g
+   a.face=side;g.time+=dt
+   const q=clamp(g.time/(.158-.09*g.vault))
+   if(q>.6){
+    const prev=g.x,drive=dir*147-a.vx
+    g.x=clamp(g.x+(a.vx+clamp(drive,-dt*2130,dt*2130))*dt,p.l+2,p.r-2)
+    a.vx=(g.x-prev)/dt;g.y=at(p,g.x)
+   }
+   const target=g.x-side*11
+   a.x=mix(g.ox,target,ease(q))+g.vx*.009*sin(q*PI)
+   a.y=mix(g.oy,g.y+g.rest,ease(q))+sin(q*PI)*(3-2*g.vault)
+   a.pose=pose('hang',q)
+   if(q<.65)return
+   if(down){launch=p;route.drop();grip=a.pose=null;releaseAge=9;return}
+   const tapped=a.pressed<motion.buffer
+   // Keep running over a shallow lip even if the jump button was
+   // released on approach. A deep catch still lets the player hang.
+   const over=q===1&&(a.holding||launch||dir===side&&g.vault>.35)
+   if(!p.seam&&(tapped||over||dir===side&&g.time>.25)){
+    g.time=0;g.ox=a.x;g.oy=a.y;g.tx=clamp(g.x+side*(10+10*g.vault),p.l+7,p.r-7)
+    a.vx=0;a.pressed=9;a.mode='pull'
+    route.fx('cloth',.28)
+   }else if(p.seam&&tapped){
+    launch=p;grip=null;a.face=dir||side
+    // Pushing off a hold commits the legs. A tap gets the same spring
+    // as a long press, leaving the other thumb free to steer the catch.
+    a.vx=dir*(174+min(74,max(0,a.vx*dir)*.52));route.leave(675);a.cut=true
+    emit('kick',g.x,g.y,{side})
+   }
+  }
+  function pull(dt,dir){
+   const g=grip
+   a.face=g.side
+   const q=clamp((g.time+=dt)/(.265-.106*g.vault))
+   a.pose=pose('pull',q)
+   const flow=dir===g.side?g.vault:0
+   a.y=mix(g.oy,at(g.p,g.tx),ease(q*1.2))-3*sin(q*PI)
+   a.x=mix(g.ox,g.tx,mix(ease((q-.16)/.84),q*q,flow))
+   // A second, deliberate tap during the pull is a push off the lip.
+   // Holding the first jump still ends with both boots on the rock.
+   if(a.pressed<motion.buffer)g.spring=true
+   if(q===1){
+    a.vx=dir*mix(144,Climb.RUN,flow);route.land(g.p)
+    a.impact=.12;grip=a.pose=null
+    if(g.spring){
+     route.leave(612);a.cut=!a.holding;emit('jump',a.x,a.y)
+    }
+   }
+  }
+  function after(b,dir){
+   if(wall)return wallHints(b,dir)
+   const name=a.on?.name
+   const hint=def.hints?.[name]
+   if(hint&&a.landed>.1)route.hint('route-'+name,hint.replaceAll('{jump}',b),4300)
+   if(a.mode==='swing'&&sling.age>1.1)route.hint('rope-jump','Lean into the swing. Press '+b+' again to leap.',3600)
+   if(a.mode==='hang'&&grip.p.seam&&grip.time>.44)route.hint('reach','Move along the crack. Press '+b+' to push off.',4600)
+   if(a.mode==='hang'&&!grip.p.seam&&grip.time>.8)route.hint('mantle','Hold '+b+' to pull up.',3200)
+   if(a.arrived&&a.mode==='ground'&&dir===exit&&(exit>0?a.x>=W-36:a.x<=36)){
+    route.onward();return true
+   }
+  }
+  function wallHints(b,dir){
+   const dist=abs(a.x-WEST-239)
+   Climb.rush(.12+.26*clamp(1-dist/560)+.08*wet,1200+1400*clamp(1-dist/600))
+   if(a.on&&['anchor','launch','arches'].includes(a.on.name)&&a.landed>.09)route.hint('line','Hold '+b+' to catch the rope. Jump again to let go.',4400)
+   if(a.on?.name==='anchor'&&a.falls&&a.landed>.3)route.hint('arc','Let the rope carry you up before you leap.',3600)
+   if(a.mode==='swing'&&sling.age>1.45)route.hint('sling','Steer into the swing. Tap '+b+' to leap off.',3600)
+   if(a.on&&a.landed>.1&&(a.on.name==='spray'||a.on.name==='rowan'&&a.x<1050))route.hint('spray','Where the leaves rise, hold '+b+' to ride the spray.',3900)
+   if(a.on?.name==='approach'&&a.landed>.65)route.hint('curl','Follow the leaves. The mist curls back to the left.',3800)
+   if(a.on?.name==='falls'&&a.landed>2.6)route.hint('run','Take a run at the gap. Jump from the very edge.',3400)
+   if(a.on?.name==='base'&&a.landed>.16)route.hint('granite',`Hold ${b} to reach the pale crack above.`,3900)
+   if(a.mode==='hang'&&grip.p.seam&&grip.time>.45)route.hint('hands',`Move along the crack. Press ${b} again to spring up.`,4650)
+   if(a.mode==='hang'&&!grip.p.seam&&grip.time>.85)route.hint('pull',`Hold ${b} to pull up.`,3300)
+   if(a.arrived&&a.on?.name==='rim'&&a.x>1548&&dir>0){route.onward();return true}
+   if(a.arrived>4&&a.on?.name==='rim')route.hint('tarn','Blue Tarn is just over the rim.',3900)
+
+  }
+  function look(){
+   if(a.mode==='wall')a.pose={kind:'brace',side:a.wall,x:a.x+11*a.wall,y:a.y-29,q:clamp(a.wallTime/.14)}
+   return a
+  }
+  return {id,W,H,WEST,FACE,POOL,paths,ropes,spray,current,seams,walls,exit,camps:route.camps,lamps:route.lamps,surface:route.surface,look,press:route.press,release:route.release,enter:route.enter}
+  }
+ return {next,trailhead,lantern,motion,place,pitch,at,walk,chime,rush,encounter,clamp,mix,ease,HALF,TALL,HAND,G,RUN,JUMP,camera}
 })()

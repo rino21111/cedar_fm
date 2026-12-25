@@ -670,12 +670,12 @@ function controls(){
   highwire:'Walk around broken boards. Move up or down across the planks, or tap the intact wood.',
   icefall:'Tap a floe or press a direction to hop. Wait for the drifting ice to come close. Head up into a tunnel to leave.',
   crag:'Tap a bright rock edge or press Left, Up or Right for each reach. Down goes back one hold. At the rim, take the rope down or walk right to the summit.',
-  lanternwood:'Left and right to run. Space or Up to jump, held longer to go higher. Keep holding it in the air near a lantern seed to catch it, lean where you want to go, and let go for a hop. Jump into a trunk to stick, then jump again to kick off.',
+  lanternwood:'Run left or right. Hold Space, Up or ▲ to jump and catch the edge. Keep holding to pull up. On a thin crack, move along it and jump again. Catch the rope the same way, then jump as you swing up.',
   weepingstair:'Hold Space, Up or ▲ to jump and reach. Move along a crack and jump again to push off. On a rope, steer with the swing and tap jump to let go. Hold jump in rising spray to ride it up.',
-  sleepingstones:'Left and right to run. Space or Up to jump, held longer to go higher. Everything moves in time with the radio. Keep holding jump in the air near a lit rune to hang on, and let go while it is moving to be thrown.',
-  starhollow:'Left and right to run. Space or Up to jump, held longer to go higher. The headlamp points the way he faces, and the crystal it touches is solid while the light is on it. Press jump again in the air and hold to aim. Release to leap along the beam.',
-  crown:'Left and right to run. Space or Up to jump, held longer to go higher. Everything you learned on the way up works here. Keep holding jump in the air to take hold of whatever is near.',
-  windward:'Left and right to run. Space or Up to jump, held longer to go higher. Press and hold it again in the air to throw your line at blue ice, lean with the swing and let go to fly. Jump into an ice wall to stick, then jump again to kick off.',
+  sleepingstones:'Hold jump to catch the tops of the boulders or hop the low stones at the waterline. Move along a thin crack and jump again. On the rope, lean toward the far bank and leap on the upswing.',
+  starhollow:'Jump into one wall and press jump again to kick across. Alternate sides to climb the gap. Hold jump to catch the lip, or to cling to the pale cracks.',
+  crown:'Hold jump to catch a crack or a rope. Leap from one rope and keep holding jump for the next. If you come up short, try again from the needle between them. Finish to the left.',
+  windward:'Thin snow splits underfoot. Keep moving or climb back up from the ice below. Hold jump to catch a rope, lean into the swing and jump again as the knot rises.',
   ravine:'Ring the trail bell. Follow PEAK to the right to climb, or DOWN to the left to walk back.',
   timberline:'Tap the water to rest by the tarn. Tap the path to stand up. Follow PEAK to keep climbing.',
   saddle:'Follow PEAK to the right for Windward Ice. Hold Shift to jog in either direction.'+(s.discover.binoculars?' Press N to watch the ridge.':''),
@@ -2344,7 +2344,7 @@ document.addEventListener('keydown',e=>{
   return
  }
  if(['arrowup','arrowleft','arrowright','arrowdown',s.keys.left,s.keys.right,s.keys.up,s.keys.down,'shift'].includes(key)){
-  // The last move off the Crown points left, straight at the downhill
+  // The last move off Summit Ridge points left, straight at the downhill
   // exit. Ignore OS repeats after changing between climbing and walking.
   if(e.repeat&&!held.has(key)&&(Discover.rooms[s.room]?.climb||window.Alpine?.rooms[s.room])){e.preventDefault();return}
   if(key!=='shift'&&(v.dance||target?.id==='dance'))interrupt()

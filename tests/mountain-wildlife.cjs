@@ -10,11 +10,7 @@ function visit(id){
  const world={window,Image:class{constructor(){images.push(this)}},ClimbPaint:{},
   WindwardClimber:{begin(){},advance(){}},Climb:{encounter(s,x){calls.push(x)}},
   SceneRaster:{loadImage(image){return new Promise(resolve=>image.onload=()=>resolve(image))}},
-  Lanternwood:{surface:(x,y)=>y+35},Weepingstair:{FACE:300,POOL:1800}}
- if(!['lanternwood','weepingstair'].includes(id)){
-  runInNewContext(readFileSync(join(__dirname,'../js/climb-paint.js'),'utf8'),world)
-  world.ClimbPaint=window.ClimbPaint
- }
+  Weepingstair:{FACE:300,POOL:1800}}
  runInNewContext(readFileSync(join(__dirname,'../js/'+id+'-scene.js'),'utf8'),world)
  const scene=window[sceneName]
  scene.begin()
@@ -27,32 +23,54 @@ function visit(id){
  return {scene,images,calls,tick}
 }
 
-for(const id of ['lanternwood','weepingstair','sleepingstones','starhollow','windward','crown']){
- test(id+' discards late image completions even when a new visit has begun',async()=>{
-  const {scene,images}=visit(id),old=images.slice()
-  assert.ok(old.length)
-  const previous=scene.prepare?.()
+test('Granite Wall discards late image completions even when a new visit has begun',async()=>{
+ const {scene,images}=visit('weepingstair'),old=images.slice()
+ assert.ok(old.length)
+ const previous=scene.prepare()
+ scene.drop()
+ scene.begin()
+ // No canvas is available in this test. Stale callbacks must not allocate one.
+ for(const image of old)image.onload()
+ await previous
+ assert.equal(scene.ready(),false)
+})
+
+const {visit:pitch}=require('./support/pitch.cjs')
+for(const id of ['lanternwood','sleepingstones','starhollow','windward','crown']){
+ test(id+' paints locally and releases its layers when leaving',()=>{
+  const {W}=pitch(id),name=id[0].toUpperCase()+id.slice(1)
+  const layers=[],noop=()=>{},calls=[]
+  const world={window:{[name]:W},Climb:{clamp:x=>x,at:(p,x)=>W.surface(x,p.path[0][1]-50,p.path[0][1]+50),
+   encounter(s,x){calls.push(x)}},WindwardClimber:{begin:noop,advance:noop},
+   MountainValley:{paint:noop},MountainSky:{paint:noop},MountainStone:{paint:noop},
+   document:{createElement(){const c={getContext:()=>({scale:noop,translate:noop})};layers.push(c);return c}}}
+  for(const f of ['mountain-birds','mountain-scene',id+'-scene']){
+   runInNewContext(readFileSync(join(__dirname,'../js/'+f+'.js'),'utf8'),world)
+   Object.assign(world,world.window)
+  }
+  const scene=world[name+'Scene']
+  scene.prepare();scene.begin()
+  assert.equal(layers.length,3)
+  assert.ok(layers.every(c=>c.width>0&&c.height<=4096))
+  assert.ok(scene.ready())
+  if(id==='lanternwood'){
+   const tick=(mode,calm=false)=>scene.advance(1/60,{calm},{mode,x:681,y:2980},[])
+   tick('tug');assert.equal(calls.length,0)
+   tick('ground')
+   const bird=scene.interest
+   for(let i=0;i<18;i++)tick('ground')
+   const x=bird.x
+   tick('ground',true)
+   assert.ok(bird.x>x&&bird.x<x+6)
+   assert.equal(calls.length,1)
+  }
   scene.drop()
-  scene.begin()
-  // No canvas is available in this test. Stale callbacks must not allocate one.
-  for(const image of old)image.onload()
-  await previous
   assert.equal(scene.ready(),false)
+  assert.ok(layers.every(c=>!c.width))
+  scene.begin();assert.equal(layers.length,6)
+  scene.drop()
  })
 }
-
-test('a rescue leaves waxwings perched and Less motion never rewinds their flight',()=>{
- const {scene,calls,tick}=visit('lanternwood')
- tick({mode:'tug'})
- assert.equal(calls.length,0)
- tick({mode:'ground'})
- const bird=scene.interest
- for(let i=0;i<48;i++)tick()
- const x=bird.x
- tick({},true)
- assert.ok(bird.x>x&&bird.x<x+6)
- assert.equal(calls.length,1)
-})
 
 test('a trout leaps just once on crossing the pool and keeps its arc in reduced motion',()=>{
  const {scene,calls,tick}=visit('weepingstair')

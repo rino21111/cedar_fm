@@ -23,7 +23,10 @@ function visit(ice=false,{wall=0,end=950,native=false}={}){
  const scene={advance(dt,s,a,list){events.push(...list)}}
  window.WindwardScene=scene
  const ctx={window,Discover,document,SceneRaster:{snap:x=>x}}
- for(const file of ['windward','climb'])runInNewContext(readFileSync(join(__dirname,'../js/'+file+'.js'),'utf8'),ctx)
+ for(const file of ['climb','mountain-pad','windward']){
+  runInNewContext(readFileSync(join(__dirname,'../js/'+file+'.js'),'utf8'),ctx)
+  ctx.Climb=window.Climb
+ }
  const {Climb,Windward}=window
  const ridge=ice?null:Climb.place({id:'ridge',W:1920,H:1600,camps:[[150,960,1],[1200,640,1]],
   paths:[Climb.walk([[10,960],[end,960]]),Climb.walk([[1130,640],[1300,640]])],
@@ -84,7 +87,8 @@ for(const ice of [false,true]){
    return height
   })
   const [low,medium,high]=heights
-  assert.ok(low>18&&low<28&&medium>53&&medium<78&&high>102&&high<108,String(heights))
+  const peak=ice?113:105 // granite launches at 612, plain trails at 590
+  assert.ok(low>18&&low<28&&medium>53&&medium<78&&Math.abs(high-peak)<3,String(heights))
  })
  test(where+' • a buffered jump lands first, key repeat never auto-jumps',()=>{
   const {s,key,release,tick,until,state,events}=visit(ice)
@@ -201,7 +205,7 @@ for(const ice of [false,true]){
  })
  test(where+' • balancing on the lip does not loop the landing animation',()=>{
   const {s,tick,state,events}=visit(ice,{end:430})
-  s.p.x=ice?437:436
+  s.p.x=(ice?state().on.r:430)+6
   tick(60)
   assert.equal(state().mode,'ground')
   assert.equal(events.filter(e=>e.type==='land').length,0)

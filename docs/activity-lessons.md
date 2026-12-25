@@ -84,27 +84,15 @@ For music changes, listen through a loop boundary. Bring the 808, desk gates and
 
 **Try both sides of a fork.** Reload at the lantern below the traverse. Climb beside the spray, then use the dry flakes to the right. A checkpoint belongs on common ground. Miss the first catch and check where the boots land.
 
-**Make the landing part of the choice.** In Lantern Wood, a missed bounce can put the player on a low root where the next jump is still interesting. Test the miss deliberately. Check that the player can see a way out before moving again.
+**Start with what the player remembers doing.** Scrambling over boulders, picking a dry crossing and pushing off opposing walls belong to this mountain. Asking the player to learn a new power every few hundred metres made the climb feel like a string of unrelated games. A new profile, a change of light and a different use for the same reach can give a place an identity.
 
-**Teach a shape and bring it back.** On the Crown, a bright upturned ribbon first offers a running jump across the ravine. The same curl faces left on the sunrise crossing. Try both crossings at a run, then take the smaller steps. Test the early and late edges of the takeoff window with two thumbs.
+**Make the landing part of the choice.** Missing the high line on Tarn Boulders puts you on the low stones. On Summit Ridge an early leap between ropes can land you on the needle. Try reaching the far rope from there. A missed jump should leave a visible way forward or a short trip back.
 
-**Give the cue time to travel.** The embers crossing the giant’s shoulder show the height and direction of each sweep. Both sides light up before a clap. Check this on a narrow phone, where the hands themselves can start offscreen. A player should be able to read the rhythm with sound muted.
+**Draw from the surface you can touch.** A thin warm line is a handhold. A broad top can take a boot. Follow the rope all the way back to its anchor and check the view from below, where the next move has to read before the player commits. Look for unconnected masses against open sky and watch the moving edge of the water as the camera climbs.
 
-**Honor the last frame the player saw.** The Hollow’s swinging prism can turn between the release and the next physics step. Follow the beam that was drawn at release. Check both edges of the alignment and play on from the rock below. On Windward Ice, let go of the tram wire early and see whether the landing on the shelf leaves time for the second swing.
+**Let the mountain notice the player.** A dipper leaves the fallen cedar as you approach. The dog notices a passing bird and shakes off the falls. Keep the landing edge visible, let movement interrupt an idle gesture immediately, and check that missing sounds never delay a jump. Switch Less motion mid-flight and check that an animal keeps its place.
 
-**Let players read the route.** In the Hollow of Stars, the dog can bound ahead while the last occupied stone stays lit under the player. Pause for a few seconds on each step and check that the next pawprint is visible.
-
-[Watch both timings](mountain-timing.mp4) · [Climb from the lower tram to Bellweather Peak](mountain-crossing.mp4)
-
-The short comparison shows the faster route on the bottom, played at 80% speed alongside the same stretch with different timing on top. Each pair starts from the same approach. Watch the boots at the second mushroom, the low clap, the swinging glass, the release from the wire and the last ribbon of light.
-
-[Compare the six routes and the sunrise crossing](mountain-routes.mp4) with the earlier layouts. The two sides show different ways to play the same stretch.
-
-**Let the mountain notice the player.** A frightened hare leaves prints on the snow. A stone face wakes when a boot lands. The dog notices a passing animal, shakes off the falls or gets a chin scratch when you linger. These moments belong to something the player already does. Keep the landing edge visible, let movement interrupt an idle gesture immediately, and check that missing sounds never delay a jump.
-
-[Watch the same inputs before and after the wildlife pass](mountain-life.mp4). The pause on the ice shows the companions up close.
-
-**Repeat the crossing after a fall.** Let the sun catch you on the first ribbon, then take another run from the lantern. Check that the whale returns with the sun. Switch Less motion while a flock or the whale is in flight. Its pace can change, but it should keep moving along the same path.
+[Watch the climb from Cedar Run to Summit Ridge](mountain-pitches.mp4)
 
 **Test the first press after a turn.** Hold a direction, rotate the phone and place a thumb on the new layout. Late resize events at the same size must leave that new press alone. Overlap two directions briefly and lift each finger in turn. Check that the last one down has control and that lifting both brings you to a stop.
 

@@ -12,7 +12,7 @@ function mountain(discover={}){
  const w={Path2D:class{moveTo(){}lineTo(){}closePath(){}},SceneRaster:{snap:Math.round,scale:4/3},Scene:{load:id=>loaded.push(id)},
   Journal:{remember:noop},document:{hidden:false},matchMedia:()=>({matches:false})}
  w.window=w
- for(const name of ['discover','alpine','climb',...climbs,'upperline'])
+ for(const name of ['discover','alpine','mountain-pad','climb',...climbs,'upperline'])
   runInNewContext(readFileSync(join(__dirname,'../js/'+name+'.js'),'utf8'),w,{filename:name+'.js'})
  const {Discover,Climb}=w
  const s={room:'station',p:{},dog:{},day:4,muted:true,keys:{},discover}
@@ -47,7 +47,7 @@ function mountain(discover={}){
 test('PEAK starts below the unpowered tram. Both taps and walking lead through three lookouts to the peak',()=>{
  const {s,enter,exit,Climb,items,loaded,Discover,leg}=mountain()
  enter('station',null)
- assert.match(items().peakStart,/Lantern Wood/)
+ assert.match(items().peakStart,/Cedar Run/)
  assert.equal(exit(false),'lanternwood')
  assert.equal(exit(true),'lanternwood')
  for(const [i,id] of route.entries()){

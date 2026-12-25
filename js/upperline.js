@@ -4,8 +4,8 @@
 window.Upperline=(()=>{
  'use strict'
  const {sin}=Math
- const PLACES=[['lanternwood','Lantern Wood','Dusk'],['weepingstair','The Granite Wall','Cedar Falls'],['sleepingstones','The Sleeping Stones','Late evening'],
-  ['starhollow','The Hollow of Stars','Midnight'],['windward','Windward Ice','Before dawn'],['crown','The Crown','Sunrise']]
+ const PLACES=[['lanternwood','Cedar Run','The creek'],['weepingstair','The Granite Wall','Cedar Falls'],['sleepingstones','Tarn Boulders','Blue Tarn'],
+  ['starhollow','The Chimney','Sunset'],['windward','Windward Ice','Before dawn'],['crown','Summit Ridge','Sunrise']]
  const been=(s,id)=>!!s.discover.visits?.includes(id)
  const running=s=>!!s.discover.upperLine
  function board(s,api,from){

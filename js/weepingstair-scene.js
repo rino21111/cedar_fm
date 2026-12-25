@@ -229,8 +229,8 @@ window.WeepingstairScene=(()=>{
   g.drawImage(img,0,h,960,1536-h,0,y+h,960,1536-h)
  }
  // Hanging slings. Only the knotted, bright end takes a hand.
- function lines(g,t,cam,a){
-  for(const r of Weepingstair.ropes){
+ function lines(g,t,cam,a,W=Weepingstair){
+  for(const r of W.ropes){
    if(r.y>cam+552||r.y+r.len+37<cam)continue
    const held=a.line?.a===r
    const end=held?WindwardClimber.hand(a):{x:r.x+sin(r.angle)*r.len,y:r.y+cos(r.angle)*r.len}
@@ -311,14 +311,14 @@ window.WeepingstairScene=(()=>{
  }
  // The spray turns upward in small gusts. Leaves ride the core while
  // lighter wisps peel away. All of it stays behind the rope and rider.
- function air(g,t,cam,a){
+ function air(g,t,cam,a,W=Weepingstair,wake=burst){
   g.save()
-  for(const j of Weepingstair.spray){
+  for(const j of W.spray){
    const {base,top,r}=j
    if(base<cam-20||top>cam+590)continue
    const rising=a.rising&&a.y>=top-12&&a.y<base+32
    const power=rising?clamp(a.charge??0):0,h=base-top
-   const center=y=>Weepingstair.current(j,y)
+   const center=y=>W.current(j,y)
    // The orange leaves and the wisps describe the same moving air
    // that carries the player. Keep the bend visible from below.
    const pools=j.bend?4:1
@@ -359,11 +359,12 @@ window.WeepingstairScene=(()=>{
    }
    if(rising)shine(g,a.x,a.y+6,35+29*power,'212,255,245',.35+.49*power,60)
   }
-  if(burst)release(g,burst)
+  if(wake)release(g,wake)
   g.restore()
  }
- function lamp(g,c,lit,t){
-  const x=c.x-36*c.face,y=Weepingstair.surface(x,c.y-34,c.y+34)??c.y
+ function lamp(g,c,lit,t,W=Weepingstair){
+  let x=c.x-36*c.face,y=W.surface(x,c.y-34,c.y+34)
+  if(y==null){x=c.x;y=c.y}
   g.save();g.translate(x,y)
   g.fillStyle='#1e172666';g.beginPath();g.ellipse(6,1,10,2,0,0,PI*2);g.fill()
   g.scale(c.face,1)
@@ -490,5 +491,5 @@ window.WeepingstairScene=(()=>{
   g.restore()
   if(!s.calm)for(const b of butterflies)if(b.y>cam-12&&b.y<cam+720)butterfly(g,b,t)
  }
- return {begin,advance,landscape,actors,prepare,get interest(){return interest},drop,ready:()=>!!art.gorge||files.every(f=>art[f])}
+ return {lines,air,lamp,begin,advance,landscape,actors,prepare,get interest(){return interest},drop,ready:()=>!!art.gorge||files.every(f=>art[f])}
 })()

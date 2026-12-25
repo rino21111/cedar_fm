@@ -5,9 +5,9 @@ const {readFileSync}=require('node:fs')
 const {join}=require('node:path')
 const {runInNewContext}=require('node:vm')
 
-const PLACES={lanternwood:'Lanternwood',weepingstair:'Weepingstair',sleepingstones:'Sleepingstones',starhollow:'Starhollow',crown:'Crown'}
+const PLACES={lanternwood:'Lanternwood',weepingstair:'Weepingstair',sleepingstones:'Sleepingstones',starhollow:'Starhollow',windward:'Windward',crown:'Crown'}
 function visit(id,saved){
- const noop=()=>{},held=new Set(),window={Windward:{pad:()=>null}},Discover={add(p){Object.assign(this,p)}}
+ const noop=()=>{},held=new Set(),window={Windward:{pad:()=>null},MountainPad:()=>null},Discover={add(p){Object.assign(this,p)}}
  let place,saves=0
  const s={room:id,p:{},dog:{},keys:{use:'e',up:'w',left:'a',right:'d',down:'s',call:'c'},discover:saved?{[id]:saved}:{},calm:false,muted:true}
  const v={t:0},api={fx:noop,save(){saves++},toast:noop,go:noop}

@@ -199,15 +199,15 @@ window.GraniteArt=(()=>{
   rowan:82,chock:68,right:101,pine:100,notch:114,scree:86,shelf:156,step:57,
   slab:106,lookout:59,flowers:127,shale:38,spruce:99,slant:63,corner2:109,lip:46,falls:185,rim:109}
  const gardens=['promontory','root','launch','anchor','sill','approach','cairn','bank','base','ferns','rowan','pine','shelf','flowers','spruce','rim']
- function slab(g,l,field){
-  const {name,l:x,r:end,path}=l,w=end-x,y=at(l,x),depth=depths[name]
-  const shallow=['first','second','third'].includes(name),sand=name==='bank'
+ function slab(g,l,field,opt={}){
+  const {name,l:x,r:end,path}=l,w=end-x,y=at(l,x),depth=opt.depth??depths[name]
+  const shallow=opt.shallow??['first','second','third'].includes(name),sand=opt.sand??name==='bank'
   const highWall=y<1260
   const pen=SceneRaster.shape(g),p=pen(0,0)
   const {box,noise,dot}=SceneRaster.pens(g)
-  const c=highWall?high:stone
-  if(name==='root'||name==='split'||name==='launch')return slabSurface(g,l,field,c,sand,shallow)
-  const cut=shallow?4043:0
+  const c=opt.palette??(highWall?high:stone)
+  if(!opt.depth&&(name==='root'||name==='split'||name==='launch'))return slabSurface(g,l,field,c,sand,shallow)
+  const cut=shallow?(opt.water||4043):0
   const front=path.flat(),toe=cut||y+depth
   // The water at the foot of each boulder reflects its dark, wet skirt.
   if(cut){
@@ -248,7 +248,7 @@ window.GraniteArt=(()=>{
   slabSurface(g,l,field,c,sand,shallow)
  }
  function slabSurface(g,l,field,c,sand,shallow){
-  const {name,l:x,r:end}=l,w=end-x,y=at(l,x),green=gardens.includes(name)
+  const {name,l:x,r:end}=l,w=end-x,y=at(l,x),green=l.green??gardens.includes(name)
   const {box,noise,oval,dot}=SceneRaster.pens(g)
   // A crossing of sun and shade like the path at Fern Falls. Keep the
   // thin broken band of pale granite free of roots and hanging moss.
@@ -532,7 +532,7 @@ window.GraniteArt=(()=>{
   const makeLayer=(w,h,paint)=>{
    const c=document.createElement('canvas')
    c.width=w;c.height=h
-   const g=c.getContext('2d')
+   const g=c.getContext('2d',{willReadFrequently:true})
    g.imageSmoothingEnabled=false
    paint(g)
    return c
@@ -583,5 +583,5 @@ window.GraniteArt=(()=>{
   }
   return {draw,drop(){for(const c of [back,middle,west,...fronts])c.width=0}}
  }
- return {make,spray}
+ return {make,spray,slab,slabSurface,fissure,joint,stone,high,wet}
 })()
