@@ -203,13 +203,13 @@ window.Ski=(()=>{
  // ---- the two ends
  const SKIS=[1478,452]
  function items(s,put){
-  if(s.room==='crest')put('skiDown','Ski down to the forest',SKIS[0]-34,322,92,138,SKIS[0]-52,452,'right')
+  if(s.room==='crest')put('skiDown','Ski down to the forest',SKIS[0]-34,322,1620-SKIS[0]+34,175,SKIS[0]-52,452,'right')
   if(s.room==='station'&&saved(s)?.runs&&Upperline.running(s))put('skiUp','Back up with the skis',RACK-26,306,52,130,RACK+34,428,'left')
  }
  const RACK=538
  // Skis on, and off the end of the mountain
  function set(s,api){if(!off)api.fx('cloth',.5);off=true;if(s.calm)api.go('ski');else{s.p.dir='right';api.through('ski',...room.arrival)}}
- function edge(s,api,dx){if(s.room!=='crest'||dx<.6||s.p.x<1582)return false;set(s,api);return true}
+ function edge(s,api,dx){if(s.room!=='crest'||dx<.6||s.p.x<1552)return false;set(s,api);return true}
  function use(id,s,api){
   if(id==='skiDown'){set(s,api);return true}
   if(id==='skiUp'){up(s,api);return true}
