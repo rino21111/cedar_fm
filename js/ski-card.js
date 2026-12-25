@@ -1,5 +1,5 @@
-/* The trail map at the bottom. One band for each place, the way the hill runs
-   through it, with his line drawn over it and what it was worth. */
+/* The end of a run: the photo, what it all came to, and each place in turn.
+   The trail map with his line on it is kept in the journal. */
 window.SkiCard=(()=>{
  'use strict'
  const {min,max,round,floor,ceil}=Math,H=window.SkiHill,{clamp}=H
@@ -22,36 +22,55 @@ window.SkiCard=(()=>{
   }
  }
  const n=x=>(x||0).toLocaleString('en')
+ // A small window on each place: its own sky, its trees or stone, its snow
+ function glimpse(g,p,w,h){
+  const L=SkiScene.look(p.id),sky=SkiScene.skies(p.id),far=SkiScene.range(p.id),z=h/430
+  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high'
+  if(sky)g.drawImage(sky,min(p.id==='windward'?620:360,1584-w/z),90,w/z,430,0,0,w,h);else SkiPlaces.air(g,p.id,w,h)
+  if(far)g.drawImage(far,200,0,w/z,640,0,h*.12,w,640*z)
+  for(const [o,c] of [[0,L.lit],[.05,L.mid],[.13,L.shade],[.24,L.deep]]){g.fillStyle=c;g.beginPath();g.moveTo(0,h);for(let i=0;i<=20;i++){const u=i/20;g.lineTo(u*w,h*(.64+o+.2*u+.05*Math.sin(u*7)))}g.lineTo(w,h);g.fill()}
+ }
+ const caption=k=>k?.spun>1?k.spun+' times round, over the lake':k?.spun?'Once round, over the lake':'Over the lake'
  function open(s,api,run){
-  let left=false
+  let left=false,frame=0
   const home=()=>{if(left)return;left=true;api.go('station',632,424,'left')}
-  api.show('Your line down the mountain',host=>{
+  api.show('Your run down the mountain',host=>{
    const root=document.createElement('div');root.className='ski-card'
    const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
-   const head=make('p','ski-total');head.append(make('b','',n(run.score)),make('span','',run.record?'Your best run yet':run.top?'Best run '+n(run.top):'First run down'))
-   root.append(head)
-   const photo=make('canvas','ski-photo');photo.setAttribute('role','img');photo.setAttribute('aria-label','A photo of the last jump, over the lake')
-   const line=Ski.unpack(run.line),old=run.old?Ski.unpack(run.old):null,list=make('ol'),views=[]
-   for(const p of H.PLACES){
-    const li=make('li'),cv=make('canvas'),was=run.best[p.id]||0,now=run.places[p.id]||0
-    cv.setAttribute('aria-hidden','true')
-    const row=make('div');row.append(make('strong','',p.name),make('span','ski-now',n(now)),make('small',now>was&&was?'new':'',now>was&&was?'New best':was?'Best '+n(was):''))
-    li.append(cv,row);list.append(li);views.push([cv,p])
-   }
+   // ---- the picture, and what the whole run came to
+   const print=make('figure','ski-print'),photo=make('canvas');photo.setAttribute('role','img');photo.setAttribute('aria-label','A photo of the last jump, over the lake')
+   print.append(photo,make('figcaption','',caption(run.photo)))
+   const total=make('p','ski-total'),sum=make('b','',n(run.score));total.append(make('span',run.record?'ski-best':'',run.record?'Best run yet':run.top?'Best '+n(run.top):'First run down'),sum)
+   const c=run.count,facts=make('p','ski-facts')
+   if(c)for(const [v,one,many] of [[c.flips,'flip','flips'],[c.bells,'bell','bells'],[c.chain,'in a row','in a row']])if(v){const q=make('span');q.append(make('b','',n(v)),' '+(v===1?one:many));facts.append(q)}
+   const top=make('section','ski-top');top.append(print,total,facts)
+   // ---- place by place
+   const list=make('ol','ski-list'),views=[[photo,(g,w,h)=>SkiScene.postcard(g,w,h,run.photo)]]
+   H.PLACES.forEach((p,i)=>{
+    const li=make('li'),cv=make('canvas'),was=run.best[p.id]||0,now=run.places[p.id]||0,up=was&&now>was
+    cv.setAttribute('aria-hidden','true');li.style.setProperty('--i',i)
+    const name=make('div');name.append(make('strong','',p.name));if(was)name.append(make('small',up?'ski-best':'',up?'New best':'Best '+n(was)))
+    li.append(cv,name,make('span','ski-now',n(now)));list.append(li);views.push([cv,(g,w,h)=>glimpse(g,p,w,h)])
+   })
    const row=make('div','ski-go'),button=(text,go)=>{const b=make('button','',text);b.type='button';b.onclick=()=>{api.fx('click');go()};row.append(b);return b}
    const first=button('Ski it again',()=>{left=true;api.close();Ski.again()}),last=button('Take them off',()=>{api.close();home()})
-   root.append(photo,list,row);host.append(root);first.focus({preventScroll:true})
+   const side=make('section','ski-side');side.append(list,row);root.append(top,side);host.append(root);first.focus({preventScroll:true})
    function size(){
     const dpr=min(3,window.devicePixelRatio||1)
-    for(const [cv,p] of [[photo,null],...views]){const w=round(cv.clientWidth*dpr),h=round(cv.clientHeight*dpr);if(!w||!h||cv.width===w&&cv.height===h)continue;cv.width=w;cv.height=h;p?band(cv.getContext('2d'),p,w,h,line,old):SkiScene.postcard(cv.getContext('2d'),w,h,run.photo)}
+    for(const [cv,draw] of views){const w=round(cv.clientWidth*dpr),h=round(cv.clientHeight*dpr);if(!w||!h||cv.width===w&&cv.height===h)continue;cv.width=w;cv.height=h;draw(cv.getContext('2d'),w,h)}
    }
    const watch=new ResizeObserver(size);watch.observe(root);size()
+   // The total runs up to where it ends. A screen reader hears only the end.
+   if(!s.calm){
+    const t0=performance.now();sum.setAttribute('aria-label',n(run.score))
+    const tick=t=>{const u=clamp((t-t0)/900);sum.textContent=n(round(run.score*(1-(1-u)**3)));if(u<1)frame=requestAnimationFrame(tick)};frame=requestAnimationFrame(tick)
+   }else root.classList.add('calm')
    return {
     key(e){
      if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return false
      (document.activeElement===first?last:first).focus();return true
     },
-    destroy(){watch.disconnect();if(!left)setTimeout(home,0)}
+    destroy(){cancelAnimationFrame(frame);watch.disconnect();if(!left)setTimeout(home,0)}
    }
   })
  }

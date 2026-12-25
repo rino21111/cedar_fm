@@ -7,7 +7,7 @@ window.Ski=(()=>{
  const {abs,min,max,round,floor,PI}=Math
  const H=window.SkiHill,{clamp,mix,ease}=H,W=1584,RATE=8
  const ride=SkiRide.make(),a=ride.a
- let S,A,pad=null,ready=false,extent=960,over=0,tape=[],ghost=null,name=null,owed=0,pace=1/60,total=0
+ let S,A,pad=null,ready=false,extent=960,over=0,tape=[],ghost=null,name=null,owed=0,pace=1/60,total=0,count=null
  const saved=s=>s.discover.ski
  // A line only fits the hill it was skied on.
  const HILL=round(H.LENGTH),drawn=k=>k?.hill===HILL?k.line:null
@@ -25,15 +25,15 @@ window.Ski=(()=>{
   }
  }
  function begin(s){
-  ride.place(40,s.day||1);over=0;tape=[];owed=total=0;pace=1/60;name=null
+  ride.place(40,s.day||1);over=0;tape=[];owed=total=0;pace=1/60;name=null;count={flips:0,bells:0,chain:0,lake:0}
   ghost=player(drawn(saved(s)));SkiScene.fresh();SkiScene.begin(a);SkiScene.follow(0,a,extent,true)
  }
  function enter(s,api,from){
-  pad?.remove();pad=null;input.reset()
+  pad?.remove();pad=null;upright.close();input.reset()
   if(s.room!=='ski'){SkiSound.stop();if(from==='ski'){SkiScene.drop();ready=false}return}
   S=s;A=api;begin(s)
   pad=window.MountainPad?.({press:input.press,release:input.release,turn(){}},'Jump. Keep holding to flip.','windward')
-  pad?.classList.add('ski')
+  pad?.classList.add('ski');upright.open()
   ready=true;call(H.PLACES[0])
   window.FieldActivities?.start(s,'ski')
  }
@@ -48,7 +48,7 @@ window.Ski=(()=>{
   function reset(){keys.clear();a.held=false;pad?.cancelTouches?.()}
   window.addEventListener?.('blur',reset)
   // A mouse on the picture does the same as the key.
-  const down=e=>e.pointerType==='mouse'&&!e.button&&S?.room==='ski'&&ready&&!a.done&&e.target?.closest?.('#stage')
+  const down=e=>e.pointerType==='mouse'&&!e.button&&S?.room==='ski'&&ready&&!a.done&&e.target?.closest?.('#stage,#skiView')
   window.addEventListener?.('pointerdown',e=>{if(down(e))press()})
   window.addEventListener?.('pointerup',e=>{if(e.pointerType==='mouse'&&!keys.size)release()})
   return {key,reset,press,release}
@@ -69,6 +69,7 @@ window.Ski=(()=>{
    const events=ride.advance(dt)
    if(!a.done&&tape.length<=a.clock*RATE&&tape.length<3200)tape.push([round(a.x/2),round(a.y/2),round(a.angle*50),a.flip||a.roll?min(-1,round((a.turn+a.roll)*10)):a.air?-1:0])
    for(const e of events)happen(e,s)
+   if(a.leap===1)count.lake=max(count.lake,a.spun)
    SkiScene.advance(dt,s,a,events);SkiSound.advance(s,a,events)
    if(!a.done)SkiScene.follow(dt,a,extent)
    if(name&&(name.t+=dt)>3.4)name=null
@@ -83,37 +84,65 @@ window.Ski=(()=>{
   return true
  }
  function notes(){
-  if(a.clock>1)hint('jump',(touch()?'Tap ▲':'Press Space')+' to jump. Keep holding to flip.',5200)
+  if(a.clock>1)hint(touch()?'tap':'jump',(touch()?'Tap anywhere':'Press Space')+' to jump. Keep holding to flip.',5200)
   if(H.gusts.some(g=>a.x>g.l-500&&a.x<g.r))hint('gust','Jump here and the wind will carry you.',3800)
   if(H.shelves.some(g=>a.x>g.l&&a.x<g.r)&&!a.on)hint('high','There is a line up there. Jump from the lip to reach it.',4200)
  }
  function happen(e,s){
   if(e.type==='place')call(e.place)
+  if(e.type==='flip')count.flips++
+  if(e.type==='bell')count.bells++
+  if(e.type==='bank')count.chain=max(count.chain,e.links)
   if(e.type==='done')over=.001
  }
  function arrive(s,api){
   const old=saved(s)||{},best={...old.best},gained=[]
   for(const p of H.PLACES){const n=a.places[p.id]||0;if(n>(best[p.id]||0)){if(best[p.id])gained.push(p.id);best[p.id]=n}}
-  const line=pack(tape),record=a.score>=(old.top||0)||!drawn(old)
-  const run={score:a.score,places:{...a.places},line,old:drawn(old),best:old.best||{},top:old.top||0,record:!!old.top&&a.score>=old.top,gained,photo:a.photo}
-  keep({runs:(old.runs||0)+1,best,top:max(old.top||0,a.score),line:record?line:old.line,hill:HILL,photo:a.photo,day:s.day,minute:s.minute,first:old.first||{day:s.day,minute:s.minute}})
+  const photo=a.photo&&{...a.photo,spun:count.lake},line=pack(tape),record=a.score>=(old.top||0)||!drawn(old)
+  const run={score:a.score,places:{...a.places},line,old:drawn(old),best:old.best||{},top:old.top||0,record:!!old.top&&a.score>=old.top,gained,photo,count}
+  keep({runs:(old.runs||0)+1,best,top:max(old.top||0,a.score),line:record?line:old.line,hill:HILL,photo,day:s.day,minute:s.minute,first:old.first||{day:s.day,minute:s.minute}})
   if(!old.runs)Journal.remember?.(s,'skiRun','We skied down from the top of Bellweather. He kept jumping out to run beside me, and he never once wanted to stop.')
   api.save();SkiCard.open(s,api,run)
  }
  function again(){begin(S);call(H.PLACES[0])}
  // ---- what the room looks like
- function viewX(width){extent=width;return (W-width)/2}
- const left=()=>SceneRaster.snap((W-extent)/2)
+ /* Held upright, a phone gets a picture of its own that fills the screen. The
+    house's canvas is far too wide for that, so this one lies over it. */
+ const upright=(()=>{
+  let c=null,g=null,watch=null,w=0,h=0
+  const tall=typeof matchMedia==='function'?matchMedia('(max-aspect-ratio:1/1)'):null
+  function size(){
+   const b=c.parentNode;if(!b?.clientWidth)return
+   const r=b.clientHeight/b.clientWidth;w=round(clamp(900/r,420,760));h=round(w*r)
+   const x=round(w*4/3),y=round(h*4/3);if(c.width!==x||c.height!==y){c.width=x;c.height=y}
+  }
+  function open(){
+   const game=document.querySelector?.('#game');if(c||!game?.append)return
+   c=document.createElement('canvas');c.id='skiView';c.setAttribute('aria-hidden','true');g=c.getContext('2d');game.append(c)
+   if(typeof ResizeObserver==='function'){watch=new ResizeObserver(size);watch.observe(game)}
+   size()
+  }
+  function close(){watch?.disconnect();if(c){c.width=0;c.remove()}c=g=watch=null}
+  return {open,close,get g(){if(!c||!tall?.matches||!w)return null;return g},get w(){return w},get h(){return h}}
+ })()
+ let across=960
+ function viewX(width){across=width;const u=upright.g;extent=u?upright.w:width;SkiScene.view(u?upright.h:540);return (W-width)/2}
+ const left=()=>SceneRaster.snap((W-across)/2)
+ // Draws in whichever picture is showing
+ function onto(g,fn){
+  const u=upright.g
+  if(u){u.setTransform(4/3,0,0,4/3,0,0);u.save();fn(u);u.restore()}
+  else{g.save();g.translate(left(),0);g.beginPath();g.rect(0,0,extent,540);g.clip();fn(g);g.restore()}
+ }
  function landscape(g,art,s,v){
   if(!ready){S=s;begin(s);ready=true}
-  g.save();g.translate(left(),0);g.beginPath();g.rect(0,0,extent,540);g.clip()
-  SkiScene.paint(g,s,a,extent,v.t,ghost);SkiScene.finish(g,s,a,extent,v.t);g.restore()
+  onto(g,g=>{SkiScene.paint(g,s,a,extent,v.t,ghost);SkiScene.finish(g,s,a,extent,v.t)})
  }
  let coarse=null
  const touch=()=>coarse??=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches
  function text(g,t,x,y,size,c='#fff6dc',w=600){for(const [d,k] of [[size>20?2.4:1.6,'#12163adc'],[0,c]]){g.fillStyle=k;PanelType.draw(g,t,x+d*.7,y+d,size,w)}}
- function actors(g,s){
-  g.save();g.translate(left(),0);g.beginPath();g.rect(0,0,extent,540);g.clip()
+ function actors(g,s){onto(g,g=>figures(g,s));return true}
+ function figures(g,s){
   const mid=extent/2,c=a.chain,y=touch()?78:56
   g.textAlign='center';g.textBaseline='middle'
   text(g,round(total).toLocaleString('en'),mid,y,24)
@@ -127,7 +156,6 @@ window.Ski=(()=>{
    text(g,name.p.name,mid,186,extent<700?25:32,'#fff6dc',extent*.86)
    text(g,b?'Best '+b.toLocaleString('en'):name.p===H.PLACES[0]?a.snow.name:H.altitude(name.p.x).toLocaleString('en',{maximumFractionDigits:0})+' m',mid,216,16,'#ffd489',extent*.8);g.globalAlpha=1
   }
-  g.restore();return true
  }
  const room={title:'The way down',climb:true,steady:true,art:'bluepeaks',directArt:true,refineForeground:true,outside:true,width:W,height:540,
   needs:['bluepeaks'],prepare:()=>SkiPlaces.load().then(SkiScene.open),arrival:[W/2,420,'right'],bounds:[14,200,W-14,540],

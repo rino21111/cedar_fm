@@ -322,12 +322,12 @@ window.SkiPlaces=(()=>{
   return c
  })
  // Down through the clouds, between the ridge and the ice
- function cloud(g,a,w,t,calm){
+ function cloud(g,a,w,t,calm,tall=540){
   const p=H.PLACES[1],u=1-abs(a.x-p.x-100)/1500;if(u<=0)return
   const k=ease(u*1.7);if(!art.billows)return
-  g.globalAlpha=ease(u*1.5-.35)*.86;g.fillStyle=mixed(clamp((a.x-p.x+700)/1400));g.fillRect(0,0,w,540);g.imageSmoothingEnabled=true
-  for(let i=0;i<20;i++){
-   const s=bank(i%4%3),sw=s.width,sh=s.height,z=(1.1+1.5*rand(i,141))*(i<8?.7:1.5),v=calm?.25:1,W=w+sw*z*2,x=((rand(i,142)*W-t*v*(300+190*z))%W+W)%W-sw*z,y=((rand(i,144)*1100-t*v*(130+90*z))%1100+1100)%1100-300
+  g.globalAlpha=ease(u*1.5-.35)*.86;g.fillStyle=mixed(clamp((a.x-p.x+700)/1400));g.fillRect(0,0,w,tall);g.imageSmoothingEnabled=true;const deep=tall+560
+  for(let i=0;i<20*tall/540;i++){
+   const s=bank(i%4%3),sw=s.width,sh=s.height,z=(1.1+1.5*rand(i,141))*(i<8?.7:1.5),v=calm?.25:1,W=w+sw*z*2,x=((rand(i,142)*W-t*v*(300+190*z))%W+W)%W-sw*z,y=((rand(i,144)*deep-t*v*(130+90*z))%deep+deep)%deep-300
    g.globalAlpha=k*.94;g.drawImage(s,x,y,sw*z,sh*z)
   }
   g.globalAlpha=1

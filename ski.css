@@ -1,25 +1,48 @@
-/* The trail map, after a run */
-.ski-card{display:flex;flex-direction:column;gap:12px;width:100%;max-width:640px;margin:auto;padding:10px;box-sizing:border-box}
-.ski-total{margin:0;display:flex;align-items:baseline;justify-content:center;gap:12px;color:#ffe4b2}
-.ski-total b{font-size:34px;color:#fff6dc}
-.ski-card ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.ski-card li{position:relative;border:3px solid #4a2a22;outline:1px solid #ffce7c;outline-offset:-3px;overflow:hidden}
-.ski-card canvas{display:block;width:100%;height:clamp(64px,13dvh,116px)}
-.ski-card .ski-photo{height:clamp(84px,22dvh,190px);border:5px solid #f6ead2;box-sizing:border-box;box-shadow:0 3px 0 #0006}
-.ski-card li div{position:absolute;inset:8px 12px auto;display:flex;align-items:baseline;gap:10px;color:#fff6dc;text-shadow:0 2px 0 #12163a,0 0 6px #12163a}
-.ski-card strong{flex:1;font-size:17px}.ski-now{font-size:20px;font-weight:700}.ski-card small{font-size:13px;color:#ffe4b2;white-space:nowrap}.ski-card small.new{color:#ffc94f;font-weight:700}
-.ski-go{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.ski-go button{padding:11px 18px;min-height:44px;border:1px solid #ffe4b22e;border-radius:9px;background:#20162acc;color:#fff1cf;font:inherit;cursor:pointer}
-.ski-go button:first-child{background:#a5431fc9;border-color:#ffe4b28a}
-.ski-go button:hover,.ski-go button:focus-visible{border-color:#ffe4b2;outline:0;background:#c2552a}
-/* One thing to press, so the whole of the stone under the picture is the key */
-#windwardPad.ski .walk{display:none}
-#windwardPad.ski{justify-content:flex-end}
-#windwardPad.ski .up::after{inset:-58dvh -30vw -60px -100vw}
-@media(max-width:520px){.ski-card li div{flex-wrap:wrap;gap:0 8px;inset:6px 9px auto}.ski-card strong{flex-basis:100%;font-size:15px}.ski-now{font-size:17px}}
-@media(max-height:460px){.ski-card .ski-photo{width:210px;height:104px;margin:auto}.ski-card{max-width:760px;gap:7px;padding:4px}.ski-card ol{grid-template-columns:repeat(3,1fr)}.ski-total b{font-size:26px}.ski-card li div{flex-wrap:wrap;gap:0 8px;inset:4px 8px auto}.ski-card strong{flex-basis:100%;font-size:14px}.ski-now{font-size:16px}}
+/* The end of a run */
+.ski-card{--gold:#ffc94f;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:clamp(18px,3.4vw,44px);width:100%;max-width:980px;min-height:100%;margin:auto;padding:12px 16px;box-sizing:border-box;font-family:var(--pixel);color:#fff1cf}
+.ski-card canvas{display:block}
+.ski-top,.ski-side{min-width:0}
+.ski-print{margin:0 auto 16px;padding:9px 9px 0;max-width:460px;background:#f7eeda;box-shadow:0 10px 26px #0008;rotate:-1.4deg;animation:ski-print .5s cubic-bezier(.2,.9,.3,1.15) both}
+.ski-print canvas{width:100%;height:clamp(120px,30vh,250px)}
+.ski-print figcaption{padding:7px 4px 9px;font-size:14px;line-height:1;text-align:center;color:#6b4632}
+.ski-total{margin:0;display:grid;justify-items:center;gap:7px;line-height:1}
+.ski-total span{font-size:15px;color:#d9bf9b}.ski-card .ski-best{color:var(--gold)}
+.ski-total b{font-size:clamp(40px,6.4vh,58px);font-weight:700;color:#fff8e6;font-variant-numeric:tabular-nums}
+.ski-facts{margin:12px 0 0;display:flex;justify-content:center;gap:20px;font-size:14px;line-height:1;color:#d9bf9b}.ski-facts b{color:#fff1cf}
+.ski-list{list-style:none;margin:0;padding:0}
+.ski-list li{display:grid;grid-template-columns:74px minmax(0,1fr) auto;align-items:center;gap:13px;padding:6px 0;border-top:1px solid #ffe4b21c;animation:ski-row .35s calc(.18s + var(--i)*.07s) both}
+.ski-list li:first-child{border:0}
+.ski-list canvas{width:74px;height:clamp(32px,5.6vh,44px);border-radius:3px}
+.ski-list div{display:grid;gap:5px;line-height:1}
+.ski-list strong{font-size:16px;font-weight:600;white-space:nowrap}.ski-list small{font-size:12px;color:#b89c80}
+.ski-now{font-size:18px;line-height:1;font-variant-numeric:tabular-nums}
+.ski-go{display:flex;gap:10px;margin-top:16px}
+.ski-go button{flex:1;padding:0 12px;min-height:48px;border:1px solid #ffe4b238;border-radius:8px;background:none;color:#ffe9c4;font:600 16px/1 var(--pixel);white-space:nowrap;cursor:pointer}
+.ski-go button:first-child{flex:1.5;background:#c2552a;border-color:#ffb27a;color:#fffaf0}
+.ski-go button:hover{border-color:#ffe4b2}.ski-go button:focus-visible{outline:2px solid #ffe4b2;outline-offset:2px}
+.ski-card.calm *{animation:none}
+@keyframes ski-print{from{opacity:0;rotate:3deg;translate:0 -16px}}
+@keyframes ski-row{from{opacity:0;translate:0 7px}}
+@media(prefers-reduced-motion:reduce){.ski-card *{animation:none!important}}
 @media(max-aspect-ratio:1/1){
- #windwardPad.ski{justify-content:center}
- #windwardPad.ski .up{width:132px;height:132px}
- #windwardPad.ski .up::after{inset:-60px -50vw}
+ .ski-card{grid-template-columns:minmax(0,1fr);gap:clamp(12px,2.4vh,24px);align-content:center;max-width:460px;padding:8px 16px 14px}
+ .ski-print{width:86%;margin-bottom:clamp(10px,2vh,18px)}.ski-print canvas{height:clamp(104px,20vh,210px)}
 }
+@media(max-aspect-ratio:1/1) and (max-height:740px){
+ .ski-card{gap:9px;padding:6px 16px 10px}.ski-print{width:74%;padding:7px 7px 0;margin-bottom:9px}.ski-print canvas{height:18vh}.ski-print figcaption{font-size:12px;padding:6px 2px 7px}
+ .ski-total{gap:5px}.ski-total b{font-size:38px}.ski-facts{margin-top:9px}
+ .ski-list li{padding:4px 0}.ski-list canvas{height:clamp(28px,5.4vh,38px)}.ski-go{margin-top:9px}.ski-go button{min-height:44px;font-size:15px}
+}
+@media(max-height:460px) and (min-aspect-ratio:1/1){
+ .ski-card{padding:4px 12px;gap:24px}.ski-print{padding:6px 6px 0;margin-bottom:9px;max-width:300px}.ski-print canvas{height:34vh}.ski-print figcaption{font-size:12px;padding:5px 2px 6px}
+ .ski-total b{font-size:32px}.ski-total{gap:4px}.ski-total span{font-size:13px}.ski-facts{margin-top:8px;font-size:12px}
+ .ski-list li{padding:3px 0}.ski-list canvas{height:28px;width:58px}.ski-list li{grid-template-columns:58px minmax(0,1fr) auto}.ski-list div{display:flex;align-items:baseline;gap:9px}.ski-list strong{font-size:14px}.ski-now{font-size:15px}.ski-go{margin-top:8px}.ski-go button{min-height:40px;font-size:14px}
+}
+/* Upright, the hill fills the screen */
+#skiView{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:none;image-rendering:crisp-edges;image-rendering:pixelated}
+@media(max-aspect-ratio:1/1){#skiView{display:block}}
+/* One thing to press, so the whole picture is the key and nothing is drawn on it */
+#windwardPad.ski{inset:0;padding:0;z-index:2}
+#windwardPad.ski :is(.walk,.shelf){display:none}
+#windwardPad.ski .up,#windwardPad.ski .up.on{position:absolute;inset:0;width:100%;height:100%;opacity:0;background:none!important}
+#game:has(#windwardPad.ski) #feedback{top:auto;bottom:max(12%,calc(env(safe-area-inset-bottom) + 40px))}

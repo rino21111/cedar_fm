@@ -6,7 +6,7 @@ window.SkiScene=(()=>{
  const {abs,min,max,sin,cos,PI,floor,ceil,round,hypot,atan2,exp,atan}=Math
  const H=window.SkiHill,P=window.SkiPlaces,{look}=P,{clamp,mix,ease,rand}=H,F=4/3,CW=480,TALL=800,BLEND=420,HEAD=60,GOLD='#ffc94f'
  const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=max(1,ceil(w));c.height=max(1,ceil(h));return c}
- let skies={},tiles={},strips={},chunks=new Map(),decks={},ready=false,plan=null,bits=[],rings=[],words=[],cam=null,dog=null,shown=null,tracks=[],stage=null,wake=[],shake=0,flash=0
+ let skies={},tiles={},strips={},chunks=new Map(),decks={},ready=false,plan=null,bits=[],rings=[],words=[],cam=null,dog=null,shown=null,tracks=[],stage=null,wake=[],shake=0,flash=0,V=540
  const CanvasBin={drawImage(){}}
  const cols=s=>MountainStone.palette(s).face
  // ---- once, behind the curtain
@@ -153,6 +153,8 @@ window.SkiScene=(()=>{
   // Beside a cliff the light comes in from the open side as well.
   for(let x=x0;x<x0+CW+2;x+=6){const y=H.ground(x),near=faces.length?clamp(min(...faces.map(f=>abs(f-x)))/420):1;g.globalAlpha=near;g.drawImage(dark,x,y,6,400);g.fillStyle=L.deep;g.fillRect(x,y+399,6,tall)}
   g.globalAlpha=1
+  // The picture can reach below this sheet. Let it end in the same dark.
+  const end=g.createLinearGradient(0,top+tall-260,0,top+tall-6);end.addColorStop(0,L.deep+'00');end.addColorStop(1,L.deep);g.fillStyle=end;g.fillRect(x0,top+tall-260,CW+2,260)
   yield
   for(const q of H.ices)if(q.r>x0-60&&q.l<x0+CW+60){gorge(g,q,L,x0,top,tall);yield}
   for(const q of H.falls)if(q.r>x0-60&&q.l<x0+CW+60){gorge(g,q,L,x0,top,tall);yield}
@@ -243,11 +245,13 @@ window.SkiScene=(()=>{
  }
  const fresh=()=>{plates={}}
  // ---- the eye
+ // How tall the picture is. On an upright phone it fills the screen.
+ const view=h=>{if(h!==V){V=h;cam=null}}
  /* The eye rides on a soft arm. It matches his speed rather than his place, so a
     landing or a burst moves him in the picture and never jolts the picture. */
  function follow(dt,a,extent,snap){
-  const base=clamp(extent/1040,.52,.86),up=H.ground(a.ex)-a.y,high=clamp((up-110)/800),fast=clamp((a.vx-460)/320),far=a.leap===1?.56:a.track?a.track.kind==='loop'?.84:.74:1
-  const z=base*mix(1,.66,ease(high))*mix(1.04,.92,fast)*far,wide=extent/z,ahead=a.track?.42:.3,want=a.track?a.y-60:mix(a.y-34,H.ground(a.ex+wide*.24)-60,a.leap===1?.36:.42),vx=a.evx*SkiRide.PACE*a.slow
+  const upright=V>600,base=clamp(extent/1040,upright?.58:.52,.86),up=H.ground(a.ex)-a.y,high=clamp((up-110)/800),fast=clamp((a.vx-460)/320),far=a.leap===1?.56:a.track?a.track.kind==='loop'?.84:.74:1
+  const z=base*mix(1,upright?.8:.66,ease(high))*mix(1.04,.92,fast)*far,wide=extent/z,ahead=a.track?.42:.3,want=a.track?a.y-60:mix(a.y-34,H.ground(a.ex+wide*.24)-60,a.leap===1?.36:.42),vx=a.evx*SkiRide.PACE*a.slow
   if(!cam||snap)cam={x:0,z,vz:0,px:a.ex,vx,py:want,vy:0,ahead}
   cam.ahead+=(ahead-cam.ahead)*(1-exp(-dt*1.6))
   const n=max(1,ceil(dt*120))
@@ -257,7 +261,7 @@ window.SkiScene=(()=>{
    cam.vy+=((want-cam.py)*V*V-cam.vy*2*V)*h;cam.py+=cam.vy*h
    cam.vz+=((z-cam.z)*Z*Z-cam.vz*2*Z)*h;cam.z+=cam.vz*h
   }
-  cam.wide=extent/cam.z;cam.tall=540/cam.z;cam.x=cam.px-cam.wide*cam.ahead
+  cam.wide=extent/cam.z;cam.tall=V/cam.z;cam.x=cam.px-cam.wide*cam.ahead
   // Never lose him off the edge, however big the jump.
   cam.y=clamp(cam.py,a.y+36-cam.tall*.62,a.y-104+cam.tall*.4)-cam.tall*.47
   if(shake&&!snap){cam.x+=5*shake*sin(a.clock*61);cam.y+=6*shake*sin(a.clock*73)}
@@ -265,12 +269,14 @@ window.SkiScene=(()=>{
  const trend=x=>{const p=H.place(x),a=H.ground(p.x),b=H.ground(p.end);return mix(a,b,(x-p.x)/(p.end-p.x))}
  function backdrop(g,a,w,p,al){
   const u=clamp((cam.x-p.x)/(p.end-p.x),-.1,1.1),img=skies[p.id],off=clamp((cam.y+cam.tall*.5-trend(cam.x+cam.wide*.4))/500,-1,1)
-  g.globalAlpha=al;g.drawImage(img,-mix(150,1584-w-150>150?620:300,u)*(1584-w)/800,-mix(20,250,clamp(u))-off*26)
+  // A taller picture takes a closer crop, so the sky still reaches the snow.
+  const K=max(1,V/690);w/=K;g.save();g.scale(K,K);const low=V/K-540
+  g.globalAlpha=al;g.drawImage(img,-mix(150,1584-w-150>150?620:300,u)*(1584-w)/800,-mix(20,250-low,clamp(u))-off*26*(low?.4:1))
   for(const k of [0,1]){
-   const s=strips[p.id+k],r=k?.34:.14,o=-(((cam.x*r)%1600)+1600)%1600,y=(k?92:4)-off*(k?110:44)
-   for(let x=o;x<w;x+=1600)g.drawImage(s,x,y)
+   const s=strips[p.id+k],r=k?.34:.14,o=-(((cam.x*r)%1600)+1600)%1600,y=(k?92:4)+low*.7-off*(k?110:44)
+   for(let x=o;x<w;x+=1600){g.drawImage(s,x,y);if(y+639<V/K)g.drawImage(s,0,638,1600,1,x,y+638,1600,V/K-y-638)}
   }
-  g.globalAlpha=1
+  g.restore();g.globalAlpha=1
  }
  function paint(g,s,a,w,t,old){
   prepare();if(!cam)follow(0,a,w,true)
@@ -338,13 +344,13 @@ window.SkiScene=(()=>{
   // What it was worth, left in the air behind him
   g.textAlign='center';g.textBaseline='middle'
   for(const q of words){
-   const y=max(cam.y+(122+(3-min(3,q.up))*22)/cam.z,q.y+(a.y-96-q.y)*.84-34*ease(q.q*1.4)-q.up*24/cam.z),k=clamp(q.q*9)*clamp((1-q.q)*3),z=17/cam.z,x=max(cam.x+95/cam.z,q.x+(a.x-q.x)*.84)
+   const y=max(cam.y+(122+(3-min(3,q.up))*22)/cam.z,q.y+(a.y-96-q.y)*.84-34*ease(q.q*1.4)-q.up*24/cam.z),k=clamp(q.q*9)*clamp((1-q.q)*3),z=17/cam.z,x=max(cam.x+124/cam.z,q.x+(a.x-q.x)*.84)
    g.globalAlpha=k;for(const [d,c] of [[1.6,'#14173ae0'],[0,'#fff6dc']]){g.fillStyle=c;PanelType.draw(g,q.text+' +'+q.n,x+d,y+d,z,420)}
   }
   g.globalAlpha=1;g.restore()
   if(!s.calm&&!H.caves.some(q=>a.x>q.l+300&&a.x<q.r-200))weather(g,s,a,w,t,L)
-  P.cloud(g,a,w,t,s.calm)
-  if(flash&&!s.calm){g.globalAlpha=flash*flash*.6;g.fillStyle='#fffdf4';g.fillRect(0,0,w,540);g.globalAlpha=1}
+  P.cloud(g,a,w,t,s.calm,V)
+  if(flash&&!s.calm){g.globalAlpha=flash*flash*.6;g.fillStyle='#fffdf4';g.fillRect(0,0,w,V);g.globalAlpha=1}
  }
  function double(g,q,a){
   stage??=canvas(200,200);const b=stage.getContext('2d');b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,200,200);b.setTransform(F,0,0,F,100,140)
@@ -356,7 +362,11 @@ window.SkiScene=(()=>{
   const z=max(w/1100,h/620);g.save();g.beginPath();g.rect(0,0,w,h);g.clip();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high'
   if(skies.lanternwood)g.drawImage(skies.lanternwood,242,60,1100,620,(w-1100*z)/2,(h-620*z)/2,1100*z,620*z);else P.air(g,'lanternwood',w,h)
   const s=strips.lanternwood1||strip('lanternwood',1);g.drawImage(s,0,60,1600,580,(w-1600*z*.8)/2,h-250*z,1600*z*.8,464*z)
-  g.translate(w*.5,h*.46);g.scale(z*2.5,z*2.5);man(g,0,30,-.12,k?.turn||0,{...pose,hip:6,lean:.6,ay:-5,by:-4,cx:-12,cy:-24,dx:18,dy:-27,ax:6,bx:-2},{pup:{out:false},clock:1},'#fff0a8',0)
+  // The lake, a long way down, with the trees standing on their heads in it
+  const y=h*.84;g.save();g.beginPath();g.rect(0,y,w,h-y);g.clip();g.fillStyle='#5b9aa8';g.fillRect(0,y,w,h-y);g.globalAlpha=.42;g.translate(0,2*y);g.scale(1,-1);g.drawImage(s,0,60,1600,580,(w-1600*z*.8)/2,h-250*z,1600*z*.8,464*z);g.restore()
+  g.fillStyle='#e9f6f2';g.globalAlpha=.75;g.fillRect(0,y,w,max(1,h*.008));g.globalAlpha=.3;for(let i=0;i<14;i++)g.fillRect(rand(i,161)*w,y+(h-y)*(.15+.8*rand(i,162)),w*(.04+.1*rand(i,163)),max(1,h*.006));g.globalAlpha=1
+  g.translate(w*.5,h*.45)
+  g.scale(h/330*2.6,h/330*2.6);man(g,0,30,-.12,k?.turn||0,{...pose,hip:6,lean:.6,ay:-5,by:-4,cx:-12,cy:-24,dx:18,dy:-27,ax:6,bx:-2},{pup:{out:false},clock:1},'#fff0a8',0)
   g.restore()
  }
  // ---- pieces
@@ -467,10 +477,10 @@ window.SkiScene=(()=>{
   const n=a.snow.id==='wind'?70:a.snow.id==='fresh'?58:30
   g.fillStyle=L.lit
   for(let i=0;i<n;i++){
-   const d=.35+rand(i,51)*.9,x=(((rand(i,52)*1700-cam.x*cam.z*d-t*(a.snow.id==='wind'?210:40)*d)%(w+60))+w+60)%(w+60)-30,y=(((rand(i,53)*900+t*(34+40*d)-cam.y*cam.z*d*.6)%570)+570)%570-10
+   const d=.35+rand(i,51)*.9,x=(((rand(i,52)*1700-cam.x*cam.z*d-t*(a.snow.id==='wind'?210:40)*d)%(w+60))+w+60)%(w+60)-30,y=(((rand(i,53)*2*V+t*(34+40*d)-cam.y*cam.z*d*.6)%(V+30))+V+30)%(V+30)-10
    g.globalAlpha=.3+.5*d*rand(i,54);const z=d>.95?3:d>.6?2.25:1.5;g.fillRect(round(x*F)/F,round(y*F)/F,z*(a.snow.id==='wind'?2.4:1),z)
   }
   g.globalAlpha=1
  }
- return {postcard,open:open_,skies:id=>skies[id],begin,prepare,drop,fresh,advance,follow,paint,finish,man,sky,get cam(){return cam},build,look,shine:()=>shown}
+ return {postcard,view,open:open_,skies:id=>skies[id],range:id=>strips[id+1],begin,prepare,drop,fresh,advance,follow,paint,finish,man,sky,get cam(){return cam},build,look,shine:()=>shown}
 })()
