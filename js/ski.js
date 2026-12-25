@@ -164,7 +164,7 @@ window.Ski=(()=>{
   return {open,close,get g(){if(!c||!tall?.matches||!w)return null;return g},get w(){return w},get h(){return h}}
  })()
  let across=960
- function viewX(width){across=width;const u=upright.g;extent=u?upright.w:width;SkiScene.view(u?upright.h:540);return (W-width)/2}
+ function viewX(width){across=width;const u=upright.g;extent=u?upright.w:width;SkiScene.view(u?upright.h:540,!u&&touch());return (W-width)/2}
  const left=()=>SceneRaster.snap((W-across)/2)
  // Draws in whichever picture is showing
  function onto(g,fn){
@@ -181,7 +181,7 @@ window.Ski=(()=>{
  function text(g,t,x,y,size,c='#fff6dc',w=600){for(const [d,k] of [[size>20?2.4:1.6,'#12163adc'],[0,c]]){g.fillStyle=k;PanelType.draw(g,t,x+d*.7,y+d,size,w)}}
  function actors(g,s){onto(g,g=>figures(g,s));return true}
  function figures(g,s){
-  const mid=extent/2,c=a.chain,y=touch()?78:56
+  const mid=extent/2,c=a.chain,low=!upright.g&&touch(),y=low?44:touch()?78:56
   g.textAlign='center';g.textBaseline='middle'
   text(g,round(total).toLocaleString('en'),mid,y,24)
   if(c.points){
@@ -191,8 +191,9 @@ window.Ski=(()=>{
   }
   if(name){
    const k=ease(name.t*2.6)*ease((3.4-name.t)*2),b=saved(s)?.best?.[name.p.id];g.globalAlpha=k
-   text(g,name.p.name,mid,186,extent<700?25:32,'#fff6dc',extent*.86)
-   text(g,b?'Best '+b.toLocaleString('en'):name.p===H.PLACES[0]?a.snow.name:H.altitude(name.p.x).toLocaleString('en',{maximumFractionDigits:0})+' m',mid,216,16,'#ffd489',extent*.8);g.globalAlpha=1
+   const at=low?138:186
+   text(g,name.p.name,mid,at,extent<700?25:32,'#fff6dc',extent*.86)
+   text(g,b?'Best '+b.toLocaleString('en'):name.p===H.PLACES[0]?a.snow.name:H.altitude(name.p.x).toLocaleString('en',{maximumFractionDigits:0})+' m',mid,at+30,16,'#ffd489',extent*.8);g.globalAlpha=1
   }
  }
  const room={title:'The way down',climb:true,steady:true,art:'bluepeaks',directArt:true,refineForeground:true,outside:true,width:W,height:540,
