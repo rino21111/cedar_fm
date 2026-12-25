@@ -1042,16 +1042,6 @@ window.CoffeeArt=(()=>{
    const y=95+i*10,x=36+i*2
    path('#ffe8b3d4',[x+7+(i%2?0:6),y,x,y+2],1.5)
   }
-  g.font='bold 10px Cedar,monospace';g.fillStyle='#ffedc9';g.textAlign='right'
-  for(let i=0;i<4;i++){
-   const x=32+i*4,y=101+i*20,value=400-100*i
-   if(refined){
-    g.fillStyle='#281123'
-    PanelType.draw(g,value,x+1,y+1,14)
-    g.fillStyle='#fff2cf'
-   }
-   PanelType.draw(g,value,x,y,refined?14:10)
-  }
   if(refined){
    for(const x of [-51,51]){
     ell(x,41,5,6,ink);ell(x,41,4,5,horizontal(x,4,steel))
@@ -1074,6 +1064,15 @@ window.CoffeeArt=(()=>{
   plate('backglass',-115,-64,279,261,rearGlass,7)
   if(level>.001)meniscus(tilt,level,t,coffee)
   plate(refined?'engraved':'frontglass',-115,-64,279,261,()=>frontGlass(refined),9)
+  // Letter the glass after scaling it, or the digits lose whole strokes.
+  g.save();g.font='bold 10px Cedar,monospace';g.textAlign='right'
+  for(let i=0;i<4;i++){
+   const x=32+i*4,y=101+i*20,value=400-100*i
+   if(refined){g.fillStyle='#281123';PanelType.draw(g,value,x+1,y+1,14)}
+   g.fillStyle=refined?'#fff2cf':'#ffedc9'
+   PanelType.draw(g,value,x,y,refined?14:10)
+  }
+  g.restore()
  }
  function rinseBowl(){
   shadow(16,45,108,27)

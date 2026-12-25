@@ -225,8 +225,8 @@ window.RouteBoard=(()=>{
     const col=here?'#ffcf66':on?'#331a1a':'#a9b3a4'
     label(g,text(id),t.x+t.w/2,t.y+t.h/2+t.size*.36,t.size,col)
    }else{
-    const col=here?'#ffcf66':on?(hot?'#ffd05c':'#ffeec2'):'#b8b7a088'
-    box(g,t.x,t.y,t.w,t.h,4,hot?'#5a2a1ff0':on||here?'#24161ce0':'#24161c70')
+    const col=here?'#ffcf66':on?(hot?'#ffd05c':'#ffeec2'):'#c9c5b0'
+    box(g,t.x,t.y,t.w,t.h,4,hot?'#5a2a1ff0':on||here?'#24161ce0':'#24161cb0')
     label(g,text(id),t.x+t.w/2,t.y+t.h/2+t.size*.36,t.size,col)
    }
    g.restore()
