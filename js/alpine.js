@@ -387,8 +387,9 @@ window.Alpine=(()=>{
   const high=s.room==='crest',rain=s.rain*(high?.44:1)
   // Below the inversion the rain is still visible from the peak.
   if(rain>.025){
-   g.fillStyle='rgba(49,67,102,'+rain*.33+')'
+   g.fillStyle='rgba(49,67,102,'+rain*(high?.33:.33*blue)+')'
    g.fillRect(0,0,W,540)
+   if(!high)WeatherArt.overcast(g,0,0,W,540,rain*(1-blue)*(s.room==='saddle'?.75:1))
   }
   const gold=clamp(1-Math.abs((s.minute<720?365:1084)-s.minute)/126)*(1-rain)
   if(gold){
@@ -406,19 +407,28 @@ window.Alpine=(()=>{
    // separately drawn near rail, which shares the same lighting pass.
    let wash=dye
    if(rooms[s.room]){
-    // Keep the contrast in the dirt, rock and snow. A cool multiply
-    // pass leaves moonlit edges bright enough to read under the haze.
+    // Moonlight takes the colour out before it takes the light. Cool the
+    // daytime greens and browns first, then multiply, so the lit side of
+    // a rock stays clear of its shadow. A flat haze turned both to mud.
     g.save()
+    g.globalAlpha=blue*.56
+    g.globalCompositeOperation='color'
+    g.fillStyle='#4f69a3'
+    g.fillRect(0,0,W,540)
     g.globalAlpha=blue
     g.globalCompositeOperation='multiply'
-    g.fillStyle=high?'#6a84b5':s.room==='saddle'?'#667ead':'#657db1'
+    const moon=g.createLinearGradient(0,0,0,540)
+    moon.addColorStop(0,'#26356c')
+    moon.addColorStop(.32,high?'#465a8e':'#4a5f97')
+    moon.addColorStop(.65,high?'#566ba0':'#5c74aa')
+    moon.addColorStop(1,high?'#4a5e90':'#4a5f93')
+    g.fillStyle=moon
     g.fillRect(0,0,W,540)
     g.restore()
     const veil=g.createLinearGradient(0,0,0,540)
-    veil.addColorStop(0,'#050b24e6')
-    veil.addColorStop(.32,'#0d1840a9')
-    veil.addColorStop(.65,high?'#0b174677':'#0a173985')
-    veil.addColorStop(1,high?'#09153c83':'#07112da0')
+    veil.addColorStop(0,'#050b2480')
+    veil.addColorStop(.36,'#0d184024')
+    veil.addColorStop(1,'#07112d1c')
     wash=veil
    }
    g.fillStyle=wash;g.globalAlpha=blue;g.fillRect(0,0,W,540);g.globalAlpha=1

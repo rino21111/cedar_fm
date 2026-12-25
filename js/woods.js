@@ -579,8 +579,8 @@ window.Woods=(()=>{
    fill(g,0,0,w,540,grad);g.globalAlpha=1
   }
   if(s.rain>.01){
-   g.globalAlpha=s.rain
-   fill(g,0,0,w,540,night?'#2f3e563d':'#20335a58');g.globalAlpha=1
+   if(night){g.globalAlpha=s.rain;fill(g,0,0,w,540,'#2f3e563d');g.globalAlpha=1}
+   else WeatherArt.overcast(g,0,0,w,540,s.rain)
   }
   if(r==='lake'){
    const x=691,y=43

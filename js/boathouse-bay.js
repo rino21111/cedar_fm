@@ -411,5 +411,5 @@ window.BoathouseBay=(()=>{
   g.restore()
   return (x0+921)*.75
  }
- return {paint,lights}
+ return {paint,lights,aperture}
 })()

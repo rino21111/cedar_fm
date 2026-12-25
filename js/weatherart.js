@@ -519,6 +519,22 @@ window.WeatherArt=(()=>{
   }
   g.restore()
  }
+ // The paintings are all of fine days. Under rain, take the blue out of
+ // the sky, hold back the sunlit clouds and the patches of sun on the
+ // ground, then let the whole view down to one soft, even light.
+ function overcast(g,x,y,w,h,amount){
+  if(amount<=.01)return
+  g.save()
+  // The sky has the furthest to go. Leave the ground some of its green.
+  const slate=g.createLinearGradient(x,y,x,y+h)
+  slate.addColorStop(0,'#7a90a3e6');slate.addColorStop(.3,'#7a90a3d2');slate.addColorStop(.62,'#7a90a399')
+  for(const [mode,ink,a] of [['color',slate,1],['darken','#93a4b1',.62],['multiply','#a3b4c4',.6]]){
+   g.globalCompositeOperation=mode
+   g.globalAlpha=min(1,amount)*a
+   g.fillStyle=ink;g.fillRect(x,y,w,h)
+  }
+  g.restore()
+ }
  function airlight(g,s,t,night){
   const w=air(s)
   if(!w||!w.heat||night)return
@@ -561,5 +577,5 @@ window.WeatherArt=(()=>{
   radial(g,x,103,width*.96,578,night?'#cfe9ff':'#e1edff')
   g.restore()
  }
- return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,wetGround,airlight,breath,flash}
+ return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,wetGround,overcast,airlight,breath,flash}
 })()

@@ -831,6 +831,7 @@ function lightAndWater(g,s,v,t,night,dawn){
  if(night){
   g.globalCompositeOperation='multiply';fill(g,0,0,400,360,'#2c4da2')
   g.globalCompositeOperation='source-over';fill(g,0,0,400,360,'#16346943')
+ }else if(s.rain>.02){WeatherArt.overcast(g,0,0,400,380,s.rain)
  }else if(sky.heat>.25){glow(g,229,241,174,'#ffda7154')}
  const dx=(v.viewCenter??480)-480
  if(s.passageArt!=='refined')for(let i=0;i<46;i++){

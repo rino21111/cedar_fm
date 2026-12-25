@@ -277,8 +277,9 @@ window.TeaLife=(()=>{
   const dusk=night?1:clamp(max((s.minute-1064)/46,(373-s.minute)/48))
   if(low&&!night)rect(g,542,81,640,167,'#ff93352c')
   if(s.rain>.01){
+   if(!night)WeatherArt.overcast(g,542,81,640,167,s.rain)
    g.save();g.globalAlpha=s.rain
-   rect(g,542,81,640,167,'#28467868')
+   if(night)rect(g,542,81,640,167,'#28467868')
    for(let i=0;i<133;i++){
     const y=round((seed(i)*167+t*(148+seed(i+8)*110))%167)
     rect(g,round(544+seed(i+12)*650-y*.072),82+y,1,3+5*seed(i),'#f2faff75')

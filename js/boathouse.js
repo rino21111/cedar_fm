@@ -437,7 +437,14 @@
    lanterns(g,lamp,t,lamps)
   }else{
    if(dawn||s.minute>=1020)rect(g,0,0,960,540,'#f06a1a31')
-   if(s.rain)rect(g,0,0,960,540,'rgba(24,44,66,'+.34*s.rain+')')
+   if(s.rain){
+    // The whole slip goes grey. The boards indoors only lose the sun.
+    g.save()
+    if(refined){g.resetTransform();g.clip(BoathouseBay.aperture)}else bay(g)
+    WeatherArt.overcast(g,0,0,g.canvas.width,g.canvas.height,s.rain*.8)
+    g.restore()
+    WeatherArt.overcast(g,0,0,960,540,s.rain*.5)
+   }
   }
   if(refined){
    g.save();g.resetTransform()

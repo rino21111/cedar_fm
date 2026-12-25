@@ -71,6 +71,8 @@
  // move independently, confined to the glazing behind the table.
  const panes=new Path2D('M258 98 H729 V252 H417 V248 Q402 241 390 247 V252 H258 Z')
  for(let i=0;i<3;i++)for(let j=0;j<2;j++)panes.rect(57.5+i*19.1,138+j*22.4,16.3,19.25)
+ // Everything but the view, which has its own light.
+ const indoors=new Path2D(panes);indoors.rect(0,0,960,540)
  const fireglass=new Path2D('M187 271 V254 Q187 248 194 244 V271 Z M196 271 V243 Q201 241 206 243 V271 Z M208 271 V244 Q216 247 216 254 V271 Z')
  // Stars and flakes stay fine at the glass, and drift by their own width.
  function air(g,s,t,grain=1){
@@ -80,11 +82,21 @@
   g.save();g.clip(panes)
   if(twilight>.005){
    g.globalAlpha=twilight
-   box(g,56,98,680,155,down(g,95,228,'#44286091','#ff8741b2','#fe8d2814'))
+   // Low sun warms the snow. It leaves the rock its own dark blue.
+   g.globalCompositeOperation='multiply'
+   box(g,56,98,680,155,down(g,95,250,'#c08fc4','#ff9f78','#ffc9a2'))
+   g.globalCompositeOperation='source-over'
   }
   if(night>.01){
+   // Moonlight cools the snow and keeps its shadows. The same grade is
+   // laid over the stops of the climb. See light() in alpine.js.
+   g.globalAlpha=night*.56
+   g.globalCompositeOperation='color'
+   box(g,56,98,680,155,'#4f69a3')
    g.globalAlpha=night
-   box(g,56,98,680,155,down(g,94,254,'#070f30d9','#101a5074','#23366f5f'))
+   g.globalCompositeOperation='multiply'
+   box(g,56,98,680,155,down(g,94,254,'#1f2d60','#4c619a','#53689c'))
+   g.globalCompositeOperation='source-over'
    for(let i=0;i<63;i++){
     const x=258+floor(472*rand(5+i)),y=99+floor(45*rand(i*2+23))
     // Keep them behind the summit and the tall cloud at the left.
@@ -138,7 +150,7 @@
   sunless(g,s)
   // Cool the wood away from the fire, retaining the original grain.
   g.globalAlpha=shade(s,heat)
-  box(g,0,0,960,540,'#091633')
+  g.fillStyle='#091633';g.fill(indoors,'evenodd')
   g.globalAlpha=1
   air(g,s,t)
   g.save();g.clip(fireglass)
@@ -364,9 +376,6 @@
    g.setTransform(scale,0,0,scale,round((w/2-x)*scale),round(-y*scale))
    if(near)g.drawImage(near,pane.x,pane.y,pane.w,pane.h)
    else g.drawImage(pic,0,0,960,540)
-   g.globalAlpha=shade(s)
-   box(g,0,0,960,540,'#091633')
-   g.globalAlpha=1
    air(g,s,s.calm?0:t,near?unit*2:1)
   }
   c.onpointerdown=e=>{if(!asleep&&e.button===0){drag={x,start:e.clientX};c.setPointerCapture(e.pointerId)}}

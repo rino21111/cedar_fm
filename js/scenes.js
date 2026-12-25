@@ -542,8 +542,10 @@
   const deck=s.room==='deck',width=House.width(s.room),h=deck?279:230
   if(s.rain<=.01)return
   g.save()
-  g.fillStyle='rgba(21,48,76,'+(night?.11:.38)*s.rain+')'
-  g.fillRect(0,0,width,deck?h:260)
+  if(night){
+   g.fillStyle='rgba(21,48,76,'+.11*s.rain+')'
+   g.fillRect(0,0,width,deck?h:260)
+  }else WeatherArt.overcast(g,0,0,width,deck?h:260,s.rain)
   const w=ValleyDay.at(s),slant=.015+w.wind*.11+w.storm*.19
   for(let i=0;i<Math.round((deck?760:245)*s.rain);i++){
    const z=seed(i*3+27),speed=(132+z*180)*(1+w.storm*.3)

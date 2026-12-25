@@ -177,6 +177,8 @@ If almost every first try earns top marks, compare actual outcomes before tighte
 
 ## Discovery
 
+**Change the light, not the haze.** Every place is painted on a fine day. A flat dark tint over it turns night to mud and leaves rain under a blue sky. Cool the colour first with a `color` pass, then darken with `multiply`, so lit edges stay clear of their shadows. `WeatherArt.overcast` does this for rain, and `light()` in `alpine.js` for moonlight.
+
 **Say it in plain words, without a box.** Hints, notices, prompts and the names of things in reach were tried on cream paper. A dozen small cards were more distracting than the words on them. Anything the game says in passing is now bare lettering, using `--say` and `--say-edge` in `style.css`. The dark edge goes all the way round, because snow, sun and cloud all pass behind it. Keep the paper (`--slip`) for things to press or read at length: buttons, menus, recipe cards and signs. The Cedar lettering has its own arrows, marks, sharps and flats. If a new symbol looks thin beside the letters, add it to `tools/font-symbols.py`. The same file squares off T and Z, which used to read as an up arrow and a 2 on the key hints.
 
 **Let a familiar shape be enough.** At the summit, circling the next star made a whole constellation solvable by repeating one key. The paper chart now gives a bearing and a pattern. Any pair can establish the shape. Confirmation belongs on the chart and in the sound of the two stars. A hint can point out a single star when requested.

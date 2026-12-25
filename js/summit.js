@@ -608,7 +608,8 @@
    }
   }
   if(s.rain>.02){
-   g.save();g.globalAlpha=s.rain
+   if(!dark)WeatherArt.overcast(g,0,0,960,540,s.rain)
+   g.save();g.globalAlpha=s.rain*(dark?1:.5)
    rect(g,0,0,960,540,grad(g,0,0,0,540,...(dark?
      ['#070d23ce','#1f38657e','#111e3e49']:['#354361ca','#8ca7b4a9','#2439526c'])))
    if(!s.calm){
