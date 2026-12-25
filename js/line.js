@@ -332,12 +332,7 @@ function view(g,s){
  g.globalAlpha=1
  trees(g,z,firs)
  if(day){
-  const amber=unit(max(500-s.minute,s.minute-970)/175)
-  g.globalAlpha=.35*amber
-  rect(g,0,145,960,100,'#ff982f')
-  g.globalAlpha=unit(s.rain||0)*.45
-  rect(g,0,145,960,100,'#435072')
-  g.globalAlpha=1
+  WeatherArt.grade(g,0,145,960,100,s)
  }
  track(g,z)
  for(const [x,y,width,h] of panes){

@@ -528,12 +528,59 @@ window.WeatherArt=(()=>{
   // The sky has the furthest to go. Leave the ground some of its green.
   const slate=g.createLinearGradient(x,y,x,y+h)
   slate.addColorStop(0,'#7a90a3e6');slate.addColorStop(.3,'#7a90a3d2');slate.addColorStop(.62,'#7a90a399')
-  for(const [mode,ink,a] of [['color',slate,1],['darken','#93a4b1',.62],['multiply','#a3b4c4',.6]]){
+  // Clouds may stay pale. Lower down, anything this bright was sunlight.
+  const cap=g.createLinearGradient(x,y,x,y+h)
+  cap.addColorStop(0,'#93a4b19e');cap.addColorStop(.22,'#93a4b19e');cap.addColorStop(.56,'#7b8a92d8')
+  for(const [mode,ink,a] of [['color',slate,1],['darken',cap,1],['multiply','#a3b4c4',.6]]){
    g.globalCompositeOperation=mode
    g.globalAlpha=min(1,amount)*a
    g.fillStyle=ink;g.fillRect(x,y,w,h)
   }
   g.restore()
+ }
+ // Close-ups and rides are painted at noon too. These are the same two
+ // passes the rooms and trails use, for any view that has its own canvas.
+ function moonlight(g,x,y,w,h,amount=1){
+  if(amount<=.01)return
+  const moon=g.createLinearGradient(x,y,x,y+h)
+  moon.addColorStop(0,'#26356c');moon.addColorStop(.32,'#4a5f97')
+  moon.addColorStop(.65,'#5a72a8');moon.addColorStop(1,'#4a5f93')
+  g.save()
+  g.globalCompositeOperation='color';g.globalAlpha=.6*min(1,amount)
+  g.fillStyle='#4f69a3';g.fillRect(x,y,w,h)
+  g.globalCompositeOperation='multiply';g.globalAlpha=min(1,amount)
+  g.fillStyle=moon;g.fillRect(x,y,w,h)
+  g.restore()
+ }
+ // Rose over the ridges, amber on the ground. Multiplied, so the shade
+ // stays cool and sand doesn't turn orange.
+ function lowSun(g,x,y,w,h,amount=1,dawn=false){
+  if(amount<=.01)return
+  const glow=g.createLinearGradient(x,y,x,y+h)
+  glow.addColorStop(0,dawn?'#d9bfd6':'#c79fc4');glow.addColorStop(.3,dawn?'#ffd2b4':'#ffb79c')
+  glow.addColorStop(.62,dawn?'#f3d6c2':'#e2b2a4');glow.addColorStop(1,dawn?'#d9c6c8':'#b99aa6')
+  // Multiplying can't warm a blue sky. Turn its colour first, most of all
+  // just over the ridges, and let a little of it fall on the water.
+  const sky=g.createLinearGradient(x,y,x,y+h)
+  sky.addColorStop(0,dawn?'#9a8fd05c':'#8a62c67a');sky.addColorStop(.25,dawn?'#ffa98a66':'#ff8f7c70')
+  sky.addColorStop(.42,dawn?'#f0a08024':'#e8887826');sky.addColorStop(1,'#e090701c')
+  g.save()
+  g.globalAlpha=min(1,amount)
+  g.globalCompositeOperation='color';g.fillStyle=sky;g.fillRect(x,y,w,h)
+  g.globalCompositeOperation='multiply';g.fillStyle=glow;g.fillRect(x,y,w,h)
+  g.restore()
+ }
+ // How far the evening has gone, on the clock every place shares.
+ function hour(s){
+  const m=s.minute,wet=s.rain||0
+  const night=clamp(max((m-1064)/46,(373-m)/48))
+  return {night,low:clamp(max((520-m)/130,(m-985)/85))*(1-.7*night)*(1-wet),dawn:m<720,rain:wet*(1-night)}
+ }
+ function grade(g,x,y,w,h,s){
+  const u=hour(s)
+  lowSun(g,x,y,w,h,u.low,u.dawn)
+  overcast(g,x,y,w,h,u.rain)
+  moonlight(g,x,y,w,h,u.night)
  }
  function airlight(g,s,t,night){
   const w=air(s)
@@ -577,5 +624,5 @@ window.WeatherArt=(()=>{
   radial(g,x,103,width*.96,578,night?'#cfe9ff':'#e1edff')
   g.restore()
  }
- return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,wetGround,overcast,airlight,breath,flash}
+ return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,wetGround,overcast,moonlight,lowSun,hour,grade,airlight,breath,flash}
 })()

@@ -410,17 +410,16 @@
    g.globalCompositeOperation=mode
    g.fillStyle=color;g.fillRect(0,0,w,h)
   }
-  if(gold){
-   layer('multiply','#ffa55a',gold*.67)
-   layer('screen','#e44013',gold*.2)
-  }
-  if(rain){
-   layer('multiply','#7996a9',rain*.78)
-   layer('source-over','#7b94aa',rain*.2)
-  }
-  if(night){
-   layer('multiply',subject?'#acbed6':'#17356a',night*.92)
-   layer('source-over','#1d2c57',night*(subject?.12:.28))
+  if(subject){
+   // The bird keeps more of its own colour than the woods behind it.
+   layer('multiply','#ffc49c',gold*.6)
+   layer('multiply','#9fb2c0',rain*(1-night)*.7)
+   layer('multiply','#acbed6',night*.92)
+   layer('source-over','#1d2c57',night*.12)
+  }else{
+   WeatherArt.lowSun(g,0,0,w,h,gold*.9,sky.minute<720)
+   WeatherArt.overcast(g,0,0,w,h,rain*(1-night))
+   WeatherArt.moonlight(g,0,0,w,h,night)
   }
   g.restore()
  }

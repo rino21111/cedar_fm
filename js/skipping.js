@@ -455,14 +455,14 @@ window.openSkipping=function(host,s,api,direct){
   const a=Scene.art('lake')
   const tile=SceneRaster.prepare(a,width,height,[a.width*x,a.height*y,a.width*w,a.height*h])
   const c=tile.getContext('2d')
-  if(light!=='Day'){
-   c.globalCompositeOperation='multiply'
-   c.fillStyle=light==='Night'?'#324c88':light==='Dawn'?'#ffdbb4':'#ffa898'
-   c.fillRect(0,0,width,height)
+  const rain=round(api.sky().rain*4)/4
+  // This is one strip of the shore. Light it where it falls in the view.
+  const top=-height*1.4,tall=height*2.4
+  if(light==='Night')WeatherArt.moonlight(c,0,top,width,tall)
+  else{
+   if(light!=='Day')WeatherArt.lowSun(c,0,top,width,tall,1-rain,light==='Dawn')
+   WeatherArt.overcast(c,0,top,width,tall,rain)
   }
-  c.globalCompositeOperation='source-over'
-  const rain=round(api.sky().rain*4)
-  if(rain){c.globalAlpha=rain*(light==='Night'?.046:.089);c.fillStyle='#243851';c.fillRect(0,0,width,height)}
   const edge=!slow&&window.RoomArt?.refined(s)&&LakeSports.strand(s,width,height,x*960,y*540,w*960,h*540)
   return {tile,edge}
  }

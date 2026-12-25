@@ -598,11 +598,12 @@
   Neighbors.lamps(g,s,dark,'summit')
   hillside(g,s,t,dark,pulse)
   if(!dark){
-   const gold=clamp(max((510-s.minute)/185,(s.minute-1020)/90))*(1-s.rain)
+   const gold=clamp(max((510-s.minute)/185,(s.minute-985)/85))*(1-s.rain)
    if(gold>0){
+    WeatherArt.lowSun(g,0,0,960,540,gold,s.minute<510)
     g.save();g.globalAlpha=gold
     g.globalCompositeOperation='screen'
-    rect(g,0,0,960,540,grad(g,0,0,0,540,'#a52d5a55','#ff8830c1','#ad3a1022'))
+    rect(g,0,0,960,540,grad(g,0,0,0,540,'#a52d5a22','#ff883048','#ad3a1000'))
     halo(g,s.minute<510?767:105,178,203,'#ffebada6')
     g.restore()
    }

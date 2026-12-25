@@ -116,7 +116,7 @@ window.PeakView=(()=>{
    g.putImageData(pixels,0,0)
   }
   if(detail)return g.canvas
-  if(card.rain)fill(g,0,0,W,H,'rgba(26,39,74,'+(.18*card.rain)+')')
+  if(card.rain)WeatherArt.overcast(g,0,0,W,H,card.rain*(1-n)*.9)
   if(n>.3)for(let i=0;i<89;i++){
    g.globalAlpha=n*seed(i+391)*.88
    fill(g,round(seed(i)*W),floor(seed(i+38)*59),1+(i%7===0),1,'#fff3cc')

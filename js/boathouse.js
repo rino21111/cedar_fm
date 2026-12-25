@@ -436,7 +436,16 @@
    if(refined)BoathouseBay.lights(g,s,v,t)
    lanterns(g,lamp,t,lamps)
   }else{
-   if(dawn||s.minute>=1020)rect(g,0,0,960,540,'#f06a1a31')
+   const hour=WeatherArt.hour(s)
+   if(hour.low){
+    g.save()
+    if(refined){g.resetTransform();g.clip(BoathouseBay.aperture)}else bay(g)
+    WeatherArt.lowSun(g,0,0,g.canvas.width,g.canvas.height*.85,hour.low,hour.dawn)
+    WeatherArt.moonlight(g,0,0,g.canvas.width,g.canvas.height,hour.night*.7)
+    g.restore()
+    if(hour.night)rect(g,0,0,960,540,'rgba(18,18,52,'+hour.night*.42+')')
+    g.save();g.globalAlpha=hour.low;rect(g,0,0,960,540,'#f06a1a22');g.restore()
+   }
    if(s.rain){
     // The whole slip goes grey. The boards indoors only lose the sun.
     g.save()

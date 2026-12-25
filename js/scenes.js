@@ -540,6 +540,14 @@
  }
  function rainfall(g,s,t,night){
   const deck=s.room==='deck',width=House.width(s.room),h=deck?279:230
+  // The bedroom has its own painted sunrise. Every other window borrows
+  // the low light that is falling on the lake and the trail.
+  const sky=WeatherArt.hour(s)
+  if(!night&&!(s.room==='bed'&&sky.dawn)){
+   WeatherArt.lowSun(g,0,0,width,deck?h:260,sky.low,sky.dawn)
+   // Darken toward the night painting, so the switch at dusk is a small one.
+   WeatherArt.moonlight(g,0,0,width,deck?h:260,sky.night*.7)
+  }
   if(s.rain<=.01)return
   g.save()
   if(night){
@@ -795,6 +803,8 @@
   if(!night){
    if((dawn&&r!=='bed')||s.minute>=1020)rect(0,0,width,540,'#ee702020')
    if(s.rain)rect(0,0,width,540,'rgba(31,47,84,'+s.rain*.23+')')
+   const late=WeatherArt.hour(s)
+   if(late.night&&!late.dawn)rect(0,0,width,540,'rgba(26,20,56,'+late.night*.34+')')
   }
   if(r==='bed'){
    if(!refined&&!night&&Linen.shade()){

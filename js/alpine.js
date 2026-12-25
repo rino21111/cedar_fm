@@ -392,12 +392,7 @@ window.Alpine=(()=>{
    if(!high)WeatherArt.overcast(g,0,0,W,540,rain*(1-blue)*(s.room==='saddle'?.75:1))
   }
   const gold=clamp(1-Math.abs((s.minute<720?365:1084)-s.minute)/126)*(1-rain)
-  if(gold){
-   const warm=g.createLinearGradient(0,0,0,540)
-   warm.addColorStop(0,'#9f679830');warm.addColorStop(.27,'#ff875686')
-   warm.addColorStop(.68,'#ff9e4647');warm.addColorStop(1,'#ba504439')
-   g.globalAlpha=gold;g.fillStyle=warm;g.fillRect(0,0,W,540);g.globalAlpha=1
-  }
+  WeatherArt.lowSun(g,0,0,W,540,gold,s.minute<720)
   if(blue){
    const dye=g.createLinearGradient(0,0,0,540)
    dye.addColorStop(0,'#050b24ef');dye.addColorStop(.26,'#121838d9')

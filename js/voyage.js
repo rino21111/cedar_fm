@@ -765,19 +765,15 @@ window.Voyage=(()=>{
   const g=layer(W,456)
   g.drawImage(image,0,0,W,536,0,0,W,456)
   if(night){
-   g.globalCompositeOperation='multiply';box(g,0,0,W,456,'#344775')
-   g.globalCompositeOperation='source-over'
-   box(g,0,0,W,H,wash(g,0,0,0,H,'#030d2eea','#101c4240','#0616306c'))
+   WeatherArt.moonlight(g,0,0,W,H)
    for(let i=0;i<195;i++){
     const X=hash(i)*W,Y=hash(i+17)*160
     box(g,X,Y,i%7?1:2,i%7?1:2,i%3?'#b1e2ff9b':'#ffefbedd')
    }
   }else if(low){
-   g.globalCompositeOperation='multiply';box(g,0,0,W,456,low===1?'#ffe7c5':'#ffc2b9')
-   g.globalCompositeOperation='source-over'
-   box(g,0,0,W,456,wash(g,0,0,0,H,'#43236549','#ff8b4c32','#f5401507'))
+   WeatherArt.lowSun(g,0,0,W,H,1-rain/4,low===1)
   }
-  if(rain)box(g,0,0,W,456,'rgba(27,47,77,'+rain*.102+')')
+  if(rain&&!night)WeatherArt.overcast(g,0,0,W,H,rain/4)
   return g.canvas
  }
  const bulbs=['#ff882b','#ffdc78','#84d1b4','#ff7162']
@@ -820,9 +816,7 @@ window.Voyage=(()=>{
   const g=layer(W,H)
   g.drawImage(base,0,0,W,H)
   if(night){
-   g.globalCompositeOperation='multiply';box(g,0,0,W,H,'#344775')
-   g.globalCompositeOperation='source-over'
-   box(g,0,0,W,H,wash(g,0,0,0,H,'#030d2eea','#101c4240','#0616306c'))
+   WeatherArt.moonlight(g,0,0,W,H)
    if(s.discover.campFinale){
     glow(g,1811,301,18,'#ef772493')
     for(const x of [1805,1809,1813,1817])box(g,x,299,2,4,'#ffdb88')
@@ -841,11 +835,9 @@ window.Voyage=(()=>{
     lampTrail(g,x,456,21,8,'#ffa845')
    }
   }else if(low){
-   g.globalCompositeOperation='multiply';box(g,0,0,W,H,low===1?'#ffe7c5':'#ffc2b9')
-   g.globalCompositeOperation='source-over'
-   box(g,0,0,W,H,wash(g,0,0,0,H,'#43236549','#ff8b4c32','#f5401507'))
+   WeatherArt.lowSun(g,0,0,W,H,1-rain/4,low===1)
   }
-  if(rain)box(g,0,0,W,H,'rgba(27,47,77,'+rain*.102+')')
+  if(rain&&!night)WeatherArt.overcast(g,0,0,W,H,rain/4)
   return g.canvas
  }
  function fishFloat(g,x,y,t,night,swell){
@@ -1915,13 +1907,11 @@ window.Voyage=(()=>{
     const cove=window.RoomArt?.refined(s)?LakeSports.course(src):src
     const scale=cove.width/src.width
     bg.drawImage(cove,round(510-W/2)*scale,(411-mid)*scale,W*scale,H*scale,0,0,W,H)
-    if(night||low){
-     bg.globalCompositeOperation='multiply'
-     box(bg,0,0,W,H,night?'#334679':low===1?'#ffeac5':'#ffb9af')
-     bg.globalCompositeOperation='source-over'
-     box(bg,0,0,W,H,wash(bg,0,0,0,H,night?'#0a1d4776':'#b2563d35',night?'#0a19472a':'#ff885a16'))
+    if(night)WeatherArt.moonlight(bg,0,0,W,H)
+    else{
+     if(low)WeatherArt.lowSun(bg,0,0,W,H,1-s.rain,low===1)
+     WeatherArt.overcast(bg,0,0,W,H,s.rain)
     }
-    if(s.rain)box(bg,0,0,W,H,'rgba(42,61,87,'+.38*s.rain+')')
     art=bg.canvas
     const a=min(1,W/477,H/334)
     controls={x:W-167*a,y:H-61*a,a}

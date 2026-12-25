@@ -488,9 +488,7 @@
    const c=background.getContext('2d')
    const mask=['dew','fog','cold','heat','storm'].includes(kind)?silhouette(c):null
    if(mood==='Night'){
-    c.globalCompositeOperation='multiply';paint(c,0,0,W,H,'#304577')
-    c.globalCompositeOperation='source-over'
-    paint(c,0,0,W,H,gradient(c,0,0,0,H,['#081338a8','#15255447','#0a1b3b55']))
+    WeatherArt.moonlight(c,0,0,W,H)
     if(!rain)for(let i=0;i<47;i++){
      const x=hash(i)*W,y=hash(i+113)*.125*H
      paint(c,x,y,i%7?1:2,1,i%5?'#f0f5ff82':'#f1efbaa5')
@@ -508,14 +506,9 @@
      }
     }
    }else if(mood!=='Day'){
-    c.globalCompositeOperation='multiply';paint(c,0,0,W,H,mood==='Dawn'?'#ffddb8':'#fbb6b1')
-    c.globalCompositeOperation='source-over'
-    paint(c,0,0,W,H,gradient(c,0,0,0,H*.55,['#ac43644d','#ffb0614f','#ffa64400']))
+    WeatherArt.lowSun(c,0,0,W,H,1-rain/4,mood==='Dawn')
    }
-   if(rain){
-    c.globalAlpha=rain*.111
-    paint(c,0,0,W,H,gradient(c,0,0,0,H,mood==='Night'?['#1e2a43','#1c2643']:['#737c94','#293e55']))
-   }
+   if(rain&&mood!=='Night')WeatherArt.overcast(c,0,0,W,H,rain/4)
    c.globalAlpha=1
    treeLine=bank(c,mask)
    reflected=kind==='still'?mirror(c,-left*W/sw,(src.width-left)*W/sw):null

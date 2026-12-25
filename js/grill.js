@@ -139,7 +139,9 @@
   const sx=(650-sw/2)*img.width/960,sy=(538-sh)*img.height/540
   c.drawImage(SceneRaster.prepare(img,w,h,[sx,sy,sw*img.width/960,sh*img.height/540]),0,0)
   const night=sky.minute<325||sky.minute>=1110
-  c.fillStyle=night?'#061333cf':sky.rain>.4?'#16293d7c':'#51233735'
+  WeatherArt.grade(c,0,0,w,h,sky)
+  // Hold the beach back a little behind the hot iron.
+  c.fillStyle=night?'#06133370':'#51233735'
   c.fillRect(0,0,w,h)
   const vignette=c.createLinearGradient(0,0,0,h)
   vignette.addColorStop(0,'#0710208c');vignette.addColorStop(.3,'#0f132000')

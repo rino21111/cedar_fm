@@ -818,14 +818,7 @@ function miniTrain(g,x,y){
 }
 function weather(g,w,s,t,q){
  const top=q.upper||0,h=540+top+(q.lower||0)
- if(night(s)){
-  g.save();g.globalCompositeOperation='multiply'
-  rect(g,0,-top,w,h,'#526d9a');g.restore()
-  rect(g,0,-top,w,h,'#101c493e')
- }else if(s.minute<510||s.minute>1020)rect(g,0,-top,w,h,'#ff882521')
- if(s.rain>.05){
-  g.save();g.globalAlpha=s.rain;rect(g,0,-top,w,h,'#26336350');g.restore()
- }
+ WeatherArt.grade(g,0,-top,w,h,s)
 }
 function rainfall(g,w,s,t,q,speed=q.speed){
  if(s.rain<=.05||s.calm)return

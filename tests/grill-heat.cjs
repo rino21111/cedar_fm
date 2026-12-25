@@ -119,7 +119,7 @@ function grill(plated=false){
  const nodes={},el=key=>nodes[key]??=tag()
  const listeners={addEventListener:noop,removeEventListener:noop}
  const ctx={window:{...listeners},document:{...listeners,createElement:tag},GrillHeat:window.GrillHeat,
-  Coals:{closeup:noop},Scene:{art:()=>({width:960,height:540})},SceneRaster:{prepare:noop},
+  Coals:{closeup:noop},WeatherArt:{grade:noop},Scene:{art:()=>({width:960,height:540})},SceneRaster:{prepare:noop},
   CookFish:{cut:()=>'',span:()=>200,deep:()=>false,draw:noop},
   ResizeObserver:class{observe(){} disconnect(){}},requestAnimationFrame:noop,cancelAnimationFrame:noop}
  runInNewContext(readFileSync(join(__dirname,'../js/grill.js'),'utf8'),ctx)

@@ -275,7 +275,7 @@ window.TeaLife=(()=>{
   piece(g,'roadcanopy',1007+near,13+1.5*sin(t*.72),416,135)
   const low=dawn||s.minute>1005
   const dusk=night?1:clamp(max((s.minute-1064)/46,(373-s.minute)/48))
-  if(low&&!night)rect(g,542,81,640,167,'#ff93352c')
+  if(low&&!night){const u=WeatherArt.hour(s);WeatherArt.lowSun(g,542,81,640,167,u.low,u.dawn)}
   if(s.rain>.01){
    if(!night)WeatherArt.overcast(g,542,81,640,167,s.rain)
    g.save();g.globalAlpha=s.rain

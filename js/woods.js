@@ -573,10 +573,7 @@ window.Woods=(()=>{
   window.RoomArt?.animate(g,s,v,t,night,dawn)
   if(r==='yard')wagon(g,s,v,t,night)
   if(!night&&sun){
-   g.globalAlpha=sun*(1-s.rain*.7)*(1-dusk)
-   const grad=g.createLinearGradient(0,0,0,540)
-   grad.addColorStop(0,'#ff9c5a4f');grad.addColorStop(.43,'#e5721c32');grad.addColorStop(1,'#aa312535')
-   fill(g,0,0,w,540,grad);g.globalAlpha=1
+   WeatherArt.lowSun(g,0,0,w,540,sun*(1-s.rain)*(1-dusk),s.minute<720)
   }
   if(s.rain>.01){
    if(night){g.globalAlpha=s.rain;fill(g,0,0,w,540,'#2f3e563d');g.globalAlpha=1}

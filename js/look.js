@@ -918,11 +918,11 @@
       c.resetTransform();
       c.drawImage(pass.canvas,ox-344*z/unit,oy-(level-top)*z/unit,688*z/unit,243*z/unit);
       if(!night&&(dawn||minute>=1020)){
-        c.fillStyle='#ee702020';c.fillRect(0,0,W,H);
+        WeatherArt.lowSun(c,0,0,W,H,.8*(1-rain),dawn);
       }
-      if(rain){
-        c.fillStyle='rgba(31,47,84,'+rain*(night?.11:.52)+')';c.fillRect(0,0,W,H);
-      }
+      if(rain&&night){
+        c.fillStyle='rgba(31,47,84,'+rain*.11+')';c.fillRect(0,0,W,H);
+      }else WeatherArt.overcast(c,0,0,W,H,rain);
       c.setTransform(z,0,0,z,ox,oy-HORIZON*z);
       if(sky.refined)crossarm(c,night,rain);
       for(const f of frames)if(f.d===1)CedarBirds.paintBird(c,f.i,f,sky);
