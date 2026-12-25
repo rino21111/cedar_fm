@@ -2097,6 +2097,7 @@ function camera(dt,snap=false){
   stage.classList.toggle('trail',width===1440)
   stage.classList.toggle('teastudio',width===1620)
   stage.classList.toggle('lookout',width===1620&&!!window.MountainArrival?.places[s.room])
+  game.classList.toggle('reels',s.room==='lodge')
   game.classList.toggle('technical',!!Discover.rooms[s.room]?.traverse)
   if(Discover.rooms[previous]?.climb||Discover.rooms[s.room]?.climb)climbSurface(!!Discover.rooms[s.room]?.climb)
  }

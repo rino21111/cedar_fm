@@ -12,7 +12,7 @@ function setup(room,width=960,tune,extra={}){
  const element=()=>({
   ...events,style:{},classList:{add(){},remove(){},contains(){return true}},
   clientWidth:width,clientHeight:540,append(child){this.firstChild??=child},focus(){},setAttribute(){},
-  getContext:()=>({setTransform(){}}),
+  getContext:()=>({setTransform(){},save(){},translate(){}}),
   getBoundingClientRect:()=>({left:0,top:0,width,height:540})
  })
  const world={

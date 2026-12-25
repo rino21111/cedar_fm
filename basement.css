@@ -1,5 +1,8 @@
 /* Real controls stay below the reel deck. The television is the game surface. */
-#host:has(.bas-close,.bas-album){
+#host:has(.bas-album){
+ background:radial-gradient(ellipse 72% 78% at 42% 39%,#ffcb7421,transparent 56%,#270e1466),url(assets/worktop.png) center/max(158%,182dvh) auto #512213;
+}
+#host:has(.bas-close){
  background:radial-gradient(ellipse at center,#91381863,transparent 80%),
  repeating-linear-gradient(0deg,#1d0f17 0 2px,#ffc98d22 2px 3px,#4f241c 3px,#31171b 6.2vh),
  #2e1719
@@ -15,7 +18,7 @@
 .bas-rails button:last-child{background:linear-gradient(#604c43,#32201c);box-shadow:inset 0 .66cqw #896556,0 .66cqw #1a1416;color:#ffe9a2}
 .bas-rails button:active{translate:0 .65cqw}
 .bas-album{width:min(88vw,135dvh);container-type:inline-size}
-.bas-album article{width:100%;display:grid;grid-template-columns:1.06fr 1fr;align-items:center;padding:4cqw 5cqw;gap:10cqw;background:linear-gradient(to right,#eed9b1,#f9e6bf 46%,#b18865 50%,#f2dbb6 51%,#ffe8c0 93%,#ead2a4);box-shadow:0 .45cqw #9a7555,0 .9cqw #dcb782,0 1.2cqw #895b39,0 .6cqw 0 2cqw #512318,0 3cqw 0 1cqw #2b0f0f,0 6cqw 5cqw #160a10;border-radius:1.6cqw}
+.bas-album article{width:100%;display:grid;grid-template-columns:1.06fr 1fr;align-items:center;padding:4cqw 5cqw;gap:10cqw;background:repeating-linear-gradient(77deg,#7a401709 0 1px,transparent 1px 5px),linear-gradient(to right,#ebcc94,#ffe7b9 9%,#ffefc7 34%,#f1d6a4 45%,#b8875c 49.7%,#5c2a18 50%,#c59a6b 50.3%,#f1d6a4 55%,#ffefc7 68%,#ffe7b9 91%,#ebcc94);box-shadow:0 .25cqw #bd8d58,0 .5cqw #f0d290,0 .8cqw #9f6c45,0 .3cqw 0 1.5cqw #76291f,0 .3cqw 0 1.65cqw #401719,0 1cqw 0 1.65cqw #2b0f14,1cqw 3cqw 4cqw 1cqw #230c14bb;border-radius:.5cqw}
 .bas-album article::after{content:'';position:absolute;top:3cqw;bottom:3cqw;left:48%;width:6cqw;background:repeating-linear-gradient(transparent 0 4cqw,#3a1e18 4cqw 4.3cqw,#f4c578 4.3cqw 4.7cqw,#704627 4.7cqw 5.3cqw,transparent 5.3cqw 7.8cqw)}
 .bas-album .bas-print{display:block;width:100%;border:0;background:#fff1cd;color:#543021;padding:1.6cqw;transform:rotate(-3deg);box-shadow:0 .4cqw .26cqw #47221399,0 1.2cqw 2.1cqw #77391351;border-radius:.08cqw}
 .bas-print canvas{width:100%;height:auto;display:block;image-rendering:pixelated}

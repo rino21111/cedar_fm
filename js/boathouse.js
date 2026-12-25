@@ -595,7 +595,7 @@
    rect(g,round(i*w/60),0,1,i%5?4:8,'#36535b9c')
    rect(g,round(i*w/60),H-(i%5?4:8),1,8,'#36535b9c')
   }
-  for(const [x,y,n] of [[.23,.27,9],[.43,.11,7],[.39,.74,14],[.28,.91,9],[.67,.2,6],[.8,.775,21],[.78,.927,25],[.62,.64,33],[.3,.42,11],[.76,.46,15]]){
+  for(const [x,y,n] of [[.23,.27,9],[.43,.11,7],[.39,.74,14],[.28,.91,9],[.67,.2,6],[.8,.775,21],[.78,.927,25],[.62,.64,33],[.3,.42,11],[.71,.44,15]]){
    type(g,'#29575ba0',String(n),14,x*w,y*H)
   }
   function pine(x,y,z){
@@ -666,7 +666,7 @@
    const run=Voyage.runs[i]
    line(g,brown,2,x-47,y-19,x-47,y+4)
    poly(g,run.stripe,x-46,y-18,x-21,y-12,x-46,y-5)
-   type(g,ink,run.name,mobile?21:22,x+15,y)
+   type(g,ink,run.name,mobile?21:22,x+(run.name.length>5?22:15),y)
    const n=Voyage.times(s.discover)[i]
    if(n)type(g,red,Voyage.stamp(n),20,x,y+29)
    else line(g,'#87412370',1,x-37,y+24,x+38,y+24)

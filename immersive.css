@@ -17,7 +17,7 @@
 #modal:has(.cr-stereo){box-shadow:none;background:transparent;border:0;overflow:visible}
 #modal:has(.cr-stereo) header{position:absolute;right:0;bottom:100%;padding:0 0 .4rem;background:transparent;border:none;height:38px}
 #modal:has(.cr-stereo) :is(#back span,#modalTitle){display:none}
-#modal:has(.cr-stereo) #back{width:32px;height:32px;justify-content:center;padding:0;opacity:.8}
+#modal:has(.cr-stereo) #back{width:32px;height:32px;justify-content:center;padding:0;opacity:.8;border-radius:50%}
 #modal:has(.cr-stereo) #host{border-radius:9px}
 @media(max-height:360px){#modal:has(.cr-stereo) #host{max-height:73dvh}}
 

@@ -858,7 +858,7 @@ function headlamp(g,wet){
 function resizeRoad(P){
  const size=()=>{
   const aspect=P.root.clientWidth/P.root.clientHeight||16/9
-  const ride=P.root.classList.contains('riding')
+  const ride=['riding','railing'].some(c=>P.root.classList.contains(c))
   // An upright phone steps back far enough to see what is coming.
   const w=round(clamp(aspect*540,ride?520:400,1250))
   const h=ride?round(clamp(w/aspect,540,1160)):540
@@ -1467,6 +1467,7 @@ function slip(g,x,y,count,number,nightMode=false,errors=null){
 function pumpRide(s,api){
  api.show('Inspection loop',host=>{
   const P=stage(host,'Inspection loop. Alternate left for push and right for pull. Brake with Space to collect each signal reading.')
+  P.root.classList.add('railing')
   resizeRoad(P)
   const {g,button,cv}=P,d=s.discover
   const next=()=>835*(q.stamps+1),practice=!!d.railTrack,errors=practice?[]:null
@@ -1565,6 +1566,8 @@ function pumpRide(s,api){
      }else{say('Stamped   ·   '+('ABC'[q.stamps-1])+'   '+targets[q.stamps-1],1.62)}
     }
    }
+   q.upper=P.lift;q.lower=P.h-540-q.upper
+   g.save();g.translate(0,q.upper)
    landscape(g,q,s,t,w,true)
    trolley(g,q.x,436,spin,angle,s)
    CedarRoad.foreground(g,q,w,true)
@@ -1579,14 +1582,16 @@ function pumpRide(s,api){
    rect(g,q.x-1,416,2,10,brass)
    poly(g,ink,q.x-8,425,q.x+8,425,q.x,439)
    poly(g,'#ffffe1',q.x-6,426,q.x+6,426,q.x,436)
-   slip(g,w*.5,26,q.stamps,targets,night(s),errors)
+   // The slip and its hint hang from the top of a tall screen.
+   const high=-q.upper*.8
+   slip(g,w*.5,26+high,q.stamps,targets,night(s),errors)
    let str=t<noticeTill?notice:won?(practice?'Inspection complete':'New track for the railway at home.'):abs(q.pos-next())<=97?'Brake over the yellow block':!moving?'Pump the handle. Stop at each post.':''
    if(practice){
     if(won)str='Total off center  '+errors.reduce((sum,n)=>sum+abs(n),0)+'cm  ·  Best  '+d.loopBest+'cm'
     else if(t>noticeTill&&(!moving||abs(q.pos-next())<=97))str='Stop the pin on the red stripe.'
    }
    if(str&&(!moving||won||t<noticeTill||q.stamps===0)){
-    caption(g,str,w/2,practice?132:108,practice?16:17)
+    caption(g,str,w/2,(practice?132:108)+high,practice?16:17)
    }
    if(won&&!practice){
     // Actual brass turnout salvaged from the trolley toolbox.
@@ -1603,6 +1608,7 @@ function pumpRide(s,api){
     rivet(g,-93,29);rivet(g,91,29)
     g.restore()
    }
+   g.restore()
   })
   return {destroy:P.destroy,key(e){
    const k=e.key.toLowerCase()
@@ -2549,6 +2555,8 @@ function bellTree(g,s,v,t,dark){
   }
   return
  }
+ // Butterflies shelter while it rains.
+ if(s.rain>.18)return
  const linger=oakSitting>=0&&s.p.seat?clamp((s.elapsed-oakSitting-1.2)/3):0
  for(let j=0;j<6;j++){
   const u=t*1.12+j*3.1

@@ -678,7 +678,7 @@ function scenery(g,q,s,t,w,hand,extras){
  }else{
   for(let n=-1;n<9;n++){
    const x=X(3473+n*580,.76)
-   if(x> -300&&x<w+300)tree(g,x,n%2===0?0:2,406+pr(n)*197,353,n%3===0)
+   if(x> -300&&x<w+300)tree(g,x,n%2===0?0:2,406+pr(n)*197,353,n%3===0,q.upper)
   }
  }
  // Larger plants blink into view between shadowed trunks. Keep clear
@@ -895,15 +895,20 @@ function foreground(g,q,w,hand){
     rect(g,x,541,length,1,'#79916f')
     g.restore()
    }
-   for(let j=floor((c-(w/2+258)/1.39)/115);j<(c+(w/2+258)/1.39)/115;j++){
-    const p=j*115+23*pr(j+17),u=snap(w*.5+(p-c)*1.39)
-    if(p>bridge[0]+128&&p<bridge[1]-128)continue
-    for(let n=0;n<5;n++)field(g,u+n*28,621+77*n+q.drop(u),[0,2,6,3,2,1][floor(pr(j+n+43)*6)],233+54*pr(j+n+44),j%2===0)
-   }
-   const haze=g.createLinearGradient(0,508,0,540+q.lower)
-   haze.addColorStop(0,'#071a2600');haze.addColorStop(1,'#001226ba')
-   rect(g,0,508,w,32+q.lower,haze)
   }
+ }
+ // The close verge fills the bottom of a tall screen.
+ if(q.lower>0){
+  for(let j=floor((c-(w/2+258)/1.39)/115);j<(c+(w/2+258)/1.39)/115;j++){
+   const p=j*115+23*pr(j+17),u=snap(w*.5+(p-c)*1.39)
+   if(!hand&&p>bridge[0]+128&&p<bridge[1]-128)continue
+   for(let n=0;n<5;n++)field(g,u+n*28,621+77*n+q.drop(u),[0,2,6,3,2,1][floor(pr(j+n+43)*6)],233+54*pr(j+n+44),j%2===0)
+  }
+  const haze=g.createLinearGradient(0,508,0,540+q.lower)
+  haze.addColorStop(0,'#071a2600');haze.addColorStop(1,'#001226ba')
+  rect(g,0,508,w,32+q.lower,haze)
+ }
+ if(!hand){
   for(const p of [600,1223,1694,2742,3120,4153,4702,5304,6702,7392,8048,8492,9651,11540]){
    const u=snap(w/2+(p-c)*1.26)
    if(u< -405||u>w+405)continue

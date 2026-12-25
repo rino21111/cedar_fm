@@ -76,7 +76,7 @@
 .bh-cocoa{position:relative;display:block;width:min(100vw,110dvh,1100px);aspect-ratio:540/368;touch-action:none;cursor:grab;outline:none}
 .bh-overhang{display:block;position:absolute;bottom:0;left:0;width:139.815%;height:auto}
 .bh-cocoa:active{cursor:grabbing}
-.bh-aroma{text-align:center;max-width:87vw;font:italic bold clamp(19px,min(3.2vw,3.8dvh),31px)/1.21 Georgia,serif;margin:0 0 .55em;text-wrap:balance}
+.bh-aroma{text-align:center;max-width:87vw;font:500 clamp(18px,min(2.6vw,3.2dvh),27px)/1.25 var(--pixel);margin:0 0 .6em;text-wrap:balance}
 .bh-aroma:not(:empty){color:var(--say);text-shadow:var(--say-edge)}
 .bh-actions{min-height:44px;margin-bottom:max(.65em,env(safe-area-inset-bottom))}
 .bh-actions button{touch-action:none}
