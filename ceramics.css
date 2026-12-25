@@ -35,7 +35,7 @@
  gap:1.85cqh;pointer-events:none
 }
 .clay-bench .clay-tools {display:flex;gap:clamp(5px,1cqw,14px);align-items:center;justify-content:center;pointer-events:auto}
-.clay-bench p,.clay-wait {font:inherit;color:var(--slip-ink);line-height:1.23;background:var(--slip);border:var(--slip-line);box-shadow:var(--slip-edge);text-shadow:none;text-align:center;max-width:94%;text-wrap:balance;padding:.32em .78em;margin:0;border-radius:var(--slip-corners)}
+.clay-bench p,.clay-wait {font:inherit;line-height:1.23;color:var(--say);text-shadow:var(--say-edge);text-align:center;max-width:94%;text-wrap:balance;margin:0}
 .clay-bench p:empty {display:none}
 @container (aspect-ratio < 1.12) {
  .clay-bench footer {bottom:max(5.1%,calc(env(safe-area-inset-bottom) + 8px));gap:1.8cqh}

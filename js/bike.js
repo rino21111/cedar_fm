@@ -20,6 +20,11 @@ function oval(g,x,y,w,h,c){g.beginPath();g.ellipse(x,y,w,h,0,0,tau);g.fillStyle=
 function ring(g,x,y,r,w,c,a=0,b=tau){g.beginPath();g.arc(x,y,r,a,b);g.lineWidth=w;g.strokeStyle=c;g.stroke()}
 function glow(g,x,y,r,c){let a=g.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,c);a.addColorStop(1,c.slice(0,7)+'00');rect(g,x-r,y-r,r*2,r*2,a)}
 function text(g,s,x,y,size,col=ivory,align='center'){g.font='bold '+size+'px Cedar, monospace';g.textAlign=align;g.fillStyle=col;PanelType.legend(g,s,x,y,size)}
+// Plain words over the picture, with a dark edge on every side.
+function caption(g,s,x,y,size){
+ for(const [dx,dy] of [[-2,0],[2,0],[0,-2],[0,2],[-1.5,-1.5],[1.5,-1.5],[-1.5,1.5],[1.5,1.5],[0,4]])text(g,s,x+dx,y+dy,size,'#1b1424')
+ text(g,s,x,y,size,'#fff4d7')
+}
 function grad(g,y,h,...cs){let t=g.createLinearGradient(0,y,0,y+h);cs.forEach((c,i)=>t.addColorStop(i/(cs.length-1),c));return t}
 function grit(g,w,h,n){for(let i=0;i<n;i++)rect(g,floor(pr(i+3)*w),floor(pr(i+88)*h),1+floor(pr(i)*3),1,i%3?'#ffeca11e':'#25162439')}
 function rivet(g,x,y,r=3){oval(g,x,y+1,r+1,r,ink);oval(g,x,y,r,r,'#9c7541');oval(g,x,y-1,r-1,r-1,brass);line(g,x-r+1,y+1,x+r-1,y-1,1,'#56381f')}
@@ -1588,11 +1593,7 @@ function pumpRide(s,api){
     else if(t>noticeTill&&(!moving||abs(q.pos-next())<=97))str='Stop the pin on the red stripe.'
    }
    if(str&&(!moving||won||t<noticeTill||q.stamps===0)){
-    const ww=min(365,w-24)
-    const y=practice?109:85
-    box(g,(w-ww)/2-1,y-1,ww+2,38,4,'#784624');box(g,(w-ww)/2,y,ww,36,3,'#cc8743')
-    box(g,(w-ww)/2,y,ww,33,3,'#fae0b0')
-    text(g,str,w/2,y+23,practice?16:17,'#44251e')
+    caption(g,str,w/2,practice?132:108,practice?16:17)
    }
    if(won&&!practice){
     // Actual brass turnout salvaged from the trolley toolbox.
@@ -1951,9 +1952,7 @@ function signalTurn(s,api){
    }
    const words=finish?finish.clean===finish.total?'All '+finish.total+' ran through without a stop':finish.clean+' of '+finish.total+' never had to stop':t<noteTill?note:''
    if(words){
-    const w=finish?430:440
-    box(g,297-w/2-2,218,w+4,33,4,'#271b19');box(g,297-w/2,219,w,30,3,'#784624');box(g,297-w/2,219,w,27,3,'#fae0b0')
-    text(g,words,297,238,17,'#44251e')
+    caption(g,words,297,238,17)
    }
    if(finish){
     box(g,214,172,166,34,5,'#271b19');box(g,216,173,162,29,4,grad(g,173,29,'#38645a','#1c432e'))

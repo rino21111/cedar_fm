@@ -1,6 +1,6 @@
 @font-face{font-family:Cedar;src:url("assets/cedar.ttf?3");font-weight:400 600;font-display:swap}
 @font-face{font-family:Cedar;src:url("assets/cedar-bold.ttf?3");font-weight:700 900;font-display:swap}
-:root{--ink:#172132;--ivory:#fff0cc;--orange:#ff9554;--aqua:#8dd2b4;--panel:#1c2939;--mono:Cedar,ui-monospace,"Cascadia Mono",Consolas,"Liberation Mono",monospace;--pixel:Cedar,var(--mono);--shadow:0 3px 0 #0a0f19;--slip:linear-gradient(157deg,#ffedbf,#f6d39e);--slip-ink:#44251e;--slip-line:1px solid #784624;--slip-corners:3px 5px 2px 6px;--slip-edge:inset 1px 1px #fff7dc,0 2px #cc8743,0 3px #543025;color-scheme:dark}
+:root{--ink:#172132;--ivory:#fff0cc;--orange:#ff9554;--aqua:#8dd2b4;--panel:#1c2939;--mono:Cedar,ui-monospace,"Cascadia Mono",Consolas,"Liberation Mono",monospace;--pixel:Cedar,var(--mono);--shadow:0 3px 0 #0a0f19;--slip:linear-gradient(157deg,#ffedbf,#f6d39e);--slip-ink:#44251e;--slip-line:1px solid #784624;--slip-corners:3px 5px 2px 6px;--slip-edge:inset 1px 1px #fff7dc,0 2px #cc8743,0 3px #543025;--say:#fff4d7;--say-edge:.09em 0 #1b1424,-.09em 0 #1b1424,0 .09em #1b1424,0 -.09em #1b1424,.09em .09em #1b1424,-.09em .09em #1b1424,.09em -.09em #1b1424,-.09em -.09em #1b1424,0 .2em #1b1424;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:#0d111c;color:var(--ivory);font:16px system-ui, sans-serif;margin:0;display:flex;align-items:center;justify-content:center;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none}
@@ -71,14 +71,13 @@ body:has(#modal[open]) #hud [data-act]{visibility:hidden}
    tag stays inside it and is sized by the screen. */
 #reach{
  position:absolute;transform:translate(-50%,-100%);z-index:6;pointer-events:none;opacity:0;
- display:flex;align-items:center;gap:.45em;width:max-content;max-width:240px;padding:.3em .62em .36em;
- color:#44251e;background:#ffedbf;border:1px solid #784624;border-radius:3px 5px 2px 6px;
- box-shadow:inset 1px 1px #fff7dc,0 2px #a85f33,0 4px 7px #1c0d1659;
+ display:flex;align-items:center;gap:.45em;width:max-content;max-width:240px;padding:.3em 0;
+ color:var(--say);text-shadow:var(--say-edge);
  font:clamp(14px,1.2vw,19px)/1.15 var(--pixel);transition:opacity .11s
 }
 #reach.on{opacity:1}
 #reach b{font-weight:500}
-#reach kbd{font:inherit;line-height:1;min-width:1.25em;padding:.14em .2em .18em;text-align:center;color:#fff1cc;background:#79401f;border-radius:2px}
+#reach kbd{text-shadow:none;font:inherit;line-height:1;min-width:1.25em;padding:.14em .2em .18em;text-align:center;color:#fff1cc;background:#79401f;border-radius:2px}
 #game.zooming #reach,#game:has(#discovery:not(:empty)) #reach{opacity:0}
 #reach kbd[hidden]{display:none}
 :is(#supper,#breakfast){
@@ -109,8 +108,8 @@ body:has(#modal[open]) #hud [data-act]{visibility:hidden}
  font:500 clamp(16px,1.7cqw,26px)/1.24 var(--pixel)
 }
 #discovery:not(:empty){animation:discovery-ink 2.85s both}
-#discovery:not(:empty){padding:.34em .82em;background:var(--slip);color:var(--slip-ink);border:var(--slip-line);border-radius:var(--slip-corners);box-shadow:var(--slip-edge)}
-#discovery i{font-size:.91em;color:#9d3f23}
+#discovery{color:var(--say);text-shadow:var(--say-edge)}
+#discovery i{font-size:.91em;filter:drop-shadow(1px 0 #1b1424) drop-shadow(-1px 0 #1b1424) drop-shadow(0 1px #1b1424) drop-shadow(0 -1px #1b1424)}
 @keyframes discovery-ink{0%,100%{opacity:0}11%,76%{opacity:1}}
 @media(max-height:440px){
  #game{--quick-edge:max(1px,calc(env(safe-area-inset-bottom) - 1px))}
@@ -121,8 +120,8 @@ body:has(#modal[open]) #hud [data-act]{visibility:hidden}
 #pocket button:hover,#pocket button:focus-visible{background:#9b5d2224;outline-color:#176c69;outline-offset:-2px}
 #pocket kbd{margin-left:auto;color:#84543a;font:12px var(--pixel)}
 #flash:not(:empty),#caption:not(:empty){position:fixed;left:50%;transform:translateX(-50%);bottom:max(4dvh,calc(env(safe-area-inset-bottom) + 6px));z-index:18;font:clamp(15px,1.26vw,20px)/1.25 var(--pixel);color:#fff4d7;text-shadow:1px 1px 2px #080510;padding:.42em .8em;max-width:88vw;width:max-content;text-align:center;border-radius:4px;background:#161018a8;pointer-events:none;animation:whisper .16s ease-out}
-/* Said on the same slip of paper as the signs, buttons and recipe cards. */
-#flash:not(:empty){color:var(--slip-ink);background:var(--slip);border:var(--slip-line);border-radius:var(--slip-corners);box-shadow:var(--slip-edge);text-shadow:none;text-wrap:balance}
+/* Anything the game says in passing is plain text with a dark edge. */
+#flash:not(:empty){color:var(--say);text-shadow:var(--say-edge);background:none;padding:0;text-wrap:balance}
 #caption:not(:empty){position:absolute;bottom:11%;font:14px/1.25 var(--mono)}
 @keyframes whisper{from{opacity:0;transform:translate(-50%,3px)}}
 @media (pointer:coarse){#pocket kbd{display:none}#pocket button{min-height:44px}}

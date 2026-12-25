@@ -17,8 +17,8 @@
 .fs-kit canvas{width:2.3em;height:auto;filter:drop-shadow(0 1px 0 #160d13)}
 .fs-bookicon{display:block;height:.92em;width:.75em;border:2px solid #9d3f23;border-left-width:3px;background:linear-gradient(#9d3f23,#9d3f23) center 35%/.28em .1em no-repeat;border-radius:2px;transform:rotate(-4deg)}
 .fs-tip{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:65cqw;bottom:max(4.6cqh,21px,env(safe-area-inset-bottom));text-align:center;text-wrap:balance;pointer-events:none;line-height:1.16}
-.fs-tip:not(:empty){padding:.32em .78em;background:var(--slip);color:var(--slip-ink);border:var(--slip-line);border-radius:var(--slip-corners);box-shadow:var(--slip-edge);text-shadow:none}
-.fs-tip.fs-warn:not(:empty){font-weight:700;color:#8d2f17;font-size:1.13em}
+.fs-tip:not(:empty){color:var(--say);text-shadow:var(--say-edge)}
+.fs-tip.fs-warn:not(:empty){font-weight:700;color:#ffd76f;font-size:1.13em}
 .fs-sheet{position:absolute;inset:0;display:grid;place-items:center;isolation:isolate;background:#0a14285e;padding:max(1cqh,env(safe-area-inset-top)) max(1cqw,env(safe-area-inset-right)) max(1cqh,env(safe-area-inset-bottom)) max(1cqw,env(safe-area-inset-left));font:500 clamp(16px,2.65cqmin,24px)/1.14 var(--pixel)}
 .fs-done{color:#4a201b;background:#ffe0a2;border:1px solid #fff3c7;border-radius:5px;box-shadow:0 3px #ae562d,0 6px 5px #2c132549;padding:.56em .91em;min-height:37px;font-weight:700!important}
 .fish-stage button:active{transform:translateY(2px)}

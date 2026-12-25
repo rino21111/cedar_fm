@@ -1,9 +1,9 @@
 .gr-shore{position:relative;width:100%;height:100%;isolation:isolate;container-type:size;background:#2c2826;font:500 clamp(16px,2.7cqmin,22px)/1.15 var(--pixel);color:#fff3d7;touch-action:none}
 .gr-shore canvas{width:100%;height:100%;display:block;touch-action:none;image-rendering:pixelated;outline:none}
 .gr-name,.gr-foot{position:absolute;pointer-events:none;text-shadow:0 1px 2px #160b12,0 2px 8px #1a090f}
-.gr-name{left:max(16px,env(safe-area-inset-left));top:max(15px,env(safe-area-inset-top));max-width:calc(100% - 86px - env(safe-area-inset-left) - env(safe-area-inset-right));text-wrap:balance;background:repeating-linear-gradient(78deg,#7e431608 0 1px,transparent 1px 5px),linear-gradient(157deg,#ffedbf,#f6d39e);border:1px solid #784624;border-radius:3px 5px 2px 6px;box-shadow:inset 1px 1px #fff7dc,0 2px #cc8743,0 3px #543025,0 6px 9px #1c0d1666;color:#44251e;text-shadow:none;padding:.44em .74em}
+.gr-name{left:max(16px,env(safe-area-inset-left));top:max(15px,env(safe-area-inset-top));max-width:calc(100% - 86px - env(safe-area-inset-left) - env(safe-area-inset-right));text-wrap:balance;color:var(--say);text-shadow:var(--say-edge)}
 .gr-foot{left:4%;right:4%;bottom:max(3.5cqh,10px,env(safe-area-inset-bottom));text-align:center}
-.gr-foot p{max-width:30em;padding:.3em .7em;background:var(--slip);color:var(--slip-ink);border:var(--slip-line);border-radius:var(--slip-corners);box-shadow:var(--slip-edge);text-shadow:none;width:fit-content;margin:0 auto .5em;text-wrap:balance}
+.gr-foot p{max-width:30em;color:var(--say);text-shadow:var(--say-edge);width:fit-content;margin:0 auto .5em;text-wrap:balance}
 .gr-foot p:empty{display:none}
 .gr-foot div{display:flex;gap:1em;justify-content:center}
 .gr-foot button{pointer-events:auto;touch-action:manipulation;font:inherit;background:repeating-linear-gradient(78deg,#7e431608 0 1px,transparent 1px 5px),linear-gradient(157deg,#ffedbf,#f6d39e);border:1px solid #784624;border-radius:3px 5px 2px 6px;box-shadow:inset 1px 1px #fff7dc,0 2px #cc8743,0 3px #543025,0 6px 9px #1c0d1666;color:#44251e;min-width:6em;min-height:42px;padding:.63em 1.2em}

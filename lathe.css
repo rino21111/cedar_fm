@@ -140,7 +140,7 @@
 .nl-jacket input:focus{text-overflow:clip;font-size:min(1.33em,max(16px,var(--nl-fit,1.33em)))}
 .nl-jacket textarea{margin-top:.26em;font-size:max(.92em,16px);line-height:1.31;min-height:4.1em;padding:0;background:repeating-linear-gradient(transparent 0 calc(1.31em - 1px),#6c67505c calc(1.31em - 1px) 1.31em)}
 .nl-caption{grid-column:1/-1;min-height:1.4em;text-align:center;font-size:1em;line-height:1.25;margin:.28em 0 0;justify-self:center}
-.nl-caption:not(:empty){padding:.3em .78em;background:var(--slip);color:var(--slip-ink);border:var(--slip-line);border-radius:var(--slip-corners);box-shadow:var(--slip-edge);text-shadow:none}
+.nl-caption:not(:empty){color:var(--say);text-shadow:var(--say-edge)}
 .nl-lathe.finished .nl-bench{display:none}
 .nl-release{display:grid;width:min(92vw,135dvh,1240px);grid-template-columns:1.68fr 1fr;gap:4%;align-items:center}
 .nl-package{isolation:isolate;position:relative;width:74%;transform:rotate(-3deg)}

@@ -15,7 +15,7 @@
 }
 .sf-caption{
  position:absolute;width:max-content;max-width:95%;text-align:center;left:50%;transform:translateX(-50%);
- bottom:calc(var(--mount) + 10px);padding:.25em .62em .32em;background:var(--slip);color:var(--slip-ink);border:var(--slip-line);border-radius:var(--slip-corners);box-shadow:var(--slip-edge);text-shadow:none;
+ bottom:calc(var(--mount) + 10px);color:var(--say);text-shadow:var(--say-edge);
  pointer-events:none;font-size:.92em;line-height:1.34
 }
 .sf{--mount:clamp(49px,10vh,72px)}

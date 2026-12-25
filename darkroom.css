@@ -21,7 +21,7 @@
 }
 .cf-tray{width:min(94vw,calc(129dvh + var(--case) - 122px),1530px);grid-template-rows:auto auto}
 .cf-note{grid-column:1/-1;min-height:1.3em;text-align:center;line-height:1.26;justify-self:center}
-.cf-note:not(:empty){display:grid;align-content:center;padding:.3em .78em;background:var(--slip);color:var(--slip-ink);border:var(--slip-line);border-radius:var(--slip-corners);box-shadow:var(--slip-edge);text-shadow:none}
+.cf-note:not(:empty){display:grid;align-content:center;color:var(--say);text-shadow:var(--say-edge)}
 .cf-bath{
  position:relative;width:100%;margin:0;min-width:0;padding:3.4% 4.7% 4.2%;border-radius:2.2%;
  background:
