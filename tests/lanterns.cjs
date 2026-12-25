@@ -23,8 +23,8 @@ function visit(id,saved){
 for(const id of Object.keys(PLACES)){
  test(`${id} saves progress only at the designated lanterns`,()=>{
   const g=visit(id),{a,camps,lamps}=g.place,lit=lamps.map(c=>camps.indexOf(c))
-  // The two longest places have one more, on common ground
-  assert.equal(lit.length,['weepingstair','starhollow'].includes(id)?5:4);assert.equal(lit[0],0);assert.equal(lit.at(-1),camps.length-1)
+  // The Chimney is the longest and has one more, on common ground
+  assert.equal(lit.length,id==='starhollow'?5:4);assert.equal(lit[0],0);assert.equal(lit.at(-1),camps.length-1)
   for(let i=1;i<=lit.at(-2);i++){
    g.drop(i);assert.equal(a.home,i)
    const last=lit.filter(k=>k<=i).at(-1)
@@ -45,6 +45,8 @@ for(const id of Object.keys(PLACES)){
  })
  test(`${id}: a save from when every ledge had a lantern begins at the one below`,()=>{
   const {camps,lamps}=visit(id).place,lit=lamps.map(c=>camps.indexOf(c))
-  for(let i=0;i<camps.length;i++)assert.equal(visit(id,{home:i}).place.a.rest,lit.filter(k=>k<=i).at(-1))
+  // The Granite Wall had one more until the first two stretches became one.
+  const moved=id==='weepingstair'?{4:5}:{}
+  for(let i=0;i<camps.length;i++)assert.equal(visit(id,{home:i}).place.a.rest,moved[i]??lit.filter(k=>k<=i).at(-1))
  })
 }

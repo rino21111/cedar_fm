@@ -101,24 +101,46 @@ window.MountainMoving=(()=>{
    s('#0d1428',-r*.2,-r*.5,r*.1,-r*.1,-r*.05,r*.4,r*.16,r*.1,r*.2,-r*.2)
   })
  }
- // Lumps of powder, no outline, so a heap of them reads as one cloud.
- function puff(r,k){
-  return tile(r*2+4,r*2+4,g=>{
-   const {oval}=SceneRaster.pens(g),c=r+2
-   for(const [j,s,up] of [[k,.62,0],[k+1,.5,.13],[k+2,.31,.24]])for(let i=0;i<6;i++){
-    const a=i*2.4+r,q=r*(1-s)*.86*(j===k?1:.74)
-    oval(c+cos(a)*q-r*up*.3,c+sin(a)*q*.8-r*up,r*s*(.72+.28*sin(i*3+r)),r*s*(.62+.2*cos(i*5+r)),snowy[min(5,j)])
+ // Powder coming off the face is one torn cloud, not a heap of lumps. The
+ // noise under it closes on itself, so it can fall for as long as it likes.
+ const seed=(x,y,n)=>{const v=sin(x*127.1+y*311.7+n*74.7)*43758.5453;return v-floor(v)}
+ function cloud(u,v,rows,n){
+  let sum=0
+  for(let o=0,k=.53,f=1;o<4;o++,k/=2,f*=2){
+   const x=u*f,y=v*f,i=floor(x),j=floor(y),a=(x-i)**2*(3-2*(x-i)),b=(y-j)**2*(3-2*(y-j)),m=rows*f
+   const q=(p,l)=>seed(p,(l%m+m)%m,n+o),top=q(i,j)*(1-a)+q(i+1,j)*a
+   sum+=k*(top+(q(i,j+1)*(1-a)+q(i+1,j+1)*a-top)*b)
+  }
+  return sum
+ }
+ // Lit from the upper left, like everything else up there.
+ function powder(w,h,n,tone,edge){
+  return tile(w,h,g=>{
+   const {box}=SceneRaster.pens(g),rows=max(1,round(h/44)),at=(x,y)=>cloud(x/25+n*9,y/h*rows,rows,n)
+   for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2){
+    const v=at(x,y),body=v-edge((x+1)/w*2-1,(y+1)/h*2-1)
+    if(body<0)continue
+    box(x,y,2,2,snowy[round(clamp(tone+(v-at(x-6,y-9))*7+min(1.1,body*3.4),1,5))])
    }
   })
  }
+ // Ice that has grown a drip at a time. One long tooth and the two it left behind.
  function spike(len){
-  const w=round(8+len*.12)
-  return tile(w*2+4,len+10,g=>{
-   const {box}=SceneRaster.pens(g),c=w+2
-   for(let y=0;y<len+4;y++){
-    const u=y/(len+4),h=max(.6,(w*(1-u)**.86)*(1+.13*sin(y*.7)))
-    box(c-h,y,h*2,1,'#1c5f95');box(c-h+1,y,max(1,h*2-2),1,u<.2?'#c9f6ff':'#6cc4e2')
-    if(h>2){box(c-h*.55,y,max(1,h*.7),1,'#c6f5ff');box(c-h*.35,y,1,1,'#ffffff');box(c+h*.45,y,1,1,'#3e93bf')}
+  const w=round(6+len*.11),mid=w+9
+  return tile(mid*2,len+8,g=>{
+   const {box}=SceneRaster.pens(g)
+   for(const [dx,k,wide] of [[-w*.86,.42,.5],[w*.92,.31,.44],[0,1,1]]){
+    const n=(len+4)*k
+    for(let y=0;y<n;y++){
+     const u=y/n,h=max(.5,w*wide*(1-u)**1.15*(1+.07*sin(y*.27+dx))+.4),c=mid+dx+sin(y*.06+dx)*1.1*u
+     for(let x=round(c-h);x<max(round(c-h)+1,round(c+h));x++){
+      const v=(x+.5-c)/h
+      box(x,y,1,1,v<-.7?'#3487b5':v<-.28?'#d6f8ff':v<.12?'#9fe2f3':v<.58?'#5cb7da':'#2873a8')
+     }
+     if(h>3&&y%17>4)box(c-h*.5,y,1,1,'#ffffff')
+     // The faint rings of a thaw, a few to the length of it.
+     if(h>2&&y%23===11)box(c-h*.4,y,h,1,'#c4f1fb')
+    }
    }
   })
  }
@@ -140,11 +162,15 @@ window.MountainMoving=(()=>{
     const x0=round(z.x-z.w/2-60),c=[z.x-z.w/2,z.t,z.w,z.b,0,z.w*.2,floor(z.x)%3]
     falls.set(z,{x0,c,rock:mouth(z),art:tile(z.w+120,z.b-z.t+60,g=>{g.translate(-x0,20-z.t);GraniteStream.chute(g,...c)})})
    }
-   if(G.slides.some(z=>z.kind==='snow'))puffs=[[17,1],[24,1],[15,3],[21,3],[27,3]].map(z=>puff(...z))
+   if(G.slides.some(z=>z.kind==='snow')){
+    const side=x=>.24+.62*abs(x)**2.6,round=(x,y)=>.2+.5*(x*x+y*y)**1.5
+    puffs={back:powder(116,264,3,1.4,side),front:powder(92,264,7,3.1,side),head:[11,12,13].map(n=>powder(142,96,n,3,round))}
+   }
   }
   function drop(){
    for(const s of sprites.values())s.c.width=0
    for(const f of falls.values())f.art.width=f.rock.width=0
+   if(puffs)for(const c of [puffs.back,puffs.front,...puffs.head])c.width=0
    sprites.clear();falls.clear();rocks.clear();spikes.clear();puffs=null;ready=false;streaks=[]
   }
   const near=(t,b,cam)=>b>cam-90&&t<cam+630
@@ -228,21 +254,23 @@ window.MountainMoving=(()=>{
     box(z.x+(noise(i)-.5)*z.w*.9,z.t+u*u*190,2+noise(i*3)*3,2,i%2?'#eaffff':'#9fd6ee')
    }
    if(f.front<=f.top)return
-   const h=f.front-f.top
-   g.save();g.beginPath();g.rect(z.x-z.w,f.top-14,z.w*2,h+34);g.clip()
-   for(let x=-z.w*.4;x<z.w*.4;x+=3){
-    const q=noise(x*7+z.x),y=f.top+q*20
-    box(z.x+x,y,3,max(1,h-q*34),snowy[round(1+3.4*noise(floor(x/9)+3)+q)])
-   }
-   // Blue lumps at the back, white ones rolling over them.
-   for(const [first,count,gap,wide] of [[0,2,15,1.16],[2,3,8,.98]])for(let i=0,n=round(h/gap);i<n;i++){
-    const r=noise(i*7+first),y=f.top+(i*gap*1.07+t*(620+r*240))%h,s=puffs[first+i%count]
-    g.drawImage(s,round(z.x+(noise(i*3+first)-.5)*z.w*wide-s.width/2),round(y-s.height/2))
-   }
-   if(f.front<z.b||f.on)for(let i=0;i<11;i++){
-    const s=puffs[i<5?i%2:2+i%3];g.drawImage(s,round(z.x+(noise(i+9)-.5)*z.w*1.5-s.width/2),round(f.front-s.height*(i<5?.45:.7)+5*sin(t*21+i*2)))
+   const {back,front,head}=puffs,frame=floor(t*11),landed=f.front>=z.b
+   g.save();g.beginPath()
+   for(let x=-80;x<80;x+=4){const y=f.top>z.t?f.top+4+14*noise(floor(x/8)*3+floor(t*9))+abs(x)*.5:f.top-20+9*noise(floor(x/6)*5);g.rect(round(z.x+x),y,4,max(0,f.front-10-y))}
+   g.clip()
+   for(const [c,speed] of [[back,560],[front,790]]){
+    const h=c.height,x=round(z.x-c.width/2+3*sin(t*3+speed))
+    for(let y=f.top-h+(t*speed)%h;y<f.front;y+=h)g.drawImage(c,x,round(y))
    }
    g.restore()
+   // It boils at the front, and wherever it breaks on the ground.
+   const boil=(y,i,k=1)=>{const c=head[(frame+i)%3],w=round(c.width*k),h=round(c.height*k);g.drawImage(c,round(z.x-w/2),round(y-h/2),w,h)}
+   if(f.top>z.t)boil(f.top+16,1,.92)
+   boil(f.front-24,0);if(landed){g.drawImage(head[(frame+1)%3],round(z.x-104),round(z.b-62));g.drawImage(head[(frame+2)%3],round(z.x-38),round(z.b-58))}
+   for(let i=0;i<22;i++){
+    const u=(t*1.7+noise(i*7))%1,d=noise(i*3)-.5
+    box(z.x+d*(90+u*(landed?190:70)),f.front-20-(landed?70*u*(1.4-u):u*60),2+2*noise(i),2,i%3?'#f4ffff':'#a9d9ee')
+   }
   }
   // Everything with a place in the rock. He is drawn over this.
   function behind(g,t,cam,a,painted=false){
@@ -342,15 +370,19 @@ window.MountainMoving=(()=>{
   FernGrove.shrub(pen,x+(d<0?-39:-5),y+55,44,19,4,FernGrove.cedar)
   FernGrove.shrub(pen,x+(d<0?-44:4),y-17,38,16,3,FernGrove.shade)
  }
- // A seep that froze on its way down the face. Nothing about it is flat,
- // so nobody takes it for a step.
- function rime(g,x,y){
-  const {box,noise}=SceneRaster.pens(g)
-  for(let j=-32;j<9;j++){
-   const u=(j+32)/41,m=x+5*sin(j*.09+x)*(1-u),h=(1+11*u**1.5)*(.74+.4*noise(floor(j/4)+x))*(j>0?1-j/11:1)
-   if(h<.7)continue
-   box(m-h,y+j,h*2,1,'#1d5f95');box(m-h*.72,y+j,max(1,h*1.2),1,'#3f9cc4')
-   if(j%7<5)box(m-h*.45,y+j,max(1,h*.5),1,'#86d5e8')
+ // A tooth of ice needs something to have dripped from. A split brow in the
+ // face, peaked so nobody takes it for a step, with a fringe along the break.
+ function rime(g,x,y,c){
+  const {box,noise}=SceneRaster.pens(g),d=noise(x+y)>.5?1:-1,p=SceneRaster.shape(g)(x,y,d,1),lip=i=>round(y+2-abs(i-4)*.16+2.4*sin(i*.19+x))
+  // Drawn on the rock that is there. On its own it would be a hat.
+  g.save();g.globalCompositeOperation='source-atop'
+  p(c[0],-37,5,-34,-5,-19,-12,-6,-21,11,-15,27,-9,38,1,33,6,8,9,-20,8)
+  p(c[2],-31,2,-28,-5,-15,-11,-6,-18,-1,-8,-8,4);p(c[1],-1,-8,9,-13,24,-7,32,1,14,4,-8,4)
+  p(c[3],-26,-4,-15,-10,-7,-15,-9,-8,-20,-3);p(c[2],10,-10,23,-6,28,-1,17,-3)
+  g.restore()
+  for(let i=-32;i<34;i++){
+   const n=noise(floor(i/3)*7+x),e=1-abs(i)/36,h=round(3+3*e+(n>.45?19*(n-.4)*(.4+e):0)-(i%3?1.5:0)),v=lip(i*d)
+   box(x+i,v-3,1,h+4,'#22679b');box(x+i,v-3,1,h+2,i%3===1?'#a9e8f6':'#5fb8d8');box(x+i,v-4,1,2,'#8ed8ea')
   }
  }
  // ---- and what holds them up, painted once with the rest of the face
@@ -377,31 +409,68 @@ window.MountainMoving=(()=>{
    for(let i=0;i<3;i++)FernGrove.tassel(pen,x+d*(w*.3+i*17),y+i*5,d*52*s,46*s,i?FernGrove.cedar:FernGrove.shade,3+i%2)
   }
  }
- function supports(g,W,c,visible,trunks=[]){
-  // Same stone as the ledges, so a slab and the tooth it tips on read as a pair.
-
+ // The mountain sticks out a knuckle, a round stone sits on that, and the
+ // slab rocks on the stone. The foot goes back into the face it grew from.
+ function pivot(g,m,y,k,c,face,water){
+  const pen=SceneRaster.shape(g),p=pen(m,y,k,1),{box,noise}=SceneRaster.pens(g)
+  g.save();g.beginPath()
+  const pts=[-23,49,-12,42,14,43,26,50,31,81,45,117,38,158,10,181,-20,173,-44,141,-36,94,-29,70]
+  for(let i=0;i<pts.length;i+=2)g.lineTo(round(m+pts[i]*k),round(y+pts[i+1]))
+  g.closePath();g.fillStyle=c[0];g.fill();g.clip()
+  GraniteArt.joint(pen,m-3*k,y+37,60*k,178,-1,c);GraniteArt.joint(pen,m-46*k,y+35,62*k,166,0,c)
+  const f=g.createLinearGradient(0,y+70,0,y+178)
+  f.addColorStop(0,face[1]+'00');f.addColorStop(.85,face[1]+'e8');f.addColorStop(1,face[1])
+  g.fillStyle=f;g.fillRect(m-50*k,y+40,100*k,150)
+  if(water){g.fillStyle='#14738dc8';g.fillRect(m-50*k,water,100*k,250)}
+  g.restore()
+  for(let i=-22;i<25;i++)box(m+i*k,y+43+(i<-12?(-12-i)*.6:i>14?(i-14)*.6:0),k+1,noise(i+m)>.4?2:1,c[6])
+  p(c[0],-16,34,-12,25,-3,21,9,22,16,29,17,38,9,45,-7,45,-14,41)
+  p(c[2],-13,34,-10,27,-3,23,8,24,13,30,14,37,8,42,-6,42)
+  p(c[4],-12,33,-9,27,-2,24,6,25,3,32,-4,37,-10,37)
+  p(c[6],-10,32,-8,28,-2,26,1,28,-5,32)
+ }
+ function supports(g,W,c,visible,trunks=[],{face=c,water,horns=[]}={}){
+  // Same stone as the ledges, so a slab and what it tips on read as a pair.
   const pen=SceneRaster.shape(g),p=pen(0,0)
   for(const z of trunks)if(visible(z[1]-70,z[2]+10))trunk(g,...z)
-  for(const i of W.ground?.ice||[])if(visible(i.y-20,i.y+30))rime(g,i.x,i.y)
+  for(const i of W.ground?.ice||[])if(visible(i.y-20,i.y+30))rime(g,i.x,i.y,face)
   for(const z of W.ground?.slides||[])if(z.kind==='stone'&&visible(z.b-30,z.b+20)){
    // What came down before lies where it broke.
    for(let i=0;i<9;i++){const r=5+4*abs(sin(i*5));FernGrove.boulder(pen,z.x-46+i*10+3*sin(i*7),z.b+3,r*2.3,r*1.5,i%3===0,c)}
+  }
+  // A spur of rock for a rope to hang from, where nothing else holds still.
+  for(const [x,y,foot] of horns)if(visible(y,foot)){
+   p(face[0],x-7,y+3,x-1,y-4,x+8,y+1,x+13,y+27,x+29,y+61,x+34,foot,x-13,foot,x-6,y+49)
+   p(face[2],x-5,y+4,x,y-2,x+6,y+3,x+9,y+30,x+19,y+63,x+13,foot-6,x-8,foot-9,x-3,y+48)
+   p(face[4],x-4,y+5,x+1,y,x+2,y+31,x+4,y+60,x-4,foot-19,x-1,y+44)
+  }
+  for(const z of W.ground?.slides||[])if(z.kind==='snow'&&visible(z.t-60,z.t+40)){
+   // More than the lip can hold. It curls over before it lets go.
+   const {box,noise}=SceneRaster.pens(g)
+   for(let i=-59;i<63;i++){
+    const e=max(0,1-((i-2)/61)**2)**.55,n=noise(floor(i/6)+z.t),top=round(z.t-31-19*e-3*sin(i*.09)-2*n-i*.1),foot=round(z.t-27+31*e*(i<34?1:.4)+7*sin(i*.21)*e+4*n)
+    for(let v=top;v<foot;v++){const k=(v-top)/(foot-top)+.12*(noise(floor(i/3)*5+floor(v/3))-.5);box(z.x+i,v,1,1,snowy[k<.2?5:k<.48?4:k<.7?3:k<.88?2:1])}
+   }
   }
   for(const q of W.paths){
    const l=still(q),y=at(l,(l.l+l.r)/2),m=(l.l+l.r)/2,w=l.r-l.l
    if(!visible(y-90,y+190))continue
    if(q.kind==='bough'&&!trunks.some(z=>abs(z[0]-(q.root<0?l.l:l.r))<70))roots(g,l)
    if(q.kind==='rock'){
-    // One blunt tooth under the middle, and nothing under either end.
-    p(c[0],m-13,y+22,m+11,y+21,m+25,y+58,m+44,y+104,m+30,y+150,m-22,y+158,m-46,y+112,m-29,y+62)
-    p(c[2],m-10,y+24,m+8,y+23,m+17,y+60,m+27,y+101,m+7,y+139,m-17,y+146,m-35,y+110,m-20,y+64)
-    p(c[4],m-9,y+25,m+1,y+25,m-3,y+58,m-9,y+96,m-18,y+128,m-30,y+107,m-16,y+63)
-    p(c[6],m-9,y+26,m-4,y+26,m-9,y+55,m-19,y+88,m-14,y+58)
-    p(c[1],m+3,y+34,m+13,y+62,m+18,y+97,m+4,y+126,m+9,y+92,m+3,y+62)
+    pivot(g,m,y,q.long?1.3:1,c,face,water&&y+180>water?water:0)
    }else if(q.kind==='loose'){
     // The socket it sits in stays behind when it goes. Two chips of the
     // same rock are all that wedge it there.
-    p('#0a1022',l.l-6,y+9,l.l-1,y+4,l.l+14,y+4,l.r-20,y+3,l.r+2,y+4,l.r+7,y+10,l.r+1,y+33,m+18,y+50,m+3,y+59,m-21,y+47,l.l+2,y+36)
+    const {box,noise}=SceneRaster.pens(g)
+    g.save();g.beginPath()
+    for(const [a,b] of [[l.l-6,y+9],[l.l-1,y+4],[l.l+14,y+5],[m-6,y+1],[l.r-20,y+4],[l.r+2,y+4],[l.r+7,y+10],[l.r+1,y+33],[m+18,y+50],[m+3,y+59],[m-21,y+47],[l.l+2,y+36]])g.lineTo(round(a),round(b))
+    g.closePath();g.fillStyle=face[0];g.fill();g.clip()
+    // Fresh rock at the back of it, in the shade of its own rim.
+    GraniteArt.joint(pen,l.l-8,y-34,w*.62,128,0,face);GraniteArt.joint(pen,m-4,y-26,w*.62,124,-1,face)
+    const f=g.createLinearGradient(0,y,0,y+52);f.addColorStop(0,'#070c1cc4');f.addColorStop(.5,'#070c1c5c');f.addColorStop(1,'#070c1c10')
+    g.fillStyle=f;g.fillRect(l.l-9,y-1,w+18,64)
+    for(let i=0;i<w;i++)if(noise(i+y)>.45)box(l.l+i,y+39+12*sin(i/w*PI)-3*noise(floor(i/5)),1,1,c[3])
+    g.restore()
     p(c[1],l.l-13,y+16,l.l-3,y+21,l.l+9,y+38,m-20,y+51,m-26,y+62,l.l-5,y+49)
     p(c[1],l.r+14,y+13,l.r+3,y+20,l.r-9,y+37,m+17,y+53,m+25,y+65,l.r+4,y+46)
     p(c[4],l.l-13,y+16,l.l-3,y+21,l.l+5,y+33,l.l-7,y+27);p(c[4],l.r+14,y+13,l.r+3,y+20,l.r-3,y+31,l.r+8,y+25)

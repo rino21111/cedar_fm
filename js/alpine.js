@@ -4,7 +4,7 @@
 window.Alpine=(()=>{
  'use strict'
  const W=1620,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,f)=>a+(b-a)*f
- const names={ravine:'Cedar Falls',timberline:'Blue Tarn',saddle:'High saddle',crest:'Bellweather Peak'}
+ const names={ravine:'Cedar Falls',timberline:'Blue Tarn',saddle:'High Saddle',crest:'Bellweather Peak'}
  const sections={
   ravine:[[0,446,32],[126,433,30],[303,408,27],[486,387,19],[585,375,11],[617,373,5],[977,373,5],[1015,371,11],[1191,347,23],[1422,317,26],[1620,293,24]],
   timberline:[[0,468,38],[279,447,32],[504,430,27],[806,406,24],[975,391,24],[1170,370,24],[1364,348,23],[1543,328,22],[1620,320,22]],
@@ -80,7 +80,9 @@ window.Alpine=(()=>{
  function onward(s,api){
   const next=s.room==='station'?Climb.trailhead(s):Climb.next(s.room)
   if(!next)return false
-  api.go(next)
+  // Walk out of the picture before it fades.
+  if(api.through&&s.p.x>=(s.room==='station'?900:W-120)&&!s.calm)api.through(next,...Discover.rooms[next].arrival)
+  else api.go(next)
   return true
  }
  const bells={ravine:[1034,354,1270],timberline:[1047,350,1910],saddle:[1122,318,2530]}
@@ -433,6 +435,7 @@ window.Alpine=(()=>{
   RoomArt.animate(g,s,v,t,night,dawn)
   localBird(g,s)
   waymarks(g,s,t)
+  if(r==='crest')window.Upperline?.car(g,s,t)
   light(g,s,blue)
   if(blue>.05){
    g.save()
@@ -458,6 +461,7 @@ window.Alpine=(()=>{
    g.restore()
   }
   if(r==='crest'){
+   window.Upperline?.lamps(g,s,t,blue)
    // Re-light the window and door of the snow shelter after the night wash.
    const lit=window.Refuge?.lit(s)
    if(blue||lit){

@@ -65,8 +65,8 @@ window.MountainStone=(()=>{
   // A splintered trunk wedged in the fork above the ford.
   p(c[0],270,3097,357,3031,507,2997,632,2977,873,2940,1003,2942,1073,2998,970,2983,908,2973,805,2996,490,3043,361,3072)
   p(c[2],361,3050,521,2998,602,2983,862,2945,935,2950,965,2975,893,2964,829,2984,590,3016)
-  p(c[4],682,2990,807,2954,855,2921,888,2875,883,2906,928,2884,872,2928,843,2968)
-  p(c[5],521,3027,430,3028,406,2993,404,3008,365,2979,391,3013,420,3037)
+  // What is left of its limbs. Round, barked, snapped off pale at the end.
+  for(const [w,...q] of [[23,846,2968,858,2936,874,2912,887,2874],[13,866,2927,889,2912,921,2889,930,2877],[17,431,3052,418,3024,406,3008,400,2981],[9,419,3026,402,3021,381,3003,366,2996]])limb(g,q,w,c)
   for(let x=309;x<1072;x+=2){
    const y=at(l,x)+max(0,l.l-x)*.37+max(0,x-l.r)*.16
    for(let j=0;j<35;j+=2){
@@ -77,6 +77,17 @@ window.MountainStone=(()=>{
   for(const [x,y,w] of [[344,3067,98],[402,3052,68],[941,2964,86],[975,2978,74],[322,3054,44],[849,2961,70]])FernGrove.shrub(SceneRaster.shape(g),x,y,w,31,4)
   for(let i=0;i<8;i++)FernGrove.shrub(SceneRaster.shape(g),480+49*i,at(l,480+i*49)+15,43,14,4)
   GraniteArt.slabSurface(g,l,field,c,false,false)
+ }
+ function limb(g,q,w,c){
+  const {box,noise}=SceneRaster.pens(g),n=q.length/2-1,steps=n*46
+  for(let i=0;i<=steps;i++){
+   const u=i/steps,k=min(n-1,floor(u*n)),a=u*n-k,x=q[k*2]+(q[k*2+2]-q[k*2])*a,y=q[k*2+1]+(q[k*2+3]-q[k*2+1])*a
+   const h=w*(1-.62*u)/2,tip=u>.96
+   for(let j=-h;j<h;j++){
+    const v=(j/h+1)/2,s=sin(i*.21+j*1.4)+(noise(floor(i/6)*7+floor(j)+40)-.5)*2
+    box(x+j,y+(tip?3*noise(floor(j)+i):0),1,2,tip?c[7]:c[round(clamp(5.5-4.3*v+.8*s,0,7))])
+   }
+  }
  }
  function snowcap(g,l,ice){
   const {box,noise}=SceneRaster.pens(g)
@@ -96,48 +107,77 @@ window.MountainStone=(()=>{
   }
  }
  function bridge(g,l,t){
-  // Thin, split arches project from the glacier. Their web crumbles
-  // with the cap. The dark buttress stays as a landmark for the return.
+  // Wind-packed snow across a gap, thickest where it still holds on at the
+  // ends. Light comes up through the middle. That is the part that goes.
   if(l.age<0)return
-  const {l:x,r}=l,y=at(l,x),w=r-x
-  const p=SceneRaster.shape(g)(0,0),{box,noise}=SceneRaster.pens(g)
-  for(let i=x;i<r;i+=2){
-   const v=at(l,i),h=8+17*(1-sin((i-x)*PI/w))+noise(i)*5
-   box(i,v,2,h+2,blue[1]);box(i,v-1,2,h,blue[5]);box(i,v-4,2,8,blue[8]);box(i,v+1,2,3,'#f2b974')
+  const {l:x,r}=l,w=r-x,{box,noise}=SceneRaster.pens(g),give=clamp(l.age*2.6)
+  for(let i=x;i<r;i++){
+   const u=(i-x)/w,e=clamp(min(i-x,r-1-i)/8)**.5,v=at(l,i)+(1-e)*4,arch=sin(u*PI),n=noise(floor(i/4)+x)
+   const h=round(e*(8+15*(1-arch))+4*n*e+2)
+   box(i,v-4,1,h+6,blue[2]);box(i,v-4,1,h+4,arch>.86?blue[6]:blue[5]);box(i,v+h*.55,1,max(1,h*.34),blue[4])
+   box(i,v-4,1,5+round(2*noise(floor(i/6)*3+x)),blue[7]);box(i,v-5,1,3,blue[8])
+   if(noise(i*3+x)<.07*e)for(let j=0,m=6+15*noise(i+7);j<m;j++)box(i-(j<m*.4?1:0),v+h+j,j<m*.4?3:1,1,j%4?blue[5]:blue[7])
   }
-  for(let j=0;j<5;j++){
-   const u=x+w*(.11+j*.193),v=at(l,u),k=clamp(l.age*3-j*.33)
-   p(blue[2],u,v+2,u+3,v+5,u-1,v+9,u+5,v+13,u+1,v+16,u-5,v+8)
-   if(k)p('#1a4776',u,v+4,u-w*.23*k,v-2,u-8,v-1,u+4,v-5,u+8,v+3,u+w*.22*k,v,u+4,v+9)
-   if(l.age)box(u+sin(j+t),v+15+(t*117+j*13)%29,3,4,'#d8ffff')
+  // Two hairlines. They only open once he is on it.
+  for(const [u,d,s] of [[.31,1,3],[.68,-1,8]]){
+   let a=x+w*u,y=at(l,a)-3
+   const m=11+7*give
+   for(let j=0;j<m;j++){
+    a+=d*(noise(j*5+s+x)-.28)*2.3
+    box(a,y+j,1+round(give*2.4*(1-j/m)),1,blue[1]);if(j%3)box(a-1,y+j,1,1,blue[8])
+    if(give&&j%6===3)for(let k=0;k<9*give;k++)box(a+d*k*(j%4?1:-1),y+j+k*.4*sin(j),2,1,blue[2])
+   }
+  }
+  if(l.age)for(let j=0;j<9;j++){
+   const f=(t*2.1+noise(j*7))%1,u=x+w*noise(j*3+1)
+   box(u,at(l,u)+15+f*f*62,2+(j%3?0:1),2+(j%2),j%3?blue[7]:blue[8])
   }
  }
- // A wall kick needs a vertical plane that reads at running speed.
- function face(g,w){
-  const {l,r,t,b}=w,c=cleft,p=SceneRaster.shape(g)(0,0)
-  const pen=SceneRaster.shape(g)
-  g.save();g.beginPath();g.rect(l,t,r-l,b-t);g.clip()
-  g.fillStyle=c[1];g.fillRect(l,t,r-l,b-t)
-  for(let i=b;i>t;i-=265)GraniteArt.joint(pen,l-18,i-327,r-l+50,402,0,c)
-  for(const s of [-1,1]){
-   const u=s===1?l:r
-   // Worn edges at the height a boot scrapes the chimney wall.
-   for(let j=t+27;j<b-20;j+=46+sin(j)*20){
-    const q=pen(u,j,s*1.12,1)
-    q(c[2],2,-8,45,-35,35,-25,53,-27,25,-11,3,8)
-    q(c[4],4,-10,34,-28,15,-12,4,-6)
-    q(c[6],6,-8,21,-18,14,-11)
+ // A wall kick needs a vertical plane that reads at running speed. The plane
+ // is true to a pixel or two, pale where boots have worn it. The rest of the
+ // block is broken rock, and it hangs down to a point instead of stopping.
+ function face(g,w,walls=[],paths=[]){
+  const {l,r,t,b}=w,c=cleft,wide=r-l,mixed=(a,b,u)=>a+(b-a)*u,pen=SceneRaster.shape(g),{box,noise}=SceneRaster.pens(g)
+  const below=walls.some(q=>q!==w&&abs(q.t-b)<3&&q.l<r&&q.r>l),cut=(y,s)=>round(2.4*noise(floor(y/19)*7+s*31+l))
+  const above=walls.find(q=>q!==w&&abs(q.b-t)<3&&q.l<r&&q.r>l),foot=min(74,wide*.34)*(below?.62:1),left=[],right=[]
+  for(let y=t;y<b-(below?0:16);y+=19){left.push([l+cut(y,1),y],[l+cut(y,1),y+18]);right.push([r-cut(y,2),y],[r-cut(y,2),y+18])}
+  // A block set back above this one leaves a broken shoulder, not a shelf.
+  if(above?.r<r-6)right.splice(0,2,[above.r-3,t],[mixed(above.r,r,.55),t+9],[r-2,t+31])
+  const hang=[[r-3,b-9],[r-wide*.07,b+foot*.2],[r-wide*.2,b+foot*.14],[r-wide*.31,b+foot*.62],[l+wide*.52,b+foot],
+   [l+wide*.4,b+foot*.71],[l+wide*.27,b+foot*.8],[l+wide*.14,b+foot*.26],[l+wide*.05,b+foot*.11],[l+2,b-7]]
+  // With no ledge laid across it, the top breaks up to a point as well.
+  const bare=!above&&!paths.some(q=>q.l<r-20&&q.r>l+20&&abs(at(q,(max(l,q.l)+min(r,q.r))/2)-t)<30)
+  const crown=bare?[[l+3,t+5],[l+wide*.13,t-19],[l+wide*.28,t-27],[l+wide*.37,t-55],[l+wide*.55,t-68],[l+wide*.66,t-39],[l+wide*.83,t-30],[r-4,t+7]]:[]
+  g.save();g.beginPath()
+  for(const [x,y] of [...crown,...right,...hang,...left.reverse()])g.lineTo(round(x),round(y))
+  g.closePath();g.fillStyle=c[1];g.fill();g.clip()
+  // Columns, each broken at its own height, lit from the open side.
+  const n=max(2,round(wide/92)),span=wide/n
+  for(let i=n-1;i>=0;i--)for(let y=b+foot-250-70*noise(i*5+l),j=0;y>t-370;y-=262,j++)
+   GraniteArt.joint(pen,l+i*span-span*.12,y+34*noise(i*9+j),span*1.32,322,i===0||j%3===1&&i<n-1?1:0,c)
+  const f=g.createLinearGradient(0,b-150,0,b+foot)
+  f.addColorStop(0,'#17132900');f.addColorStop(1,'#171329b8')
+  if(!below){g.fillStyle=f;g.fillRect(l,b-150,wide,150+foot)}
+  for(const s of [1,-1]){
+   const u=s>0?l:r,px=(x,y,w,h,k)=>box(s>0?u+x:u-x-w,y,w,h,k)
+   for(let y=round(t)+(bare?6:0)+(above&&abs((s>0?above.l-l:above.r-r))>6?34:0);y<b-6;y++){
+    const e=cut(t+floor((y-t)/19)*19,s>0?1:2),grain=noise(floor(y/3)+l)
+    px(e,y,3+round(1.6*grain),1,c[4]);px(e,y,1+round(grain),1,c[s>0?6:5])
    }
-   for(let y=b;y>t-75;){
-    const h=54+27*sin(y*4),q=pen(u,y,s,h/75)
-    q(c[0],0,4,0,-75,18,-84,11,-40,23,-32,8,-6)
-    q(c[4],1,-4,1,-74,15,-80,8,-40,16,-35,8,-16)
-    q(c[6],1,-8,1,-73,7,-75,5,-32)
-    q(c[8],0,-24,0,-69,3,-72,4,-47)
-    y-=h
+   // Scraped pale at the height of a boot, over and over, on the way up.
+   for(let y=b-52,j=0;y>t+22;y-=71+23*noise(j*3+u),j++){
+    const h=25+17*noise(j+u)
+    for(let i=0;i<h;i++){
+     const v=i/h,d=sin(v*PI)**.6*(9+5*noise(j*7+u))*(.74+.5*noise(floor(i/3)+j*31)),e=cut(t+floor((y-i-t)/19)*19,s>0?1:2)
+     px(e,y-i,max(1,round(d)),1,c[5]);px(e,y-i,max(1,round(d*.66)),1,c[6]);if(v>.18)px(e,y-i,max(1,round(d*.34)),1,c[7]);if(v>.55)px(e,y-i,2,1,c[8])
+    }
+   }
+   // A few fractures run in from the edge and close.
+   for(let y=b-96,j=0;y>t+30;y-=97+81*noise(j*11+u),j++){
+    const m=22+31*noise(j*5+u+2)
+    for(let i=0;i<m;i++){const h=i<m*.3?3:i<m*.7?2:1,v=round(y+i*.31+2*sin(i*.4+j));px(i,v,1,h,c[0]);px(i,v+h,1,1,c[4])}
    }
   }
-  p('#171329a8',l,b,r,b,r,b-38,l+(r-l)*.28,b-4,l,b-14)
   g.restore()
  }
  function water(g,y,creek){
@@ -201,7 +241,7 @@ window.MountainStone=(()=>{
   }
   for(const z of d.pines||[])if(visible(z[1]-z[2],z[1]+8))foliage(pen,...z)
   if(d.falls&&visible(915,1670))for(const f of d.falls)GraniteStream.chute(g,...f)
-  for(const w of W.walls)if(visible(w.t,w.b))face(g,w)
+  for(const w of [...W.walls].sort((a,b)=>b.t-a.t))if(visible(w.t,w.b+80))face(g,w,W.walls,W.paths)
   if(d.water&&visible(d.water-94,d.water+23)){
    // Reflections break up where the creek runs around the stone.
    const {box,noise}=SceneRaster.pens(g)
@@ -210,9 +250,11 @@ window.MountainStone=(()=>{
     box(x,y,noise(i+113)*48,noise(i)*2+1,i%4?'#9aecda98':'#e2fff6')
    }
   }
-  MountainMoving.supports(g,W,ledge,visible,d.trunks)
+  MountainMoving.supports(g,W,ledge,visible,d.trunks,{face:c,water:d.water,horns:d.horns})
   if(cedar&&visible(2850,3130))log(g,{...W.paths.find(l=>l.kind==='log'),green:true},field)
-  for(const l of fixed){
+  // Blocks that stand on a bank go in before the bank does.
+  const standing=l=>d.stand?.[l.name]?1:0
+  for(const l of [...fixed].sort((a,b)=>standing(b)-standing(a))){
    const x=l.l,y=at(l,x),w=l.r-x
    if(!visible(y-80,y+265)||l.kind==='snow'||l.kind==='log')continue
    const flower=d.gardens?.includes(l.name)
@@ -231,7 +273,7 @@ window.MountainStone=(()=>{
    const shallow=!!d.ford?.includes(l.name)
    const depth=d.depth?.[l.name]??(l.kind==='boulder'?102:clamp(w*.4,43,124)+19*sin(y))
    const path={...l,green:!!flower}
-   GraniteArt.slab(g,path,field,{palette:ledge,depth,shallow,water:d.water,sand:false})
+   GraniteArt.slab(g,path,field,{palette:ledge,depth,stand:d.stand?.[l.name],shallow,water:d.water,sand:false})
    if(l.kind==='ice')MountainMoving.glaze(g,l)
    else if(ice||summit)snowcap(g,l,ice)
    if(!shallow&&depth>72&&l.kind!=='boulder'){
@@ -256,7 +298,7 @@ window.MountainStone=(()=>{
     }
    }
   }
-  for(const f of W.seams)if(visible(at(f,f.l)-45,at(f,f.l)+90))GraniteArt.fissure(g,f)
+  for(const f of W.seams)if(visible(at(f,f.l)-45,at(f,f.l)+90))GraniteArt.fissure(g,f,c)
  }
  // The same mountain, cut away under the picture and out of the light.
  function shelf(g,id,w,h){

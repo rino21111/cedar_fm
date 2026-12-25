@@ -7,11 +7,10 @@ window.WeepingstairScene=(()=>{
  const {seed,shine}=ClimbPaint
  const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}
  const files=['face','pool','billows']
- let moving=null,art={},loading,interest,fishAge,swiftAge,bits=[],wakes=[],butterflies=[],burst=null
+ let moving=null,art={},loading,work=null,interest,fishAge,swiftAge,bits=[],wakes=[],butterflies=[],burst=null
  function prepare(s){
   if(s&&RoomArt.refined(s,'weepingstair')){
-   art.gorge??=GraniteArt.make()
-   return true
+   gorge();return true
   }
   if(loading)return loading
   const visit=art
@@ -22,7 +21,16 @@ window.WeepingstairScene=(()=>{
   }).catch(()=>{if(visit===art&&!art.gorge)drop();return false})
   return loading
  }
- function drop(){moving?.drop();moving=null;art.gorge?.drop();art={};loading=null;bits=[];wakes=[];interest=burst=null;butterflies=[]}
+ // The same paintings, a layer at a time, while he is still in the ravine.
+ function warm(s){
+  if(art.gorge||!RoomArt.refined(s,'weepingstair'))return true
+  work??=GraniteArt.build()
+  const step=work.next()
+  if(step.done){art.gorge=step.value;work=null}
+  return step.done
+ }
+ function gorge(){art.gorge??=GraniteArt.make(work||undefined);work=null;return art.gorge}
+ function drop(){work=null;moving?.drop();moving=null;art.gorge?.drop();art={};loading=null;bits=[];wakes=[];interest=burst=null;butterflies=[]}
  function begin(){
   if(!art.gorge)prepare()
   bits=[];wakes=[];interest=burst=null;fishAge=swiftAge=null
@@ -408,7 +416,7 @@ window.WeepingstairScene=(()=>{
   g.save();g.translate(0,-cam)
   g.imageSmoothingEnabled=false
   if(!refined&&!art.face)prepare()
-  art.gorge??=GraniteArt.make()
+  gorge()
   art.gorge.draw(g,t,cam,refined||!art.face?null:(c,time,y)=>original(c,time,y,s))
   bank(g,s,t,cam)
   // The pulses belong to the climb, whichever painting is behind them.
@@ -499,5 +507,5 @@ window.WeepingstairScene=(()=>{
   g.restore()
   if(!s.calm)for(const b of butterflies)if(b.y>cam-12&&b.y<cam+720)butterfly(g,b,t)
  }
- return {lines,air,lamp,begin,advance,landscape,actors,prepare,get interest(){return interest},drop,ready:()=>!!art.gorge||files.every(f=>art[f])}
+ return {lines,air,lamp,begin,advance,landscape,actors,prepare,warm,get interest(){return interest},drop,ready:()=>!!art.gorge||files.every(f=>art[f])}
 })()

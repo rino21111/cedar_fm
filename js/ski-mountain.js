@@ -243,6 +243,13 @@ window.SkiMountain=(()=>{
   {id:'chute',z:1185,name:'The Chimney'},{id:'tarn',z:1560,name:'Blue Tarn'},{id:'falls',z:1800,name:'The Granite Wall'},
   {id:'woods',z:2225,name:'Cedar Run'},{id:'foot',z:2872,name:'Tram station'}
  ]
- const altitude=z=>TOP-(of(drop,z)/of(drop,LENGTH))*1960
+ // The same heights the climb gives on the way up. A place is entered from
+ // its top here and from its foot there.
+ const HEIGHTS=[[0,TOP],[560,2710],[985,2530],[1185,2500],[1512,2240],[1560,1910],[1800,1890],[2225,1270],[LENGTH,1080]]
+ function altitude(z){
+  z=min(z,LENGTH)
+  const i=max(1,HEIGHTS.findIndex(h=>z<=h[0])),[a,h]=HEIGHTS[i-1],[b,k]=HEIGHTS[i]
+  return mix(h,k,clamp((z-a)/(b-a)))
+ }
  return {LENGTH,CELL,FEATURES,MARKS,PLACES,row,centre,height,normal,ground,chasm,tarn,things,lane,noise,rand,altitude,clamp,mix,ease}
 })()

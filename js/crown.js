@@ -20,7 +20,7 @@ window.Crown=Climb.pitch({
   ['knuckle',[[382,3214],[482,3220],[561,3216]]],
   ['saddle',[[671,3232],[741,3228],[868,3214]]],
   // Into the wind from here. Cross in the lull, and don't stand on the block.
-  ['gendarme',[[1006,3122],[1044,3116],[1084,3121]],'loose',{wait:.85}],
+  ['gendarme',[[1006,3122],[1044,3116],[1084,3121]],'loose',{wait:1}],
   ['nose',[[1150,3010],[1246,3003],[1338,2996]]],
   ['tower',[[1172,2756],[1306,2746],[1419,2736],[1603,2742]],'right'],
   ['split',[[657,3001],[772,2980],[862,2978]]],
@@ -46,7 +46,7 @@ window.Crown=Climb.pitch({
   // A short jump from the last swing gives a hand catch below the
   // notch. A clean one lands boots first on the point of the ridge.
   ['point',[[344,446],[410,439],[486,445]],'loose',{wait:1.2}],
-  ['rim',[[-16,327],[81,309],[129,315],[177,323]],'left']
+  ['rim',[[-16,327],[81,309],[129,315],[190,325]],'left']
  ],
  cracks:[
   ['ledge',420,3744,574,-5],['rake',74,3572,260,11],

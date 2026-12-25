@@ -80,7 +80,9 @@ test('the opening links four running jumps to the first swing on one continuous 
 })
 test('lifting a thumb below the crest coasts up to the eddy, riding through clears the sill',()=>{
  for(const ride of [false,true]){
-  const g=visit({home:4},true),{a,press,release,move,tick,wait,until}=g
+  const g=visit(null,true),{a,W,press,release,move,tick,wait,until}=g
+  // No lantern on this ledge, so set him down there.
+  Object.assign(g.s.p,{x:W.camps[4].x,y:W.camps[4].y-24});Object.assign(a,{mode:'air',on:null,vx:0,vy:60});wait(30)
   move(978);until(()=>rides(g))
   press()
   for(let i=0;i<44&&a.x>806;i++)tick(-1)
@@ -144,7 +146,7 @@ function climb(g,dry=false){
  m(1232);gap(4,620,0,.95);m(1260);j(1372,'corner2');j(1343,'lip');gap(4,480,0,.75);j(1160,'falls')
  for(let i=0;i<60*rate&&a.x<1214;i++)tick(1)
  j(1450,'rim')
- assert.deepEqual(g.saves,[4,5,8,9])
+ assert.deepEqual(g.saves,[5,8,9])
  assert.equal(g.s.discover.weepingstair.topped,true)
  assert.equal(g.exits.length,0)
  for(let i=0;i<100*rate&&!g.exits.length;i++)tick(1)
@@ -284,13 +286,13 @@ test('missing a stepping stone puts both travellers back on the bank',()=>{
  assert.equal(a.pose,null)
 })
 test('returning to the saved lantern after a slip clears the grip and allows another try',()=>{
- const {a,tick,wait,s,W,press}=visit({home:4})
+ const {a,tick,wait,s,W,press}=visit({home:5})
  for(let i=0;i<90&&!a.falls;i++)tick(-1)
  wait(90)
  assert.equal(a.falls,1)
  assert.equal(a.mode,'ground')
- assert.equal(a.x,W.camps[4].x)
- assert.equal(s.discover.weepingstair.home,4)
+ assert.equal(a.x,W.camps[5].x)
+ assert.equal(s.discover.weepingstair.home,5)
  assert.equal(a.pose,null)
  assert.equal(a.holding,false)
  press();tick();assert.equal(a.mode,'air');assert.ok(a.vy<0)

@@ -137,7 +137,7 @@ window.GraniteArt=(()=>{
    if(h>38)moss(g,x+4,y-h*.25,w*.55,h*.29)
   }
  }
- function gorge(g){
+ function*gorge(g){
   const pen=SceneRaster.shape(g),p=pen(0,0)
   const {pine,boulder,shrub,cedar,valley,shade,mist,moss}=FernGrove
   const {box}=SceneRaster.pens(g)
@@ -148,6 +148,7 @@ window.GraniteArt=(()=>{
   for(const [x,y,h] of [[39,955,279],[112,1088,206],[4,1331,365],[81,1619,238],[72,1967,229],[11,2182,379],[77,2312,285],[45,2700,350],[100,2778,277],[0,2841,386]]){
    pine(pen,x,y-h,h*.37,h,mist,false,-3)
   }
+  yield
   // The far wall catches the head of the stream.
   p('#193958',158,441,198,401,355,387,542,369,766,338,966,320,960,2930,145,2930,90,2608,122,2103,64,1716,100,1375,94,1194,145,945,104,684)
   g.save();g.beginPath();g.rect(0,419,960,2600);g.clip()
@@ -162,6 +163,7 @@ window.GraniteArt=(()=>{
   for(const [x,y,h,c,lit] of [[21,988,349,valley],[76,1050,279,shade],[24,1262,451,cedar,1],[10,1616,341,shade],[49,1777,221,shade],[55,2235,303,valley],[4,2371,407,shade],[59,2574,398,valley],[119,2715,287,shade],[41,2778,419,cedar,1],[3,2898,345,shade],[75,2916,255,cedar,1]]){
    pine(pen,x,y-h,h*.4,h,c,lit,4*sin(x))
   }
+  yield
   // The open face is cut to the sloping skyline and the waterline.
   g.save()
   g.beginPath()
@@ -171,6 +173,7 @@ window.GraniteArt=(()=>{
   for(const [x,y,w,h,k] of stacks)joint(pen,x,y,w,h,k,y<1000?high:stone)
   facets(g)
   g.restore()
+  yield
   for(const [x,y,w,h] of [[112,702,63,41],[158,708,54,31],[275,646,62,36],[104,1086,80,62],[132,1084,66,41],[291,1098,65,68],[328,1087,47,92],[71,1813,82,52],[109,1821,46,39],[218,1832,85,47],[112,2359,82,63],[262,2354,55,52],[137,2548,59,67],[147,2666,63,74],[286,2669,51,77],[109,2784,61,36],[185,2786,36,85],[262,2761,61,63],[338,2769,53,77]]){
    boulder(pen,x,y+14,w,h+12,false)
    if(x%4!==2)moss(g,x+2,y-h*.63,w*.83,8+h*.16)
@@ -179,6 +182,7 @@ window.GraniteArt=(()=>{
    shrub(pen,x,y,w,h,4,x%2?shade:cedar)
   }
   GraniteStream.water(g)
+  yield
   // The branches continue below the breaks in the cascade. Keep
   // the stems on the same side of the rock at every camera height.
   for(const [x,y,w,h] of [[-16,903,129,168],[9,1101,138,139],[7,1670,96,145],[12,1902,116,160],[2,2140,124,139],[8,2427,124,241],[19,2660,168,252],[45,2852,120,241]]){
@@ -218,13 +222,24 @@ window.GraniteArt=(()=>{
    }
   }
   const lower=sand?[end+1,4050,end-56,4071,end-216,4120,582,4200,x,4200]:shallow?[end-4,cut-12,end-16,cut-1,x+w*.28,cut+1,x+9,cut-7,x,cut-18]:
+   opt.stand?[end+4,y+depth*.51,end+9,opt.stand+9,x-10,opt.stand+9,x-5,y+depth*.35]:
    [end+4,y+depth*.51,end-w*.08,at(l,end)+depth*.67,x+w*.51,toe-depth*.02,x+.24*w,toe+depth*.12,x+w*.09,toe-6,x-3,y+depth*.35]
   if(!shallow&&!sand){
-   g.save();g.translate(11,13)
+   // Up on the mountain there is only sky behind most of them.
+   g.save();g.translate(11,13);if(opt.palette)g.globalCompositeOperation='source-atop'
    p('#0b1f3b65',...front,...lower);g.restore()
   }
   p(c[0],...front,...lower)
-  const foot=u=>sand?at(l,x+w*u)+53+167*(1-u*u):cut?cut-4-14*Math.pow(abs(2*u-1),5):
+  if(opt.palette&&!shallow&&!opt.stand&&depth>60){
+   // The underside of it is broken rock too, out of the light.
+   g.save();g.beginPath()
+   for(let i=0,a=[...front,...lower];i<a.length;i+=2)g.lineTo(round(a[i]),round(a[i+1]))
+   g.closePath();g.clip()
+   for(let i=x-9,j=0;i<end;i+=w/max(1,round(w/88)),j++)joint(pen,i,y+depth*.34-13*(j%2),min(w*1.1,106),depth*.92,-1,c)
+   const f=g.createLinearGradient(0,y+depth*.35,0,y+depth*1.1);f.addColorStop(0,c[0]+'00');f.addColorStop(1,c[0]+'b0')
+   g.fillStyle=f;g.fillRect(x-9,y,w+20,depth*1.3);g.restore()
+  }
+  const foot=u=>opt.stand?opt.stand+7:sand?at(l,x+w*u)+53+167*(1-u*u):cut?cut-4-14*Math.pow(abs(2*u-1),5):
    at(l,x+w*u)+depth*(.74+.18*sin(y+6*u)+.14*cos(19*u+x))*(1-.35*Math.pow(abs(2*u-1),4))
   for(let i=x+1,j=0;i<end-3;j++){
    const z=min(end-3,i+(23+noise(y+j*19)*64)*(shallow?.67:1)),span=z-i
@@ -284,20 +299,23 @@ window.GraniteArt=(()=>{
  }
  // A pale seam under a dark lip. At an end, a thin continuation into
  // the fault helps the hand read the depth of the crack.
- function fissure(g,line){
+ function fissure(g,line,c){
   const {l,r}=line,w=r-l,y=at(line,l),pen=SceneRaster.shape(g),p=pen(0,0)
+  const [deep,recess,chip,lit,fold]=c?[c[0],c[1],c[2],c[3],c[2]]:['#152b45','#1d3042','#405978','#5a758b','#2a415e']
+  g.save();if(c)g.globalCompositeOperation='source-atop'
   // Wedge each fracture into the parent slab. The light strip ends
   // where the stone turns inwards. Continue only the shadow beyond it.
   const side=sin(y)<0?1:-1,o=pen(side>0?l:r,y,side*w/120,1)
-  o('#172d45a1',-12,26,4,-1,109,-9,136,-24,127,-8,114,4,94,8,58,37,30,37,19,66,14,33)
-  o('#405978',0,7,68,2,95,-3,73,17,51,33,37,25,17,40,15,24,-2,22)
-  o('#5a758b',4,10,42,8,25,18,16,32,17,17,3,22)
-  o('#2a415e',45,32,58,14,73,9,69,17)
+  o(c?c[0]+'a1':'#172d45a1',-12,26,4,-1,109,-9,136,-24,127,-8,114,4,94,8,58,37,30,37,19,66,14,33)
+  o(chip,0,7,68,2,95,-3,73,17,51,33,37,25,17,40,15,24,-2,22)
+  o(lit,4,10,42,8,25,18,16,32,17,17,3,22)
+  o(fold,45,32,58,14,73,9,69,17)
   const a=at(line,l),b=at(line,r)
-  p('#1d3042',l-22,a+25,l-9,a+12,l,a,l+26,a-3,r-4,b,r+14,b-23,r+10,b-5,r-15,b+8,l+49,a+5,l+10,a+9)
+  p(recess,l-22,a+25,l-9,a+12,l,a,l+26,a-3,r-4,b,r+14,b-23,r+10,b-5,r-15,b+8,l+49,a+5,l+10,a+9)
   const {box}=SceneRaster.pens(g),z=at(line,r)
-  p('#152b45',l-12,y-14,l+4,y+2,r-3,z-1,r+19,z-19,r+4,z+4,r-27,z+13,r-53,z+11,l+24,y+15,l+11,y+30,l+17,y+12,l,y+6)
-  p('#304960',l+4,y+5,l+w*.6,z+4,r-8,z+5,r-27,z+11,l+50,y+9,l+22,y+12)
+  p(deep,l-12,y-14,l+4,y+2,r-3,z-1,r+19,z-19,r+4,z+4,r-27,z+13,r-53,z+11,l+24,y+15,l+11,y+30,l+17,y+12,l,y+6)
+  p(c?c[2]:'#304960',l+4,y+5,l+w*.6,z+4,r-8,z+5,r-27,z+11,l+50,y+9,l+22,y+12)
+  g.restore()
   for(let x=l;x<r;x++){
    const t=clamp(min(x-l,r-x)/7),v=round(at(line,x)+sin(x*.21)*.64)
    const h=round(1+t*(3.8+1.3*sin(x*.2)+.6*cos(x*.56)))
@@ -527,7 +545,8 @@ window.GraniteArt=(()=>{
   GraniteStream.veil(g,t,cam-offset,x,a.y-offset,mid?GraniteThroat.drops:undefined)
   g.restore()
  }
- function make(){
+ // One layer at a time, with a pause after each for whoever is still walking.
+ function*build(){
   const {W,H,WEST}=Weepingstair
   const makeLayer=(w,h,paint)=>{
    const c=document.createElement('canvas')
@@ -537,21 +556,27 @@ window.GraniteArt=(()=>{
    paint(g)
    return c
   }
-  const back=makeLayer(960,H-extra,g=>{gorge(g);canopy(g)})
-  const middle=makeLayer(960,extra,g=>GraniteThroat(g,back))
-  const west=makeLayer(720,4096,g=>{
+  const back=makeLayer(960,H-extra,()=>{}),b=back.getContext('2d',{willReadFrequently:true})
+  yield*gorge(b);yield
+  canopy(b);yield
+  const middle=makeLayer(960,extra,g=>GraniteThroat(g,back));yield
+  const west=makeLayer(720,4096,()=>{}),w=west.getContext('2d',{willReadFrequently:true})
+  {
+   const g=w
    g.save();g.translate(WEST,0);g.scale(-1,1)
    // Extend the distant mountains only. The river belongs on the east wall.
    g.save();g.translate(-96,0);g.scale(1.72,1);GraniteVista(g);g.restore()
    g.drawImage(back,0,2870,WEST,380,0,3820,WEST,380)
    g.restore()
-   GraniteWest(g)
+   yield;yield*GraniteWest(g);yield
    const fade=g.createLinearGradient(WEST,0,719,0)
    fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000')
    g.globalCompositeOperation='destination-out';g.fillStyle=fade;g.fillRect(WEST,0,96,H)
-  })
+  }
+  yield
   // Shorter surfaces keep every texture within 4096 on phones.
-  const fronts=[0,H/2].map(y=>makeLayer(W,H/2,g=>{g.translate(0,-y);ridge(g)}))
+  const fronts=[]
+  for(const y of [0,H/2]){fronts.push(makeLayer(W,H/2,g=>{g.translate(0,-y);ridge(g)}));yield}
   function draw(g,t,cam,legacy){
    const slab=(y,h,offset)=>{
     if(cam>y+h||cam+555<y)return
@@ -583,5 +608,10 @@ window.GraniteArt=(()=>{
   }
   return {draw,drop(){for(const c of [back,middle,west,...fronts])c.width=0}}
  }
- return {make,spray,slab,slabSurface,fissure,joint,stone,high,wet}
+ function make(work=build()){
+  let step
+  while(!(step=work.next()).done);
+  return step.value
+ }
+ return {make,build,spray,slab,slabSurface,fissure,joint,stone,high,wet}
 })()

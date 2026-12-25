@@ -914,7 +914,9 @@ function change(r,from,landing){
   runTimer(hide,260)
  }else if(crossing)runTimer(hide,215)
  else hide()
- Promise.all([loadRoom(r),new Promise(done=>runTimer(done,s.calm?40:wake?650:from==='side'?440:crossing?405:180))]).then(([art])=>{
+ // A climb paints its whole mountain at once. Do that in the dark.
+ const lit=Discover.rooms[r]?.climb?new Promise(done=>runTimer(done,s.calm?40:crossing?405:200)).then(()=>loadRoom(r)):loadRoom(r)
+ Promise.all([lit,new Promise(done=>runTimer(done,s.calm?40:wake?650:from==='side'?440:crossing?405:180))]).then(([art])=>{
   if(!art){
    busy=false;v.crossing=null;fx.openSide=null
    curtain.classList.remove('drawn');toast('Couldn’t load the view. Try again in a moment.')
@@ -1971,7 +1973,8 @@ function houseTick(dt){
  }
  const home=['bed','kitchen','music','deck'].includes(s.room)
  if(!s.calm&&opened&&v.t%82>=2&&(v.t-dt)%82<2)sound('train')
- if(!s.hold&&!s.alarm){
+ // It stays the hour each climb is painted in for as long as it takes.
+ if(!s.hold&&!s.alarm&&!Discover.rooms[s.room]?.climb){
   s.minute+=dt*2/3
   if(s.minute>=1440){s.minute-=1440;ValleyDay.nextDay(s)}
  }
@@ -2081,6 +2084,7 @@ function camera(dt,snap=false){
   stage.classList.toggle('granite',width===1584)
   stage.classList.toggle('trail',width===1440)
   stage.classList.toggle('teastudio',width===1620)
+  stage.classList.toggle('lookout',width===1620&&!!window.MountainArrival?.places[s.room])
   game.classList.toggle('technical',!!Discover.rooms[s.room]?.traverse)
   if(Discover.rooms[previous]?.climb||Discover.rooms[s.room]?.climb)climbSurface(!!Discover.rooms[s.room]?.climb)
  }
@@ -2437,6 +2441,8 @@ function advance(ts){
  const dt=limit(elapsed/1000,.001,.069);lastFrame=ts
  v.t+=dt;v.dt=dt
  houseTick(dt)
+ // He keeps running while the curtain comes across the end of a climb.
+ if(busy&&!pendingEntry&&Discover.rooms[s.room]?.climb)updatePlayer(dt)
  if(!busy){
   updatePlayer(dt)
   window.Discover?.each('tick',s,v,field,dt)

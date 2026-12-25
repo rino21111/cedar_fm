@@ -154,7 +154,7 @@ The art trials cover 28 locations from [`home.js`](../js/home.js) and [`discover
 | 02 · Finish the examples | Close the remaining gaps in the five other Refined scenes. | [Bedroom](#room-bed), [Kitchen](#room-kitchen), [Music room](#room-music), [Covered deck](#room-deck), [Driveway](#room-yard) |
 | 03 · Follow the water and the house | Work along linked views, pickups and thresholds. | [Fern Falls](#room-spring), [Fern Falls hideaway](#room-sauna), [Intake No. 4](#room-passage), [One Pine Island](#room-island), [Camp Sundown](#room-camp), [The rec hall](#room-lodge), [Hobby room](#room-basement), [Game room](#room-gameroom) |
 | 04 · Follow the vehicles | Test the stops, rides and glass against each other. | [Signal works](#room-shed), [Bluebell meadow](#room-meadow), [Hollow Halt](#room-halt), [The Night Line](#room-carriage), [The Glasshouse](#room-glasshouse), [Lower tram station](#room-station), [Summit observatory](#room-summit) |
-| 05 · Climb the mountain | Check each lookout against the climb above and below it. | [Cedar Falls](#room-ravine), [Blue Tarn](#room-timberline), [High saddle](#room-saddle), [Bellweather Peak](#room-crest), [Mountain refuge](#room-refuge) |
+| 05 · Climb the mountain | Check each lookout against the climb above and below it. | [Cedar Falls](#room-ravine), [Blue Tarn](#room-timberline), [High Saddle](#room-saddle), [Bellweather Peak](#room-crest), [Mountain refuge](#room-refuge) |
 
 The room notes follow the illustrated spreads. The pass number above and in the CSV gives the recommended production order. The comparison queries are under [Review sheet](#review-sheet).
 
@@ -470,7 +470,7 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 
 <a id="room-saddle"></a>
 
-#### High saddle `saddle`
+#### High Saddle `saddle`
 
 **Tune** · Pass 05 · Refined trial available · Original in PDF p. 24
 
@@ -576,7 +576,7 @@ From the project root, run `python3 -m http.server 8000` and use the trial links
 | Summit observatory | [`?summit=refined`](http://localhost:8000/?summit=refined) |
 | Cedar Falls | [`?ravine=refined`](http://localhost:8000/?ravine=refined) |
 | Blue Tarn | [`?timberline=refined`](http://localhost:8000/?timberline=refined) |
-| High saddle | [`?saddle=refined`](http://localhost:8000/?saddle=refined) |
+| High Saddle | [`?saddle=refined`](http://localhost:8000/?saddle=refined) |
 | Bellweather Peak | [`?crest=refined`](http://localhost:8000/?crest=refined) |
 | Mountain refuge | [`?refuge=refined`](http://localhost:8000/?refuge=refined) |
 

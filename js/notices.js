@@ -71,5 +71,5 @@ window.FieldNotices=(()=>{
   until=now+2850
   next=now+20000
  }
- return {arrive,tick}
+ return {arrive,drop,tick}
 })()
