@@ -614,7 +614,7 @@ window.ClayFinish=(()=>{
   let id=c.pickGlaze??c.glaze??0,tool=c.glazeTool||'Brush'
   let spinning=false,drag=null,cursor=null,keys=false,b,view,dirty=false
   let lastAngle=-1,lastRev=-1,spinKey,toolKeys=[],jars=[],saveIn=0
-  let level=-1,tilt=0,loadedPiece,draining=0
+  let level=-1,tilt=0,loadedPiece,emberLit,draining=0
   const footH=c.footH??c.cutDepth??3
   const rate=fillRate(c)
   const layer=env.tile(960,540),pool=env.tile(W,H)
@@ -673,7 +673,7 @@ window.ClayFinish=(()=>{
   }
   function beforeFire(){
    if(!c.loaded)return
-   delete c.loaded;loadedPiece=null;lastAngle=-1
+   delete c.loaded;loadedPiece=null;dropLit();lastAngle=-1
    fx('cloth',.42);controls();work(0,0);store()
   }
   function controls(){
@@ -989,6 +989,25 @@ window.ClayFinish=(()=>{
    pool.putImageData(water,0,0)
    g.drawImage(pool.canvas,0,0)
   }
+  function dropLit(){if(emberLit)SceneRaster.release(emberLit.canvas);emberLit=null}
+  // The chamber has no daylight. Coals light the pot from below and the two
+  // flues catch its sides; its own colour still shows between them.
+  function firelit(b){
+   const w=W+184,h=H+24,piece=env.tile(w,h),lit=env.tile(w,h)
+   piece.translate(92,0);env.assemble(piece,c,b,c.angle,false)
+   lit.drawImage(piece.canvas,0,0)
+   const wash=(mode,x,y,stops)=>{
+    const paint=lit.createLinearGradient(0,0,x,y)
+    for(const [at,color] of stops)paint.addColorStop(at,color)
+    lit.globalCompositeOperation=mode;lit.fillStyle=paint;lit.fillRect(0,0,w,h)
+   }
+   const top=b.box.rim/h,l=(C+92-min(C,b.box.width))/w,r=1-l
+   wash('multiply',0,h,[[top,'#bf8877'],[1,'#ffb07a']])
+   wash('screen',w,0,[[l,'#b04312'],[l+.12,'#4a140800'],[r-.12,'#4a140800'],[r,'#b04312']])
+   lit.globalCompositeOperation='destination-in';lit.drawImage(piece.canvas,0,0)
+   SceneRaster.release(piece.canvas)
+   return lit
+  }
   function kiln(){
    env.chamber()
    loadedPiece??=painter(c,.22,false,c.angle,true)
@@ -997,13 +1016,14 @@ window.ClayFinish=(()=>{
    const footR=scale*(c.footR||b.box.r)
    env.shadow(g,486,310,footR*1.56,.21)
    env.oval(g,480,313-footR*.19,footR*1.1,footR*.21,'#270e17cc')
-   g.save();g.translate(480,313);g.scale(scale,scale);g.translate(-C,-B)
-   env.assemble(g,c,b,c.angle,false);g.restore()
+   emberLit??=firelit(b)
+   g.save();g.translate(480,313);g.scale(scale,scale)
+   g.drawImage(emberLit.canvas,-C-92,-B);g.restore()
   }
   controls()
   return {prompt,key,keyup,down,move,up,cancel,
    paint(dt,t){if(c.loaded)kiln();else work(dt,t)},
-   destroy(){cancel();sound?.destroy();SceneRaster.release(layer.canvas,pool.canvas);canvas.style.cursor='';delete root.dataset.heat}
+   destroy(){cancel();dropLit();sound?.destroy();SceneRaster.release(layer.canvas,pool.canvas);canvas.style.cursor='';delete root.dataset.heat}
   }
  }
  return {mount,atlas,resume,model:{pack,unpack,bed,commit,daub,pour,dip,wipeFoot,dirtyFoot,fire,outer,inner,rim,foot,grip}}
