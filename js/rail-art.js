@@ -210,7 +210,7 @@ window.RailStops=(()=>{
  }
  // Perspective increases the width of the courses toward the camera.
  // A narrow stripe of old paint stops at each bolt and broken corner.
- function platform(g){
+ function platform(g,shaded){
   const p=SceneRaster.pens(g),{noise,box,dot,line,oval}=p,sh=SceneRaster.shape(g)(0,0)
   const stains=['#944f33','#a65b39','#985435','#aa6140','#a45a34','#9d5332']
   const seams=[491,505,520,536,553,571,590,610,631,653,676,700,725]
@@ -265,7 +265,8 @@ window.RailStops=(()=>{
     const u=x*.009+y*.018,v=y*.031
     light=151-129*(.77-(x+.73*(y-520))/720+shade(u,v)+.32*shade(4*u,3*v))
    }
-   const wash=light<94?'#191d45b3':light<116?'#30203c84':light<135?'#421e303b':
+   // With the sun behind cloud the boards keep a trace of the leaf shade.
+   const wash=shaded?(light<116?'#30203c52':'#421e3340'):light<94?'#191d45b3':light<116?'#30203c84':light<135?'#421e303b':
     light>237?'#ffb258d0':light>216?'#ff984669':light>194?'#ffb96026':null
    if(wash)box(x,y,3,2,wash)
   }
@@ -283,7 +284,7 @@ window.RailStops=(()=>{
     if(h>5)line(x+j,y-1,x+j-2,y-h,tip)
    }
   }
-  sh('#1f15264f',1233,491,1261,493,1031,720,994,720)
+  if(!shaded)sh('#1f15264f',1233,491,1261,493,1031,720,994,720)
   sh('#281c354f',1270,492,1280,492,1214,537,1190,531)
   oval(1233,505,42,6,'#251021b3')
   for(const [x,y] of [[506,475],[1233,496]]){
@@ -293,10 +294,10 @@ window.RailStops=(()=>{
    for(const k of [-19,19])peg(p,x+k,y+1)
   }
  }
- function shelter(g){
+ function shelter(g,s,key,shaded){
   const p=SceneRaster.pens(g),{box,line,dot,oval}=p,shape=SceneRaster.shape(g)(0,0)
   // Boards are shared in the two paintings, including nail positions.
-  platform(g)
+  platform(g,shaded)
   // Bring the deep green of the wood into the six window lights behind
   // the bench. A sliver of sky glances across the upper panes.
   for(const u of [281,304,329,357,389,408]){

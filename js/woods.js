@@ -200,7 +200,8 @@ window.Woods=(()=>{
   const variant=Number(furnished)+'/'+Number(damp)+'/'+Pantry.variant(r,s)+'/'+Expansion.variant(r,s)+(r==='lake'?'/'+window.LowWater?.variant(s):'')
   return {key,variant,night,shaded,beach,yard,trail,falls,island,pass,damp}
  }
- const shadeAt=(r,s)=>(r==='yard'||r==='station')&&s[r+'Art']==='refined'?clamp(1.6*s.rain-.03):0
+ const dappled=new Set(['yard','station','trail','camp','halt','haltline'])
+ const shadeAt=(r,s)=>dappled.has(r)&&(r==='yard'||r==='trail'?s[r+'Art']==='refined':RoomArt.refined(s,r))?clamp(1.6*s.rain-.03):0
  const duskAt=({minute:m},night)=>night?1:clamp(Math.max((m-1064)/46,(373-m)/48))
  // A plate begun ahead of time, one stage for each step.
  let begun=null
@@ -247,7 +248,10 @@ window.Woods=(()=>{
    LeafLight.fade(part,el,1)
   }
   if(pass?.paint){
-   g.save();g.imageSmoothingEnabled=false;pass.paint(g,s,img.key);g.restore()
+   g.save();g.imageSmoothingEnabled=false
+   if(pass.steps)yield*pass.steps(g,s,img.key,shaded)
+   else pass.paint(g,s,img.key,shaded)
+   g.restore()
   }
   if(island){
    IslandWater.paint(g)
@@ -286,7 +290,7 @@ window.Woods=(()=>{
     yield
     TrailView.paint(g)
     yield
-    TrailPath.paint(g)
+    TrailPath.paint(g,shaded)
     yield
    }else Inlet.clearSky(g)
    g.restore()
@@ -714,6 +718,9 @@ window.Woods=(()=>{
   if(s.room==='trail'){
    const camera=(v.viewCenter??w/2)-w/2
    const refined=s.trailArt==='refined'
+   // The trunks wait for the path, so the two are not painted in one frame.
+   const dull=night?0:shadeAt('trail',s)
+   const cloud=dull&&cache.has(look('trail',false,s,true).key)?dull:0
    for(const [base,flip] of [[288,true],[1150,false]]){
     // The cedar roots sit just in front of the path. Step once on
     // the native grid, including when fading the trunk over a walker.
@@ -723,7 +730,7 @@ window.Woods=(()=>{
     const a=clamp((Math.abs(s.p.x-(x+(flip?15:-10)))-49)/45)
     const size=flip?276:303
     WeatherArt.settle(g,s,night,to=>{
-    const trunk=target=>refined?TrailCedars.draw(target,x,flip,night):
+    const trunk=target=>refined?TrailCedars.draw(target,x,flip,night,cloud):
      props(target,2,x-Math.round(size*.46),flip?-39:-20,size,flip?612:599,night,flip)
     const center=refined?x+(flip?15:-10):x
     const b=s.dog?.room==='trail'?clamp((Math.abs(s.dog.x-center)-45)/41):1

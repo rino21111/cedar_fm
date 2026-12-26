@@ -186,7 +186,7 @@ window.CampSundown=(()=>{
   }
  }
  const edge=x=>round(510-26*(x/251)**2+2.4*sin(.028*x)+1.2*cos(.071*x))
- function landing(g){
+ function landing(g,shaded){
   const {box,dot}=pens(g),cloud=SceneRaster.dapple(noise)
   const colors=['#8e5651','#a86455','#b4715a','#c47a5e','#d88a60','#ee9d5d','#faad63','#ffbc6b','#ffc475','#ffcf7d']
   // Carry the four light openings in lighting.js down the path, breaking
@@ -203,6 +203,8 @@ window.CampSundown=(()=>{
      const tone=cloud(x/53,z/16)+.78*cloud(x/14,z/7)
      const depth=abs(z-96)/62+max(0,50-z)/22
      k=round(max(0,min(9,5.4-depth+1.8*tone+5.7*(clamp(.22+1.41*mass+speckle*1.6)-.5))))
+     // In rain the packed earth is one even colour, darker toward the edge.
+     if(shaded)k=round(max(0,1.9-.6*depth+.7*tone))
     }
     if(k!==last){
      if(last>=0)box(start,y,x-start,1,colors[last])
@@ -541,10 +543,18 @@ window.CampSundown=(()=>{
   }
   b.oval(29,43,22,2,'#62251c');b.oval(29,44,5,4,'#d77f34');b.dot(29,43,cream,3)
  }
- function paint(g){
-  forest(g);lookout(g);water(g);landing(g)
-  bank(g);siding(g);roof(g);ivy(g);undergrowth(g);stairs(g);fittings(g)
+ // The cove takes a while to paint. Stop between the parts, so that a
+ // frame can be drawn when it is only being got ready.
+ function*steps(g,s,key,shaded){
+  forest(g);yield
+  lookout(g);water(g);yield
+  landing(g,shaded);yield
+  bank(g);yield
+  siding(g);roof(g);yield
+  ivy(g);undergrowth(g);yield
+  stairs(g);fittings(g)
  }
+ function paint(g,...rest){for(const _ of steps(g,...rest));}
  let bracken
  function animate(g,s,v,t,night,dawn){
   const {box,dot,line}=pens(g)
@@ -662,6 +672,6 @@ window.CampSundown=(()=>{
   g.fillStyle='#101d4bbc';g.fillRect(0,0,58,108)
   return g.canvas
  }
- RoomArt.add('camp',{paint,animate})
+ RoomArt.add('camp',{paint,steps,animate})
  return {actions}
 })()

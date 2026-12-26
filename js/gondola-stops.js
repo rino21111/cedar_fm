@@ -159,7 +159,7 @@ window.GondolaStops=(()=>{
  }
  const masks={}
  const near=(s,stop)=>{const d=stop.first&&!window.RoomArt?.get(s)?stop.first:stop.near;return masks[d]??=new Path2D(d)}
- function car(g,s,t,{on=true,front}={}){
+ function car(g,s,t,{on=true,front,cloud}={}){
   const stop=stops[s.room],d=parts()
   if(!stop||!d)return
   if(stop.gantry){gantry(g,s,t,stop,d,on);return}
@@ -168,7 +168,8 @@ window.GondolaStops=(()=>{
   if(stop.gap){g.save();g.beginPath();g.rect(stop.gap[0],0,stop.gap[1]-stop.gap[0],300);g.clip();rope(g,cable(stop),stop.gap[0]-6,stop.gap[1],true);g.restore()}
   hang(g,stop,t,true,s.calm,g=>{g.drawImage(c.car,0,0);if(here.open)doorway(g,c.car,here.open,false)})
   if(front&&stop.near){
-   g.save();g.clip(near(s,stop));g.drawImage(front,0,0,1620,540);g.restore()
+   g.save();g.clip(near(s,stop));g.drawImage(front,0,0,1620,540)
+   g.scale(.75,.75);cloud?.(g,s);g.restore()
   }
   landing(g,stop,stop.landing??=boards(stop))
  }

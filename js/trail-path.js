@@ -6,11 +6,11 @@ window.TrailPath=(()=>{
  const lights=[]
  const earth=['#422537','#582b35','#713537','#904436','#a75235','#b86135','#c87038','#d87d3e','#e88c42','#f89d4c','#ffb756','#ffd773','#ffeea3']
  const ink='#251a29'
- function soil(g,rand){
+ function soil(g,rand,even){
   const {box,line}=SceneRaster.pens(g)
   const light=SceneRaster.dapple(rand)
   const rows=[]
-  lights.length=0
+  if(!even)lights.length=0
   // A gentle bend in the high, packed strip. The overhanging trees on
   // both sides cast long shadows across it toward the lower left.
   for(let y=416;y<676;y+=2){
@@ -34,8 +34,9 @@ window.TrailPath=(()=>{
     const sun=crown+gap+leaves-.26-.24*edge
     const level=4.1+center*1.75-edge*2.4+1.8*crown+leaves*.51+
      (sun>.14?5.5:sun>.015?4.5:sun>-.055?2.7:sun>-.24?1:0)
-    const tone=min(12,max(0,round(level)))
-    if(tone>=8&&tone<12&&y>=464&&y<=585&&(x*17+y*37)%258===0)lights.push([x,y])
+    // Under cloud the packed strip is only a little paler than its edges.
+    const tone=even?round(max(0,3.4+center*.9-edge*1.9+.5*crown+leaves*.3)):min(12,max(0,round(level)))
+    if(!even&&tone>=8&&tone<12&&y>=464&&y<=585&&(x*17+y*37)%258===0)lights.push([x,y])
     row[x/2]=tone
     if(x&&tone!==row[x/2-1]){
      box(first,y,x-first,2,earth[row[x/2-1]]);first=x
@@ -269,11 +270,11 @@ window.TrailPath=(()=>{
    oval(x,y,3,2,'#c25021');box(x-1,y-2,2,1,'#ffe85a')
   }
  }
- function paint(g){
+ function paint(g,even){
   let seed=30214
   const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
   g.save();g.imageSmoothingEnabled=false
-  soil(g,rand)
+  soil(g,rand,even)
   rail(g,rand)
   verge(g,rand)
   bench(g)
