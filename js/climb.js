@@ -185,10 +185,10 @@ window.Climb=(()=>{
  // Frame the last foothold through a jump. A landing moves the view to the
  // new ledge. Rides and longer falls need to show where he's going sooner.
  function camera(W,H,sky=0){
-  let x=0,y=0,ledge=0,center=null,prev=0,lead=0,calm=false,mode=''
+  let x=0,y=0,ledge=0,center=null,prev=0,lead=0,calm=false,mode='',pace=0
   const start=(p,eye=325)=>{
    x=p.x;ledge=p.y;y=clamp(ledge-eye,-sky,H-VIEW)
-   center=null;lead=0
+   center=null;lead=pace=0
   }
   function follow(dt,p,state,vy,reduced,eye=325,haste=5){
    x=p.x;mode=state;calm=reduced
@@ -197,7 +197,12 @@ window.Climb=(()=>{
    const look=calm?0:min(75,drop*.65,max(0,vy*.11))
    const focus=clamp(ledge,p.y-14,p.y+(calm?115:88))+look
    const rate=mode==='tug'||mode==='leap'?16:drop>14||mode==='ride'?10:haste+1
-   y=mix(y,clamp(focus-eye,-sky,H-VIEW),1-exp(-rate*dt))
+   // A new ledge sets the view moving over a few frames, not all in one.
+   // It slows down as it always has, so it never runs past the ledge.
+   const want=(clamp(focus-eye,-sky,H-VIEW)-y)*(1-exp(-rate*dt))/max(dt,.001)
+   if(pace*want<0)pace=0
+   pace=abs(want)>abs(pace)?mix(pace,want,1-exp(-15*dt)):want
+   y+=pace*dt
    // Even a crystal leap or a long pull back to a lantern must stay in shot.
    y=clamp(clamp(y,p.y-407,p.y-171),-sky,H-VIEW)
   }

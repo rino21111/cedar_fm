@@ -64,3 +64,18 @@ test('fast leaps, hard falls and long returns stay in frame, with sky above the 
  assert.equal(cam.y,315)
  assert.equal(cam.left(width,dt),1560)
 })
+
+test('the view eases into a higher ledge and never runs past it',()=>{
+ for(const fps of [30,60,144]){
+  const cam=camera(W,H),p={x:800,y:2500},dt=1/fps
+  cam.start(p);p.y-=100
+  let last=cam.y,speed=0
+  for(let i=0;i<fps*1.6;i++){
+   cam.follow(dt,p,'ground',0,false)
+   const now=(last-cam.y)/dt;last=cam.y
+   assert.ok(now>=0&&now-speed<9500*dt,`${fps} fps, ${speed|0} to ${now|0} px/s`)
+   assert.ok(p.y-cam.y<=325.001);speed=now
+  }
+  assert.ok(Math.abs(p.y-cam.y-325)<1)
+ }
+})
