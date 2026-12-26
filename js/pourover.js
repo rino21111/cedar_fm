@@ -173,7 +173,7 @@ window.PourOver=(()=>{
   const finish=100*limit(1-max(0,off-.085)*.91)
   const ratings=[bed,bloom,pour,strength,finish].map(round)
   const score=round(min(.11*bed+.16*bloom+.245*pour+.215*strength+.27*finish,42+.58*strength,55+.45*finish))
-  const weak=q.brewed>220||bypass>.06
+  const weak=q.brewed>220||bypass>.06,over=q.brewed>224&&(q.brewed-224)/65>bypass*2
   const coarse=q.clicks>b.grind
   const grindAdvice=extraction<0?(coarse?'A finer grind would slow the draw.':temperature<b.temp-3?'Try hotter water.':'Try a slower pour.'):
    (q.clicks<b.grind?'A coarser grind would help it drain.':temperature>b.temp+.5?'Try cooler water.':'Leave less time between pours.')
@@ -181,7 +181,7 @@ window.PourOver=(()=>{
    q.rinse<.79?'A papery edge. Wet the whole filter before adding coffee.':q.level<.87?'A slope left one side of the bed too thin.':q.skew>.52?'The cone sat high on one side.':'Clean paper, a flat bed and an even start.',
    q.early>51?'A heavy first pour washed through the bloom.':q.early<30?'The first pour left dry pockets.':q.primed<.69?'Gas was trapped under a few dry spots.':'The grounds puffed up and settled gently.',
    q.flood>1?'The cone overflowed. Leave time for it to drain.':q.spill>8?'Some water missed the filter.':bypass>.042?'Water ran down the paper instead of through the bed.':q.wash>1?'The water rose high enough to carry fines up the sides.':uneven>.85?'One patch took most of the water. Sweep across more of the bed.':uneven>.46?'A few pale spots in the bed. Circle a little wider.':'A gentle, even sweep over the grounds.',
-   strength>88?'A rounded body and a clear finish.':weak?'A watery cup. Keep more water in contact with the coffee.':'A short, concentrated cup. Let a little more through.',
+   strength>88?'A rounded body and a clear finish.':over?'A watery cup. Stop pouring at 250 g.':weak?'A watery cup. Keep more water in contact with the coffee.':'A short, concentrated cup. Let a little more through.',
    finish>84?'The grind and water temperature suited these beans.':(extraction<0?'Sharp and a little sour. ':'A dry, bitter finish. ')+grindAdvice
   ]
   const worst=ratings.indexOf(min(...ratings))
