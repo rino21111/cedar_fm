@@ -27,3 +27,5 @@
 /* The room behind a cabinet or a set, painted by Scene.backdrop. */
 :has(>.room-behind){isolation:isolate}
 #host .room-behind{position:absolute;inset:0;z-index:-1;display:block;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
+/* Upright, the tea things reach the very top of the painting: nothing bare to carry on */
+#host :is(.room-behind[hidden],.ff-upright .room-behind,.bl-book:has(.stack) .room-behind){display:none}

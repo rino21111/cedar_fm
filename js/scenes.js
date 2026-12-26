@@ -95,6 +95,45 @@
   })
   return c
  }
+ // A painted close-up keeps its own shape, so a taller window has room to spare
+ // above and below. Carry the paint on into it on the same pixel grid, folded at
+ // the edge and falling into shade. `band` is how much of each edge is bare
+ // boards, in 540ths of the picture, so nothing on them turns up twice.
+ function beyond(root,picture,band){
+  const c=document.createElement('canvas'),g=c.getContext('2d')
+  if(!g)return
+  c.className='room-behind';c.setAttribute('aria-hidden','true');root.prepend(c)
+  const paint=()=>{
+   if(!c.isConnected){clearInterval(timer);observer.disconnect();return}
+   const a=root.getBoundingClientRect(),b=picture.getBoundingClientRect(),k=b.height/picture.height
+   const top=Math.ceil((b.top-a.top)/k),w=picture.width,h=picture.height
+   c.hidden=top<1||document.hidden
+   if(c.hidden)return
+   const tall=h+top*2
+   if(c.width!==w||c.height!==tall){c.width=w;c.height=tall}
+   Object.assign(c.style,{inset:'auto',left:b.left-a.left+'px',top:b.top-a.top-top*k+'px',width:b.width+'px',height:tall*k+'px'})
+   g.imageSmoothingEnabled=false
+   const deep=Math.max(4,Math.round(h*band/540))
+   for(const y of [0,h]){
+    for(let i=0;i*deep<top;i++){
+     const n=Math.min(deep,top-i*deep),flip=i%2===0
+     // Fold back and forth: the first strip mirrors the edge, the next runs on.
+     g.save()
+     g.translate(0,y?top+h+i*deep:top-i*deep);if(!y)g.scale(1,-1)
+     if(flip===!!y){g.translate(0,n);g.scale(1,-1)}
+     const near=flip?0:deep-n
+     g.drawImage(picture,0,y?h-near-n:near,w,n,0,0,w,n)
+     g.restore()
+    }
+    const from=y?top+h:top,to=y?tall:0,shade=g.createLinearGradient(0,from,0,from+(y?1:-1)*Math.min(Math.max(top,h*.09),Math.max(h*.17,deep*2.2)))
+    shade.addColorStop(0,'#1a0f1340');shade.addColorStop(1,'#1a0f13e8')
+    g.fillStyle=shade;g.fillRect(0,Math.min(from,to),w,top)
+   }
+  }
+  // Steam, light and leaves move slowly. A few frames a second is enough.
+  const timer=setInterval(paint,200),observer=new ResizeObserver(paint)
+  observer.observe(root);observer.observe(picture);paint()
+ }
  const clamp=(x,l=0,h=1)=>Math.max(l,Math.min(x,h))
  const seed=n=>Math.abs(Math.sin(n*478.11+73.27)*24131.51)%1
  const sin=Math.sin, pi=Math.PI
@@ -1072,5 +1111,5 @@
   if(!place?.landscape)WeatherArt.flash(ctx,s,v,night)
   window.Journal?.frame(s,v,canvas)
  }
- window.Scene={load,backdrop,lights,render,swallows,musicPlate,art:name=>art[name]?.ok?art[name]:null}
+ window.Scene={load,backdrop,beyond,lights,render,swallows,musicPlate,art:name=>art[name]?.ok?art[name]:null}
 })()

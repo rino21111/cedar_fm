@@ -1087,6 +1087,7 @@ window.Ceramics=(()=>{
   let highlight=initialSlot(),overwrite=-1,inspect=false
   host.innerHTML='<section class="clay-bench"><canvas tabindex="0" aria-label="Potter’s wheel"></canvas><div class="clay-link"></div><div class="clay-swatches"></div><footer><p role="status"></p><div class="clay-tools"></div></footer></section>'
   const $=q=>host.querySelector(q),root=$('.clay-bench'),canvas=$('canvas'),g=canvas.getContext('2d')
+  window.Scene?.beyond?.(root,canvas,14)
   const tray=$('.clay-tools'),swatches=$('.clay-swatches'),link=$('.clay-link'),caption=$('p')
   const painter=surface(),plates={}
   const art=id=>plates[id]??=LeafLight.plate(id,api.art(id),s)

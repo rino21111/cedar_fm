@@ -311,6 +311,7 @@ window.Blends=(()=>{
   api.show('Kettle book',host=>TeaLife.prepare(host,TeaLife.leaves,()=>{
    host.innerHTML='<section class="bl-book"><canvas width="1280" height="720" tabindex="0"></canvas><span role="status"></span></section>'
    const root=host.querySelector('.bl-book'),canvas=root.querySelector('canvas'),status=root.querySelector('span')
+   window.Scene?.beyond?.(root,canvas,9)
    const sheet=document.createElement('canvas');sheet.width=1280;sheet.height=720
    const g=sheet.getContext('2d')
    let vertical=null,keys=false,focus=tea,hits=[]
