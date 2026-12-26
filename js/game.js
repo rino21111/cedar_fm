@@ -759,7 +759,7 @@ function settings(){
   }
   return button(id,walkLabels[n],s.gait===n)
  })))
- const sliders=ranges.map(([k,label])=>'<label class="h-row">'+label+'<input type="range" data-setting="'+k+'" min="0" max="100" value="'+Math.round(s[k]*100)+'"></label>').join('')
+ const sliders=ranges.map(([k,label])=>'<label class="h-row">'+label+'<input type="range" data-setting="'+k+'" min="0" max="100" value="'+Math.round(s[k]*100)+'" style="--v:'+s[k]+'"></label>').join('')
  const checks=toggles.map(([k,label])=>'<label><input type="checkbox" data-setting="'+k+'" '+(s[k]?'checked':'')+'>'+label+'</label>').join('')
  panel('Settings','gear',block('Mix',sliders)+block('Comfort','<div class="h-opts">'+checks+'</div>')+
   block('Controls',row(button('controls','Controls'),button('bind','Rebind keys'),button('full','Fullscreen'))+
@@ -775,6 +775,7 @@ function settings(){
    }
    container.addEventListener('input',e=>{
     const input=e.target;s[input.dataset.setting]=input.type==='checkbox'?input.checked:Number(input.value)/100
+    if(input.type==='range')input.style.setProperty('--v',input.value/100)
     if(!s.captions)$('#caption').textContent=''
     updateMix();save();preferences()
    })
