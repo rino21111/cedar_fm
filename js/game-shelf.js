@@ -8,6 +8,40 @@
   el.width=w;el.height=h
   return el
  }
+ // The room's own painting is soft this close. It falls into shade behind the
+ // shelf, which gets feet and a side in the same fine maple as its front.
+ function carcase(g,night,left,top,w,h){
+  const {box:b,noise}=SceneRaster.pens(g),polygon=SceneRaster.shape(g)(0,0)
+  g.fillStyle=night?'#140a1299':'#1c0d1080';g.fillRect(-left,-top,w,h)
+  const dark=night?'#8a5231':'#a8693c',mid=night?'#b87b47':'#dd9f61',light=night?'#d9a269':'#ffd896'
+  // The scanline fill starts at zero, so the top is measured from its back edge.
+  g.save();g.translate(0,-34)
+  polygon('#381923',W-2,33,W+13,2,W+13,H+10,W-2,H+34)
+  polygon(mid,W-2,36,W+11,9,W+11,H+9,W-2,H+30)
+  polygon(light,W+9,13,W+11,9,W+11,H+9,W+9,H+12)
+  polygon('#381923',-2,35,13,0,W+13,0,W-1,35)
+  polygon(mid,1,34,15,2,W+10,2,W-3,34)
+  polygon(light,14,2,W+10,2,W+9,4,13,4)
+  g.restore()
+  for(let i=0;i<170;i++){
+   const y=-29+floor(noise(i+3)*28),x=16+noise(i+61)*(W-60)
+   b(x,y,3+noise(i+17)*26,1,i%3?'#7732182e':'#ffebb54a')
+  }
+  for(let i=0;i<90;i++){
+   const x=W+floor(noise(i+5)*9),y=6+noise(i+31)*(H-50)
+   b(x,y,1,3+noise(i+12)*15,i%3?'#7732183d':'#ffebb552')
+  }
+  const shade=g.createLinearGradient(0,H,0,H+38)
+  shade.addColorStop(0,'#12070ce0');shade.addColorStop(1,'#12070c00')
+  g.fillStyle=shade;g.fillRect(8,H,W-10,38)
+  g.fillStyle='#4a211894';g.beginPath();g.ellipse(148,-7,40,6,0,0,7);g.fill()
+  for(const x of [10,W-34]){
+   b(x,H-2,24,36,'#381923')
+   b(x+2,H,20,32,mid);b(x+2,H,4,32,light);b(x+18,H,4,32,dark)
+   b(x+2,H,20,6,'#4a2118a8');b(x+2,H+30,20,2,dark)
+   for(let i=0;i<16;i++)b(x+5+floor(noise(i+x)*13),H+7+noise(i+x+9)*18,1,2+noise(i)*7,i%3?'#7732183d':'#ffebb552')
+  }
+ }
  const fronts=new Map()
  function joinery(night){
   if(fronts.has(night))return fronts.get(night)
@@ -99,7 +133,7 @@
    g.drawImage(img,134,303,64,122,0,0,64,122)
    const patch=g.getImageData(0,0,64,122),a=patch.data
    for(let i=0;i<a.length;i+=4){
-    if(a[i+1]<a[i]*.81||a[i+1]<a[i+2]*1.7)a[i+3]=0
+    if(a[i+1]<24||a[i+1]<a[i]*.81||a[i+1]<a[i+2]*1.7)a[i+3]=0
    }
    g.putImageData(patch,0,0)
    // The thin stems fall in the shadow of the front edge.
@@ -111,6 +145,27 @@
    vines.set(img,leaf)
   }
   return vines.get(img)
+ }
+ // The rest of the plant and its pot, lifted off the wall for the close-up.
+ const pots=new WeakMap()
+ function plant(img){
+  if(!pots.has(img)){
+   const el=make(230,250),g=el.getContext('2d'),mask=make(230,250),m=mask.getContext('2d')
+   g.drawImage(img,60,180,230,250,0,0,230,250)
+   const patch=g.getImageData(0,0,230,250),a=patch.data
+   for(let i=0;i<a.length;i+=4){
+    const x=i/4%230+60,y=floor(i/920)+180
+    const leaf=a[i+1]>=24&&a[i+1]>=a[i]*.81&&a[i+1]>=a[i+2]*1.7
+    const pot=x>190&&x<240&&y>205&&y<303&&a[i]>78&&a[i+2]>a[i]*.56
+    if(!leaf&&!pot||y>302&&x>=134)a[i+3]=0
+   }
+   g.putImageData(patch,0,0)
+   m.drawImage(el,0,0);m.globalCompositeOperation='source-in';m.fillStyle='#24130f';m.fillRect(0,0,230,250)
+   g.globalCompositeOperation='destination-over'
+   for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]])g.drawImage(mask,x,y)
+   pots.set(img,el)
+  }
+  return pots.get(img)
  }
  let cache
  function furnishings(g,s,v,t,night){
@@ -149,8 +204,10 @@
     g.save();g.scale(2,2);g.translate(-134,-303)
     g.drawImage(img,0,0);clearTop(g,img)
     g.restore()
+    carcase(g,night,left,top,w,h)
     const display=hand?.next||rows
     paint(g,night,games,display,hand?.move?rows[index].id:null)
+    g.drawImage(plant(img),-148,-246,460,500)
     g.drawImage(ivy(img),0,0,128,244)
     if(inspect){
      g.fillStyle='#190e15c7';g.fillRect(-left,-top,w,h)

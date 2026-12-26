@@ -1581,7 +1581,9 @@
    prize(g,41,66);word(g,'Catch stars',94,70,12)
    prize(g,159,66,true);word(g,'Dodge',194,70,12)
   }
-  // The set sun would swallow the prompt, so it sits over the dark lake.
+  // The set sun would swallow the prompt, so it sits over the dark lake. The
+  // water goes quiet under it, or a glint can run through the letters.
+  for(let y=141;y<H;y++)px(g,0,y,W,1,'rgba(27,27,66,'+min(.8,(y-140)*.1)+')')
   const touch=matchMedia('(pointer:coarse)').matches
   word(g,touch?'Tap to start':'Click or press Space',128,153,15,'#bcffeb')
   word(g,record?'Best   '+record+(mail?' bag':' star')+(record===1?'':'s'):touch?'Drag to steer':'Drag or use arrow keys',128,171,15)
