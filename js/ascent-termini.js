@@ -368,7 +368,7 @@
    p('#000',788,527,791,522,830,532,826,538)
    p('#000',425,371,439,371,421,406,306,478,271,465)
   }
-  g.globalAlpha=(dawn?.68:.82)*(1-1.14*s.rain)*(1-.88*ValleyDay.at(s).fog)
+  g.globalAlpha=(dawn?.68:.82)*(1-1.14*s.rain)*(1-.88*ValleyDay.at(s).fog)*(1-WeatherArt.hour(s).night)
   g.drawImage(sun,0,0)
  }
  function observatory(g,s,key){

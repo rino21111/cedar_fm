@@ -80,6 +80,9 @@
   const snap=v=>round(v/grain)*grain
   const twilight=sin(PI*night),mist=clamp(a.fog*.72+s.rain*.5)
   g.save();g.clip(panes)
+  // The same low sun as on the crest, outside the door.
+  const gold=clamp(1-abs((s.minute<720?365:1084)-s.minute)/126)*(1-s.rain)
+  WeatherArt.lowSun(g,56,98,680,155,gold,s.minute<720)
   if(twilight>.005){
    g.globalAlpha=twilight
    // Low sun warms the snow. It leaves the rock its own dark blue.
@@ -637,7 +640,7 @@
    if(tip==='choose')flavors.forEach((text,i)=>button(deck,'',text,()=>blend(i)))
    if(tip==='cold')button(deck,'','Light the stove',()=>{api.close();api.act('refugeStove')})
    if(tip==='pour'||tip==='stir'){
-    const b=button(deck,'',tip==='pour'?'Hold to pour':'Stir')
+    const b=button(deck,'',tip==='pour'?'Hold to pour':'Hold to stir')
     let pressed=0
     b.onpointerdown=e=>{
      if(e.button!==0||hold||pointer)return

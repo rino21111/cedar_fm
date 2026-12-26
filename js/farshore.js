@@ -948,7 +948,9 @@
   const title=print?CedarFilm.roomName(print)+'   ·   '+print.time:
    warm?'Lantern night   ·   the last swim':labels[frame]
   g.textAlign='center';g.font='bold 14px Cedar'
-  g.fillStyle='#160d12';g.fillText(title,174,188,titleWidth)
+  // Rock, cloud and bright water all pass behind the words.
+  g.fillStyle='#160d12'
+  for(const [x,y] of [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]])g.fillText(title,173+x,187+y,titleWidth)
   g.fillStyle='#fff1c8';g.fillText(title,173,187,titleWidth)
   if(!s.calm){
    g.globalAlpha=.8*clamp(1-pass*25);rect(g,0,0,width,height,'#120913')

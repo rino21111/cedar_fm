@@ -767,6 +767,15 @@
    if(r==='boathouse'&&s.boathouseArt==='refined'||r==='sauna'&&s.saunaArt==='refined'||r==='passage'&&s.passageArt==='refined')refinedInterior(original,s,v,t,night,dawn)
    else{
     ctx.drawImage(RoomArt.plate(original,s,a.key),0,0,width,540)
+    // Sun lies across the observatory floor until the windows go dark.
+    // Ease toward the lamplit painting as the view outside dims.
+    const late=r==='summit'&&!night&&images[2]?.ok?WeatherArt.hour(s).night:0
+    if(late>.01){
+     const plate=raster.plate(images[2],null,width,place.furnishFor?.(s)??place.furnish)
+     ctx.globalAlpha=late*.8
+     ctx.drawImage(RoomArt.plate(plate,s,images[2].key),0,0,width,540)
+     ctx.globalAlpha=1
+    }
     RoomArt.animate(ctx,s,v,t,night,dawn)
    }
   }else{
