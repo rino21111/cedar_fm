@@ -51,14 +51,19 @@ window.PanelType=(()=>{
   const gaps=chars.length-1
   const step=min(h/7,limit/(units+gaps))
   // Space adjacent stems, even on tightly engraved scales.
-  const gap=gaps?min((limit-units*step)/gaps,step*1.35):0
+  const space=gaps?min((limit-units*step)/gaps,step*1.35):0
   if(step<1)return
+  // Every copy of a letter gets the same width and every gap is equal.
+  // Rounding along the run instead makes the two Os in HOLLOW differ.
+  const total=(fit,gap)=>chars.reduce((n,c)=>n+fit(c.length*step),0)+gaps*gap
+  let fit=round,gap=round(space)
+  if(total(fit,gap)>limit){fit=floor;gap=floor(space)}
   const path=new Path2D(),ys=grid(7,h)
   ys.push(round(h*8/7),round(h*9/7))
   let start=0,end=0
   for(const cols of chars){
-   const x=round(start)
-   end=round(start+cols.length*step)
+   const x=start
+   end=x+fit(cols.length*step)
    const xs=grid(cols.length,end-x)
    for(let i=0;i<cols.length;i++){
     const bits=cols[i]
@@ -78,7 +83,7 @@ window.PanelType=(()=>{
      path.rect(x+xs[i],top,xs[i+1]-xs[i],ys[j+1]-top)
     }
    }
-   start+=cols.length*step+gap
+   start=end+gap
   }
   const run={path,width:end}
   // Timers and changing scores shouldn't grow the cache indefinitely.

@@ -199,3 +199,19 @@ test('the score keeps whole, even strokes at every size it is drawn',()=>{
   for(const n of [X,Y,...p.r.flat()])assert.equal(n,Math.round(n))
  }
 })
+
+test('engraved letters keep one width and one weight along a sign',()=>{
+ const window={},fills=[]
+ class Path2D{constructor(){this.r=[]}rect(...a){this.r.push(a)}}
+ require('node:vm').runInNewContext(require('node:fs').readFileSync(require('node:path').join(__dirname,'../js/lettering.js'),'utf8'),{window,Path2D,ResizeObserver:class{}})
+ const g={textBaseline:'top',getTransform:()=>({a:1,b:0,c:0,d:1,e:0,f:0}),save(){},restore(){},setTransform(){},fill(p){fills.push(p.r)}}
+ for(let size=11;size<40;size+=.7)for(const limit of [Infinity,size*7]){
+  fills.length=0;window.PanelType.draw(g,'HHHHHHHHH',0,0,size,limit)
+  if(!fills.length)continue
+  const stems=fills[0].filter(q=>q[3]>=Math.round(size*.72)).sort((a,b)=>a[0]-b[0])
+  assert.equal(stems.length,18)
+  assert.equal(new Set(stems.map(q=>q[2])).size,1,'one weight at '+size)
+  assert.equal(new Set(stems.slice(2).map((q,i)=>q[0]-stems[i][0])).size,1,'even spacing at '+size)
+  if(limit<Infinity)assert.ok(stems.at(-1)[0]+stems.at(-1)[2]<=limit)
+ }
+})
