@@ -135,7 +135,29 @@ window.SkiPlaces=(()=>{
  function pillar(g,T,id,tile,part){const s=spire(T,id,tile);for(const i of part==='front'?[1]:[0,1])g.drawImage(s[i],s[2],s[3],s[4],s[5])}
  // ---- under the glacier
  const roof=x=>{let up=405+26*sin(x*.011)+18*sin(x*.027+2);for(const t of H.tracks)if(t.kind==='loop'){const u=clamp(1-abs(x-(t.l+t.r)/2)/760);up+=130*ease(u)}return H.ground(x)-up}
- const hall=()=>once('hall',()=>{const c=canvas(1740,580),g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(art.grotto,0,0,1740,580);return c})
+ // The ice hall runs on past the end of the painting. Lay the far end over the
+ // near end and cut between them where the two differ least, so it repeats
+ // without a seam and without mirroring itself.
+ const LAP=360,HALL=1740-LAP
+ const hall=()=>once('hall',()=>{
+  const c=canvas(HALL,580),g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(art.grotto,0,0,1740,580)
+  const end=canvas(LAP,580),e=end.getContext('2d');e.imageSmoothingQuality='high';e.drawImage(art.grotto,-HALL,0,1740,580)
+  try{
+   const A=g.getImageData(0,0,LAP,580).data,px=e.getImageData(0,0,LAP,580),B=px.data,cost=new Float32Array(LAP*580)
+   const at=(x,y)=>x<1||x>LAP-2?Infinity:cost[y*LAP+x]
+   for(let y=0;y<580;y++)for(let x=1;x<LAP-1;x++){
+    const n=(y*LAP+x)*4,d=abs(A[n]-B[n])+abs(A[n+1]-B[n+1])+abs(A[n+2]-B[n+2])
+    cost[n/4]=d+(y?min(at(x-1,y-1),at(x,y-1),at(x+1,y-1)):0)
+   }
+   let x=1;for(let k=1;k<LAP-1;k++)if(at(k,579)<at(x,579))x=k
+   for(let y=579;y>=0;y--){
+    for(let k=x;k<LAP;k++)px.data[(y*LAP+k)*4+3]=0
+    if(y){const l=at(x-1,y-1),m=at(x,y-1),r=at(x+1,y-1);x+=l<m&&l<=r?-1:r<m?1:0}
+   }
+   e.putImageData(px,0,0)
+  }catch(err){if(err.name!=='SecurityError')throw err}
+  g.drawImage(end,0,0);return c
+ })
  function cave(g,C,cam,L,tile){
   const l=max(C.l,cam.x-60),r=min(C.r,cam.x+cam.wide+60);if(l>=r)return
   const wob=(y,s)=>14*sin(y*.04+s)+8*sin(y*.11),step=22,b=cam.y+cam.tall+60,t=cam.y-60
@@ -149,7 +171,7 @@ window.SkiPlaces=(()=>{
   g.lineTo(far.at(-1)?.[0]??r,b);if(!near.length)g.lineTo(l,b)
   g.closePath();g.clip()
   g.fillStyle='#0c2452';g.fillRect(l-30,t,r-l+60,b-t)
-  if(art.grotto){const h=cam.tall*1.16,w=h*3,u=(cam.x-C.l)*.36;for(let i=floor(u/w);i*w-u<cam.wide+40;i++){const x=cam.x+i*w-u;g.save();g.translate(x,cam.y-cam.tall*.1);if(i&1){g.translate(w,0);g.scale(-1,1)}g.drawImage(hall(),0,0,w+1,h);g.restore()}}
+  if(art.grotto){const h=cam.tall*1.16,w=h*HALL/580,u=(cam.x-C.l)*.36;for(let i=floor(u/w);i*w-u<cam.wide+40;i++)g.drawImage(hall(),cam.x+i*w-u,cam.y-cam.tall*.1,w+1,h)}
   g.fillStyle='#0a2a5c4a';g.fillRect(l-30,t,r-l+60,b-t);g.restore()
   // The ice over his head
   // and a rounded brow over each mouth, thinning out to nothing

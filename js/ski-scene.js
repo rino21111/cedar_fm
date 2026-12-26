@@ -82,10 +82,11 @@ window.SkiScene=(()=>{
  const thick=x=>25+5*sin(x*.021)+4*sin(x*.057+1)+3*sin(x*.13)
  // Down by the station it is still summer. The snow gives out in patches.
  const MOSS={deep:'#12262b',shade:'#1f4a3a',mid:'#37713f',snow:'#5b9a46',lit:'#a3c95c'}
- function crust(g,x0,x1,top,id,deep=1,bare=()=>false){
+ function crust(g,x0,x1,top,id,depth=1,bare=()=>false){
   const winter=look(id)
   for(let x=x0;x<x1;x+=1.5){
    if(bare(x))continue
+   const deep=depth.call?depth(x):depth
    const gone=H.melt(x),green=gone>0&&top===H.ground&&.5+.3*sin(x*.031)+.2*sin(x*.083+2)+.08*(rand(floor(x/4),6)-.5)<gone*1.15,L=green?MOSS:winter
    const y=top(x),m=(top(x+4)-top(x-4))/8,n=rand(floor(x/3),2),d=thick(x)*deep*clamp(1.15-abs(m)*.45,.5,1)*(top===H.ground?beach(x):1),fall=clamp(m*2.2+.1)
    const box=(c,a,b)=>{g.fillStyle=c;g.fillRect(x,round((y+a)*F)/F,1.6,b)}
@@ -196,8 +197,27 @@ window.SkiScene=(()=>{
   }
   g.restore()
   for(let x=x0;x<x0+CW+2;x+=30){crust(g,x,min(x+30,x0+CW+2),H.ground,id,1,x=>!!cut(x)||wet(x));yield}
+  for(const q of H.tracks)if(q.kind==='spiral'&&q.cx-520>x0&&q.cx-640<x0+CW)crag(g,q,L,id,top,tall)
   for(const q of H.falls)if(q.r>x0&&q.l<x0+CW)glaze(g,q,L,max(q.l,x0),min(q.r,x0+CW+2))
   return {c,x:x0,y:top,id}
+ }
+ // The hill is a line, and beside the pillar it falls almost straight down.
+ // Rough stone stands out from it there, with snow on the ledges.
+ function crag(g,q,L,id,top,tall){
+  const l=q.cx-620,a=H.ground(l)+34,b=H.ground(l+70)-24,face=[],ledges=[]
+  const wall=y=>{let lo=l-10,hi=l+90;for(let i=0;i<14;i++){const m=(lo+hi)/2;H.ground(m)<y?lo=m:hi=m}return lo}
+  let out=0
+  for(let y=a,i=0;y<b;i++){
+   const next=min(b,y+46+90*rand(i,q.id+61)),to=next<b?6+66*rand(i,q.id+62)*clamp((next-a)/200)*clamp((b-next)/90+.3):0
+   const x=wall(y)+out
+   face.push([x,y]);if(to>out+9)ledges.push([x-3,wall(y+7)+to+2,y+3])
+   if(to>out)face.push([wall(y+7)+to,y+7])
+   else face.push([wall(y+18)+out+5,y+18],[wall(next-20)+out*.7+to*.3,next-20])
+   out=to;y=next
+  }
+  g.save();g.beginPath();g.moveTo(wall(a)-16,a);for(const [x,y] of face)g.lineTo(x,y);g.lineTo(wall(b),b);g.lineTo(wall(b)-16,b);g.closePath()
+  g.fillStyle=g.createPattern(tile(id),'repeat');g.fill();g.restore()
+  for(const [x,r,y] of ledges)for(const [c,o,h] of [[L.shade,0,9],[L.snow,-2,7],[L.lit,-3,3]]){g.fillStyle=c;g.beginPath();g.moveTo(x,y+o);g.lineTo(r,y+o+4);g.lineTo(r-2,y+o+4+h*.6);g.lineTo(x,y+o+h);g.fill()}
  }
  function rock(g,x,y,w,h,id){
   const q=cols(id),L=look(id),p=(c,...a)=>{g.fillStyle=c;g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(x+a[i]*w,y-a[i+1]*h);g.fill()}
@@ -221,15 +241,19 @@ window.SkiScene=(()=>{
  }
  function deck(s){
   if(decks[s.id])return decks[s.id]
-  const id=H.place(s.l).id,w=s.r-s.l,tall=s.down+240,c=canvas((w+40)*F,tall*F),g=c.getContext('2d'),L=look(id),y0=s.y-50,x0=s.l-20
+  const id=H.place(s.l).id,w=s.r-s.l,tall=s.down+240,c=canvas((w+42)*F,tall*F),g=c.getContext('2d'),L=look(id)
+  // Columns of snow are a unit and a half wide. Start on a whole pixel, or they stripe.
+  const y0=floor((s.y-50)*F)/F,x0=s.l-21,done=()=>decks[s.id]={c,x:x0,y:y0,w:c.width/F,h:c.height/F}
   g.scale(F,F);g.translate(-x0,-y0)
-  if(s.kind==='log'){P.log(g,s,L);crust(g,s.l+14,s.r,x=>H.shelf(s,clamp(x,s.l,s.r)),id,.4);return decks[s.id]={c,x:x0,y:y0,w:w+40,h:tall}}
+  if(s.kind==='log'){P.log(g,s,L);crust(g,s.l+15,s.r,x=>H.shelf(s,clamp(x,s.l,s.r)),id,.4);return done()}
   const under=x=>{const u=(x-s.l)/w;return H.shelf(s,x)+30+(52+26*sin(x*.013+s.id)+14*rand(floor(x/22),s.id))*min(1,min(u,1-u)*7)}
-  g.beginPath();for(let x=s.l;x<=s.r;x+=6)g.lineTo(x,H.shelf(s,x)+2);for(let x=s.r;x>=s.l;x-=11)g.lineTo(x,under(x));g.closePath()
+  // A bridge joins the snow at both ends, so its outline starts below that.
+  const join=s.kind==='bridge'
+  g.beginPath();for(let x=s.l;x<=s.r;x+=6)g.lineTo(x,H.shelf(s,x)+(join&&min(x-s.l,s.r-x)<12?18:2));for(let x=s.r;x>=s.l;x-=11)g.lineTo(x,under(x));g.closePath()
   g.lineJoin='round';g.strokeStyle=L.deep;g.lineWidth=4;g.stroke();g.save();g.clip();g.fillStyle=g.createPattern(tile(id),'repeat');g.fillRect(x0,y0,w+40,tall)
   for(let x=s.l;x<s.r;x+=6){const y=H.shelf(s,x),q=g.createLinearGradient(0,y+20,0,y+100);q.addColorStop(0,L.deep+'00');q.addColorStop(1,L.deep+'d8');g.fillStyle=q;g.fillRect(x,y,6,160)}
-  g.restore();crust(g,s.l,s.r,x=>H.shelf(s,clamp(x,s.l,s.r)),id,.72)
-  return decks[s.id]={c,x:x0,y:y0,w:w+40,h:tall}
+  g.restore();crust(g,s.l,s.r,x=>H.shelf(s,clamp(x,s.l,s.r)),id,join?x=>mix(1,.45,clamp((x-s.l)/w)):.72)
+  return done()
  }
  // ---- small things
  const add=(x,y,vx,vy,life,size,c,fall=300,kind)=>{if(bits.length<420)bits.push({x,y,vx,vy,life,q:0,size,c,fall,kind})}
