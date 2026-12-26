@@ -860,7 +860,7 @@ function resizeRoad(P){
   const aspect=P.root.clientWidth/P.root.clientHeight||16/9
   const ride=['riding','railing'].some(c=>P.root.classList.contains(c))
   // An upright phone steps back far enough to see what is coming.
-  const w=round(clamp(aspect*540,ride?520:400,1250))
+  const w=round(clamp(aspect*540,ride?520:400,1300))
   const h=ride?round(clamp(w/aspect,540,1160)):540
   P.lift=round((h-540)*.56)
   P.resize(w,h)
@@ -1700,6 +1700,12 @@ function handle(g,i,x,y){
  rect(g,x-18,y-9,36,2,colors[2])
  for(let j=-14;j<=15;j+=7)rect(g,x+j,y-3,2,12,colors[0]+'9c')
 }
+// The cabinets hang outdoors, so the shed or the halt shows around them.
+function signalWorks(P,s,room,x,y){
+ P.root.classList.add('signalWorks')
+ const night=s.minute<325||s.minute>=1110
+ Scene.backdrop(P.root,room,x,y,260,250,night?'#0b1421cf':'#2817229e')
+}
 function switchbox(s,api){
  api.show('Points and signals',host=>{
   const P=stage(host,'Set five levers to match the inspection slip. Each notch adds the values engraved on its brass plate. Press keys 1 to 5 to cycle or drag a handle.')
@@ -1707,7 +1713,7 @@ function switchbox(s,api){
   const board=cabinet()
   const resize=()=>P.resize(594,478)
   resize();P.listen(window,'resize',resize)
-  P.root.classList.add('signalWorks')
+  signalWorks(P,s,'shed',489,443)
   let detents=disc.pointLevers??=[0,0,0,0,0]
   const count=disc.railTrack?3:disc.haltStamps||0
   let focus=-1,drag,changed=-2,time=0,solved=!!disc.worksOpen,solvedAt=-3
@@ -1831,7 +1837,7 @@ function signalTurn(s,api){
   const P=stage(host,'Work the junction. Red levers clear the signals. Orange, cream and blue set the points. Press 1 to 5 to throw a lever.')
   const {cv,g}=P,board=cabinet(true)
   const resize=()=>P.resize(594,478)
-  resize();P.listen(window,'resize',resize);P.root.classList.add('signalWorks')
+  resize();P.listen(window,'resize',resize);signalWorks(P,s,'shed',489,443)
   let q=Junction.sound(d.signalTurn)?d.signalTurn:Junction.begin(d.signalTurns||0,s.day||1)
   if(q.done)q=Junction.begin(d.signalTurns||0,s.day||1)
   d.signalTurn=q
@@ -2897,7 +2903,8 @@ function bellBox(s,api){
  api.show(halt?'Hollow Halt · line bells':'Signal works · line bells',host=>{
   const P=stage(host,'Wind the drums to match the printed strip. Tap a drum or use 1 to 8. Space plays the pins. Press R to play the strip, ? for a clue.')
   const {g,cv}=P
-  P.root.classList.add('signalWorks')
+  if(halt)signalWorks(P,s,'halt',668,458)
+  else signalWorks(P,s,'shed',780,470)
   const resize=()=>P.resize(574,514)
   resize();P.listen(window,'resize',resize)
   const gx=i=>58+65*i

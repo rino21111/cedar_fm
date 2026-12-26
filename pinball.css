@@ -1,9 +1,6 @@
 .meteor-machine {
  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
- background:
-  radial-gradient(ellipse at 50% 35%,#ff7b2520 0,#3c1b1633 55%,#0b0714ce),
-  repeating-linear-gradient(88deg,#180e141d 0 2px,#ff955008 3px 4px,#28131a10 4px 8px),
-  repeating-linear-gradient(90deg,#271016 0 2px,#8d4725 3px,#61301c 6px,#431c19 9dvh);
+ background:#271016;
  touch-action:none;cursor:pointer;user-select:none;-webkit-touch-callout:none
 }
 .meteor-case {

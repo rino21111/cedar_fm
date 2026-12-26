@@ -336,8 +336,8 @@
     const gold=!fn,yy=383+(gold&&active?4:0)
     box(g,xx-bw/2-2,359,bw+4,54,6,'#15141b')
     box(g,xx-bw/2,yy-22,bw,49-(yy-383),5,gold?'#733224':'#69513a')
-    box(g,xx-bw/2,yy-22,bw,42,5,grad(g,yy-22,42,...(gold?['#ffcc6b','#f18a26','#c55518']:enabled?['#fff1c4','#e5d3ad','#b98b56']:['#827971','#605b53','#514238'])))
-    label(g,name,xx,yy+5,17,enabled?'#2a1418':'#c2b59e')
+    box(g,xx-bw/2,yy-22,bw,42,5,grad(g,yy-22,42,...(gold?['#ffcc6b','#f18a26','#c55518']:enabled?['#fff1c4','#e5d3ad','#b98b56']:['#cbb48c','#b49a72','#8a6a47'])))
+    label(g,name,xx,yy+5,17,enabled?'#2a1418':'#7a5a40')
     if(enabled)controls.push([xx,385,bw+4,55,fn])
    }
    cap(72,91,'Erase',erase,!!word||!!marks)

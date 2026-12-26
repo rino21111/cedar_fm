@@ -69,6 +69,32 @@
   })
   return a.ready
  }
+ // The room behind a close-up, in shade, centred on the thing being used.
+ // At least `wide` by `tall` of the painting fits, so the painted copy of a
+ // cabinet stays hidden behind the real one on an upright phone too.
+ // Whole screen pixels per painted pixel keep it as sharp as the equipment.
+ function backdrop(root,name,x,y,wide,tall,shade){
+  const c=document.createElement('canvas')
+  c.className='room-behind';c.setAttribute('aria-hidden','true');root.prepend(c)
+  load(name).then(a=>{
+   if(!a||!root.isConnected)return
+   const paint=()=>{
+    if(!c.isConnected){observer.disconnect();return}
+    const w=Math.round(root.clientWidth*devicePixelRatio),h=Math.round(root.clientHeight*devicePixelRatio)
+    if(!w||!h)return
+    const k=Math.max(1,Math.min(Math.round(h/tall),Math.floor(w/wide)),Math.ceil(h/a.height),Math.ceil(w/a.width)),sw=w/k,sh=h/k
+    const left=Math.round(Math.max(0,Math.min(a.width-sw,x-sw/2)))
+    const top=Math.round(Math.max(0,Math.min(a.height-sh,y-sh/2)))
+    c.width=w;c.height=h
+    const g=c.getContext('2d');g.imageSmoothingEnabled=false
+    g.drawImage(a,left,top,sw,sh,0,0,w,h)
+    g.fillStyle=shade;g.fillRect(0,0,w,h)
+   }
+   const observer=new ResizeObserver(paint)
+   observer.observe(root)
+  })
+  return c
+ }
  const clamp=(x,l=0,h=1)=>Math.max(l,Math.min(x,h))
  const seed=n=>Math.abs(Math.sin(n*478.11+73.27)*24131.51)%1
  const sin=Math.sin, pi=Math.PI
@@ -1046,5 +1072,5 @@
   if(!place?.landscape)WeatherArt.flash(ctx,s,v,night)
   window.Journal?.frame(s,v,canvas)
  }
- window.Scene={load,lights,render,swallows,musicPlate,art:name=>art[name]?.ok?art[name]:null}
+ window.Scene={load,backdrop,lights,render,swallows,musicPlate,art:name=>art[name]?.ok?art[name]:null}
 })()

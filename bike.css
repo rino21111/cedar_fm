@@ -20,8 +20,8 @@
 .cedarCycle .cc-stop:active {transform:translate(-50%,2px)}
 @media (pointer:coarse),(max-width:650px) {.cedarCycle kbd{display:none}}
 @media(max-width:350px){.cedarCycle button{padding-inline:6px;min-width:39px}.cedarCycle .cycleHand{gap:4px}}
-#host .cedarCycle.signalWorks {background:radial-gradient(ellipse at 48% 40%,#bd723b73,#151c16a6 70%),repeating-linear-gradient(0deg,#6b321f 0px,#a9582d 21px,#68301b 23px,#421f17 25px)}
-@media(max-aspect-ratio:13/10) and (max-height:450px){#host .cedarCycle.signalWorks canvas{max-width:90%;height:auto!important}}
+#host .cedarCycle.signalWorks {background:#2a1a17}
+@media(max-aspect-ratio:13/10) and (max-height:450px){#host .cedarCycle.signalWorks canvas:not(.room-behind){max-width:90%;height:auto!important}}
 /* The road stays visible right down to the pedals. */
 .cedarCycle.riding .cycleHand button {
  min-width:max(54px,6dvh);min-height:max(45px,5dvh);

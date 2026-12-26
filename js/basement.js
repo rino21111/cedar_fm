@@ -1030,6 +1030,7 @@
   c.setAttribute('aria-label',label)
   c.tabIndex=0
   root.append(c);host.append(root)
+  const room=Scene.backdrop(host,'hobby',1369,343,205,250,'#1c0c129e')
   const unwatch=PanelType.watch(c)
   let last=0,frame
   function loop(paint){
@@ -1047,7 +1048,7 @@
   }
   function destroy(){
    if(frame)cancelAnimationFrame(frame)
-   unwatch();root.remove()
+   unwatch();root.remove();room.remove()
   }
   return {c,g,root,loop,aim,destroy}
  }

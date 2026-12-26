@@ -919,6 +919,7 @@ window.Meteor=(()=>{
   field.tabIndex=0
   field.setAttribute('aria-label','Meteor Lake. Hold and release Space to launch. Use Left and Right for flippers and rollover lights. Up nudges the cabinet. P pauses.')
   body.append(score,field,pause,live);root.append(body);host.append(root)
+  Scene.backdrop(root,'hobby',1182,364,200,300,'#180a12b8')
   const fx=coils(s),sim=machine(fx,s.discover),m=sim.m
   const portrait=window.matchMedia('(max-aspect-ratio: 10/11)')
   const coarse=window.matchMedia('(pointer: coarse)')
