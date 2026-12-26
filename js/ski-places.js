@@ -3,7 +3,7 @@
    snow, and asks here for the rest. Everything is in the hill's own units. */
 window.SkiPlaces=(()=>{
  'use strict'
- const {abs,min,max,sin,cos,PI,floor,ceil,hypot,atan}=Math
+ const {abs,min,max,sin,cos,PI,floor,ceil,round,hypot,atan}=Math
  const H=window.SkiHill,{clamp,mix,ease,rand}=H,F=4/3
  const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=max(1,ceil(w));c.height=max(1,ceil(h));return c}
  const LOOK={
@@ -325,10 +325,12 @@ window.SkiPlaces=(()=>{
  function cloud(g,a,w,t,calm,tall=540){
   const p=H.PLACES[1],u=1-abs(a.x-p.x-100)/1500;if(u<=0)return
   const k=ease(u*1.7);if(!art.billows)return
-  g.globalAlpha=ease(u*1.5-.35)*.86;g.fillStyle=mixed(clamp((a.x-p.x+700)/1400));g.fillRect(0,0,w,tall);g.imageSmoothingEnabled=true;const deep=tall+560
-  for(let i=0;i<20*tall/540;i++){
-   const s=bank(i%4%3),sw=s.width,sh=s.height,z=(1.1+1.5*rand(i,141))*(i<8?.7:1.5),v=calm?.25:1,W=w+sw*z*2,x=((rand(i,142)*W-t*v*(300+190*z))%W+W)%W-sw*z,y=((rand(i,144)*deep-t*v*(130+90*z))%deep+deep)%deep-300
-   g.globalAlpha=k*.94;g.drawImage(s,x,y,sw*z,sh*z)
+  g.globalAlpha=ease(u*1.5-.35)*.86;g.fillStyle=mixed(clamp((a.x-p.x+700)/1400));g.fillRect(0,0,w,tall);const deep=tall+560
+  // Whole pixels at whole sizes, so the clouds are as crisp as the peaks behind them.
+  g.imageSmoothingEnabled=false
+  for(let i=0;i<34*tall/540;i++){
+   const s=bank(i%5%3),sw=s.width,sh=s.height,z=i%4<3?1.5:2.25,v=calm?.25:1,W=w+sw*z*2,x=((rand(i,142)*W-t*v*(300+190*z))%W+W)%W-sw*z,y=((rand(i,144)*deep-t*v*(130+90*z))%deep+deep)%deep-300
+   g.globalAlpha=k*.94;g.drawImage(s,round(x*F)/F,round(y*F)/F,sw*z,sh*z)
   }
   g.globalAlpha=1
  }
