@@ -234,14 +234,22 @@ window.Ski=(()=>{
    g.fillStyle='#1d1420';g.fillRect(mix(foot,top,.42)-6,-54,12,8);g.fillStyle='#8d4827';g.fillRect(mix(foot,top,.42)-4.5,-52.5,9,5)
   }
   for(const q of [1,-1]){l(3.6,'#1d1420',q*22,-1,-q*9,-98);l(1.7,'#cbd5e8',q*22,-1,-q*9,-98);l(5.6,'#1d1420',-q*6.6,-90,-q*9.4,-100);l(3.6,'#a5371f',-q*6.6,-90,-q*9.4,-100)}
-  if(snow){g.fillStyle='#f3f5ff';g.beginPath();g.ellipse(0,1,20,5,0,0,PI*2);g.fill()}
   g.restore()
+  // Snow kicked up around the tails, lit along the top like the drifts
+  if(!snow)return
+  const at=SceneRaster.snap
+  for(const [u,v,w,c] of [[-9,-3,12,'#eef1ff'],[7.5,-3,9,'#eef1ff'],[-15,-1.5,34.5,'#e3e8fc'],[-18,0,40.5,'#cdd8f6'],[-21,1.5,40.5,'#b6c8ef'],[-16.5,3,33,'#a3b9e8'],[-9,4.5,16.5,'#a3b9e8']]){g.fillStyle=c;g.fillRect(at(x)+u,at(y)+v,w,1.5)}
  }
  // The same flag that stands beside the run
  function flag(g,x,y,s){const t=s.calm?0:performance.now()/1000;g.save();g.translate(x,y);g.scale(1.5,1.5);SkiScene.flag(g,0,0,t);g.restore()}
- function under(g,s){
-  if(s.room==='crest'){flag(g,SKIS[0]+44,SKIS[1]-6,s);if(!off)pair(g,SKIS[0],SKIS[1],-.03)}
-  if(s.room==='station'&&saved(s)?.runs)pair(g,RACK,424,.05,false)
+ // Both are painted by day. The peak never dims what stands on it, and
+ // the station only does so until dark.
+ function under(g,s,v,t,night){
+  if(s.room==='crest')WeatherArt.settle(g,s,false,g=>{flag(g,SKIS[0]+44,SKIS[1]-6,s);if(!off)pair(g,SKIS[0],SKIS[1],-.03)},[SKIS[0]-40,SKIS[1]-160,190,180])
+  if(s.room==='station'&&saved(s)?.runs){
+   const rack=g=>pair(g,RACK,424,.05,false)
+   night?WeatherArt.settle(g,s,false,rack,[RACK-40,270,90,170]):rack(g)
+  }
  }
  Discover.add({rooms:{ski:room},enter,items,use,edge,under,keepsakes:s=>SkiCard.keepsakes(s)})
  return {a,ride,begin,drawn,pack,unpack,get extent(){return extent}}
