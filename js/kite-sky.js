@@ -27,7 +27,7 @@ window.KiteSky=(()=>{
   const i=floor(x),j=floor(y),k=i+1753*j,f=x-i
   return mix(mix(random(k),random(k+1),f),mix(random(k+1753),random(k+1754),f),y-j)
  }
- function above(w,h,z,light){
+ function above(w,h,z,light,wet){
   const g=layer(w,h)
   const {dot,oval}=SceneRaster.pens(g)
   const colors={
@@ -36,10 +36,11 @@ window.KiteSky=(()=>{
    night:['#040f30','#0b2053','#1b377b','#3560a9','#659ad2'],
    rain:['#253960','#475981','#6385ab','#87a6c1','#abccdb']
   }
-  g.fillStyle=wash(g,0,h,colors[light]);g.fillRect(0,0,w,h)
+  g.fillStyle=wash(g,0,h,wet&&light==='night'?['#0b1129','#141d3c','#233253','#3a4f72','#556d8e']:colors[light]);g.fillRect(0,0,w,h)
   const night=light==='night',dusk=light==='dusk'
   const x=round(.78*w),y=round((night?.25:dusk?.85:-.12)*h)
-  if(light!=='rain'){
+  // Rain cloud covers the sun, and the moon and stars after dark.
+  if(!wet){
    const r=round(z*(night?16:19))
    const glow=g.createRadialGradient(x,y,r*.6,x,y,r*(night?5:dusk?13:21))
    glow.addColorStop(0,night?'#bbdcff77':dusk?'#ffe25aec':'#d3ffff8a')
@@ -76,6 +77,7 @@ window.KiteSky=(()=>{
    day:'739ee6 88b2ee a2c8fc b8d8ff cfe7ff e8f4ff fff8ed ffffff',
    night:'132459 14285b 18326a 203d79 294e8a 365b93 426ca3 6393bd',
    dusk:'855fa8 996ba8 b473ab ce89ac fba693 ffc585 ffe491 fff4af',
+   storm:'141a2c 182034 1d2840 25324c 2d3c59 384967 465876 576a8b',
    rain:'374666 415276 526286 637b9c 7792ad 92acc3 b5c6d5 c7dce8'
   }[light])
   const profile=[[-1.5,.27,.26],[-1.1,.55,.4],[1.37,.41,.34],[.96,.64,.46],
@@ -122,7 +124,8 @@ window.KiteSky=(()=>{
   g.putImageData(pixels,0,0)
   return g.canvas
  }
- function cumulus(w,h,z,light){
+ function cumulus(w,h,z,light,wet){
+  if(wet&&light==='night')light='storm'
   const rows=[],q=min(z,1.05)
   // Cumulus is broad and flat over the passes. Only the near cloud
   // bank casts a shadow from one sunlit crown onto the next.
@@ -141,7 +144,7 @@ window.KiteSky=(()=>{
    const y0=min(...clouds.map(o=>o.y)),y1=max(...clouds.map(o=>o.y+o.img.height))
    const g=layer(w+pad*2,y1-y0)
    for(const {img,x,y} of clouds)g.drawImage(img,x+pad,y-y0)
-   const haze=light==='night'?'#385486':light==='dusk'?'#ebadb3':light==='rain'?'#829bb3':'#d0e6ff'
+   const haze=light==='night'?'#385486':light==='storm'?'#33415d':light==='dusk'?'#ebadb3':light==='rain'?'#829bb3':'#d0e6ff'
    const {dot}=SceneRaster.pens(g)
    for(const {img,x,y} of clouds){
     const b=img.width
@@ -155,7 +158,7 @@ window.KiteSky=(()=>{
   }
   const g=layer(w+248,round(h*.69)),{dot}=SceneRaster.pens(g)
   // Little detached slivers of cirrus along a shared wind shear.
-  const edge=light==='rain'?'#d2dae6':light==='night'?'#7593ce':light==='dusk'?'#ffcf9a':'#eaf8ff'
+  const edge=light==='rain'?'#d2dae6':light==='night'?'#7593ce':light==='storm'?'#46557a':light==='dusk'?'#ffcf9a':'#eaf8ff'
   for(const [a,b,l] of [[.2,.18,120],[.07,.22,136],[.83,.21,114],[.32,.4,42],[.58,.49,118],[.44,.515,57],[.07,.465,73],[.16,.619,148],[.35,.625,70],[.77,.61,161]]){
    const len=l*q
    for(let i=0;i<len;i++){
@@ -472,12 +475,13 @@ window.KiteSky=(()=>{
  function draw(g,s,w,h,t,flight={}){
   if(w<32||h<32)return
   const time=s.minute??600
-  const light=time<315||time>1165?'night':s.rain>.42?'rain':time<400||time>1060?'dusk':'day'
+  const night=time<315||time>1165
+  const wet=s.rain>.42,light=night?'night':wet?'rain':time<400||time>1060?'dusk':'day'
   const img=Discover.art('meadow')
-  const key=[w,h,light,s.meadowArt,img?.width].join(':')
+  const key=[w,h,light,s.meadowArt,wet,img?.width].join(':')
   const z=min(w/510,h/540)
   if(!scene||key!==scene.key){
-   scene={key,light,sky:above(w,h,z,light),banks:cumulus(w,h,z,light),
+   scene={key,light,sky:above(w,h,z,light,wet),banks:cumulus(w,h,z,light,wet),
     ground:meadow(w,h,z,img,s,light),stems:bouquet(w,h,z,light),last:t,breeze:0}
   }
   const {sky,banks,ground}=scene

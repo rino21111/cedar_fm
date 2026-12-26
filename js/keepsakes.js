@@ -530,16 +530,50 @@
  function bugs(s,api){
   const d=s.discover
   api.show('A jar of stars',host=>{
-   host.innerHTML='<div class="ck-flies"><canvas width="768" height="432" tabindex="0" aria-label="Move the jar with a finger or the arrows. Let each firefly settle at the rim."></canvas><p></p></div>'
+   host.innerHTML='<div class="ck-flies"><canvas tabindex="0" aria-label="Move the jar with a finger or the arrows. Let each firefly settle at the rim."></canvas><p></p></div>'
    const c=host.querySelector('canvas'),g=c.getContext('2d'),q=host.querySelector('p')
    const img=Discover.art('meadow')
-   let x=390,y=376,u=x,v=y,last=0,raf,t=0,count=0,done=false
+   let W=0,H=0,x,y,u,v,back,last=0,raf,t=0,count=0,done=false
    const held=new Set()
-   const lights=Array.from({length:8},(_,i)=>({x:99+(i%4)*183,y:118+floor(i/4)*164,f:0}))
+   const lights=Array.from({length:8},()=>({f:0}))
+   // The meadow fills the window, one of its painted pixels to one of ours.
+   // An upright phone sees a taller slice, with the lights in two columns.
+   function resize(){
+    const r=c.getBoundingClientRect(),a=clamp((r.width/r.height-.4)/2)*2+.4
+    if(!r.width)return
+    const w=a<.95?430:768,h=round(w/a)
+    if(w===W&&h===H)return
+    x=W?x/W*w:.51*w;y=H?y/H*h:h-(w<768?.19*h:56);u=x;v=y
+    W=c.width=w;H=c.height=h;g.imageSmoothingEnabled=false
+    const cols=w<768?2:4,rows=8/cols
+    lights.forEach((b,i)=>{
+     b.x=w*.13+i%cols*w*.74/(cols-1)
+     b.y=h*.27+floor(i/cols)*h*(rows===2?.38:.17)
+    })
+    back=document.createElement('canvas');back.width=w;back.height=h
+    const p=back.getContext('2d'),iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height
+    const k=min(1,ih/h,iw/w),sw=w*k,sh=h*k
+    p.imageSmoothingEnabled=false
+    p.drawImage(img,round((iw-sw)*(w<768?.8:1)),round(clamp((ih*.48-sh/2)/(ih-sh||1))*(ih-sh)),sw,sh,0,0,w,h)
+    // It's never too light to see them, even in the first of the dusk.
+    WeatherArt.grade(p,0,0,w,h,{...s,minute:s.minute>720?max(s.minute,1100):min(s.minute,337)})
+   }
+   function shower(){
+    if(s.rain<.05||s.calm)return
+    const {line}=SceneRaster.pens(g)
+    g.save();g.globalAlpha=.34*s.rain
+    for(let i=0;i<W*H/2700;i++){
+     const q=Math.abs(sin(i*78.2)*431.7)%1,l=round(7+8*q)
+     const y=(Math.abs(sin(i*31.7)*917.3)%1+t*(.75+.6*q))%1*(H+20)-20
+     const x=Math.abs(sin(i*12.9)*653.1)%1*(W+30)-y*.13
+     line(round(x),round(y),round(x-l*.2),round(y)+l,'#c4e6ff')
+    }
+    g.restore()
+   }
    q.textContent='Hold the mouth of the jar under three little lights.'
    function move(e){
     const r=c.getBoundingClientRect()
-    u=(e.clientX-r.left)*768/r.width;v=(e.clientY-r.top)*432/r.height+69
+    u=(e.clientX-r.left)*W/r.width;v=(e.clientY-r.top)*H/r.height+69
    }
    c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);move(e)}
    c.onpointermove=e=>{if(e.buttons)move(e)}
@@ -548,12 +582,12 @@
    function draw(ms){
     const dt=min(.07,(ms-last)/1000);last=ms;t+=dt
     if(!done){
-     u=clamp((u+dt*250*(held.has('ArrowRight')-held.has('ArrowLeft')))/768)*768
-     v=clamp((v+dt*250*(held.has('ArrowDown')-held.has('ArrowUp'))-71)/349)*349+71
+     u=clamp((u+dt*250*(held.has('ArrowRight')-held.has('ArrowLeft')))/W)*W
+     v=clamp((v+dt*250*(held.has('ArrowDown')-held.has('ArrowUp'))-71)/(H-83))*(H-83)+71
      x+=(u-x)*min(1,dt*10);y+=(v-y)*min(1,dt*10)
     }
-    g.drawImage(img,img.naturalWidth*.52,img.naturalHeight*.24,img.naturalWidth*.48,img.naturalHeight*.48,0,0,768,432)
-    box(g,0,0,768,432,'#04143adc')
+    g.drawImage(back,0,0)
+    shower()
     for(const [i,b] of lights.entries()){
      if(b.caught)continue
      const a=s.calm?0:t,px=b.x+34*sin(.54*a+i*12),py=b.y+23*cos(.81*a+i*2)
@@ -570,12 +604,14 @@
     }
     jar(g,x,y,t,count,1.8);raf=requestAnimationFrame(draw)
    }
+   const observer=new ResizeObserver(resize)
+   resize();observer.observe(c)
    c.focus();draw(0)
    return {key(e){
     if(done&&['Enter',' '].includes(e.key)){api.close();return true}
     if(!e.key.startsWith('Arrow'))return false
     held.add(e.key);return true
-   },destroy(){cancelAnimationFrame(raf);window.removeEventListener('keyup',release)}}
+   },destroy(){cancelAnimationFrame(raf);observer.disconnect();window.removeEventListener('keyup',release)}}
   })
  }
  const twilight=s=>s.minute>=1040||s.minute<325

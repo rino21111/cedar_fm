@@ -612,7 +612,7 @@
    if(!dark)WeatherArt.overcast(g,0,0,960,540,s.rain)
    g.save();g.globalAlpha=s.rain*(dark?1:.5)
    rect(g,0,0,960,540,grad(g,0,0,0,540,...(dark?
-     ['#070d23ce','#1f38657e','#111e3e49']:['#354361ca','#8ca7b4a9','#2439526c'])))
+     ['#121a31fa','#1b2946cf','#1f386576','#111e3e49']:['#354361ca','#8ca7b4a9','#2439526c'])))
    if(!s.calm){
     g.globalAlpha=s.rain*.33
     for(let i=0;i<193;i++){
@@ -1396,11 +1396,14 @@
     }
     train=horizon(g,s,t,dark,off,max(replyLevel(s),s.calm?0:pulse))
     if(dark){
+     // Rain cloud hides the sky. The nine stars to ring still show through it.
+     g.globalAlpha=1-.42*s.rain
      notes.forEach((v,i)=>{
      const x=50+i*78,y=round(93+32*sin(i*1.65))
      halo(g,x,y,12,'#81d1ff8b')
      star(g,x,y,3+sin(t*2+i),'#e9f4ff')
     })
+    g.globalAlpha=1
     for(const e of echo){
      const q=max(0,(now-e.at)/1700)
      if(q>=1)continue

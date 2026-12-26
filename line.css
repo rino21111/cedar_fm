@@ -36,7 +36,7 @@
 .ck-room canvas,.ck-flies canvas{width:min(100cqw,177.78cqh);aspect-ratio:16/9;image-rendering:pixelated;touch-action:none;cursor:pointer}
 .ck-flies p{color:var(--say);text-shadow:var(--say-edge);font:clamp(14px,min(2.1cqw,3.8cqh),24px)/1.35 var(--pixel);position:absolute;bottom:10%;max-width:23%;text-align:center;left:3%}
 .ck-room section{background:var(--slip);color:var(--slip-ink);border-radius:var(--slip-corners);box-shadow:var(--slip-edge);font:clamp(14px,min(2.1cqw,3.8cqh),24px)/1.35 var(--pixel);padding:.8em;position:absolute;bottom:10%;max-width:23%;text-align:center;left:3%;border:var(--slip-line)}
-.ck-room canvas{outline:none;width:100%;height:100%;aspect-ratio:auto}
+.ck-room canvas,.ck-flies canvas{outline:none;width:100%;height:100%;aspect-ratio:auto}
 .ck-room nav{display:flex;gap:.5em}
 .ck-room p{margin:0 0 .4em}
 .ck-room :is(p,small){text-wrap:balance}
