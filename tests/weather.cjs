@@ -54,9 +54,10 @@ test('the weather glass shifts pressure for one day and preserves the next forec
 
 test('outdoor things take the rain and dusk on their own paint, and are left alone in daylight and at night',()=>{
  const noop=()=>{},inks=[]
- const layer={canvas:{},save:noop,restore:noop,setTransform:noop,clearRect:noop,
+ const layer={canvas:{width:0,height:0},save:noop,restore:noop,setTransform:noop,clearRect:noop,beginPath:noop,rect:noop,clip:noop,
   fillRect(){inks.push([this.globalCompositeOperation,this.globalAlpha])}}
- const stage={canvas:{width:960,height:540},save:noop,restore:noop,setTransform:noop,getTransform:noop,drawImage:noop}
+ const stage={canvas:{width:960,height:540},save:noop,restore:noop,setTransform:noop,getTransform:()=>({a:1,b:0,c:0,d:1,e:0,f:0}),drawImage(...a){put=a.slice(1)}}
+ let put
  const world={document:{createElement:()=>({getContext:()=>layer})},SceneRaster:{pixels:noop,prepare:noop}}
  world.window=world
  runInNewContext(source('weatherart'),world)
@@ -73,4 +74,7 @@ test('outdoor things take the rain and dusk on their own paint, and are left alo
  assert.ok(tint(720,1)>0)
  assert.ok(tint(1100,0)>tint(1080,0))
  assert.ok(tint(345,0)>0)
+ // One corner of the view goes back exactly where it was taken from.
+ world.WeatherArt.settle(stage,{minute:720,rain:1},false,noop,[900,40.5,100,60])
+ assert.deepEqual(put,[0,0,60,61,900,40,60,61])
 })

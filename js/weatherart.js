@@ -427,8 +427,9 @@ window.WeatherArt=(()=>{
   shed:[[263,468,108,14,364],[414,439,33,6,363]],
   station:[[275,445,101,3,359],[249,451,48,2,359],[602,418,43,2,341]]
  }
- const poolMask=new Map()
- function pool(g,s,x,y,w,h,anchor,wet,t,night){
+ const poolMask=new Map(),depthOf=h=>Math.ceil(h*1.6*8/3)*.75
+ let mirror
+ function pool(g,s,x,y,w,h,mirror,row,wet,t,night){
   const key=s.room+x
   let shore=poolMask.get(key)
   if(!shore){
@@ -454,12 +455,11 @@ window.WeatherArt=(()=>{
   g.fillStyle=night?'#151c45':'#35435c';g.fill(shore)
   // The sky and tree canopy are the peaks of the reflection. Leave
   // gravel showing through the reflected color, especially at the rim.
-  const y1=snap(y-h*1.6),rows=Math.ceil(h*1.6*8/3)*.75
+  const y1=snap(y-h*1.6),rows=depthOf(h)
   g.globalAlpha=.47*wet
   g.imageSmoothingEnabled=false
   g.save();g.translate(0,y1+rows);g.scale(1,-1)
-  const sy=max(1,snap(2*anchor-y-rows/2))
-  g.drawImage(g.canvas,round((x-w)*4/3),round(sy*4/3),round(w*8/3),round(rows*4/3),snap(x-w),0,2*w,rows)
+  g.drawImage(mirror,0,row,round(w*8/3),round(rows*4/3),snap(x-w),0,2*w,rows)
   g.restore()
   g.globalAlpha=(night?.41:.54)*wet
   wash(g,x-w,y1,w*2,rows,'#749db855',night?'#3569bc':'#bcdeff')
@@ -481,12 +481,23 @@ window.WeatherArt=(()=>{
   if(!w)return
   const wet=max(w.dew,s.rain*.88)
   if(wet>.05){
-   for(const [x,y,rx,ry,h] of puddles[s.room]||[])pool(g,s,x,y,rx,ry,h,wet,t,night)
+   const list=(puddles[s.room]||[]).slice()
    // Shallow depressions left by the wagon fill along the tire tracks.
-   if(s.room==='yard'&&s.yardArt==='refined'){
-    pool(g,s,572,327,59,6,302,wet,t,night)
-    pool(g,s,686,345,45,5,308,wet,t,night)
-   }
+   if(s.room==='yard'&&s.yardArt==='refined')list.push([572,327,59,6,302],[686,345,45,5,308])
+   if(!list.length)return
+   // Painting a canvas onto itself copies all of it, every time. Take the
+   // few rows each pool mirrors in one go, before the first is painted.
+   mirror??=sheet(368,320)
+   mirror.setTransform(1,0,0,1,0,0);mirror.clearRect(0,0,368,320)
+   let row=0
+   const at=list.map(([x,y,w,h,anchor])=>{
+    const rows=depthOf(h),sy=max(1,snap(2*anchor-y-rows/2)),from=row
+    const wide=round(w*8/3),tall=round(rows*4/3)
+    mirror.drawImage(g.canvas,round((x-w)*4/3),round(sy*4/3),wide,tall,0,from,wide,tall)
+    row+=tall+1
+    return from
+   })
+   list.forEach(([x,y,w,h],i)=>pool(g,s,x,y,w,h,mirror.canvas,at[i],wet,t,night))
   }
  }
  // These shafts end in the filtered canopy. Warm seeds float on the
@@ -587,36 +598,37 @@ window.WeatherArt=(()=>{
  // nightfall, so they don't shine against a dimmed view. The tint stays
  // on the paint itself, never on the ground around it.
  // A box, in the scene's own units, keeps the work to a corner of it.
- let layer
+ let layer,patch
  function settle(g,s,night,draw,box){
   const u=hour(s)
   if(night||u.night<.02&&u.rain<.02){draw(g);return}
-  layer??=document.createElement('canvas').getContext('2d')
-  const c=layer.canvas,{width,height}=g.canvas
-  if(c.width!==width||c.height!==height){c.width=width;c.height=height}
-  const m=g.getTransform()
+  const {width,height}=g.canvas,m=g.getTransform()
   let x=0,y=0,w=width,h=height
   if(box){
    x=max(0,Math.floor(box[0]*m.a+m.e));y=max(0,Math.floor(box[1]*m.d+m.f))
    w=min(width,Math.ceil((box[0]+box[2])*m.a+m.e))-x;h=min(height,Math.ceil((box[1]+box[3])*m.d+m.f))-y
    if(w<=0||h<=0)return
   }
-  layer.setTransform(1,0,0,1,0,0)
-  layer.save()
-  if(box){layer.beginPath();layer.rect(x,y,w,h);layer.clip()}
-  layer.clearRect(x,y,w,h)
-  layer.save()
-  layer.setTransform(m);layer.imageSmoothingEnabled=g.imageSmoothingEnabled
-  draw(layer)
-  layer.restore()
-  layer.globalCompositeOperation='source-atop'
+  // The corner gets a sheet of its own size, not one as wide as the room.
+  const to=box?patch??=document.createElement('canvas').getContext('2d'):layer??=document.createElement('canvas').getContext('2d')
+  const c=to.canvas
+  if(box?c.width<w||c.height<h:c.width!==w||c.height!==h){c.width=box?max(c.width,w):w;c.height=box?max(c.height,h):h}
+  to.setTransform(1,0,0,1,0,0)
+  to.save()
+  if(box){to.beginPath();to.rect(0,0,w,h);to.clip()}
+  to.clearRect(0,0,w,h)
+  to.save()
+  to.setTransform(m.a,m.b,m.c,m.d,m.e-x,m.f-y);to.imageSmoothingEnabled=g.imageSmoothingEnabled
+  draw(to)
+  to.restore()
+  to.globalCompositeOperation='source-atop'
   // Rain takes the color out of the view, so mute these by as much.
   for(const [ink,a] of [['#294559',u.rain*.55],['#0c1433',u.night*.58]]){
    if(a<.01)continue
-   layer.globalAlpha=a;layer.fillStyle=ink;layer.fillRect(x,y,w,h)
+   to.globalAlpha=a;to.fillStyle=ink;to.fillRect(0,0,w,h)
   }
-  layer.restore()
-  g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(c,x,y,w,h,x,y,w,h);g.restore()
+  to.restore()
+  g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(c,0,0,w,h,x,y,w,h);g.restore()
  }
  function airlight(g,s,t,night){
   const w=air(s)
