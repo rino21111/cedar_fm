@@ -429,6 +429,12 @@ window.Darkroom=(()=>{
    }
   }
   function advice(){
+   const pick='Tap the exposure you like to set the timer for your sheet.'
+   const fault=mistake()
+   if(testing())return fault?fault+' '+pick:pick
+   return fault||'Hold the print for a closer look at the grain.'
+  }
+  function mistake(){
    if(legacyProof)return 'Your unfinished sheet from the old enlarger.'
    const b=proof().bath
    if(b.age*P.rate(proof().temp)>19)return 'The extra time in developer fogged the whites.'
@@ -436,8 +442,6 @@ window.Darkroom=(()=>{
    if(hi<4.8)return 'The blacks are pale. The sheet came out of the developer early.'
    if(lo<4.6&&hi-lo>1)return 'Uneven tones. Fresh developer didn’t reach the whole sheet.'
    if(lo<4.25)return 'The still bath left the shadows thin.'
-   if(testing())return 'Tap the exposure you like to set the timer for your sheet.'
-   return 'Hold the print for a closer look at the grain.'
   }
   function updateReadout(){
    const out=$('.cf-readout output')

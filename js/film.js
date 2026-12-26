@@ -139,7 +139,7 @@ window.CedarFilm=(()=>{
   api.fx('shutter',.9)
   if(api.save()===false||!stored)api.toast('This exposure will keep for this visit only.',3800)
   else if(negatives(d)===rollSize)api.toast('Last shot. Time to develop the roll downstairs.')
-  else if(negatives(d)===1)api.toast('I can develop this at the workbench downstairs.')
+  else if(negatives(d)===1)api.toast('I can develop this at the workbench'+(s.room==='basement'?'.':' downstairs.'))
   else if(self)api.toast('The shutter clicks.')
  }
  // The optical viewfinder sees available light. Only the exposed film
