@@ -11,7 +11,6 @@
 .gr-foot button:focus-visible{outline:2px solid #ffae36;outline-offset:3px}
 .gr-foot .gr-serve{color:#ffedc9;background:#9d3f23;border-color:#65291d;box-shadow:0 2px #6a291d,inset 1px 1px #f6be874a,0 6px 9px #1c0d1666}
 @container (height < 450px){.gr-name,.gr-foot{font-size:14px}.gr-foot{bottom:8px}.gr-foot p{margin-bottom:4px}.gr-foot button{min-height:36px;padding-block:.38em}}
-.gr-foot .gr-smoke{color:#ffe5af;background:#344d45;border-color:#262925;box-shadow:0 2px #1c2b28,inset 1px 1px #f6f6c338,0 6px 9px #1c0d1666}
 @container (width < 540px){
  .gr-foot div{gap:1.3cqw;flex-wrap:wrap}
  .gr-foot div button{min-width:0;padding:.55em .65em;font-size:clamp(13px,3.7cqw,18px)}
