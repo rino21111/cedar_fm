@@ -639,7 +639,7 @@ function open(s,api,volume=-1){
    game=games[z](plates[z][page])
    leaf=entry.leaves[page]??={v:game.start,marks:[]}
    completed=game.inspect(leaf.v).done
-   const bookLink=home?'<button data-action="shelf">Bookshelf</button>':'<span>Kept on my bedroom shelf</span>'
+   const bookLink=home?'<button data-action="shelf">Bookshelf</button>':'<span>On my bedroom shelf</span>'
    root.innerHTML='<article class="cl-book">'+
     '<div class="cl-intro"><div class="cl-line">'+bookLink+'<span>Plate '+String(page+1).padStart(2,'0')+'</span></div>'+
     '<div class="cl-engraving"><canvas width="360" height="360"></canvas></div>'+

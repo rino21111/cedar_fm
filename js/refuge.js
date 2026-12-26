@@ -264,7 +264,8 @@
   const photo=node(left,'figure','bh-photo')
   const g=canvas(photo,464,213,'')
   const art=api.art('refuge')
-  g.drawImage(art,594,174,565,259,0,0,464,213)
+  // Stop above the sill, or the tin standing on it shows along the edge.
+  g.drawImage(art,604,172,546,251,0,0,464,213)
   node(photo,'figcaption','','2,846 metres')
   node(left,'p','bh-margin','Please leave dry wood by the stove for the next walker.')
   const fresh=pages.at(-1)?.day!==s.day

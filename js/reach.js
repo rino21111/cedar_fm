@@ -30,6 +30,18 @@ window.Reach=(()=>{
   if(near&&near.label&&near.id!=='pet'&&near.l!=null&&!secret(near.id)&&still>.22&&idle<5)return {o:near,pointed:false}
   return null
  }
+ // Names near the ceiling step down past the clock and the round buttons,
+ // which take up more of the room on a small screen.
+ function below(stage,x,y,width){
+  const box=stage.getBoundingClientRect(),half=tag.offsetWidth/2+4
+  const mid=box.left+x/width*box.width,foot=box.top+y/540*box.height,head=foot-tag.offsetHeight
+  let drop=0
+  for(const mark of document.querySelectorAll('#hud button:not([hidden])>:is(i,span)')){
+   const r=mark.getBoundingClientRect()
+   if(r.width&&r.right>mid-half&&r.left<mid+half&&r.bottom>head&&r.top<foot)drop=Math.max(drop,r.bottom-head)
+  }
+  return y+drop/box.height*540
+ }
  function draw(stage,pick,place,key){
   if(!pick){
    if(shown){tag.classList.remove('on');shown=null}
@@ -49,7 +61,8 @@ window.Reach=(()=>{
   const {width,left:lo=0,right:hi=width}=place
   const margin=Math.min((hi-lo)/2,(tag.offsetWidth/2+5)*width/stage.clientWidth)
   const x=Math.max(lo+margin,Math.min(place.x,hi-margin))
-  const left=(x/width*100).toFixed(2)+'%',top=(place.y/5.4).toFixed(2)+'%'
+  const y=place.y<96?below(stage,x,place.y,width):place.y
+  const left=(x/width*100).toFixed(2)+'%',top=(y/5.4).toFixed(2)+'%'
   if(tag.style.left!==left)tag.style.left=left
   if(tag.style.top!==top)tag.style.top=top
   if(shown!==pick.o.id){tag.classList.add('on');shown=pick.o.id}
