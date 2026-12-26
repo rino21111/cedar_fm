@@ -247,7 +247,7 @@
   .ct-recorder button,.ct-recorder [data-action=input] span::before{transition:none;}
 }
 /* Keep, sample and the case share the small mechanical keys. */
-.ct-recorder .ct-layout{--u:min(5.35px,.9cqw,.69cqh)}
+.ct-recorder .ct-layout{--u:min(max(5.35px,.594dvh),.9cqw,.69cqh)}
 .ct-recorder .ct-deck{gap:calc(2.7 * var(--u))}
 .ct-recorder .ct-extra,.ct-recorder .ct-save{grid-template-columns:1.15fr 1fr 1.05fr}
 .ct-recorder .ct-extra button[data-action=case]{font-size:max(11px,.91em)}
