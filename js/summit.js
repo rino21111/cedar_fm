@@ -622,6 +622,7 @@
    }
    g.restore()
   }
+  if(!dark)WeatherArt.moonlight(g,0,0,960,540,WeatherArt.hour(s).night*.7)
   return train
  }
  // Mask each physical pane, then exclude the telescope and the tripod.
@@ -658,6 +659,9 @@
   if(dawn||!isNight&&s.minute>=1020){
    rect(g,0,0,960,540,grad(g,0,0,0,540,'#ce4d251f','#ff883320','#ec5a141c'))
   }
+  // The same blue half hour as the rooms at home.
+  const late=WeatherArt.hour(s)
+  if(!isNight&&!late.dawn&&late.night)rect(g,0,0,960,540,'rgba(26,20,56,'+late.night*.34+')')
   if(s.rain>.04){
    g.globalAlpha=s.rain
    rect(g,0,0,960,540,isNight?'#070e1918':'#1d345746')

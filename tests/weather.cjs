@@ -51,3 +51,26 @@ test('the weather glass shifts pressure for one day and preserves the next forec
  }
  for(const group of Object.values(seen))assert.ok(group.size>1)
 })
+
+test('outdoor things take the rain and dusk on their own paint, and are left alone in daylight and at night',()=>{
+ const noop=()=>{},inks=[]
+ const layer={canvas:{},save:noop,restore:noop,setTransform:noop,clearRect:noop,
+  fillRect(){inks.push([this.globalCompositeOperation,this.globalAlpha])}}
+ const stage={canvas:{width:960,height:540},save:noop,restore:noop,setTransform:noop,getTransform:noop,drawImage:noop}
+ const world={document:{createElement:()=>({getContext:()=>layer})},SceneRaster:{pixels:noop,prepare:noop}}
+ world.window=world
+ runInNewContext(source('weatherart'),world)
+ const tint=(minute,rain,night=false)=>{
+  let on
+  inks.length=0
+  world.WeatherArt.settle(stage,{minute,rain},night,g=>on=g)
+  assert.equal(on,inks.length?layer:stage)
+  assert.ok(inks.every(([mode])=>mode==='source-atop'))
+  return inks.reduce((sum,[,a])=>sum+a,0)
+ }
+ assert.equal(tint(720,0),0)
+ assert.equal(tint(1300,1,true),0)
+ assert.ok(tint(720,1)>0)
+ assert.ok(tint(1100,0)>tint(1080,0))
+ assert.ok(tint(345,0)>0)
+})

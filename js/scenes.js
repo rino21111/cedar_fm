@@ -926,7 +926,9 @@
   }
   Daylight.floor(ctx,s,night,dawn)
   }
-  window.Discover?.paint('under',ctx,s,v,t,night,dawn)
+  const props=g=>window.Discover?.paint('under',g,s,v,t,night,dawn)
+  if(openAir&&!place?.landscape&&r!=='halt')WeatherArt.settle(ctx,s,night,props)
+  else props(ctx)
   // On the island the panning panorama is laid in just above the beach.
   if(r==='island'&&s.islandArt!=='refined')WeatherArt.overlook(ctx,a,s,t,night)
   if(!place?.landscape){WeatherArt.airlight(ctx,s,t,night);dissolve(s,v,width)}
@@ -1008,7 +1010,7 @@
     const seat=House.beachChair
     ShoreMeal.draw(ctx,s.fishing.shore,seat.x-10,seat.y-33,night)
    }
-   const grill=()=>Coals.world(ctx,825,437,t,night,!!s.fishing?.keeper,s.beachArt==='refined')
+   const grill=()=>WeatherArt.settle(ctx,s,night,g=>Coals.world(g,825,437,t,night,!!s.fishing?.keeper,s.beachArt==='refined'))
    const layers=[[p.y,char],[pet.y??dog.y,pup],[432,grill]]
    layers.sort((a,b)=>a[0]-b[0]).forEach(([,draw])=>draw())
   }else if(p.y>(pet.y??dog.y)){pup();char()}else{char();pup()}

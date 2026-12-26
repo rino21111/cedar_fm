@@ -661,6 +661,7 @@ window.Woods=(()=>{
   if(s.room==='trail'){
    const camera=(v.viewCenter??w/2)-w/2
    const refined=s.trailArt==='refined'
+   WeatherArt.settle(g,s,night,to=>{
    for(const [base,flip] of [[288,true],[1150,false]]){
     // The cedar roots sit just in front of the path. Step once on
     // the native grid, including when fading the trunk over a walker.
@@ -673,7 +674,7 @@ window.Woods=(()=>{
      props(target,2,x-Math.round(size*.46),flip?-39:-20,size,flip?612:599,night,flip)
     const center=refined?x+(flip?15:-10):x
     const b=s.dog?.room==='trail'?clamp((Math.abs(s.dog.x-center)-45)/41):1
-    if(a===1&&b===1){trunk(g);continue}
+    if(a===1&&b===1){trunk(to);continue}
     // Composite on a small local surface, preserving the parallax and
     // keeping the ferns solid. A soft-edged hole follows each walker.
     if(!screen){screen=document.createElement('canvas');screen.width=420;screen.height=720}
@@ -688,8 +689,9 @@ window.Woods=(()=>{
      cut.addColorStop(0,'#000');cut.addColorStop(1,'#0000')
      c.globalAlpha=(1-fade)*.91;c.fillStyle=cut;c.fillRect(-1,-1,2,2);c.restore()
     }
-    c.restore();g.drawImage(screen,left,0,315,540)
+    c.restore();to.drawImage(screen,left,0,315,540)
    }
+   })
    if(refined)TrailCedars.floor(g,camera,s,t,night)
    else for(const [x,wide] of [[132,160],[435,155],[876,138],[1192,174]]){
     props(g,3,Math.round(x-camera*.26),463+seed(x)*30,wide,wide*.96,night,x>800)

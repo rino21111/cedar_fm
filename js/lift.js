@@ -1221,7 +1221,7 @@
   },
   over(g,s,v,t,night){
    // Planted in the fern bank in front of the last walkable row.
-   if(s.room==='yard')marker(g,night)
+   if(s.room==='yard')WeatherArt.settle(g,s,night,to=>marker(to,night))
   }
  })
 })()

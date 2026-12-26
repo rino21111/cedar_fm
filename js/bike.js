@@ -2690,7 +2690,9 @@ function under(g,s,v,t,dark,dawn){
  else if(s.room==='shed')shed(g,s,v,t,dark,dawn)
  else bellTree(g,s,v,t,dark)
  if(!s.calm&&s.room!=='meadow')eaves(g,s,t,dark)
- parked(g,s,t,dark)
+ // The halt lays in its own view of the line, so only the bike needs dimming.
+ if(s.room==='halt')WeatherArt.settle(g,s,dark,to=>parked(to,s,t,dark))
+ else parked(g,s,t,dark)
 }
 function enter(s,api,from){
  if(s.room==='kitchen')delete s.discover.posyPacked

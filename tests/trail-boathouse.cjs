@@ -390,6 +390,7 @@ test('near cedars pan with the trail, cutting around each walker before the grou
  const stage={save:noop,restore:noop,drawImage:noop}
  const {Woods}=load({
   document:{createElement:()=>({getContext:()=>layer})},House:{width:()=>1440},
+  WeatherArt:{settle:(g,s,night,draw)=>draw(g)},
   TrailCedars:{draw:(g,x)=>trunks.push([x,g===layer]),floor:()=>trunks.push('ferns')}
  },'raster','woods')
  const s={room:'trail',trailArt:'refined',calm:true,minute:566,p:{x:303,y:418},dog:{room:'trail',x:1150,y:409}}

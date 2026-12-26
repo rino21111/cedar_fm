@@ -582,6 +582,32 @@ window.WeatherArt=(()=>{
   overcast(g,x,y,w,h,u.rain)
   moonlight(g,x,y,w,h,u.night)
  }
+ // Boats, signs and other things in a place are painted by day or by
+ // night, with nothing between. Give them the scene's own rain and
+ // nightfall, so they don't shine against a dimmed view. The tint stays
+ // on the paint itself, never on the ground around it.
+ let layer
+ function settle(g,s,night,draw){
+  const u=hour(s)
+  if(night||u.night<.02&&u.rain<.02){draw(g);return}
+  layer??=document.createElement('canvas').getContext('2d')
+  const c=layer.canvas,{width,height}=g.canvas
+  if(c.width!==width||c.height!==height){c.width=width;c.height=height}
+  layer.setTransform(1,0,0,1,0,0)
+  layer.clearRect(0,0,width,height)
+  layer.save()
+  layer.setTransform(g.getTransform());layer.imageSmoothingEnabled=g.imageSmoothingEnabled
+  draw(layer)
+  layer.restore()
+  layer.save()
+  layer.globalCompositeOperation='source-atop'
+  for(const [ink,a] of [['#22303c',u.rain*.38],['#0c1433',u.night*.58]]){
+   if(a<.01)continue
+   layer.globalAlpha=a;layer.fillStyle=ink;layer.fillRect(0,0,width,height)
+  }
+  layer.restore()
+  g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(c,0,0);g.restore()
+ }
  function airlight(g,s,t,night){
   const w=air(s)
   if(!w||!w.heat||night)return
@@ -624,5 +650,5 @@ window.WeatherArt=(()=>{
   radial(g,x,103,width*.96,578,night?'#cfe9ff':'#e1edff')
   g.restore()
  }
- return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,wetGround,overcast,moonlight,lowSun,hour,grade,airlight,breath,flash}
+ return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,wetGround,overcast,moonlight,lowSun,hour,grade,settle,airlight,breath,flash}
 })()
