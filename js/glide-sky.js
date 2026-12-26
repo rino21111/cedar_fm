@@ -241,10 +241,14 @@ window.GlideSky=(()=>{
   g.drawImage(art.clouds,-mid-round(drift*.06)+round(18*sin(clock*.055)),night?round(offset*.77):offset)
   g.drawImage(art.peaks,-mid-round(drift*.18),b-300-round(offset*.68))
   g.drawImage(art.hills,crest-mid,b-300+treeTop)
+  // The relay stands on whole pixels behind the firs of its own ridge.
+  const mast=crest-132,foot=b-125
+  art.ridge??=SceneRaster.slope(g,mast-17,foot-20,22)
   g.save()
-  g.translate(crest-132,b-131);g.scale(.86,.86);g.translate(-624,-68-48*1.11)
-  Relay.ridge(g,{room:'deck',minute:780,rain},clock,night,dusk)
+  g.translate(mast,b-131);g.scale(.86,.86);g.translate(-624,-68-48*1.11)
+  Relay.ridge(g,{room:'deck',minute:780,rain},clock,night,dusk,true)
   g.restore()
+  if(art.ridge)SceneRaster.thicket(g,mast,foot,17,19,{...art.ridge,top:foot-20})
   g.translate(lane,b-300)
   g.drawImage(art.bank,-mid,treeTop)
   express(g,clock,night)

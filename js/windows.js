@@ -447,7 +447,7 @@ window.Windows=(()=>{
    ValleyRail(c,s,v)
    CedarOverlook.phoneLine(c,s,night)
   }
-  if(details&&(r==='bed'||r==='music'))CedarLift.pass(c,s,v,t,night,dawn)
+  if(details&&(r==='bed'||r==='music'))CedarLift.pass(c,s,v,t,night,dawn,0,true)
   WeatherArt.inside(c,s,t,night,1)
   c.restore()
   if(flight)flight()
