@@ -154,7 +154,7 @@ window.RouteBoard=(()=>{
    x=round((w-p.W*a)/2);y=round((h-p.H*a)/2)
    if(p!==was||!pic){front=p.front??=frame(p);pic=p.plate??=picture(p,1.15)}
    back=tile(w,h);const b=back.getContext('2d'),art=api.art('station'),sw=clamp(314*aspect,96,561)
-   if(art)b.drawImage(art,692-sw/2,485-sw/aspect/2,sw,sw/aspect,0,0,w,h)
+   if(art)CedarLift.wall(b,art,692,485,sw,w,h)
    rect(b,0,0,w,h,s.minute<325||s.minute>=1110?'#0b1421d4':'#281722b0')
    b.translate(x,y);b.scale(a,a);b.imageSmoothingEnabled=true;b.drawImage(front,0,0,p.W,p.H)
    const [u,v,pw,ph]=p.pic

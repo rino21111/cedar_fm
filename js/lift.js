@@ -15,6 +15,13 @@
  function oval(g,x,y,w,h,c){
   g.beginPath();g.ellipse(x,y,w,h,0,0,2*PI);g.fillStyle=c;g.fill()
  }
+ // The station wall behind a panel, close up. Every dot of paint comes out the
+ // same whole size, so it stays as crisp as the panel in front of it.
+ function wall(g,art,x,y,across,w,h){
+  const k=max(1,round(w/across)),sw=w/k,sh=h/k
+  g.save();g.imageSmoothingEnabled=false
+  g.drawImage(art,round(x-sw/2),round(y-sh/2),sw,sh,0,0,w,h);g.restore()
+ }
  function halo(g,x,y,r,c){
   const glow=g.createRadialGradient(x,y,0,x,y,r)
   glow.addColorStop(0,c);glow.addColorStop(1,c.slice(0,7)+'00')
@@ -204,7 +211,7 @@
    x=round((w-446*a)/2);y=round((h-464*a)/2)
    bg=tile(w,h)
    const b=bg.getContext('2d'),sw=clamp(314*aspect,96,561)
-   b.drawImage(api.art('station'),692-sw/2,485-sw/aspect/2,sw,sw/aspect,0,0,w,h)
+   wall(b,api.art('station'),692,485,sw,w,h)
    rect(b,0,0,w,h,s.minute<325||s.minute>=1110?'#0b1421cf':'#2817229e')
    b.translate(x,y);b.scale(a,a)
    box(b,1,9,446,456,18,'#180c16a1')
@@ -577,8 +584,8 @@
    PanelType.fit(cv,box.width)
    x=round((w-516*a)/2);y=round((h-410*a)/2)
    bg=tile(w,h)
-   const c=bg.getContext('2d'),st=api.art('station'),sw=clamp(335*ar,100,498),sh=sw/ar
-   c.drawImage(st,539-sw/2,496-sh/2,sw,sh,0,0,w,h)
+   const c=bg.getContext('2d'),st=api.art('station'),sw=clamp(335*ar,100,498)
+   wall(c,st,539,496,sw,w,h)
    rect(c,0,0,w,h,s.minute<325||s.minute>=1110?'#100e1cc5':'#260d196d')
    halo(c,w*.56,h*.39,h*.51,'#ff8a2733')
   }
@@ -1161,7 +1168,7 @@
  }
  // Deck click follows the moving cabin, not an invisible patch of sky.
  // A quiet indication of where it runs leaves the player to find the turn.
- window.CedarLift={ride,views,pass,ring,signature,kit:{noise,tile,rect,oval,halo,line,label,grad,box,chips,brass,stud,screw,livery,canvasView,shell,panes,rig,cabinSprite,wheelPair}}
+ window.CedarLift={wall,ride,views,pass,ring,signature,kit:{noise,tile,rect,oval,halo,line,label,grad,box,chips,brass,stud,screw,livery,canvasView,shell,panes,rig,cabinSprite,wheelPair}}
  Discover.add({
   rooms:{station:{title:'Lower tram station',outside:true,art:'station',needs:['inlet-sky','deck'],bounds:[35,390,933,511],arrival:[120,415,'right']}},
   items(s,A){
