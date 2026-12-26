@@ -469,6 +469,7 @@ window.openSkipping=function(host,s,api,direct){
  function makeShore(){
   const key=light+round(api.sky().rain*4)
   if(sandKey===key)return
+  if(sandKey)UI.dissolve(view,slow)
   sandKey=key
   // Join two sunlit stretches of sand under the shallows. Wrapping
   // in one direction keeps tree shadows and sunlight on the same side.

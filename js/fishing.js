@@ -480,6 +480,8 @@
    const mood=light(sky),rain=round(4*sky.rain)
    const kind=air().kind,id=kind+mood+rain+W+'x'+H
    if(id===skyAt)return
+   // A new window size starts afresh. Otherwise, only the light has changed.
+   if(skyAt.endsWith(W+'x'+H))UI.dissolve(view,still)
    skyAt=id;oldLight=mood;oldRain=rain
    const sw=min(src.width,src.height*W/H),left=(src.width-sw)*(deep?.49:.627)
    shoreCrop=deep?-1:(.809*src.width-left)/sw

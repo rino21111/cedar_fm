@@ -1444,8 +1444,24 @@ window.Voyage=(()=>{
    // mountain perspective, water gauge and lights. Glass water has small
    // capillary ripples, strongest on the near half of the image.
    let mirror,mirrorKey=''
+   // The scenery scrolls while the light changes, so the old and new plates
+   // dissolve in the world itself. Both sides of the ridge move as one.
+   let before=null
+   let mixes={}
+   function mixed(name,now,k){
+    const was=before[name]
+    if(!now||!was)return now
+    const m=(mixes[name]||=layer(now.width,now.height))
+    m.globalCompositeOperation='copy';m.drawImage(now,0,0)
+    // The cut around the trees is the same in either light.
+    m.globalCompositeOperation='source-atop'
+    m.globalAlpha=k;m.drawImage(was,0,0,now.width,now.height)
+    m.globalAlpha=1;m.globalCompositeOperation='source-over'
+    return m.canvas
+   }
+   function forget(){before?.plate.close?.();before=null}
    function stillLake(t,night){
-    const y=450,h=min(y-top,H-y),id=[cam,top,width,mood].join(':')
+    const y=450,h=min(y-top,H-y),id=[cam,top,width,mood,before?.until-clock].join(':')
     if(id!==mirrorKey){
      if(mirror?.width!==width||mirror?.height!==h)mirror=layer(width,h).canvas
      const m=mirror.getContext('2d')
@@ -1469,15 +1485,26 @@ window.Voyage=(()=>{
    function paint(){
     const night=s.minute<325||s.minute>=1110,low=s.minute<510?1:s.minute>=1000?2:0
     const rain=round(s.rain*4)
+    let shown,shore,ridge
     const weather=ValleyDay.at(s)
     const level=s.discover.sluiceOpen?3:ValleyDay.low(s)?s.discover.westOpen?2:1:0
     const id=[night,low,rain,level].join(':')
     if(id!==mood){
-     if(view?.low!==level){
+     const fresh=view?.low!==level
+     if(fresh){
       view=home(Scene.art('voyage'),Scene.art('offshore'),s)
       view.low=level
      }
-     plate?.close?.()
+     // If the light turns again partway, carry on from the blend on screen.
+     const blend=before&&mixes.plate?mixes:null
+     forget()
+     if(plate&&!reduced&&!fresh){
+      if(blend){
+       plate.close?.();mixes={}
+       before={plate:blend.plate.canvas,coast:blend.coast?.canvas,mountains:blend.mountains?.canvas}
+      }else before={plate,coast,mountains}
+      before.until=clock+.9
+     }else plate?.close?.()
      plate=night||low||rain?lighting(view,s,night,low,rain):view
      const far=window.RoomArt?.refined(s)?LakeSports.panorama():Scene.art('inlet-sky')
      const headland=far&&banks(view)
@@ -1500,14 +1527,20 @@ window.Voyage=(()=>{
       }).catch(()=>{})
      }
     }
+    if(before&&clock>=before.until)forget()
+    shown=plate;shore=coast;ridge=mountains
+    if(before){
+     const k=clip((before.until-clock)/.9)
+     shown=mixed('plate',plate,k);shore=mixed('coast',coast,k);ridge=mixed('mountains',mountains,k)
+    }
     const t=reduced?0:clock
     g.save();g.translate(-cam,-top)
     // Avoid repeated full-canvas copies on engines without bitmap support.
-    const warp=plate===view||!plate.getContext
+    const warp=!!before||plate===view||!plate.getContext
     const h=warp?456-top:H-top
     const shift=coast&&!reduced?round((cam+width/2-W*.5)*.54):0
-    if(coast)g.drawImage(mountains,cam-shift,top,width,456-top,cam,top,width,456-top)
-    else g.drawImage(plate,cam,top,width,h,cam,top,width,h)
+    if(coast)g.drawImage(ridge,cam-shift,top,width,456-top,cam,top,width,456-top)
+    else g.drawImage(shown,cam,top,width,h,cam,top,width,h)
     // Distant veils move with the ridge, behind the silhouette of the
     // island. A lower bank crosses the water in front of the treeline.
     // Scale broad cloud formations with the panoramic plate.
@@ -1519,8 +1552,8 @@ window.Voyage=(()=>{
     WeatherArt.low(g,weather,t,night,low,0,W/1.5,702+shift/1.5,248,131)
     g.restore()
     if(coast){
-     g.drawImage(coast,cam,top,width,456-top,cam,top,width,456-top)
-     if(!warp)g.drawImage(plate,cam,456,width,H-456,cam,456,width,H-456)
+     g.drawImage(shore,cam,top,width,456-top,cam,top,width,456-top)
+     if(!warp)g.drawImage(shown,cam,456,width,H-456,cam,456,width,H-456)
     }
     // Waves nearer the launch move faster across the field of view.
     const bottom=top+height
@@ -1528,10 +1561,10 @@ window.Voyage=(()=>{
      const row=y=>y+round(max(y-600,0)*(bottom-H)/(H-600))
      for(let i=456;i<H;i+=4){
       const left=round(unproject(cam,i)),w=round(width/depth(i))
-      g.drawImage(plate,left,i,w,4,cam,row(i),width,row(i+4)-row(i))
+      g.drawImage(shown,left,i,w,4,cam,row(i),width,row(i+4)-row(i))
      }
     }else if(bottom>H){
-     g.drawImage(plate,cam,600,width,H-600,cam,600,width,bottom-600)
+     g.drawImage(shown,cam,600,width,H-600,cam,600,width,bottom-600)
     }
     sky(g,s,t,night,shift)
     pennant(g,s,t,night,weather.wind)
@@ -1540,7 +1573,7 @@ window.Voyage=(()=>{
      box(g,170,441,12,1,'#ffbd72')
     }
     if(weather.still)stillLake(t,night)
-    else if(warp&&!reduced)water(g,plate,cam,width,t,night,rain,project,weather.wind)
+    else if(warp&&!reduced)water(g,shown,cam,width,t,night,rain,project,weather.wind)
     const ink=night?'violet':low&&!weather.cold?'morning':'blue'
     WeatherArt.bank(g,ink,cam,width,366,146,t*4-cam,.48*weather.fog,731)
     WeatherArt.bank(g,ink,cam,width,391,109,t*7-cam,.46*weather.cold+.21*weather.dew,498)
@@ -1642,7 +1675,7 @@ window.Voyage=(()=>{
     window.removeEventListener('keyup',keyup)
     window.removeEventListener('blur',pause)
     document.removeEventListener('visibilitychange',pause)
-    engine?.stop();frames.clear();plate?.close?.()
+    engine?.stop();frames.clear();forget();plate?.close?.()
    }}
   })
  }
@@ -2052,7 +2085,7 @@ window.Voyage=(()=>{
     g.restore()
    }
    function paint(){
-    if(night!==(s.minute<325||s.minute>=1110)||low!==(s.minute<510?1:s.minute>=1000?2:0)||rain!==round(s.rain*8))resize()
+    if(night!==(s.minute<325||s.minute>=1110)||low!==(s.minute<510?1:s.minute>=1000?2:0)||rain!==round(s.rain*8)){UI.dissolve(c,calm);resize()}
     const t=calm?0:age,r=race,b=boat,w=route.breeze(r.elapsed)
     g.drawImage(art,0,0)
     if(!calm)for(let i=0;i<150;i++){

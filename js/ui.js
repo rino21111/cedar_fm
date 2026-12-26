@@ -85,6 +85,20 @@ function still(){
  })
  return [...copy.childNodes]
 }
+// Nightfall and a change in the rain repaint a whole view at once. Leave
+// the last frame on top of its own canvas and let it go in about a second.
+function dissolve(canvas,reduced=false){
+ if(reduced||!canvas.isConnected||!canvas.width||!canvas.animate)return
+ const last=canvas.cloneNode(false)
+ last.getContext('2d').drawImage(canvas,0,0)
+ for(const name of ['id','tabindex','role','aria-label','aria-description'])last.removeAttribute(name)
+ last.setAttribute('aria-hidden','true')
+ Object.assign(last.style,{position:'absolute',left:canvas.offsetLeft+'px',top:canvas.offsetTop+'px',width:canvas.offsetWidth+'px',height:canvas.offsetHeight+'px',margin:0,pointerEvents:'none'})
+ // Rain can build faster than this fades. Each new frame slips in under
+ // the ones still going, so no step is ever cut short.
+ canvas.after(last)
+ settled(last.animate([{opacity:1},{opacity:0}],{duration:900,fill:'forwards'})).onfinish=()=>last.remove()
+}
 function clear(){
  leaving?.cancel();leaving=null
  modal.classList.remove('leaving')
@@ -135,5 +149,5 @@ modal.addEventListener('click',e=>{
 })
 $('#back').onclick=close
 function indicator(e,k){if(e.dataset.i!==k){e.dataset.i=k;e.innerHTML=glyph(k)}}
-window.UI={settled,icon,indicator,$,modal,host,toast,clock,close,show,page,set onclose(cb){quit=cb},get current(){return current}}
+window.UI={settled,dissolve,icon,indicator,$,modal,host,toast,clock,close,show,page,set onclose(cb){quit=cb},get current(){return current}}
 })()
