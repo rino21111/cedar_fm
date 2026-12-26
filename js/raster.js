@@ -519,16 +519,31 @@ window.SceneRaster=(()=>{
  // line of firs in those same colours. Whatever stands on the slope goes
  // down behind them, and the trees themselves melt into it.
  function slope(c,x,y,h){
-  const m=c.getTransform(),n=Math.round(m.d*h)
-  const d=c.getImageData(Math.round(m.a*x+m.e),Math.round(m.d*y+m.f),1,n).data
-  return {top:y,step:1/m.d,rows:Array.from({length:n},(_,i)=>`rgb(${d[4*i]},${d[4*i+1]},${d[4*i+2]})`)}
+  const m=c.getTransform(),n=Math.round(m.d*h),u=Math.round(m.a*x+m.e),v=Math.round(m.d*y+m.f)
+  if(u<0||v<0||u>=c.canvas.width||v+n>c.canvas.height)return null
+  const d=c.getImageData(u,v,1,n).data
+  // The slope begins where the column darkens most from one row to the next.
+  const light=i=>d[4*i]+d[4*i+1]+d[4*i+2]
+  let crest=0,most=0
+  for(let i=1;i<n;i++){
+   const drop=light(i-1)-light(i)
+   if(drop>most){most=drop;crest=i}
+  }
+  return {top:y,step:1/m.d,crest,rows:Array.from({length:n},(_,i)=>`rgb(${d[4*i]},${d[4*i+1]},${d[4*i+2]})`)}
  }
- function thicket(c,x,foot,half,tall,{top,step,rows}){
+ // Tips above the skyline take the colour of its topmost trees.
+ function thicket(c,x,foot,half,tall,slope){
+  if(!slope)return
+  const {top,step,rows,crest}=slope
   const on=v=>Math.round(v/step)*step
-  for(let u=-half,i=0;u<=half;u+=step*(3+i%3),i++){
-   const h=tall*(.62+.38*Math.abs(Math.sin(i*2.7+1)))
+  // Close the ground between the trunks, so no scrap of a leg shows through.
+  for(let k=Math.max(crest,Math.round((foot-tall*.7-top)/step));k<rows.length&&top+k*step<foot;k++){
+   c.fillStyle=rows[k];c.fillRect(on(x-half*.7),on(top+k*step),on(half*1.4),step)
+  }
+  for(let u=-half,i=0;u<=half;u+=step*(2+i%3),i++){
+   const h=tall*(.62+.38*Math.abs(Math.sin(i*2.7+1)))*(1-.4*(u/half)**2)
    for(let v=on(foot-h),k=0;v<=foot;v+=step,k++){
-    const w=step*Math.floor(k*.36-(k%4)*.3+.6),color=rows[Math.round((v-top)/step)]
+    const w=step*Math.floor(k*.36-(k%4)*.3+.6),color=rows[Math.max(crest,Math.round((v-top)/step))]
     if(!color)continue
     c.fillStyle=color;c.fillRect(on(x+u)-w,v,2*w+step,step)
    }
