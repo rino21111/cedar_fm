@@ -175,17 +175,11 @@ window.WetBench=(()=>{
   }
   edge(21,0,8,grad(g,34,19,230,343,'#180e1bcb','#44142960','#40141a3a','#2a0c1e60'))
   // The folded diagonal channel leads into the pouring corner.
-  bevel(g,442,4,17,19,4,rim)
-  bevel(g,442,5,16,18,3,body)
-  rect(g,442,5,12,1,lip)
-  rect(g,457,9,1,13,mid)
-  for(let d=0;d<18;d++){
-   const x=456-d,y=5+d,w=3+round(d*.45)
-   for(let i=-w;i<=w;i++){
-    const slope=i<0?[shade,lip,body,mid,shade,shade]:[lip,light,body,mid,shade,shade]
-    const c=[rim,lip,light][d]||slope[w-abs(i)]||(d<7?shade:rim)
-    rect(g,x+i,y+i,1,2,c)
-   }
+  for(let y=2;y<34;y++)for(let x=426;x<464;x++){
+   const along=459-x+y-3,across=x-459+y-3,edge=5+along*.4-abs(across)
+   if(along<-1||along>36||edge<0)continue
+   const near=across>0,wall=5+along*.08
+   rect(g,x,y,1,1,edge<1.2?rim:edge<2.7?(near?light:lip):edge<wall?(near?mid:body):shade)
   }
   // Waterline and lamp reflection.
   rect(g,31,20,406,2,'#130610a0')

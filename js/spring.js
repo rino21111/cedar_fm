@@ -183,12 +183,21 @@
   }
 
  }
+ // Strands of steam, the same as those over a cup of coffee in the kitchen.
  function vapor(g,x,y,u,h,k=1){
   if(h<=0)return
-  g.save();g.translate(x,y);g.scale(k,k)
-  for(let i=0;i<14;i++){
-   const f=(u*.55+seed(i))%1
-   glow(g,6*sin(i+u+f*3.9)+28*(seed(i+3)-.5),-f*87,5+f*14,'#ecfefd',h*(1-f)*.53)
+  g.save();g.translate(x,y);g.scale(k,k);g.lineCap='round';g.strokeStyle='#e9f5ec'
+  const strength=g.globalAlpha*min(1,h)
+  for(let i=0;i<6;i++){
+   const z=(u*.36+i*.27)%1,lean=i*4.836,foot=sin(i*1.71)*27
+   g.beginPath()
+   for(let j=0;j<=18;j++){
+    const f=j/18
+    g.lineTo(foot*(1-z*.35)+sin(u*1.1+lean-f*5)*(3+6*f),-58*z-44*f)
+   }
+   for(const [wide,a] of [[9,.07],[4,.09],[1.4,.2]]){
+    g.globalAlpha=strength*sin(z*PI)*a;g.lineWidth=wide;g.stroke()
+   }
   }
   g.restore()
  }
@@ -740,6 +749,20 @@
   const a=clamp(q>1?q-1:q)
   return 'rgb('+high.map((c,i)=>round(low[i]*(1-a)+a*c)).join(',')+')'
  }
+ // The iron shows through the water while the kettle stands on the coals.
+ const clear='rgba(66,104,116,.7)'
+ // A bead of air swells on its way up, lit from the upper left like the pot,
+ // and opens into a thin ring at the top.
+ function bead(g,x,y,r,a){
+  const {oval:disc,dot}=SceneRaster.pens(g)
+  g.save();g.scale(1/scale,1/scale)
+  x*=scale;y*=scale;r*=scale
+  if(a>.9){g.globalAlpha=(1-a)*7;ring(g,x,y,r*(1+(a-.9)*7),'#d5f1ea',1,r*(.7+(a-.9)*4));g.restore();return}
+  disc(x,y+.6,r+1,r+.4,'#263a41');disc(x,y,r,r-.4,'#78979a')
+  if(r>2){disc(x-.5,y-.8,r-1.6,r-2,'#9fbab4');dot(x+r*.2,y+r*.55,'#d3dfc9',2)}
+  dot(x-r*.5,y-r*.5,'#fbfff0',2)
+  g.restore()
+ }
  function steep(g,x,y,w,h,level,col,t,n,ripple,showLeaves=false){
   g.save()
   g.beginPath();g.ellipse(x,y,w,h,0,0,turn);g.clip()
@@ -806,7 +829,7 @@
   g.translate(x+dx*q,y+dy*q);g.rotate(q*.48);g.translate(-x,-y)
   g.clip(silhouette)
   g.drawImage(art,0,0,960,540)
-  if(kettle)steep(g,187,281,91,59,level,col,t,n,false)
+  if(kettle)steep(g,187,281,91,59,level,clear,t,n,false)
   else steep(g,557,300,68,46,level,col,t,n,false,true)
   g.restore()
   if(f>0&&f<1)jet(g,x+dx*q,y+dy*q,kettle?(tall?166:553):826,kettle?(tall?619:316):340,clamp(sin(f*PI)*2.5),t,col,f,kettle?(tall?603:300):333,kettle?46:43)
@@ -1146,7 +1169,7 @@
    if(steepAt==null&&moveAt!=null&&t-moveAt>=duration)steepAt=t
    if(servedAt==null&&cupAt!=null&&t-cupAt>=duration){servedAt=t;api.fx('mug',.62)}
    if(age>0&&moveAt==null){
-    steep(g,187,281,91,59,smooth(age/1.14),'#587781',u,0,age<1.5)
+    steep(g,187,281,91,59,smooth(age/1.14),clear,u,0,age<1.5)
     if(age<1.14){
      jet(g,202,151,202,292+28*(1-age/1.14),clamp((1.14-age)*8),u,aqua,smooth(age/1.14),281,59)
      g.drawImage(desk,239,206,58,33,179.25,154.5,43.5,24.75)
@@ -1155,9 +1178,7 @@
      const st=heatNow()
      for(let i=0;i<10+st*19;i++){
       const a=(u*(.6+seed(i))+seed(i+8))%1
-      const x=125+seed(i+4)*125,y=308-46*a
-      ring(g,x,y,1.9+1.4*st+.84*sin(i),'#c9f0ebad',1.15)
-      fill(g,x-1.6,y-2.1,2,1.35,'#f0ffff')
+      bead(g,125+seed(i+4)*125,308-46*a,(2.1+st+.8*sin(i))*(.6+.4*a),a)
      }
      vapor(g,185,276,u,st===0?.06:st===1?.9:1.2,st===2?1.47:1)
      if(st===2){
@@ -1195,7 +1216,7 @@
     station(0,207)
     if(moveAt!=null&&(a<1||h>0)){
      if(!s.calm)lift(g,desk,hand.tall&&bare||coals,true,h,a,1-a,aqua,u,tea,hand.tall,jet)
-     else steep(g,187,281,91,59,1-a,aqua,u,0,false)
+     else steep(g,187,281,91,59,1-a,clear,u,0,false)
     }
     g.restore()
    }
