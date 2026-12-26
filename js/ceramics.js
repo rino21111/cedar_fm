@@ -1089,7 +1089,7 @@ window.Ceramics=(()=>{
   const $=q=>host.querySelector(q),root=$('.clay-bench'),canvas=$('canvas'),g=canvas.getContext('2d')
   const tray=$('.clay-tools'),swatches=$('.clay-swatches'),link=$('.clay-link'),caption=$('p')
   const painter=surface(),plates={}
-  const art=id=>plates[id]??=SceneRaster.prepare(api.art(id),1280,720)
+  const art=id=>plates[id]??=TeaLight.plate(id,api.art(id),s)
   const calm=!!api.reduced,refined=s.saunaArt==='refined'
   const fx=(name,gain=.65)=>api.fx(name,gain)
   let raf=0,stopped=false,last=-1,t=0,u=0,twirl=false

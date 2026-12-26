@@ -607,7 +607,7 @@
   }
   layout()
   const resize=new ResizeObserver(layout);resize.observe(el)
-  const art=id=>SceneRaster.prepare(api.art(id),1280,720)
+  const art=id=>TeaLight.plate(id,api.art(id),s)
   function show(line,swatch=''){
    if(words.textContent!==line)words.textContent=line
    if(words.dataset.swatch!==swatch){
@@ -793,7 +793,11 @@
   // Uncover the hot coals and counter behind the moving vessels.
   const left=kettle?25:390,top=kettle?150:223
   const w=kettle?365:340,h=482-top
-  g.drawImage(coals,left*scale,top*scale,w*scale,h*scale,left,top,w,h)
+  const uncover=(x,y,w,h)=>g.drawImage(coals,x*scale,y*scale,w*scale,h*scale,x,y,w,h)
+  // Upright, the jars have a shelf of their own above the kettle. Leave
+  // out the end of the one in this painting, beside the handle.
+  if(kettle&&tall){uncover(left,top,300,60);uncover(left,top+60,w,h-60)}
+  else uncover(left,top,w,h)
   g.save()
   g.globalAlpha=.63-.5*q
   if(kettle)oval(g,186+q*80,418,116,36,'#2b0a10')
