@@ -6,14 +6,16 @@ window.YardGravel=(()=>{
  const sunspots=[]
  const chips=['#624450','#875657','#a76a4c','#c58254','#e8a666','#ffd187']
  const colors=['#574456','#694e57','#79575a','#966459','#ad7857','#bc8059','#ce905a','#df9f62','#ebb46e','#f9c67d']
- function paint(g){
+ // `even` is the same ground with the sun behind cloud: every stone where
+ // it was, and only a trace of the shade.
+ function paint(g,even){
   const {box:r,line,oval}=SceneRaster.pens(g)
   let seed=489131
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   // Three scales of shade. The silhouettes of entire boughs fall on the
   // ground first, then the little gaps in the leaves catch the light.
   const cloud=SceneRaster.dapple(rand)
-  sunspots.length=0
+  if(!even)sunspots.length=0
   const rows=[]
   for(let y=389;y<720;y+=2){
    const row=new Uint8Array(640),z=y-389
@@ -23,10 +25,10 @@ window.YardGravel=(()=>{
     const shade=cloud(u/147+2,v/68)+.55*cloud(u/58,v/22)+.44*cloud(u/22,v/10)+.18*cloud(u/9,v/5)
     const sunny=.31*sin(u*.009+.9)+.17*sin(u*.02-2.1)-.4*sin(u*.0043+.36)
     const w=shade+.56*sunny+.16*min(1,z/138)-max(0,(48-z)/100)-.24*max(0,(z-192)/120)
-    const brightness=4.35+3.1*w+3.2*max(-.54,min(.69,(w-.14)*7))
+    const lit=4.35+3.1*w+3.2*max(-.54,min(.69,(w-.14)*7)),brightness=even?2.55+.16*(lit-4):lit
     const path=x>1140?min(1,z/16):1
     const tone=max(0,min(9,round(4+(brightness-4)*path)))
-    if(tone===7&&y>438&&x>142&&x<1104&&(x*41+y*17)%162===0)sunspots.push([x,y])
+    if(!even&&tone===7&&y>438&&x>142&&x<1104&&(x*41+y*17)%162===0)sunspots.push([x,y])
     row[x/2]=tone
     if(x&&tone!==row[x/2-1]){
      r(first,y,x-first,2,colors[row[x/2-1]]);first=x

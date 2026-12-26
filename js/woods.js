@@ -181,7 +181,9 @@ window.Woods=(()=>{
   g.restore()
  }
  // What a finished plate depends on. Anything new here repaints it.
- function look(r,night,s){
+ // `shaded` is the same place under cloud, without the sun on its boards
+ // and gravel.
+ function look(r,night,s,shaded=false){
   // The view through the music room door can finish loading before the woodpile.
   const beach=r==='lake'?s.beachArt:null
   const yard=r==='yard'&&s.yardArt==='refined'
@@ -190,19 +192,20 @@ window.Woods=(()=>{
   const island=r==='island'&&s.islandArt==='refined'
   const pass=s.room===r&&window.RoomArt?.get(s)
   const style=beach||(yard||trail||falls||island||pass?'refined':'original')
-  const key=r+night+'/'+style
+  const key=r+night+'/'+style+(shaded?'/shaded':'')
   const furnished=(r==='lake'||r==='yard')&&!!Scene.art('props')
   // Each variant replaces its predecessor so a harvest doesn't retain
   // a second full-size hillside. Day and night both use the same drawing.
   const damp=r==='trail'&&ValleyDay.at(s).kind==='dew'
   const variant=Number(furnished)+'/'+Number(damp)+'/'+Pantry.variant(r,s)+'/'+Expansion.variant(r,s)+(r==='lake'?'/'+window.LowWater?.variant(s):'')
-  return {key,variant,night,beach,yard,trail,falls,island,pass,damp}
+  return {key,variant,night,shaded,beach,yard,trail,falls,island,pass,damp}
  }
+ const shadeAt=(r,s)=>(r==='yard'||r==='station')&&s[r+'Art']==='refined'?clamp(1.6*s.rain-.03):0
  const duskAt=({minute:m},night)=>night?1:clamp(Math.max((m-1064)/46,(373-m)/48))
  // A plate begun ahead of time, one stage for each step.
  let begun=null
- function plate(r,img,night,s){
-  const now=look(r,night,s),{key,variant}=now,hit=cache.get(key)
+ function plate(r,img,night,s,shaded){
+  const now=look(r,night,s,shaded),{key,variant}=now,hit=cache.get(key)
   if(hit?.variant===variant)return hit.el
   const mine=begun?.key===key
   const work=mine&&begun.variant===variant?begun.work:stages(now,r,img,night,s)
@@ -215,14 +218,14 @@ window.Woods=(()=>{
  function ahead(r,img,night,s){
   // Dusk crosses from one painting to the other, so it needs both.
   const k=duskAt(s,night)
-  const now=[k<1&&look(r,false,s),k&&look(r,true,s)].find(it=>it&&cache.get(it.key)?.variant!==it.variant)
+  const now=[k<1&&look(r,false,s),k<1&&shadeAt(r,s)&&look(r,false,s,true),k&&look(r,true,s)].find(it=>it&&cache.get(it.key)?.variant!==it.variant)
   if(!now)return false
   const {key,variant}=now
   if(begun?.key!==key||begun.variant!==variant)begun={key,variant,work:stages(now,r,img,now.night,s)}
   if(begun.work.next().done)begun=null
   return true
  }
- function*stages({key,variant,beach,yard,trail,falls,island,pass,damp},r,img,night,s){
+ function*stages({key,variant,shaded,beach,yard,trail,falls,island,pass,damp},r,img,night,s){
   const w=House.width(r)
   const el=falls?document.createElement('canvas'):SceneRaster.prepare(img,Math.round(w*4/3),720,null,r!=='lake')
   if(falls){el.width=1280;el.height=720;el.getContext('2d').drawImage(FernFalls.plate(),0,0)}
@@ -238,6 +241,10 @@ window.Woods=(()=>{
    if(beach==='balanced')BeachShore.sandTones(g)
    else BeachShore.paint(g,beach==='refined')
    beachWood(g)
+  }
+  if(shaded&&r==='station')for(const part of ['stationwall','stationfloor']){
+   yield
+   LeafLight.fade(part,el,1)
   }
   if(pass?.paint){
    g.save();g.imageSmoothingEnabled=false;pass.paint(g,s,img.key);g.restore()
@@ -256,11 +263,11 @@ window.Woods=(()=>{
    front.translate(1280,0);front.scale(-1,1);front.drawImage(el,0,0)
    g.save();g.translate(1280,0);g.scale(-1,1)
    yield
-   YardGravel.paint(g)
+   YardGravel.paint(g,shaded)
    yield
    YardView.paint(g)
    yield
-   YardCabin.paint(g)
+   YardCabin.paint(g,shaded)
    YardWheels.paint(g,source)
    g.restore()
   }
@@ -578,6 +585,12 @@ window.Woods=(()=>{
   if(r==='trail'||r==='yard')Inlet.draw(g,s,v,t,night)
   if(r==='yard'){g.translate(960,0);g.scale(-1,1)}
   if(day)g.drawImage(day,0,0,w,540)
+  const shade=day&&shadeAt(r,s)
+  // The first drops fall while it is still being painted, a stage a frame.
+  if(shade&&(shade>.2||!ahead(r,img,false,s))){
+   const shaded=plate(r,img,false,s,true)
+   g.globalAlpha=shade;g.drawImage(shaded,0,0,w,540);g.globalAlpha=1
+  }
   const m=s.minute,sun=Math.max(clamp((505-m)/132),clamp((m-971)/112))
   if(dark){
    g.globalAlpha=dusk;g.drawImage(dark,0,0,w,540);g.globalAlpha=1

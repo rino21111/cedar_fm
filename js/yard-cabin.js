@@ -41,7 +41,7 @@ window.YardCabin=(()=>{
   }
   return canopy
  }
- function wall(g,pen){
+ function wall(g,pen,shaded){
   const {box,dot,line,noise}=pen
   box(0,139,889,250,ink)
   // Poured footing with weather stains, vents and a narrow sill flashing.
@@ -84,15 +84,17 @@ window.YardCabin=(()=>{
   box(0,166,880,40,'#3416324a')
   box(0,206,880,20,'#35192c26')
   // Sunlit grain still shows through each shaft of light.
-  g.globalCompositeOperation='screen'
-  g.drawImage(sunlight(),0,166)
+  if(!shaded){
+   g.globalCompositeOperation='screen'
+   g.drawImage(sunlight(),0,166)
+  }
   g.restore()
   box(880,151,8,209,bark);box(882,155,5,202,cedar)
   box(887,177,1,181,copper)
   // The overlapping lip of each board cuts a sharp line through the light.
   for(let y=153;y<359;y+=15)dot(0,y,'#2914238f',880)
  }
- function eaves(g,pen){
+ function eaves(g,pen,shaded){
   const {box,dot,line,noise}=pen
   g.save()
   g.clip(new Path2D('M0 76H999V105L888 183V141H0Z'))
@@ -120,9 +122,11 @@ window.YardCabin=(()=>{
    dot(x,77,'#ffe3aa',4);dot(x+2,93,'#d7a786')
   }
   // The same canopy catches the front lip of the metal roof.
-  g.globalCompositeOperation='screen'
-  g.globalAlpha=.78
-  g.drawImage(sunlight(),0,7,889,36,0,77,998,28)
+  if(!shaded){
+   g.globalCompositeOperation='screen'
+   g.globalAlpha=.78
+   g.drawImage(sunlight(),0,7,889,36,0,77,998,28)
+  }
   g.restore()
   for(const [x,d] of [[3,39],[281,25],[469,10],[657,-10],[854,-32]]){
    for(let j=0;j<54;j++){
@@ -238,12 +242,12 @@ window.YardCabin=(()=>{
    else line(x+6,y-3,x+3,y,umber)
   }
  }
- function paint(g){
+ function paint(g,shaded){
   const pen=SceneRaster.pens(g)
   g.save()
   g.imageSmoothingEnabled=false
-  wall(g,pen)
-  eaves(g,pen)
+  wall(g,pen,shaded)
+  eaves(g,pen,shaded)
   door(g,pen)
   porchLight(g,pen)
   firewood(g,pen)
