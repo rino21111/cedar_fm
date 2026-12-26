@@ -1675,7 +1675,7 @@
    phase='run';ping(72,.26)
   }
   function final(){
-   phase='end';rearm=t+.5
+   phase='end';rearm=t+.8
    if(mail){
     s.discover.mailBest=max(s.discover.mailBest||0,score)
    }else{
@@ -1836,7 +1836,9 @@
    if(['ArrowUp','ArrowDown','t','T'].includes(e.key)){if(!e.repeat)route();return true}
    if(['p','P'].includes(e.key)){if(!e.repeat)pause();return true}
    if(move||e.key===' '||e.key==='Enter'){
-    if(!e.repeat)start()
+    // He is still steering when the line ends. Only the prompt's own keys
+    // ride again, or the result is gone before it can be read.
+    if(!e.repeat&&!(move&&phase==='end'))start()
     if(move)pressed.add(move)
     return true
    }

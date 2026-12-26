@@ -272,6 +272,7 @@ window.SkiScene=(()=>{
  const view=(h,low=false)=>{if(h!==V||low!==small){V=h;small=low;cam=null}}
  /* The eye rides on a soft arm. It matches his speed rather than his place, so a
     landing or a burst moves him in the picture and never jolts the picture. */
+ const LOW=.72
  function follow(dt,a,extent,snap){
   const upright=V>600,base=small?.6:clamp(extent/1040,upright?.58:.52,.86),up=H.ground(a.ex)-a.y,high=clamp((up-110)/800),fast=clamp((a.vx-460)/320),home=a.leap===2?ease((a.x-H.FINISH+700)/800):0,far=a.leap===1?small?.74:.56:home?1+(upright?.24:small?.3:.12)*home:a.track?a.track.kind==='loop'?.84:.74:1
   const z=base*mix(1,upright?.8:small?.76:.66,ease(high))*mix(1.04,.92,fast)*far,wide=extent/z,ahead=a.track?.42:small?.27:.3,want=a.track?a.y-60:mix(a.y-34,H.ground(a.ex+wide*.24)-60,a.leap===1?.36:small?.5:.42)-(upright?(.06+.13*home)*540/.58:0),vx=a.evx*SkiRide.PACE*a.slow
@@ -286,7 +287,11 @@ window.SkiScene=(()=>{
   }
   cam.wide=extent/cam.z;cam.tall=V/cam.z;cam.x=cam.px-cam.wide*cam.ahead
   // Never lose him off the edge, however big the jump.
-  cam.y=clamp(cam.py,a.y+36-cam.tall*.62,a.y-104+cam.tall*.4)-cam.tall*.47
+  cam.y=min(cam.py,a.y-104+cam.tall*.4)-cam.tall*.47
+  // On a long drop he falls faster than the eye. Let him sink toward the foot
+  // of the picture, slower and slower, and never through it.
+  const sunk=(a.y-cam.y)/cam.tall-LOW
+  if(sunk>0)cam.y=a.y-cam.tall*(LOW+.14*(1-exp(-sunk/.14)))
   if(shake&&!snap){cam.x+=5*shake*sin(a.clock*61);cam.y+=6*shake*sin(a.clock*73)}
  }
  const trend=x=>{const p=H.place(x),a=H.ground(p.x),b=H.ground(p.end);return mix(a,b,(x-p.x)/(p.end-p.x))}
