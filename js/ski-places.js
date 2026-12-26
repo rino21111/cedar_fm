@@ -139,20 +139,26 @@ window.SkiPlaces=(()=>{
  function cave(g,C,cam,L,tile){
   const l=max(C.l,cam.x-60),r=min(C.r,cam.x+cam.wide+60);if(l>=r)return
   const wob=(y,s)=>14*sin(y*.04+s)+8*sin(y*.11),step=22,b=cam.y+cam.tall+60,t=cam.y-60
+  // Each mouth keeps its shape as the camera rides up and down.
+  const mouth=(x,s)=>{const top=roof(x),list=[[x,top]];for(let y=top+30;y<H.ground(x)+60;y+=30)list.push([x+wob(y-top,s)*min(1,(y-top)/60),y]);return list}
+  const near=l===C.l?mouth(l,1):[],far=r===C.r?mouth(r,2):[]
   g.save();g.beginPath()
-  if(l===C.l)for(let y=b;y>roof(l);y-=30)g.lineTo(l+wob(y,1),y)
+  if(near.length){g.lineTo(near.at(-1)[0],b);for(const [x,y] of near.slice().reverse())g.lineTo(x,y)}
   for(let x=l;x<=r;x+=step)g.lineTo(x,roof(x))
-  if(r===C.r)for(let y=roof(r);y<b;y+=30)g.lineTo(r+wob(y,2),y);else g.lineTo(r,b)
-  g.lineTo(l,b);g.closePath();g.clip()
+  for(const [x,y] of far)g.lineTo(x,y)
+  g.lineTo(far.at(-1)?.[0]??r,b);if(!near.length)g.lineTo(l,b)
+  g.closePath();g.clip()
   g.fillStyle='#0c2452';g.fillRect(l-30,t,r-l+60,b-t)
   if(art.grotto){const h=cam.tall*1.16,w=h*3,u=(cam.x-C.l)*.36;for(let i=floor(u/w);i*w-u<cam.wide+40;i++){const x=cam.x+i*w-u;g.save();g.translate(x,cam.y-cam.tall*.1);if(i&1){g.translate(w,0);g.scale(-1,1)}g.drawImage(hall(),0,0,w+1,h);g.restore()}}
   g.fillStyle='#0a2a5c4a';g.fillRect(l-30,t,r-l+60,b-t);g.restore()
   // The ice over his head
-  const lid=x=>roof(x)-1100*ease(min(x-C.l,C.r-x)/900)-70
-  g.beginPath();for(let x=l;x<=r;x+=step)g.lineTo(x,roof(x));g.lineTo(r,roof(r));for(let x=r;x>=l;x-=step*2)g.lineTo(x,max(t,lid(x)));g.closePath()
+  // and a rounded brow over each mouth, thinning out to nothing
+  const lid=x=>{const d=min(x-C.l,C.r-x);return roof(x)-1100*ease(d/900)-70*Math.sqrt(1-(1-clamp(d/90))**2)}
+  const over=[];for(let x=l;x<=r;x+=x<C.l+90||x>C.r-112?6:step*2)over.push(x);if(over.at(-1)<r)over.push(r)
+  g.beginPath();for(let x=l;x<=r;x+=step)g.lineTo(x,roof(x));g.lineTo(r,roof(r));for(const x of over.slice().reverse())g.lineTo(x,max(t,lid(x)));g.closePath()
   g.fillStyle=g.createPattern(tile,'repeat');g.fill();g.fillStyle=L.deep+'9c';g.fill()
-  for(const [c,w,o] of [[L.ice[3],22,-8],[L.ice[2],12,-3],[L.ice[1],4.5,1]]){g.strokeStyle=c;g.lineWidth=w;g.lineJoin='round';g.beginPath();for(let x=l;x<=r;x+=step)g.lineTo(x,roof(x)+o);g.stroke()}
-  g.strokeStyle=L.snow;g.lineWidth=10;g.beginPath();let any=false;for(let x=l;x<=r;x+=step){const y=lid(x);if(y>t){g.lineTo(x,y);any=true}else if(any){g.stroke();g.beginPath();any=false}}g.stroke()
+  for(const [c,w,o] of [[L.ice[3],22,-8],[L.ice[2],12,-3],[L.ice[1],4.5,1]]){g.strokeStyle=c;g.lineWidth=w;g.lineJoin='round';g.beginPath();for(const [x,y] of near.slice().reverse())g.lineTo(x-o,y);for(let x=near.length?l+step:l;x<=r;x+=step)g.lineTo(x,roof(x)+o);for(const [x,y] of far)g.lineTo(x+o,y);g.stroke()}
+  g.strokeStyle=L.snow;g.lineWidth=10;g.beginPath();let any=false;for(const x of over){const y=lid(x);if(y>t){g.lineTo(x,y);any=true}else if(any){g.stroke();g.beginPath();any=false}}g.stroke()
   for(let i=ceil(l/46);i<=r/46;i++){const x=i*46+30*rand(i,91),z=16+64*rand(i,92)**2,w=4+5*rand(i,93),y=roof(x)-3;if(x<C.l||x>C.r)continue;icicle(g,x,y,w,z,L)}
  }
  function icicle(g,x,y,w,z,L){for(const [c,k,d] of [[L.ice[3],1.25,0],[L.ice[2],1,0],[L.ice[1],.5,-.25],[L.ice[0],.2,-.35]]){g.fillStyle=c;g.beginPath();g.moveTo(x+(d-k)*w,y);g.lineTo(x+(d+k)*w,y);g.lineTo(x+d*w*.4,y+z*(k>1?1.03:k>.6?1:.8));g.fill()}}
