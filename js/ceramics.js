@@ -1087,13 +1087,12 @@ window.Ceramics=(()=>{
   let highlight=initialSlot(),overwrite=-1,inspect=false
   host.innerHTML='<section class="clay-bench"><canvas tabindex="0" aria-label="Potter’s wheel"></canvas><div class="clay-link"></div><div class="clay-swatches"></div><footer><p role="status"></p><div class="clay-tools"></div></footer></section>'
   const $=q=>host.querySelector(q),root=$('.clay-bench'),canvas=$('canvas'),g=canvas.getContext('2d')
-  window.Scene?.beyond?.(root,canvas,14,6)
   const tray=$('.clay-tools'),swatches=$('.clay-swatches'),link=$('.clay-link'),caption=$('p')
   const painter=surface(),plates={}
   const art=id=>plates[id]??=LeafLight.plate(id,api.art(id),s)
   const calm=!!api.reduced,refined=s.saunaArt==='refined'
   const fx=(name,gain=.65)=>api.fx(name,gain)
-  let raf=0,stopped=false,last=-1,t=0,u=0,twirl=false
+  let raf=0,stopped=false,last=-1,t=0,u=0,twirl=false,scene='',topped=false
   let hint='',hide=0,range,menuWidth=0,menuHeight=0,mode,active=null
   const onShelf=()=>page==='shelf'||page==='replace'
   const currentSlot=()=>rack()[highlight]
@@ -1245,7 +1244,7 @@ window.Ceramics=(()=>{
     paint(dt){
      if(!p&&abs(spin)>.001){rotate(spin*dt*25);spin*=exp(-dt*7)}
      ClayTrim.fromAbove(canvas,!!foot)
-     if(foot){underside();return}
+     if(foot){show('');underside();return}
      wheel()
      if(!display||turn!==cup.angle){
       display=painter(cup,.26,false,cup.angle,true)
@@ -1335,7 +1334,8 @@ window.Ceramics=(()=>{
    canvas.style.width=round(width*sc)+'px';canvas.style.height=round(height*sc)+'px'
    // The fern, ivy and flue hang from the top of the picture, so keep it at
    // the top of the window until there's too much bench left over below.
-   canvas.style.alignSelf=height*sc>h*.7?'start':''
+   topped=height*sc>h*.7
+   canvas.style.alignSelf=topped||scene==='claykiln'?'start':''
    range={width,height,x:(960-width)/2,tall,sc}
    g.setTransform(canvas.width/width,0,0,canvas.height/height,-range.x*canvas.width/width,0)
    g.imageSmoothingEnabled=false
@@ -1343,6 +1343,52 @@ window.Ceramics=(()=>{
   function point(ev){
    const r=canvas.getBoundingClientRect()
    return {x:(ev.clientX-r.left)/r.width*range.width+range.x,y:(ev.clientY-r.top)/r.height*range.height}
+  }
+  // The painting on show. The kiln's arch runs off its top edge, so a tall
+  // window keeps it at the top and builds more brick underneath.
+  function show(id){
+   if(scene===id)return
+   scene=id
+   canvas.style.alignSelf=topped||id==='claykiln'?'start':''
+  }
+  // A tall window sees more of the wall above and below. Carry on whole boards
+  // or courses of brick from an unlit stretch of the same painting, given here
+  // as x, y, width and height in it.
+  const timbers={
+   claywheel:[[430,244,565,68]],
+   clayshelf:[[492,431,786,75]],
+   claykiln:[[318,299,639,74],[318,224,639,73]]
+  }
+  function carryOn(g,below,gap,w){
+   const rows=timbers[scene]
+   if(!rows)return 0
+   const plate=art(scene),ox=round(range.x*4/3),brick=scene==='claykiln'
+   if(!plate)return 0
+   function course(y,k){
+    const [x,top,wide,high]=rows[k%rows.length],from=brick?0:-(k*173%wide)
+    for(let at=from,i=0;at<w;at+=wide,i++){
+     g.save();g.translate(i%2?at+wide:at,y);if(i%2)g.scale(-1,1)
+     g.drawImage(plate,x,top,wide,high,0,0,wide,high);g.restore()
+    }
+    return high
+   }
+   // Finish the bricks, or the patches of sun, that the edge cuts through.
+   // The front of the wheel's bench is plain there already.
+   const bit=brick?22:below&&scene==='claywheel'?0:26
+   if(below){
+    for(let y=brick?bit:0,k=0;y<gap;k++)y+=course(y,k)
+   }else for(let y=0,k=0;y<gap;k++){y+=rows[k%rows.length][3];course(-y,k)}
+   if(!bit)return 1
+   g.save();g.beginPath()
+   for(let x=0;x<w;x+=2){
+    const d=brick?bit:bit-10+2*round(3*sin(x*.043)+2*sin(x*.117+2)+sin(x*.31))
+    g.rect(x,below?0:-d,2,d)
+   }
+   g.clip();g.scale(1,-1)
+   g.drawImage(plate,ox,below?720-bit:0,w,bit,0,below?-bit:0,w,bit)
+   g.restore()
+   if(brick&&below)rect(g,0,bit-2,w,5,'#1b0a0cd0')
+   return brick?2:1
   }
   function slots(){
    return Array.from({length:6},(_,i)=>range.tall?[342+i%2*276,214+floor(i/2)*180]:[207+i%3*273,214+floor(i/3)*180])
@@ -1441,6 +1487,7 @@ window.Ceramics=(()=>{
    }
   }
   function cabinet(){
+   show('clayshelf')
    const shelf=art('clayshelf')
    if(range.tall){
     g.drawImage(shelf,0,0,960,540)
@@ -1480,6 +1527,7 @@ window.Ceramics=(()=>{
    })
   }
   function wheel(){
+   show('claywheel')
    g.drawImage(art('claywheel'),0,0,960,540)
    glow(g,833,271,91,'#ff72144e')
    glow(g,826,278,42,'#ffc31d5c')
@@ -1501,6 +1549,7 @@ window.Ceramics=(()=>{
    else if(twirl&&!calm){glow(g,697,478,23,'#ff462576');rect(g,692,473,3,4,'#ffbb62')}
   }
   function chamber(){
+   show('claykiln')
    g.drawImage(art('claykiln'),0,0,960,540)
    if(refined)flues()
    glow(g,480,407,345,'#ffa52a27')
@@ -1550,6 +1599,7 @@ window.Ceramics=(()=>{
   }
   if(entry==='shelf'||entry==='kiln'&&!state.work)go('shelf')
   else resume()
+  window.Scene?.beyond?.(root,canvas,14,6,carryOn)
   if(entry==='kiln'&&!state.work)say('The kiln is cold. Start a piece at the wheel.',3)
   window.addEventListener('blur',cancel)
   document.addEventListener('visibilitychange',visibility)

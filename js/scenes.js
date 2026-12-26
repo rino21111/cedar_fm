@@ -104,7 +104,10 @@
  // edge and falling into shade. `band` and `side` are how much of the edges is
  // bare, in 540ths of the picture, so nothing on them turns up twice. A picture
  // with less room under it in one of its views can say so in `data-foot`.
- function beyond(root,picture,band,side=band){
+ // A picture with more than plain boards at its top and bottom can `carry` its
+ // own paint on instead. It draws away from y=0 and returns
+ // how far to let that show, 1 being the usual depth, or 0 if it drew nothing.
+ function beyond(root,picture,band,side=band,carry){
   const c=document.createElement('canvas'),g=c.getContext('2d')
   if(!g)return
   c.className='room-behind';c.setAttribute('aria-hidden','true');root.prepend(c)
@@ -143,6 +146,18 @@
     if(!gap)continue
     const bare=left?side:end?picture.dataset.foot??band:band,deep=Math.max(4,Math.round(h*bare/540))
     const far=left?size*(deep>h*.05?.105:deep>h*.02?.05:.035):Math.min(Math.max(gap,size*.09),Math.max(size*.17,deep*2.2))
+    if(!left&&carry){
+     g.save();g.translate(0,end?top+h:top)
+     g.beginPath();g.rect(0,end?0:-gap,w,gap);g.clip()
+     const seen=carry(g,!!end,gap,w)
+     if(seen){
+      const shade=g.createLinearGradient(0,0,0,(end?far:-far)*seen)
+      shade.addColorStop(0,'#1a0f1300');shade.addColorStop(1,'#1a0f13e8')
+      g.fillStyle=shade;g.fillRect(0,end?0:-gap,w,gap)
+     }
+     g.restore()
+     if(seen)continue
+    }
     g.save()
     if(left){g.translate(end?left+w:left,0);if(end)g.scale(-1,1)}
     else{g.transform(0,1,1,0,0,end?top+h:top);if(end)g.scale(-1,1)}
