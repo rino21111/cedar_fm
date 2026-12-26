@@ -598,14 +598,14 @@
   Neighbors.lamps(g,s,dark,'summit')
   hillside(g,s,t,dark,pulse)
   if(!dark){
-   const gold=clamp(max((510-s.minute)/185,(s.minute-985)/85))*(1-s.rain)
+   const dawn=s.minute<720,gold=warmth(s)
    if(gold>0){
-    WeatherArt.lowSun(g,0,0,960,540,gold,s.minute<510)
+    WeatherArt.lowSun(g,0,0,960,540,gold,dawn)
     g.save();g.globalAlpha=gold
     g.globalCompositeOperation='screen'
     rect(g,0,0,960,540,grad(g,0,0,0,540,'#a52d5a22','#ff883048','#ad3a1000'))
     // The sun itself is gone from the sky before the color is.
-    halo(g,s.minute<510?767:105,178,203,'#ffebada6',1-WeatherArt.hour(s).night)
+    halo(g,dawn?767:105,178,203,'#ffebada6',1-WeatherArt.hour(s).night)
     g.restore()
    }
   }
@@ -637,7 +637,17 @@
  const sight=cutout('M710 141L711 138L713 135L716 137L741 152L742 155L740 157L736 156L727 151L725 156L718 153L723 149')
  const head=cutout('M675 151L679 147L683 149L681 153L699 161L701 158L705 159L704 165L718 175L719 177L716 178L705 171L695 165L695 169L711 176L712 180L709 182L706 181L706 178L694 172L694 179L699 183L701 184L703 192L719 235L721 242L723 249L714 249L711 243L710 237L694 193L694 234L695 244L693 248L685 248L685 244L683 234L683 192L665 238L664 244L661 249L651 249L655 236L673 191L675 184L682 180L682 174L680 169L682 159L674 153')
  const brace=cutout('M664 237L680 234L693 234L712 237L714 242L694 244L683 244L662 242')
+ // Morning warmth lasts as long as it does everywhere else in the valley.
+ const warmth=s=>clamp(max((520-s.minute)/130,(s.minute-985)/85))*(1-s.rain)
+ // The view in the tram door is part of the plate, so it needs the same sky.
+ function porthole(g,s){
+  g.save();g.beginPath();g.roundRect(32.5,99.5,51,88,5);g.clip()
+  WeatherArt.lowSun(g,32,99,52,89,WeatherArt.hour(s).low,s.minute<720)
+  WeatherArt.overcast(g,32,99,52,89,s.rain*.65)
+  g.restore()
+ }
  function panes(g,s,v,t,dark){
+  if(!dark)porthole(g,s)
   g.save();g.clip(glass)
   for(const hole of [barrel,sight,head,brace])g.clip(hole,'evenodd')
   const eye=s.calm?0:round(((v?.viewCenter??480)-480)*.032)
