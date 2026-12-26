@@ -27,6 +27,7 @@
     const dull=document.createElement('canvas')
     dull.width=plate.width;dull.height=plate.height
     BoathouseFloor.paint(dull.getContext('2d'),false)
+    BoathouseFrame.paint(dull.getContext('2d'),false)
     plate.dull=dull
     BoathouseFloor.paint(g)
     BoathouseFrame.paint(g)
@@ -36,7 +37,7 @@
   ctx.save();ctx.resetTransform();ctx.imageSmoothingEnabled=false
   ctx.drawImage(plate,0,0)
   if(plate.dull){
-   const u=WeatherArt.hour(s),shade=Math.max(night?1:u.night,Math.min(1,u.rain*1.2))
+   const u=WeatherArt.hour(s),shade=Math.max(night?1:u.night,Math.min(1,(s.rain||0)*1.2))
    if(shade>.01){ctx.globalAlpha=shade;ctx.drawImage(plate.dull,0,0);ctx.globalAlpha=1}
   }
   if(s.room==='sauna')TeaFinish.animate(ctx,s,v,t,night,dawn)

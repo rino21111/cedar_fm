@@ -275,7 +275,7 @@ window.LodgeCinema=(()=>{
  function run(g,s,on,age,darkness){
   g.save();g.resetTransform()
   g.imageSmoothingEnabled=false
-  if(!on&&darkness<1){g.globalAlpha=1-darkness;g.drawImage(sunlight,0,466);g.globalAlpha=1}
+  if(!on&&darkness<1){g.globalAlpha=(1-darkness)*(1-.92*s.rain);g.drawImage(sunlight,0,466);g.globalAlpha=1}
   if(on&&!s.calm)wheels(g,age)
   else g.drawImage(still,496,484)
   if(on){

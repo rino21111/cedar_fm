@@ -510,8 +510,11 @@ window.Woods=(()=>{
    }
   }
   g.globalAlpha=1
-  if(night){
+  const clear=clamp(1.2-s.rain*2)
+  if(night&&clear){
+   g.globalAlpha=clear
    glow(g,568,25,45,'#93bcff5a');oval(g,568,25,10,10,'#ffeec8');oval(g,564,23,8.6,9,'#385589')
+   g.globalAlpha=1
   }
   if(!night&&s.minute<510){
    for(let i=0;i<11;i++){

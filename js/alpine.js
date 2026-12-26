@@ -366,7 +366,7 @@ window.Alpine=(()=>{
   if(!blue)return
   g.save()
   const h=r==='ravine'?132:r==='saddle'?79:98
-  const band=blue*(1-s.rain*(r==='crest'?.38:.76))
+  const band=blue*(1-s.rain*.76)
   g.fillStyle='#fff6d4'
   for(let i=0;i<135;i++){
    const x=(random(i)*W+shift+W)%W,y=random(i+108)*h
@@ -389,7 +389,8 @@ window.Alpine=(()=>{
   if(rain>.025){
    g.fillStyle='rgba(49,67,102,'+rain*(high?.33:.33*blue)+')'
    g.fillRect(0,0,W,540)
-   if(!high)WeatherArt.overcast(g,0,0,W,540,rain*(1-blue)*(s.room==='saddle'?.75:1))
+   // Snow needs cloud to fall from, even above the valley's.
+   WeatherArt.overcast(g,0,0,W,540,rain*(1-blue)*(s.room==='saddle'?.75:1))
   }
   const gold=clamp(1-Math.abs((s.minute<720?365:1084)-s.minute)/126)*(1-rain)
   WeatherArt.lowSun(g,0,0,W,540,gold,s.minute<720)

@@ -4,7 +4,7 @@ window.BoathouseFrame=(()=>{
  'use strict'
  const {sin,cos,round,sqrt,PI}=Math
  const ink='#231722',rust='#713328',cedar='#ac512b',sun='#ffda81',gold='#ee9a42',cream='#ffebb2'
- function paint(g){
+ function paint(g,sunny=true){
   const {box:r,line:l,oval:o,noise}=SceneRaster.pens(g)
   function pin(x,y){
    r(x-2,y-2,5,5,ink);r(x-1,y-2,3,4,'#996146')
@@ -105,7 +105,7 @@ window.BoathouseFrame=(()=>{
    r(260,78,902,5,'#4e2223');r(261,76,901,2,'#e57d31')
    for(let j=0;j<92;j++)r(276+noise(j)*815,49+noise(j+33)*24,7+noise(j-66)*58,1+j%2,j%3?'#421b254e':'#de753437')
    // A few slashes of light across the bottom of the tie beam.
-   for(const x of [351,374,513,676,701,816,840,1034]){
+   if(sunny)for(const x of [351,374,513,676,701,816,840,1034]){
     const w=round(9+noise(x)*32)
     for(let y=47;y<78;y++)r(x+78-y,y,w+(y%9<3?3:0),1,'#ffab3e58')
     r(x,75,w+5,2,gold);r(x+5,76,w-8,1,sun)
@@ -344,7 +344,7 @@ window.BoathouseFrame=(()=>{
    }
   }
   g.save()
-  walls();roof();door();tackle();gear();sunlight()
+  walls();roof();door();tackle();gear();if(sunny)sunlight()
   g.restore()
  }
  function animate(g,s,t,night,dawn,age=Infinity){

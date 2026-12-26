@@ -109,6 +109,7 @@
    }
   }
   g.globalAlpha=1
+  WeatherArt.overcast(g,53,95,682,160,s.rain*.6*(1-night))
   if(mist>.01){
    g.globalAlpha=mist
    box(g,53,95,682,160,down(g,95,249,'#72809c86','#bacacfdd','#809db695'))
