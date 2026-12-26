@@ -1381,20 +1381,24 @@
  }
  // DUSK LINE. The miniature television in the room runs the very same
  // attract screen. The car rides a slack cable and leans as it brakes.
- let landscape,twilight,poster,tube,lastFrame=-1
+ const landscapes=[],twilights=[]
+ let poster,tube,lastFrame=-1
  const W=256,H=184
- function ridge(refined){
-  if(refined)return twilight??=evening()
-  if(landscape)return landscape
-  landscape=canvas(W,H)
+ function ridge(refined,night=false){
+  const n=Number(night)
+  if(refined)return twilights[n]??=evening(night)
+  if(landscapes[n])return landscapes[n]
+  const landscape=landscapes[n]=canvas(W,H)
   const g=landscape.getContext('2d')
   px(g,0,0,W,142,grad(g,0,0,0,142,'#100f29','#213267','#ab5b75','#fc9a67'))
   for(let i=0;i<130;i++){
    const x=floor((sin(i*2.7)+1)*128),y=floor((cos(i*7.22)+1)*47)
    px(g,x,y,1,1,i%3?'#8aa2ca':'#ffe7ce')
   }
-  oval(g,186,93,29,29,'#ffbe72')
-  for(let k=0;k<6;k++)px(g,154,99+k*4,67,1+k*.25,'#cf7272')
+  if(!night){
+   oval(g,186,93,29,29,'#ffbe72')
+   for(let k=0;k<6;k++)px(g,154,99+k*4,67,1+k*.25,'#cf7272')
+  }
   for(let j=0;j<3;j++)for(let i=0;i<W;i++){
    const y=round(105+14*j+13*sin(i*.047+j*6)+7*cos(i*.11+j*3)+2*sin(i*.53))
    px(g,i,y,1,150-y,['#814870','#543762','#24214b'][j])
@@ -1420,9 +1424,18 @@
   for(let x=0;x<W;x++)px(g,x,cable(x),1,2,'#25172c')
   return landscape
  }
+ // Night Post has a moon where Dusk Line has its sun. It sits below the
+ // lettering, and only its lit rows are drawn, so the sky shows beside it.
+ function crescent(g){
+  for(let i=-12;i<=12;i++){
+   const edge=round(Math.sqrt(156-i*i)),bite=i+4,inner=Math.abs(bite)<12?round(Math.sqrt(144-bite*bite))-5:-edge
+   const from=max(-edge,inner)
+   if(edge>from)px(g,204+from,91+i,edge-from,1,'#fceabb')
+  }
+ }
  // Both channels and the small room preview share the same 256-pixel
  // cutout. Leave open water between the headlands for the falling icons.
- function evening(){
+ function evening(night){
   const c=canvas(W,H),g=c.getContext('2d')
   const {box,dot,line,noise}=SceneRaster.pens(g),p=SceneRaster.shape(g)(0,0)
   box(0,0,W,141,grad(g,0,9,0,140,'#100f29','#20265e','#8b456f','#ea7766','#ffc872'))
@@ -1430,10 +1443,12 @@
    const x=round(noise(i)*255),y=round(noise(7+i)*75)
    dot(x,y,i%7?'#758cc2':'#f2d4a8')
   }
-  soft(g,190,99,56,'#ff973790')
-  for(let i=-24;i<=24;i++){
-   const w=round(Math.sqrt(589-i*i))
-   if(i<5||i%4!==0)dot(190-w,99+i,i>11?'#ffb34c':'#ffde89',w*2)
+  if(!night){
+   soft(g,190,99,56,'#ff973790')
+   for(let i=-24;i<=24;i++){
+    const w=round(Math.sqrt(589-i*i))
+    if(i<5||i%4!==0)dot(190-w,99+i,i>11?'#ffb34c':'#ffde89',w*2)
+   }
   }
   for(const [x,y,w] of [[16,94,43],[74,88,23],[217,83,37],[146,91,31],[155,105,25]]){
    dot(x,y,'#f99a79',w);dot(x+4,y-1,'#dc7975',w-8);dot(x+7,y+2,'#f5a472',w-13)
@@ -1525,11 +1540,11 @@
   px(g,x-1,y,3,3,'#d6422f')
  }
  function mailSky(g,t,refined){
-  g.drawImage(ridge(refined),0,0)
+  g.drawImage(ridge(refined,true),0,0)
   px(g,0,0,W,H,grad(g,0,0,0,H,'#0908229f','#10176aaa','#210934aa'))
-  oval(g,190,71,15,15,'#fceabb');oval(g,184,66,14,14,'#262654')
+  crescent(g)
   for(let i=0;i<41;i++){
-   const x=12+i*77%232,y=(3*i*i+47)%81
+   const x=12+i*77%232,y=round(Math.abs(sin(i*12.9898)*43758.5453)%1*80)
    px(g,x,y,1,1,'#abc4ff')
    if(sin(t*1.54+i)>0)px(g,x+1,y,1,1,'#fff5bd')
   }
@@ -1559,8 +1574,8 @@
    prize(g,159,66,true);word(g,'Dodge',194,70,12)
   }
   // The set sun would swallow the prompt, so it sits over the dark lake.
-  word(g,'Tap or press Space',128,mail?99:153,15,'#bcffeb')
-  word(g,record?'Best   '+record+(mail?' bags':' stars'):'Drag or use arrow keys',128,171,15)
+  word(g,'Tap or press Space',128,153,15,'#bcffeb')
+  word(g,record?'Best   '+record+(mail?' bag':' star')+(record===1?'':'s'):'Drag or use arrow keys',128,171,15)
   if(unlocked)word(g,mail?'II':'I',231,24,13,'#ffdf92')
  }
  function preview(t,s){
@@ -1732,12 +1747,16 @@
    else ctx.drawImage(ridge(refined),0,0)
    if(phase==='end'){
     const won=mail?score>=3:score>=18&&lives
-    word(ctx,won?mail?'Mail delivered':'Sky full of stars':lives?'Last stop':'Line down',128,48,21)
+    // The car waits where it stopped, unless there is more to say below. Results keep to the sky above the sun
+    // and the prompt to the dark water, clear of the cable.
+    const next=!mail&&won
+    if(!next)gondola(ctx,x,0,refined)
+    word(ctx,won?mail?'Mail delivered':'Sky full of stars':lives?'Last stop':'Line down',128,28,21)
     const best=mail?s.discover.mailBest:s.discover.duskBest
-    word(ctx,score+(mail?' bags':' stars')+'   /   Best '+best,128,77,15,'#dbfff0')
-    word(ctx,mail?won?'A postcard on the bench':'3 bags to run the lift':won?'The room glows...':'18 stars to light the room',128,104,13)
-    if(!mail&&won)word(ctx,'Tune II for Night Post',128,125,12,'#c7f2fe')
-    word(ctx,'Tap or Space to ride again',128,153,12)
+    word(ctx,score+(mail?' bag':' star')+(score===1?'':'s')+'   /   Best '+best,128,50,15,'#dbfff0')
+    word(ctx,mail?won?'A postcard on the bench':'3 bags to run the lift':won?'The room glows...':'18 stars to light the room',128,68,15)
+    if(next)word(ctx,'Tune II for Night Post',128,150,15,'#c7f2fe')
+    word(ctx,'Tap or Space to ride again',128,169,15)
     return
    }
    if(mail&&bag===3){

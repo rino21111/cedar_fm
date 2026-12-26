@@ -120,7 +120,7 @@
 /* The peel's handle runs up the middle of a wide screen. Hints sit on
    the table beside it, and the oven reading clears the oil bottle. */
 @media(min-aspect-ratio:1/1){
- .pizza-stage:not([data-phase=result],[data-phase=fire]) .pz-note{position:absolute;grid-column:1/-1;left:29cqw;width:max-content;bottom:max(3.4cqh,env(safe-area-inset-bottom));translate:-50%;max-width:32cqw}
+ .pizza-stage:not([data-phase=result],[data-phase=fire],[data-phase=bake]) .pz-note{position:absolute;grid-column:1/-1;left:29cqw;width:max-content;bottom:max(3.4cqh,env(safe-area-inset-bottom));translate:-50%;max-width:32cqw}
  .pizza-stage:not([data-phase=fire]) :is(.pz-stove,.pz-photo){left:10cqw}
 }
 /* On a desktop the score joins the marks on one line, clear of the board. */
