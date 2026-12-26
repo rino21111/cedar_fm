@@ -29,17 +29,34 @@ window.PanelType=(()=>{
  }
  const {round,min,max,floor}=Math
  const cache=new Map()
- // Snap a whole run once, in backing pixels. Keep the edge strokes
- // equal and leave real gaps on either side of the middle stroke.
- function grid(n,pixels){
+ // The columns and rows that carry a letter's long strokes: the upright of
+ // a 4, the middle bar of an E. They aren't always the even ones.
+ const stems=new Map()
+ function strokes(cols){
+  if(stems.has(cols))return stems.get(cols)
+  const x=[],y=[]
+  cols.forEach((bits,i)=>{if(/111/.test((bits&127).toString(2)))x.push(i)})
+  for(let j=0;j<7;j++)if(/111/.test(cols.map(bits=>bits>>j&1).join('')))y.push(j)
+  const found={x,y}
+  stems.set(cols,found)
+  return found
+ }
+ // Snap to backing pixels. Every long stroke gets the same weight, and the
+ // space between two of them is shared evenly by whatever lies there.
+ function grid(n,pixels,heavy){
   const cuts=Array.from({length:n+1},(_,i)=>round(i*pixels/n))
-  if(n===5||n===7){
-   const stem=min(round(pixels/n*1.25),floor((pixels-(n-1)/2)/((n+1)/2)))
-   for(let i=0;i<n;i+=2){
-    const start=round(i*(pixels-stem)/(n-1))
-    cuts[i]=start;cuts[i+1]=start+stem
-   }
+  if(n!==5&&n!==7||heavy.some((k,i)=>i&&k-heavy[i-1]<2))return cuts
+  const stem=min(round(pixels/n*1.25),floor((pixels-(n-1)/2)/((n+1)/2)))
+  if(stem<1)return cuts
+  let from=0,at=0
+  const share=(to,end)=>{for(let k=from+1;k<to;k++)cuts[k]=round(at+(end-at)*(k-from)/(to-from))}
+  for(const k of heavy){
+   const start=round(k*(pixels-stem)/(n-1))
+   share(k,start)
+   cuts[k]=start;cuts[k+1]=start+stem
+   from=k+1;at=start+stem
   }
+  share(n,pixels)
   return cuts
  }
  function layout(str,h,limit){
@@ -58,13 +75,13 @@ window.PanelType=(()=>{
   const total=(fit,gap)=>chars.reduce((n,c)=>n+fit(c.length*step),0)+gaps*gap
   let fit=round,gap=round(space)
   if(total(fit,gap)>limit){fit=floor;gap=floor(space)}
-  const path=new Path2D(),ys=grid(7,h)
-  ys.push(round(h*8/7),round(h*9/7))
+  const path=new Path2D()
   let start=0,end=0
   for(const cols of chars){
    const x=start
    end=x+fit(cols.length*step)
-   const xs=grid(cols.length,end-x)
+   const heavy=strokes(cols),xs=grid(cols.length,end-x,heavy.x)
+   const ys=[...grid(7,h,heavy.y),round(h*8/7),round(h*9/7)]
    for(let i=0;i<cols.length;i++){
     const bits=cols[i]
     // Join the diagonals at the corners. At minimum size keep
