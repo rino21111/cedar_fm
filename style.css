@@ -126,6 +126,8 @@ body:has(#modal[open]) #hud [data-act]{visibility:hidden}
 #pocket kbd{margin-left:auto;color:#84543a;font:.75em var(--pixel)}
 #flash:not(:empty),#caption:not(:empty){position:fixed;left:50%;transform:translateX(-50%);bottom:max(4dvh,calc(env(safe-area-inset-bottom) + 6px));z-index:18;font:clamp(15px,1.26vw,max(20px,2.22dvh))/1.25 var(--pixel);color:#fff4d7;text-shadow:1px 1px 2px #080510;padding:.42em .8em;max-width:88vw;width:max-content;text-align:center;border-radius:4px;background:#161018a8;pointer-events:none;animation:whisper .16s ease-out}
 /* Anything the game says in passing is plain text with a dark edge. */
+/* The yacht race talks over open water, between the last buoy and the canoe. */
+#modal:has(.pond-race) #flash.over:not(:empty){bottom:28dvh;max-width:96vw}
 #flash:not(:empty){color:var(--say);text-shadow:var(--say-edge);background:none;padding:0;text-wrap:balance}
 #caption:not(:empty){position:absolute;bottom:11%;font:max(14px,min(1.56dvh,.97vw))/1.25 var(--mono)}
 @keyframes whisper{from{opacity:0;transform:translate(-50%,3px)}}

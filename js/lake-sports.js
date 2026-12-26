@@ -203,6 +203,15 @@ window.LakeSports=(()=>{
    if(noise(x)>.6)dot(x,y+1,'#d5b78098',3+5*noise(x+1))
   }
   IslandSand.paint(g);IslandPine.paint(g)
+  // The course flags stand where the cairn is. Carry the open shallows
+  // beside it across, with a broken edge so the ripples meet.
+  const shallows=layer(96,100)
+  shallows.drawImage(tile,-514,-414)
+  for(let y=0;y<100;y++){
+   const ragged=y<64?5:0
+   const left=round(ragged*noise(y)),right=round(ragged*noise(y+200))
+   g.drawImage(shallows.canvas,left,y,96-left-right,1,610+left,414+y,96-left-right,1)
+  }
   return cove=tile
  }
  // The valley slides behind a single fixed shoreline on the launch.

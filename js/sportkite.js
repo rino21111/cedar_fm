@@ -529,7 +529,7 @@ window.SportKite=(()=>{
      'Drag left or right to steer, down for speed and up to land nose up. Or press Space to launch and use the arrow keys.'
    find('[data-kite=free] span').textContent='Loop one way, then the other to trace an eight.'
    find('[data-kite=gates] span').textContent='Fly through the bright hoops in order. '+(result==='Five hoops'?'New route each day.':'Today’s best · '+result)
-   find('.sk-records').textContent=letters.map(k=>trickNames[k]+' '+(log.tricks[k]||'–')).join('   ·   ')+
+   find('.sk-records').textContent=letters.map(k=>trickNames[k].replace(' ','\u00a0')+'\u00a0'+(log.tricks[k]||0)).join(', ')+
     (log.best?'\nMost tricks in one flight   '+log.best+' of 4':'')
    for(const [id,mode] of [['free',false],['gates',true]])btn(id).setAttribute('aria-pressed',String(mode===!!f.gates))
    btn('resume').focus({preventScroll:true})

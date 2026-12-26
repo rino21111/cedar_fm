@@ -1906,6 +1906,7 @@ window.Voyage=(()=>{
   api.show('One Pine pond yacht',host=>{
    const c=document.createElement('canvas'),g=c.getContext('2d',{alpha:false})
    c.tabIndex=0;c.style.cssText='width:100%;height:100%;display:block;outline:none;touch-action:none;image-rendering:pixelated;cursor:crosshair'
+   c.className='pond-race'
    c.setAttribute('aria-label','Steer toward the red pennant with a tap or the arrows. Zigzag across a headwind. Press R to restart, 1 through 3 to pick a course.')
    host.append(c);c.focus({preventScroll:true})
    let W,H,mid,sx,sy,art,controls,k,frame,last=0,age=0,held=null,alive=true
@@ -1913,6 +1914,7 @@ window.Voyage=(()=>{
    let night,low,rain
    let race,boat,aim,route
    const keys=new Set(),trails=[]
+   let byKey=false
    const depth=y=>.89+clip(y/520)*.22
    const pos=(x,y)=>[W/2+(x-360)*sx*depth(y),mid+(y-260)*sy]
    const at=(x,y)=>{const v=(y-mid)/sy+260;return [360+(x-W/2)/sx/depth(v),v]}
@@ -1977,6 +1979,7 @@ window.Voyage=(()=>{
      if(age-race.endedAt>.5)restart((race.index+1)%runs.length)
      return
     }
+    byKey=false
     c.setPointerCapture(e.pointerId);held=e.pointerId;keys.clear();steer(x,y)
    }
    c.onpointermove=e=>{if(held===e.pointerId)steer(...action(e))}
@@ -1991,7 +1994,7 @@ window.Voyage=(()=>{
     if(v==='r'||/^[123]$/.test(v)){restart(v==='r'?race.index:Number(v)-1);api.fx('click');return true}
     if(race.finished&&(v===' '||v==='enter')){restart((race.index+1)%3);return true}
     const name=steerKey(v)
-    if(name&&!race.finished){keys.add(name);aim=null;held=null;race.started=true}
+    if(name&&!race.finished){keys.add(name);byKey=true;aim=null;held=null;race.started=true}
     return true
    }
    const keyup=e=>keys.delete(steerKey(e.key.toLowerCase()))
@@ -2045,6 +2048,8 @@ window.Voyage=(()=>{
        board[r.index]=r.finished;d.regatta=board;r.best=true;api.save()
       }
       c.setAttribute('aria-description',route.name+' in '+stamp(r.finished)+'. '+(r.best?'Personal best. ':'')+'Enter for the next course.')
+      const after=runs[r.index+1]
+      api.toast(route.name+' in '+stamp(r.finished)+(r.best?', my best. ':'. ')+(byKey?'Press Space':'Tap')+(after?' for the '+after.name+' course.':' to go back to the first.'),4600)
       api.fx('bell',.73);clear()
      }else api.fx('bikeBell',.33)
     }

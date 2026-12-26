@@ -39,5 +39,5 @@
  }
  .meteor-case {width:min(100vw,calc((100dvh - var(--top) - var(--bottom)) * .51));flex-direction:column}
  .meteor-case .meteor-field,.meteor-case .meteor-count {width:100%}
- .meteor-case .meteor-pause {top:7.1%;left:90%;font-size:4.3cqw;width:max(42px,10cqw);height:max(40px,10cqw)}
+ .meteor-case .meteor-pause {top:5.5%;left:90.9%;font-size:4.3cqw;width:max(42px,10cqw);height:max(40px,10cqw)}
 }

@@ -21,6 +21,9 @@
  .cedar-page .issue{font-size:3cqw;white-space:normal}
  .cedar-page h3{font-size:5.3cqw}
  .cedar-page .rules{font-size:3.9cqw}
+ /* A solved page needs no rules, so the ink tick takes their place. */
+ .cedar-page .solved .rules{visibility:hidden}
+ .cedar-page .solved h3::after{right:auto;left:50%;top:1.15em;margin-left:-.7em;font-size:1.7em}
  .cedar-page canvas{width:98%;grid-row:1/5;grid-column:2}
  .cedar-page footer{grid-column:1/3}
 }
