@@ -449,7 +449,7 @@ window.Alpine=(()=>{
   const boards=r==='crest'&&Scene.art('crest-shade.webp'),dim=clamp(Math.max(blue,s.rain*.8))
   if(boards&&dim){g.save();g.globalAlpha=dim;g.drawImage(boards,0,0,W,540);g.restore()}
   localBird(g,s)
-  const line={on:r!=='crest'||Upperline.running(s),front:foreground}
+  const line={on:r!=='crest'||Upperline.running(s),front:foreground,cloud:refined&&RoomArt.get(s).cloud}
   GondolaStops.car(g,s,t,line)
   waymarks(g,s,t)
   light(g,s,blue)

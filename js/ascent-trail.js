@@ -160,36 +160,79 @@
   // Light through the gap reaches the back of the wet rock only.
   const air=g.createLinearGradient(0,0,0,388)
   air.addColorStop(0,'#fffdb857');air.addColorStop(1,'#84dfff08')
-  p(air,990,0,1082,0,832,426,710,402)
-  p(air,1087,0,1103,0,864,422,839,450)
-  p(air,1030,0,1054,0,769,413,740,396)
+  beam(g,{x:700,y:0,w:410,h:456},()=>{},()=>{
+   p(air,990,0,1082,0,832,426,710,402)
+   p(air,1087,0,1103,0,864,422,839,450)
+   p(air,1030,0,1054,0,769,413,740,396)
+  })
   p('#164454',848,249,892,273,923,311,927,381,836,420,826,343)
   pine(pen,884,201,85,194,shade,false,-6)
+ }
+ // Shafts of light and the bars they throw on the trunks go when the rain
+ // comes. Boughs and rock are painted over them afterwards, so keep only
+ // the part that can still be seen.
+ let beams=[],shut=[]
+ function sample(g,{x,y,w,h}){
+  try{return g.getImageData(x,y,w,h)}
+  catch(e){if(e.name!=='SecurityError')throw e}
+  return null
+ }
+ function beam(g,area,plain,light){
+  plain()
+  const clear=sample(g,area)
+  light()
+  if(clear)beams.push({area,clear,lit:sample(g,area)})
+ }
+ function seen(g){
+  for(const {area,clear,lit} of beams){
+   const a=clear.data,b=lit.data,c=sample(g,area).data
+   for(let i=0;i<c.length;i+=4){
+    const same=a[i]===b[i]&&a[i+1]===b[i+1]&&a[i+2]===b[i+2]
+    if(same||b[i]!==c[i]||b[i+1]!==c[i+1]||b[i+2]!==c[i+2])b[i+3]=0
+   }
+  }
+ }
+ function withoutBeams(g){
+  shut=beams.map(({area,clear,lit})=>{
+   const now=sample(g,area),a=clear.data,b=lit.data,c=now.data
+   for(let i=0;i<c.length;i+=4){
+    if(!b[i+3]){c[i+3]=0;continue}
+    for(let n=0;n<3;n++)c[i+n]+=a[i+n]-b[i+n]
+   }
+   const el=document.createElement('canvas')
+   el.width=area.w;el.height=area.h
+   el.getContext('2d').putImageData(now,0,0)
+   return {el,x:area.x,y:area.y}
+  })
+  beams=[]
  }
  const bark=['#171b2f','#281d29','#412427','#552c28','#703629','#874629','#a75730','#cd7439','#f69a47','#ffc361','#ffdf8b']
  function redcedar(g,pen,x,y,w,bend){
   const {box}=SceneRaster.pens(g)
   // Follow the fluting all the way down to each buttress. Bands of
   // light cross several flutes together, then fade out at the roots.
-  for(let j=0;j<y;j++){
-   const v=j/y,heel=max(0,(v-.69)/.31)**2
-   const m=x+bend*(1-v)+4*sin(6*v+x*.5)
-   const half=w*(.42+.09*v+.53*heel)
-   let a=round(m-half)
-   for(let i=1;i<=16;i++){
-    const u=i/16,d=sin(i*11+j*.019)+.42*cos(j*.052+i)+.18*sin(j*.13-i*2.3)
-    const b=round(m+half*(2*u-1+.026*d))
-    const z=j+m*.77+2.7*d+(u-.5)*w*.78-x*.77+45*cos(x)
-    const sun=z>143&&z<173||z>191&&z<201||z>244&&z<254
-    const k=round(1+u*3.6+sin(13.19*i+x)*1.3+d*.67+(sun&&u>.30?3.4:0)-heel*1.55)
-    const tint=n=>bark[min(10,max(0,k+n))]
-    box(a,j,b-a,1,tint(-2))
-    if(b>a+2)box(a+2,j,b-a-2,1,tint(0))
-    if(b>a+4&&d>.14)box(b-2,j,2,1,tint(1))
-    if(b>a+6&&d>.81)box(a+3,j,1,1,tint(-2))
-    a=b
+  const flutes=lit=>{
+   for(let j=0;j<y;j++){
+    const v=j/y,heel=max(0,(v-.69)/.31)**2
+    const m=x+bend*(1-v)+4*sin(6*v+x*.5)
+    const half=w*(.42+.09*v+.53*heel)
+    let a=round(m-half)
+    for(let i=1;i<=16;i++){
+     const u=i/16,d=sin(i*11+j*.019)+.42*cos(j*.052+i)+.18*sin(j*.13-i*2.3)
+     const b=round(m+half*(2*u-1+.026*d))
+     const z=j+m*.77+2.7*d+(u-.5)*w*.78-x*.77+45*cos(x)
+     const sun=lit&&(z>143&&z<173||z>191&&z<201||z>244&&z<254)
+     const k=round(1+u*3.6+sin(13.19*i+x)*1.3+d*.67+(sun&&u>.30?3.4:0)-heel*1.55)
+     const tint=n=>bark[min(10,max(0,k+n))]
+     box(a,j,b-a,1,tint(-2))
+     if(b>a+2)box(a+2,j,b-a-2,1,tint(0))
+     if(b>a+4&&d>.14)box(b-2,j,2,1,tint(1))
+     if(b>a+6&&d>.81)box(a+3,j,1,1,tint(-2))
+     a=b
+    }
    }
   }
+  beam(g,{x:round(x-w),y:0,w:2*w,h:430},()=>flutes(false),()=>flutes(true))
   const p=pen(x,y,w/100,1)
   p(bark[1],-22,-103,-22,-149,-7,-200,-9,-166,-4,-153,-11,-121,-11,-152,-15,-158)
   p(bark[6],-21,-129,-16,-159,-7,-201,-10,-177,-15,-156)
@@ -745,9 +788,16 @@
   }
   return c
  }
+ function cloud(g,s){
+  if(!s.rain)return
+  g.globalAlpha=min(1,1.6*s.rain)
+  for(const {el,x,y} of shut)g.drawImage(el,x,y)
+  g.globalAlpha=1
+ }
  function cascade(g,s,v,t,night){
   const {box}=SceneRaster.pens(g)
   const wind=s.rain||0
+  cloud(g,s)
   const white=night?'#b8ebff':'#f6ffff'
   puffs??=[puff(1),puff(2),puff(3),puff(4)]
   for(const run of Object.values(plume))falling(g,run,t)
@@ -918,12 +968,15 @@
   g.restore()
  }
  function ravine(g){
+  beams=[]
   const pen=SceneRaster.shape(g),p=pen(0,0)
   grove(g,pen,p)
   cascadeFace(g,pen,p)
   brook(g,p,pen)
   banks(g,pen,p)
+  seen(g)
   dappling(g)
+  withoutBeams(g)
   trail(g,'ravine')
   // Chips soften the transition from the broad dirt path to the planks.
   for(const [x,y,w,h] of [[782,487,33,11],[802,493,21,11],[815,491,44,16],[831,492,13,11],[806,530,13,9],[1291,493,26,8],[1306,491,41,15],[1330,487,26,12],[1346,486,21,17],[1361,483,13,10],[1320,515,26,11]]){
@@ -931,7 +984,7 @@
   }
   crossing(g)
  }
- RoomArt.add('ravine',{paint:ravine,animate:cascade})
+ RoomArt.add('ravine',{paint:ravine,animate:cascade,cloud})
  // Blue Tarn. The still reflection sits above a submerged shelf. Keep
  // the lichen and the lower stones visible through the lighter water.
  const shoreline=[[809,426],[884,421],[920,417],[969,408],[1048,403],[1141,407],[1229,410],[1286,425],[1324,431],[1297,445],[1290,460],[1255,462],[1240,473],[1195,476],[1154,486],[1122,490],[1031,489],[972,487],[933,480],[885,475],[822,455]]

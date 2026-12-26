@@ -14,7 +14,7 @@ window.TrailCedars=(()=>{
  }
  // Old branch collars push the grain out around the knot. Every furrow
  // runs from the crown into one of the buttresses at ground level.
- function trunk(g,left){
+ function trunk(g,left,shaded){
   const {box,noise}=SceneRaster.pens(g),shape=SceneRaster.shape(g)
   const pitch=left?3:11,side=left?1:-1
   const knots=left?[[.68,186,33],[.35,446,15]]:[[.31,325,23]]
@@ -40,7 +40,7 @@ window.TrailCedars=(()=>{
     const light=left?u:1-u
     const gap=y+(x-200)*.55+run*4
     const beam=left?(gap>264&&gap<299||gap>327&&gap<340):(gap>395&&gap<423||gap>448&&gap<454)
-    const tone=round(1+3.2*light+1.4*noise(i+pitch)+.56*run+y/900+(beam&&light>.49?2.6:0))
+    const tone=round(1+3.2*light+1.4*noise(i+pitch)+.56*run+y/900+(beam&&light>.49&&!shaded?2.6:0))
     const shade=n=>bark[min(10,max(0,tone+n))]
     const crack=min(w-1,max(1,round(w*.22+run)))
     box(x,y,w,1,shade(-1))
@@ -92,7 +92,7 @@ window.TrailCedars=(()=>{
   g.save();g.globalCompositeOperation='source-atop'
   g.fillStyle='#0c1e46ae';g.fillRect(0,0,g.canvas.width,g.canvas.height);g.restore()
  }
- function tree(left,night){
+ function tree(left,night,shaded=night){
   const g=tile(400,720),p=SceneRaster.shape(g)
   const branch=p(200,left?127:104,left?-1:1,1)
   branch(ink,30,7,77,-44,146,-78,189,-135,181,-132,135,-99,58,-67,16,-50)
@@ -109,7 +109,7 @@ window.TrailCedars=(()=>{
    a('#427443',-16,-29,-2,-17,-1,-10,-8,-12,-15,1,-14,-11,-23,-8)
    if(j%3===1)a('#92a23b',-16,-26,-4,-17,-14,-19,-20,-15)
   }
-  trunk(g,left)
+  trunk(g,left,shaded)
   buttress(g,144,left?667:681,-1,left?.89:1.07)
   buttress(g,240,left?686:658,1,left?1.06:.95)
   buttress(g,left?194:212,731,left?-1:1,1.12)
@@ -124,11 +124,18 @@ window.TrailCedars=(()=>{
   shade(g,night)
   return g.canvas
  }
- function draw(g,x,left,night){
+ // `cloud` fades the bars of sun on the bark, from 0 to 1.
+ function draw(g,x,left,night,cloud=0){
   const id=2*Number(left)+Number(night)
   if(!cache.has(id))cache.set(id,tree(left,night))
   g.save();g.imageSmoothingEnabled=false;g.scale(.75,.75)
-  g.drawImage(cache.get(id),round((x+(left?15:-10))*4/3)-200,0)
+  const at=round((x+(left?15:-10))*4/3)-200
+  g.drawImage(cache.get(id),at,0)
+  if(cloud&&!night){
+   const dull=4+Number(left)
+   if(!cache.has(dull))cache.set(dull,tree(left,false,true))
+   g.globalAlpha=cloud;g.drawImage(cache.get(dull),at,0)
+  }
   g.restore()
  }
  function ahead(night){
