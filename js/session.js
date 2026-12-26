@@ -103,7 +103,7 @@
    SessionArt[k](g,step,upright,refined,beats,part)
    if(dim||k!=='beat'){
     g.globalCompositeOperation='source-atop'
-    g.fillStyle=dim===2?'rgba(21,15,36,.43)':dim?'rgba(61,25,28,.17)':'rgba(74,38,30,.09)'
+    g.fillStyle=dim===2?'rgba(21,15,36,.43)':dim===3?'rgba(24,14,30,.34)':dim?'rgba(61,25,28,.17)':'rgba(74,38,30,.09)'
     g.fillRect(-6,-6,w+12,h+24)
    }
    cache.set(id,{c,panel})
@@ -116,7 +116,7 @@
    if(!empty&&!present(s,k))continue
    const home=s.room==='music', [x,y]=home?cases[k].home:cases[k].there
    if(k==='beat'&&v.player?.playing?.kind==='beat')continue
-   const dim=(s.room==='lodge'&&v.projecting||home&&night&&!s.lamps.music)?2:night||s.room==='basement'?1:0
+   const dim=(s.room==='lodge'&&v.projecting||home&&night&&!s.lamps.music)?2:s.room==='lodge'&&WeatherArt.hour(s).night>.5?3:night||s.room==='basement'?1:0
    const tile=sprite(k,!home&&k==='beat',dim,k==='beat'?CedarBeat.step():-1,RoomArt.refined(s),s.discover.beats,empty?'stand':'')
    SceneRaster.stamp(g,tile,x,y,8,8)
   }

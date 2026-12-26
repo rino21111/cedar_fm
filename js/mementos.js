@@ -785,11 +785,12 @@ window.Mementos=(()=>{
  }
  function kitchen(g,s,night,dawn){
   if(active(s,'shoreAgate')){
+   // The wall lights reach the sill, whether or not the table lamp is on.
    // The exposed cedar board runs below the dark raised window track.
    // Set the foot in the middle of the board, two pixels above its lip.
    oval(g,523,121.75,10,1.42,night?'#24152c8e':'#893a2487')
    oval(g,522,121.85,7.7,.96,'#391c21b5')
-   rock(g,522,122.25,24,13,saved(s).back?4:3,3,night&&!s.lamps.kitchen)
+   rock(g,522,122.25,24,13,saved(s).back?4:3,3)
   }
   const mug=kitchenCup(s)
   if(mug==='white')return

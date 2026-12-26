@@ -1574,8 +1574,9 @@
    prize(g,159,66,true);word(g,'Dodge',194,70,12)
   }
   // The set sun would swallow the prompt, so it sits over the dark lake.
-  word(g,'Tap or press Space',128,153,15,'#bcffeb')
-  word(g,record?'Best   '+record+(mail?' bag':' star')+(record===1?'':'s'):'Drag or use arrow keys',128,171,15)
+  const touch=matchMedia('(pointer:coarse)').matches
+  word(g,touch?'Tap to start':'Click or press Space',128,153,15,'#bcffeb')
+  word(g,record?'Best   '+record+(mail?' bag':' star')+(record===1?'':'s'):touch?'Drag to steer':'Drag or use arrow keys',128,171,15)
   if(unlocked)word(g,mail?'II':'I',231,24,13,'#ffdf92')
  }
  function preview(t,s){

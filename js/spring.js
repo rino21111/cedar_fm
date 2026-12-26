@@ -346,7 +346,7 @@
    if(viewW<540)camX=follow(bob().x)
    target=padX()
    api.fx('cloth',.56)
-   hint('Tap or press Space to let go over the lilies.',5)
+   hint((matchMedia('(pointer:coarse)').matches?'Tap':'Click or press Space')+' to let go over the lilies.',5)
   }
   if(entry==='ropeSwing')catchRope()
   else{
