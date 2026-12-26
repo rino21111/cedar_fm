@@ -167,12 +167,14 @@ window.DeckBoards=(()=>{
   }
   return floor
  }
+ // No sun reaches the boards once the rain has settled in, or once the
+ // valley is dark.
+ const reach=s=>max(0,1-1.6*s.rain)*(1-WeatherArt.hour(s).night)
  function draw(g,floor,s,t,night){
   g.save();g.scale(.75,.75)
   g.drawImage(floor,0,374)
   if(!night){
-   // No sun reaches the boards once the rain has settled in.
-   const sun=max(0,1-1.6*s.rain)
+   const sun=reach(s)
    g.globalAlpha*=sun
    if(sun)g.drawImage(sunlight,0,374)
    animate(g,s,t)
@@ -185,7 +187,7 @@ window.DeckBoards=(()=>{
   for(const [x,y,w,a] of flecks){
    const v=sin(phase*1.4+a+y*.07)+.48*sin(phase*3.6-x*.025)
    if(v<.15)continue
-   g.globalAlpha=.19*v*max(0,1-1.6*s.rain)
+   g.globalAlpha=.19*v*reach(s)
    g.fillStyle='#ffdb7b';g.fillRect(x+round(3*v),y,w,2)
   }
  }

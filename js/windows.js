@@ -468,6 +468,12 @@ window.Windows=(()=>{
    c.save();c.translate(0,d.sill)
    c.transform(1,0,-shift/h,1,0,0);c.translate(0,-d.sill)
    draw(c,layers.floor);c.restore()
+   // The boards outside keep the weather of the trees behind them.
+   if(!night){
+    const u=WeatherArt.hour(s),y=d.deck||d.rail
+    WeatherArt.overcast(c,0,y,960,h,u.rain)
+    WeatherArt.moonlight(c,0,y,960,h,u.night*.7)
+   }
    if(d.deck){c.save();c.translate(shift,0);draw(c,layers.fence);c.restore()}
   }
   WeatherArt.glass(c,s,t,night,eye.slide||0)

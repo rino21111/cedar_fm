@@ -165,7 +165,7 @@
    }
   }
   g.save()
-  g.globalAlpha=(1-s.rain)*(dawn?.76:1)
+  g.globalAlpha=(1-s.rain)*(1-WeatherArt.hour(s).night)*(dawn?.76:1)
   g.drawImage(sun,0,341)
   if(!s.calm){
    const {dot}=SceneRaster.pens(g)

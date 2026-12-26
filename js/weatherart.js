@@ -492,7 +492,7 @@ window.WeatherArt=(()=>{
  // These shafts end in the filtered canopy. Warm seeds float on the
  // air between the trees. Moving the camera never moves their anchors.
  function sun(g,s,t,w,x,y,h){
-  const a=w.heat*w.daylight
+  const a=w.heat*w.daylight*(1-hour(s).night)
   if(a<.03||s.rain>.18)return
   g.save();g.globalAlpha=a
   radial(g,x,y,191,159,'#ffcf6069')

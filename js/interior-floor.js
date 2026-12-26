@@ -234,7 +234,8 @@ window.InteriorFloor=(()=>{
  function light(g,s,eye,t,night){
   const cook=s.room==='kitchen'
   g.save()
-  const warmth=1-s.rain*.96
+  // The sun leaves the floor as the windows go dark.
+  const warmth=(1-s.rain*.96)*(1-WeatherArt.hour(s).night)
   if(!night){
    g.globalAlpha=warmth
    g.drawImage(sun.get(s.room),0,0)

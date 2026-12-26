@@ -217,7 +217,7 @@ window.Terrace=(()=>{
     g.translate(20,-43)
    }
    DeckValley.draw(sky,art.view,{minute:night?1230:635,rain:0,room:'deck'},{viewCenter:480},0,night,false,false)
-   if(art.floor)DeckBoards.draw(rail,art.floor,{rain:0,calm:true},0,night)
+   if(art.floor)DeckBoards.draw(rail,art.floor,{minute:720,rain:0,calm:true},0,night)
    rail.drawImage(art.front,0,0,1920,540)
    window.Perch?.tubes(rail,{calm:true},null,1,img)
    art.glass=[sky,rail].map(g=>SceneRaster.prepare(g.canvas,188,240,null,true))

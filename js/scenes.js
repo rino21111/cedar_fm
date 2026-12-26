@@ -814,8 +814,11 @@
     if(r==='kitchen'&&InteriorArt.active(s))plate=InteriorArt.plate(plate,img.key,s)
     g.drawImage(plate,0,0,960,540)
     if(r==='music')MusicLounge.stand(g,plate,img.key)
-    if(r==='bed'&&refined&&img.key!=='bed-night'&&(Linen.shade()||s.rain)){
-     BedroomFinish.shade(g,img.key,Linen.shade(),s.discover,true,s.rain)
+    if(r==='bed'&&refined&&img.key!=='bed-night'){
+     // Rain and nightfall both take the sun off the boards. Its sunrise
+     // is painted in, and stays.
+     const u=WeatherArt.hour(s),dull=Math.max(s.rain,u.dawn?0:u.night)
+     if(Linen.shade()||dull)BedroomFinish.shade(g,img.key,Linen.shade(),s.discover,true,dull)
     }
     if(r==='kitchen'&&window.Breakfast?.settled(s))KitchenNook.bare(g,plate)
     if(r==='kitchen'&&player.breakfast==='juice'){
