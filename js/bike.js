@@ -727,13 +727,39 @@ function landscape(g,q,s,t,w,hand=false){
    }
    const signal=roadCel('checkpoint'+i,228,226,b=>gate(b,i))
    g.drawImage(signal,a-114,173,228,226)
-   for(const k of [-1,1]){
-    const col=done?'#6ef59f':close?'#ff693c':'#ffd266',u=a+k*98
-    oval(g,u,284,8.7,8.7,col);oval(g,u,287,7.3,5.5,'#9329194a')
-    oval(g,u-2,281,4.3,2.8,'#ffffceaa');rect(g,u-5,279,3,2,'#fff7d6')
-    glow(g,u,284,24,col+'93')
-   }
+   lenses(g,a,done,close)
   }
+ }
+}
+function lenses(g,a,done,close,reach=24){
+ for(const k of [-1,1]){
+  const col=done?'#6ef59f':close?'#ff693c':'#ffd266',u=a+k*98
+  oval(g,u,284,8.7,8.7,col);oval(g,u,287,7.3,5.5,'#9329194a')
+  oval(g,u-2,281,4.3,2.8,'#ffffceaa');rect(g,u-5,279,3,2,'#fff7d6')
+  glow(g,u,284,reach,col+'93')
+ }
+}
+// The post lamps burn through the night. Lit again above its shade, less
+// the handcar, which passes in front of them.
+let burning
+function nightLenses(g,q,s,w,car){
+ const dark=WeatherArt.hour(s).night
+ if(dark<.02)return
+ for(let i=0;i<3;i++){
+  const a=round((i+1)*835-q.pos+q.x)
+  if(a<-170||a>w+170)continue
+  burning??=canvas(1,1).getContext('2d')
+  const c=burning.canvas,{width,height}=g.canvas
+  if(c.width!==width||c.height!==height){c.width=width;c.height=height}
+  burning.setTransform(1,0,0,1,0,0);burning.clearRect(0,0,width,height)
+  burning.setTransform(g.getTransform())
+  burning.save()
+  lenses(burning,a,i<q.stamps,abs(a-q.x)<=97,48)
+  burning.globalCompositeOperation='destination-out'
+  car(burning)
+  burning.restore()
+  g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=dark
+  g.drawImage(c,0,0);g.restore()
  }
 }
 function callBack(s,volume=1){
@@ -1571,9 +1597,11 @@ function pumpRide(s,api){
    q.upper=P.lift;q.lower=P.h-540-q.upper
    g.save();g.translate(0,q.upper)
    landscape(g,q,s,t,w,true)
-   trolley(g,q.x,436,spin,angle,s)
+   const car=g=>trolley(g,q.x,436,spin,angle,s)
+   car(g)
    CedarRoad.foreground(g,q,w,true)
    weather(g,w,s,t,q)
+   nightLenses(g,q,s,w,car)
    rainfall(g,w,s,t,q,speed)
    if(practice){
     // White axle pin meets the red center line on the track.

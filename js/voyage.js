@@ -1933,7 +1933,7 @@ window.Voyage=(()=>{
    function restart(index){
     route=runs[index]
     clear();aim=null;trails.length=0
-    race={index,elapsed:0,next:0,luff:0,warning:false,finished:0,best:false,started:false,markAt:-10,endedAt:-10}
+    race={index,elapsed:0,next:0,luff:0,warned:-20,finished:0,best:false,started:false,markAt:-10,endedAt:-10}
     boat={x:115,y:412,a:Math.atan2(route.marks[0][1]-412,route.marks[0][0]-115),v:0}
     c.setAttribute('aria-description',route.name+' course. '+route.marks.length+' buoys.')
    }
@@ -2038,8 +2038,9 @@ window.Voyage=(()=>{
     const polar=fill*(1-.27*(run-.21)**2)
     if(fill<.27&&throttle>.3&&b.v<28)r.luff+=dt
     else r.luff=0
-    if(r.luff>1&&!r.warning){
-     r.warning=true;api.fx('cloth',.61)
+    // Said again only to someone still stuck a good while later.
+    if(r.luff>1&&age-r.warned>12){
+     r.warned=age;api.fx('cloth',.61)
      api.toast('The sail’s flapping. Zigzag across the wind.',3100)
     }
     b.v=mix(b.v,throttle*polar*gust*158,1-exp(-dt*(throttle?3.1:7.7)))
