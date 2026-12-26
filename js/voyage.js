@@ -1193,7 +1193,7 @@ window.Voyage=(()=>{
    if(s.discover.binoculars){
     const lens=document.createElement('button')
     lens.innerHTML=UI.icon('lens')
-    lens.type='button';lens.title='Binoculars  ·  N'
+    lens.type='button';lens.className='boat-lens';lens.title='Binoculars  ·  N'
     lens.setAttribute('aria-label','Binoculars')
     lens.setAttribute('aria-keyshortcuts','N')
     lens.style.cssText='position:absolute;left:50%;bottom:max(4px,env(safe-area-inset-bottom));transform:translateX(-50%);width:44px;height:44px;display:grid;place-items:center;font-size:19px;opacity:.74;filter:drop-shadow(0 1px 2px #150e09);color:#fff3d5;background:transparent;border:0;cursor:pointer'

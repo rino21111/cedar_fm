@@ -84,7 +84,8 @@
  color:#ffe8be;white-space:nowrap;font:inherit;border-radius:6px;text-shadow:inherit;
  background:#22141aeb;box-shadow:inset 0 0 0 1px #ffd9ac42,0 2px 2px #19090fa6;
 }
-.duet button:disabled{opacity:.53}
+/* It lies over the room, so only the words fade. */
+.duet button:disabled,.rm .duet button:disabled{opacity:1;color:#a08d78}
 .duet button:enabled:hover{background:#44211d}
 .duet button[aria-pressed=true]{color:#aeefd2;background:#142420ed;box-shadow:inset 0 0 0 1px #96f3bf8c}
 .duet button[data-control=arm][aria-pressed=true]{background:#4d211b;color:#ffbd86}

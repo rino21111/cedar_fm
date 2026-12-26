@@ -165,6 +165,7 @@ body:has(#modal[open]) #hud [data-act]{visibility:hidden}
 #modal.medium{width:min(94vw,calc(680*var(--px)))}
 #modal.medium #host{height:auto;max-height:79dvh}
 #flash.over:not(:empty){bottom:5dvh}
+#modal:has(.boat-lens) #flash.over:not(:empty){bottom:max(5dvh,calc(env(safe-area-inset-bottom) + 46px))}
 @media(max-height:520px) and (orientation:landscape){
  #modal{width:97vw}#modal header{height:31px;font-size:16px}#host{height:84dvh}
 }

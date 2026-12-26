@@ -14,7 +14,7 @@
 }
 .clay-bench[data-heat=work] .clay-swatches button:hover {border-color:#ffdda1a1}
 .clay-bench[data-heat=work] .clay-swatches canvas {display:block;cursor:pointer;width:100%;height:100%}
-.clay-bench[data-heat=work] .clay-tools button:disabled {opacity:.57;cursor:default}
+.clay-bench[data-heat=work] .clay-tools button:disabled {opacity:1;cursor:default}
 @container (aspect-ratio < 1.12) {
  .clay-bench[data-heat=work] .clay-swatches {top:max(42px,9cqh)}
  .clay-bench[data-heat=work] .clay-swatches button {width:min(13.5cqw,56px);height:min(13.5cqw,56px)}
