@@ -3249,7 +3249,16 @@ function bouquet(s,api){
  api.show(field?'Bluebell meadow':'The breakfast table',host=>{
   const P=stage(host,field?'Pick, place and move stems. Number keys pick flowers, arrows move the chosen stem, Backspace returns it to the cloth. Enter keeps the arrangement.':'Rearrange the stems by hand. Arrows move a stem, Backspace lays it on the cloth. Enter keeps the arrangement.')
   const {g,cv}=P,cx=270,cy=291
-  const resize=()=>P.resize(540,534)
+  // The case and the cloth keep one size. The view and the table carry on
+  // around them to whatever shape the screen is.
+  let wide=540,high=534,ox=0,oy=0,back
+  const resize=()=>{
+   const r=host.getBoundingClientRect(),ratio=clamp((r.width||540)/(r.height||534),.4,3)
+   wide=round(max(540,534*ratio));high=round(max(534,540/ratio))
+   ox=(wide-540)/2;oy=round((high-534)*.6)
+   P.resize(wide,high);back=null
+  }
+  const at=e=>{const [x,y]=P.point(e);return [x-ox,y-oy]}
   resize();P.listen(window,'resize',resize)
   P.root.classList.add('posy')
   let drag,focus=null,t=0,changed=0
@@ -3324,7 +3333,7 @@ function bouquet(s,api){
   }
   cv.onpointerdown=e=>{
    if(drag)return
-   const [x,y]=P.point(e),f=begin(x,y)
+   const [x,y]=at(e),f=begin(x,y)
    if(!f)return
    const placed=flowers.includes(f)
    cv.setPointerCapture?.(e.pointerId)
@@ -3333,7 +3342,7 @@ function bouquet(s,api){
   }
   cv.onpointermove=e=>{
    if(!drag||e.pointerId!==drag.id)return
-   const [x,y]=P.point(e),q=drag
+   const [x,y]=at(e),q=drag
    if(hypot(x-q.x,y-q.y)>5)q.moved=true
    if(!q.moved)return
    q.py=y
@@ -3368,88 +3377,97 @@ function bouquet(s,api){
    }else return false
    return true
   }
-  const back=canvas(720,712),view=back.getContext('2d')
-  view.scale(4/3,4/3);view.imageSmoothingEnabled=false
-  rect(view,0,0,540,534,'#6d341e')
-  const scene=field?api.art('meadow'):api.art(night(s)?'kitchen-night':'kitchen')||api.art('kitchen')
-  if(scene){
-   if(field){
-    view.drawImage(scene,-414,-25,1010,568)
-    WeatherArt.grade(view,0,0,540,534,s)
-    rect(view,0,0,540,534,'#63351d1b')
-   }else view.drawImage(BrewStation.select(s)(scene),-130,0,860,484)
-  }
   // Out in the meadow the case, the cloth and the flowers take the light
   // of the evening too. The kitchen has a lamp on.
   const light=(g,draw)=>field?WeatherArt.settle(g,s,false,draw):draw(g)
-  const stand=canvas(720,712),b=stand.getContext('2d')
-  b.scale(4/3,4/3);b.imageSmoothingEnabled=false
-  rect(b,0,251,540,283,grad(b,251,283,'#b65528','#86391f','#52291c'))
-  for(let i=0;i<630;i++)rect(b,pr(i)*540,252+pr(i+21)*278,pr(i+77)*61,1,i%2?'#451d1c2c':'#ffc97041')
-  for(let j=1;j<5;j++){
-   const y=252+j*57
-   rect(b,0,y,540,3,'#371f1b');rect(b,0,y+3,540,1,'#ffb66a')
-  }
-  // Shield the arrangement from the busy scenery with the upturned lid
-  // of the picnic hamper. The corners stay open on the afternoon view.
-  // Braided cane, edge bindings, a leather carrying loop and brass stay.
-  b.save();b.translate(270,161);b.rotate(-.025)
-  for(const [w,col] of [[17,ink],[14,'#934222'],[4,'#d37536']]){
-   b.lineWidth=w;b.strokeStyle=col;b.beginPath();b.moveTo(-56,-116)
-   b.bezierCurveTo(-59,-149,57,-149,54,-116);b.stroke()
-  }
-  for(const [pad,c] of [[9,ink],[7,'#af6e39'],[4,'#6d3f20'],[1,'#e5bd76'],[-4,'#f0cb87']])box(b,-177-pad,-115-pad,354+2*pad,230+2*pad,16,c)
-  box(b,-168,-107,336,214,12,grad(b,-110,218,'#b57d40','#e3b269','#efc77e','#e4b168','#b27940'))
-  for(let i=0;i<54;i++)for(let j=0;j<34;j++){
-   const x=6*i-162,y=6*j-102
-   rect(b,x,y,6,1,'#8d4a2825')
-   rect(b,x,y,1,6,'#713c241a')
-   if((i+j)%2)rect(b,x,y,5,4,'#ffdf9c55')
-  }
-  for(let a=0;a<2;a++){
-   b.rotate(a?PI:0)
-   for(let i=-170;i<168;i+=5){
-    line(b,i,-122,i+4,-113,3.5,'#72461e')
-    line(b,i,-122,i+4,-113,1.8,pr(i)>.5?'#dfa455':'#b77938')
+  function paint(){
+   back=canvas(round(wide*4/3),round(high*4/3))
+   const view=back.getContext('2d')
+   view.scale(4/3,4/3);view.translate(ox,oy);view.imageSmoothingEnabled=false
+   rect(view,-ox,-oy,wide,high,'#6d341e')
+   // Move the plate over, and enlarge it only if it can't reach.
+   const cover=(art,x,y,w,h)=>{
+    const k=max(1,wide/w,(oy+260)/h)
+    w*=k;h*=k
+    view.drawImage(art,min(-ox,max(wide-ox-w,x)),min(-oy,max(260-h,y)),w,h)
    }
-   for(let i=-97;i<100;i+=5){
-    line(b,-184,i,-175,i+5,3.8,'#72461e')
-    line(b,-184,i,-175,i+5,1.8,pr(i)>.5?'#dfa455':'#b77938')
+   const scene=field?api.art('meadow'):api.art(night(s)?'kitchen-night':'kitchen')||api.art('kitchen')
+   if(scene){
+    if(field){
+     cover(scene,-414,-25,1010,568)
+     WeatherArt.grade(view,-ox,-oy,wide,high,s)
+     rect(view,-ox,-oy,wide,high,'#63351d1b')
+    }else cover(BrewStation.select(s)(scene),-130,0,860,484)
    }
+   const stand=canvas(back.width,back.height),b=stand.getContext('2d')
+   b.scale(4/3,4/3);b.translate(ox,oy);b.imageSmoothingEnabled=false
+   const table=high-oy-251
+   rect(b,-ox,251,wide,table,grad(b,251,table,'#b65528','#86391f','#52291c'))
+   for(let i=0,n=round(630*wide*table/540/283);i<n;i++)rect(b,pr(i)*wide-ox,252+pr(i+21)*(table-5),pr(i+77)*61,1,i%2?'#451d1c2c':'#ffc97041')
+   for(let y=309;y<high-oy;y+=57){
+    rect(b,-ox,y,wide,3,'#371f1b');rect(b,-ox,y+3,wide,1,'#ffb66a')
+   }
+   // Shield the arrangement from the busy scenery with the upturned lid
+   // of the picnic hamper. The corners stay open on the afternoon view.
+   // Braided cane, edge bindings, a leather carrying loop and brass stay.
+   b.save();b.translate(270,161);b.rotate(-.025)
+   for(const [w,col] of [[17,ink],[14,'#934222'],[4,'#d37536']]){
+    b.lineWidth=w;b.strokeStyle=col;b.beginPath();b.moveTo(-56,-116)
+    b.bezierCurveTo(-59,-149,57,-149,54,-116);b.stroke()
+   }
+   for(const [pad,c] of [[9,ink],[7,'#af6e39'],[4,'#6d3f20'],[1,'#e5bd76'],[-4,'#f0cb87']])box(b,-177-pad,-115-pad,354+2*pad,230+2*pad,16,c)
+   box(b,-168,-107,336,214,12,grad(b,-110,218,'#b57d40','#e3b269','#efc77e','#e4b168','#b27940'))
+   for(let i=0;i<54;i++)for(let j=0;j<34;j++){
+    const x=6*i-162,y=6*j-102
+    rect(b,x,y,6,1,'#8d4a2825')
+    rect(b,x,y,1,6,'#713c241a')
+    if((i+j)%2)rect(b,x,y,5,4,'#ffdf9c55')
+   }
+   for(let a=0;a<2;a++){
+    b.rotate(a?PI:0)
+    for(let i=-170;i<168;i+=5){
+     line(b,i,-122,i+4,-113,3.5,'#72461e')
+     line(b,i,-122,i+4,-113,1.8,pr(i)>.5?'#dfa455':'#b77938')
+    }
+    for(let i=-97;i<100;i+=5){
+     line(b,-184,i,-175,i+5,3.8,'#72461e')
+     line(b,-184,i,-175,i+5,1.8,pr(i)>.5?'#dfa455':'#b77938')
+    }
+    for(const k of [-1,1]){
+     box(b,k*138-12,-125,24,42,3,'#411d19')
+     box(b,k*138-10,-124,20,39,3,grad(b,-125,43,'#b56a34','#6f321b','#903f1e'))
+     rivet(b,k*138,-91,3)
+     line(b,k*138-6,-120,k*138-6,-99,1,'#d19250')
+    }
+    box(b,-18,-122,36,12,3,ink);box(b,-16,-120,32,9,3,brass)
+    for(let j=-1;j<2;j++)rect(b,j*10-3,-119,6,8,'#885525')
+   }
+   for(let j=0;j<41;j++)rect(b,-165,pr(j)*200-99,335,1,'#93532609')
+   for(const k of [-1,1])for(let i=0;i<33;i++)rect(b,k*161,-94+6*i,1.5,3,'#90502d66')
+   b.restore()
    for(const k of [-1,1]){
-    box(b,k*138-12,-125,24,42,3,'#411d19')
-    box(b,k*138-10,-124,20,39,3,grad(b,-125,43,'#b56a34','#6f321b','#903f1e'))
-    rivet(b,k*138,-91,3)
-    line(b,k*138-6,-120,k*138-6,-99,1,'#d19250')
+    const x=270+k*151
+    poly(b,'#5e2f1a85',x,131,x+5,137,x+62*k,303,x+52*k,296)
+    line(b,x,131,x+52*k,291,5,'#4b2520')
+    line(b,x-1,131,x+52*k,291,2,'#e2ac5d')
+    rivet(b,x,131,3)
+    rivet(b,x+52*k,291,4)
    }
-   box(b,-18,-122,36,12,3,ink);box(b,-16,-120,32,9,3,brass)
-   for(let j=-1;j<2;j++)rect(b,j*10-3,-119,6,8,'#885525')
+   oval(b,267,297,203,10,'#45231c61')
+   b.save();b.translate(270,419);b.rotate(.019)
+   box(b,-262,-95,524,219,5,'#30171873')
+   box(b,-262,-102,522,219,5,'#ffdeb0')
+   for(let i=0;i<25;i++){
+    const x=i*21-261,col=field?'#ae281e44':'#284d6642'
+    rect(b,x,-100,11,215,col)
+    if(i<10)rect(b,-261,i*21-99,521,11,col)
+   }
+   for(let k=-260;k<260;k+=6)rect(b,k,-96,4,1,'#904a2973')
+   b.restore()
+   light(view,g=>g.drawImage(stand,-ox,-oy,wide,high))
+   stand.width=0
+   view.translate(-ox,-oy);grit(view,wide,high,round(2000*wide*high/540/534))
   }
-  for(let j=0;j<41;j++)rect(b,-165,pr(j)*200-99,335,1,'#93532609')
-  for(const k of [-1,1])for(let i=0;i<33;i++)rect(b,k*161,-94+6*i,1.5,3,'#90502d66')
-  b.restore()
-  for(const k of [-1,1]){
-   const x=270+k*151
-   poly(b,'#5e2f1a85',x,131,x+5,137,x+62*k,303,x+52*k,296)
-   line(b,x,131,x+52*k,291,5,'#4b2520')
-   line(b,x-1,131,x+52*k,291,2,'#e2ac5d')
-   rivet(b,x,131,3)
-   rivet(b,x+52*k,291,4)
-  }
-  oval(b,267,297,203,10,'#45231c61')
-  b.save();b.translate(270,419);b.rotate(.019)
-  box(b,-262,-95,524,219,5,'#30171873')
-  box(b,-262,-102,522,219,5,'#ffdeb0')
-  for(let i=0;i<25;i++){
-   const x=i*21-261,col=field?'#ae281e44':'#284d6642'
-   rect(b,x,-100,11,215,col)
-   if(i<10)rect(b,-261,i*21-99,521,11,col)
-  }
-  for(let k=-260;k<260;k+=6)rect(b,k,-96,4,1,'#904a2973')
-  b.restore()
-  light(view,g=>g.drawImage(stand,0,0,540,534))
-  stand.width=0
-  grit(view,540,534,2000)
   function snips(){
    g.save();g.translate(152,389);g.rotate(-.17)
    oval(g,119,6,128,15,'#521f232b')
@@ -3499,7 +3517,9 @@ function bouquet(s,api){
   }
   function draw(dt){
    t+=dt
-   g.drawImage(back,0,0,540,534)
+   if(!back)paint()
+   g.drawImage(back,0,0,wide,high)
+   g.save();g.translate(ox,oy)
    light(g,posy)
    box(g,27,450,486,61,3,'#fff1c8')
    for(const x of [36,503])rivet(g,x,480,2)
@@ -3513,6 +3533,7 @@ function bouquet(s,api){
    text(g,instruction,55,496,14,'#804525','left')
    box(g,337,459,151,44,5,'#3d231c');box(g,339,460,147,39,4,grad(g,460,39,'#628670','#234338'))
    text(g,!flowers.length?'Put away':field?'Take home':'Keep',412,486,18)
+   g.restore()
   }
   P.run(draw)
   return {key,destroy:P.destroy}
