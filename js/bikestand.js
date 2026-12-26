@@ -559,6 +559,14 @@ window.BikeStand=(()=>{
    if(until>t)return msg
    if(q.tab===0)return keys?'F or R selects a tyre. Pump with ↓ and ↑. Hold B to bleed.':
     'Match the marked pressures. Slide the handle up and down. Hold the red valve to bleed air.'
+   if(q.tab===1&&q.touched){
+    const {grit,dry,excess}=film(q)
+    if(grit<=.15){
+     if(dry>.18&&q.tool!=='oil')return 'The grit is off. Pick Oil and turn the pedal again.'
+     if(dry<=.18&&excess>.18&&q.tool!=='rag')return 'Every roller is oiled. Pick Rag to wipe the excess.'
+     if(dry<=.18&&excess<=.18)return 'The chain is ready.'
+    }
+   }
    if(q.tab===1)return keys?'R rag · O oil · I inspect. Hold Space to backpedal. Watch the red link come round.':
     q.tool==='oil'?'Backpedal at a steady pace. Watch for the red link to come round. Wipe off any drips.':
     q.tool==='free'?'Turn the pedal backwards to inspect. Look for golden rollers and wipe away drips.':

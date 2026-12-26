@@ -967,14 +967,14 @@
     else show('Take the cup. '+(!d.railBridge?'I saved spring water for the bowls.':''))
    }else if(cupAt!=null||moveAt!=null&&steepAt==null)show('')
    else if(steepAt!=null)show('Pour when the tea matches the dot on its jar.',liquor(tea,1))
-   else if(fillAt==null)show(tea>=0?Blends.title(tea,bits,false)+'  ·  Fill from the tap.':d.foraged?'Fresh leaves in the green book. Or brew straight from a jar.':'Cold spring water from the brass tap.')
-   else if(tea<0)show('Three jars of leaves. Their labels say when to pour.')
+   else if(fillAt==null)show(tea>=0?Blends.title(tea,bits,false)+'  ·  Fill from the tap.':d.foraged?'Fresh leaves in the green book. Or brew straight from a jar.':'Turn the brass tap to fill the kettle.')
+   else if(tea<0)show('Choose a jar of leaves. Its label says when to pour.')
    else{
-    const clue=['Tiny pearls at the bottom.','A plume of steam.','Wait for the kettle to sing.'][tea]
+    const clue=['tiny pearls at the bottom','a plume of steam','the kettle to sing'][tea]
     const blend=teaKinds[tea]
     const missed=heatNow()>tea
     if(missed)show(blend.name+' likes cooler water. Try the tap again, or pour now.')
-    else show(blend.name+'  ·  '+clue+' Pour from the kettle.')
+    else show(blend.name+'  ·  Wait for '+clue+', then pour from the kettle.')
    }
   }
   function take(i){
