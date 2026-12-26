@@ -607,7 +607,7 @@
   }
   layout()
   const resize=new ResizeObserver(layout);resize.observe(el)
-  const art=id=>TeaLight.plate(id,api.art(id),s)
+  const art=id=>LeafLight.plate(id,api.art(id),s)
   function show(line,swatch=''){
    if(words.textContent!==line)words.textContent=line
    if(words.dataset.swatch!==swatch){

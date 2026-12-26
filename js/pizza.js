@@ -208,7 +208,16 @@
   const bowls=root.querySelector('.pz-bowls'),bar=root.querySelector('.pz-bar'),note=bar.firstChild
   const refined=api.state.deckArt==='refined'
   const original=servingBoard(Scene.art('peel'))
-  const board=refined?maplePeel(original):original
+  let board=refined?maplePeel(original):original
+  const dull=LeafLight.dullness(api.state)
+  if(dull>.02){
+   // The day board is kept for prints, so the evening one is a copy.
+   const copy=document.createElement('canvas')
+   copy.width=1280;copy.height=720
+   copy.getContext('2d').drawImage(board,0,0)
+   LeafLight.fade('peel',copy,dull)
+   board=copy
+  }
   const boards={}
   const still=api.reduced,tempo=still?.62:1,fx=(n,l=1)=>api.fx(n,l)
   const night=api.sky().minute>=1110||api.sky().minute<325
@@ -848,10 +857,10 @@
    c.save()
    if(tall){c.translate(720,0);c.rotate(Q)}
    // Use the player's real pantry even before dressing and after cutting.
-   const prepared=boards.all??=PizzaBowls.paint(board,layout)
+   const prepared=boards.all??=PizzaBowls.paint(board,layout,1-dull)
    // Clear the sauce side for the dipper. The other tray still
    // reflects this save's harvest, including on the first bake.
-   const surface=canDrizzle()?(boards.finish??=PizzaBowls.finish(board,layout)):prepared
+   const surface=canDrizzle()?(boards.finish??=PizzaBowls.finish(board,layout,1-dull)):prepared
    c.drawImage(surface,0,0)
    c.restore()
    c.save()

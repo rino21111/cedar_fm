@@ -34,7 +34,8 @@ window.PizzaBowls=(()=>{
   // Retain the incoming order for the controller's number keys.
   return Object.fromEntries(kinds.map(id=>[id,places[id]]))
  }
- function draw(board,layout){
+ // The sun is 1 by day, and fades to nothing after dark or in rain.
+ function draw(board,layout,sun=1){
   const canvas=document.createElement('canvas')
   canvas.width=1280;canvas.height=720
   const g=canvas.getContext('2d')
@@ -81,7 +82,7 @@ window.PizzaBowls=(()=>{
    g.save()
    if(!right){g.translate(349,679);g.rotate(Math.PI)}
    else g.translate(957,34)
-   g.globalCompositeOperation='screen'
+   g.globalCompositeOperation='screen';g.globalAlpha=sun
    for(const [cx,cy,length,thick] of [[5,29,48,21],[31,59,38,14],[133,15,44,15],[161,42,61,21],[199,71,39,16],[181,98,21,13],[231,133,29,17]]){
     for(let i=-length;i<=length;i+=4){
      const top=Math.round((cy-.83*i+Math.sin(i*12)*3)/3)*3
@@ -261,9 +262,9 @@ window.PizzaBowls=(()=>{
   }
   return canvas
  }
- function finish(board,places){
+ function finish(board,places,sun=1){
   const right=Object.keys(places).filter(id=>places[id][0]>640)
-  return draw(draw(board,layout(['red','cheese',...right])),null)
+  return draw(draw(board,layout(['red','cheese',...right]),sun),null,sun)
  }
  return {layout,paint:draw,finish}
 })()

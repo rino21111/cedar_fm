@@ -3364,16 +3364,22 @@ function bouquet(s,api){
    }else return false
    return true
   }
-  const back=canvas(720,712),b=back.getContext('2d')
-  b.scale(4/3,4/3);b.imageSmoothingEnabled=false
-  rect(b,0,0,540,534,'#6d341e')
+  const back=canvas(720,712),view=back.getContext('2d')
+  view.scale(4/3,4/3);view.imageSmoothingEnabled=false
+  rect(view,0,0,540,534,'#6d341e')
   const scene=field?api.art('meadow'):api.art(night(s)?'kitchen-night':'kitchen')||api.art('kitchen')
   if(scene){
    if(field){
-    b.drawImage(scene,-414,-25,1010,568)
-    rect(b,0,0,540,534,night(s)?'#0e1636bb':s.rain>.5?'#1c254547':'#63351d1b')
-   }else b.drawImage(BrewStation.select(s)(scene),-130,0,860,484)
+    view.drawImage(scene,-414,-25,1010,568)
+    WeatherArt.grade(view,0,0,540,534,s)
+    rect(view,0,0,540,534,'#63351d1b')
+   }else view.drawImage(BrewStation.select(s)(scene),-130,0,860,484)
   }
+  // Out in the meadow the case, the cloth and the flowers take the light
+  // of the evening too. The kitchen has a lamp on.
+  const light=(g,draw)=>field?WeatherArt.settle(g,s,false,draw):draw(g)
+  const stand=canvas(720,712),b=stand.getContext('2d')
+  b.scale(4/3,4/3);b.imageSmoothingEnabled=false
   rect(b,0,251,540,283,grad(b,251,283,'#b65528','#86391f','#52291c'))
   for(let i=0;i<630;i++)rect(b,pr(i)*540,252+pr(i+21)*278,pr(i+77)*61,1,i%2?'#451d1c2c':'#ffc97041')
   for(let j=1;j<5;j++){
@@ -3437,7 +3443,9 @@ function bouquet(s,api){
   }
   for(let k=-260;k<260;k+=6)rect(b,k,-96,4,1,'#904a2973')
   b.restore()
-  grit(b,540,534,2000)
+  light(view,g=>g.drawImage(stand,0,0,540,534))
+  stand.width=0
+  grit(view,540,534,2000)
   function snips(){
    g.save();g.translate(152,389);g.rotate(-.17)
    oval(g,119,6,128,15,'#521f232b')
@@ -3456,9 +3464,7 @@ function bouquet(s,api){
    rivet(g,108,0,7)
    g.restore()
   }
-  function draw(dt){
-   t+=dt
-   g.drawImage(back,0,0,540,534)
+  function posy(g){
    g.save();g.translate(cx,cy)
    const trail=drag&&drag.moved&&drag.py>=291
    const group=flowers.filter(f=>!trail||f!==drag.f)
@@ -3486,12 +3492,17 @@ function bouquet(s,api){
     stem(g,{x:0,y:0,kind:drag.f.kind},11,85);flower(g,drag.f.kind)
     g.restore()
    }
+  }
+  function draw(dt){
+   t+=dt
+   g.drawImage(back,0,0,540,534)
+   light(g,posy)
    box(g,27,450,486,61,3,'#fff1c8')
    for(const x of [36,503])rivet(g,x,480,2)
    const heading=focus?species[focus.kind]+'   ·   '+flowers.length+' / '+limit:field?'Meadow cuttings':limit<9?'In the vase   ·   '+flowers.length+' / '+limit:'By the window'
    text(g,heading,55,475,18,'#563222','left')
    let instruction
-   if(!n)instruction=vase?'Drag a stem down to the cloth':'Snip the tie or drag a stem down'
+   if(!field&&!loose.length)instruction=vase?'Drag a stem down to the cloth':'Snip the tie or drag a stem down'
    else if(flowers.length)instruction='Drag back to the cloth to remove'
    else if(field)instruction='Tap a stem or place it by hand'
    else instruction=vase?'Put the stems back in the vase':'Put the stems back in the jug'

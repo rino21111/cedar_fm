@@ -362,7 +362,7 @@ window.Blends=(()=>{
     }
     g.restore()
    }
-   const bg=TeaLight.plate('blendbook',api.art('blendbook'),s)
+   const bg=LeafLight.plate('blendbook',api.art('blendbook'),s)
    const jars=api.art('teawater')
    const seals=['#62712e','#be491b','#28527b']
    const px=(x,y,w,h,id,label)=>hits.push({x,y,w,h,id,label})

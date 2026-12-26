@@ -422,6 +422,21 @@
    cx=round(w/2);cy=round(h*.46)
    bg=null;g.imageSmoothingEnabled=false
   }
+  const evening=(g,draw)=>WeatherArt.settle(g,sky,false,draw)
+  // Ease the kettle grill into its night colours through dusk. Its coals
+  // stay lit, so it can't just be darkened.
+  let ember
+  function iron(...args){
+   const dusk=WeatherArt.hour(sky).night
+   if(dusk<.98)Coals.closeup(g,...args,false)
+   if(dusk<.02)return
+   ember??=document.createElement('canvas').getContext('2d')
+   if(ember.canvas.width!==w||ember.canvas.height!==h){ember.canvas.width=w;ember.canvas.height=h}
+   ember.setTransform(1,0,0,1,0,0);ember.clearRect(0,0,w,h)
+   ember.setTransform(1,0,0,1,cx,cy);ember.imageSmoothingEnabled=false
+   Coals.closeup(ember,...args,true)
+   g.save();g.globalAlpha=dusk<.98?dusk:1;g.drawImage(ember.canvas,-cx,-cy);g.restore()
+  }
   function draw(dt){
    t+=dt
    if(hintUntil&&t>hintUntil)hint('')
@@ -457,8 +472,8 @@
    g.globalAlpha=1;g.save();g.translate(cx,cy)
    if(done){
     if(bg.night)glow(g,-75,64,269,'#fe812242')
-    if(refined)placeSetting(g)
-    plate(g,cook.toast)
+    // The table is laid in the same light as the sand around it.
+    evening(g,c=>{if(refined)placeSetting(c);plate(c,cook.toast)})
    }
    else{
     oval(g,9,118,162,35,'#2716274a')
@@ -467,7 +482,7 @@
      oval(g,130*k,137,18,4,'#32152b91')
      oval(g,103*k,112,14,4,'#32152b66')
     }
-    Coals.closeup(g,now,cook?.started?.94:.62,!!fish,refined,bg.night)
+    iron(now,cook?.started?.94:.62,!!fish,refined)
     if(cook?.alder){
      for(let j=0;j<28;j++){
       const a=j*.903,x=round(cos(a)*137),y=round(sin(a)*49)
@@ -503,17 +518,21 @@
       cast.globalCompositeOperation='source-in'
       cast.fillStyle='#4e191892';cast.fillRect(0,0,256,176)
      }
-     g.drawImage(contact,x+3-128,y+4-88)
-     g.globalAlpha=.31;g.drawImage(contact,x+5-128,y+6-88);g.globalAlpha=1
+     evening(g,c=>{
+      c.drawImage(contact,x+3-128,y+4-88)
+      c.globalAlpha=.31;c.drawImage(contact,x+5-128,y+6-88);c.globalAlpha=1
+     })
     }else{
      g.save();g.globalAlpha=1-lift*.54
      oval(g,x+3,y+6,wide*.49,wide*(cut==='steak'?.23:cut?.18:deep?.22:.129),'#230d1699')
      g.restore()
-     if(flight)turner(g,x,y,wide,gesture,lift)
+     if(flight)evening(g,c=>turner(c,x,y,wide,gesture,lift))
     }
     g.save();g.translate(round(x),round(y-47*lift));g.rotate(-.07*lift)
     g.scale(1,max(.12,abs(cos(progress*PI)))*(1-.065*sin(settle*PI/.22)))
-    CookFish.draw(g,fish,0,0,wide,cook.skin[upper],bottom,now,upper)
+    const food=c=>CookFish.draw(c,fish,0,0,wide,cook.skin[upper],bottom,now,upper)
+    if(done)evening(g,food)
+    else food(g)
     g.restore()
     if((hot||done)&&!flight){
      const smoke=!done&&(bottom>1.19||cook.toast?.[lower]>1.1)
@@ -528,12 +547,14 @@
     }
    }
    if(bg.night&&done){
-    // Coals to the left, cool reflected lake light on the far rim.
-    const light=g.createRadialGradient(-124,54,15,-124,54,356)
-    light.addColorStop(0,'#e9530c0f')
-    light.addColorStop(.58,'#13163633')
-    light.addColorStop(1,'#07103866')
-    g.fillStyle=light;g.fillRect(-cx,-cy,w,h)
+    // The coals are just off to the left, and warm that side of the table.
+    const light=g.createRadialGradient(-150,54,15,-150,54,380)
+    light.addColorStop(0,'#ffae5cc4')
+    light.addColorStop(.5,'#ff9a4a70')
+    light.addColorStop(1,'#ff9a4a00')
+    g.fillStyle=light
+    g.globalCompositeOperation='overlay';g.fillRect(-cx,-cy,w,h)
+    g.globalCompositeOperation='screen';g.globalAlpha=.24;g.fillRect(-cx,-cy,w,h)
    }
    g.restore()
   }

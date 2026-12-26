@@ -1,7 +1,7 @@
-// The tea house close-ups were painted with sun coming through the leaves.
-// This takes the patches off the wood and the cloth after dark and in rain.
-// The grain, the pots and the plants keep their own colours.
-const TeaLight=(()=>{
+// The tea house and pizza close-ups were painted with sun coming through
+// the leaves. This takes the patches off the wood and the cloth after dark
+// and in rain. The grain, the pots and the plants keep their own colours.
+const LeafLight=(()=>{
  const W=1280,H=720
  const kettle=[49,300,50,236,79,189,129,159,186,147,250,159,304,196,318,243,318,282,382,286,384,314,354,350,334,379,334,511,47,511]
  const tap=[93,36,143,33,145,13,280,14,280,50,217,54,220,156,180,156,177,120,125,120,94,93]
@@ -25,6 +25,8 @@ const TeaLight=(()=>{
    [39,247,118,247,93,316,41,316],[39,430,118,430,93,499,41,499]]],
   claywheel:[[187,0,750,336,wheel,[187,10,214,50,214,186,187,186],[187,171,230,171,218,357,187,357]],
    [0,336,960,540,wheel,[0,336,216,336,216,352,171,360,171,457,0,457],[179,386,132,486,136,519,829,519,832,479,768,386],[743,329,960,329,960,357,921,367,875,367,871,346]]],
+  peel:[[240,0,960,182,bowl(478.5,247,235,235),bowl(813,109,71,71),[225,80,285,80,285,132,225,132],[670,75,715,75,715,112,670,112]],
+   [84,481,440,540,[0,481,84,481,101,530,90,540,0,540]]],
   blendbook:[[0,0,960,540,[43,8,917,8,917,494,43,494],[464,490,495,490,495,537,464,537]]]
  }
  const cels=new Map()
@@ -121,16 +123,18 @@ const TeaLight=(()=>{
   cels.set(id,cel)
   return cel
  }
+ const dullness=s=>Math.max(WeatherArt.hour(s).night,Math.min(1,s.rain*1.2))
+ function fade(id,tile,dull){
+  const cel=dull>.02&&shaded(id,tile)
+  if(!cel)return
+  const g=tile.getContext('2d')
+  g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=dull;g.drawImage(cel,0,0);g.restore()
+ }
  // A fresh tile each time: the close-ups paint on theirs, then release it.
  function plate(id,img,s){
   const tile=SceneRaster.prepare(img,W,H)
-  if(!areas[id])return tile
-  const dull=Math.max(WeatherArt.hour(s).night,Math.min(1,s.rain*1.2)),cel=dull>.02&&shaded(id,tile)
-  if(cel){
-   const g=tile.getContext('2d')
-   g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=dull;g.drawImage(cel,0,0);g.restore()
-  }
+  if(areas[id])fade(id,tile,dullness(s))
   return tile
  }
- return {plate}
+ return {plate,fade,dullness}
 })()
