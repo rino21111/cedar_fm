@@ -342,7 +342,7 @@ window.Darkroom=(()=>{
   let r=paused||P.fresh(),legacyMap,film,latent,load,negative,reference,legacyProof
   let touch,point,prev,held=false,loupe=false,aim=0,arrow=0,knob
   let last=0,delta=0,raf=0,clock=0,lastPaint=0,lastSave=0,lastSplash=0,closed=false,changed=false
-  let waiting=false,warning=false,contact=0,receipt
+  let waiting=false,warning=false,contact=0,receipt,pressing=null,dried=-Infinity
   const time=()=>P.seconds(r.time),steps=()=>bands(r.time)
   const proof=()=>reference||r
   const viewing=()=>r.stage==='view'||!!reference||legacyProof
@@ -689,7 +689,7 @@ window.Darkroom=(()=>{
      if(z.age>=60){transition('stop');return}
     }else if(r.stage==='stop'){
      if(z.stop>=1&&b('fix').disabled)b('fix').disabled=false
-    }else if(z.fix>=1){transition('view');return}
+    }else if(z.fix>=1){transition('view');dried=performance.now();return}
     if(Math.abs(z.flow)>.41&&clock-lastSplash>1.2){api.fx('water',.16);lastSplash=clock}
    }
    changed=true
@@ -815,9 +815,14 @@ window.Darkroom=(()=>{
    if(k==='save'){filePrint();if(f.fixed)leave();return}
    if(testing()&&/^[0-4]$/.test(k))choose(+k)
   }
+  // The last bath ends on its own, often under a thumb still rocking the
+  // tray. A press only counts for the button it began on.
+  panel.onpointerdown=e=>{
+   pressing=performance.now()-dried>450?e.target.closest('button'):null
+  }
   panel.onclick=e=>{
-   const key=e.target.closest('button')?.dataset.name
-   if(key!=null)act(key)
+   const target=e.target.closest('button'),key=target?.dataset.name
+   if(key!=null&&(!e.detail||target===pressing))act(key)
   }
   function inspect(p){
    const [x,y]=p

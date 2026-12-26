@@ -62,7 +62,7 @@ function gallery(frame,stage,strip=false){
   photo.getBoundingClientRect=()=>({left:0,top:0,width:768,height:512})
   photo.onpointerdown({button:0,clientX:x,clientY:200})
  }
- return {key,lab,album,files,buttons,pickTime,close:tool.destroy}
+ return {key,lab,album,files,buttons,pickTime,panel:()=>host.children[0].children[1],close:tool.destroy}
 }
 
 test('a negative can only enter hand printing, D and Space cannot develop it',()=>{
@@ -149,5 +149,20 @@ test('a full disk permits saving the same sheet again, never exposing it again',
  assert.equal(JSON.parse(g.files['A.bench']).stage,'view')
  assert.ok(g.buttons.has('save'))
  for(const name of ['easel','again','reset','start'])assert.ok(!g.buttons.has(name))
+ g.close()
+})
+
+test('a thumb still rocking the tray cannot press Back when the print dries',()=>{
+ const g=gallery({id:'A'},'view',true)
+ g.key('e')
+ const panel=g.panel()
+ const button=name=>({dataset:{name},closest(){return this}})
+ const rock=button('left'),back=button('back')
+ panel.onpointerdown({target:rock})
+ panel.onclick({detail:1,target:back})
+ assert.ok(g.album.hidden,'the release left the darkroom')
+ panel.onpointerdown({target:back})
+ panel.onclick({detail:1,target:back})
+ assert.ok(!g.album.hidden,'a real press still goes back')
  g.close()
 })
