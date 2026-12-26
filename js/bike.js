@@ -708,7 +708,7 @@ function landscape(g,q,s,t,w,hand=false){
    rect(g,u-11,y,44,8,'#583e32')
   }
   rect(g,0,y,w,6,'#352722');rect(g,0,y,w,2,'#dab781')
-  if(tx>-210&&tx<w+350)miniTrain(g,tx,y-37)
+  if(tx>-210&&tx<w+350){miniTrain(g,tx,y-37);if(WeatherArt.hour(s).night>.02)carriages.watch(g,tx,y-37)}
  }})
  if(hand){
   tracks(g,q.pos,w,X,422)
@@ -842,9 +842,63 @@ function miniTrain(g,x,y){
  g.drawImage(train,x-259,y-5,390,45)
  glow(g,x+124,y+14,27,'#ffae3484');oval(g,x+124,y+14,3,3,'#fff7af')
 }
+// The sleeper's windows burn through the night. They are lit again above
+// its shade, except where a trunk, fern or fence was painted in front:
+// anything that changed since the train went by hides them.
+const carriages=(()=>{
+ let seen,now,glass,at
+ const pane=(w,h)=>canvas(w,h).getContext('2d')
+ function watch(g,x,y){
+  const m=g.getTransform(),W=round(425*m.a),H=round(66*m.d)
+  if(!seen||seen.canvas.width!==W||seen.canvas.height!==H){
+   seen=pane(W,H);now=pane(W,H);glass=pane(W,H)
+   glass.fillStyle='#000';glass.fillRect(0,0,W,H);glass.scale(W/425,H/66);glass.translate(265,15)
+   const windows=new Path2D,bright=[]
+   for(let j=0;j<3;j++){
+    for(let k=0;k<6;k++){
+     const a=5+k*16+(k>2?21:0)-128*j
+     if((j*6+k)%5===2||!((j+k)%3))continue
+     windows.rect(a+2,9,11,8);bright.push(a+7.5)
+    }
+    windows.rect(58-128*j,7,10,11);bright.push(63-128*j)
+   }
+   glass.save();glass.clip(windows)
+   glass.drawImage(frameArt.get('sleeperTrain'),-259,-5,390,45)
+   glass.restore()
+   for(const u of bright)glow(glass,u,13,15,'#ff9a3638')
+   glow(glass,124,14,27,'#ffae3484');oval(glass,124,14,3,3,'#fff7af')
+  }
+  at=[round((x-265)*m.a+m.e),round((y-15)*m.d+m.f)]
+  seen.globalCompositeOperation='copy'
+  seen.drawImage(g.canvas,...at,W,H,0,0,W,H)
+ }
+ // Take away whatever still matches, before the shade goes on.
+ function hide(g){
+  if(!at)return
+  const {width:W,height:H}=now.canvas
+  now.globalCompositeOperation='copy'
+  now.drawImage(g.canvas,...at,W,H,0,0,W,H)
+  now.globalCompositeOperation='difference';now.drawImage(seen.canvas,0,0)
+  now.globalCompositeOperation='saturation';now.fillStyle='#808080';now.fillRect(0,0,W,H)
+  now.globalCompositeOperation='lighter'
+  for(let i=0;i<4;i++)now.drawImage(now.canvas,0,0)
+  now.globalCompositeOperation='difference';now.fillStyle='#fff';now.fillRect(0,0,W,H)
+  now.globalCompositeOperation='multiply';now.drawImage(glass.canvas,0,0)
+ }
+ function light(g,amount){
+  if(!at)return
+  g.save();g.setTransform(1,0,0,1,0,0)
+  g.globalCompositeOperation='screen';g.globalAlpha=amount
+  g.drawImage(now.canvas,...at);g.restore()
+  at=null
+ }
+ return {watch,hide,light}
+})()
 function weather(g,w,s,t,q){
  const top=q.upper||0,h=540+top+(q.lower||0)
+ carriages.hide(g)
  WeatherArt.grade(g,0,-top,w,h,s)
+ carriages.light(g,WeatherArt.hour(s).night)
 }
 function rainfall(g,w,s,t,q,speed=q.speed){
  if(s.rain<=.05||s.calm)return

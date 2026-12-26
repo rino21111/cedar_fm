@@ -589,7 +589,8 @@ function glowNight(g,w,s,q){
  signs(g,q,s,0,w,(u)=>snap(w*.5+u-q.cam),true)
  g.restore()
  for(const [x,y,b,h,key,kind] of q.hits){
-  if(kind==='ring'){halo(g,x+64, y+60,50,'#ffbf4490')}
+  // Shines only until it has been found.
+  if(kind==='ring'&&!s.discover.bellPath){halo(g,x+64, y+60,50,'#ffbf4490')}
   if(kind==='door'&&h>112){
    const [dx,dy]=porches[key],u=snap(x+dx),v=snap(y-34+dy)
    halo(g,u,v+4,54,'#ff8b20af');halo(g,u,v,16,'#ffe061a9')
