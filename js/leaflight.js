@@ -27,12 +27,16 @@ const LeafLight=(()=>{
    [0,336,960,540,wheel,[0,336,216,336,216,352,171,360,171,457,0,457],[179,386,132,486,136,519,829,519,832,479,768,386],[743,329,960,329,960,357,921,367,875,367,871,346]]],
   peel:[[240,0,960,182,bowl(478.5,247,235,235),bowl(813,109,71,71),[225,80,285,80,285,132,225,132],[670,75,715,75,715,112,670,112]],
    [84,481,440,540,[0,481,84,481,101,530,90,540,0,540]]],
-  blendbook:[[0,0,960,540,[43,8,917,8,917,494,43,494],[464,490,495,490,495,537,464,537]]]
+  blendbook:[[0,0,960,540,[43,8,917,8,917,494,43,494],[464,490,495,490,495,537,464,537]]],
+  stationwall:[[159,165,447,383,[270,234,348,234,348,333,270,333],[309,167,376,167,376,201,371,201,371,217,326,217,309,195],[410,179,419,179,425,193,423.5,217,418,220.5,410,220.5,404.5,217,403,193]]],
+  stationfloor:[[0,385,960,540]]
  }
+ // Ivy, ferns and pipes cross these boards. Tell the wood by its colour.
+ const boards=new Set(['stationwall','stationfloor'])
  const cels=new Map()
  // Average R pixels each way, so a line of grain is not taken for shade.
  // Crisp leaf shapes need a closer look than broad shafts of sun.
- function tone(q,c,area,R){
+ function tone(q,c,area,R,timber){
   c.clearRect(0,0,W,H)
   const [left,top,right,bottom,...keep]=area,k=W/960
   c.fillRect(left*k,top*k,(right-left)*k,(bottom-top)*k)
@@ -45,6 +49,7 @@ const LeafLight=(()=>{
   }
   c.globalCompositeOperation='source-over'
   const mask=c.getImageData(0,0,W,H).data
+  if(timber)for(let i=0;i<q.length;i+=4)if(q[i]<q[i+1]*1.18||q[i]<q[i+2]*1.18)mask[i+3]=0
   const sum=new Float32Array(W*4),near=new Float32Array(W*4),lit=new Uint8Array(W),bins=new Uint32Array(256)
   const from=q.slice(),shades=[]
   const add=(y,n)=>{
@@ -114,7 +119,7 @@ const LeafLight=(()=>{
    const g=el.getContext('2d'),c=mask.getContext('2d',{willReadFrequently:true})
    g.drawImage(tile,0,0)
    const all=g.getImageData(0,0,W,H)
-   for(const area of areas[id])tone(all.data,c,area,id.startsWith('tea')?3:1)
+   for(const area of areas[id])tone(all.data,c,area,id.startsWith('tea')?3:1,boards.has(id))
    g.putImageData(all,0,0);cel=el
   }catch{}
   mask.width=0
