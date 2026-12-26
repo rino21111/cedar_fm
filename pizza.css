@@ -117,5 +117,11 @@
    the table beside it, and the oven reading clears the oil bottle. */
 @media(min-aspect-ratio:1/1){
  .pizza-stage:not([data-phase=result],[data-phase=fire]) .pz-note{position:absolute;grid-column:1/-1;left:29cqw;width:max-content;bottom:max(3.4cqh,env(safe-area-inset-bottom));translate:-50%;max-width:32cqw}
- .pizza-stage:not([data-phase=fire]) .pz-stove{left:10cqw}
+ .pizza-stage:not([data-phase=fire]) :is(.pz-stove,.pz-photo){left:10cqw}
+}
+/* On a desktop the score joins the marks on one line, clear of the board. */
+@media(min-aspect-ratio:1/1) and (min-width:1000px) and (min-height:461px){
+ .pizza-stage[data-phase=result] .pz-note:has(.pz-marks){grid-template-columns:auto auto;align-items:center;column-gap:1.2em}
+ .pizza-stage[data-phase=result] .pz-note:has(.pz-marks)>span{grid-column:1/3}
+ .pizza-stage .pz-note .pz-marks{flex-wrap:nowrap}
 }

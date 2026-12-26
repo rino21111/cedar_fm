@@ -180,7 +180,7 @@ window.PourOver=(()=>{
   const notes=[
    q.rinse<.79?'A papery edge. Wet the whole filter before adding coffee.':q.level<.87?'A slope left one side of the bed too thin.':q.skew>.52?'The cone sat high on one side.':'Clean paper, a flat bed and an even start.',
    q.early>51?'A heavy first pour washed through the bloom.':q.early<30?'The first pour left dry pockets.':q.primed<.69?'Gas was trapped under a few dry spots.':'The grounds puffed up and settled gently.',
-   q.flood>1?'The cone overflowed. Leave time for it to drain.':q.spill>8?'Some water missed the filter.':bypass>.042?'Water ran down the paper instead of through the bed.':q.wash>1?'The water rose high enough to carry fines up the sides.':uneven>.85?'One patch took most of the water. Sweep across more of the bed.':uneven>.46?'A few pale spots in the bed. Try a slow spiral in and out.':'A gentle, even sweep over the grounds.',
+   q.flood>1?'The cone overflowed. Leave time for it to drain.':q.spill>8?'Some water missed the filter.':bypass>.042?'Water ran down the paper instead of through the bed.':q.wash>1?'The water rose high enough to carry fines up the sides.':uneven>.85?'One patch took most of the water. Sweep across more of the bed.':uneven>.46?'A few pale spots in the bed. Circle a little wider.':'A gentle, even sweep over the grounds.',
    strength>88?'A rounded body and a clear finish.':weak?'A watery cup. Keep more water in contact with the coffee.':'A short, concentrated cup. Let a little more through.',
    finish>84?'The grind and water temperature suited these beans.':(extraction<0?'Sharp and a little sour. ':'A dry, bitter finish. ')+grindAdvice
   ]
@@ -249,9 +249,14 @@ window.PourOver=(()=>{
   empty:['Swipe sideways to tip out the water.','Hold Space to tip out the water.'],
   load:['Tip the grounds into the filter.','Hold Space to add the grounds.'],
   level:['Nudge the cone from side to side.','Hold Space to level. Arrows set heat.'],
-  pour:['Hold to pour. Release to rest.','Arrows aim. Hold Space to pour.'],
   drain:['Listen for the last few drops.','Listen for the last few drops.']
  }
+ // Keep pace with the recipe on the card. Say when to stop for the
+ // bloom, when to pick the kettle up again and when there's enough.
+ const pouring=q=>q.water>=245?['Let the last of it drain.','Let the last of it drain.']:
+  q.water>=36&&q.seconds<30?['Let it bloom until 0:30.','Let it bloom until 0:30.']:
+  q.water>=36?['Circle wide again to 250 g.','Space and arrows again to 250 g.']:
+  ['Hold and circle wide to 40 g.','Space pours, arrows aim. To 40 g.']
  // A dialog opened after the walk to the counter can inherit keyboard
  // focus even if a finger sent the player there.
  let keyboard=false
@@ -328,7 +333,7 @@ window.PourOver=(()=>{
     if(q.phase==='rinse')relabel(nextEl,q.water>1?'Set down':'Skip rinse')
    }
    if(q.phase!=='result'){
-    const hint=brief&&flashing>t?brief:tips[q.phase]?.[keys?1:0]
+    const hint=brief&&flashing>t?brief:(q.phase==='pour'?pouring(q):tips[q.phase])?.[keys?1:0]
     setText(tip,hint)
     if(board.getAttribute('aria-label')!==hint)board.setAttribute('aria-label',hint)
    }

@@ -265,7 +265,7 @@
      if(keyboard)return p.dough.holes.length?'Space to pinch':'← → move · Space pull · ↓ tuck'
      return p.dough.holes.length?'Tap to pinch':p.dough.pulls?'':'Drag to stretch'
     case 'sauce':case 'cheese':case 'top':case 'glaze':
-     return dishes.find(([kind])=>kind===p.tool)?.[1]||''
+     return dishes.find(([kind])=>kind===p.tool)?.[1]||(keyboard?'Pick a bowl by its letter':'Pick a bowl')
     case 'bake':
      if(checking)return ''
      if(keyboard)return 'Space turns · Shift + ← → slides · ↑ lifts'
