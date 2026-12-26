@@ -259,16 +259,26 @@
 .cf-lab .cf-console{align-self:center}
 @media(min-aspect-ratio:1/1) and (min-height:531px){
  .cf-lab{--case:clamp(236px,24vw,340px);width:min(94vw,calc(132dvh + var(--case) - 108px),1510px)}
+ /* One height for every step, so the panel keeps its place and the red
+    button is always at the bottom of it. */
+ .cf-lab .cf-console{min-height:18.4em;grid-template-rows:auto 1fr}
+ .cf-lab .cf-controls{display:flex;flex-direction:column}
+ .cf-lab .cf-controls>.cf-red:last-child{margin-top:auto}
 }
 @media(max-aspect-ratio:1/1),(max-width:540px) and (min-height:530px){
- .cf-lab .cf-console{max-width:470px}
+ /* The picture, its note and the top of the panel stay put. Only the
+    foot of the panel moves as the steps need more or fewer buttons. */
+ .cf-lab{grid-template-rows:auto auto minmax(18.6em,auto)}
+ .cf-lab .cf-note{grid-row:2}
+ .cf-lab .cf-console{max-width:470px;grid-row:3;align-self:start}
  .cf-lab .cf-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:.42em}
- .cf-lab :is(.cf-timer-bar,.cf-log,.cf-switches,.cf-readout),.cf-lab .cf-controls>:only-child,.cf-lab .cf-controls>:last-child:nth-child(even):is(.cf-red){grid-column:1/-1}
+ .cf-lab :is(.cf-timer-bar,.cf-log,.cf-switches,.cf-readout),.cf-lab .cf-controls>:only-child,.cf-lab .cf-controls>:last-child:nth-child(even){grid-column:1/-1}
  .cf-lab .cf-timer-bar{width:min(100%,17em)}
  .cf-lab .cf-log{grid-template-columns:1fr 1fr}
  .cf-lab .cf-readout{padding:.42em .6em}
  .cf-lab .cf-controls>button:nth-child(odd):last-child{grid-column:1/-1}
- .cf-lab .cf-controls:has([data-name=reference]) [data-name=start]{grid-column:auto}
+ .cf-lab .cf-controls>button:first-child{grid-column:1/-1}
+ .cf-lab .cf-controls:has([data-name=reference])>button[data-name=start],.cf-lab[data-phase=select] .cf-controls [data-name=start]{grid-column:auto}
  .cf-lab .cf-head{padding-inline:.3em}
  .cf-lab .cf-wedges button{font-size:.82em}
  .cf-lab .cf-guide p{font-size:1em}

@@ -517,7 +517,7 @@ window.Darkroom=(()=>{
      const selecting=r.stage==='select'
      body=knobs()
      if(selecting){
-      body+=pair(button('setup','Cancel'),action('start','Expose strip'))
+      body+=button('setup','Cancel')+action('start','Expose strip')
       aria=msg='Drag the band over a detail to test. All five times use this same crop.'
      }else{
       body+=pair(back,button('test','Test strip','Choose a detail to test (T)'))
