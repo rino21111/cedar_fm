@@ -546,7 +546,7 @@ window.GraniteArt=(()=>{
   g.restore()
  }
  // One layer at a time, with a pause after each for whoever is still walking.
- function*build(){
+ function*layers(){
   const {W,H,WEST}=Weepingstair
   const makeLayer=(w,h,paint)=>{
    const c=document.createElement('canvas')
@@ -577,6 +577,10 @@ window.GraniteArt=(()=>{
   // Shorter surfaces keep every texture within 4096 on phones.
   const fronts=[]
   for(const y of [0,H/2]){fronts.push(makeLayer(W,H/2,g=>{g.translate(0,-y);ridge(g)}));yield}
+  return [back,middle,west,...fronts]
+ }
+ function hang([back,middle,west,...fronts]){
+  const {W,H,WEST}=Weepingstair
   function draw(g,t,cam,legacy){
    const slab=(y,h,offset)=>{
     if(cam>y+h||cam+555<y)return
@@ -606,12 +610,13 @@ window.GraniteArt=(()=>{
    if(cam<H/2)g.drawImage(fronts[0],0,0)
    if(cam+555>=H/2)g.drawImage(fronts[1],0,H/2)
   }
-  return {draw,drop(){for(const c of [back,middle,west,...fronts])c.width=0}}
+  return {draw,drop(){for(const c of [back,middle,west,...fronts])c.close?c.close():c.width=0}}
  }
+ function*build(){return hang(yield*layers())}
  function make(work=build()){
   let step
   while(!(step=work.next()).done);
   return step.value
  }
- return {make,build,spray,slab,slabSurface,fissure,joint,stone,high,wet}
+ return {make,build,layers,hang,spray,slab,slabSurface,fissure,joint,stone,high,wet}
 })()

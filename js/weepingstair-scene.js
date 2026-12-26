@@ -7,7 +7,7 @@ window.WeepingstairScene=(()=>{
  const {seed,shine}=ClimbPaint
  const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}
  const files=['face','pool','billows']
- let moving=null,art={},loading,work=null,interest,fishAge,swiftAge,bits=[],wakes=[],butterflies=[],burst=null
+ let moving=null,art={},loading,work=null,job=null,interest,fishAge,swiftAge,bits=[],wakes=[],butterflies=[],burst=null
  function prepare(s){
   if(s&&RoomArt.refined(s,'weepingstair')){
    gorge();return true
@@ -24,13 +24,23 @@ window.WeepingstairScene=(()=>{
  // The same paintings, a layer at a time, while he is still in the ravine.
  function warm(s){
   if(art.gorge||!RoomArt.refined(s,'weepingstair'))return true
+  if(!work){
+   job??=window.ClimbPainter?.ask('Weepingstair')
+   if(job?.layers){gorge();return true}
+   if(job&&!job.failed)return false
+  }
   work??=GraniteArt.build()
   const step=work.next()
   if(step.done){art.gorge=step.value;work=null}
   return step.done
  }
- function gorge(){art.gorge??=GraniteArt.make(work||undefined);work=null;return art.gorge}
- function drop(){work=null;moving?.drop();moving=null;art.gorge?.drop();art={};loading=null;bits=[];wakes=[];interest=burst=null;butterflies=[]}
+ function forget(){window.ClimbPainter?.cancel(job);job=null}
+ function gorge(){
+  if(job?.layers){art.gorge=GraniteArt.hang(job.layers);job=null}
+  forget()
+  art.gorge??=GraniteArt.make(work||undefined);work=null;return art.gorge
+ }
+ function drop(){forget();work=null;moving?.drop();moving=null;art.gorge?.drop();art={};loading=null;bits=[];wakes=[];interest=burst=null;butterflies=[]}
  function begin(){
   if(!art.gorge)prepare()
   bits=[];wakes=[];interest=burst=null;fishAge=swiftAge=null

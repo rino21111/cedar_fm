@@ -15,10 +15,10 @@ window.MountainScene=(()=>{
   return c
  }
  function make(name,d){
-  let W,back,front,sky,flock,drift,burst,bits=[],thin,moving,work,half=[]
+  let W,back,front,sky,flock,drift,burst,bits=[],thin,moving,work,job,half=[]
   // The whole mountain in one go behind the curtain, or in strips while he
   // is still on the trail below it.
-  function*build(strip){
+  function*paint(strip){
    W=window[name]
    sky=W.id==='windward'||W.id==='crown'
    drift=sky?960:1760
@@ -37,17 +37,33 @@ window.MountainScene=(()=>{
      MountainStone.paint(g,W,d,y+v,tall);g.restore();yield
     }
    }
+   half=[]
+   return [far,...near]
+  }
+  function hang([far,...near]){
+   W=window[name]
+   sky=W.id==='windward'||W.id==='crown'
+   drift=sky?960:1760
    thin=W.paths.filter(l=>l.kind==='snow')
    moving=MountainMoving.make(W,MountainStone.palette(W.id).ledge,d.flags);moving.prepare()
-   back=far;front=near;half=[]
+   back=far;front=near
   }
+  function*build(strip){hang(yield*paint(strip))}
+  function forget(){window.ClimbPainter?.cancel(job);job=null}
   function prepare(){
    if(front)return true
+   if(job?.layers){hang(job.layers);job=null;return true}
+   forget()
    work??=build();while(!work.next().done);work=null
    return true
   }
   function warm(){
    if(front)return true
+   if(!work){
+    job??=window.ClimbPainter?.ask(name)
+    if(job?.layers)return prepare()
+    if(job&&!job.failed)return false
+   }
    work??=build(210)
    if(work.next().done)work=null
    return !!front
@@ -58,7 +74,8 @@ window.MountainScene=(()=>{
    WindwardClimber.begin()
   }
   function drop(){
-   for(const c of [back,...front||[],...half])if(c)c.width=0
+   for(const c of [back,...front||[],...half])if(c)c.close?c.close():c.width=0
+   forget()
    moving?.drop();front=back=flock=burst=moving=work=null;bits=[];half=[]
   }
   function advance(dt,s,a,events){
@@ -145,7 +162,7 @@ window.MountainScene=(()=>{
    }
    g.restore()
   }
-  return {begin,prepare,warm,drop,ready:()=>!!front,landscape,actors,advance,get interest(){return flock?.interest}}
+  return {begin,prepare,warm,paint,drop,ready:()=>!!front,landscape,actors,advance,get interest(){return flock?.interest}}
  }
  return {make}
 })()
