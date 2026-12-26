@@ -334,7 +334,7 @@ function works(s,api){
     }
     plaque(g,133,431,150,live?'Weather glass':'Undo')
     plaque(g,334,431,244,live?'Water organ':'Sound the pipes',t-pull<.26)
-    const text=live?message:t<clear?message:l===4?'Four in tune.':'Fill to brass. Pull a wheel left to reverse.'
+    const text=live?message:t<clear?message:l===4?'Four in tune. Sound the pipes.':'Match the brass marks. Pull a wheel left to reverse.'
     label(g,260,466,text,16,ivory,'bold',396)
    }
   }
@@ -771,7 +771,7 @@ function logbook(s,api){
     path(g,[x+47,y-10,x+55,y-5,x+47,y],ink,2)
    }
   }
-  words(363,['Fill to the four brass marks.','Sound the pipes and the gates rise.'])
+  words(363,['Bring the water to the four brass marks.','Sound the pipes and the gates rise.'])
   if(s.discover.sluiceOpen)words(430,['Tap the panes. The notes climb','when the pressure is set to rise.'])
   else label(g,268,444,'PUMP HOUSE   /   No. 4',15,'#832f1b','engrave')
   function close(){api.close()}
