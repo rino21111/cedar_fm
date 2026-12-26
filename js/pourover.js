@@ -313,7 +313,7 @@ window.PourOver=(()=>{
   const regular=['Filter','Bloom','Pour','Strength','Extraction']
   let drag=null,last=0,raf=0,t=0,space=0,shake=0,shakeAge=0,keys=false
   let flowKey=false,flashing=0,animateLoad=false,brief='',started=false
-  let priorPhase=q.phase,knob,clockEl,tempEl,waterEl,nextEl,resetUntil=0
+  let priorPhase=q.phase,knob,clockEl,tempEl,waterEl,nextEl,resetUntil=0,turned=-1
   function update(){
    if(knob){
     const grinding=q.phase==='grind',heating=q.phase==='level'
@@ -462,6 +462,9 @@ window.PourOver=(()=>{
   }
   root.onclick=e=>{
    const b=e.target.closest('[data-brew]');if(!b||b.disabled)return
+   // The water can run out under a finger already reaching for Drain. That
+   // press shouldn't lift the dripper, or pour away a cup that just finished.
+   if(e.detail>0&&t-turned<.45)return
    if(e.detail>0){keys=false;board.focus({preventScroll:true})}
    const key=b.dataset.brew
    if(key.startsWith('note')){
@@ -689,7 +692,9 @@ window.PourOver=(()=>{
    if(last&&now-last<1000/52)return
    const dt=last?limit((now-last)/1000,0,.1):0
    last=now
+   const before=q.phase
    tick(dt);update()
+   if(q.phase!==before)turned=t
    g.clearRect(0,0,canvas.width,canvas.height)
    g.save();g.translate(0,top)
    CoffeeArt.draw(g,{...q,shake:s.calm?0:shake},s.calm?0:t,s)

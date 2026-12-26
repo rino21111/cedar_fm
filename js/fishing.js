@@ -1077,7 +1077,7 @@
    dismiss();set('release')
   }
   function keep(){
-   if(panel!=='catch'||book.keeper||ended||selected.f.protected)return
+   if(panel!=='catch'||age()<.7||book.keeper||ended||selected.f.protected)return
    const {f,cm}=selected,r=book.best[f.id]
    book.keeper={id:f.id,name:f.name,cm,...(selected.live&&{live:selected.live})}
    r.kept=(r.kept||0)+1
