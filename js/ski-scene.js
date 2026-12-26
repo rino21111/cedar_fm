@@ -87,7 +87,7 @@ window.SkiScene=(()=>{
   for(let x=x0;x<x1;x+=1.5){
    if(bare(x))continue
    const gone=H.melt(x),green=gone>0&&top===H.ground&&.5+.3*sin(x*.031)+.2*sin(x*.083+2)+.08*(rand(floor(x/4),6)-.5)<gone*1.15,L=green?MOSS:winter
-   const y=top(x),m=(top(x+4)-top(x-4))/8,n=rand(floor(x/3),2),d=thick(x)*deep*clamp(1.15-abs(m)*.45,.5,1),fall=clamp(m*2.2+.1)
+   const y=top(x),m=(top(x+4)-top(x-4))/8,n=rand(floor(x/3),2),d=thick(x)*deep*clamp(1.15-abs(m)*.45,.5,1)*(top===H.ground?beach(x):1),fall=clamp(m*2.2+.1)
    const box=(c,a,b)=>{g.fillStyle=c;g.fillRect(x,round((y+a)*F)/F,1.6,b)}
    box(L.deep,0,d+7+3*n);box(L.shade,0,d+3*n)
    box(L.mid,0,d*.68+3*n+3*sin(x*.044))
@@ -99,6 +99,14 @@ window.SkiScene=(()=>{
   }
  }
  const wet=x=>H.lakes.some(q=>x>q.l+2&&x<q.r-2)
+ // The shore goes on under the ice: steep at first, then out of sight.
+ const BANK=190,bank=(q,d,s)=>q.wide||d<=0?0:BANK*(1-Math.exp(-d/105))+(9*sin(d*.075+q.id*2+s)+11*(rand(floor(d/17),q.id*5+s+40)-.5))*clamp(d/30)
+ const shores=(g,q,l,r,low)=>{
+  const a=max(l,q.l),b=min(r,q.r),D=[];for(let d=0;d<low-q.y;d+=8)D.push(d);D.push(low-q.y)
+  g.beginPath();g.moveTo(a,q.y-30);for(const d of D)g.lineTo(max(a,q.l+bank(q,d,1)),q.y+d);for(const d of D.reverse())g.lineTo(min(b,q.r-bank(q,d,2)),q.y+d);g.lineTo(b,q.y-30);g.closePath()
+ }
+ // and the snow lies thinner as it comes down to it
+ const beach=x=>{for(const q of H.lakes)if(!q.wide&&x>q.l-110&&x<q.r+110)return .1+.9*ease(clamp(max(q.l-x,x-q.r)/110));return 1}
  // The falls, frozen: hard blue ice where the snow won't lie
  function glaze(g,q,L,a,b){for(let x=a;x<b;x+=1.5){const y=H.ground(x),u=min(1,min(x-q.l,q.r-x)/90),n=rand(floor(x/9),17);g.globalAlpha=u*(.55+.4*n);g.fillStyle=n<.3?L.ice[2]:L.ice[1];g.fillRect(x,y+3,1.6,20+30*n);g.fillStyle=L.ice[0];g.fillRect(x,y-1,1.6,3+5*n)}g.globalAlpha=1}
  const cut=x=>H.ices.find(i=>x>i.l&&x<i.r)
@@ -178,7 +186,14 @@ window.SkiScene=(()=>{
   yield
   for(const q of H.ices)if(q.r>x0-60&&q.l<x0+CW+60){gorge(g,q,L,x0,top,tall);yield}
   for(const q of H.falls)if(q.r>x0-60&&q.l<x0+CW+60){gorge(g,q,L,x0,top,tall);yield}
-  for(const q of H.lakes)if(q.r>x0&&q.l<x0+CW+2){P.ice(g,q,max(q.l,x0),min(q.r,x0+CW+2),L,top,tall);yield}
+  for(const q of H.lakes)if(q.r>x0&&q.l<x0+CW+2){
+   g.save();shores(g,q,x0,x0+CW+2,end);g.clip();P.ice(g,q,max(q.l,x0),min(q.r,x0+CW+2),L,top,tall);g.restore()
+   if(!q.wide)for(const [c,w] of [[L.deep,7],[L.ice[3],2.5]]){
+    g.strokeStyle=c;g.lineWidth=w;g.lineJoin='round'
+    for(const s of [1,2]){g.beginPath();for(let d=4;d<300;d+=8)g.lineTo(s<2?q.l+bank(q,d,1):q.r-bank(q,d,2),q.y+d);g.stroke()}
+   }
+   yield
+  }
   g.restore()
   for(let x=x0;x<x0+CW+2;x+=30){crust(g,x,min(x+30,x0+CW+2),H.ground,id,1,x=>!!cut(x)||wet(x));yield}
   for(const q of H.falls)if(q.r>x0&&q.l<x0+CW)glaze(g,q,L,max(q.l,x0),min(q.r,x0+CW+2))
@@ -323,7 +338,7 @@ window.SkiScene=(()=>{
   for(const q of H.ropes)if(on(q.x0-60,q.x1+60))posts(g,q)
   for(const q of H.tracks)if(q.kind==='loop'&&on(q.l-q.R-90,q.r+q.R+90))P.loop(g,q,L)
   if(old)trail(g,a,old,t)
-  for(let i=floor(l/CW);i<=floor(r/CW);i++){const c=chunk(i);g.drawImage(c.c,c.x,c.y,c.c.width/F,c.c.height/F);const y=c.y+c.c.height/F;if(y<cam.y+cam.tall){g.fillStyle=look(c.id).deep;g.fillRect(c.x,y-1,CW+1,cam.tall);for(const q of H.lakes)if(q.r>c.x&&q.l<c.x+CW){const b=max(q.l,c.x);g.fillStyle=look(c.id).void[1];g.fillRect(b,y-1,min(q.r,c.x+CW+1)-b,cam.tall)}}}
+  for(let i=floor(l/CW);i<=floor(r/CW);i++){const c=chunk(i);g.drawImage(c.c,c.x,c.y,c.c.width/F,c.c.height/F);const y=c.y+c.c.height/F;if(y<cam.y+cam.tall){g.fillStyle=look(c.id).deep;g.fillRect(c.x,y-1,CW+1,cam.tall);for(const q of H.lakes)if(q.r>c.x&&q.l<c.x+CW){const k=q.wide?0:BANK,b=max(q.l+k,c.x),e=min(q.r-k,c.x+CW+1);if(e>b){g.fillStyle=look(c.id).void[1];g.fillRect(b,y-1,e-b,cam.tall)}}for(const q of [...H.falls,...H.ices]){const b=max(q.l+62+14*rand(13,q.l),c.x),e=min(q.r-62-14*rand(13,q.r),c.x+CW+1);if(e>b){g.fillStyle=look(c.id).void[1];g.fillRect(b,y-1,e-b,cam.tall)}}}}
   if(on(H.STOP-400,H.STOP+400))P.platform(g)
   for(const q of H.ices)if(on(q.l,q.r))bridge(g,q,a,L)
   for(const q of H.lakes)if(on(q.l,q.r))mirror(g,q,p,l,r)
@@ -349,7 +364,7 @@ window.SkiScene=(()=>{
   // Fainter the deeper it goes
   const o=cam.x-(((cam.x*.34)%1600)+1600)%1600
   for(let k=0;k<4;k++){
-   g.save();g.beginPath();g.rect(x0,q.y+7+k*55,x1-x0,55);g.clip();g.globalAlpha=.2-.05*k;g.translate(0,q.y+7);g.scale(1,-.5)
+   g.save();shores(g,q,x0,x1,q.y+230);g.clip();g.beginPath();g.rect(x0,q.y+7+k*55,x1-x0,55);g.clip();g.globalAlpha=.2-.05*k;g.translate(0,q.y+7);g.scale(1,-.5)
    for(let x=o;x<x1;x+=1600)if(x+1600>x0)g.drawImage(s,x,-560)
    g.restore()
   }

@@ -1632,7 +1632,7 @@ function pumpRide(s,api){
     if(q.pos>last+42){last=q.pos;api.fx('disc',.19)}
     if(q.pos>next()+97){
      unstamp=1.44;api.fx('drop',.6);api.fx('yip',.58)
-     say('Past the block. Roll back and brake.',2.1)
+     say('Past the block. Brake a little sooner.',2.1)
     }else if(abs(q.pos-next())<=97&&!speed){
      if(practice)errors.push(round(q.pos-next()))
      q.stamps++;api.fx('shutter',.96);api.fx('bell',.43)
