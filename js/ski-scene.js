@@ -64,10 +64,20 @@ window.SkiScene=(()=>{
   if(skies[id])return skies[id]
   const c=canvas(1584,960);P.sky(c.getContext('2d',{willReadFrequently:true}),id);return skies[id]=c
  }
- function*build(){yield*P.warm();for(const p of H.PLACES){sky(p.id);yield;strip(p.id,0);yield;strip(p.id,1);yield}for(let i=-1;i<4;i++){chunk(i);yield}for(const s of H.shelves){deck(s);yield}for(const T of H.tracks)if(T.kind==='spiral'){P.pillar(CanvasBin,T,H.place(T.l-9).id,tile(H.place(T.l-9).id));yield}}
+ // The skies take the longest. Have them painted on the other thread while he
+ // is up on the crest, and paint here only what hasn't come back.
+ let job=null
+ function ask(){if(!ready&&!job&&!skies[H.PLACES[0].id])job=window.ClimbPainter?.ask('Ski')||null}
+ function forget(){window.ClimbPainter?.cancel(job);job=null}
+ function collect(){
+  if(job?.layers)H.PLACES.forEach((p,i)=>{if(skies[p.id])job.layers[i].close();else skies[p.id]=job.layers[i]})
+  else if(!job?.failed)return !job
+  job=null;return true
+ }
+ function*build(){yield*P.warm();for(const p of H.PLACES){strip(p.id,0);yield;strip(p.id,1);yield}while(!collect())yield 'wait';for(const p of H.PLACES){sky(p.id);yield}for(let i=-1;i<4;i++){chunk(i);yield}for(const s of H.shelves){deck(s);yield}for(const T of H.tracks)if(T.kind==='spiral'){P.pillar(CanvasBin,T,H.place(T.l-9).id,tile(H.place(T.l-9).id));yield}}
  // The same, a step at a time, so the curtain keeps moving while it is done.
- async function open_(){if(ready)return true;plan??=build();while(!ready){const t=performance.now();let q;do q=plan?.next();while(q&&!q.done&&performance.now()-t<12);if(!q||q.done){plan=null;ready=true}else await new Promise(r=>setTimeout(r))}return true}
- function prepare(){if(ready)return;plan??=build();while(!plan.next().done);plan=null;ready=true}
+ async function open_(){if(ready)return true;plan??=build();while(!ready){const t=performance.now();let q;do q=plan?.next();while(q&&!q.done&&q.value!=='wait'&&performance.now()-t<12);if(!q||q.done){plan=null;ready=true}else await new Promise(r=>setTimeout(r))}return true}
+ function prepare(){if(ready)return;if(!job?.layers)forget();plan??=build();while(!plan.next().done);plan=null;ready=true}
  // ---- the snow he rides
  const thick=x=>25+5*sin(x*.021)+4*sin(x*.057+1)+3*sin(x*.13)
  // Down by the station it is still summer. The snow gives out in patches.
@@ -210,7 +220,7 @@ window.SkiScene=(()=>{
  const add=(x,y,vx,vy,life,size,c,fall=300,kind)=>{if(bits.length<420)bits.push({x,y,vx,vy,life,q:0,size,c,fall,kind})}
  const rnd=(a,b)=>a+Math.random()*(b-a)
  function begin(a){bits=[];rings=[];words=[];tracks=[];wake=[];shake=flash=0;cam=null;shown=null;WindwardClimber.begin();dog??=SceneRaster.loadImage(new Image(),'pup-move.png').catch(()=>null);dog.then?.(i=>dog=i)}
- function drop(){for(const o of [skies,tiles,strips])for(const k in o){o[k].width=0;delete o[k]}for(const v of chunks.values())v.c.width=0;for(const c of spare)c.width=0;spare.length=0;work.clear();for(const k in shades)delete shades[k];for(const k in decks){decks[k].c.width=0;delete decks[k]}chunks=new Map();ready=false;plan=null;stage=null;P.drop()}
+ function drop(){forget();for(const o of [skies,tiles,strips])for(const k in o){if(o[k].close)o[k].close();else o[k].width=0;delete o[k]}for(const v of chunks.values())v.c.width=0;for(const c of spare)c.width=0;spare.length=0;work.clear();for(const k in shades)delete shades[k];for(const k in decks){decks[k].c.width=0;delete decks[k]}chunks=new Map();ready=false;plan=null;stage=null;P.drop()}
  function advance(dt,s,a,events){
   const L=look(H.place(a.x).id),calm=s.calm
   const snow=(n,x,y,p,back=1)=>{for(let i=0;i<(calm?n*.3:n);i++)add(x+rnd(-14,8),y-2,a.vx*.35*rnd(.2,1)*back-rnd(20,150)*p,-rnd(10,190)*p,rnd(.3,.85),rnd(2,6),L.spray[i%3])}
@@ -502,5 +512,5 @@ flag(g,q.x,y,t)
   }
   g.globalAlpha=1
  }
- return {postcard,view,flag,open:open_,skies:id=>skies[id],range:id=>strips[id+1],begin,prepare,drop,fresh,advance,follow,paint,finish,man,sky,get cam(){return cam},build,look,shine:()=>shown}
+ return {postcard,view,flag,open:open_,ask,skies:id=>skies[id],range:id=>strips[id+1],begin,prepare,drop,fresh,advance,follow,paint,finish,man,sky,get cam(){return cam},build,look,shine:()=>shown}
 })()

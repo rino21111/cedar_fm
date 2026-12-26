@@ -174,14 +174,16 @@ test('he comes to a stand on the platform, on green ground',()=>{
  assert.equal(H.melt(H.LEAP.to),0);assert.equal(H.melt(H.STOP),1)
 })
 test('the skis stand at the far end of the peak and by the car below',()=>{
- let scene;const quiet=()=>({}),window={Discover:null},s={room:'crest',day:1,discover:{},p:{x:1590,dir:'right'}},went=[]
- const c=vm.createContext({window,Math,Number,Array,Object,Set,setTimeout:()=>0,document:{querySelector:()=>null},matchMedia:()=>({matches:false}),SkiPlaces:{},SkiScene:{drop(){}},SkiSound:{stop(){}},SkiCard:{keepsakes:quiet},Upperline:{running:()=>true},Discover:{add:o=>scene=o}})
+ let scene;const quiet=()=>({}),window={Discover:null},sky=[],s={room:'crest',day:1,discover:{},p:{x:1590,dir:'right'}},went=[]
+ const c=vm.createContext({window,Math,Number,Array,Object,Set,setTimeout:()=>0,document:{querySelector:()=>null},matchMedia:()=>({matches:false}),SkiPlaces:{load(){}},SkiScene:{ask:()=>sky.push('ask'),drop:()=>sky.push('drop')},SkiSound:{stop(){}},SkiCard:{keepsakes:quiet},Upperline:{running:()=>true},Discover:{add:o=>scene=o}})
  for(const f of ['ski-hill','ski-ride'])vm.runInContext(fs.readFileSync(path.join(root,'js',f+'.js'),'utf8'),c)
  c.SkiHill=window.SkiHill;c.SkiRide=window.SkiRide;vm.runInContext(fs.readFileSync(path.join(root,'js/ski.js'),'utf8'),c)
  const api={fx(){},toast(){},save(){},go:r=>went.push(r),through:r=>went.push(r)},list=()=>{const out=[];scene.items(s,(id,label,x)=>out.push([id,x]));return out}
  scene.enter(s,api,'crown');assert.equal(list()[0][0],'skiDown');assert.ok(list()[0][1]>1400)
  assert.ok(!scene.edge(s,api,-1));assert.ok(scene.edge(s,api,1));assert.deepEqual(went,['ski'])
  s.room='station';assert.equal(list().length,0);s.discover.ski={runs:1};assert.equal(list()[0][0],'skiUp')
+ // The skies are begun on the peak, and let go if he leaves it another way.
+ assert.deepEqual(sky,['ask']);scene.enter(s,api,'crest');assert.deepEqual(sky,['ask','drop'])
 })
 
 test('the score keeps whole, even strokes at every size it is drawn',()=>{

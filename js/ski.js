@@ -34,8 +34,8 @@ window.Ski=(()=>{
   if(s.room!=='ski'){
    SkiSound.stop();ready=false
    if(from==='ski'&&s.room==='station'&&done)show(s,api)
-   else if(from==='ski')SkiScene.drop()
-   if(s.room==='crest')offer(s,api)
+   else if(from==='ski'||from==='crest')SkiScene.drop()
+   if(s.room==='crest'){offer(s,api);SkiScene.ask();SkiPlaces.load()}
    return
   }
   done=null

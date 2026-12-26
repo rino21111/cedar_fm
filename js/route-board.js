@@ -29,7 +29,14 @@ window.RouteBoard=(()=>{
   return pts[pts.length-1][1]
  }
  // ---- the picture, laid down once in square cells of enamel
- const hash=(x,y)=>{const n=sin(x*127.1+y*311.7)*43758.5453;return n-floor(n)}
+ // Thousands of neighbouring cells share each corner of the noise. Work it
+ // out once. No corner lies further than 256 from the origin on either side.
+ const corners=new Float64Array(512*512).fill(-1)
+ function hash(x,y){
+  const k=(x&511)*512+(y&511)
+  if(corners[k]<0){const n=sin(x*127.1+y*311.7)*43758.5453;corners[k]=n-floor(n)}
+  return corners[k]
+ }
  function soft(x,y){
   const i=floor(x),j=floor(y),u=ease(x-i),v=ease(y-j)
   return mix(mix(hash(i,j),hash(i+1,j),u),mix(hash(i,j+1),hash(i+1,j+1),u),v)

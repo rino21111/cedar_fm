@@ -1,4 +1,4 @@
-// Paints the next climb on a thread of its own while he walks the trail below
+// Paints the next climb, or the skies over the ski run, on a thread of its own while he walks the trail below
 // it, so his step never waits for a brush. This file is both ends of the
 // string: the page loads it, and then so does the painter's own thread.
 (()=>{
@@ -8,7 +8,7 @@
   'raster','beach-hills','fern-grove','climb-paint','mountain-ground','climb','mountain-sky','mountain-valley','mountain-stone','mountain-moving','mountain-scene',
   'windward-scene','windward','lanternwood-scene','lanternwood','granite-water','granite-vista','granite-stream',
   'granite-west','granite-throat','granite-art','weepingstair','sleepingstones-scene','sleepingstones',
-  'starhollow-scene','starhollow','crown-scene','crown'
+  'starhollow-scene','starhollow','crown-scene','crown','ski-hill','ski-places'
  ]
  if(typeof document==='undefined'){
   self.window=self
@@ -17,7 +17,7 @@
   self.Discover={rooms:{},add({rooms}){Object.assign(this.rooms,rooms)}}
   self.onmessage=({data})=>{
    if(data.scripts)return importScripts(...data.scripts)
-   const work=data.id==='Weepingstair'?GraniteArt.layers():self[data.id+'Scene'].paint()
+   const work=data.id==='Weepingstair'?GraniteArt.layers():data.id==='Ski'?SkiPlaces.skies():self[data.id+'Scene'].paint()
    let step
    while(!(step=work.next()).done);
    const layers=step.value.map(c=>c.transferToImageBitmap())

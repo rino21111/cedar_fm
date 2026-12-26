@@ -40,6 +40,12 @@ window.SkiPlaces=(()=>{
   }
   g.restore()
  }
+ // All six, for the painter's own thread
+ function*skies(){
+  const all=[]
+  for(const p of H.PLACES){const c=canvas(1584,960);sky(c.getContext('2d',{willReadFrequently:true}),p.id);all.push(c);yield}
+  return all
+ }
  // The hour of it, for a picture the size of a stamp
  const HOUR={crown:['#5f94c4','#f3bcc1','#ffd98f'],windward:['#132552','#3366a3','#b5d7d4'],starhollow:['#4a55a8','#d59ac0','#ffc88a'],sleepingstones:['#1f74d0','#6fb2e8','#d5efff'],weepingstair:['#1c7cd9','#8accf5','#e2f5ff'],lanternwood:['#4b9ad0','#9cc9cf','#f0eab4']}
  function air(g,id,w,h){const q=g.createLinearGradient(0,0,0,h);HOUR[id].forEach((c,i)=>q.addColorStop(i/2.4,c));g.fillStyle=q;g.fillRect(0,0,w,h)}
@@ -391,5 +397,5 @@ window.SkiPlaces=(()=>{
   g.save();g.beginPath();g.moveTo(l,t);g.lineTo(l+w,t);g.lineTo(l+w,t+h);g.lineTo(l-14,t+h);g.closePath();g.clip();g.drawImage(planks(),x,t,1672*Z,190*Z);g.restore()
   g.fillStyle='#6d3524';g.fillRect(l-14,t+h,w+14,8);g.fillStyle='#c9743c';g.fillRect(l-14,t+h,w+14,2)
  }
- return {LOOK,look,air,warm,load,drop,sky,grove,trees,loop,pillar,cave,roof,curtain,ice,fish,huts,cabins,boughs,tunnel,log,hart,slide,cloud,ravens,stop,peak,platform,puff,art}
+ return {LOOK,look,air,warm,load,drop,sky,skies,grove,trees,loop,pillar,cave,roof,curtain,ice,fish,huts,cabins,boughs,tunnel,log,hart,slide,cloud,ravens,stop,peak,platform,puff,art}
 })()
