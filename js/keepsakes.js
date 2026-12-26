@@ -121,12 +121,72 @@
   }
   SceneRaster.stamp(g,caseCel,159.75,98.25,46,40)
  }
+ // The close-up was painted on a sunny afternoon, with light falling
+ // across the boards to the left. Even those boards out to the shade on
+ // the right. The grain and the knots are kept.
+ const boards=[0,0,773,0,773,84,697,134,627,174,580,215,511,259,464,290,395,348,389,372,430,406,459,418,459,685,546,714,615,766,668,760,668,941,0,941]
+ let shadeCel
+ function shaded(img){
+  if(shadeCel!==undefined)return shadeCel
+  const W=img.naturalWidth,H=img.naturalHeight,el=document.createElement('canvas')
+  el.width=W;el.height=H
+  const c=el.getContext('2d',{willReadFrequently:true}),mask=new Path2D()
+  for(let i=0;i<boards.length;i+=2)mask.lineTo(boards[i],boards[i+1])
+  try{
+   c.fill(mask)
+   const wall=c.getImageData(0,0,W,H).data
+   c.drawImage(img,0,0)
+   const all=c.getImageData(0,0,W,H),q=all.data,cell=11,cols=Math.ceil(W/cell),rows=Math.ceil(H/cell)
+   const mean=(x0,x1,y0,y1,inside)=>{
+    const sum=[0,0,0];let n=0
+    for(let y=max(0,y0);y<min(H,y1);y+=2)for(let x=max(0,x0);x<min(W,x1);x+=2){
+     const k=(y*W+x)*4
+     if(inside&&!wall[k+3])continue
+     n++;for(let j=0;j<3;j++)sum[j]+=q[k+j]
+    }
+    return n&&sum.map(v=>v/n)
+   }
+   const dark=mean(1380,1560,0,H,false),grid=[]
+   for(let v=0;v<rows;v++)for(let u=0;u<cols;u++){
+    const m=u*cell<800&&mean(u*cell-6,(u+1)*cell+6,v*cell-6,(v+1)*cell+6,true)
+    grid.push(m?m.map((a,j)=>min(1,dark[j]/a)):null)
+   }
+   for(let y=0;y<H;y++)for(let x=0;x<773;x++){
+    const k=(y*W+x)*4
+    if(!wall[k+3])continue
+    const fx=max(0,x/cell-.5),fy=max(0,y/cell-.5),u=floor(fx),v=floor(fy)
+    let n=0;const gain=[0,0,0]
+    for(const [du,dv] of [[0,0],[1,0],[0,1],[1,1]]){
+     const m=grid[min(rows-1,v+dv)*cols+min(cols-1,u+du)],w=(du?fx-u:1-fx+u)*(dv?fy-v:1-fy+v)
+     if(m){n+=w;for(let j=0;j<3;j++)gain[j]+=m[j]*w}
+    }
+    if(n)for(let j=0;j<3;j++)q[k+j]*=gain[j]/n
+   }
+   c.putImageData(all,0,0)
+   shadeCel=el
+  }catch{shadeCel=null}
+  return shadeCel
+ }
+ // No sun on the wall in rain or after dark, and only the lamp at night.
+ function light(g,s,img){
+  const u=WeatherArt.hour(s),dull=max(u.night,min(1,s.rain*1.2)),cel=dull>.02&&shaded(img)
+  if(cel){g.globalAlpha=dull;g.drawImage(cel,0,0,960,540);g.globalAlpha=1}
+ }
+ function evening(g,s){
+  const u=WeatherArt.hour(s).night
+  if(u<.02)return
+  g.save();g.globalCompositeOperation='multiply';g.globalAlpha=u
+  const lamp=g.createRadialGradient(480,250,120,480,250,620)
+  if(s.lamps.music===false){lamp.addColorStop(0,'#7d7fb4');lamp.addColorStop(1,'#3d3f74')}
+  else{lamp.addColorStop(0,'#f2d9bd');lamp.addColorStop(.5,'#b08a8c');lamp.addColorStop(1,'#5b4569')}
+  g.fillStyle=lamp;g.fillRect(0,0,960,540);g.restore()
+ }
  function clock(g,s,t){
   const d=s.discover,img=Discover.art('cuckoo')
   if(!img)return
   const mended=d.cuckoo,running=Clockwork.going(s),minutes=clockMinutes(s)
   g.save()
-  g.drawImage(img,0,0,960,540);marks(g,floor(minutes/60)%12,minutes%60)
+  g.drawImage(img,0,0,960,540);light(g,s,img);marks(g,floor(minutes/60)%12,minutes%60)
   if(mended||d.clockKey){
    line(g,596,310,618,307,'#70371b',7);line(g,596,308,618,305,'#e2a53b',4)
    for(const y of [299,312]){
@@ -164,6 +224,7 @@
    box(g,513,397,5,8,'#c53c23')
    g.drawImage(img,654,651,357,76,375,403,208,41)
   }
+  evening(g,s)
   g.restore()
  }
  function sing(s,api,n,loud){
