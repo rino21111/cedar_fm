@@ -847,7 +847,7 @@ window.CedarLathe=(()=>{
    else if(!prints[index])message('Choose a new photograph for the sleeve.')
    else if(!title.value.trim())message('Write a title on the sleeve.')
    else if(Pressing.persistent===false)message('Storage is off. This cut lasts until you reload.')
-   else message('Press Cut disc when you’re ready.')
+   else message('Cut the disc when you’re ready.')
    syncArt(g,state)
   }
   function stop(){

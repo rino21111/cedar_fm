@@ -479,25 +479,56 @@
   // Each notch is also a landing position in habitats.js.
   function near(c,env,rand){
     const p=env.pal,lit=mix(p[5],'#ffac57',.46),steel=mix(p[6],p[11],.37)
-    const bark=mix(p[11],'#7c3c25',.55),core=mix(p[12],'#be6930',.55);
-    const sun=mix(p[13],'#ffe182',.37);
+    // Wood and sunlight lose their warmth after dark.
+    const warm=env.refined?1-env.dark*.62:1;
+    const bark=mix(p[11],'#7c3c25',.55*warm),core=mix(p[12],'#be6930',.55*warm);
+    const sun=mix(p[13],'#ffe182',.37*warm);
     const pine=mix(p[12],p[13],.38);
     function sprig(x,y,w,d) {
       if(env.refined){
-        // Build each drooping branch in fans so the birds stand out
-        // against the foliage, even at the longest focal length.
-        const shape=SceneRaster.shape(c);
-        const color=mix(pine,'#08736b',.41*(1-env.dark));
-        for(let j=0;j<5;j++){
-          const z=w*(.41+.29*rand()),rise=(j-1.37)*z*.41;
-          const a=shape(x+d*z*.17,y+rise*.53,d*z/34,z/29);
-          line(c,x,y,x+d*z*.68,y+rise*.74,bark,1.5);
-          a(p[11],-4,-3,2,-6,15,-3,24,2,30,4,34,12,29,10,25,16,19,9,15,14,11,8,8,11,2,8);
-          a(color,-3,-2,4,-6,15,-6,22,-2,28,-3,34,6,26,3,25,9,19,4,15,9,11,3,6,6);
-          a(pine,0,-3,5,-8,17,-8,21,-4,31,-4,34,2,24,0,21,4,14,-2,10,1);
-          a(p[13],10,-6,16,-10,22,-6,30,-6,35,-1,29,-3,23,0,18,-5);
-          if(j<3)a(sun,23,-6,27,-9,33,-4,29,-5,26,-3);
-        }
+        // Flat cedar sprays hang from the bough by an arching stem, so the
+        // bark and any bird on it stay in clear view above them.
+        const moonlit=hex=>mix(hex,'#0f5c8c',.62*env.dark);
+        const green=moonlit(pine),tip=moonlit(p[13]),bright=moonlit(sun);
+        const cool=mix(green,'#08736b',.41*(1-env.dark)),under=mix(p[11],cool,.42);
+        const edge=mix(green,tip,.6),ragged=[1,.62,.86,.5,1.08,.7,.9,.56];
+        const spray=(x,y,len,d,turn,back)=>{
+          const stem=[];
+          for(let k=0,a=.15;k<=len;k+=.5){
+            a=.15+turn*(k/len)**.8;
+            stem.push([x,y,a,k/len]);
+            x+=d*cos(a)*.5;y+=sin(a)*.5;
+          }
+          const tones=back?[[p[11],1.12,.8],[under,.94,0]]:
+            [[p[11],1.12,.9],[under,1,.3],[cool,.9,-.2],[green,.66,-.5]];
+          for(const [ink,reach,drop] of tones){c.fillStyle=ink;for(let k=2;k<stem.length;k+=3){
+            const [X,Y,a,t]=stem[k];
+            const h=reach*len*.37*sqrt(1-t*.9)*Math.min(1,.4+t*3)*ragged[k%8];
+            for(const side of [-1,1]){
+              const b=a+side*(.72-.3*t);
+              // Whole-unit steps are enough for a needle one unit wide.
+              const n=Math.ceil(h),u=d*cos(b)*h/n,v=sin(b)*h/n;
+              for(let j=0;j<=n;j++)c.fillRect(round((X+u*j)*2)/2,round((Y+drop+v*j)*2)/2,1,1);
+            }
+          }}
+          if(back)return;
+          // Light lands along the upper edge, and on a few tips.
+          for(let k=2;k<stem.length;k+=3){
+            const [X,Y,a,t]=stem[k],b=a-.72+.3*t,h=len*.35*sqrt(1-t*.9)*Math.min(1,.4+t*3)*ragged[k%8];
+            const u=X+d*cos(b)*h,v=Y+sin(b)*h;
+            line(c,X+d*cos(b)*h*.35,Y+sin(b)*h*.35-.5,u,v-.5,edge,.5);
+            if(ragged[k%8]>.88)line(c,X+d*cos(b)*h*.7,Y+sin(b)*h*.7-.5,u,v-.5,t<.55?bright:tip,.5);
+          }
+          for(const [X,Y,,t] of stem)if(t<.7)box(c,X,Y,.5,.5,t<.22?bark:under);
+        };
+        const r=Array.from({length:5},rand);
+        spray(x-d*w*.1,y+1,w*(.7+r[0]*.2),-d,1.3,true);
+        spray(x+d*w*.1,y+1,w*(.8+r[1]*.2),d,1.6,true);
+        spray(x+d*w*.4,y+1,w*(.7+r[1]*.2),d,1.2,true);
+        spray(x-d*w*.12,y+1,w*(.5+r[2]*.2),-d,1.2);
+        spray(x-d*w*.02,y+1,w*(.66+r[1]*.2),-d,1.75);
+        spray(x+d*w*.12,y+1,w*(.72+r[3]*.24),d,1.55);
+        spray(x+d*w*.36,y,w*(.62+r[4]*.2),d,1);
         return;
       }
       for(let j=0;j<5;j++){
@@ -932,7 +963,7 @@
       const key=(sky.refined?'r':'')+(night?'n':dawn?'a':minute>=1020?'g':'d')+round(rain*4)+late;
       if(key!==shade){
         shade=key;
-        branch=plane(6,{...light(night?1230:dawn?400:minute>=1020?1080:720,round(rain*4)/4),refined:sky.refined});
+        branch=plane(6,{...light(night?1320:dawn?400:minute>=1020?1080:720,round(rain*4)/4),refined:sky.refined});
         if(late){
           const b=branch.getContext('2d');
           b.save();b.resetTransform();b.globalCompositeOperation='source-atop';

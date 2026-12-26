@@ -128,6 +128,8 @@ body:has(#modal[open]) #hud [data-act]{visibility:hidden}
 /* Anything the game says in passing is plain text with a dark edge. */
 /* The yacht race talks over open water, between the last buoy and the canoe. */
 #modal:has(.pond-race) #flash.over:not(:empty){bottom:28dvh;max-width:96vw}
+/* A low, wide screen leaves clear water between the near buoys and the canoe. */
+@media(orientation:landscape) and (max-height:500px){#modal:has(.pond-race) #flash.over:not(:empty){bottom:17dvh}}
 #flash:not(:empty){color:var(--say);text-shadow:var(--say-edge);background:none;padding:0;text-wrap:balance}
 #caption:not(:empty){position:absolute;bottom:11%;font:max(14px,min(1.56dvh,.97vw))/1.25 var(--mono)}
 @keyframes whisper{from{opacity:0;transform:translate(-50%,3px)}}
