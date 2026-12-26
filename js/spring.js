@@ -793,11 +793,7 @@
   // Uncover the hot coals and counter behind the moving vessels.
   const left=kettle?25:390,top=kettle?150:223
   const w=kettle?365:340,h=482-top
-  const uncover=(x,y,w,h)=>g.drawImage(coals,x*scale,y*scale,w*scale,h*scale,x,y,w,h)
-  // Upright, the jars have a shelf of their own above the kettle. Leave
-  // out the end of the one in this painting, beside the handle.
-  if(kettle&&tall){uncover(left,top,300,60);uncover(left,top+60,w,h-60)}
-  else uncover(left,top,w,h)
+  g.drawImage(coals,left*scale,top*scale,w*scale,h*scale,left,top,w,h)
   g.save()
   g.globalAlpha=.63-.5*q
   if(kettle)oval(g,186+q*80,418,116,36,'#2b0a10')
@@ -850,7 +846,33 @@
   // kettle. The pot and cup share the lower board, within thumb reach.
   const tallPoints=[[175,267,132,65],[100,86,72,88],[254,86,72,88],[407,86,72,88],[186,524,148,146],[165,857,133,125],[436,874,95,104],[473,449,91,107]]
   const targets=()=>hand.tall?tallPoints:points
-  let shelf
+  let shelf,bare
+  // Only the leaves and their ink, without the boards behind them.
+  function ivy(desk){
+   const c=tile(232,211)
+   c.drawImage(desk,1048,0,232,211,0,0,232,211)
+   const all=c.getImageData(0,0,232,211),q=all.data,leaf=new Uint8Array(232*211)
+   for(let i=0;i<leaf.length;i++)if(q[i*4+1]>40&&q[i*4+1]>q[i*4]*.92)leaf[i]=1
+   for(let y=0;y<211;y++)for(let x=0;x<232;x++){
+    let near=0
+    for(let v=max(0,y-2);v<=min(210,y+2);v++)for(let u=max(0,x-2);u<=min(231,x+2);u++)near+=leaf[v*232+u]
+    if(near<4)q[(y*232+x)*4+3]=0
+   }
+   c.putImageData(all,0,0)
+   return c.canvas
+  }
+  // A length of board whose ends ease into whatever lies beneath.
+  function feather(src,x,y,w,h,left,right){
+   const c=tile(round(w*scale),round(h*scale)),W=c.canvas.width,H=c.canvas.height
+   c.drawImage(src,x*scale,y*scale,W,H,0,0,W,H)
+   c.globalCompositeOperation='destination-out'
+   for(const [n,from,to] of [[left,0,left*scale],[right,W,W-right*scale]])if(n){
+    const fade=c.createLinearGradient(from,0,to,0)
+    fade.addColorStop(0,'#000');fade.addColorStop(1,'#0000')
+    fill(c,min(from,to),0,n*scale,H,fade)
+   }
+   return c.canvas
+  }
   function upright(){
    if(!shelf){
     const c=tile(760,1392)
@@ -859,16 +881,31 @@
      c.drawImage(src,x*scale,y*scale,w*scale,h*scale,u,v,ww,hh)
     }
     cut(desk,317,0,570,207,0,0)
-    cut(coals,0,209,570,331,0,402,570,345)
-    cut(desk,0,0,333,194,0,207)
-    // Reverse only bare wall boards, with one narrow post over the join.
-    c.save();c.translate(570,0);c.scale(-1,1)
-    cut(desk,264,0,65,159,0,207,242,194)
-    c.restore()
-    cut(desk,0,150,329,60,0,357)
-    cut(desk,0,210,387,330,0,417)
+    // The empty counter lies under the kettle at the same spot, so nothing
+    // shifts when it lifts. The jars have moved up, so their end of the wall
+    // repeats the bare boards beside the tap, each length easing into the next.
+    cut(coals,0,0,570,540,0,207)
+    for(const [y,h,from] of [[0,54,284],[54,182,222]]){
+     const w=328-from,over=w>60?26:14
+     for(let x=328-over;x<570;x+=w-over)c.drawImage(feather(coals,from,y,w,h,over,0),x,207+y,w,h)
+    }
+    bare=tile(1280,720).canvas
+    bare.getContext('2d').drawImage(c.canvas,0,276,760,720,0,0,760,720)
+    // Its shadow ran on beneath the teapot. Let it fade out instead.
+    const kettle=tile(516,720)
+    kettle.drawImage(desk,0,0,516,720,0,0,516,720)
+    kettle.globalCompositeOperation='destination-out'
+    const fade=kettle.createLinearGradient(456,0,514,0)
+    fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000')
+    fill(kettle,440,430,76,290,fade)
+    kettle.clearRect(438,0,78,314)
+    const wall=kettle.createLinearGradient(424,0,438,0)
+    wall.addColorStop(0,'#0000');wall.addColorStop(1,'#000')
+    fill(kettle,424,0,14,314,wall);kettle.clearRect(400,0,38,250)
+    c.drawImage(kettle.canvas,0,207,387,540)
     cut(desk,390,215,570,319,0,725)
-    cut(coals,527,215,89,54,432,725,110,54)
+    // Bare wood over the tip of the ivy, which hangs further up here.
+    c.drawImage(feather(coals,527,215,110,54,18,18),432,725,110,54)
     for(const y of [207,725]){
      fill(c,0,y,570,6,'#35170e')
      fill(c,0,y+6,570,3,'#e38943')
@@ -876,14 +913,7 @@
     }
     cut(desk,335,177,477,28,0,724,570,31)
     fill(c,0,755,570,5,'#21111768')
-    fill(c,329,207,9,149,'#24171c55')
-    c.save()
-    c.beginPath()
-    path(c,[389,206,570,206,570,402,428,402,425,351,415,321,425,305,410,284,418,264,394,233],'#0000')
-    c.clip()
-    cut(desk,812,0,148,158,389,207,181,199)
-    c.restore()
-
+    c.drawImage(ivy(desk),357,207,213,199)
     shelf=c.canvas
    }
    g.drawImage(shelf,0,0,570,1044)
@@ -1161,7 +1191,7 @@
     g.restore()
     station(0,207)
     if(moveAt!=null&&(a<1||h>0)){
-     if(!s.calm)lift(g,desk,coals,true,h,a,1-a,aqua,u,tea,hand.tall,jet)
+     if(!s.calm)lift(g,desk,hand.tall&&bare||coals,true,h,a,1-a,aqua,u,tea,hand.tall,jet)
      else steep(g,187,281,91,59,1-a,aqua,u,0,false)
     }
     g.restore()
