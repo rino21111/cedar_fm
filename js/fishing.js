@@ -333,7 +333,8 @@
     const sight=(ahead?mix(min(225,sx*.45),86,quiet):mix(70,40,quiet))*(lure.live?1.7:1)+(lure.twitch&&ahead?30:0)
     // It looks where it is going. What lands well above or below its line
     // is easy to miss.
-    const view=lure.live?d:hypot(dx,dy*2.4)
+    // An upright phone stretches the same water, so its lanes are wider.
+    const view=lure.live?d:hypot(dx,dy*2.4*min(1,(720/sy)**.5))
     if(!suitor&&view<sight&&a.x>.03&&a.x<.97){
      suitor=a;a.mood='come';a.t=0;event={type:'notice',a}
     }

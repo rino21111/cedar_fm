@@ -4,7 +4,7 @@
  position:absolute;pointer-events:none;
  left:50%;bottom:max(19%,92px);transform:translateX(-50%);width:max-content;
  max-width:76%;color:#fff0bb;text-align:center;text-wrap:balance;
- font:500 clamp(16px,2.5vmin,21px)/1.18 var(--pixel);
+ font:500 clamp(16px,2.5vmin,max(21px,2.33dvh))/1.18 var(--pixel);
  text-shadow:1px 1px 2px #100c17,0 0 6px #0e0c1b;
  padding:.3em .65em;background:#0e1422a3;border-radius:3px;
 }

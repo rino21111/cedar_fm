@@ -10,7 +10,7 @@
 }
 @media(max-width:1099px),(max-height:540px){#modal.bf-open[open]{--lip:2px}}
 #modal.bf-open[data-type=discover] header{top:calc(var(--edge-top) + 5px);left:calc(var(--edge-left) + 5px);right:auto}
-#modal.bf-open[data-type=discover] #back{touch-action:manipulation;height:38px;width:38px;background:#201b19d9;box-shadow:none}
+#modal.bf-open[data-type=discover] #back{touch-action:manipulation;height:max(38px,4.22dvh);width:max(38px,4.22dvh);background:#201b19d9;box-shadow:none}
 .bf-setup,.bf-field{position:absolute}
 .bf-field{
  left:var(--edge-left);top:var(--edge-top);

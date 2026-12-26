@@ -324,6 +324,16 @@ for(const [name,view] of Object.entries(views)){
  })
 }
 
+test('a fish on an upright phone sees a float a little off its line',()=>{
+ const view=[720,1558],p=pond(view),lure=p.at(110)
+ lure.y+=100/view[1]
+ p.run(8,lure)
+ assert.ok(p.seen.includes('take'))
+ const wide=pond(views.desktop),same=wide.at(110)
+ same.y+=100/views.desktop[1]
+ assert.deepEqual(wide.run(.5,same),[],'a wide window keeps its narrower lanes')
+})
+
 test('a wary fish stops short, a twitch settles it and a second at the hook scares it',()=>{
  const p=pond(views.desktop,{shy:true}),lure=p.at(160)
  for(let i=0;i<300&&p.a.mood!=='doubt';i++)p.run(1/60,lure)

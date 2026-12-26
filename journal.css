@@ -4,7 +4,7 @@
 #modal[data-type=journal] #host{height:100%;overflow:hidden}
 #modal[data-type=journal] header{background:none;border:0;position:absolute;right:max(10px,env(safe-area-inset-right));top:max(9px,env(safe-area-inset-top));padding:0;height:auto;z-index:6}
 #modal[data-type=journal] :is(#modalTitle,#back span){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#modal[data-type=journal] #back{width:38px;height:38px;justify-content:center;background:#251813c9;border:1px solid #d9b37f80;border-radius:50%}
+#modal[data-type=journal] #back{width:max(38px,4.22dvh);height:max(38px,4.22dvh);justify-content:center;background:#251813c9;border:1px solid #d9b37f80;border-radius:50%}
 #pocket{touch-action:pan-y}
 
 .fj{--brown:#6d3522;--moss:#395d4f;--rust:#aa4829;--rule:#83543741;--quiet:#865839;--muted:#816648;--teal:#285d55;color:#472f22;color-scheme:light;font:1em/1.2 var(--pixel);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-top:2.8em;font-size:min(1.645vw,2.51dvh,max(24px,2.67dvh))}
