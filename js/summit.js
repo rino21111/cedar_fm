@@ -1400,7 +1400,7 @@
      g.globalAlpha=1-.42*s.rain
      notes.forEach((v,i)=>{
      const x=50+i*78,y=round(93+32*sin(i*1.65))
-     halo(g,x,y,12,'#81d1ff8b')
+     halo(g,x,y,8,'#81d1ff5c')
      star(g,x,y,3+sin(t*2+i),'#e9f4ff')
     })
     g.globalAlpha=1

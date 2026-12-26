@@ -2401,9 +2401,8 @@ function shed(g,s,v,t,dark,dawn){
  if(dark){
   glow(g,283,257,122,'#e386343e')
   glow(g,816,343,106,'#fa86253e')
-  for(const [x,y] of [[355,222],[654,273]]){
-   rect(g,x-3,y-8,7,15,'#ffe689');glow(g,x,y,90,'#f486216c');glow(g,x,y,29,'#ffa837bd')
-  }
+  lantern(g,354.5,228.5,6.5,7.5,46,'#ffa837',opening>0)
+  lantern(g,654,275,7,8.5,42,'#ff5a2b',opening>0)
   for(const [x,y] of [[257,217],[285,217],[314,217]])glow(g,x,y,18,'#ffcf6688')
  }
  if(greeting?.room==='shed'&&s.elapsed-greeting.pulse<.21)glow(g,462,217,77,'#ffba5379')
@@ -2420,6 +2419,33 @@ function shed(g,s,v,t,dark,dawn){
  instrumentSlip(g,d,dark)
  // Fastened to the existing post on the forest road.
  Woods.sign(g,34,254,true,'ROAD',dark,false)
+}
+// Each lantern keeps its painted frame after dark. The flame shows through
+// the glass, and the boards behind it come up out of the shade.
+const lit=new Map()
+function lantern(g,x,y,rx,ry,reach,col,open){
+ glow(g,x,y,90,'#f486215c');glow(g,x,y,32,col+'48')
+ const img=Discover.art('shed')
+ if(!img)return
+ if(!lit.has(x)){
+  const k=img.width/960,n=round(reach*2*k),c=canvas(n,n),a=c.getContext('2d')
+  a.scale(k,k);a.translate(reach-x,reach-y)
+  a.drawImage(img,0,0,960,540)
+  const light=a.createRadialGradient(x,y,ry,x,y,reach)
+  light.addColorStop(0,'#000000b8');light.addColorStop(.5,'#00000070');light.addColorStop(1,'#00000000')
+  a.globalCompositeOperation='destination-in';rect(a,x-reach,y-reach,reach*2,reach*2,light)
+  lit.set(x,c)
+ }
+ g.save()
+ // Light stops at the doorway once the doors are open.
+ if(open){g.beginPath();g.rect(0,0,369,540);g.rect(533,0,427,540);g.clip()}
+ g.drawImage(lit.get(x),x-reach,y-reach,reach*2,reach*2)
+ g.beginPath();g.ellipse(x,y,rx,ry,0,0,PI*2);g.clip()
+ g.drawImage(img,0,0,960,540)
+ g.globalCompositeOperation='screen'
+ glow(g,x,y+1,ry*1.3,col)
+ glow(g,x,y+1,ry*.55,'#ffe9a0')
+ g.restore()
 }
 function originalSignals(g,d,dark,ready,col){
  oval(g,808,113,8.5,8.5,ready?'#17432e':'#701919')

@@ -626,7 +626,7 @@ window.Alpine=(()=>{
   blaze(g,0,0,103)
   plate(g,-37,-79,74,'PEAK',1)
   if(night||s.rain>.2){
-   g.globalAlpha=night?(s.stationArt==='refined'?.28:.65):s.rain*.29
+   g.globalAlpha=night?(s.stationArt==='refined'?.52:.65):s.rain*.29
    g.fillStyle='#0c1d41'
    g.beginPath();g.rect(-7,-104,14,106);g.rect(-38,-80,76,23)
    g.moveTo(38,-80);g.lineTo(48,-68);g.lineTo(38,-57);g.fill()
