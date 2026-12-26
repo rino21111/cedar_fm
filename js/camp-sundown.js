@@ -623,10 +623,10 @@ window.CampSundown=(()=>{
    }
    const f=cos(t*3.5-j*.09)
    if(f>.35||f<-.45)box(x+j,top,1,h-tear,f>.35?'#fff09041':'#20102335')
-   if(night)box(x+j,top,1,h-tear,'#111e4b79')
+   if(night)box(x+j,top,1,h-tear,'#111e4bb2')
   }
-  box(x,y,4,height,'#ce772f')
-  for(const b of [y+3,y+height-5]){box(x-5,b,11,3,ink);dot(x-5,b,night?'#d88a48':cream,11)}
+  box(x,y,4,height,night?'#534047':'#ce772f')
+  for(const b of [y+3,y+height-5]){box(x-5,b,11,3,ink);dot(x-5,b,night?'#7d7078':cream,11)}
  }
  function actions(g,s,t,night,air,age,hoist,locker){
   g.save();g.resetTransform();g.imageSmoothingEnabled=false
@@ -659,7 +659,7 @@ window.CampSundown=(()=>{
   const g=sheet(58,108)
   g.drawImage(bell.canvas,0,0)
   g.globalCompositeOperation='source-in'
-  g.fillStyle='#0e1b46a3';g.fillRect(0,0,58,108)
+  g.fillStyle='#101d4bbc';g.fillRect(0,0,58,108)
   return g.canvas
  }
  RoomArt.add('camp',{paint,animate})

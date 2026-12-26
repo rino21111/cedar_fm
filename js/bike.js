@@ -2748,7 +2748,7 @@ function platform(g,s,v,t,dark,dawn){
   }
  }
  linePost(g,s,dark)
- glow(g,868,140,dark?103:42,dark?'#ffae3796':'#ffcc576f')
+ glow(g,868,dark?146:140,dark?66:42,dark?'#ffae37a0':'#ffcc576f')
  oval(g,868,140,4,5,'#fff3b8')
  if(s.haltArt==='refined'&&window.RailStops){
   g.save();g.resetTransform()
