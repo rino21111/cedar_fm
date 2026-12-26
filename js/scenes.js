@@ -1,6 +1,8 @@
 /* The house, furniture and touch targets share a 960 by 540 logical stage. */
 (() => {
  const canvas=document.querySelector('#stage canvas')
+ // Sun on the painted day bed, in the painting's own pixels.
+ const cushionSun=new Path2D('M39 608L52 601L70 599L59 611L52 612L48 637L38 631Z M72 616L89 601L111 612L124 617L135 628L118 631L102 627L72 645L59 647Z')
  const ctx=canvas.getContext('2d',{alpha:false})
  const raster=SceneRaster.stageRaster(ctx)
  // Keep the room's actual furnished plate intact for in-place comparisons.
@@ -937,6 +939,22 @@
      // is painted in, and stays.
      const u=WeatherArt.hour(s),dull=Math.max(s.rain,u.dawn?0:u.night)
      if(Linen.shade()||dull)BedroomFinish.shade(g,img.key,Linen.shade(),s.discover,true,dull)
+     // The same goes for the sun on the day bed. Its seams stay.
+     if(dull){
+      g.save();g.scale(.75,.75);g.globalAlpha=Math.min(1,dull*1.2);g.globalCompositeOperation='darken'
+      g.fillStyle=img.key==='bed-day'?'#617ba7':'#62668d';g.fill(cushionSun);g.restore()
+     }
+     // The mirror and the window by the day bed show a fine day as well.
+     if(s.rain>.01){
+      g.save();g.beginPath()
+      for(const [x,y,...rest] of [[678,306,720,306,723,309,723,358,720,361,678,361,675,358,675,309],[6,385,31,348,31,429,6,471]]){
+       g.moveTo(x,y);for(let i=0;i<rest.length;i+=2)g.lineTo(rest[i],rest[i+1])
+       g.closePath()
+      }
+      g.clip()
+      WeatherArt.overcast(g,0,306,960,165,s.rain)
+      g.restore()
+     }
     }
     if(r==='kitchen'&&window.Breakfast?.settled(s))KitchenNook.bare(g,plate)
     if(r==='kitchen'&&player.breakfast==='juice'){

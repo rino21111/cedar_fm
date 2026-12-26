@@ -443,6 +443,11 @@
     WeatherArt.lowSun(g,0,0,g.canvas.width,g.canvas.height*.85,hour.low,hour.dawn)
     WeatherArt.moonlight(g,0,0,g.canvas.width,g.canvas.height,hour.night*.7)
     g.restore()
+    // The porthole in the door looks out on the same evening.
+    g.save();g.beginPath();g.ellipse(48.7,160.3,17.5,26.5,0,0,Math.PI*2);g.clip()
+    WeatherArt.lowSun(g,30,133,38,54,hour.low,hour.dawn)
+    WeatherArt.moonlight(g,30,133,38,54,hour.night*.7)
+    g.restore()
     if(hour.night)rect(g,0,0,960,540,'rgba(18,18,52,'+hour.night*.42+')')
     g.save();g.globalAlpha=hour.low;rect(g,0,0,960,540,'#f06a1a22');g.restore()
    }

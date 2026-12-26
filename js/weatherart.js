@@ -122,8 +122,10 @@ window.WeatherArt=(()=>{
    wash(g,left,horizon,width,(horizon-high)*.71,'#ffe28c6b','#ffe28c00')
    radial(g,center+95,high+(horizon-high)*.42,165,90,'#ffd96875')
   }
-  if(!night&&w.dew>.01){
-   g.globalAlpha=w.dew
+  // A rainbow has to wait for the sun.
+  const bow=night?0:w.dew*clamp(((w.daylight??1)-.45)*2)
+  if(bow>.01){
+   g.globalAlpha=bow
    prismatic(g,center+48,horizon+26,(horizon-high)*.99)
   }
   g.restore()

@@ -2753,15 +2753,19 @@ function platform(g,s,v,t,dark,dawn){
    vent(g,s,t,dark,true)
   }
  }
- linePost(g,s,dark)
+ // The painting is already dimmed. The post, the clock and the boarding
+ // plate go on top of it, so they need the same rain and dusk.
+ const refined=s.haltArt==='refined'&&window.RailStops
+ WeatherArt.settle(g,s,dark,to=>{
+  linePost(to,s,dark)
+  if(!refined)return
+  to.save();to.resetTransform()
+  RailStops.clock(to,s.minute,dark,open)
+  to.restore()
+ })
  glow(g,868,dark?146:140,dark?66:42,dark?'#ffae37a0':'#ffcc576f')
  oval(g,868,140,4,5,'#fff3b8')
- if(s.haltArt==='refined'&&window.RailStops){
-  g.save();g.resetTransform()
-  RailStops.clock(g,s.minute,dark,open)
-  g.restore()
-  return
- }
+ if(refined)return
  g.save();g.translate(304,173);g.rotate(.06)
  if(dark){
   box(g,-49,-12,97,24,6,grad(g,-11,22,'#735342','#9b7850','#614737'))

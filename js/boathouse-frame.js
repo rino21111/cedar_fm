@@ -36,8 +36,10 @@ window.BoathouseFrame=(()=>{
       r(i+3+noise(k+j+90)*10,y,1+j%2,6+noise(k+j+51)*40,j%3?'#44212b61':'#fa92483b')
      }
     }
-    r(x,68,end-x,58,'#27162670')
     for(let i=x;i<end;i++){
+     // The sloping rail throws its shade down the boards, along its own line.
+     const rail=round(dx>0?47+i*.323:113-(i-1161)*.314)
+     r(i,rail-20,1,44,'#27162670')
      const y=448+round((dx>0?261-i:i-1164)*.146)
      r(i,y,1,24,ink);r(i,y+2,1,19,rust);r(i,y+2,1,2,gold);r(i,y+5,1,3,cedar)
     }
@@ -51,7 +53,9 @@ window.BoathouseFrame=(()=>{
    g.restore()
   }
   function roof(){
-   r(0,0,1280,86,'#261821')
+   r(0,0,1161,86,'#261821')
+   // Leave the wall boards to meet the falling rail at the right.
+   for(let x=1161;x<1280;x++)r(x,0,1,round(92-(x-1161)*.314),'#261821')
    // Soffits converge on the same point as the sloping side rails.
    // Leave the brackets and cage of the hanging lamp above its post.
    g.save()
