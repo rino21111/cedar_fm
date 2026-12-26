@@ -35,7 +35,8 @@ window.PizzaBowls=(()=>{
   return Object.fromEntries(kinds.map(id=>[id,places[id]]))
  }
  // The sun is 1 by day, and fades to nothing after dark or in rain.
- function draw(board,layout,sun=1){
+ // With the toppings put away the right-hand tray is left bare.
+ function draw(board,layout,sun=1,away=false){
   const canvas=document.createElement('canvas')
   canvas.width=1280;canvas.height=720
   const g=canvas.getContext('2d')
@@ -254,6 +255,7 @@ window.PizzaBowls=(()=>{
   }else{
    for(const right of [false,true]){
     const items=Object.entries(layout).filter(([,p])=>(p[0]>640)===right)
+    if(away&&right){walnut(right);continue}
     if(items.every(([id,[x,y]])=>original[id]?.[0]===x&&original[id][1]===y))continue
     walnut(right)
     items.sort((a,b)=>a[1][1]-b[1][1])

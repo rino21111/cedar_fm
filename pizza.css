@@ -111,7 +111,10 @@
 @media(max-aspect-ratio:1/1){
  .pizza-stage[data-phase=result] .pz-bar{background:linear-gradient(0deg,#170b12f9,#210f19db 60%,transparent)}
  .pizza-stage .pz-marks{gap:1.1cqw}
- .pizza-stage .pz-marks>button{min-width:15.5cqw;min-height:40px;font-size:clamp(13px,3.7cqw,19px)}
+ .pizza-stage .pz-marks>button{min-width:15cqw;min-height:40px;font-size:clamp(13px,3.7cqw,19px)}
+ /* The score sits inside the cleared tray, and Photo stays off the cheese. */
+ .pizza-stage[data-phase=result] .pz-note{translate:1cqw -3.4cqh}
+ .pizza-stage[data-phase=result] .pz-photo{top:4px;left:4px}
 }
 /* The peel's handle runs up the middle of a wide screen. Hints sit on
    the table beside it, and the oven reading clears the oil bottle. */

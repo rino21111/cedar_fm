@@ -1595,7 +1595,11 @@ function pumpRide(s,api){
    }
    if(won&&!practice){
     // Actual brass turnout salvaged from the trolley toolbox.
-    g.save();g.translate(w/2,168)
+    // It hangs under the ticket, clear of the last reading behind it. A
+    // tall screen has the room to show it larger.
+    const tall=high<-60
+    g.save();g.translate(w/2,tall?168+high:145)
+    if(!tall)g.scale(.66,.66)
     box(g,-103,-40,206,84,8,'#231921');box(g,-99,-36,198,76,7,'#7a4124')
     box(g,-94,-30,188,65,5,'#3e3020')
     for(let i=-8;i<=8;i++)rect(g,i*10-3,-15-max(0,i)*1.7,7,41+max(0,i)*1.7,'#94623b')

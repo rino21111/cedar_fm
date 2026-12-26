@@ -39,6 +39,8 @@
 }
 @media(max-height:495px) and (min-width:560px){
  .cedarCycle.riding .cc-stop {bottom:max(12px,env(safe-area-inset-bottom));font-size:15px;padding:6px 10px}
+ /* The pump handles are put away by now, so the foot of the screen is free. */
+ .cedarCycle.railing .cc-stop {bottom:max(10px,env(safe-area-inset-bottom));font-size:15px;padding:6px 12px}
 }
 #host .cedarCycle.posy {background:radial-gradient(ellipse at 50% 38%, #513320, #101d1c 90%)}
 .signal-case{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#321a164d,#250c17a6),var(--cedar-work) center/cover #341e1a;container-type:size}

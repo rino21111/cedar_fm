@@ -862,6 +862,11 @@
    // reflects this save's harvest, including on the first bake.
    const surface=canDrizzle()?(boards.finish??=PizzaBowls.finish(board,layout,1-dull)):prepared
    c.drawImage(surface,0,0)
+   if(tall&&p.phase==='result'){
+    // The score is written on the tray, so its bowls are cleared away.
+    c.globalAlpha=still?1:ease(limit((time-afterRating)/.37))
+    c.drawImage(boards.away??=PizzaBowls.paint(board,layout,1-dull,true),0,0)
+   }
    c.restore()
    c.save()
    c.translate(cx,cy);c.scale(size/100,size/100)
