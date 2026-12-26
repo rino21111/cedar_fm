@@ -210,8 +210,8 @@ window.Clockwork=(()=>{
   // Beside the drawer on a wide screen, above it on a tall one. On a short
   // phone everything draws a little smaller so that the drawer still fits.
   if(w>=h){
-   const W=round(clamp(540*w/h,960,1240)),x=round((W-960)/2)
-   return {W,H:540,wide:true,plate:[x+20,34],tray:[x+520,54,428,364],note:[x+514,442,440]}
+   const W=round(max(960,540*w/h)),H=max(540,round(960*h/w)),x=round((W-960)/2),y=round((H-540)/2)
+   return {W,H,wide:true,plate:[x+20,y+34],tray:[x+520,y+54,428,364],note:[x+514,y+442,440]}
   }
   // The words and the button keep their size, so leave room for those first.
   const least=84+500+346+122*max(540/w,1.44)
@@ -251,9 +251,13 @@ window.Clockwork=(()=>{
    const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
    const wall=Discover.art('cuckoo')
    if(wall){
-    // Bare planks from the same wall, on either side of the clock.
+    // Bare planks from the same wall. Take the shaded side, since the
+    // sun on the other one would stay there all night.
     const f=wall.naturalWidth/960
-    for(let u=0,i=0;u<view.W;u+=210,i++)b.drawImage(wall,(i%2?752:6)*f,0,204*f,wall.naturalHeight,u,0,210,view.H)
+    for(let u=0,i=0;u<view.W;u+=204,i++){
+     b.save();b.translate(u+(i%2?204:0),0);b.scale(i%2?-1:1,1)
+     b.drawImage(wall,752*f,0,204*f,wall.naturalHeight,0,0,204,view.H);b.restore()
+    }
    }
    box(b,0,0,view.W,view.H,'#1b0a1178')
    b.save();b.translate(...view.plate);plate(b,rand);b.restore()

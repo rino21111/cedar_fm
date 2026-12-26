@@ -27,7 +27,8 @@
 .pancakes .v60-card nav button:disabled{cursor:default;pointer-events:none}
 .pancakes .v60-tip{min-height:3.85em}
 @media(max-aspect-ratio:11/10){
- .pancakes .v60-tip{min-height:3.3em}
+ /* Three lines, so the card and the pan above it hold still. */
+ .pancakes .v60-tip{min-height:4.2em}
 }
 @media(max-height:370px) and (min-aspect-ratio:11/10){
  .pancakes .v60-tip{min-height:2.9em}

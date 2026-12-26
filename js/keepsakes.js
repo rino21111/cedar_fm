@@ -167,26 +167,95 @@
   }catch{shadeCel=null}
   return shadeCel
  }
- // No sun on the wall in rain or after dark, and only the lamp at night.
- function light(g,s,img){
-  const u=WeatherArt.hour(s),dull=max(u.night,min(1,s.rain*1.2)),cel=dull>.02&&shaded(img)
-  if(cel){g.globalAlpha=dull;g.drawImage(cel,0,0,960,540);g.globalAlpha=1}
+ // A screen rarely has the plate's shape. Run the same boards on past its
+ // edges, butting a fresh length onto each one the clock hangs in front of.
+ const seams=[34,141,292,441,533,640,768,896,993,1129,1285,1419,1545]
+ let further
+ function wall(img,ex,ey){
+  const key=ex+'/'+ey
+  if(further?.key!==key)further={key,cels:new Map()}
+  if(further.cels.has(img))return further.cels.get(img)
+  const W=img.naturalWidth||img.width,H=img.naturalHeight||img.height,el=document.createElement('canvas')
+  el.width=W+2*ex;el.height=H+2*ey
+  const c=el.getContext('2d',{willReadFrequently:true})
+  c.drawImage(img,ex,ey)
+  // Row k beyond the edge repeats row k inside it, turning back before
+  // anything that hangs there.
+  const fold=(k,n)=>{k%=2*n;return k<n?k:2*n-1-k}
+  const run=(from,to,deep)=>{
+   for(let k=0;k<ey;k++){
+    const v=fold(k,deep)
+    c.drawImage(img,from,v,to-from,1,ex+from,ey-1-k,to-from,1)
+    c.drawImage(img,from,H-1-v,to-from,1,ex+from,ey+H+k,to-from,1)
+   }
+  }
+  if(ey){
+   run(0,292,H);run(292,441,250);run(1285,1419,360);run(1419,W,H)
+   try{
+    const art=document.createElement('canvas');art.width=W;art.height=H
+    const a=art.getContext('2d',{willReadFrequently:true});a.drawImage(img,0,0)
+    const q=a.getImageData(0,0,W,H).data
+    // The mean colour of one board around row y, clear of its grooves.
+    const tone=(from,to,y)=>{
+     const sum=[0,0,0],a=max(0,y-16),b=min(H,y+17)
+     for(let v=a;v<b;v+=2)for(let x=from+4;x<to-4;x+=2)for(let j=0;j<3;j++)sum[j]+=q[(v*W+x)*4+j]
+     const n=Math.ceil((b-a)/2)*Math.ceil((to-from-8)/2)
+     return sum.map(v=>v/n)
+    }
+    const edge=(from,to,low)=>{
+     const sum=[0,0,0]
+     for(let y=0;y<4;y++)for(let x=from+4;x<to-4;x++)for(let j=0;j<3;j++)sum[j]+=q[((low?H-1-y:y)*W+x)*4+j]
+     return sum.map(v=>v/(to-from-8)/4)
+    }
+    for(let i=3;i<10;i++){
+     const from=seams[i],to=seams[i+1],[u,v]=i%2?[1419,1545]:[1285,1419],deep=i%2?H:360
+     for(const low of [false,true]){
+      const aim=edge(from,to,low)
+      const strip=c.createImageData(to-from,ey),p=strip.data
+      for(let y=0;y<ey;y++){
+       const k=low?y:ey-1-y,row=low?H-1-fold(k,deep):fold(k,deep),own=tone(u,v,row),gain=aim.map((n,j)=>n/own[j])
+       for(let x=0;x<to-from;x++){
+        const near=round(x*(v-u-1)/(to-from-1)),n=(row*W+(i%4<2?u+near:v-1-near))*4,o=(y*(to-from)+x)*4
+        for(let j=0;j<3;j++)p[o+j]=q[n+j]*gain[j]
+        p[o+3]=255
+       }
+      }
+      c.putImageData(strip,ex+from,low?ey+H:0)
+     }
+    }
+   }catch{run(441,1285,4)}
+  }
+  for(let k=0;k<ex;k++){
+   const u=ex+fold(k,280)
+   c.drawImage(el,u,0,1,el.height,ex-1-k,0,1,el.height)
+   c.drawImage(el,2*ex+W-1-u,0,1,el.height,ex+W+k,0,1,el.height)
+  }
+  further.cels.set(img,el)
+  return el
  }
- function evening(g,s){
+ // No sun on the wall in rain or after dark, and only the lamp at night.
+ function light(g,s,paint,img){
+  const u=WeatherArt.hour(s),dull=max(u.night,min(1,s.rain*1.2)),cel=dull>.02&&shaded(img)
+  if(cel){g.globalAlpha=dull;paint(cel);g.globalAlpha=1}
+ }
+ function evening(g,s,x,y){
   const u=WeatherArt.hour(s).night
   if(u<.02)return
   g.save();g.globalCompositeOperation='multiply';g.globalAlpha=u
   const lamp=g.createRadialGradient(480,250,120,480,250,620)
   if(s.lamps.music===false){lamp.addColorStop(0,'#7d7fb4');lamp.addColorStop(1,'#3d3f74')}
   else{lamp.addColorStop(0,'#f2d9bd');lamp.addColorStop(.5,'#b08a8c');lamp.addColorStop(1,'#5b4569')}
-  g.fillStyle=lamp;g.fillRect(0,0,960,540);g.restore()
+  g.fillStyle=lamp;g.fillRect(-x,-y,960+2*x,540+2*y);g.restore()
  }
- function clock(g,s,t){
+ // The wall carries on x and y past each side of the plate.
+ function clock(g,s,t,x=0,y=0){
   const d=s.discover,img=Discover.art('cuckoo')
   if(!img)return
   const mended=d.cuckoo,running=Clockwork.going(s),minutes=clockMinutes(s)
   g.save()
-  g.drawImage(img,0,0,960,540);light(g,s,img);marks(g,floor(minutes/60)%12,minutes%60)
+  const grain=(img.naturalWidth||img.width)/960
+  const paint=x||y?plate=>g.drawImage(wall(plate,round(x*grain),round(y*grain)),-x,-y,960+2*x,540+2*y):plate=>g.drawImage(plate,0,0,960,540)
+  paint(img);light(g,s,paint,img);marks(g,floor(minutes/60)%12,minutes%60)
   if(mended||d.clockKey){
    line(g,596,310,618,307,'#70371b',7);line(g,596,308,618,305,'#e2a53b',4)
    for(const y of [299,312]){
@@ -224,7 +293,7 @@
    box(g,513,397,5,8,'#c53c23')
    g.drawImage(img,654,651,357,76,375,403,208,41)
   }
-  evening(g,s)
+  evening(g,s,x,y)
   g.restore()
  }
  function sing(s,api,n,loud){
@@ -259,8 +328,19 @@
   host.innerHTML='<div class="ck-room"><canvas width="1168" height="657" tabindex="0" role="application" aria-label="Cuckoo clock. Enter opens the dial. Once it runs, the arrows set the hands."></canvas><section><p></p><small></small><nav><button>Open the dial</button></nav></section></div>'
   const el=host.querySelector('canvas'),c=el.getContext('2d'),note=host.querySelector('p'),small=host.querySelector('small')
   const unwatch=PanelType.watch(el)
-  c.scale(1168/960,1168/960)
-  let raf,hand=null
+  const fine=1168/960
+  let raf,hand=null,k=1,left=0,top=0
+  // An upright screen comes in closer, on the clock itself.
+  const observer=new ResizeObserver(resize)
+  function resize(){
+   const {width:w,height:h}=host.getBoundingClientRect()
+   if(!w||!h)return
+   k=w/h<=1.2?Math.min(1.62*w/960,1.25*h/540):Math.min(w/960,h/540)
+   left=(w/k-960)/2;top=(h/k-540)/2
+   el.width=round(w/k*fine);el.height=round(h/k*fine)
+   c.setTransform(fine,0,0,fine,left*fine,top*fine)
+  }
+  resize();observer.observe(host)
   Clockwork.follow(s)
   note.textContent=d.cuckoo?'Inside, a folded note. “On the old road, ring your bell when the flowers turn blue.”':
    'It stopped at half past eight. Something rattles behind the dial.'
@@ -270,12 +350,12 @@
    if(small.textContent!==say)small.textContent=say
   }
   function loop(ms){
-   text();clock(c,s,s.calm?0:ms/1000)
+   text();clock(c,s,s.calm?0:ms/1000,Math.max(0,left),Math.max(0,top))
    raf=requestAnimationFrame(loop)
   }
   const point=e=>{
    const u=el.getBoundingClientRect()
-   return [(e.clientX-u.left)*960/u.width,(e.clientY-u.top)*540/u.height]
+   return [(e.clientX-u.left)/k-left,(e.clientY-u.top)/k-top]
   }
   // The long hand carries the short one, an hour to the turn. The bird
   // answers each time it passes twelve.
@@ -321,7 +401,7 @@
    if(!by)return false
    if(Clockwork.going(s)){turn(by);api.save()}
    return true
-  },destroy(){unwatch();cancelAnimationFrame(raf)}}
+  },destroy(){unwatch();observer.disconnect();cancelAnimationFrame(raf)}}
  }
  let croaked=-7,now=0,opened=-10,hour=null
  const details=new Map()

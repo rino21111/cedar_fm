@@ -1236,7 +1236,10 @@
     }
     const light=p<.5?before:s,dark=night(light.minute)
     const q=start?Number(night(before.minute))*(1-p)+Number(night(s.minute))*p:Number(dark)
-    const z=max(w/720,h/440,min(w/299,h/268)),x=w-955*z,y=min(0,(h-287*z)*.42)
+    const z=max(w/720,h/440,min(w/299,h/268)),y=min(0,(h-287*z)*.42)
+    // A narrow screen can't hold the telescope and the bunk together.
+    // Face the one that was asked for.
+    const x=fromLens?min(0,max(w-955*z,w/2-700*z)):w-955*z
     g.save();g.translate(x,y);g.scale(z,z)
     g.drawImage(day,0,0,960,540);g.globalAlpha=q;g.drawImage(evening,0,0,960,540);g.globalAlpha=1
     // Keep the real lake and bridge behind the same physical telescope.
