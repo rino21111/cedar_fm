@@ -285,7 +285,7 @@ function works(s,api){
    a.forEach((v,j)=>pipeNote([50,57,64,66][j]+target[j]-v,.74,j*.108,matched?1.14-j*.108:.36))
    if(!matched){
     message='The gates shudder and settle back.'
-    clear=t+2.4;state();return
+    red=-1;clear=t+2.4;state();return
    }
    const log=s.discover
    log.sluiceOpen=true;log.sluiceDay=s.day;log.glassMark=reading(s).pressure

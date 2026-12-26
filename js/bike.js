@@ -3380,7 +3380,7 @@ function bouquet(s,api){
   const at=e=>{const [x,y]=P.point(e);return [x-ox,y-oy]}
   resize();P.listen(window,'resize',resize)
   P.root.classList.add('posy')
-  let drag,focus=null,t=0,changed=0
+  let drag,focus=null,t=0,changed=0,full=0
   // Cuttings on the towel always remain available in the meadow. At home
   // the only stems on the cloth are the ones just taken out of this jug.
   const tray=(j,n=5)=>({x:270+(j-(n-1)/2)*min(93,440/max(1,n-1)),y:376+9*sin(2*j)})
@@ -3398,7 +3398,7 @@ function bouquet(s,api){
    // Lay stems from the cloth back into fresh places if they overlap.
    if(!field&&loose.includes(f)&&flowers.some(v=>v.x===f.x&&v.y===f.y))Object.assign(f,start(f.kind))
    if(!flowers.includes(f)){
-    if(flowers.length>=limit){api.toast(limit<9?'The neck is full. Lay a stem on the cloth first.':'No more room. A stem could go back on the cloth.');return}
+    if(flowers.length>=limit){full=t+2.6;api.fx('peg',.4);return}
     flowers.push(f)
     if(!field)loose.splice(loose.indexOf(f),1)
    }
@@ -3645,7 +3645,9 @@ function bouquet(s,api){
    const heading=focus?species[focus.kind]+'   ·   '+flowers.length+' / '+limit:field?'Meadow cuttings':limit<9?'In the vase   ·   '+flowers.length+' / '+limit:'By the window'
    text(g,heading,55,475,18,'#563222','left')
    let instruction
-   if(!field&&!loose.length)instruction=vase?'Drag a stem down to the cloth':'Snip the tie or drag a stem down'
+   // Said on the card itself, where a pop-up would land on these words.
+   if(t<full&&flowers.length>=limit)instruction='Full. Drag a stem back to the cloth'
+   else if(!field&&!loose.length)instruction=vase?'Drag a stem down to the cloth':'Snip the tie or drag a stem down'
    else if(flowers.length)instruction='Drag back to the cloth to remove'
    else if(field)instruction='Tap a stem or place it by hand'
    else instruction=vase?'Put the stems back in the vase':'Put the stems back in the jug'
