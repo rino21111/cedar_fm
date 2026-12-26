@@ -56,3 +56,5 @@
 .cedarCycle .cc-note.on {opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){.cedarCycle .cc-note{transition:none;transform:translate(-50%,0)}}
 .cedarCycle .cycleVoice {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* Between the brass plates and the rim, where the cabinet fills a wide window. */
+@media (min-aspect-ratio:5/4) and (min-height:600px){#modal:has(.signalWorks) #flash.over:not(:empty){bottom:6.7dvh}}
