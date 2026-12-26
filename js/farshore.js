@@ -238,6 +238,24 @@
  window.CampPiano={strike,inspect:upright,room(s,api){
   return livePiano=manual(s,api)
  }}
+ // The painted wall is cut off by the screen on one side and the corner on
+ // the other. Four plain boards from beside the plant carry it on, joined at
+ // their grooves, so the hall reaches both edges of a wide window.
+ let boards
+ function panelling(art){
+  if(boards)return boards
+  const from=1190,to=1659,top=92,tall=268,span=109,plain=186,each=6
+  const c=document.createElement('canvas');c.width=to-from+span*each*2;c.height=tall
+  const g=c.getContext('2d');g.imageSmoothingEnabled=false
+  for(let i=0;i<each*2;i++){
+   const x=i<each?i*span:to-from+i*span
+   g.drawImage(art,from,top,span,plain,x,0,span,plain)
+   g.save();g.translate(x,plain*2);g.scale(1,-1)
+   g.drawImage(art,from,top,span,plain,0,0,span,plain);g.restore()
+  }
+  g.drawImage(art,from,top,to-from,tall,span*each,0,to-from,tall)
+  return boards=c.toDataURL()
+ }
  function upright(s,api){
   api.show('Camp piano',host=>{
    const d=s.discover
@@ -248,10 +266,9 @@
      '<button class="score-play">Play</button><button class="score-rec">Record</button></nav><output></output></section></div>'+
     '<div class="ivory" role="group" aria-label="Camp piano"></div></div></section>'
    const $=q=>host.querySelector(q),row=$('.ivory'),sheet=$('.piano-book'),paper=$('canvas')
-   // asset() resolves the same two paintings in an offline single file.
-   for(const name of ['worktop','lodge']){
-    $('.old-hall').style.setProperty('--piano-'+name,'url("'+asset(name+'.png')+'")')
-   }
+   // asset() resolves the same painting in an offline single file.
+   $('.old-hall').style.setProperty('--piano-worktop','url("'+asset('worktop.png')+'")')
+   Scene.load('lodge').then(art=>{if(art&&host.isConnected)$('.old-hall')?.style.setProperty('--piano-wall','url("'+panelling(art)+'")')})
    const refined=s.lodgeArt==='refined'
    const source=$('.score-source'),play=$('.score-play'),record=$('.score-rec'),status=$('output')
    const notes=new Map(),echo=new Map(),timers=new Map(),pedal=$('.score-pedal')

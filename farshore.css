@@ -18,8 +18,8 @@
   content:""; position:absolute; z-index:-2;
   left:50%; bottom:calc(100% + 15px); transform:translateX(-50%);
   width:100vw; height:58dvh;
-  background:linear-gradient(to right,#200c0e 0 calc(50% - 53dvh),transparent calc(50% - 32dvh) calc(50% + 32dvh),#200c0e calc(50% + 53dvh)),
-    var(--piano-lodge) no-repeat calc(50% - 126.4dvh) calc(100% + 125dvh)/360dvh auto #240e0c;
+  background:linear-gradient(to right,#200c0eeb calc(50% - 118dvh),#200c0eb8 calc(50% - 74dvh),#200c0e00 calc(50% - 30dvh) calc(50% + 30dvh),#200c0eb8 calc(50% + 74dvh),#200c0eeb calc(50% + 118dvh)),
+    var(--piano-wall,none) no-repeat calc(50vw - 191.2dvh) 100%/auto 57.7dvh #240e0c;
   image-rendering:pixelated;
 }
 .piano-desk::after {
@@ -55,7 +55,6 @@
 .piano-book button:focus-visible {outline-offset:0;outline-color:#164862}
 .piano-book button:enabled:active {background:#e4ad6b}
 .piano-book button:hover:enabled {border-color:currentColor}
-.piano-book .score-source {font-size:.84em;line-height:1}
 .piano-book .score-pedal[aria-pressed=true] {color:#fff3c7;background:#67442d}
 .old-hall>.iv-room,.cp-desk>.iv-room {
   position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));
@@ -84,8 +83,8 @@
   background:linear-gradient(#240905a1,#23090500 25%),linear-gradient(96deg,#80533a 4%,#25161a 12%,#3c221b 78%,#160e14 93%);
   color:#f7e3b3; box-shadow:inset 0 -7px #130e12,inset 0 -9px #80513b,2px 3px 5px #270e0d88;
 }
-.ivory .natural:nth-child(3n+1) {filter:sepia(.14)}
-.ivory button.struck {transform:translateY(3px);filter:brightness(.78);box-shadow:inset 0 -5px #bd6b28}
+.ivory .natural:nth-child(3n+1) {filter:brightness(.97)}
+.ivory button.struck {transform:translateY(3px);box-shadow:inset 0 -5px #bd6b28,inset 0 0 0 320px #b0602c40}
 .ivory small {opacity:.68;font-size:clamp(12px,1.6vw,18px)}
 @media(pointer:coarse){.ivory small{display:none}}
 @media(max-aspect-ratio:10/11) {

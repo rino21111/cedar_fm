@@ -43,10 +43,13 @@ window.PanelType=(()=>{
  }
  // Snap to backing pixels. Every long stroke gets the same weight, and the
  // space between two of them is shared evenly by whatever lies there.
- function grid(n,pixels,heavy){
+ function grid(n,pixels,heavy,five=pixels){
   const cuts=Array.from({length:n+1},(_,i)=>round(i*pixels/n))
-  if(n!==5&&n!==7||heavy.some((k,i)=>i&&k-heavy[i-1]<2))return cuts
-  const stem=min(round(pixels/n*1.25),floor((pixels-(n-1)/2)/((n+1)/2)))
+  if(n!==4&&n!==5&&n!==7||heavy.some((k,i)=>i&&k-heavy[i-1]<2))return cuts
+  // A t or an r is four columns wide. It takes its weight from the letters
+  // that are five wide, or it would look thin beside them.
+  const m=n===4?5:n,p=n===4?five:pixels
+  const stem=min(round(p/m*1.25),floor((p-(m-1)/2)/((m+1)/2)))
   if(stem<1)return cuts
   let from=0,at=0
   const share=(to,end)=>{for(let k=from+1;k<to;k++)cuts[k]=round(at+(end-at)*(k-from)/(to-from))}
@@ -80,7 +83,7 @@ window.PanelType=(()=>{
   for(const cols of chars){
    const x=start
    end=x+fit(cols.length*step)
-   const heavy=strokes(cols),xs=grid(cols.length,end-x,heavy.x)
+   const heavy=strokes(cols),xs=grid(cols.length,end-x,heavy.x,fit(5*step))
    const ys=[...grid(7,h,heavy.y),round(h*8/7),round(h*9/7)]
    for(let i=0;i<cols.length;i++){
     const bits=cols[i]
