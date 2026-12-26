@@ -230,6 +230,15 @@ window.Voyage=(()=>{
   return g.canvas
  }
  const docked=[]
+ // Rain takes the shine off the varnish. The tint stays on the boat.
+ function overcast(c,night,wet){
+  if(night||!wet)return c
+  const g=c.getContext('2d')
+  g.save();g.resetTransform();g.globalCompositeOperation='source-atop'
+  g.globalAlpha=wet*.38;g.fillStyle='#22303c';g.fillRect(0,0,c.width,c.height)
+  g.restore()
+  return c
+ }
  function afloat(g,image,x,y,t,night,width,side,pitch=0,z=0,density=1){
   const s=width/292
   g.save();g.translate(x,y);g.scale(side*s,s)
@@ -1614,7 +1623,8 @@ window.Voyage=(()=>{
       g.globalAlpha=1
      }
     }
-    const marker=()=>fishFloat(g,project(buoy.x,buoy.y),buoy.y,t,night,reduced?0:weather.wind*.39+swell)
+    const float=g=>fishFloat(g,project(buoy.x,buoy.y),buoy.y,t,night,reduced?0:weather.wind*.39+swell)
+    const marker=()=>WeatherArt.settle(g,{minute:600,rain:s.rain},night,float)
     const afloatNow=Drift.scene(g,trip,project,boat,t,night,s)
     for(const o of afloatNow)if(o.y<=y)o.draw()
     if(y>=buoy.y)marker()
@@ -1622,10 +1632,11 @@ window.Voyage=(()=>{
     // is mirrored in screen space and only the relative yaw is quantised.
     const angle=round(Math.asin(clip(sin(yaw),-1,1))*30)/30
     const {look,keen,hat,ball}=trip.crew
-    const frameKey=[angle,night,round(t*3)%69,look,keen,hat,ball].join('/')
+    const wet=round((s.rain||0)*8)/8
+    const frameKey=[angle,night,wet,round(t*3)%69,look,keen,hat,ball].join('/')
     if(!frames.has(frameKey)){
      if(frames.size>28)frames.delete(frames.keys().next().value)
-     frames.set(frameKey,launch(angle,t,night,s,1,trip.crew))
+     frames.set(frameKey,overcast(launch(angle,t,night,s,1,trip.crew),night,wet))
     }
     const u=project(x,y),dir=cos(yaw)<0?-1:1
     const jolt=arriving?.hard&&!reduced?.09*arriving.hard*exp(-arriving.t*4)*cos(arriving.t*17):0

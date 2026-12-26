@@ -232,6 +232,12 @@ window.GlideSky=(()=>{
   if(top){g.fillStyle=night?'#030c2b':'#196ad0';g.fillRect(0,0,w,top+1);g.translate(0,top)}
   g.scale(.75,.75);g.translate(round(w*2/3),0);g.imageSmoothingEnabled=false
   g.drawImage(art.sky,-mid,0)
+  // Rain cloud covers the moon and the stars.
+  if(night&&rain>.1){
+   const cloud=g.createLinearGradient(0,0,0,214)
+   cloud.addColorStop(0,'#0b1129');cloud.addColorStop(.6,'#233253');cloud.addColorStop(1,'#4a5878')
+   g.save();g.globalAlpha=min(1,rain*1.7);g.fillStyle=cloud;g.fillRect(-mid,0,width,H);g.restore()
+  }
   g.drawImage(art.clouds,-mid-round(drift*.06)+round(18*sin(clock*.055)),night?round(offset*.77):offset)
   g.drawImage(art.peaks,-mid-round(drift*.18),b-300-round(offset*.68))
   g.drawImage(art.hills,crest-mid,b-300+treeTop)

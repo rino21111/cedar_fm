@@ -64,7 +64,7 @@ test('when scenery runs out of memory the same flight paints and the cache can r
  const tile={width:500}
  c.Glade={paint(dark,own){builds++;own(tile);throw new Error('canvas limit')}}
  c.PlaneArt={paper(g,p,x,y){paper++;assert.ok(Number.isFinite(x+y))}}
- for(const file of ['valley-flight','valley-side'])runInNewContext(source(file),c)
+ for(const file of ['weatherart','valley-flight','valley-side'])runInNewContext(source(file),c)
  const V=c.ValleySide
  const scene={floor(){floors++},front(){},people(){}},grip={x:0,y:0}
  const flights=[1,30,96,130,186,260,330].map(x=>({x,y:-2,z:0,theta:.1,roll:.01,u:6,v:0,hit:null}))

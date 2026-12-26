@@ -429,12 +429,12 @@ window.ValleySide=(()=>{
  // The boards run on past the painted room to an open landing. The posts
  // that carry it stand on the hill, behind the nearest trees.
  const edge=y=>1899+max(0,y-287)*.93
- function deck(g,v,q,s,scene){
+ function posts(g,v){
   const {x:cx,y:cy,w,night}=v
   if(cx>2320)return
   const tint=(a,b)=>night?b:a
   g.save();g.translate(-snap(cx),-snap(cy))
-  const bottom=562,{line,box}=SceneRaster.pens(g)
+  const bottom=562
   for(const x of [1500,1790,2085]){
    const top=bottom
    g.fillStyle=tint('#20111e','#080d1c');g.fillRect(x,top,27,900)
@@ -443,6 +443,13 @@ window.ValleySide=(()=>{
    const shade=g.createLinearGradient(0,bottom,0,bottom+190);shade.addColorStop(0,'#140a18dd');shade.addColorStop(1,'#140a1800')
    g.fillStyle=shade;g.fillRect(x,top,27,900)
   }
+  g.restore()
+ }
+ function deck(g,v,scene){
+  const {x:cx,y:cy,w,night}=v
+  if(cx>2320)return
+  const tint=(a,b)=>night?b:a
+  g.save();g.translate(-snap(cx),-snap(cy))
   g.save();g.beginPath()
   g.moveTo(-9,-40);g.lineTo(1899,-40);g.lineTo(1899,287);g.lineTo(edge(540),540);g.lineTo(-9,540);g.closePath();g.clip()
   // Continue the boards by turning the last stretch around. The seam runs
@@ -473,7 +480,6 @@ window.ValleySide=(()=>{
   g.fillStyle=ink;g.fillRect(1896,min(cy,-9),16.5,55-min(cy,-9))
   g.fillStyle=tint('#924424','#352c3a');g.fillRect(1898,min(cy,-9),12,52-min(cy,-9))
   g.fillStyle=tint('#ffad46','#6e85b8');g.fillRect(1898,min(cy,-9),2.25,52-min(cy,-9))
-  scene.people(g)
   g.restore()
  }
 
@@ -612,6 +618,13 @@ window.ValleySide=(()=>{
   // The train and the boat keep the time the flight model uses.
   const time=q.time
   landscape(g,v,s,q)
+  posts(g,v)
+  if(art)nearby(g,v,time,q);else plainLand(g,v,time)
+  // The painted valley is a clear noon or a clear night. Give it the hour
+  // and the weather. The porch is under a roof, so its boards keep their
+  // colour in the rain, and the plane stays bright enough to follow.
+  const u=WeatherArt.hour(s)
+  if(!dark)WeatherArt.overcast(g,0,0,w,H,u.rain)
   if(s.rain>.03){
    g.fillStyle=dark?'#779ad17d':'#c0e0f876'
    for(let i=0;i<w*s.rain*.42;i++){
@@ -619,14 +632,13 @@ window.ValleySide=(()=>{
     g.fillRect(snap((i*73.6-c.x*.4%w+w+y*.079)%w),snap(y),.75,6)
    }
   }
-  const porch=()=>deck(g,v,q,s,q.scene)
-  porch()
-  if(art)nearby(g,v,time,q);else plainLand(g,v,time)
+  deck(g,v,q.scene)
+  if(!dark){WeatherArt.lowSun(g,0,0,w,H,u.low,u.dawn);WeatherArt.moonlight(g,0,0,w,H,u.night)}
+  if(s.rain){g.fillStyle='rgba(31,47,84,'+s.rain*.23+')';g.fillRect(0,0,w,H)}
+  // Whoever is on the porch already stands in the room's own light.
+  if(c.x<=2320){g.save();g.translate(-snap(c.x),-snap(c.y));q.scene.people(g);g.restore()}
   plumes(g,v,f)
   if(f)paper(g,p,f,v,q,time)
-  const warm=!dark&&(q.dusk||s.minute>=1020)
-  if(warm){g.fillStyle='#ee70201a';g.fillRect(0,0,w,H)}
-  if(s.rain){g.fillStyle='rgba(31,47,84,'+s.rain*.23+')';g.fillRect(0,0,w,H)}
   if(q.stick)stick(g,q.stick)
  }
  // The sheet, its shadow and what becomes of it where it lands.
