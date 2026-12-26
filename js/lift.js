@@ -54,6 +54,17 @@
  const sag=x=>114-.16*(x-510)-.00005*(x-510)**2
  const slope=x=>-.16-.0001*(x-510)
  const spacing=4
+ // One rope in whole pixels, stepping down as it falls away.
+ function strand(g,lane,col){
+  const m=g.getTransform(),end=g.canvas.width
+  const at=u=>round(m.d*(sag((u+.5-m.e)/m.a)+lane)+m.f)
+  g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=col
+  for(let u=0,from=0,y=at(0);u<=end;u++){
+   const next=u<end?at(u):NaN
+   if(next!==y){g.fillRect(from,y,u-from,2);from=u;y=next}
+  }
+  g.restore()
+ }
  function pass(g,s,v,t,night,dawn,bridge=0){
   const view=ValleyRail.crossingView(s.room)
   if(!view)return
@@ -68,6 +79,7 @@
   g.scale(view.z,view.z)
   g.translate(-522,-148)
   for(const lane of [0,spacing]){
+   if(v.optics){strand(g,lane,night?'#071322cd':dawn?'#502d33b0':'#253648ac');continue}
    g.beginPath()
    g.moveTo(-720,sag(-720)+lane)
    g.quadraticCurveTo(300,sag(-720)+1020*slope(-720)+lane,1320,sag(1320)+lane)
@@ -83,6 +95,7 @@
     const size=far ? .82 : 1
     g.save()
     g.translate(x,y);g.scale(size,size)
+    const cabin=g=>{
     // Wheels follow the cable's tangent. The hanger stays vertical.
     g.save();g.rotate(Math.atan(slope(x)))
     rect(g,-5,-1,10,2,'#192539')
@@ -101,6 +114,9 @@
     }
     rect(g,-12,19,24,2,night?'#e79858':'#ffdc96')
     rect(g,-10,23,20,1,night?'#4f1924':'#883932')
+    }
+    if(v.optics)SceneRaster.hard(g,-15,-5,30,33,cabin)
+    else cabin(g)
     if(night)halo(g,0,15,22,'#ff802c51')
     g.restore()
     if(deck&&x>353&&x<673)deckCar.push({x:bridge+x,y:y+size*16})

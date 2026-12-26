@@ -265,6 +265,9 @@ window.DeckValley=(()=>{
   }
   c.save();c.imageSmoothingEnabled=false
   const peak=show(art.sky)
+  // Seen close, the towers stand among firs of the bare slope's own colours.
+  const soil=v.optics&&(art.soil??={}),mast=[peak+624,127]
+  if(soil)soil.relay??=SceneRaster.slope(c,mast[0]-19,mast[1]-20,22)
   // Normal play sees a single room's width. The wide camera and the
   // transition canvas can also see beyond the moving panorama. Continue
   // only the outer sky behind those trees, never the tower or bridge.
@@ -285,8 +288,9 @@ window.DeckValley=(()=>{
   }
   if(details){
    c.save();c.translate(peak,0)
-   Relay.ridge(c,s,t,night,dawn)
+   Relay.ridge(c,s,t,night,dawn,v.optics)
    c.restore()
+   if(soil)SceneRaster.thicket(c,...mast,19,13,soil.relay)
   }
   // The lamps of anyone who has answered 94.7. The far bank sits behind
   // the cutting in the refined view. The earlier one has a nearer slope.
@@ -296,10 +300,13 @@ window.DeckValley=(()=>{
   }
   if(art.refined)answered(peak,'deck')
   const bridge=show(art.pass)
+  const camp=soil&&CedarOverlook.camp(s)
+  if(camp)soil.west??=SceneRaster.slope(c,bridge+camp.x-20,camp.y-20,22)
   if(!art.refined)answered(bridge,'grove')
   if(details){
    c.save();c.translate(bridge,0)
-   CedarOverlook.west(c,s,t,night)
+   CedarOverlook.west(c,s,t,night,v.optics)
+   if(camp)SceneRaster.thicket(c,camp.x,camp.y,17,17,soil.west)
    ValleyRail(c,s,v)
    c.restore()
    if(flight)flight(peak)
