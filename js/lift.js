@@ -879,7 +879,7 @@
  // painting of the view off the summit. He rides up through it and it stays
  // behind him as the floor.
  function cloudbank(night){
-  const w=2100,h=1240,c=tile(w,h),g=c.getContext('2d'),art=Discover.art('bluepeaks')
+  const w=2100,h=1430,c=tile(w,h),g=c.getContext('2d'),art=Discover.art('bluepeaks')
   if(!art)return c
   // Only the open cloud, below the last of the hills.
   const k=w/art.width,from=478,deep=round((art.height-from)*k),torn=112
@@ -905,12 +905,31 @@
    }
    return c
   }
-  const body=strip(false),last=strip(true),pitch=deep-torn+8
+  // The first heads of cloud keep their own outline: no shred floats loose
+  // above them, and no gap below them for a tower's foot to show through.
+  const crown=c=>{
+   const g=c.getContext('2d'),H=min(300,deep);let px
+   try{px=g.getImageData(0,0,w,H)}catch(e){if(e.name!=='SecurityError')throw e;return c}
+   const d=px.data,lit=new Uint8Array(w*H)
+   for(let j=0;j<H;j++)for(let i=0;i<w;i++){
+    const n=j*w+i,u=j/H+.05*Math.sin(i*.021)+.035*Math.sin(i*.053+2)
+    lit[n]=+((d[n*4]+d[n*4+1])/510>=.8-u*.42)
+   }
+   const floor=new Uint8Array(w*H),stack=[]
+   const add=n=>{if(n>=0&&!floor[n]&&lit[n]){floor[n]=1;stack.push(n)}}
+   for(let i=0;i<w;i++){lit[(H-1)*w+i]=1;add((H-1)*w+i)}
+   while(stack.length){const n=stack.pop(),i=n%w;add(n-w);if(n+w<w*H)add(n+w);add(i?n-1:n+w-1);add(i<w-1?n+1:n-w+1)}
+   for(let i=0;i<w;i++)for(let n=i;!floor[n];n+=w)d[n*4+3]=0
+   g.putImageData(px,0,0);return c
+  }
+  const bare=tile(w,deep),b=bare.getContext('2d');b.imageSmoothingEnabled=false
+  b.drawImage(art,0,from,art.width,art.height-from,0,0,w,deep)
+  const top=crown(bare),body=strip(false),last=strip(true),pitch=deep-torn+8
   for(let y=0,i=0;y+deep<=h;y+=pitch,i++){
    const end=y+pitch+deep>h
    g.save();g.translate(0,y);if(i%2){g.translate(w,0);g.scale(-1,1)}
    // Slide every row along so no two heads line up.
-   const x=(i*617)%w,row=end?last:body
+   const x=(i*617)%w,row=i?end?last:body:top
    g.drawImage(row,x,0);g.drawImage(row,x-w,0);g.restore()
   }
   if(night){g.globalCompositeOperation='source-atop';rect(g,0,0,w,h,'#0b1a4cc4')}
