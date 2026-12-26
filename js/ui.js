@@ -62,9 +62,44 @@ function page(title,i,fn,type){
  current=fn(host)||{}
  host.scrollTop=0
 }
+// A close-up the camera moved in on fades back out as the camera leaves.
+// A view clears its own canvases when it ends, so the fade uses a still
+// copy of the last picture, with anything mid-animation held where it was.
+let leaving
+// The room behind paints for the first time in a while. Hold the motion
+// on its first frame until that slower picture is up.
+function settled(motion){
+ motion.pause()
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{if(motion.playState==='paused')motion.play()}))
+ return motion
+}
+function still(){
+ const copy=host.cloneNode(true)
+ const from=[...host.querySelectorAll('*')],to=[...copy.querySelectorAll('*')]
+ const moving=new Set(host.getAnimations({subtree:true}).map(a=>a.effect?.target))
+ from.forEach((el,i)=>{
+  if(el instanceof HTMLCanvasElement&&el.width&&el.height)to[i].getContext('2d').drawImage(el,0,0)
+  if(!moving.has(el))return
+  const {opacity,transform}=getComputedStyle(el)
+  Object.assign(to[i].style,{opacity,transform,animation:'none',transition:'none'})
+ })
+ return [...copy.childNodes]
+}
+function clear(){
+ leaving?.cancel();leaving=null
+ modal.classList.remove('leaving')
+ host.replaceChildren()
+}
+function leave(picture){
+ host.replaceChildren(...picture)
+ modal.classList.add('leaving')
+ const fade=leaving=settled(modal.animate([{opacity:1},{opacity:0}],{duration:190,easing:'ease-out',fill:'forwards'}))
+ fade.onfinish=()=>{if(leaving===fade)clear()}
+}
 function close(){
  if(!modal.open)return
  const handler=current;current=null
+ const picture=!stack.length&&modal.classList.contains('push')&&modal.animate?still():null
  handler?.destroy?.()
  if(stack.length){
   const prior=stack.pop()
@@ -74,12 +109,15 @@ function close(){
   host.scrollTop=prior.scroll;prior.focus?.focus?.({preventScroll:true})
   return
  }
- host.replaceChildren();modal.close()
+ modal.close()
+ if(picture)leave(picture)
+ else host.replaceChildren()
  if(flash.parentNode===modal)$('#feedback').append(flash)
  quit?.()
 }
 function show(title,i,fn,size='',type='panel'){
  while(modal.open)close()
+ if(leaving)clear()
  flash.textContent=''
  $('#modalTitle').innerHTML=icon(i)+title
  modal.className=size
@@ -97,5 +135,5 @@ modal.addEventListener('click',e=>{
 })
 $('#back').onclick=close
 function indicator(e,k){if(e.dataset.i!==k){e.dataset.i=k;e.innerHTML=glyph(k)}}
-window.UI={icon,indicator,$,modal,host,toast,clock,close,show,page,set onclose(cb){quit=cb},get current(){return current}}
+window.UI={settled,icon,indicator,$,modal,host,toast,clock,close,show,page,set onclose(cb){quit=cb},get current(){return current}}
 })()

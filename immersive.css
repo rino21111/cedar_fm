@@ -13,6 +13,8 @@
 #modal[data-type="tape"]::backdrop{background:#120b0fc4}
 #modal.push[open]{animation:none}
 #modal.push[open]::backdrop{background:transparent}
+/* Closed, but still fading over the room it came from. */
+#modal.leaving:not([open]){display:block;position:fixed;inset:0;margin:auto;z-index:40;pointer-events:none}
 .zooming :is(#hud,#caption){visibility:hidden}
 #modal:has(.cr-stereo){box-shadow:none;background:transparent;border:0;overflow:visible}
 #modal:has(.cr-stereo) header{position:absolute;right:0;bottom:100%;padding:0 0 .4rem;background:transparent;border:none;height:38px}

@@ -509,7 +509,7 @@ function pullBack(){
  reveal?.cancel();viewMotion.cancel();viewMotion=null
  modal.classList.remove('push')
  game.classList.remove('zooming')
- if(!s.calm)canvas.animate([{transform},{transform:'none'}],{duration:300,easing:'cubic-bezier(.17,.74,.31,1)'})
+ if(!s.calm)UI.settled(canvas.animate([{transform},{transform:'none'}],{duration:300,easing:'cubic-bezier(.17,.74,.31,1)'}))
 }
 // Ordinary visits start at playing distance. Four-track punch-ins and
 // the patch book still enter the exact controls they asked for.
@@ -970,7 +970,7 @@ function change(r,from,landing){
    else rejoin=v.t+(Discover.rooms[r]?.trail ? .32 : d.bed ? 3.8 : .82)
   }
   arrive(was)
-  updateMix();curtain.classList.remove('drawn')
+  updateMix()
   busy=false
   if(wake)caption('Good morning')
  }).catch(stopDrawing)
@@ -2410,7 +2410,7 @@ let lastFrame=0
 function stopDrawing(error){
  if(!ready)return
  ready=false
- clearTimeout(displayTimer)
+ clearTimeout(displayTimer);unveil()
  CedarStart.interrupted(error)
 }
 // Safari can evict the drawing surface while a tab is in the background.
@@ -2439,13 +2439,22 @@ function paint(){
   CedarFilm.afterPaint(Math.min(.1,v.t-lastFilmPaint))
   lastFilmPaint=v.t
  }
- if(pendingEntry){pendingEntry=false;save()}
+ if(pendingEntry){pendingEntry=false;entered=true;save()}
+}
+// The first picture of a room is its slowest. Lift the curtain a frame
+// later, or that picture uses up the whole fade and the room snaps in.
+let entered=false
+function unveil(){
+ entered=false
+ $('#curtain').classList.remove('drawn')
+ if(v.crossing)v.crossing.at=performance.now()
 }
 let lastFilmPaint=0
 function draw(ts){
  if(!ready)return
  requestAnimationFrame(draw)
  if(displayLost)return
+ if(entered)unveil()
  try{advance(ts)}catch(error){stopDrawing(error)}
 }
 function advance(ts){
