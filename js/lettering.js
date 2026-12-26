@@ -107,6 +107,21 @@ window.PanelType=(()=>{
   g.fill(run.path)
   g.restore()
  }
+ // Loose lettering over a moving picture. Every stroke is a whole number
+ // of pixels, and the ink around it is even on all sides, so a score
+ // stays sharp while it counts. Returns the drawn width.
+ function inked(g,value,x,y,size,color,ink='#161a3c',width=Infinity){
+  const m=g.getTransform(),flat=m.b===0&&m.c===0&&m.a>0&&m.d>0
+  const sx=flat?m.a:1,sy=flat?m.d:1
+  const unit=max(1,round(size*.72*sy/7)),fitted=unit*7/(.72*sy),r=max(1,round(unit*.75))
+  // Settle the anchor first, or the rim and the face round apart.
+  const run=layout(String(value),unit*7,floor(width*sx)),half=run&&g.textAlign==='center'?run.width%2/2:0
+  const X=(round(m.e+x*sx)+half-m.e)/sx,Y=(round(m.f+y*sy)+(g.textBaseline==='middle'?unit%2/2:0)-m.f)/sy
+  g.fillStyle=ink
+  for(const [u,v] of [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1],[0,1.5]])draw(g,value,X+u*r/sx,Y+round(v*r)/sy,fitted,width)
+  g.fillStyle=color;draw(g,value,X,Y,fitted,width)
+  return (run?.width??0)/sx
+ }
  // Reserve the engraved lettering for controls and codes. Long prose
  // and handwritten notes retain their original type and measurements.
  function legend(g,value,x,y,size,width=Infinity){
@@ -128,5 +143,5 @@ window.PanelType=(()=>{
   return ()=>observer.disconnect()
  }
  const measure=(value,size)=>layout(String(value),max(7,round(size*.72)),Infinity)?.width??0
- return {draw,measure,legend,fit,watch}
+ return {draw,inked,measure,legend,fit,watch}
 })()

@@ -236,7 +236,7 @@ window.SkiScene=(()=>{
    if(e.type==='photo')flash=1
    if(e.type==='pupIn')rings.push({x:a.x,y:a.y-34,r:70,q:0,c:'#ffd9a0'})
    if(e.type==='paws')for(let i=0;i<5;i++)add(e.x,e.y,rnd(-90,30),-rnd(20,90),rnd(.25,.5),rnd(2,4),L.spray[i%3])
-   if(e.type==='score'&&e.joins){for(const w of words)w.up+=1;words.push({x:a.x,y:a.y-96,text:e.name,n:e.points,q:0,up:0})}
+   if(e.type==='score'&&e.joins){for(const w of words)w.up+=1;words.push({x:a.x,y:a.y-96,text:e.name,n:e.points,q:0,up:0,w:110})}
   }
   shake=max(0,shake-dt*.9);flash=max(0,flash-dt*1.6)
   if(a.rope&&!calm&&Math.random()<dt*40)add(a.x+2,a.y-66,-a.vx*.2,rnd(-20,60),rnd(.2,.5),rnd(1.5,3),'#ffe7a0',240,'spark')
@@ -359,7 +359,10 @@ window.SkiScene=(()=>{
   g.textAlign='center';g.textBaseline='middle'
   for(const q of words){
    const y=max(cam.y+(122+(3-min(3,q.up))*22)/cam.z,q.y+(a.y-96-q.y)*.84-34*ease(q.q*1.4)-q.up*24/cam.z),k=clamp(q.q*9)*clamp((1-q.q)*3),z=17/cam.z,x=max(cam.x+124/cam.z,q.x+(a.x-q.x)*.84)
-   g.globalAlpha=k;for(const [u,v,c] of [[1.4,0],[-1.4,0],[0,-1.4],[0,2],[1.4,1.4],[-1.4,1.4],[0,0,'#fff6dc']]){g.fillStyle=c||'#161a3c';PanelType.draw(g,q.text+' +'+q.n,x+u,y+v,z,420)}
+   g.globalAlpha=k
+   // Level with him, it hangs back so it never prints across his back.
+   const beside=ease(clamp((1.6-abs(y-a.y+42)/52)*1.6)),behind=a.x-(62+q.w/2)
+   q.w=PanelType.inked(g,q.text+' +'+q.n,mix(x,min(x,behind),beside),y,z,'#fff6dc','#161a3c',420)
   }
   g.globalAlpha=1;g.restore()
   if(!s.calm&&!H.caves.some(q=>a.x>q.l+300&&a.x<q.r-200))weather(g,s,a,w,t,L)

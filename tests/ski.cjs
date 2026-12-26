@@ -183,3 +183,19 @@ test('the skis stand at the far end of the peak and by the car below',()=>{
  assert.ok(!scene.edge(s,api,-1));assert.ok(scene.edge(s,api,1));assert.deepEqual(went,['ski'])
  s.room='station';assert.equal(list().length,0);s.discover.ski={runs:1};assert.equal(list()[0][0],'skiUp')
 })
+
+test('the score keeps whole, even strokes at every size it is drawn',()=>{
+ const window={},fills=[]
+ class Path2D{constructor(){this.r=[]}rect(...a){this.r.push(a)}}
+ require('node:vm').runInNewContext(require('node:fs').readFileSync(require('node:path').join(__dirname,'../js/lettering.js'),'utf8'),{window,Path2D,ResizeObserver:class{}})
+ let m={a:4/3,b:0,c:0,d:4/3,e:0,f:0}
+ const g={textAlign:'center',textBaseline:'middle',getTransform:()=>({...m}),save(){this.k=m},restore(){m=this.k},setTransform(a,b,c,d,e,f){m={a,b,c,d,e,f}},fill(p){fills.push([this.fillStyle,m.e,m.f,p])}}
+ for(const size of [16,17,22,25,29,32])for(const x of [480,480.37,301.9]){
+  fills.length=0;window.PanelType.inked(g,'1,101 × 9',x,56.2,size,'gold','ink')
+  const [,X,Y,p]=fills.at(-1),off=fills.slice(0,-1).map(q=>[q[1]-X,q[2]-Y])
+  assert.equal(fills.at(-1)[0],'gold')
+  const sum=k=>off.slice(0,8).reduce((n,q)=>n+q[k],0)
+  assert.equal(sum(0),0);assert.equal(sum(1),0)
+  for(const n of [X,Y,...p.r.flat()])assert.equal(n,Math.round(n))
+ }
+})

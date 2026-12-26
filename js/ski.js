@@ -179,20 +179,15 @@ window.Ski=(()=>{
  let coarse=null
  const touch=()=>coarse??=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches
  // Snow, sun and pink cloud all pass behind these, so ink every side of them.
- const RIM=[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7],[0,1.9]]
- function text(g,t,x,y,size,c='#fff6dc',w=600){
-  const d=size>20?2.2:1.5
-  g.fillStyle='#161a3c';for(const [u,v] of RIM)PanelType.draw(g,t,x+u*d,y+v*d,size,w)
-  g.fillStyle=c;PanelType.draw(g,t,x,y,size,w)
- }
+ const text=(g,t,x,y,size,c='#fff6dc',w=600)=>PanelType.inked(g,t,x,y,size,c,'#161a3c',w)
  function actors(g,s){onto(g,g=>figures(g,s));return true}
  function figures(g,s){
   const mid=extent/2,c=a.chain,low=!upright.g&&touch(),y=low?44:touch()?78:56
   g.textAlign='center';g.textBaseline='middle'
-  text(g,round(total).toLocaleString('en'),mid,y,24)
+  text(g,round(total).toLocaleString('en'),mid,y-3,29)
   if(c.points){
    const pop=clamp(1-(SkiRide.REST-c.left)*5),n=c.links>1?c.points.toLocaleString('en')+' × '+min(c.links,SkiRide.MOST):'+'+c.points
-   text(g,n,mid,y+30,19+3*pop,c.links>5?'#ff9a3c':'#ffc23d')
+   text(g,n,mid,y+29-3*pop,22,c.links>5?'#ff9a3c':'#ffc23d')
    const w=90,u=a.air||a.rope?1:clamp(c.left/SkiRide.REST);g.fillStyle='#161a3c';g.fillRect(mid-w/2-1.5,y+45,w+3,6);g.fillStyle='#ffc94f';g.fillRect(mid-w/2,y+46.5,w*u,3)
   }
   if(name){
