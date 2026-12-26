@@ -437,6 +437,31 @@
    Coals.closeup(ember,...args,true)
    g.save();g.globalAlpha=dusk<.98?dusk:1;g.drawImage(ember.canvas,-cx,-cy);g.restore()
   }
+  // After dark the catch is lit by what it cooks over: warm at the belly,
+  // cool along the back. By day it keeps its own colours.
+  let glowing,raw
+  function overCoals(g,food){
+   const dusk=WeatherArt.hour(sky).night
+   if(dusk<.02){food(g);return}
+   if(!glowing){
+    const layer=()=>{
+     const c=document.createElement('canvas');c.width=320;c.height=220
+     return c.getContext('2d')
+    }
+    raw=layer();glowing=layer()
+   }
+   raw.setTransform(1,0,0,1,0,0);raw.clearRect(0,0,320,220);raw.translate(160,110)
+   food(raw)
+   const c=glowing
+   c.globalCompositeOperation='copy';c.drawImage(raw.canvas,0,0)
+   const deep=wide*(cut==='steak'?.3:.2),light=c.createLinearGradient(0,110-deep,0,110+deep)
+   light.addColorStop(0,'#9e93ae');light.addColorStop(.55,'#dcab93');light.addColorStop(1,'#ffc085')
+   c.globalCompositeOperation='multiply';c.globalAlpha=dusk
+   c.fillStyle=light;c.fillRect(0,0,320,220)
+   c.globalAlpha=1;c.globalCompositeOperation='destination-in'
+   c.drawImage(raw.canvas,0,0)
+   g.drawImage(c.canvas,-160,-110)
+  }
   function draw(dt){
    t+=dt
    if(hintUntil&&t>hintUntil)hint('')
@@ -532,7 +557,7 @@
     g.scale(1,max(.12,abs(cos(progress*PI)))*(1-.065*sin(settle*PI/.22)))
     const food=c=>CookFish.draw(c,fish,0,0,wide,cook.skin[upper],bottom,now,upper)
     if(done)evening(g,food)
-    else food(g)
+    else overCoals(g,food)
     g.restore()
     if((hot||done)&&!flight){
      const smoke=!done&&(bottom>1.19||cook.toast?.[lower]>1.1)
