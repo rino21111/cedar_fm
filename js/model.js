@@ -1482,7 +1482,7 @@ window.ModelRail=(()=>{
    if(dispatch()){
     title=times[step]+'  /  '+place
     msg=!clearLine?target()===3&&step<3?'Last call goes north':'B and C must be opposite':
-     !active?'Tap the ticket below':platform||coast?'Returning to the yard':'No. 8 on the line'
+     !active?(step||moved?'Set points, then Send':'Tap the ticket below'):platform||coast?'Returning to the yard':'No. 8 on the line'
     if(!active)key='SEND'
    }else if(d.nightLine){
     title='HOLLOW HALT  /  OPEN'
@@ -1496,7 +1496,7 @@ window.ModelRail=(()=>{
    else if(waiting()>=0)msg='Fit the '+parts[waiting()][2].toLowerCase()
    else msg='Missing parts · see photos'
    if(t<until)msg=notice
-   else if(!speed&&active)msg='Power off · turn the dial'
+   else if(!speed&&active)msg='Stopped · tap Run'
    const live=title+' · '+msg
    const busy=String(!!pending||dispatch()&&active)
    if(casework.getAttribute('aria-busy')!==busy)casework.setAttribute('aria-busy',busy)

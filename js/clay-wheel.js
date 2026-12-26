@@ -416,7 +416,7 @@ window.ClayWheel=(()=>{
    if(twist)return 'Drag sideways to turn, up or down to tilt.'
    if(!goal&&!sponge&&!a)return 'Drag to inspect the clay. Press Spin to shape it.'
    if(sponge)return 'Hold over the lip to soak up water, or ease a ridge as it turns.'
-   if(c.water<.23)return 'The clay is dragging on my fingers.'
+   if(c.water<.23)return 'The clay is dragging. Time to wet my fingers.'
    if(c.pool>.35)return 'A puddle inside. The wall is soft.'
    if(a?.kind==='center')return offset(c)<2.25?'The clay runs true.':abs(a.x-480)>c.form[6]*.63?'Brace the front, just above the wheel.':'Hold steady as the wobble settles.'
    if(!c.open)return offset(c)<2.25?'Drag down from the top center to open a well.':'Brace the lower front and press toward the center.'
