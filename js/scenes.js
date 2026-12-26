@@ -91,7 +91,8 @@
     c.width=w;c.height=h
     const g=c.getContext('2d');g.imageSmoothingEnabled=false
     g.drawImage(a,left,top,sw,sh,0,0,w,h)
-    g.fillStyle=shade;g.fillRect(0,0,w,h)
+    if(typeof shade==='function')shade(g,w,h)
+    else{g.fillStyle=shade;g.fillRect(0,0,w,h)}
    }
    const observer=new ResizeObserver(paint)
    observer.observe(root)

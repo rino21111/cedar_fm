@@ -508,6 +508,13 @@
    if(trees?.naturalWidth)g.drawImage(trees,426+round(eye*.093),-352,1055,594)
   }
   px(g,515,70,866,76,grad(g,0,75,0,135,'#10091569','#101a3918','#61331c32'))
+  if(!night){
+   // Evening and first light reach the well too. The blue deepens to
+   // the same shade the night uses, so the hour never jumps.
+   const u=WeatherArt.hour(s)
+   WeatherArt.lowSun(g,519,75,855,63,u.low*.8,u.dawn)
+   if(u.night>.01){g.globalAlpha=u.night;px(g,519,75,855,63,'#071247c8');g.globalAlpha=1}
+  }
   if(night||s.rain)px(g,519,75,855,63,night?'#071247c8':'#3046666d')
   if(s.rain){
    g.globalAlpha=s.rain*.45
@@ -550,7 +557,8 @@
    // sofa catches quite a bit more light than the carpet in the aisle.
    for(const [x,y,r] of [[26,162,130],[142,212,286],[326,143,133],[398,335,201],[1097,204,165],[815,281,193],[1190,314,192],[1362,345,132],[1554,240,246],[1432,694,273],[813,812,351]])soft(a,x,y,r,'#ffbe76')
   }
-  g.save();g.globalAlpha=(late?.48:dawn?.21:.08)+s.rain*.07
+  const day=dawn?.21:.08
+  g.save();g.globalAlpha=(late?.48:day+(.48-day)*WeatherArt.hour(s).night)+s.rain*.07
   g.drawImage(roomShade,0,0,1671,941);g.restore()
   g.save()
   g.globalCompositeOperation='screen'

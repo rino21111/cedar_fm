@@ -1793,8 +1793,7 @@ function handle(g,i,x,y){
 // The cabinets hang outdoors, so the shed or the halt shows around them.
 function signalWorks(P,s,room,x,y){
  P.root.classList.add('signalWorks')
- const night=s.minute<325||s.minute>=1110
- Scene.backdrop(P.root,room,x,y,260,250,night?'#0b1421cf':'#2817229e')
+ Scene.backdrop(P.root,room,x,y,260,250,(g,w,h)=>WeatherArt.wall(g,w,h,s,'#2817229e','#0b1421cf'))
 }
 function switchbox(s,api){
  api.show('Points and signals',host=>{

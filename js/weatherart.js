@@ -589,6 +589,18 @@ window.WeatherArt=(()=>{
   const night=clamp(max((m-1064)/46,(373-m)/48))
   return {night,low:clamp(max((520-m)/130,(m-985)/85))*(1-.7*night)*(1-wet),dawn:m<720,rain:wet*(1-night)}
  }
+ // The outdoor wall behind a box or a board, with its shade for the day
+ // and for the night laid over it. One gives way to the other at dusk.
+ function wall(g,w,h,s,day,dark){
+  const u=hour(s)
+  lowSun(g,0,0,w,h,u.low,u.dawn)
+  overcast(g,0,0,w,h,u.rain)
+  g.save()
+  for(const [ink,a] of [[day,1-u.night],[dark,u.night]]){
+   g.globalAlpha=a;g.fillStyle=ink;g.fillRect(0,0,w,h)
+  }
+  g.restore()
+ }
  function grade(g,x,y,w,h,s){
   const u=hour(s)
   lowSun(g,x,y,w,h,u.low,u.dawn)
@@ -674,5 +686,5 @@ window.WeatherArt=(()=>{
   radial(g,x,103,width*.96,578,night?'#cfe9ff':'#e1edff')
   g.restore()
  }
- return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,wetGround,overcast,moonlight,lowSun,hour,grade,settle,airlight,breath,flash}
+ return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,wetGround,overcast,moonlight,lowSun,hour,grade,wall,settle,airlight,breath,flash}
 })()

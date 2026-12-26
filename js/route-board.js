@@ -162,7 +162,7 @@ window.RouteBoard=(()=>{
    if(p!==was||!pic){front=p.front??=frame(p);pic=p.plate??=picture(p,1.15)}
    back=tile(w,h);const b=back.getContext('2d'),art=api.art('station'),sw=clamp(314*aspect,96,561)
    if(art)CedarLift.wall(b,art,692,485,sw,w,h)
-   rect(b,0,0,w,h,s.minute<325||s.minute>=1110?'#0b1421d4':'#281722b0')
+   WeatherArt.wall(b,w,h,s,'#281722b0','#0b1421d4')
    b.translate(x,y);b.scale(a,a);b.imageSmoothingEnabled=true;b.drawImage(front,0,0,p.W,p.H)
    const [u,v,pw,ph]=p.pic
    b.save();b.beginPath();b.roundRect(u,v,pw,ph-18,4);b.clip();b.imageSmoothingEnabled=false;b.drawImage(pic,u,v,pw,ph)

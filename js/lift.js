@@ -213,7 +213,7 @@
    bg=tile(w,h)
    const b=bg.getContext('2d'),sw=clamp(314*aspect,96,561)
    wall(b,api.art('station'),692,485,sw,w,h)
-   rect(b,0,0,w,h,s.minute<325||s.minute>=1110?'#0b1421cf':'#2817229e')
+   WeatherArt.wall(b,w,h,s,'#2817229e','#0b1421cf')
    b.translate(x,y);b.scale(a,a)
    box(b,1,9,446,456,18,'#180c16a1')
    box(b,0,0,446,456,16,'#1d131b')
@@ -588,7 +588,7 @@
    bg=tile(w,h)
    const c=bg.getContext('2d'),st=api.art('station'),sw=clamp(335*ar,100,498)
    wall(c,st,539,496,sw,w,h)
-   rect(c,0,0,w,h,s.minute<325||s.minute>=1110?'#100e1cc5':'#260d196d')
+   WeatherArt.wall(c,w,h,s,'#260d196d','#100e1cc5')
    halo(c,w*.56,h*.39,h*.51,'#ff8a2733')
   }
   function announce(){
