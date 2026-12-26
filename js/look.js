@@ -923,14 +923,21 @@
       if(rain&&night){
         c.fillStyle='rgba(31,47,84,'+rain*.11+')';c.fillRect(0,0,W,H);
       }else WeatherArt.overcast(c,0,0,W,H,rain);
+      const late=WeatherArt.late(sky);
+      WeatherArt.moonlight(c,0,0,W,H,late*.12);
       c.setTransform(z,0,0,z,ox,oy-HORIZON*z);
       if(sky.refined)crossarm(c,night,rain);
       for(const f of frames)if(f.d===1)CedarBirds.paintBird(c,f.i,f,sky);
       // Only the boughs and feeder move faster than the distant view.
-      const key=(sky.refined?'r':'')+(night?'n':dawn?'a':minute>=1020?'g':'d')+round(rain*4);
+      const key=(sky.refined?'r':'')+(night?'n':dawn?'a':minute>=1020?'g':'d')+round(rain*4)+late;
       if(key!==shade){
         shade=key;
         branch=plane(6,{...light(night?1230:dawn?400:minute>=1020?1080:720,round(rain*4)/4),refined:sky.refined});
+        if(late){
+          const b=branch.getContext('2d');
+          b.save();b.resetTransform();b.globalCompositeOperation='source-atop';
+          b.globalAlpha=late*.09;b.fillStyle='#0c1433';b.fillRect(0,0,branch.width,branch.height);b.restore();
+        }
       }
       c.setTransform(z,0,0,z,round(W/2-1.31*cam.x*z),round(H/2-(HORIZON+1.31*cam.y)*z));
       c.drawImage(branch,-ORIGIN,branch.offsetY,branch.width/branch.grid,branch.height/branch.grid);

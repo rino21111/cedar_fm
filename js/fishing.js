@@ -479,7 +479,7 @@
    if(!src?.naturalWidth)return
    const mood=light(sky),rain=round(4*sky.rain)
    // Between sunset and dark, the light goes in six small steps.
-   const dim=mood==='Night'?0:round(6*WeatherArt.hour(sky).night)
+   const dim=WeatherArt.late(sky)
    const kind=air().kind,id=kind+mood+rain+dim+' '+W+'x'+H
    if(id===skyAt)return
    // A new window size starts afresh. Otherwise, only the light has changed.
@@ -514,7 +514,7 @@
     WeatherArt.lowSun(c,0,0,W,H,1-rain/4,mood==='Dawn')
    }
    if(rain&&mood!=='Night')WeatherArt.overcast(c,0,0,W,H,rain/4)
-   if(dim)WeatherArt.moonlight(c,0,0,W,H,dim*.15)
+   if(dim)WeatherArt.moonlight(c,0,0,W,H,dim*.12)
    c.globalAlpha=1
    treeLine=bank(c,mask)
    reflected=kind==='still'?mirror(c,-left*W/sw,(src.width-left)*W/sw):null

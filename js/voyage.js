@@ -230,12 +230,14 @@ window.Voyage=(()=>{
   return g.canvas
  }
  const docked=[]
- // Rain takes the shine off the varnish. The tint stays on the boat.
- function overcast(c,night,wet){
-  if(night||!wet)return c
+ // Rain takes the shine off the varnish, and so does the last of the
+ // light. The tint stays on the boat.
+ function overcast(c,night,wet,late=0){
+  if(night||!wet&&!late)return c
   const g=c.getContext('2d')
   g.save();g.resetTransform();g.globalCompositeOperation='source-atop'
   g.globalAlpha=wet*.38;g.fillStyle='#22303c';g.fillRect(0,0,c.width,c.height)
+  g.globalAlpha=late*.09;g.fillStyle='#0c1433';g.fillRect(0,0,c.width,c.height)
   g.restore()
   return c
  }
@@ -793,7 +795,7 @@ window.Voyage=(()=>{
   coastlines.set(base,g.canvas)
   return g.canvas
  }
- function skyline(image,night,low,rain){
+ function skyline(image,night,low,rain,late){
   const g=layer(W,456)
   g.drawImage(image,0,0,W,536,0,0,W,456)
   if(night){
@@ -806,6 +808,7 @@ window.Voyage=(()=>{
    WeatherArt.lowSun(g,0,0,W,H,1-rain/4,low===1)
   }
   if(rain&&!night)WeatherArt.overcast(g,0,0,W,H,rain/4)
+  WeatherArt.moonlight(g,0,0,W,H,late*.12)
   return g.canvas
  }
  const bulbs=['#ff882b','#ffdc78','#84d1b4','#ff7162']
@@ -844,7 +847,7 @@ window.Voyage=(()=>{
    box(g,x,y+h*.7,1,1,night?'#17223e':'#1d334b')
   }
  }
- function lighting(base,s,night,low,rain){
+ function lighting(base,s,night,low,rain,late){
   const g=layer(W,H)
   g.drawImage(base,0,0,W,H)
   if(night){
@@ -870,6 +873,7 @@ window.Voyage=(()=>{
    WeatherArt.lowSun(g,0,0,W,H,1-rain/4,low===1)
   }
   if(rain&&!night)WeatherArt.overcast(g,0,0,W,H,rain/4)
+  WeatherArt.moonlight(g,0,0,W,H,late*.12)
   return g.canvas
  }
  function fishFloat(g,x,y,t,night,swell){
@@ -1519,7 +1523,8 @@ window.Voyage=(()=>{
     const rain=round(s.rain*4)
     let shown,shore,ridge
     const weather=ValleyDay.at(s)
-    const id=[night,low,rain,level(s)].join(':')
+    const late=WeatherArt.late(s)
+    const id=[night,low,rain,late,level(s)].join(':')
     if(id!==mood){
      const fresh=view!==lake(s)
      view=lake(s)
@@ -1533,7 +1538,7 @@ window.Voyage=(()=>{
       }else before={plate,coast,mountains}
       before.until=clock+.9
      }else plate?.close?.()
-     plate=night||low||rain?lighting(view,s,night,low,rain):view
+     plate=night||low||rain?lighting(view,s,night,low,rain,late):view
      const far=window.RoomArt?.refined(s)?LakeSports.panorama():Scene.art('inlet-sky')
      const headland=far&&banks(view)
      if(headland){
@@ -1542,7 +1547,7 @@ window.Voyage=(()=>{
       cut.globalCompositeOperation='destination-in'
       cut.drawImage(headland,0,0)
       coast=cut.canvas
-      mountains=skyline(far,night,low,rain)
+      mountains=skyline(far,night,low,rain,late)
      }
      mood=id
      // One snapshot for all of the little reflected strips. Keep drawing
@@ -1643,7 +1648,7 @@ window.Voyage=(()=>{
      }
     }
     const float=g=>fishFloat(g,project(buoy.x,buoy.y),buoy.y,t,night,reduced?0:weather.wind*.39+swell)
-    const marker=()=>WeatherArt.settle(g,{minute:600,rain:s.rain},night,float)
+    const marker=()=>WeatherArt.settle(g,s,night,float)
     const afloatNow=Drift.scene(g,trip,project,boat,t,night,s)
     for(const o of afloatNow)if(o.y<=y)o.draw()
     if(y>=buoy.y)marker()
@@ -1652,10 +1657,10 @@ window.Voyage=(()=>{
     const angle=round(Math.asin(clip(sin(yaw),-1,1))*30)/30
     const {look,keen,hat,ball}=trip.crew
     const wet=round((s.rain||0)*8)/8
-    const frameKey=[angle,night,wet,round(t*3)%69,look,keen,hat,ball].join('/')
+    const frameKey=[angle,night,wet,late,round(t*3)%69,look,keen,hat,ball].join('/')
     if(!frames.has(frameKey)){
      if(frames.size>28)frames.delete(frames.keys().next().value)
-     frames.set(frameKey,overcast(launch(angle,t,night,s,1,trip.crew),night,wet))
+     frames.set(frameKey,overcast(launch(angle,t,night,s,1,trip.crew),night,wet,late))
     }
     const u=project(x,y),dir=cos(yaw)<0?-1:1
     const jolt=arriving?.hard&&!reduced?.09*arriving.hard*exp(-arriving.t*4)*cos(arriving.t*17):0
@@ -1941,7 +1946,7 @@ window.Voyage=(()=>{
    host.append(c);c.focus({preventScroll:true})
    let W,H,mid,sx,sy,art,controls,k,frame,last=0,age=0,held=null,alive=true
    const calm=!!s.calm
-   let night,low,rain
+   let night,low,rain,late
    let race,boat,aim,route
    const keys=new Set(),trails=[]
    let byKey=false
@@ -1960,7 +1965,7 @@ window.Voyage=(()=>{
    function resize(){
     night=s.minute<325||s.minute>=1110
     low=s.minute<510?1:s.minute>=1000?2:0
-    rain=round(s.rain*8)
+    rain=round(s.rain*8);late=WeatherArt.late(s)
     const rect=host.getBoundingClientRect(),ratio=clip(rect.width/max(1,rect.height),.34,3.47)
     W=c.width=min(955,round(786*ratio))
     H=c.height=min(786,round(W/ratio))
@@ -1976,6 +1981,7 @@ window.Voyage=(()=>{
     else{
      if(low)WeatherArt.lowSun(bg,0,0,W,H,1-s.rain,low===1)
      WeatherArt.overcast(bg,0,0,W,H,s.rain)
+     WeatherArt.moonlight(bg,0,0,W,H,late*.12)
     }
     art=bg.canvas
     const a=min(1,W/477,H/334)
@@ -2123,7 +2129,7 @@ window.Voyage=(()=>{
     g.restore()
    }
    function paint(){
-    if(night!==(s.minute<325||s.minute>=1110)||low!==(s.minute<510?1:s.minute>=1000?2:0)||rain!==round(s.rain*8)){UI.dissolve(c,calm);resize()}
+    if(night!==(s.minute<325||s.minute>=1110)||low!==(s.minute<510?1:s.minute>=1000?2:0)||rain!==round(s.rain*8)||late!==WeatherArt.late(s)){UI.dissolve(c,calm);resize()}
     const t=calm?0:age,r=race,b=boat,w=route.breeze(r.elapsed)
     g.drawImage(art,0,0)
     if(!calm)for(let i=0;i<150;i++){
@@ -2149,12 +2155,13 @@ window.Voyage=(()=>{
      }
     }
     g.globalAlpha=1
-    const objects=route.marks.map(([x,y],i)=>({y,draw(){
+    const objects=route.marks.map(([x,y],i)=>({y,draw(g){
      mark(g,...pos(x,y),depth(y)*k,w,t,night,i===r.next,i<r.next,i===route.marks.length-1)
      if(i===r.next-1&&age-r.markAt<.8)rings(g,...pos(x,y),(age-r.markAt)/.8,59,'#ffe7a6')
     }}))
-    objects.push({y:b.y,draw(){yacht(g,...pos(b.x,b.y),k*depth(b.y),b.a,w,t,night,r.index)}})
-    objects.sort((a,b)=>a.y-b.y).forEach(o=>o.draw())
+    objects.push({y:b.y,draw(g){yacht(g,...pos(b.x,b.y),k*depth(b.y),b.a,w,t,night,r.index)}})
+    objects.sort((a,b)=>a.y-b.y)
+    WeatherArt.settle(g,{minute:s.minute,rain:s.rain*.6},night,to=>objects.forEach(o=>o.draw(to)))
     if(!calm&&s.rain>.08)for(let i=0;i<round(70*s.rain);i++){
      const X=hash(i)*W,Y=(hash(i+87)*H+t*520)%H
      line(g,'#ebfcff74',1,[X,Y],[X-3,Y+11])

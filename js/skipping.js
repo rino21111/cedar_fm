@@ -462,12 +462,13 @@ window.openSkipping=function(host,s,api,direct){
   else{
    if(light!=='Day')WeatherArt.lowSun(c,0,top,width,tall,1-rain,light==='Dawn')
    WeatherArt.overcast(c,0,top,width,tall,rain)
+   WeatherArt.moonlight(c,0,top,width,tall,WeatherArt.late(api.sky())*.12)
   }
   const edge=!slow&&window.RoomArt?.refined(s)&&LakeSports.strand(s,width,height,x*960,y*540,w*960,h*540)
   return {tile,edge}
  }
  function makeShore(){
-  const key=light+round(api.sky().rain*4)
+  const key=light+round(api.sky().rain*4)+WeatherArt.late(api.sky())
   if(sandKey===key)return
   if(sandKey)UI.dissolve(view,slow)
   sandKey=key
@@ -518,12 +519,17 @@ window.openSkipping=function(host,s,api,direct){
    if(bankEdge)bankEdge.shore[x]+=sy
   }
  }
+ // Things on the shore take the same evening and rain as the sand.
+ function settled(draw,box){
+  const {minute,rain}=api.sky()
+  WeatherArt.settle(g,{minute,rain:rain*.6},light==='Night',draw,box)
+ }
  function stone(r,x,y,w,h,air=false,turn=0){
   const tile=Mementos.stone(r.w,r.h,r.kind,r.seed,light==='Night',air,r.rough)
   const dw=round(w*tile.width/r.w),dh=round(h*tile.height/r.h)
   g.save()
   g.translate(round(x),round(y));g.rotate(turn)
-  g.drawImage(tile,-round(dw/2),-round(h/2),dw,dh)
+  settled(to=>to.drawImage(tile,-round(dw/2),-round(h/2),dw,dh),[-dw,-dw,dw*2,dw*2])
   g.restore()
  }
  function sandbar(){
@@ -591,6 +597,9 @@ window.openSkipping=function(host,s,api,direct){
   const edge=quarter+PI*round((held.tilt-quarter)/PI)
   const tilt=abs(held.tilt-edge)<.052?edge:held.tilt
   held.paint(g,tilt,held.roll,light,!!s.jacket)
+  // The hand has its own moonlit paint. Bring that up as the light goes.
+  const late=light==='Night'?0:WeatherArt.hour(api.sky()).night
+  if(late>.01){g.globalAlpha=late;held.paint(g,tilt,held.roll,'Night',!!s.jacket)}
   g.restore()
  }
  function project(z,h=0){
@@ -665,8 +674,9 @@ window.openSkipping=function(host,s,api,direct){
     dog.globalCompositeOperation='source-over'
    }
    const unit=height/130
-   g.drawImage(pup,round(dogX-44*unit),round(y+height*.08-68*unit),round(88*unit),round(72*unit))
-   const hand=SkimThrow.draw(g,s,x,y,height,power,follow,angle,t,dark)
+   settled(to=>to.drawImage(pup,round(dogX-44*unit),round(y+height*.08-68*unit),round(88*unit),round(72*unit)))
+   let hand
+   settled(to=>{hand=SkimThrow.draw(to,s,x,y,height,power,follow,angle,t,dark)})
    if(!f||age<0)stone(selected.stone,hand.x,hand.y,max(6,selected.stone.mm/1000*scale*1.4),4*S,true,angle)
   }
   g.restore()
