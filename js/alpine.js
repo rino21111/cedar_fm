@@ -199,7 +199,7 @@ window.Alpine=(()=>{
   const room=s.room
   const wanted=room==='timberline'?19:room==='crest'?16:room==='ravine'?18:null
   if(!wanted||BirdVisits.now(room,s)?.visit.i!==wanted)return
-  const sky=CedarBirds.skyAt(s.minute,s.rain)
+  const sky=CedarBirds.skyAt(s.minute,s.rain,room)
   const f=CedarHabitat.frames(room,s,sky,s.calm)[0]
   const k=W/CedarHabitat.sites[room].width
   return {f,sky,k,x:f.x*k,y:f.y*k,scale:wanted===16?.48:.75}

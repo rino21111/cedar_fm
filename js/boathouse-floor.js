@@ -59,13 +59,15 @@ window.BoathouseFloor=(()=>{
  }
  // Filtered daylight. The broad gaps between the roof and the mooring
  // posts let in light from the upper right. Keep the center in half tone.
- function pools(g,{box:r}){
+ // An overcast or darkening floor has the half tones and no pools.
+ function pools(g,{box:r},sunny){
   const wash=g.createLinearGradient(0,473,0,720)
   for(const [k,c] of [[0,'#ffc97546'],[.21,'#fc8c3029'],[.5,'#d1651712'],[.82,'#5d1f2511'],[1,'#34162b44']])wash.addColorStop(k,c)
   r(0,473,1280,247,wash)
   const side=g.createLinearGradient(0,0,1280,0)
   for(const [k,c] of [[0,'#270e277e'],[.12,'#4b0f2909'],[.33,'#e0802b10'],[.56,'#57182717'],[.81,'#ff7d2017'],[1,'#38102782']])side.addColorStop(k,c)
   r(0,473,1280,247,side)
+  if(sunny){
   // Each group is one pool, split by small breaks arriving from the
   // water. The outer band warms the wood. The inner shape catches gold.
   function shaft(x,y,w,h,k,strength){
@@ -113,6 +115,7 @@ window.BoathouseFloor=(()=>{
    r(x-7,y+1,w+11,2,'#ff9d3790')
    r(x,y,w,2,'#ffbf4887');r(x+4,y,w*.53,1,'#ffe88ab5')
    r(x+w+8,y-3,w*.62,1,'#ffb943c2')
+  }
   }
   // The posts ground the opening. Follow the inside edge of the sill
   // and let each cast shadow end on the same course as its neighbor.
@@ -185,11 +188,11 @@ window.BoathouseFloor=(()=>{
   r(293,474,836,1,'#fcab48')
   for(const [x,w] of [[312,22],[364,37],[432,8],[448,13],[603,32],[685,43],[892,11],[983,39],[1069,18]])r(x,474,w,1,'#ffe38b')
  }
- function paint(g){
+ function paint(g,sunny=true){
   g.save();g.clip(opening)
   const b=SceneRaster.pens(g)
   boards(b)
-  pools(g,b)
+  pools(g,b,sunny)
   hardware(b)
   g.restore()
  }

@@ -397,8 +397,11 @@
   cache.set(key,final.canvas)
   return final.canvas
  }
- const skyAt=(minute,rain)=>{
-  const night=clamp(max((375-minute)/68,(minute-1060)/95))
+ // The valley goes dark by half past six. Up on the mountain the last
+ // light stays longer, both on the slopes and in the glass.
+ const high=new Set(['ravine','fork','timberline','saddle','highwire','crag','crest'])
+ const skyAt=(minute,rain,room)=>{
+  const night=high.has(room)?clamp(max((375-minute)/68,(minute-1060)/95)):clamp(max((373-minute)/48,(minute-1064)/46))
   const gold=clamp(max((530-minute)/135,(minute-908)/155))*(1-night)*(1-rain)
   return {night,gold,rain,minute}
  }
@@ -670,7 +673,7 @@
  }
  function watch(host,state,api,id,look,subject){
   const s=api.state,skyNow=()=>{
-   const {minute,rain,sceneTime}=api.sky(),sky=skyAt(minute,rain)
+   const {minute,rain,sceneTime}=api.sky(),sky=skyAt(minute,rain,id)
    // Photographs keep the weather at shutter time, including a flash
    // caught over the ridge. Earlier photographs have no atmosphere data.
    const w=ValleyDay.at(s)
