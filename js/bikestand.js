@@ -141,8 +141,8 @@ window.BikeStand=(()=>{
   const note=score>=9.6?'Quiet rollers and a straight rim. The bike holds speed beautifully.':
    weakest===0?(delta[w]>0?'The '+(w?'rear':'front')+' tyre skips over bumps. Bleed it a little.':
     'The '+(w?'rear':'front')+' tyre feels soft in turns. Give it a little air.'):
-   weakest===1?(grit>.14?'Dirt is grinding in the rollers. Run the whole chain through the rag.':
-    excess>dry?'Oil is collecting on the plates. Wipe off the excess.':
+   weakest===1?(1.15*grit>=max(excess*.68,dry)?'Dirt is grinding in the rollers. Run the whole chain through the rag.':
+    excess*.68>dry?'Oil is collecting on the plates. Wipe off the excess.':
     'Dry rollers still squeak. Backpedal slowly under the oiler.'):
     peak>.5?'The rim brushes a pad. Spin slowly and follow the narrow gap.':
     'A little side play in the wheel. Try smaller changes near the high spots.'

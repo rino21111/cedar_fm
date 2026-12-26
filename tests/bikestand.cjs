@@ -142,3 +142,16 @@ test('Signing off once per job saves a personal best and an optional riding bene
  assert.equal(log.jobs,2);assert.equal(log.best,best)
  for(const n of Object.values(bonus(s)))assert.ok(n>=0&&n<=1)
 })
+
+test('The chain note names the biggest drag on the rollers',()=>{
+ const note=(dirt,oil)=>{
+  const q=bench()
+  q.dirt.fill(dirt);q.oil.fill(oil);q.rim.fill(0)
+  q.pressure=rides[q.ride].slice(1,3)
+  return grade(q).note
+ }
+ assert.match(note(.4,.45),/Dirt/)
+ assert.match(note(.13,.45),/Dirt/)
+ assert.match(note(.15,1),/Wipe off the excess/)
+ assert.match(note(.15,0),/under the oiler/)
+})
