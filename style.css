@@ -33,15 +33,15 @@ i[data-i] svg{width:1em;height:1em;fill:currentColor;display:block}
 #game::after{content:"";position:absolute;pointer-events:none;inset:0 0 auto 0;height:80px;background:linear-gradient(#0f0c1a65,transparent)}
 :is(#hud,#quick) button{color:#fff3d5;font:500 clamp(15px,1.28cqw,max(21px,2.33dvh))/1 var(--pixel);text-shadow:0 1px 1px #160e11,0 1px 4px #160d12;display:flex;align-items:center;justify-content:center;gap:.38em;pointer-events:auto;transition:opacity .26s;white-space:nowrap}
 /* A soft shade keeps the small marks legible over bark, birch and bright cloud. */
-#hud button{min-width:44px;min-height:44px;padding:0 9px;opacity:.88;background:radial-gradient(closest-side,#120c169c 30%,#120c1600)}
+#hud button{min-width:var(--tool);min-height:var(--tool);padding:0 9px;opacity:.88;background:radial-gradient(closest-side,#120c169c 30%,#120c1600)}
 #hud button i{filter:drop-shadow(0 1px 2px #0e0612c9)}
 #sky i{color:#ffcb70}
 #sky i:is([data-i=rain],[data-i=mist],[data-i=storm]){color:#ade6fc}
 #sky i[data-i=moon]{color:#ffeebc}
 #hud [data-act=home] i{font-size:.8em}
 #hud [data-act=journal]{margin-left:auto}
-:is(#hud,#quick) button:is([data-act],#more){flex:0 1 44px;font-size:clamp(18px,1.55cqw,22px)}
-#hud #more{font-size:22px}
+:is(#hud,#quick) button:is([data-act],#more){flex:0 1 var(--tool);font-size:clamp(18px,1.55cqw,max(22px,2.44dvh))}
+#hud #more{font-size:max(22px,min(2.44dvh,1.55cqw))}
 :is(#hud,#quick) [data-act] i{filter:drop-shadow(1px 0 #1b1424) drop-shadow(-1px 0 #1b1424) drop-shadow(0 1px #1b1424) drop-shadow(0 -1px #1b1424)}
 #game.resting #hud [data-act]:not(:hover,:focus-visible){opacity:.74}
 body:has(#modal[open]) #hud [data-act]{visibility:hidden}
@@ -50,7 +50,7 @@ body:has(#modal[open]) #hud [data-act]{visibility:hidden}
 #game.resting #hud #more{opacity:.65}
 #game :is(#hud,#quick) button:enabled:is(:hover,:focus-visible){opacity:1;color:white}
 /* Invisible tap targets stay still as the room scrolls. */
-#game{--quick-edge:max(4px,env(safe-area-inset-bottom));--tool:44px}
+#game{--quick-edge:max(4px,env(safe-area-inset-bottom));--tool:max(44px,min(4.89dvh,3.06vw))}
 #quick{
  position:absolute;bottom:var(--quick-edge);left:50%;transform:translateX(-50%);z-index:8;
  display:flex;align-items:center;justify-content:center;pointer-events:none;
@@ -64,12 +64,12 @@ body:has(#modal[open]) #hud [data-act]{visibility:hidden}
 #quick button[data-ready] i::after{content:"";position:absolute;top:calc(100% + 4px);width:7px;height:1px;background:currentColor}
 #game #quick button:disabled:not([data-ready]){opacity:.32}
 #game.zooming #quick,body:has(#modal[open]) #quick,#game:has(#more[aria-expanded=true]) #quick{visibility:hidden}
-#quick #recording{font:600 15px/1 var(--pixel);gap:5px;flex:0 0 auto;width:auto;min-width:var(--tool);padding:0 6px;opacity:1}
+#quick #recording{font:600 max(15px,min(1.67dvh,1.04vw))/1 var(--pixel);gap:5px;flex:0 0 auto;width:auto;min-width:var(--tool);padding:0 6px;opacity:1}
 #recording::before{content:"";flex:none;width:9px;height:9px;background:currentColor;box-shadow:0 1px 3px #190d18}
 #recording[data-rec]::before{background:#ff6346;border-radius:50%}
 #quick button:is(:focus-visible,[data-peek])::after{
  content:attr(aria-label);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);
- width:max-content;max-width:90vw;font:15px/1.25 var(--pixel);pointer-events:none;
+ width:max-content;max-width:90vw;font:max(15px,min(1.67dvh,1.04vw))/1.25 var(--pixel);pointer-events:none;
  text-shadow:0 1px 1px #100a12,0 1px 4px #100a12
 }
 /* Names the thing in reach. The stage pans under a phone's edge, so the
@@ -93,7 +93,7 @@ body:has(#modal[open]) #hud [data-act]{visibility:hidden}
 :is(#supper,#breakfast) button{
  display:flex;align-items:center;gap:.5em;min-height:40px;padding:.4em .85em;color:#44251e;background:linear-gradient(157deg,#ffedbf,#f6d39e);
  border:1px solid #784624;border-radius:3px 5px 2px 6px;box-shadow:inset 1px 1px #fff7dc,0 2px #cc8743,0 3px #543025,0 6px 9px #1c0d1666;
- font:clamp(15px,1.3vw,20px)/1.15 var(--pixel);cursor:pointer
+ font:clamp(15px,1.3vw,max(20px,2.22dvh))/1.15 var(--pixel);cursor:pointer
 }
 :is(#supper,#breakfast) button[hidden]{display:none}
 :is(#supper,#breakfast) button:hover{filter:brightness(1.07)}
@@ -119,15 +119,15 @@ body:has(#modal[open]) #hud [data-act]{visibility:hidden}
 @media(max-height:440px){
  #game{--quick-edge:max(1px,calc(env(safe-area-inset-bottom) - 1px))}
 }
-#pocket{position:absolute;top:max(48px,calc(env(safe-area-inset-top) + 44px));right:max(12px,env(safe-area-inset-right));padding:6px;z-index:15;min-width:212px;background:var(--slip);color:var(--slip-ink);border:var(--slip-line);box-shadow:var(--slip-edge);border-radius:var(--slip-corners);max-height:calc(100% - 60px);overflow-y:auto}
-#pocket button{display:flex;align-items:center;gap:12px;width:100%;font:16px/1.25 var(--pixel);padding:11px 10px;border-radius:4px}
+#pocket{position:absolute;top:max(48px,calc(env(safe-area-inset-top) + var(--tool)));right:max(12px,env(safe-area-inset-right));padding:6px;z-index:15;font-size:max(16px,min(1.78dvh,1.11vw));min-width:13.25em;background:var(--slip);color:var(--slip-ink);border:var(--slip-line);box-shadow:var(--slip-edge);border-radius:var(--slip-corners);max-height:calc(100% - 60px);overflow-y:auto}
+#pocket button{display:flex;align-items:center;gap:.75em;width:100%;font:1em/1.25 var(--pixel);padding:.69em .63em;border-radius:4px}
 #pocket i{color:#9d3f23}
 #pocket button:hover,#pocket button:focus-visible{background:#9b5d2224;outline-color:#176c69;outline-offset:-2px}
-#pocket kbd{margin-left:auto;color:#84543a;font:12px var(--pixel)}
+#pocket kbd{margin-left:auto;color:#84543a;font:.75em var(--pixel)}
 #flash:not(:empty),#caption:not(:empty){position:fixed;left:50%;transform:translateX(-50%);bottom:max(4dvh,calc(env(safe-area-inset-bottom) + 6px));z-index:18;font:clamp(15px,1.26vw,max(20px,2.22dvh))/1.25 var(--pixel);color:#fff4d7;text-shadow:1px 1px 2px #080510;padding:.42em .8em;max-width:88vw;width:max-content;text-align:center;border-radius:4px;background:#161018a8;pointer-events:none;animation:whisper .16s ease-out}
 /* Anything the game says in passing is plain text with a dark edge. */
 #flash:not(:empty){color:var(--say);text-shadow:var(--say-edge);background:none;padding:0;text-wrap:balance}
-#caption:not(:empty){position:absolute;bottom:11%;font:14px/1.25 var(--mono)}
+#caption:not(:empty){position:absolute;bottom:11%;font:max(14px,min(1.56dvh,.97vw))/1.25 var(--mono)}
 @keyframes whisper{from{opacity:0;transform:translate(-50%,3px)}}
 @media (pointer:coarse){#pocket kbd{display:none}#pocket button{min-height:44px}}
 @media (max-height:440px){#hud{top:0}#pocket{top:44px;max-height:calc(100% - 47px)}#pocket button{min-height:31px;padding:7px 10px}}
