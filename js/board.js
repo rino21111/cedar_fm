@@ -1017,7 +1017,7 @@
     }
     function modeFor(pos,touch){
       const d=Math.hypot(pos.x-ready.x,pos.y-ready.y),edge=Math.hypot(pos.x,pos.y);
-      if(d<(touch?19:11))return 'pull';
+      if(d<(touch?26:11))return 'pull';
       if(Math.abs(edge-LINE)<(touch?15:10)&&pos.y>77)return 'line';
       if(edge<=FACE&&pos.y<ready.y-2)return 'aim';
       return null
