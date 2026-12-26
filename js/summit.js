@@ -604,7 +604,8 @@
     g.save();g.globalAlpha=gold
     g.globalCompositeOperation='screen'
     rect(g,0,0,960,540,grad(g,0,0,0,540,'#a52d5a22','#ff883048','#ad3a1000'))
-    halo(g,s.minute<510?767:105,178,203,'#ffebada6')
+    // The sun itself is gone from the sky before the color is.
+    halo(g,s.minute<510?767:105,178,203,'#ffebada6',1-WeatherArt.hour(s).night)
     g.restore()
    }
   }

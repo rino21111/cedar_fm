@@ -478,8 +478,11 @@
    const sway=flight&&free<4?(flight.a*cos(2.8*free)+flight.vx/580*sin(2.8*free))*Math.exp(-1.5*free):0
    const a=mode==='swing'?b.a:sway+.025*sin(u*1.7)
    Woods.background(g,api.art('fernpool'),s,params,u,night,s.minute<510)
-   pool(g,s,u,night,a,hasBall)
-   lilies(g,target,344,u,night,got)
+   // The same rain and dusk fall on these as when you see them from the bank.
+   WeatherArt.settle(g,s,night,to=>{
+    pool(to,s,u,night,a,hasBall)
+    lilies(to,target,344,u,night,got)
+   })
    function pup(){
     Swimmer.draw(g,{...dog,t:dog.speed?t:t*.17,phase:'swim',age:1+t,ball:!!cast?.carried,night,calm,minute:s.minute,rain:s.rain})
    }
@@ -496,7 +499,7 @@
     g.save()
     g.translate(round(x),round(y))
     g.rotate(tilt)
-    g.drawImage(jumping(night),-75,-44,93,127.5)
+    WeatherArt.settle(g,{minute:s.minute,rain:(s.rain||0)*.35},night,to=>to.drawImage(jumping(night),-75,-44,93,127.5))
     g.restore()
     move(dog,clamp(x+51,178,555),365,78,dt);pup()
    }else{
