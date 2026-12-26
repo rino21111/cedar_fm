@@ -12,6 +12,9 @@
 .cedar-page footer{display:flex;align-items:center;justify-content:space-between;font:700 4.3cqw/1 var(--pixel);border-top:1px solid #2e2018;margin-top:3.5cqw;color:#8a3724}
 #host .cedar-page footer button{color:#37271b;background:transparent;box-shadow:none;border:none;padding:0 2.1cqw;font:700 9cqw/1 var(--pixel)}
 #host .cedar-page footer .rub{font-size:4.3cqw}
+/* The print stays small. The space around it can be tapped too. */
+#host .cedar-page footer button{position:relative}
+#host .cedar-page footer button::after{content:'';position:absolute;inset:50% auto auto 50%;translate:-50% -50%;width:calc(100% + 12px);height:44px;min-width:44px}
 #host .cedar-page footer button:disabled{opacity:.43}
 @media(min-aspect-ratio:1/1){.cedar-page article{width:min(62dvh,max(580px,64.4dvh));padding:2dvh 3dvh}}
 @media(max-aspect-ratio:1/1){.cedar-page article{width:min(88vw,60dvh)}}
