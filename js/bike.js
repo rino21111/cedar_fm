@@ -1472,6 +1472,8 @@ function pumpRide(s,api){
   const {g,button,cv}=P,d=s.discover
   const next=()=>835*(q.stamps+1),practice=!!d.railTrack,errors=practice?[]:null
   const q={pos:practice?0:835*(d.haltStamps||0),slope:0,stamps:practice?0:(d.haltStamps||0)}
+  // A push meant for the car shouldn't close the finished card unread.
+  const leave=()=>{if(t-won>=1)api.close()}
   let t=0,moving=0,speed=0,side=-1,angle=1,spin=0,braking=0,unstamp=0,previous=-.5,last=q.pos,notice='',noticeTill=0,won=0
   const say=(str,secs)=>{notice=str;noticeTill=t+secs}
   const push=(n=side)=>{
@@ -1521,7 +1523,7 @@ function pumpRide(s,api){
    stroke=null
   }
   cv.onpointerdown=e=>{
-   if(won){api.close();return}
+   if(won){leave();return}
    if(stroke)return
    const [x,y]=P.point(e)
    if(y>386&&speed>0||x>q.x+125)brake()
@@ -1618,7 +1620,7 @@ function pumpRide(s,api){
    const k=e.key.toLowerCase()
    if(![' ','enter','a','d','arrowleft','arrowright','arrowdown','arrowup','w','s'].includes(k))return false
    if(e.repeat)return true
-   if(won)api.close()
+   if(won)leave()
    else if(k===' '||k==='s'||k==='arrowdown')brake()
    else if(k==='a'||k==='arrowleft')push(-1)
    else if(k==='d'||k==='arrowright')push(1)
@@ -1731,8 +1733,10 @@ function switchbox(s,api){
    api.save()
   }
   function next(i){set(i,(detents[i]+1)%3);check()}
+  // The lever may still be moving when the bolts let go.
+  const leave=()=>{if(time-solvedAt>=1)api.close()}
   function info(){
-   if(solved){api.close();return}
+   if(solved){leave();return}
    api.toast(count<3?'The yellow handcar stamps the missing readings.':'Each notch adds its brass plate values to the dials.',3200)
   }
   cv.onpointerdown=e=>{
@@ -1810,7 +1814,7 @@ function switchbox(s,api){
    const k=e.key.toLowerCase()
    if(!['arrowleft','arrowright','arrowup','arrowdown','a','d','w','s',' ','enter','1','2','3','4','5','?'].includes(k))return false
    if(e.repeat)return true
-   if(solved){api.close();return true}
+   if(solved){leave();return true}
    if(k==='?'){info();return true}
    if(k==='a'||k==='arrowleft')focus=focus<0?4:(focus+4)%5
    else if(k==='d'||k==='arrowright')focus=(focus+1)%5

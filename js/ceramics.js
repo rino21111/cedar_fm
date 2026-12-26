@@ -1244,6 +1244,7 @@ window.Ceramics=(()=>{
     },
     paint(dt){
      if(!p&&abs(spin)>.001){rotate(spin*dt*25);spin*=exp(-dt*7)}
+     ClayTrim.fromAbove(canvas,!!foot)
      if(foot){underside();return}
      wheel()
      if(!display||turn!==cup.angle){
@@ -1257,7 +1258,7 @@ window.Ceramics=(()=>{
      g.save();g.translate(480,355);g.scale(k,k);g.translate(-C,-B)
      assemble(g,cup,b,cup.angle,false);g.restore()
     },
-    destroy(){underside?.destroy?.();if(inspect)cup.angle=original}
+    destroy(){ClayTrim.fromAbove(canvas,false);underside?.destroy?.();if(inspect)cup.angle=original}
    }
   }
   function shelf(){

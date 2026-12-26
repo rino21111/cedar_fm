@@ -504,7 +504,7 @@ window.SportKite=(()=>{
   const canvas=find('canvas'),menu=find('.sk-book'),hud=find('.sk-mode span')
   const render=renderer(canvas,s),pointers=new Map(),held=new Set()
   let f=fresh(s.day,log.race),t=0,last=0,raf=0,remain=0
-  let audio,keyboard=false,nudge=0,tipStart=-10,message='',newBest=false
+  let audio,keyboard=false,nudge=0,ended=0,tipStart=-10,message='',newBest=false
   const focus=()=>canvas.focus({preventScroll:true})
   function clear(){
    held.clear();pointers.clear();nudge=0;last=0;remain=0
@@ -584,6 +584,8 @@ window.SportKite=(()=>{
    root.classList.toggle('sk-hoops',!!race&&!f.started)
    root.classList.toggle('sk-finish',f.done==='finish')
   }
+  // A hand still steering at the last hoop leaves the time on show.
+  const settling=()=>f.done&&t-ended<(f.done==='finish'?1.3:.5)
   const prepare=()=>{
    if(!audio)audio=voice()
    if(f.done)reset()
@@ -592,6 +594,7 @@ window.SportKite=(()=>{
   function down(e){
    if(e.button!==0||!menu.hidden)return
    e.preventDefault()
+   if(settling())return
    const restart=!!f.done
    keyboard=false;prepare()
    const r=canvas.getBoundingClientRect(),u=(e.clientX-r.x)/r.width
@@ -625,6 +628,7 @@ window.SportKite=(()=>{
    if(e.target?.tagName==='BUTTON'&&(k===' '||k==='enter'))return false
    if(k==='r'){reset();return true}
    if(!controlKeys.includes(k))return false
+   if(settling())return true
    prepare();held.add(k)
    if(!f.started&&['w',' ','enter','arrowup'].includes(k))nudge=.17
    return true
@@ -673,6 +677,7 @@ window.SportKite=(()=>{
    if(gate!==f.gate)api.fx('chime',.45)
    for(let i=old;i<f.moves.length;i++)mark(f.moves[i].id)
    if(!done&&f.done){
+    ended=t
     if(f.done==='finish'){
      if(!log.courseBest)window.Journal?.remember(s,'kiteGates','I threaded all five hoops in the meadow in '+seconds(f.t)+'.')
      if(log.courseDay!==f.day||f.t<log.courseBest){

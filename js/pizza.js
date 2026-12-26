@@ -635,8 +635,10 @@
    phase('result')
   }
   // Selecting a wedge only starts the walk. The table owns the bite.
+  // One cut too many shouldn't send the pie off before the verdict is read.
+  const justCut=()=>time-afterRating<1
   function toTable(i){
-   if(time-afterRating<.35)return
+   if(justCut())return
    if(i!=null&&(i<0||p.eaten&(1<<i)))return
    api.toTable(i)
   }

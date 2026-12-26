@@ -99,7 +99,8 @@
  // A painted close-up keeps its own shape, so a taller or wider window has room
  // to spare. Carry the paint on into it on the same pixel grid, folded at the
  // edge and falling into shade. `band` and `side` are how much of the edges is
- // bare, in 540ths of the picture, so nothing on them turns up twice.
+ // bare, in 540ths of the picture, so nothing on them turns up twice. A picture
+ // with less room under it in one of its views can say so in `data-foot`.
  function beyond(root,picture,band,side=band){
   const c=document.createElement('canvas'),g=c.getContext('2d')
   if(!g)return
@@ -130,12 +131,13 @@
    if(c.width!==wide||c.height!==tall){c.width=wide;c.height=tall}
    Object.assign(c.style,{inset:'auto',left:b.left-a.left-left*k+'px',top:b.top-a.top-top*k+'px',width:wide*k+'px',height:tall*k+'px'})
    g.imageSmoothingEnabled=false
-   const size=left?w:h,deep=Math.max(4,Math.round(h*(left?side:band)/540))
+   const size=left?w:h
    // Whatever stands at the sides turns up again in the margin, so that goes dark
    // sooner than bare boards do.
    for(const end of [0,1]){
     const gap=left||(end?foot:top)
     if(!gap)continue
+    const bare=left?side:end?picture.dataset.foot??band:band,deep=Math.max(4,Math.round(h*bare/540))
     const far=left?size*(deep>h*.05?.105:deep>h*.02?.05:.035):Math.min(Math.max(gap,size*.09),Math.max(size*.17,deep*2.2))
     g.save()
     if(left){g.translate(end?left+w:left,0);if(end)g.scale(-1,1)}

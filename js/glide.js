@@ -393,6 +393,8 @@ window.Glide=(()=>{
   const held=new Map(),taps=PaperThrow.rollTaps()
   const coarse=window.matchMedia('(pointer: coarse)').matches
   const flying=()=>valley&&(phase==='fly'||phase==='toss')
+  // Steering that runs on past the landing leaves the result on show.
+  const landed=()=>valley&&phase==='result'&&age<1.3
   function centreStick(){
    held.clear();taps.reset();stick=null
   }
@@ -646,6 +648,7 @@ window.Glide=(()=>{
    }
    // A throw started on the landing view is still a throw. A tap
    // without a stroke simply brings the plane back to the hand.
+   if(landed())return
    if(phase==='result')reset()
    finishPan()
    if(phase!=='ready')return
@@ -738,6 +741,7 @@ window.Glide=(()=>{
     if(action)act(action)
    }else{
     if(phase==='result'){
+     if(e.repeat||k.startsWith('arrow')&&landed())return true
      reset()
      if(k==='enter'||k===' ')return true
     }

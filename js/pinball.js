@@ -309,7 +309,7 @@ window.Meteor=(()=>{
    for(let i=m.balls.length-1;i>=0;i--)if(m.balls[i].y>644)m.balls.splice(i,1)
    if(m.balls.length===0){
     if(m.saver>0){serve(true);return}
-    m.phase=m.ball>=3?'over':'drain';m.wait=m.phase==='over'?.65:1.17
+    m.phase=m.ball>=3?'over':'drain';m.wait=m.phase==='over'?1.4:1.17
     m.until=0;m.eclipse=0;audio(m.phase)
     if(m.phase==='over'){
      const run={score:m.score,skills:m.skills.filter(Boolean).length,orbits:m.orbits,moon:m.moon}

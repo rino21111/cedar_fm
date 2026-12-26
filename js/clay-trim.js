@@ -5,7 +5,7 @@ window.ClayTrim=(()=>{
  'use strict'
  const {round,hypot,sin,cos,abs,min,max,PI,floor,atan2,exp}=Math
  const tau=PI*2, clamp=(n,a=0,b=1)=>max(a,min(b,n)),q=n=>round(n*100)/100
- const X=480,Y=229,rows=20,columns=32
+ const X=480,Y=219,rows=20,columns=32
  const ring=c=>c.form[11]
  const footRadius=c=>round(141-clamp((max(...c.form)-ring(c))*.62,0,42))
  // A real drag, rather than the jitter of a tap, starts the cut.
@@ -234,6 +234,12 @@ window.ClayTrim=(()=>{
  }
  // Top of the same wheel. The window catches the brushed steel on
  // the left. Its reflection stays fixed when the wheel turns.
+ // Seen from above, the wheel fills the picture. It sits at the top of the
+ // window there, with only a narrow strip of the bench free below the rim.
+ function fromAbove(canvas,on){
+  if(on)canvas.dataset.foot=11
+  else delete canvas.dataset.foot
+ }
  function lathe(env){
   const {tile,art,oval,rect,glow,gradient}=env
   const g=tile(1280,720)
@@ -262,7 +268,7 @@ window.ClayTrim=(()=>{
    for(const [r,c] of [[17,'#180f12'],[15,'#85431e'],[13,'#d37927'],[10,'#603818'],[7,'#ffbe59']])oval(g,x,y,r,r,c)
    line(x-4,y+4,x+4,y-4,'#472214',2);dot(x-4,y-5,'#fff5b7',5)
   }
-  oval(g,X+5,Y+4,314,314,'#11081088')
+  oval(g,X+5,Y+2,314,306,'#11081088')
   oval(g,X,Y,309,309,'#1e0f10')
   const steel=g.createLinearGradient(170,30,793,436)
   ;['#4a2e21','#bf7641','#e6ac69','#997450','#715543','#75553e','#4a4034','#897362','#382326'].forEach((v,i)=>steel.addColorStop(i/8,v))
@@ -856,7 +862,9 @@ window.ClayTrim=(()=>{
     tool(g,p,m.tool)
    }
   }
+  const above=()=>m.phase==='foot'&&m.tool!=='handle'&&!confirm
   function paint(dt,t){
+   fromAbove(canvas,above())
    if(m.phase==='dry'){
     phase=clamp((Date.now()-m.start)/m.drying)
     c.water=clamp(c.water-dt*.26);c.pool=clamp(c.pool-dt*.58)
@@ -866,7 +874,7 @@ window.ClayTrim=(()=>{
    }
    if(drag?.mode==='weld')press(drag.p,dt*1.12)
    if(drag?.mode==='stamp')drag.depth=clamp(drag.depth+dt*1.27)
-   if(m.phase==='foot'&&m.tool!=='handle'&&!confirm)trimBase(dt,t)
+   if(above())trimBase(dt,t)
    else{
     sound?.update(0,0,0,0,0)
     side()
@@ -877,10 +885,10 @@ window.ClayTrim=(()=>{
    drag=null;hover=null;keyboard=false;sound?.update(0,0,0,0,0)
    if(m.phase==='wire'&&!m.travel)controls()
   }
-  function destroy(){sound?.destroy();SceneRaster.release(head,view?.canvas,view?.handle?.canvas)}
+  function destroy(){fromAbove(canvas,false);sound?.destroy();SceneRaster.release(head,view?.canvas,view?.handle?.canvas)}
   function keyup(e){if(e.key===' '&&keyboard&&drag)up(cursor)}
   controls()
   return {key,keyup,prompt,down,move,up,cancel,destroy,paint}
  }
- return {mount,impression,underside,model:{init,wire,pullWire,dry,shave,bore,sealSize,attach,weld,bisque,drawMark,pack,unpack}}
+ return {mount,impression,underside,fromAbove,model:{init,wire,pullWire,dry,shave,bore,sealSize,attach,weld,bisque,drawMark,pack,unpack}}
 })()

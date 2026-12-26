@@ -7,6 +7,7 @@
 }
 .clay-bench canvas {image-rendering:pixelated;display:block;cursor:grab;outline:none;touch-action:none;flex-shrink:0}
 .clay-bench canvas:active {cursor:grabbing}
+.clay-bench canvas[data-foot] {align-self:start!important}
 .clay-bench[data-page="paint"] canvas {cursor:crosshair}
 .clay-bench[data-page="shelf"] canvas,.clay-bench[data-page="replace"] canvas {cursor:pointer}
 .clay-bench .clay-link,.clay-bench .clay-swatches,.clay-bench footer {position:absolute;display:flex}
@@ -40,6 +41,8 @@
 @container (aspect-ratio < 1.12) {
  .clay-bench footer {bottom:max(5.1%,calc(env(safe-area-inset-bottom) + 8px));gap:1.8cqh}
  .clay-bench .clay-swatches {top:max(13cqh,60px);gap:3.3cqw}
+ /* Turned over, the pot fills the top, so its name goes below the wheel. */
+ .clay-bench:has(canvas[data-foot]) .clay-swatches {top:auto;bottom:19cqh}
  .clay-bench .clay-swatches button {width:11.2cqw;height:11.2cqw;max-width:57px;max-height:57px}
  .clay-bench p {font-size:clamp(14px,4.2cqw,21px);padding:.25em .44em;box-sizing:border-box}
 }

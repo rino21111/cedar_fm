@@ -145,23 +145,23 @@ test('a jittery tap leaves the wheel available and a deliberate pull still commi
 })
 test('drag the punch to a drain, or cancel without piercing',()=>{
  const c=leather('dripper'),v=bench(c)
- const tool={x:619,y:351},p={x:480,y:229}
+ const tool={x:619,y:341},p={x:480,y:219}
  v.key({key:'p'})
  v.down(tool);v.move(p);v.cancel()
  assert.equal(c.holes?.length||0,0)
  v.down(tool);v.move(p);v.up(p)
  assert.deepEqual(save(c.holes),[[0,0]])
- v.down(tool);v.up({x:530,y:229})
+ v.down(tool);v.up({x:530,y:219})
  assert.equal(c.holes.length,1)
 })
 test('a seal commits where released, once, clear of holes, even with stray key events',()=>{
  const c=leather('planter'),v=bench(c)
  assert.ok(bore(c,0,0))
  v.key({key:'m'})
- const a={x:405,y:229},p={x:550,y:229}
+ const a={x:405,y:219},p={x:550,y:219}
  v.down(a);v.move(p);v.cancel()
  assert.ok(!c.stamp)
- v.down(a);v.up({x:480,y:229})
+ v.down(a);v.up({x:480,y:219})
  assert.ok(!c.stamp)
  v.down(a);v.move(p);v.keyup({key:' '});v.key({key:'ArrowDown'})
  assert.ok(!c.stamp)

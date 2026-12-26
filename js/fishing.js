@@ -1069,7 +1069,8 @@
   }
   function releaseSize(){return 74+min(164,selected.cm*1.36)}
   function release(){
-   if(panel!=='catch')return
+   // The last pull on the line shouldn't let the fish go unseen.
+   if(panel!=='catch'||age()<.7)return
    const box=el('.fs-prize canvas').getBoundingClientRect(),v=view.getBoundingClientRect()
    const width=min(.875*box.width,.91*box.height/FishArt.ratio(selected.f.id))
    releaseFrom={x:(box.left-v.left+box.width*.5)/v.width,y:(box.top-v.top+box.height*.5)/v.height,w:width/v.width}
