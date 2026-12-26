@@ -248,7 +248,7 @@ window.OpenReel=(()=>{
   label(g,'SAT',344,278,9,'#391d20')
   tick(g,344,248,19,'#562727')
   rect(g,26,292,W-58,49,'#733728');rect(g,26,292,W-58,2,'#3c171e')
-  for(const x of [32,372])for(const y of [227,333])screw(g,x,y,-1)
+  for(const [x,y] of [[32,227],[372,227],[372,333]])screw(g,x,y,-1)
   return c
  }
  function mixerPlate(refined){
@@ -361,7 +361,7 @@ window.OpenReel=(()=>{
   return [y+h/2-2,text]
  }
  const buttons=[
-  [76,68,'REW',0],[152,66,'PLAY',1],[232,76,'RECORD',2],[319,84,'SAVE MIX',0]
+  [63,62,'REW',0],[137,66,'PLAY',1],[218,76,'RECORD',2],[308,84,'SAVE MIX',0]
  ]
  function transport(g,q,state,pressed){
   const slow=state.speed<1

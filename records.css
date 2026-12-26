@@ -75,11 +75,11 @@
 .lp-refined .lp-strobe{position:absolute;left:3.313%;top:.403%;width:69.277%}
 .lp-refined .lp-switch{background:linear-gradient(#384454,#18222e);box-shadow:0 .55cqw #11101b,inset 0 .35cqw #849397}
 .lp-refined .lp-eject{background:linear-gradient(#ffe6ae,#d8965a)}
-.lp-switch,.lp-eject{position:absolute;left:74%;width:19%;height:9.45%;font:700 clamp(12px,3.6cqw,23px)/1 var(--pixel);background:linear-gradient(#494044,#2f292e);box-shadow:0 .55cqw #15131d,0 .8cqw .5cqw #301a2457,inset 0 .35cqw #716568;border-radius:.5cqw}
-.lp-switch{top:67.5%;color:#fff5ce}
+.lp-switch,.lp-eject{position:absolute;left:74%;width:19%;height:9.1%;font:700 clamp(12px,3.6cqw,23px)/1 var(--pixel);background:linear-gradient(#494044,#2f292e);box-shadow:0 .55cqw #15131d,0 .8cqw .5cqw #301a2457,inset 0 .35cqw #716568;border-radius:.5cqw}
+.lp-switch{top:66.5%;color:#fff5ce}
 .lp-switch:before{content:'';display:inline-block;background:#17161e;width:1.5cqw;height:1.5cqw;margin-right:1.3cqw;border-radius:50%;vertical-align:middle;box-shadow:0 .1cqw #9c8b69}
 .lp-on .lp-switch:before{background:#ffcd57;box-shadow:0 0 1cqw #ff6e26}
-.lp-eject{top:79%;background:linear-gradient(#fff3d6,#deb483);color:#392329;box-shadow:0 .52cqw #715044,0 .8cqw .55cqw #7d553d80,inset 0 .35cqw #fff3dd}
+.lp-eject{top:76.8%;background:linear-gradient(#fff3d6,#deb483);color:#392329;box-shadow:0 .52cqw #715044,0 .8cqw .55cqw #7d553d80,inset 0 .35cqw #fff3dd}
 .lp-switch::after,.lp-eject::after{content:"";position:absolute;inset:-10% -7%}
 .lp-switch::after{top:-45%}
 .lp-eject::after{bottom:-45%}
@@ -100,9 +100,9 @@
 }
 
 @container (max-width:400px){
- .lp-switch,.lp-eject{left:73%;width:20%;height:11.2%;font-size:clamp(12px,4.1cqw,16px)}
- .lp-switch{top:65%}
- .lp-eject{top:78%}
+ .lp-switch,.lp-eject{left:73%;width:20%;height:9.6%;font-size:clamp(12px,4.1cqw,16px)}
+ .lp-switch{top:66.2%}
+ .lp-eject{top:76.9%}
 }
 
 /* Window bars travel across the sleeves and the wood on the same plane. */
