@@ -7,11 +7,11 @@
  font:500 18px/1.25 Georgia,serif;color:#392d22;touch-action:pan-y
 }
 .cl-row{
- --book:min(25vw,45dvh,315px);display:grid;grid-template-columns:repeat(var(--n),var(--book));
+ --book:min(25vw,45dvh,max(315px,35dvh));display:grid;grid-template-columns:repeat(var(--n),var(--book));
  gap:min(4dvh,3vw);margin:auto;padding:4dvh 2vw
 }
-.cl-row:is([data-count="4"],[data-count="5"]){--book:min(24vw,31dvh,270px)}
-.cl-row[data-count="1"]{--book:min(57vw,53dvh,355px)}
+.cl-row:is([data-count="4"],[data-count="5"]){--book:min(24vw,31dvh,max(270px,30dvh))}
+.cl-row[data-count="1"]{--book:min(57vw,53dvh,max(355px,39.44dvh))}
 .cl-cover{
  display:block;width:100%;position:relative;transform:rotate(var(--angle));
  filter:drop-shadow(3px 7px 4px #170b0bcc);transition:transform .16s ease-out
@@ -25,7 +25,7 @@
 .cl-desk .cl-cover:focus-visible{outline-color:#ffe8a6}
 @media(hover:hover){.cl-cover:hover{transform:rotate(0) translateY(-3%)}}
 .cl-book{
- --height:min(88dvh,53vw,680px);
+ --height:min(88dvh,53vw,max(680px,75.56dvh));
  width:calc(var(--height)*1.68);height:var(--height);position:relative;isolation:isolate;
  margin:auto;display:grid;grid-template-areas:'copy board' 'tools board';grid-template-columns:.68fr 1fr;
  grid-template-rows:minmax(0,1fr) auto;flex-shrink:0;

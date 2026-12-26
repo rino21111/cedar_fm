@@ -3,7 +3,7 @@
 .pv-scope canvas{width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:none;outline:none}
 .pv-scope .pv-readout{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 .pv-card{position:relative;width:100%;height:100%;display:grid;place-items:center;perspective:1350px;background:radial-gradient(ellipse at 43% 25%,#5d4835,#2e201d 55%,#0c0d16)}
-.pv-card button{width:min(87vw,130dvh,820px);aspect-ratio:1.61;position:relative;box-shadow:0 16px 49px #10060bb0,0 4px 1px #180e0b61;transform:rotate(-2deg);transition:transform .42s ease;transform-style:preserve-3d;cursor:pointer}
+.pv-card button{width:min(87vw,130dvh,max(820px,91.1dvh));aspect-ratio:1.61;position:relative;box-shadow:0 16px 49px #10060bb0,0 4px 1px #180e0b61;transform:rotate(-2deg);transition:transform .42s ease;transform-style:preserve-3d;cursor:pointer}
 .pv-card button:focus{outline:none}
 .pv-card button:focus-visible{outline:1px solid #ffdc98a0;outline-offset:7px}
 .pv-card canvas{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden;image-rendering:pixelated}

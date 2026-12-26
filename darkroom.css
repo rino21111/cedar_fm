@@ -5,21 +5,21 @@
  overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
  padding:max(14px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(11px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));
  background:radial-gradient(ellipse at 27% 24%,#fe521627,#3b1008a1 57%,#130910e8 97%),linear-gradient(162deg,#681307af,#1c0c08a6),var(--cf-bg) center/cover #571e14;
- font:500 clamp(15px,min(1.74vw,2.6dvh),23px)/1.12 var(--pixel);
+ font:500 clamp(15px,min(1.74vw,2.6dvh),max(23px,2.56dvh))/1.12 var(--pixel);
  color:#ffdfae;text-shadow:1px 2px #261013;
- --gap:clamp(9px,1.5vw,22px);--height:clamp(42px,5.8dvh,60px);
+ --gap:clamp(9px,1.5vw,max(22px,2.44dvh));--height:clamp(42px,5.8dvh,max(60px,6.67dvh));
 }
 .cf-darkroom button{touch-action:manipulation;min-width:0;line-height:1.12}
 .cf-darkroom button:enabled:hover{filter:brightness(1.14)}
 .cf-darkroom button:focus-visible,.cf-dial-knob:focus-visible{outline:2px solid #ffc066;outline-offset:1px}
 .cf-darkroom button:active:enabled{transform:translateY(2px)}
 .cf-album,.cf-tray{
- --case:clamp(220px,23vw,346px);
- width:min(94vw,calc(111dvh + var(--case) - 170px),1530px);max-width:100%;
+ --case:clamp(220px,23vw,max(346px,38.44dvh));
+ width:min(94vw,calc(111dvh + var(--case) - 170px),max(1530px,170dvh));max-width:100%;
  display:grid;grid-template-columns:minmax(0,1fr) var(--case);grid-template-rows:auto auto auto;
  align-items:center;gap:var(--gap) calc(1.45 * var(--gap));
 }
-.cf-tray{width:min(94vw,calc(129dvh + var(--case) - 122px),1530px);grid-template-rows:auto auto}
+.cf-tray{width:min(94vw,calc(129dvh + var(--case) - 122px),max(1530px,170dvh));grid-template-rows:auto auto}
 .cf-note{grid-column:1/-1;min-height:1.3em;text-align:center;line-height:1.26;justify-self:center}
 .cf-note:not(:empty){display:grid;align-content:center;color:var(--say);text-shadow:var(--say-edge)}
 .cf-bath{
@@ -75,7 +75,7 @@
 }
 .cf-strip::-webkit-scrollbar{display:none}
 .cf-strip button{
- position:relative;flex:0 0 auto;width:clamp(66px,10dvh,118px);aspect-ratio:3/2;
+ position:relative;flex:0 0 auto;width:clamp(66px,10dvh,max(118px,13.11dvh));aspect-ratio:3/2;
  background:#4c291e;border:2px solid transparent;box-sizing:content-box;
 }
 .cf-strip button:first-child{margin-left:auto}
@@ -125,7 +125,7 @@
 .cf-timer-bar output{font-size:.93em;color:#ffbe54;white-space:nowrap}
 .cf-timer-bar button{min-width:max(2em,34px);font-size:1.1em;font-family:var(--mono)}
 .cf-dial-knob{
- height:clamp(48px,7dvh,81px);aspect-ratio:1;position:relative;isolation:isolate;cursor:grab;touch-action:none;border-radius:50%;
+ height:clamp(48px,7dvh,max(81px,9dvh));aspect-ratio:1;position:relative;isolation:isolate;cursor:grab;touch-action:none;border-radius:50%;
  background:radial-gradient(circle,#1d1013 0 54%,transparent 56%),repeating-conic-gradient(from -1deg,#ffdc99 0 2deg,transparent 2deg 22deg) #38201e;
 }
 .cf-dial-knob i{

@@ -41,7 +41,7 @@
 .pf-desk .pf-fray i{height:.22em;flex:1;background:#8238143d}
 .pf-desk .pf-fray i.filled{background:#974323}
 .pf-desk .pf-plan svg{height:1.5em;width:2.6em}
-.pf-desk.v60{--work:min(calc(96vw - var(--leaf)),107dvh,970px)}
+.pf-desk.v60{--work:min(calc(96vw - var(--leaf)),107dvh,max(970px,107.8dvh))}
 @media(max-aspect-ratio:11/10){
  .pf-desk.v60{--work:min(100vw,58dvh,600px)}
  /* Let the preview yield to the actual height of the card, including

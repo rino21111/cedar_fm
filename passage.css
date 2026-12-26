@@ -8,7 +8,7 @@
 }
 .cp-bench {
  flex:none;position:relative;
- --shape:1;width:min(100vw,calc(96dvh * var(--shape)),735px);height:auto;aspect-ratio:var(--shape);
+ --shape:1;width:min(100vw,calc(96dvh * var(--shape)),max(735px,81.67dvh));height:auto;aspect-ratio:var(--shape);
  filter:drop-shadow(4px 13px 7px #140916ad);
 }
 .cp-bench canvas {

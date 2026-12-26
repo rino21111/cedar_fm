@@ -1,5 +1,5 @@
 .cedar-page{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#18101e57,#2b161396),var(--press) center/max(160vw,225vh) auto;isolation:isolate}
-.cedar-page article{box-sizing:border-box;width:min(89vw,74dvh,572px);background:linear-gradient(93deg,#160e1d08,transparent 4%,transparent 47%,#60382116 49%,#fff1c944 50%,transparent 52%),#e7d8bd;color:#322822;padding:3% 5%;box-shadow:2px 3px #b9a98b,-2px 5px #d9ceb4,4px 6px #ac9178,0 13px 21px #1b0d0db5;font:500 16px/1.2 Georgia,serif;text-align:center;container-type:inline-size}
+.cedar-page article{box-sizing:border-box;width:min(89vw,74dvh,max(572px,63.56dvh));background:linear-gradient(93deg,#160e1d08,transparent 4%,transparent 47%,#60382116 49%,#fff1c944 50%,transparent 52%),#e7d8bd;color:#322822;padding:3% 5%;box-shadow:2px 3px #b9a98b,-2px 5px #d9ceb4,4px 6px #ac9178,0 13px 21px #1b0d0db5;font:500 16px/1.2 Georgia,serif;text-align:center;container-type:inline-size}
 .cedar-page .banner{font:bold 8.7cqw/1 Georgia,serif;letter-spacing:-.06em;border-block:3px double;padding:.08em 0}
 .cedar-page .issue{white-space:pre;font:700 3.45cqw/1.8 var(--pixel);text-transform:uppercase;border-bottom:1px solid}
 .cedar-page h3{position:relative}
@@ -13,7 +13,7 @@
 #host .cedar-page footer button{color:#37271b;background:transparent;box-shadow:none;border:none;padding:0 2.1cqw;font:700 9cqw/1 var(--pixel)}
 #host .cedar-page footer .rub{font-size:4.3cqw}
 #host .cedar-page footer button:disabled{opacity:.43}
-@media(min-aspect-ratio:1/1){.cedar-page article{width:min(62dvh,580px);padding:2dvh 3dvh}}
+@media(min-aspect-ratio:1/1){.cedar-page article{width:min(62dvh,max(580px,64.4dvh));padding:2dvh 3dvh}}
 @media(max-aspect-ratio:1/1){.cedar-page article{width:min(88vw,60dvh)}}
 @media(max-height:500px) and (min-aspect-ratio:1/1){
  .cedar-page article{width:min(87dvh,86vw);display:grid;grid-template-columns:40% 55%;gap:0 5%;align-items:center}

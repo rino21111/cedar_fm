@@ -17,15 +17,15 @@
 .cr-stereo .cr-glass {grid-area:glass;background:linear-gradient(135deg,#ffffff0e 28%,#f9e1c809 28.2% 45%,#0000 45.3%),linear-gradient(160deg,#191d22,#221f21 77%,#171b20);padding:2.5cqw 2.3cqw;border-radius:5px;display:grid;grid-template-columns:33% 1fr;align-items:center;gap:1cqw;box-shadow:var(--rim);position:relative;isolation:isolate;color:var(--lit);border:2px solid #1a1b1c}
 .cr-stereo .cr-glass::before {content:"";position:absolute;inset:0;box-shadow:inset 0 4px 13px 3px #000b,inset 0 1px 1px 2px #ffba551e,inset 0 -2px 19px #ffa34226;pointer-events:none;z-index:3}
 .cr-stereo .cr-track {min-width:0;padding-left:.9cqw;display:flex;flex-direction:column;gap:1.12cqw;text-shadow:0 0 15px #ffae4461}
-.cr-stereo .cr-track>div {display:flex;gap:1.15cqw;align-items:center;letter-spacing:.12em;text-transform:uppercase;font:600 clamp(12px,1.7cqw,15px)/1 var(--text)}
-.cr-stereo .cr-track i,.cr-stereo .cr-buttons i {width:clamp(6px,1.1cqw,10px);aspect-ratio:1;display:block;background:#45735f;box-shadow:0 0 2px #0007,inset 0 1px 3px #0009;border-radius:50%}
+.cr-stereo .cr-track>div {display:flex;gap:1.15cqw;align-items:center;letter-spacing:.12em;text-transform:uppercase;font:600 clamp(12px,1.7cqw,max(15px,1.67dvh))/1 var(--text)}
+.cr-stereo .cr-track i,.cr-stereo .cr-buttons i {width:clamp(6px,1.1cqw,max(10px,1.11dvh));aspect-ratio:1;display:block;background:#45735f;box-shadow:0 0 2px #0007,inset 0 1px 3px #0009;border-radius:50%}
 .cr-stereo .cr-track i,.cr-stereo .cr-buttons [aria-pressed=true] i {background:#ff8539;box-shadow:0 0 8px 1px #ff863c98,inset 0 0 2px #fffbd6,inset 0 0 5px #fa5}
 .cr-stereo .cr-track strong {max-width:100%;overflow:hidden;text-overflow:ellipsis;font:normal 3.85cqw/1.1 Georgia,serif;letter-spacing:-.03em;color:#ffd08c;white-space:nowrap}
 .cr-stereo .cr-track>div {flex:none}
 .cr-stereo .cr-dial {display:block;width:100%;filter:drop-shadow(0 0 4px #ffac4966)}
 .cr-stereo .cr-beam {filter:drop-shadow(0 0 5px #ff5e17)}
 .cr-stereo:not([data-source=fm]) .cr-beam {opacity:.35}
-.cr-stereo .cr-patch {position:absolute;right:4%;top:50%;transform:translateY(-50%);gap:1em;background:linear-gradient(#ffc579,#f39953);border-radius:4px;box-shadow:0 3px #934e26,0 4px 7px #0009;padding:0 2em;height:clamp(34px,5.8cqw,50px);color:#381c0f;font:700 clamp(12px,2.12cqw,17px)/1 var(--text)}
+.cr-stereo .cr-patch {position:absolute;right:4%;top:50%;transform:translateY(-50%);gap:1em;background:linear-gradient(#ffc579,#f39953);border-radius:4px;box-shadow:0 3px #934e26,0 4px 7px #0009;padding:0 2em;height:clamp(34px,5.8cqw,max(50px,5.56dvh));color:#381c0f;font:700 clamp(12px,2.12cqw,max(17px,1.89dvh))/1 var(--text)}
 .cr-stereo.cr-ready .cr-band {visibility:hidden}
 .cr-stereo .cr-track i,.cr-stereo .cr-dial,.cr-stereo .cr-meter svg {transition:opacity .21s,filter .21s}
 .cr-stereo.cr-idle .cr-dial {opacity:.33;filter:saturate(.4)}
@@ -37,16 +37,16 @@
 .cr-stereo .cr-meter svg {width:100%;display:block;background:radial-gradient(ellipse at 50% 87%,#fff2ae,#ffd585 53%,#eca252 100%);box-shadow:0 0 3px #d39040a1}
 .cr-stereo.cr-idle .cr-meter svg {filter:saturate(.29) brightness(.73);box-shadow:none}
 .cr-stereo .cr-selector {grid-area:controls;display:flex;align-items:center;justify-content:space-between;gap:4.5cqw;min-width:0;padding:0 .45cqw}
-.cr-stereo .cr-power {position:relative;border-radius:50%;width:clamp(38px,7.7cqw,70px);aspect-ratio:1;flex-shrink:0;background:linear-gradient(150deg,#354152,#141b21);color:#ffbf77;box-shadow:inset 0 2px 2px #ffffff3b,0 0 0 2px #151412,0 1px 0 3px #5b514b,0 3px 1px 3px #fff8}
+.cr-stereo .cr-power {position:relative;border-radius:50%;width:clamp(38px,7.7cqw,max(70px,7.78dvh));aspect-ratio:1;flex-shrink:0;background:linear-gradient(150deg,#354152,#141b21);color:#ffbf77;box-shadow:inset 0 2px 2px #ffffff3b,0 0 0 2px #151412,0 1px 0 3px #5b514b,0 3px 1px 3px #fff8}
 .cr-stereo .cr-power svg {width:50%;height:50%;filter:drop-shadow(0 0 4px #ff995577)}
 .cr-stereo.cr-idle .cr-power {translate:0 -2px;color:#c8bfb2;box-shadow:inset 0 2px 2px #ffffff3b,0 3px 0 2px #151412,0 4px 0 3px #5b514b,0 5px 1px 3px #fff8}
 .cr-stereo .cr-buttons {display:grid;gap:2px;flex:1;grid-template-columns:repeat(3,1fr);background:#241d1a;border-radius:4px;border:3px solid #2a2624;box-shadow:0 1px 0 1px #fff9,0 -1px 2px #39261e}
-.cr-stereo .cr-buttons button {position:relative;gap:1.2cqw;letter-spacing:.035em;font:700 clamp(13px,2cqw,17px)/1 var(--text);height:clamp(34px,6.5cqw,54px);color:#2c2f36;background:linear-gradient(#fff6dc,#ddcfb9 90%,#998975);border-radius:2px;box-shadow:inset -2px -3px 1px #9c8a74,inset 1px 1px 2px #fffb,0 2px 3px #22190e95;translate:0 -2px}
+.cr-stereo .cr-buttons button {position:relative;gap:1.2cqw;letter-spacing:.035em;font:700 clamp(13px,2cqw,max(17px,1.89dvh))/1 var(--text);height:clamp(34px,6.5cqw,max(54px,6dvh));color:#2c2f36;background:linear-gradient(#fff6dc,#ddcfb9 90%,#998975);border-radius:2px;box-shadow:inset -2px -3px 1px #9c8a74,inset 1px 1px 2px #fffb,0 2px 3px #22190e95;translate:0 -2px}
 .cr-stereo .cr-buttons button[aria-pressed=true],.cr-stereo .cr-buttons button:active {background:linear-gradient(#bdb5a1,#e6dbc2);box-shadow:inset 0 3px 4px #44392766,inset 0 -1px 0 #fff7;translate:0}
 .cr-stereo .cr-buttons i {background:#7a6d58}
 .cr-stereo .cr-buttons [aria-pressed=true] i {background:#ff7830;box-shadow:0 0 0 1px #8d451d,inset 0 1px 2px #ffd98b,0 0 8px #ff872ebb}
 .cr-stereo .cr-volume {grid-area:knob;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:space-around;gap:1.1cqw}
-.cr-stereo .cr-name {font:700 clamp(12px,1.7cqw,15px)/1 var(--text);text-transform:uppercase;letter-spacing:.17em}
+.cr-stereo .cr-name {font:700 clamp(12px,1.7cqw,max(15px,1.67dvh))/1 var(--text);text-transform:uppercase;letter-spacing:.17em}
 .cr-stereo .cr-control {width:85%;aspect-ratio:1;position:relative;display:grid;place-items:center;background:repeating-conic-gradient(from -137deg,#413c35 0deg 1deg,transparent 1deg 13.7deg);border-radius:50%}
 .cr-stereo .cr-control:before {content:"";position:absolute;inset:0;background:conic-gradient(transparent 139deg,#ccc4b5 139deg 222deg,transparent 222deg);border-radius:50%}
 .cr-stereo .cr-knob {display:grid;place-items:center;position:relative;cursor:ns-resize;touch-action:none;width:84%;aspect-ratio:1;border-radius:50%;background:linear-gradient(134deg,#f4e7ca,#908478,#736451,#473d34 69%,#d5cbc0);box-shadow:0 .45cqw .2cqw #53462e,0 .43cqw .1cqw .3cqw #221d17,0 .98cqw 1.4cqw .34cqw #34221177,0 0 0 .38cqw #474039}
@@ -54,8 +54,8 @@
 .cr-stereo .cr-knob i {display:block;position:absolute;inset:0;transform:rotate(var(--turn))}
 .cr-stereo .cr-knob i:before {content:"";position:absolute;top:.4%;width:4.5%;height:22%;border-radius:1px;left:47.75%;background:#201c1b;box-shadow:0 1px 1px #fff9}
 .cr-stereo .cr-level {position:relative;display:flex;width:100%;justify-content:center;align-items:center;gap:1cqw}
-.cr-stereo .cr-level output {width:6ch;text-align:center;font:700 clamp(12px,2.1cqw,17px)/1 var(--text)}
-.cr-stereo .cr-level button {font:700 clamp(16px,2.5cqw,24px)/1 var(--text);background:linear-gradient(#464b4f,#282d34);width:clamp(31px,4.4cqw,38px);aspect-ratio:1;color:#fff1da;border-radius:50%;box-shadow:inset 0 1px #ffffff66,0 2px #201914,0 3px 2px #20191455}
+.cr-stereo .cr-level output {width:6ch;text-align:center;font:700 clamp(12px,2.1cqw,max(17px,1.89dvh))/1 var(--text)}
+.cr-stereo .cr-level button {font:700 clamp(16px,2.5cqw,max(24px,2.67dvh))/1 var(--text);background:linear-gradient(#464b4f,#282d34);width:clamp(31px,4.4cqw,max(38px,4.22dvh));aspect-ratio:1;color:#fff1da;border-radius:50%;box-shadow:inset 0 1px #ffffff66,0 2px #201914,0 3px 2px #20191455}
 .cr-stereo .cr-level button:active {translate:0 2px}
 @container (width < 550px) {
  .cr-stereo .cr-face {grid-template-areas:"glass glass" "meters meters" "controls knob";grid-template-columns:minmax(0,1fr) 33%;padding:3.5cqw;gap:3cqw}
@@ -110,7 +110,7 @@
   .cr-stereo.cr-ready .cr-band {height:13dvh;grid-column:2}
   }
 }
-#modal:has(.cr-stereo) {width:min(94vw,820px)}
+#modal:has(.cr-stereo) {width:min(94vw,max(820px,91.11dvh))}
 #modal #host:has(.cr-stereo) {height:auto;max-height:79dvh}
 
 /* Both receivers share the brushed faceplate and silver knob.

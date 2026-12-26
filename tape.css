@@ -23,7 +23,7 @@
 .ct-recorder button svg {width:1.15em;height:1.15em;flex:none;}
 .ct-recorder .ct-layout {
   /* u is one hundredth of the chassis width in the upright layout. */
-  --u:min(5.35px,.9cqw,.755cqh);
+  --u:min(max(5.35px,0.59dvh),.9cqw,.755cqh);
   width:calc(100 * var(--u)); position:relative;
   font-size:max(13px,calc(3.2 * var(--u)));
 }
@@ -108,7 +108,7 @@
   display:flex;align-items:center;gap:2cqw;color:#27262a;font-size:4.1cqw;
 }
 .ct-recorder .ct-label input {
-  font-family:Georgia,serif;font-style:italic;font-size:clamp(16px,5.15cqw,25px);
+  font-family:Georgia,serif;font-style:italic;font-size:clamp(16px,5.15cqw,max(25px,2.78dvh));
   letter-spacing:-.035em;color:#30281e;flex:1;text-align:center;
   user-select:text;-webkit-user-select:text;cursor:text;height:100%;text-overflow:ellipsis;
 }

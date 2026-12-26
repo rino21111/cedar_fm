@@ -74,7 +74,7 @@
 .duet{
  position:absolute;bottom:env(safe-area-inset-bottom);left:0;right:0;height:48px;z-index:3;
  display:grid;place-items:center;pointer-events:none;container-type:inline-size;
- color:#ffe8be;font:500 clamp(14px,1.45vw,19px)/1 var(--pixel);text-shadow:1px 1px #250e14;
+ color:#ffe8be;font:500 clamp(14px,1.45vw,max(19px,2.11dvh))/1 var(--pixel);text-shadow:1px 1px #250e14;
 }
 .cfm-session .duet{bottom:0;height:var(--foot);font-size:clamp(14px,var(--type),20px)}
 .duet-strip,.duet-mix{pointer-events:auto;touch-action:manipulation}

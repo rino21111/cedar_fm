@@ -1,7 +1,7 @@
 /* The same small case opens over the keys, pad strip and tape desk. */
 #modal:has(.cs-shade) .or-index{visibility:hidden}
 .cs-shade{position:absolute;inset:0;display:grid;place-items:center;background:#0e0d12b3;z-index:1000;isolation:isolate;pointer-events:auto;touch-action:pan-y;padding:6px}
-.cs-case{display:flex;flex-direction:column;min-height:0;max-height:100%;width:min(100%,398px);color:#ffefce;background:#29242a;border:2px solid #9d7252;box-shadow:0 3px 0 #512f26,0 10px 24px #07070cc9,inset 0 0 0 3px #674733;border-radius:8px;overflow:hidden;padding:4px 11px 5px;font:16px/1.15 var(--pixel);letter-spacing:0;text-shadow:none;text-transform:none}
+.cs-case{display:flex;flex-direction:column;min-height:0;max-height:100%;width:min(100%,max(398px,44.22dvh));color:#ffefce;background:#29242a;border:2px solid #9d7252;box-shadow:0 3px 0 #512f26,0 10px 24px #07070cc9,inset 0 0 0 3px #674733;border-radius:8px;overflow:hidden;padding:4px 11px 5px;font:16px/1.15 var(--pixel);letter-spacing:0;text-shadow:none;text-transform:none}
 .cs-head,.cs-tabs,.cs-foot,.cs-strip{display:flex;align-items:center;gap:8px;flex:none}
 .cs-head{height:43px;padding-left:4px;gap:12px}
 .cs-head b{color:#ffae60;font-size:20px}
