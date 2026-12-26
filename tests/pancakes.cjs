@@ -193,3 +193,21 @@ test('the dog answers to how a pancake was cooked, and the page is written once 
  assert.equal(bite(s,true),null)
  assert.equal(top(s.pancakes),null)
 })
+
+test('the tasting note names whatever cost the most',()=>{
+ const cake=changes=>({heat:1.05,crust:[1,.82],butter:.8,scorch:0,fold:0,set:.7,dose:1,...changes})
+ const note=(cook,mix)=>quality(bowl({stack:[cake(cook)],...mix})).note
+ // Slightly thick or thin, yet whisked well: the milk is at fault.
+ assert.match(note({butter:0},{milk:80}),/splash of milk/)
+ assert.match(note({butter:0},{milk:140}),/less milk/)
+ assert.match(note({butter:0},{milk:104,whisk:9.5}),/Stop whisking/)
+ assert.match(note({butter:0},{whisk:2}),/Flour pockets/)
+ // One dark side outweighs a slightly pale one.
+ assert.match(note({crust:[1.6,.15]}),/Toasted/)
+ assert.match(note({crust:[.4,.9]}),/Pale/)
+ assert.match(note({scorch:1},{whisk:2.8}),/Burnt butter/)
+ // Dry edges stay about the butter, even after a flip a moment early.
+ assert.match(note({butter:0,set:.52,fold:.07,crust:[.8,.7]},{whisk:3.2}),/butter helps/)
+ assert.match(note({set:.3,fold:.56}),/first side tore/)
+ assert.match(note({fold:.6}),/flick all the way/)
+})

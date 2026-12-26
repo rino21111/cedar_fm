@@ -137,18 +137,25 @@ window.Pancakes=(()=>{
   const cooked=avg(c=>clamp(c.heat/.87)*clamp((2.32-max(...c.crust))/.78))
   const score=round(100*(batter*.28+color*.32+crumb*.25+finish*.15)*(.42+.58*cooked))/10
   const worst=min(color,batter,crumb,finish)
-  const dark=avg(c=>c.crust[0]+c.crust[1])>1.82
+  // Blame whatever cost the most, not the first thing that was off.
+  const measured=abs(ratio-1)*1.82,beaten=(q.whisk-6)*.094
+  const mixed=measured>=max((4.1-q.whisk)*.17,beaten)
+  const shade=sign=>avg(c=>max(0,(c.crust[0]-1)*sign)*.81+max(0,(c.crust[1]-.82)*sign)*.56)
+  const dark=shade(1),pale=shade(-1),burnt=avg(c=>c.scorch)*.27
+  const folded=avg(c=>c.fold)*.8,torn=avg(c=>clamp((.55-c.set)*2.25))*.8
+  const dry=avg(c=>max(0,.35-c.butter))*.59,uneven=avg(c=>max(1-c.dose,(c.dose-1)/2))*.36
   const note=avg(c=>max(...c.crust))>1.82?'Scorched crust. Lower the flame and check underneath sooner.':
    avg(c=>c.heat)<.78?'Wet in the centre. Let more bubbles open and cook both sides.':
    score>=9?'Golden edges, soft centres and a fine, airy crumb.':
-   worst===batter?(ratio<.86?'A dense crumb. Thin the batter with a splash of milk.':
-    ratio>1.14?'The batter ran thin. Try a little less milk.':
-    q.whisk>6?'A little chewy. Stop whisking when just combined.':'Flour pockets in the middle. Whisk in wider circles.'):
-   worst===finish||avg(c=>c.fold)>.32?(avg(c=>c.set)<.54?'The first side tore. Let the bubbles open before flipping.':
-    avg(c=>c.butter)<.16?'Dry edges. A little butter helps the cakes lift.':
-    avg(c=>c.fold)<.1?'Uneven thickness. Try a medium ladleful.':'A folded edge. Slide under the centre and flick all the way through.'):
+   worst===batter?(mixed&&ratio<1?'A dense crumb. Thin the batter with a splash of milk.':
+    mixed?'The batter ran thin. Try a little less milk.':
+    beaten>0?'A little chewy. Stop whisking when just combined.':'Flour pockets in the middle. Whisk in wider circles.'):
+   worst===finish||folded>.256?(folded>=max(dry,uneven)?(torn>folded/2?'The first side tore. Let the bubbles open before flipping.':
+     'A folded edge. Slide under the centre and flick all the way through.'):
+    dry>uneven?'Dry edges. A little butter helps the cakes lift.':'Uneven thickness. Try a medium ladleful.'):
    worst===crumb?(avg(c=>c.heat)<1?'Still wet inside. Give the second side longer over a lower flame.':'A little dry inside. Plate the second side sooner.'):
-   dark?'Toasted a shade too far. The iron stays hot between pours.':'Pale in patches. Give the iron time to warm between pours.'
+   burnt>max(dark,pale)?'Burnt butter speckled the crust. Lower the flame before adding more.':
+   dark>pale?'Toasted a shade too far. The iron stays hot between pours.':'Pale in patches. Give the iron time to warm between pours.'
   return {score,note,grades:[batter,color,crumb,finish].map(n=>round(n*100)/10),count:batch.length}
  }
  // Whoever is at the table takes the top one.
