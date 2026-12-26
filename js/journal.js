@@ -110,7 +110,7 @@ window.Journal=(()=>{
   if(journey&&journey.room===s.room&&Discover.rooms[s.room].portrait(s,v)){
    pending=journey;journey.midway=true;journey=null
   }
-  if(!pending||s.room!==pending.room||v.crossing||v.fade>.05)return
+  if(!pending||s.room!==pending.room||v.crossing||v.fade>.05||v.turn)return
   const p=pending;pending=null
   try{
    const c=document.createElement('canvas')

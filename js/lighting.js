@@ -114,12 +114,16 @@ const alpine=new Set(['ravine','fork','timberline','saddle','highwire','crag','c
 const home=new Set(['bed','kitchen','music','deck','gameroom','summit'])
 function darkness(s,v,air){
  const r=s.room,m=s.minute
+ // Carry both actors through the same dissolve as the room.
+ if(v.turn&&(home.has(r)||r==='boathouse'||r==='basement')){
+  const night=Number(m>=1110||m<325)
+  return night+(Number(v.turn.from===2)-night)*clamp(v.turn.fade)
+ }
  if(r==='glasshouse'||r==='carriage')return 1
  if(r==='refuge')return 1-air.daylight
  if(alpine.has(r))return 1-clamp((m-296)/94)*clamp((1164-m)/96)
  if(r==='lodge')return v.projecting?1:Math.max(clamp((m-1010)/100),clamp((455-m)/130),s.rain*.48)
  if(home.has(r)){
-  // Carry both actors through the same plate dissolve as the room.
   const night=Number(m>=1110||m<325)
   const prev=v.fade>0&&v.under?Number(v.under.key===Scene.lights[r][2]):night
   return night+(prev-night)*clamp(v.fade)

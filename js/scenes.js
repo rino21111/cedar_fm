@@ -682,6 +682,45 @@
   const original=raster.plate(img,s)
   return InteriorArt.active(s,'music')?InteriorArt.plate(original,img.key,s):original
  }
+ // Nightfall, sunrise and the end of dawn arrive on an exact minute.
+ // Dissolve from the last finished view of the room, not from a second
+ // painting of it: the evening tint has already gone from that one.
+ const turns=[325,510,1110]
+ let settled=null
+ function keepScene(g){
+  const c=transition.canvas
+  if(c.width!==canvas.width||c.height!==canvas.height){c.width=canvas.width;c.height=canvas.height}
+  g.setTransform(1,0,0,1,0,0)
+  g.globalAlpha=1;g.globalCompositeOperation='copy'
+  g.drawImage(canvas,0,0)
+  g.globalCompositeOperation='source-over'
+  g.setTransform(SceneRaster.scale,0,0,SceneRaster.scale,0,0)
+ }
+ function lightTurn(s,v,light){
+  const last=settled
+  settled={room:s.room,light,minute:s.minute,kept:false}
+  if(last?.room!==s.room){v.turn=null;return}
+  if(last.light===light)return
+  const skipped=Math.abs(s.minute-last.minute)>1
+  if(s.calm||!last.kept&&!skipped){v.turn=null;return}
+  // After a rest the previous frame is still on the canvas. Everyone was
+  // standing still for it, so they can dissolve with the furniture.
+  if(!last.kept)keepScene(transition)
+  v.turn={fade:1,from:last.light}
+  v.fade=0;v.under=null
+ }
+ // Called with the whole room painted, just before anyone walks onto it.
+ function dissolve(s,v,width){
+  if(v.turn){
+   ctx.globalAlpha=v.turn.fade
+   ctx.drawImage(transition.canvas,0,0,width,canvas.height/SceneRaster.scale)
+   ctx.globalAlpha=1
+   v.turn.fade-=v.dt*1.1
+   if(v.turn.fade<=0)v.turn=null
+  }else if(!(v.fade>0)&&turns.some(m=>s.minute<m&&m-s.minute<.4)){
+   keepScene(transition);settled.kept=true
+  }
+ }
  let lastScene
  function render(s,v) {
   const {fx,p,dog,player,pet}=v
@@ -701,6 +740,7 @@
   const dawn=!night&&s.minute<510&&s.rain<.32
   const i=night?2:dawn?0:1
   const a=images[i]?.ok?images[i]:first
+  lightTurn(s,v,i)
   ctx.globalAlpha=1
   const openAir=House.outdoors(r),place=window.Discover?.rooms[r]
   if(lastScene!==r){
@@ -780,7 +820,7 @@
    if(r==='deck'||r==='kitchen'||r==='gameroom')Discover.paint('furnishings',g,s,v,t,img.key===keys[2],dawn)
   }
   roomArt(ctx,a)
-  if(v.old&&v.old!==a){v.fade=s.calm?0:1;v.under=v.old}
+  if(v.old&&v.old!==a&&!v.turn){v.fade=s.calm?0:1;v.under=v.old}
   v.old=a
   if(v.fade>0&&v.under){
    // Composite the old sky, trees and house before fading. Otherwise
@@ -889,7 +929,7 @@
   window.Discover?.paint('under',ctx,s,v,t,night,dawn)
   // On the island the panning panorama is laid in just above the beach.
   if(r==='island'&&s.islandArt!=='refined')WeatherArt.overlook(ctx,a,s,t,night)
-  if(!place?.landscape)WeatherArt.airlight(ctx,s,t,night)
+  if(!place?.landscape){WeatherArt.airlight(ctx,s,t,night);dissolve(s,v,width)}
   ctx.save()
   if(place?.viewY)ctx.translate(0,-place.viewY(s,v))
   const plant=r==='music'&&[p.x,pet.x??dog.x].some(x=>x<230)?window.GardenArt?.lift(ctx,s,t,night):null
