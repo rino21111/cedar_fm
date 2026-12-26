@@ -478,8 +478,12 @@ function sceneJacket(g,id,slip,empty,night,dawn,s){
  g.save();g.translate(n.x,n.y)
  if(id==='switchback'){
   // Preserve depth and the peg even after the pocket has been emptied.
-  g.save();if(night)g.filter='brightness(.48)';satchel(g)
+  g.save();satchel(g)
   if(empty)flap(g,true)
+  if(night){
+   g.globalCompositeOperation='source-atop';g.globalAlpha=.6
+   g.fillStyle='#0c1433';g.fillRect(-40,-90,80,120)
+  }
   g.restore()
  }
  if(empty){g.restore();return}
@@ -523,8 +527,9 @@ function sceneJacket(g,id,slip,empty,night,dawn,s){
  }
  g.restore()
  if(id==='switchback'){
-  if(night)g.filter='brightness(.48)'
   flap(g,false)
+  // Shade the leather and its ink outline, never the card above it.
+  if(night)path(g,'#0c143399',[-26,-14,27,-14,26,14,23,17,-23,17,-26,14])
  }else if(id==='nightbus'){
   rect(g,-24,0,49,1,'#dfa045');rect(g,-24,1,49,1,'#81411c')
  }

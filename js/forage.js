@@ -161,6 +161,9 @@ window.Forage=(()=>{
  }
  function under(g,s,v,t,night){
   if(s.room!=='trail')return
+  // The bugs are painted by day, and the wood around them has a night
+  // painting of its own. Dim them to match, or they shine out of it.
+  if(night)return WeatherArt.settle(g,s,false,g=>under(g,s,v,t,false))
   for(const b of around(s)){
    const {x,y,z,air}=where(b,v.t,s.calm)
    if(b.id!=='mayfly'){
