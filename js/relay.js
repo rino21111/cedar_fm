@@ -3,7 +3,18 @@
 (()=>{
  'use strict'
  const view={bed:[574,53,.84],music:[574,49,.82],deck:[624,68,1.11]}
- function mast(c,night,amber,t,rain,room){
+ // `lens` is the close view through binoculars: a solid tower on whole pixels.
+ // DeckValley plants the firs at its feet.
+ function mast(c,night,amber,t,rain,room,lens){
+  if(lens)SceneRaster.hard(c,-13,-23,26,70,g=>{
+   truss(g,night,amber,0,'music',true)
+   g.globalCompositeOperation='source-atop';g.globalAlpha=(night?.2:.3)+rain*.25
+   g.fillStyle=night?'#12306c':amber?'#8c7f9c':'#6ba6dc';g.fillRect(-13,-23,26,70)
+  })
+  else truss(c,night,amber,rain,room)
+  lamps(c,night,t)
+ }
+ function truss(c,night,amber,rain,room,solid){
   const rust=night?'#37234a':amber?'#a4433c':'#ae4142'
   const white=night?'#58629a':amber?'#ffdb9a':'#ffefcb'
   const iron=night?'#071437':amber?'#56354c':'#27385b'
@@ -13,13 +24,13 @@
   }
   const bar=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)}
   c.save()
-  const clarity=(night?.82:amber?.61:.58)*(1-rain*.42)
+  const clarity=solid?1:(night?.82:amber?.61:.58)*(1-rain*.42)
   c.globalAlpha=clarity
   cable(0,-21,0,1,iron,1.3)
   cable(0,-15,0,-8,white,1.6)
   bar(-2,-8,4,2,iron);bar(-1.2,-7,2.4,9,rust)
   for(let i=0;i<6;i++){
-   c.globalAlpha=clarity*(1-i*.081)
+   c.globalAlpha=solid?1:clarity*(1-i*.081)
    const a=3+i*i*.20,b=3+(i+1)**2*.20
    const y=i*8,col=i%2?white:rust
    cable(-a,y,b,y+8,iron,.95);cable(a,y,-b,y+8,iron,.95)
@@ -29,7 +40,7 @@
    }
    cable(-b,y+8,b,y+8,iron,1.1)
   }
-  c.globalAlpha=clarity*.87
+  c.globalAlpha=solid?1:clarity*.87
   for(const [w,y] of [[6.5,1],[9,17],[12,33]]){
    bar(-w,y,w*2,2.3,iron)
    bar(-w,y,w*2,.83,white)
@@ -59,6 +70,9 @@
    }
   }
   c.restore()
+ }
+ function lamps(c,night,t){
+  const bar=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)}
   const q=t%4.1
   const glow=(q<.3?1:q<.55?1-(q-.3)*4:.11)
   for(const [x,y,scale] of [[0,-21,.67],[-5,0,1],[5,0,1],[0,32,.5]]){
@@ -71,13 +85,13 @@
    if(glow>.4)bar(x-.85,y-.9,1.7,1.7,'#ffe098')
   }
  }
- function ridge(c,s,t,night,dawn){
+ function ridge(c,s,t,night,dawn,lens){
   const v=view[s.room]
   if(!v)return
   c.save()
   c.translate(v[0],v[1])
   c.scale(v[2],v[2])
-  mast(c,night,dawn||!night&&s.minute>=1020,t,s.rain,s.room)
+  mast(c,night,dawn||!night&&s.minute>=1020,t,s.rain,s.room,lens)
   c.restore()
  }
  // Two inks on warm paper, with the same truss and service number.

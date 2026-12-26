@@ -494,5 +494,45 @@ window.SceneRaster=(()=>{
   }
   g.restore()
  }
- return {loadImage,air,sweep,release,stageRaster,bedroom,cel,nativeCel,prepare,fernPool,pens,shape,dapple,stamp,illustration,settle,width,height,snap,scale}
+ // Thin vector work, kept to whole pixels of the canvas under it: anything
+ // less than about half covered is left out, the rest is solid. For things
+ // that will be enlarged, where a soft edge turns into a blur.
+ let sheet
+ function hard(c,x,y,w,h,paint,least=105){
+  const m=c.getTransform()
+  const l=Math.floor(m.a*x+m.e),t=Math.floor(m.d*y+m.f)
+  const W=Math.ceil(m.a*w)+2,H=Math.ceil(m.d*h)+2
+  if(l>=c.canvas.width||t>=c.canvas.height||l+W<=0||t+H<=0)return
+  sheet??=document.createElement('canvas').getContext('2d',{willReadFrequently:true})
+  if(sheet.canvas.width<W||sheet.canvas.height<H){
+   sheet.canvas.width=Math.max(W,sheet.canvas.width);sheet.canvas.height=Math.max(H,sheet.canvas.height)
+  }
+  sheet.setTransform(1,0,0,1,0,0);sheet.clearRect(0,0,W,H)
+  sheet.save();sheet.setTransform(m.a,0,0,m.d,m.e-l,m.f-t);paint(sheet);sheet.restore()
+  const image=sheet.getImageData(0,0,W,H),d=image.data
+  for(let i=3;i<d.length;i+=4)d[i]=d[i]<least?0:255
+  sheet.putImageData(image,0,0)
+  c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false
+  c.drawImage(sheet.canvas,0,0,W,H,l,t,W,H);c.restore()
+ }
+ // The colours of one column of a painted slope, a row at a time, then a
+ // line of firs in those same colours. Whatever stands on the slope goes
+ // down behind them, and the trees themselves melt into it.
+ function slope(c,x,y,h){
+  const m=c.getTransform(),n=Math.round(m.d*h)
+  const d=c.getImageData(Math.round(m.a*x+m.e),Math.round(m.d*y+m.f),1,n).data
+  return {top:y,step:1/m.d,rows:Array.from({length:n},(_,i)=>`rgb(${d[4*i]},${d[4*i+1]},${d[4*i+2]})`)}
+ }
+ function thicket(c,x,foot,half,tall,{top,step,rows}){
+  const on=v=>Math.round(v/step)*step
+  for(let u=-half,i=0;u<=half;u+=step*(3+i%3),i++){
+   const h=tall*(.62+.38*Math.abs(Math.sin(i*2.7+1)))
+   for(let v=on(foot-h),k=0;v<=foot;v+=step,k++){
+    const w=step*Math.floor(k*.36-(k%4)*.3+.6),color=rows[Math.round((v-top)/step)]
+    if(!color)continue
+    c.fillStyle=color;c.fillRect(on(x+u)-w,v,2*w+step,step)
+   }
+  }
+ }
+ return {loadImage,air,sweep,release,stageRaster,bedroom,cel,nativeCel,prepare,fernPool,pens,shape,dapple,stamp,illustration,settle,width,height,snap,hard,slope,thicket,scale}
 })()

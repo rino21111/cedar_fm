@@ -808,11 +808,16 @@
     return p;
   }
   const outposts=new Map();
-  function west(c,s,t,night){
+  // Where the fire lookout's legs go down among the trees.
+  function camp(s){
+    const view=ValleyRail.crossingView(s.room);
+    return view&&{x:view.x+(westX-axis)*view.z,y:view.y+(westY+45-148)*view.z};
+  }
+  function west(c,s,t,night,lens){
     const view=ValleyRail.crossingView(s.room);
     if(!view)return;
     const gold=!night&&(s.minute<510||s.minute>=1020);
-    const key=night?'night':gold?'gold':'day';
+    const key=(lens?'lens ':'')+(night?'night':gold?'gold':'day');
     if(!outposts.has(key)){
       const tile=surface(96,208);
       tile.grid=2;tile.translate(48,80);tile.scale(2,2);
@@ -830,14 +835,17 @@
       // from the house. Break the skyline up below the last cross-brace.
       tile.globalCompositeOperation='source-over';
       const rand=random(145);
-      for(let i=0;i<10;i++){
+      if(!lens)for(let i=0;i<10;i++){
         const color=night?'#102859':gold?'#62647d':'#285784';
         fir(tile,-20+i*4,69,13+round(rand()*21),color,color,night?'#0d2148':gold?'#85879a':'#42729c',rand);
       }
+      // Up close DeckValley grows firs from the slope itself.
+      if(!lens){
       tile.globalCompositeOperation='destination-in';
       const fade=tile.createLinearGradient(0,46,0,64);
       fade.addColorStop(0,'#fff');fade.addColorStop(1,'#fff0');
       tile.fillStyle=fade;tile.fillRect(-24,-40,48,104);
+      }
       outposts.set(key,tile.canvas);
     }
     c.save();c.imageSmoothingEnabled=false;
@@ -1008,7 +1016,7 @@
     }
     return {paint,match,inscription,fit,origin};
   }
-  window.CedarOverlook={create,perch,west,phoneLine,lookout:angle(sights[1][0],sights[1][1])};
+  window.CedarOverlook={create,perch,west,camp,phoneLine,lookout:angle(sights[1][0],sights[1][1])};
   window.openLook=function(host,state,api){
     return CedarBirds.watch(host,api.state.birding,api,'home',state);
   };
