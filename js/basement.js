@@ -1126,7 +1126,6 @@
   }
   g.drawImage(img,u*img.width,v*img.height,w*img.width,w*img.width*232/672,0,0,672,232)
   px(g,0,0,672,232,grad(g,0,0,672,232,'#ffc76735','#ffdda510','#59432826'))
-  for(let j=0;j<232;j+=3)px(g,0,j,672,1,'#240d2414')
   for(let i=0;i<720;i++)px(g,round(sin(i*72)*334+336),round(cos(i*34)*115+116),2,1,'#ffffbb28')
   if(name==='shed'){
    // Leave the yellow handcar and the dials visible together.
@@ -1166,7 +1165,18 @@
   q('.bas-wood').src=asset('worktop.png')
   postmark(q('.bas-mark').getContext('2d'))
   const [prev,next,flip,done]=root.querySelectorAll('button')
-  let index=max(0,cards.indexOf(start)),drag,serial=0,anim,reverse=false
+  let index=max(0,cards.indexOf(start)),drag,serial=0,anim,reverse=false,printed
+  // Print the photograph at the screen's own size, so none of it is doubled.
+  function develop(){
+   const c=g.canvas,css=c.clientWidth
+   if(css){
+    const w=round(min(2016,css*(window.devicePixelRatio||1)))
+    if(c.width!==w){c.width=w;c.height=round(w*232/672)}
+   }
+   g.setTransform(c.width/672,0,0,c.height/232,0,0)
+   px(g,0,0,672,232,'#946642')
+   if(printed)souvenir(g,...printed)
+  }
   function label(){
    if(close){done.textContent='Railway';return}
    const marked=window.Mementos?.postcardOnShelf(s,cards[index])
@@ -1192,10 +1202,10 @@
    flip.textContent=reverse?'Photo':'Turn over'
    label()
    if(!reverse){
-    px(g,0,0,672,232,'#946642')
+    printed=null;develop()
     const show=([img,detail,bridge])=>{
      if(serial!==id)return
-     if(img)souvenir(g,data,img,detail,bridge)
+     if(img){printed=[data,img,detail,bridge];develop()}
      else q('p').textContent='This photograph didn’t load. Turn over for the letter.'
     }
     const extra=name==='lodge'?['fernbridge']:name==='fernpool'?['teabowls','fernbridge']:name==='summit'?['summit']:[]
@@ -1223,6 +1233,8 @@
   }
   card.onlostpointercapture=card.onpointercancel=()=>drag=null
   turn(0)
+  const paper=new ResizeObserver(()=>{if(!reverse)develop()})
+  paper.observe(card)
   return {
    key(e){
     if(e.key==='ArrowLeft')turn(-1)
@@ -1232,7 +1244,7 @@
     else return false
     return true
    },
-   destroy(){serial++;anim?.cancel();root.remove()}
+   destroy(){serial++;paper.disconnect();anim?.cancel();root.remove()}
   }
  }
  window.RailPostcards={open:openPost}

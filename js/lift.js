@@ -205,8 +205,9 @@
   }
   function resize(){
    const r=host.getBoundingClientRect(),aspect=clamp(r.width/max(1,r.height),.32,3.5)
-   a=aspect<1?1.55:1.72
-   w=cv.width=round(a*max(464,494*aspect));h=cv.height=round(w/aspect)
+   const units=max(464,494*aspect)
+   a=PanelType.snap(units,r.width,aspect<1?1.55:1.72)
+   w=cv.width=round(a*units);h=cv.height=round(w/aspect)
    PanelType.fit(cv,r.width)
    x=round((w-446*a)/2);y=round((h-464*a)/2)
    bg=tile(w,h)
@@ -579,8 +580,9 @@
   function resize(){
    const box=cv.getBoundingClientRect()
    const ar=clamp(box.width/max(1,box.height),.36,3.1)
-   a=ar<1?1.48:1.66
-   w=cv.width=round(a*max(548,445*ar));h=cv.height=round(w/ar)
+   const units=max(548,445*ar)
+   a=PanelType.snap(units,box.width,ar<1?1.48:1.66)
+   w=cv.width=round(a*units);h=cv.height=round(w/ar)
    PanelType.fit(cv,box.width)
    x=round((w-516*a)/2);y=round((h-410*a)/2)
    bg=tile(w,h)

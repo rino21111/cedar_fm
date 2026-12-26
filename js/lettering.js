@@ -157,6 +157,12 @@ window.PanelType=(()=>{
  function fit(canvas,width){
   canvas.style.imageRendering=width*(window.devicePixelRatio||1)+.5<canvas.width?'auto':'pixelated'
  }
+ // The scale nearest the one a panel was drawn for that also lands on the
+ // screen's own pixels. Between sizes, thin lines come out 1 and 2 wide.
+ function snap(units,width,ideal){
+  const real=width*(window.devicePixelRatio||1)/units
+  return real/max(1,floor(real/ideal+.35))
+ }
  function watch(...canvases){
   const observer=new ResizeObserver(entries=>{
    for(const e of entries)fit(e.target,e.contentRect.width)
@@ -165,5 +171,5 @@ window.PanelType=(()=>{
   return ()=>observer.disconnect()
  }
  const measure=(value,size)=>layout(String(value),max(7,round(size*.72)),Infinity)?.width??0
- return {draw,inked,measure,legend,fit,watch}
+ return {draw,inked,measure,legend,fit,snap,watch}
 })()
