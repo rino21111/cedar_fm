@@ -594,13 +594,14 @@ window.BikeStand=(()=>{
   function show(){
    const result=q.result&&log.last
    const ride=rides[q.ride]
-   set(find('small'),result?'Bench test  ·  '+result.score.toFixed(1)+' / 10':'Workshop  ·  '+(log.jobs+Number(!q.checked)))
+   set(find('small'),result?'Bench test  ·  Best '+log.best.toFixed(1):'Workshop  ·  '+(log.jobs+Number(!q.checked)))
    set(find('.v60-title b'),ride[0])
-   menu.innerHTML=jobs.map((label,i)=>button(i,result?label+'<b>'+round(result.grades[i]*100)+'%</b>':label,!result&&i===q.tab)).join('')
+   menu.innerHTML=jobs.map((label,i)=>button(i,label,!result&&i===q.tab)).join('')
    root.dataset.view=result?'result':['air','drive','rim'][q.tab]
    if(result){
-    tools.innerHTML=''
-    set(meter,'Best   '+log.best.toFixed(1)+' / 10')
+    // Each mark sits under its job, in the row the tools had.
+    tools.innerHTML=result.grades.map((v,i)=>'<b aria-label="'+jobs[i]+' '+round(v*100)+' percent" role="img">'+round(v*100)+'%</b>').join('')
+    set(meter,result.score.toFixed(1)+' / 10')
     set(tip,result.note)
     nav.innerHTML=button('edit','Adjust')+button('new','Next job')+button('ride','Ride')
    }else{

@@ -2079,6 +2079,8 @@ window.Voyage=(()=>{
     g.save();g.translate(round(x),round(y));g.scale(a,a)
     for(let i=0;i<3;i++){
      const u=i*53
+     // After the finish, the tag that a tap will start next lights up.
+     if(r.finished&&i===(r.index+1)%runs.length&&(calm||(age-r.endedAt)%1.2<.8))box(g,u-3,2,51,51,'#fff0bf')
      box(g,u,9,45,43,'#4423337c')
      box(g,u,5,45,45,'#372335');box(g,u+1,6,43,42,'#dbad64')
      box(g,u+3,8,39,38,i===r.index?'#ffedb5':'#20384a')
