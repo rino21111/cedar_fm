@@ -610,7 +610,6 @@
   host.innerHTML='<section class="ff-table"><canvas width="1280" height="720" tabindex="0"></canvas><p role="status"></p></section>'
   const el=host.querySelector('.ff-table'),canvas=el.querySelector('canvas'),words=el.querySelector('p')
   el.classList.toggle('ff-hob',setup===brewing)
-  window.Scene?.beyond?.(el,canvas,setup===brewing?14:64,setup===brewing?14:22)
   const g=canvas.getContext('2d')
   g.setTransform(scale,0,0,scale,0,0);g.imageSmoothingEnabled=false
   const hand={clock:0,decoration:0,focus:0,keys:false,tall:false}
@@ -638,6 +637,40 @@
   function pt(e){
    const r=canvas.getBoundingClientRect()
    return {x:(e.clientX-r.left)*canvas.width/scale/r.width,y:(e.clientY-r.top)*canvas.height/scale/r.height}
+  }
+  // A tall window sees more of the bowls' table. The fern and the sun fold
+  // over the edge once. Past that it is bare boards, turned about so that no
+  // knot lines up.
+  let wood,folds
+  function fold(below){
+   const c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true})
+   c.width=1280;c.height=170
+   g.scale(1,below?-1:1);g.drawImage(art('teabowls'),0,below?-720:0);g.resetTransform()
+   // Leaves are greener than the wood or the cloth. The rest is light, which
+   // is gone a little way out. Two tips reach over the cloth and its stitches.
+   const pix=g.getImageData(0,0,1280,170),q=pix.data
+   for(let y=0,i=0;y<170;y++)for(let x=0;x<1280;x++,i+=4){
+    const leaf=!below&&(y<66?x<350:y<112?x<246:x<72||y<127&&x>200&&x<246)&&q[i+1]>q[i]*.86&&q[i+1]>q[i+2]*1.25
+    q[i+3]=leaf?255:Math.round(255*(1-smooth(y/62)))
+   }
+   g.putImageData(pix,0,0)
+   return c
+  }
+  function tabletop(g,below,gap,w){
+   wood??=LeafLight.plate('teabowls',api.art('teabowls'),{minute:0,rain:0})
+   folds??=[fold(false),fold(true)]
+   for(let y=0,i=0;y<gap;y+=97,i++){
+    const flip=i%2===0,turned=i%4>1
+    g.save();g.translate(turned?w:0,below?y:-y);g.scale(turned?-1:1,flip?-1:1)
+    g.drawImage(wood,0,623,w,97,0,below===flip?-97:0,w,97)
+    g.restore()
+    if(i&&flip)fill(g,0,(below?y:-y)-1,w,3,'#2a0f0c')
+   }
+   g.save();if(!below)g.scale(1,-1)
+   g.drawImage(folds[+below],0,0);g.restore()
+   const dim=table.dim?.()||0
+   if(dim){g.globalAlpha=dim;fill(g,0,below?0:-gap,w,gap,'#140f18')}
+   return 1
   }
   let active=null,closed=false,raf=0,last=0
   canvas.onpointerdown=e=>{
@@ -687,6 +720,7 @@
    table.paint(dt)
   }
   table.paint(0)
+  window.Scene?.beyond?.(el,canvas,setup===brewing?14:64,setup===brewing?14:22,setup===mirrors&&tabletop)
   raf=requestAnimationFrame(frame)
   return {key,destroy(){closed=true;resize.disconnect();cancelAnimationFrame(raf);api.save()}}
  }
@@ -1502,7 +1536,9 @@
    if(d.railBridge)openDrawer()
   }
   inspect()
-  return {label:d.railBridge?'A photograph of the train crossing Fern Falls. Enter to return.':'Three ceramic bowls. Use arrows to select and Enter to fill or turn. Shift and an arrow swap bowls.',paint,take,swap,slide,
+  // The table darkens under the open drawer, and so does the wood around it.
+  const dim=()=>d.railBridge?.72*smooth(((s.calm?5:hand.clock-end)-.83)/1.1):0
+  return {dim,label:d.railBridge?'A photograph of the train crossing Fern Falls. Enter to return.':'Three ceramic bowls. Use arrows to select and Enter to fill or turn. Shift and an arrow swap bowls.',paint,take,swap,slide,
    move:(n,k)=>clamp(n+(k==='arrowleft'?-1:k==='arrowright'?1:0),0,2),
    hit:q=>d.railBridge?0:cx.findIndex(x=>hypot(q.x-x,q.y-y)<153)}
  }
