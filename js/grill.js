@@ -422,7 +422,8 @@
    cx=round(w/2);cy=round(h*.46)
    bg=null;g.imageSmoothingEnabled=false
   }
-  const evening=(g,draw)=>WeatherArt.settle(g,sky,false,draw)
+  // Close up, supper keeps more of its color in the rain than the beach does.
+  const evening=(g,draw)=>WeatherArt.settle(g,{minute:sky.minute,rain:(sky.rain||0)*.65},false,draw)
   // Ease the kettle grill into its night colours through dusk. Its coals
   // stay lit, so it can't just be darkened.
   let ember

@@ -201,6 +201,14 @@ function shade(L,s,height){
  const dayShade=(snow?.045:exterior?.098:.127)+rain*.104-.06*sun
  const fill=dayShade*day+nightShade*dark
  c.save()
+ // Rain mutes the whole view outdoors. Mute him and the pup a little too.
+ // They are still the first thing you see.
+ if(exterior&&rain*day>.02){
+  c.globalCompositeOperation='color';c.globalAlpha=.16*rain*day
+  c.fillStyle='#7a90a3';c.fillRect(0,0,W,H)
+  c.globalCompositeOperation='destination-in';c.globalAlpha=1
+  c.drawImage(mask.canvas,0,0,W,H)
+ }
  c.globalCompositeOperation='source-atop'
  function wash(paint,amount){
   if(amount<.002)return

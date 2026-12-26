@@ -136,6 +136,8 @@ window.LakeFerns=(()=>{
   const gold=min(1,max(0,(505-m)/132,(m-971)/112))*(1-blue)
   layer.fillStyle='#ff852e';layer.globalAlpha=gold*(1-rain)*.22;layer.fillRect(0,0,width,height)
   layer.fillStyle='#0c163c';layer.globalAlpha=blue*.66+rain*(.24-blue*.17);layer.fillRect(0,0,width,height)
+  // Under a wet sky the greens go as gray as the bank behind them.
+  layer.fillStyle='#3d525c';layer.globalAlpha=rain*(1-blue)*.5;layer.fillRect(0,0,width,height)
   layer.restore()
   return layer.canvas
  }

@@ -314,7 +314,9 @@
   const history=s.discover
   host.innerHTML='<div class="spring-play"><canvas width="1280" height="720" tabindex="0" aria-label="Swimming hole. Swim with the arrows. R catches the rope. Space releases the swing."></canvas><p role="status"></p></div>'
   const el=host.querySelector('.spring-play'),canvas=el.querySelector('canvas'),tip=el.querySelector('p')
-  window.Scene?.beyond?.(el,canvas,14)
+  // One long reflection reads as more boughs above and more sand below.
+  canvas.dataset.open=''
+  window.Scene?.beyond?.(el,canvas,96,14)
   const g=canvas.getContext('2d')
   g.setTransform(scale,0,0,scale,0,0);g.imageSmoothingEnabled=false
   canvas.focus({preventScroll:true})

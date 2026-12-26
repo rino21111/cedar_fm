@@ -586,27 +586,37 @@ window.WeatherArt=(()=>{
  // night, with nothing between. Give them the scene's own rain and
  // nightfall, so they don't shine against a dimmed view. The tint stays
  // on the paint itself, never on the ground around it.
+ // A box, in the scene's own units, keeps the work to a corner of it.
  let layer
- function settle(g,s,night,draw){
+ function settle(g,s,night,draw,box){
   const u=hour(s)
   if(night||u.night<.02&&u.rain<.02){draw(g);return}
   layer??=document.createElement('canvas').getContext('2d')
   const c=layer.canvas,{width,height}=g.canvas
   if(c.width!==width||c.height!==height){c.width=width;c.height=height}
+  const m=g.getTransform()
+  let x=0,y=0,w=width,h=height
+  if(box){
+   x=max(0,Math.floor(box[0]*m.a+m.e));y=max(0,Math.floor(box[1]*m.d+m.f))
+   w=min(width,Math.ceil((box[0]+box[2])*m.a+m.e))-x;h=min(height,Math.ceil((box[1]+box[3])*m.d+m.f))-y
+   if(w<=0||h<=0)return
+  }
   layer.setTransform(1,0,0,1,0,0)
-  layer.clearRect(0,0,width,height)
   layer.save()
-  layer.setTransform(g.getTransform());layer.imageSmoothingEnabled=g.imageSmoothingEnabled
+  if(box){layer.beginPath();layer.rect(x,y,w,h);layer.clip()}
+  layer.clearRect(x,y,w,h)
+  layer.save()
+  layer.setTransform(m);layer.imageSmoothingEnabled=g.imageSmoothingEnabled
   draw(layer)
   layer.restore()
-  layer.save()
   layer.globalCompositeOperation='source-atop'
-  for(const [ink,a] of [['#22303c',u.rain*.38],['#0c1433',u.night*.58]]){
+  // Rain takes the color out of the view, so mute these by as much.
+  for(const [ink,a] of [['#294559',u.rain*.55],['#0c1433',u.night*.58]]){
    if(a<.01)continue
-   layer.globalAlpha=a;layer.fillStyle=ink;layer.fillRect(0,0,width,height)
+   layer.globalAlpha=a;layer.fillStyle=ink;layer.fillRect(x,y,w,h)
   }
   layer.restore()
-  g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(c,0,0);g.restore()
+  g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(c,x,y,w,h,x,y,w,h);g.restore()
  }
  function airlight(g,s,t,night){
   const w=air(s)

@@ -133,7 +133,8 @@
    g.imageSmoothingEnabled=false
    const size=left?w:h
    // Whatever stands at the sides turns up again in the margin, so that goes dark
-   // sooner than bare boards do.
+   // sooner than bare boards do. An open view has no frame, so it starts unshaded.
+   const open=picture.dataset.open!=null
    for(const end of [0,1]){
     const gap=left||(end?foot:top)
     if(!gap)continue
@@ -142,7 +143,7 @@
     g.save()
     if(left){g.translate(end?left+w:left,0);if(end)g.scale(-1,1)}
     else{g.transform(0,1,1,0,0,end?top+h:top);if(end)g.scale(-1,1)}
-    fold(gap,deep,far,left?h:w,left?'#1a0f1300':'#1a0f1340',left?'#1a0f13f6':'#1a0f13e8',(near,n)=>{
+    fold(gap,deep,far,left?h:w,left||open?'#1a0f1300':'#1a0f1340',left?'#1a0f13f6':'#1a0f13e8',(near,n)=>{
      const from=end?size-near-n:near
      // Turn the far edge round, so both ends read outward from the picture.
      if(end){g.translate(n,0);g.scale(-1,1)}
@@ -1118,7 +1119,7 @@
     const seat=House.beachChair
     ShoreMeal.draw(ctx,s.fishing.shore,seat.x-10,seat.y-33,night)
    }
-   const grill=()=>WeatherArt.settle(ctx,s,night,g=>Coals.world(g,825,437,t,night,!!s.fishing?.keeper,s.beachArt==='refined'))
+   const grill=()=>WeatherArt.settle(ctx,s,night,g=>Coals.world(g,825,437,t,night,!!s.fishing?.keeper,s.beachArt==='refined'),[740,340,170,130])
    const layers=[[p.y,char],[pet.y??dog.y,pup],[432,grill]]
    layers.sort((a,b)=>a[0]-b[0]).forEach(([,draw])=>draw())
   }else if(p.y>(pet.y??dog.y)){pup();char()}else{char();pup()}
