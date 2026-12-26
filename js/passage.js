@@ -813,9 +813,12 @@ const wheelCenters=[652,720,784,847]
 // Use the opening's own trees and rocky shore, never a second horizon.
 // The stationary bars stay above the shimmer on the water and the rain.
 function lightAndWater(g,s,v,t,night,dawn){
- const sky=ValleyDay.at(s),sun=sky.daylight,shade=night?.70:.42*(1-sun)
+ const sky=ValleyDay.at(s),sun=sky.daylight,day=.42*(1-sun)
+ // Dusk brings on the night's shade a little at a time.
+ const late=night?1:WeatherArt.hour(s).night,shade=day+(.70-day)*late
  const wind=s.calm?0:t
- if(dawn||!night&&s.minute>1010)fill(g,0,0,960,540,'#cf542322')
+ const low=night?0:(dawn?1:clamp((s.minute-1010)/40))*(1-late)
+ if(low>.01){g.save();g.globalAlpha=low;fill(g,0,0,960,540,'#cf542322');g.restore()}
  if(s.rain+sky.fog+sky.cold>0){
   g.save();g.globalAlpha=.31*s.rain+.12*sky.fog+.12*sky.cold
   fill(g,0,0,960,540,'#1c3152');g.restore()

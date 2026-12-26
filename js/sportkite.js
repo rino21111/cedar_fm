@@ -367,8 +367,10 @@ window.SportKite=(()=>{
   const pos=(x,y)=>[w*.5+x*sx,ground-W*.24-y*sy]
   function draw(f,t,dt){
    previous=[f,t]
-   const night=s.minute<315||s.minute>1165
-   const sky=night?'#0b206691':s.rain>.42?'#303f793b':s.minute<400||s.minute>1060?'#7e294623':''
+   const night=s.minute<325||s.minute>=1110
+   // The hands cool in a few steps as the evening does.
+   const dim=night?0:round(6*WeatherArt.hour(s).night)
+   const sky=night?'#0b206691':dim?'#0b2066'+(24*dim).toString(16).padStart(2,'0'):s.rain>.42?'#303f793b':s.minute<440||s.minute>1030?'#7e294623':''
    if(tint!==sky){
     tint=sky;hands=[palm(-1,tint),palm(1,tint)]
    }

@@ -1001,7 +1001,7 @@
    if((dawn&&r!=='bed')||s.minute>=1020)rect(0,0,width,540,'#ee702020')
    if(s.rain)rect(0,0,width,540,'rgba(31,47,84,'+s.rain*.23+')')
    const late=WeatherArt.hour(s)
-   if(late.night&&!late.dawn)rect(0,0,width,540,'rgba(26,20,56,'+late.night*.34+')')
+   if(late.night&&!(late.dawn&&r==='bed'))rect(0,0,width,540,'rgba(26,20,56,'+late.night*.34+')')
   }
   if(r==='bed'){
    if(!refined&&!night&&Linen.shade()){

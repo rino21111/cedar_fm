@@ -478,10 +478,12 @@
    const src=Scene.art(deep?'offshore':'fishwater')
    if(!src?.naturalWidth)return
    const mood=light(sky),rain=round(4*sky.rain)
-   const kind=air().kind,id=kind+mood+rain+W+'x'+H
+   // Between sunset and dark, the light goes in six small steps.
+   const dim=mood==='Night'?0:round(6*WeatherArt.hour(sky).night)
+   const kind=air().kind,id=kind+mood+rain+dim+' '+W+'x'+H
    if(id===skyAt)return
    // A new window size starts afresh. Otherwise, only the light has changed.
-   if(skyAt.endsWith(W+'x'+H))UI.dissolve(view,still)
+   if(skyAt.endsWith(' '+W+'x'+H))UI.dissolve(view,still)
    skyAt=id;oldLight=mood;oldRain=rain
    const sw=min(src.width,src.height*W/H),left=(src.width-sw)*(deep?.49:.627)
    shoreCrop=deep?-1:(.809*src.width-left)/sw
@@ -512,6 +514,7 @@
     WeatherArt.lowSun(c,0,0,W,H,1-rain/4,mood==='Dawn')
    }
    if(rain&&mood!=='Night')WeatherArt.overcast(c,0,0,W,H,rain/4)
+   if(dim)WeatherArt.moonlight(c,0,0,W,H,dim*.15)
    c.globalAlpha=1
    treeLine=bank(c,mask)
    reflected=kind==='still'?mirror(c,-left*W/sw,(src.width-left)*W/sw):null
@@ -1360,7 +1363,12 @@
     guides.push([lx,ly])
    }
    g.save();g.translate(ox,oy);g.rotate(a);g.scale(scale,scale)
-   g.drawImage(oldLight==='Night'?nightGrip:handle,-166,-170,368,620)
+   const late=oldLight==='Night'?1:WeatherArt.hour(api.state).night
+   if(late<1)g.drawImage(handle,-166,-170,368,620)
+   if(late>.01){
+    const a=g.globalAlpha
+    g.globalAlpha=a*late;g.drawImage(nightGrip,-166,-170,368,620);g.globalAlpha=a
+   }
    g.translate(-75,-5);g.rotate(spool)
    stroke(g,'#1b1827',13,-15,0,45,0);stroke(g,'#967044',8,-13,0,44,0);stroke(g,'#f4cd76',3,-10,-2,45,-2)
    for(const [n,r,k] of [[0,11,'#211c2c'],[0,7,'#fbaf43'],[0,4,'#41252c'],[45,12,'#1c1726'],[45,8,'#743e28'],[45,4,'#d68242']])oval(g,n,0,r,r,k)

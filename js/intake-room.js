@@ -165,7 +165,8 @@ window.IntakeRoom=(()=>{
   light.clearRect(0,0,1280,230)
   light.imageSmoothingEnabled=false
   const {noise,dot}=SceneRaster.pens(light)
-  const sky=night?.15:(dawn?.78:1)*(1-s.rain*.57)
+  const late=night?1:WeatherArt.hour(s).night
+  const sky=.15*late+(1-late)*(dawn?.78:1)*(1-s.rain*.57)
   for(let y=0;y<230;y+=2){
    const k=y/230,w=round(1280+153*k)
    const x=round((1280-w)*.5+sin(y*.34)*4+noise(y)*9-4)

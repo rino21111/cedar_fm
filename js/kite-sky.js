@@ -475,13 +475,15 @@ window.KiteSky=(()=>{
  function draw(g,s,w,h,t,flight={}){
   if(w<32||h<32)return
   const time=s.minute??600
-  const night=time<315||time>1165
-  const wet=s.rain>.42,light=night?'night':wet?'rain':time<400||time>1060?'dusk':'day'
+  // The same hours as the meadow the kite is flown from.
+  const night=time<325||time>=1110,late=night?0:WeatherArt.hour(s).night
+  const wet=s.rain>.42,light=night?'night':wet?'rain':time<440||time>1030?'dusk':'day'
   const img=Discover.art('meadow')
   const key=[w,h,light,s.meadowArt,wet,img?.width].join(':')
   const z=min(w/510,h/540)
   if(!scene||key!==scene.key){
-   scene={key,light,sky:above(w,h,z,light,wet),banks:cumulus(w,h,z,light,wet),
+   if(scene?.w===w&&scene.h===h&&scene.light!==light)UI.dissolve(g.canvas,s.calm)
+   scene={key,w,h,light,sky:above(w,h,z,light,wet),banks:cumulus(w,h,z,light,wet),
     ground:meadow(w,h,z,img,s,light),stems:bouquet(w,h,z,light),last:t,breeze:0}
   }
   const {sky,banks,ground}=scene
@@ -507,6 +509,11 @@ window.KiteSky=(()=>{
    g.restore()
   }
   sway(g,scene.stems,w,t,s.calm?0:wind,drift)
+  if(late>.02){
+   // Shade the evening down towards the night's own colours.
+   g.save();g.globalCompositeOperation='multiply';g.globalAlpha=late
+   g.fillStyle='#4a5c9e';g.fillRect(0,0,w,h);g.restore()
+  }
   if(!s.calm)shower(g,s,w,h,t,z,drift)
   g.restore()
  }

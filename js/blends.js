@@ -196,7 +196,11 @@ window.Blends=(()=>{
    g.rotate(shake)
    g.imageSmoothingEnabled=false
    const unit=1/SceneRaster.scale
-   g.drawImage(pic,-round(pic.width*.5)*unit,-pic.height*unit,pic.width*unit,pic.height*unit)
+   const plant=to=>to.drawImage(pic,-round(pic.width*.5)*unit,-pic.height*unit,pic.width*unit,pic.height*unit)
+   // The trail and the meadow dim everything in them. The deck
+   // doesn't, and its roof keeps off the worst of the rain.
+   if(i===0)WeatherArt.settle(g,{minute:s.minute,rain:s.rain*.4},night,plant,[-w*.7,-h*1.2,w*1.4,h*1.3])
+   else plant(g)
   }
  })
 
