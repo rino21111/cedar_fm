@@ -226,7 +226,7 @@ window.Terrace=(()=>{
    if(art.glass)return false
    panes(art,img,night)
   }else if(art)layers(img,null,true)
-  else if(!DeckTrees.ahead(night)&&!DeckView.ahead(night)){
+  else if(!DeckValley.ahead(img)){
    refinedCache.set(img,{view:DeckValley.build(img,true),floor:DeckBoards.layer(night)})
   }
   return true

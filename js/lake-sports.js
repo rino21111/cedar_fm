@@ -244,7 +244,20 @@ window.LakeSports=(()=>{
   box(0,528,2172,8,'#76ceef')
   return sky=g.canvas
  }
- function crossing(g,s){
+ // The light on the water, as it is painted from the beach.
+ let water
+ function offing(){
+  if(water)return water
+  const g=layer(1280,520)
+  BeachShore.offshore(g,null)
+  return water=g.canvas
+ }
+ function ahead(){
+  if(sky&&water)return false
+  sky?offing():panorama()
+  return true
+ }
+ function*crossing(g,s){
   const {box,dot,line,oval,noise}=SceneRaster.pens(g)
   const p=SceneRaster.shape(g)(0,0)
   const ink='#362433',gold='#f5ad62'
@@ -318,26 +331,32 @@ window.LakeSports=(()=>{
    box(x,y,33+i,5,'#653125');dot(x,y,'#ffb15b',33+i)
   }
   for(let j=0;j<14;j++){box(1742+8*j,437,8,5,j%3?'#87462d':'#70352b');dot(1742+8*j,437,'#ffc776',7)}
+  yield
   // Weight of the upturned canoe is on the rim on the sand.
   oval(1062,445,51,4,'#703929')
   p('#401e2f',1011,441,1017,425,1034,419,1052,418,1090,423,1106,430,1111,447)
   p('#b63e25',1014,438,1021,425,1034,421,1056,421,1094,427,1104,432,1108,444)
   p('#f78036',1019,428,1034,421,1053,421,1094,427,1101,431,1036,424)
   line(1015,438,1108,445,'#ffb35a',2)
-  const lake=layer(1280,520)
-  BeachShore.offshore(lake,null)
+  const lake=offing()
   // The source has a longer reach than the beach. Align the two sun
   // paths but let the narrow painted highlights carry through.
   g.save();g.imageSmoothingEnabled=false;g.globalAlpha=.13
-  g.drawImage(lake.canvas,0,174,1280,245,118,456,2242,268)
-  g.drawImage(lake.canvas,389,174,118,245,0,456,118,268)
+  g.drawImage(lake,0,174,1280,245,118,456,2242,268)
+  g.drawImage(lake,389,174,118,245,0,456,118,268)
+  g.restore()
+  yield
+  // A canvas drawn onto itself is copied whole for every row.
+  const shore=layer(2172,114)
+  shore.drawImage(g.canvas,0,-337)
+  g.save();g.imageSmoothingEnabled=false
   for(const [x,w] of [[0,550],[804,363],[1636,536]]){
    for(let j=0;j<114;j+=2){
     g.globalAlpha=(1-j/114)*(.31+noise(j)*.46)
-    g.drawImage(g.canvas,x,449-j,w,2,x+round((noise(13+j)-.5)*(8+j*.41)),453+j,w,2)
+    g.drawImage(shore.canvas,x,112-j,w,2,x+round((noise(13+j)-.5)*(8+j*.41)),453+j,w,2)
    }
   }
   g.restore()
  }
- return {fishing,strand,swash,course,panorama,crossing}
+ return {fishing,strand,swash,course,panorama,crossing,ahead}
 })()

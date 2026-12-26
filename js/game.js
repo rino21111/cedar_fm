@@ -990,10 +990,14 @@ const porch=night=>s.deckArt==='refined'&&Terrace.ahead(Scene.art(night?'deck-ni
 const outside=r=>night=>Woods.ahead(r,Scene.art(r),night,s)
 const woodland=night=>s.trailArt==='refined'&&(Inlet.ahead()||TrailView.stand()||TrailCedars.ahead(night))
 const yardJob=[['yard','props',...roomArt.yard],outside('yard')]
+const lookoutJob=[['deck','deck-night'],night=>s.deckArt==='refined'&&DeckValley.ahead(Scene.art(night?'deck-night':'deck'))]
+const shoreJob=[['lake','props'],night=>s.beachArt==='refined'&&(LakeFerns.ahead()||outside('lake')(night))]
+const boatJob=[['voyage','offshore','inlet-sky'],()=>Voyage.ahead(s)]
 const porchJob=[['deck','deck-night'],porch]
 const nextDoor={
  bed:[porchJob],kitchen:[porchJob,yardJob],music:[yardJob],
- yard:[[['lake'],woodland],[['trail','props',...roomArt.trail],outside('trail')]]
+ yard:[[['lake'],woodland],[['trail','props',...roomArt.trail],outside('trail')]],
+ trail:[shoreJob],boathouse:[boatJob],island:[boatJob],camp:[lookoutJob,boatJob]
 }
 let aheadTimer
 function paintAhead(wait=900){

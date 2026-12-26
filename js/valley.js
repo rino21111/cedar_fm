@@ -246,6 +246,13 @@ window.DeckValley=(()=>{
   cache.set(img,art)
   return art
  }
+ // The same view a piece at a time. True when there was something to paint.
+ function ahead(img){
+  if(refinedCache.has(img))return false
+  const night=img.key==='deck-night'
+  if(!DeckTrees.ahead(night)&&!DeckView.ahead(night))build(img,true)
+  return true
+ }
  function draw(c,art,s,v,t,night,dawn,details,flight){
   // Camera travel on screen is 1:1 for the deck. Compensate for the
   // rest of its motion on each more distant plane. Do not use the
@@ -307,5 +314,5 @@ window.DeckValley=(()=>{
   }
   c.restore()
  }
- return {build,draw,firs}
+ return {build,ahead,draw,firs}
 })()

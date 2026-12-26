@@ -334,7 +334,7 @@ window.Voyage=(()=>{
  // Lay the same shore seen from the fishing grounds into the nearer
  // headland. Keep the original pines, radio mast, rocks and water. The
  // pier at (828,279) in the offshore painting is our survey point.
- function home(base,offshore,s){
+ function*home(base,offshore,s){
   const g=layer(W,H)
   g.drawImage(base,0,0)
   const tile=layer(490,350),sx=1.68,sy=1.8
@@ -381,13 +381,36 @@ window.Voyage=(()=>{
    for(const [x,y] of [[56,269],[130,259],[182,254],[261,274],[359,280],[410,321],[405,377],[457,415],[457,456],[163,456],[172,374],[59,343]])g.lineTo(x,y)
    g.clip();g.drawImage(tile.canvas,0,223);g.restore()
   }
+  yield
   cedar(g,base)
   curtain(g,s,false)
   woodland(g,base)
   landing(g)
   waterline(g,s)
-  if(window.RoomArt?.refined(s))LakeSports.crossing(g,s)
+  yield
+  if(window.RoomArt?.refined(s))yield*LakeSports.crossing(g,s)
   return g.canvas
+ }
+ // The far shore is slow to paint and seldom changes. Keep the last one.
+ let painting
+ const level=s=>s.discover.sluiceOpen?3:ValleyDay.low(s)?s.discover.westOpen?2:1:0
+ function begin(s){
+  const id=[level(s),s.discover.drape||0,!!s.discover.hallOpen,!!window.RoomArt?.refined(s)].join(':')
+  if(painting?.id!==id)painting={id,work:home(Scene.art('voyage'),Scene.art('offshore'),s)}
+  return painting
+ }
+ function lake(s){
+  const it=begin(s)
+  while(!it.canvas)it.canvas=it.work.next().value
+  return it.canvas
+ }
+ // Paint it a piece at a time from the landing, before he steps aboard.
+ // True when there was something to paint.
+ function ahead(s){
+  if(window.RoomArt?.refined(s)&&LakeSports.ahead())return true
+  const it=begin(s)
+  if(!it.canvas){it.canvas=it.work.next().value;return true}
+  return !coastlines.has(it.canvas)&&!!banks(it.canvas)
  }
  // The intake steps are barely visible from across the lake. Only
  // the top of the gauge breaks the water when the reservoir is full.
@@ -1496,14 +1519,10 @@ window.Voyage=(()=>{
     const rain=round(s.rain*4)
     let shown,shore,ridge
     const weather=ValleyDay.at(s)
-    const level=s.discover.sluiceOpen?3:ValleyDay.low(s)?s.discover.westOpen?2:1:0
-    const id=[night,low,rain,level].join(':')
+    const id=[night,low,rain,level(s)].join(':')
     if(id!==mood){
-     const fresh=view?.low!==level
-     if(fresh){
-      view=home(Scene.art('voyage'),Scene.art('offshore'),s)
-      view.low=level
-     }
+     const fresh=view!==lake(s)
+     view=lake(s)
      // If the light turns again partway, carry on from the blend on screen.
      const blend=before&&mixes.plate?mixes:null
      forget()
@@ -1577,7 +1596,7 @@ window.Voyage=(()=>{
     }
     sky(g,s,t,night,shift)
     pennant(g,s,t,night,weather.wind)
-    if(night&&level>1){
+    if(night&&level(s)>1){
      glow(g,176,440,12,'#ff871664')
      box(g,170,441,12,1,'#ffbd72')
     }
@@ -2160,5 +2179,5 @@ window.Voyage=(()=>{
    }}
   })
  }
- return {open,moored,race,cradle,times,stamp,runs,bulbs,breeze}
+ return {open,moored,race,cradle,times,stamp,runs,bulbs,breeze,ahead}
 })()

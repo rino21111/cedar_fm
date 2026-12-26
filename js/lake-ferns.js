@@ -141,8 +141,9 @@ window.LakeFerns=(()=>{
   layer.restore()
   return layer.canvas
  }
+ const bank=side=>cache[side]??={bed:roots(side),...stand(beds[side],side*3.1)}
  function paint(g,side,s,t,night,dawn){
-  const group=cache[side]??={bed:roots(side),...stand(beds[side],side*3.1)}
+  const group=bank(side)
   render(group,s,t,night)
   g.save()
   if(side){g.translate(1280,0);g.scale(-1,1)}
@@ -156,10 +157,17 @@ window.LakeFerns=(()=>{
   g.drawImage(layer.canvas,0,720-height)
   g.restore()
  }
+ // One bank at a time. True when there was something to plant.
+ function ahead(){
+  const side=[0,1].find(i=>!cache[i])
+  if(side===undefined)return false
+  bank(side)
+  return true
+ }
  function draw(g,s,t,night,dawn){
   g.save();g.resetTransform();g.imageSmoothingEnabled=false
   for(let i=0;i<2;i++)paint(g,i,s,t,night,dawn)
   g.restore()
  }
- return {draw,stand,render}
+ return {draw,stand,render,ahead}
 })()

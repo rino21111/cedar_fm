@@ -196,8 +196,9 @@ window.Woods=(()=>{
   // a second full-size hillside. Day and night both use the same drawing.
   const damp=r==='trail'&&ValleyDay.at(s).kind==='dew'
   const variant=Number(furnished)+'/'+Number(damp)+'/'+Pantry.variant(r,s)+'/'+Expansion.variant(r,s)+(r==='lake'?'/'+window.LowWater?.variant(s):'')
-  return {key,variant,beach,yard,trail,falls,island,pass,damp}
+  return {key,variant,night,beach,yard,trail,falls,island,pass,damp}
  }
+ const duskAt=({minute:m},night)=>night?1:clamp(Math.max((m-1064)/46,(373-m)/48))
  // A plate begun ahead of time, one stage for each step.
  let begun=null
  function plate(r,img,night,s){
@@ -212,9 +213,12 @@ window.Woods=(()=>{
  }
  // True when there was something to paint.
  function ahead(r,img,night,s){
-  const now=look(r,night,s),{key,variant}=now
-  if(cache.get(key)?.variant===variant)return false
-  if(begun?.key!==key||begun.variant!==variant)begun={key,variant,work:stages(now,r,img,night,s)}
+  // Dusk crosses from one painting to the other, so it needs both.
+  const k=duskAt(s,night)
+  const now=[k<1&&look(r,false,s),k&&look(r,true,s)].find(it=>it&&cache.get(it.key)?.variant!==it.variant)
+  if(!now)return false
+  const {key,variant}=now
+  if(begun?.key!==key||begun.variant!==variant)begun={key,variant,work:stages(now,r,img,now.night,s)}
   if(begun.work.next().done)begun=null
   return true
  }
@@ -226,8 +230,11 @@ window.Woods=(()=>{
   // 80/20 draws the ridges and pier directly on the original painting.
   // Only the dry sand changes below the pier, preserving the water and foam.
   if(beach==='clean'||beach==='balanced'||beach==='refined'){
+   yield
    beachHills(g)
+   yield
    if(beach==='refined')LakePines.paint(g)
+   yield
    if(beach==='balanced')BeachShore.sandTones(g)
    else BeachShore.paint(g,beach==='refined')
    beachWood(g)
@@ -564,23 +571,24 @@ window.Woods=(()=>{
  }
  function background(g,img,s,v,t,night,dawn){
   const w=House.width(s.room),r=s.room
-  const day=plate(r,img,false,s)
+  // After dark the day painting would only be covered over.
+  const dusk=duskAt(s,night),day=dusk<1&&plate(r,img,false,s)
+  const dark=dusk&&plate(r,img,true,s)
   g.save();g.imageSmoothingEnabled=false
   if(r==='trail'||r==='yard')Inlet.draw(g,s,v,t,night)
   if(r==='yard'){g.translate(960,0);g.scale(-1,1)}
-  g.drawImage(day,0,0,w,540)
+  if(day)g.drawImage(day,0,0,w,540)
   const m=s.minute,sun=Math.max(clamp((505-m)/132),clamp((m-971)/112))
-  const dusk=night?1:clamp(Math.max((m-1064)/46,(373-m)/48))
-  if(dusk){
-   g.globalAlpha=dusk;g.drawImage(plate(r,img,true,s),0,0,w,540);g.globalAlpha=1
+  if(dark){
+   g.globalAlpha=dusk;g.drawImage(dark,0,0,w,540);g.globalAlpha=1
   }
   if(r==='lake'){
-   lake(g,dusk>.45?plate(r,img,true,s):day,s,v,t,night,dusk)
+   lake(g,dusk>.45?dark:day,s,v,t,night,dusk)
    // A handful of stones can change between visits to the same bank.
    // Paint them before the shared light, without rebuilding the lake.
    window.Discover?.paint('terrain',g,s,v,t,night)
   }
-  if(r==='yard'&&Aurora.active(s,night))Aurora.driveway(g,day,s.calm?0:t,1-.5*s.rain)
+  if(r==='yard'&&Aurora.active(s,night))Aurora.driveway(g,day||plate(r,img,false,s),s.calm?0:t,1-.5*s.rain)
   if(r==='yard'&&s.yardArt==='refined'){
    g.save();g.translate(960,0);g.scale(-.75,.75)
    YardView.animate(g,s,t,night)
@@ -601,7 +609,7 @@ window.Woods=(()=>{
    IslandPine.animate(g,s,t,night,dawn)
    g.restore()
   }
-  if(r==='spring'&&s.springArt==='refined')FernFalls.exterior(g,dusk>.45?plate(r,img,true,s):day,s,t,night,dawn)
+  if(r==='spring'&&s.springArt==='refined')FernFalls.exterior(g,dusk>.45?dark:day,s,t,night,dawn)
   window.RoomArt?.animate(g,s,v,t,night,dawn)
   if(r==='yard')wagon(g,s,v,t,night)
   if(!night&&sun){
