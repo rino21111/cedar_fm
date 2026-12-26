@@ -125,7 +125,7 @@
    c.drawImage(img,0,D.extra)
    for(let x=0;x<330;x+=82)c.drawImage(img,246,1,82,87,x,0,82,D.extra)
    c.drawImage(img,1436,0,236,91,1436,0,236,91)
-   c.drawImage(img,1436,134,236,50,1436,91,236,D.extra+44)
+   c.drawImage(img,1436,143,236,41,1436,91,236,D.extra+54)
    c.drawImage(img,328,0,1108,407,328,0,1108,403)
    // The upper cheek borrows the unlit timber opposite the brass lamp.
    // Leave the actual lamp and its light pool on the original lower rail.
@@ -141,6 +141,68 @@
   RackArt.plateArt(c,D)
   bookCover(c,D)
   return D.plate=pic
+ }
+ // Boards take on the light of the column they meet, row by row.
+ function match(D,raw,edge){
+  const g=raw.getContext('2d'),wide=raw.width,seam=651+(D.extra||0),near=document.createElement('canvas')
+  near.width=6;near.height=D.h
+  const n=near.getContext('2d',{willReadFrequently:true})
+  n.drawImage(base(D),edge*2,0,12,D.h*2,0,0,6,D.h)
+  let to,pix
+  try{to=n.getImageData(0,0,6,D.h).data;pix=g.getImageData(0,0,wide,D.h)}
+  catch(e){
+   // Opened straight from a folder, the boards keep their own light.
+   if(e.name==='SecurityError')return
+   throw e
+  }
+  const from=pix.data
+  const mean=(data,w,y,k,n=w)=>{let v=0;for(let x=0;x<n;x++)v+=data[(y*w+x)*4+k];return v/n}
+  const reach=Math.min(24,wide)
+  const rows=[0,1,2].map(k=>Array.from({length:D.h},(_,y)=>[mean(to,6,y,k),mean(from,wide,y,k,reach)]))
+  for(let y=0;y<D.h;y++){
+   const wall=y<seam,low=wall?150+(D.extra||0):seam,high=wall?seam-8:D.h
+   const at=Math.max(low+14,Math.min(high-15,y))
+   const gain=rows.map(row=>{
+    let a=1,b=1
+    for(let i=at-14;i<=at+14;i++){a+=row[i][0];b+=row[i][1]}
+    return Math.max(.5,Math.min(2,a/b))
+   })
+   for(let x=0;x<wide;x++)for(let k=0;k<3;k++)from[(y*wide+x)*4+k]*=gain[k]
+  }
+  g.putImageData(pix,0,0)
+ }
+ // A very wide window sees past the painting. Carry its own boards and desk
+ // on, using the clear timber under the headphones and beside the paper.
+ // `edge` is the column it meets.
+ function timber(D,wide,edge){
+  const lift=D.extra||0,seam=651,board=117,run=140
+  const raw=document.createElement('canvas')
+  raw.width=wide;raw.height=D.h
+  const g=raw.getContext('2d');g.imageSmoothingEnabled=false
+  const take=(x,y,w,h,to,at,flip)=>{
+   g.save();g.translate(to,flip?at+h:at);if(flip)g.scale(1,-1)
+   g.drawImage(D.image,x,y,w,h,0,0,w,h);g.restore()
+  }
+  for(let x=0;x<wide;x+=board){
+   for(let y=seam+lift-90,i=0;y>-84;y-=84,i++)take(1533,561,board,84,x,y,i%2)
+   take(1533,seam-6,board,6,x,seam+lift-6)
+  }
+  // The grain runs along the desk, so every other length is turned over
+  // to meet the last one.
+  for(let x=0,i=0;x<wide;x+=run,i++){
+   g.save();g.translate(i%2?x:x+run,0);if(i%2===0)g.scale(-1,1)
+   take(1532,seam,run,82,0,seam+lift)
+   take(1532,seam+12,run,70,0,seam+lift+82,true)
+   take(1532,seam+221,run,69,0,seam+lift+152,true)
+   take(1532,seam+221,run,69,0,seam+lift+221)
+   g.restore()
+  }
+  match(D,raw,edge)
+  const c=document.createElement('canvas');c.width=wide*2;c.height=D.h*2
+  const pen=c.getContext('2d');pen.imageSmoothingEnabled=false
+  const w=Math.max(1,Math.round(SceneRaster.width*wide/D.w))
+  pen.drawImage(SceneRaster.prepare(raw,w,Math.round(SceneRaster.width*D.h/D.w)),0,0,c.width,c.height)
+  return c
  }
 function viewOutside(c,D,sky,t){
  const day=sky.minute>=325&&sky.minute<1110
@@ -690,6 +752,25 @@ function viewOutside(c,D,sky,t){
    const fw=frame.offsetWidth,fh=frame.offsetHeight
    wall.hidden=fw>=w&&fh>=h
    if(wall.hidden)return
+   if(!D.image.complete)D.image.addEventListener('load',resize,{once:true})
+   if(!D.tall&&fh>=h-1&&D.image.naturalWidth){
+    const k=fh/D.h,gap=Math.ceil(Math.max(left,w-left-fw)/k)+2,dp=devicePixelRatio
+    wall.width=Math.round(w*dp);wall.height=Math.round(h*dp)
+    const g=wall.getContext('2d');g.setTransform(k*dp,0,0,k*dp,left*dp,top*dp)
+    g.imageSmoothingQuality='high'
+    g.save();g.scale(-1,1);g.drawImage(timber(D,gap,0),0,0,gap,D.h);g.restore()
+    g.drawImage(timber(D,gap,D.w-6),D.w,0,gap,D.h)
+    // The window ends in the same post it has beside the rack.
+    const plate=base(D)
+    g.drawImage(plate,3200,176,120,100,D.w,88,44,50)
+    g.drawImage(plate,2802,0,72,216,D.w,0,36,108)
+    for(const [from,to] of [[0,-gap],[D.w,D.w+gap]]){
+     const dim=g.createLinearGradient(from,0,to,0)
+     dim.addColorStop(0,'#1c0d1400');dim.addColorStop(1,'#1c0d14a8')
+     rect(g,Math.min(from,to),0,gap,D.h,dim)
+    }
+    return
+   }
    const ratio=Math.min(1,1360/w,1136/h)
    wall.width=Math.ceil(w*ratio);wall.height=Math.ceil(h*ratio)
    const wood=wall.getContext('2d')
