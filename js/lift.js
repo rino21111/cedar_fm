@@ -794,8 +794,7 @@
   const c=tile(490,366),g=c.getContext('2d')
   g.save();g.clip(shell)
   g.drawImage(image,1004,298,490,366,0,0,490,366)
-  if(night)rect(g,0,0,490,366,'#0d193b90')
-
+  if(night)rect(g,0,0,490,366,'#131a40ae')
   g.globalCompositeOperation='destination-out';g.fillStyle='#000';g.fill(panes)
   rect(g,154,19,111,5,'#000');rect(g,272,19,34,5,'#000')
   rect(g,173,28,91,4,'#000');rect(g,271,28,32,4,'#000')
@@ -899,29 +898,23 @@
   if(!art)return c
   // Only the open cloud, below the last of the hills.
   const k=w/art.width,from=478,deep=round((art.height-from)*k),torn=112
-  const strip=under=>{
-   const c=tile(w,deep),g=c.getContext('2d');g.imageSmoothingEnabled=false
-   g.drawImage(art,0,from,art.width,art.height-from,0,0,w,deep)
-   for(const flip of under?[false,true]:[false]){
-    const y=flip?deep-torn:0
-    try{
-     const px=g.getImageData(0,y,w,torn),d=px.data
-     for(let j=0;j<torn;j++)for(let i=0;i<w;i++){
-      const n=(j*w+i)*4,u=(flip?torn-1-j:j)/torn
-      // The bright heads of the clouds stand clear first.
-      if((d[n]+d[n+1])/510<.99-u*1.05)d[n+3]=0
-     }
-     g.putImageData(px,0,y)
-    }catch(e){
-     if(e.name!=='SecurityError')throw e
-     g.save();g.globalCompositeOperation='destination-in';const m=g.createLinearGradient(0,0,0,deep)
-     m.addColorStop(0,'#0000');m.addColorStop(.4,'#000');m.addColorStop(under?.6:1,'#000');m.addColorStop(1,under?'#0000':'#000')
-     g.fillStyle=m;g.fillRect(0,0,w,deep);g.restore();break
-    }
-   }
-   return c
+  // Carry the right end of the painting round over the left, along the edges
+  // of its own clouds, so a row can start anywhere without a seam.
+  const lap=210,bare=tile(w,deep)
+  {
+   const b=bare.getContext('2d'),end=tile(lap,deep),e=end.getContext('2d')
+   const u=art.width/(w+lap),high=art.height-from
+   b.imageSmoothingEnabled=e.imageSmoothingEnabled=false
+   b.drawImage(art,0,from,w*u,high,0,0,w,deep)
+   e.drawImage(art,w*u,from,lap*u,high,0,0,lap,deep)
+   try{
+    const px=e.getImageData(0,0,lap,deep),d=px.data
+    for(let n=0;n<lap*deep;n++)if((d[n*4]+d[n*4+1])/510<n%lap/lap*1.05-.05)d[n*4+3]=0
+    e.putImageData(px,0,0)
+   }catch(err){if(err.name!=='SecurityError')throw err}
+   b.drawImage(end,0,0)
   }
-  // The first heads of cloud keep their own outline: no shred floats loose
+  // The heads of each row keep their own outline: no shred floats loose
   // above them, and no gap below them for a tower's foot to show through.
   const crown=c=>{
    const g=c.getContext('2d'),H=min(300,deep);let px
@@ -931,22 +924,49 @@
     const n=j*w+i,u=j/H+.05*Math.sin(i*.021)+.035*Math.sin(i*.053+2)
     lit[n]=+((d[n*4]+d[n*4+1])/510>=.8-u*.42)
    }
-   const floor=new Uint8Array(w*H),stack=[]
-   const add=n=>{if(n>=0&&!floor[n]&&lit[n]){floor[n]=1;stack.push(n)}}
+   const kept=new Uint8Array(w*H),stack=[]
+   const add=n=>{if(n>=0&&!kept[n]&&lit[n]){kept[n]=1;stack.push(n)}}
    for(let i=0;i<w;i++){lit[(H-1)*w+i]=1;add((H-1)*w+i)}
    while(stack.length){const n=stack.pop(),i=n%w;add(n-w);if(n+w<w*H)add(n+w);add(i?n-1:n+w-1);add(i<w-1?n+1:n-w+1)}
-   for(let i=0;i<w;i++)for(let n=i;!floor[n];n+=w)d[n*4+3]=0
+   const top=Array.from({length:w},(_,i)=>{let j=0;while(!kept[j*w+i])j++;return j})
+   // Where one head stands far above its neighbour, round off its shoulder.
+   // Cut straight down, the shaded side of the cloud showed a ruled edge.
+   const lumps=Array.from({length:91},(_,r)=>{
+    const a=3*floor(r/3),u=1-a%18/18
+    return 13*(a-a%18)/18+16*Math.sqrt(1-u*u)
+   })
+   for(let i=0;i<w;i++){
+    let low=top[i]
+    for(let r=1;r<=90;r++)low=max(low,top[(i+r)%w]-lumps[r],top[(i-r+w)%w]-lumps[r])
+    for(let j=0;j<low;j++)d[(j*w+i)*4+3]=0
+   }
    g.putImageData(px,0,0);return c
   }
-  const bare=tile(w,deep),b=bare.getContext('2d');b.imageSmoothingEnabled=false
-  b.drawImage(art,0,from,art.width,art.height-from,0,0,w,deep)
-  const top=crown(bare),body=strip(false),last=strip(true),pitch=deep-torn+8
+  // Only the brightest heads hang below the underside of the last row.
+  const frayed=row=>{
+   const c=tile(w,deep),g=c.getContext('2d'),y=deep-torn
+   g.drawImage(row,0,0)
+   try{
+    const px=g.getImageData(0,y,w,torn),d=px.data
+    for(let j=0;j<torn;j++)for(let i=0;i<w;i++){
+     const n=(j*w+i)*4
+     if((d[n]+d[n+1])/510<.99-(torn-1-j)/torn*1.05)d[n+3]=0
+    }
+    g.putImageData(px,0,y)
+   }catch(e){
+    if(e.name!=='SecurityError')throw e
+    g.globalCompositeOperation='destination-in';const m=g.createLinearGradient(0,y,0,deep)
+    m.addColorStop(0,'#000');m.addColorStop(1,'#0000');g.fillStyle=m;g.fillRect(0,0,w,deep)
+   }
+   return c
+  }
+  // Rows overlap by more than the deepest dip between two heads.
+  const row=crown(bare),last=frayed(row),pitch=deep-torn-8
   for(let y=0,i=0;y+deep<=h;y+=pitch,i++){
-   const end=y+pitch+deep>h
    g.save();g.translate(0,y);if(i%2){g.translate(w,0);g.scale(-1,1)}
    // Slide every row along so no two heads line up.
-   const x=(i*617)%w,row=i?end?last:body:top
-   g.drawImage(row,x,0);g.drawImage(row,x-w,0);g.restore()
+   const x=(i*617)%w,cut=y+pitch+deep>h?last:row
+   g.drawImage(cut,x,0);g.drawImage(cut,x-w,0);g.restore()
   }
   if(night){g.globalCompositeOperation='source-atop';rect(g,0,0,w,h,'#0b1a4cc4')}
   return c

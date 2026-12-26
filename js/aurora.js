@@ -73,9 +73,12 @@ window.Aurora=(()=>{
   sky.c.putImageData(sky.image,0,0)
   for(const [x,y,r] of [[86,23,2],[429,21,3],[324,37,3],[247,58,2]]){
    const g=sky.c
-   g.globalAlpha=.66+.22*sin(t*1.1+x)
-   g.fillStyle='#baffed';g.fillRect(x-r,y,2*r+1,1);g.fillRect(x,y-r-1,1,2*r+3)
-   g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3)
+   // One bright pixel with thin rays. A bigger core reads as a plus sign.
+   const lit=.66+.22*sin(t*1.1+x)
+   g.fillStyle='#baffed';g.globalAlpha=lit*.3
+   g.fillRect(x-r+1,y,2*r-1,1);g.fillRect(x,y-r+1,1,2*r-1)
+   g.globalAlpha=lit*.45;g.fillRect(x-1,y,3,1);g.fillRect(x,y-1,1,3)
+   g.globalAlpha=1;g.fillStyle='#ffffff';g.fillRect(x,y,1,1)
   }
   const out=water.image.data
   for(let y=0;y<H;y++){
