@@ -1547,12 +1547,15 @@
   for(let i=-6;i<=6;i++)px(g,x+i,y+1-round(Math.abs(i)*.64),1,1,'#bc5340')
   px(g,x-1,y,3,3,'#d6422f')
  }
- function mailSky(g,t,refined){
+ // Words need a plain sky: `words` is the band of rows they stand in, where
+ // no star may pass for part of a letter.
+ function mailSky(g,t,refined,words){
   g.drawImage(ridge(refined,true),0,0)
   px(g,0,0,W,H,grad(g,0,0,0,H,'#0908229f','#10176aaa','#210934aa'))
   crescent(g)
   for(let i=0;i<41;i++){
    const x=12+i*77%232,y=round(Math.abs(sin(i*12.9898)*43758.5453)%1*80)
+   if(words&&x>30&&x<224&&y>=words[0]&&y<words[1])continue
    px(g,x,y,1,1,'#abc4ff')
    if(sin(t*1.54+i)>0)px(g,x+1,y,1,1,'#fff5bd')
   }
@@ -1565,7 +1568,7 @@
   }
  }
  function attract(g,t,record,mail=false,unlocked=false,small=false,refined=false){
-  if(mail)mailSky(g,t,refined)
+  if(mail)mailSky(g,t,refined,small?0:[20,88])
   else g.drawImage(ridge(refined),0,0)
   gondola(g,126+sin(t*.8)*85,.09*cos(t*.8),refined)
   word(g,mail?'NIGHT POST':'DUSK LINE',128,46,29,mail?'#b8edf9':'#ffb860')
@@ -1582,11 +1585,12 @@
    prize(g,159,66,true);word(g,'Dodge',194,70,12)
   }
   // The set sun would swallow the prompt, so it sits over the dark lake. The
-  // water goes quiet under it, or a glint can run through the letters.
-  for(let y=141;y<H;y++)px(g,0,y,W,1,'rgba(27,27,66,'+min(.8,(y-140)*.1)+')')
+  // water goes quiet under it, or a glint can run through the letters. Both
+  // lines keep below the car, which hangs lowest in the middle of its ride.
+  for(let y=146;y<H;y++)px(g,0,y,W,1,'rgba(27,27,66,'+min(.8,(y-145)*.16)+')')
   const touch=matchMedia('(pointer:coarse)').matches
-  word(g,touch?'Tap to start':'Click or press Space',128,153,15,'#bcffeb')
-  word(g,record?'Best   '+record+(mail?' bag':' star')+(record===1?'':'s'):touch?'Drag to steer':'Drag or use arrow keys',128,171,15)
+  word(g,touch?'Tap to start':'Click or press Space',128,161,15,'#bcffeb')
+  word(g,record?'Best   '+record+(mail?' bag':' star')+(record===1?'':'s'):touch?'Drag to steer':'Drag or use arrow keys',128,175,13)
   if(unlocked)word(g,mail?'II':'I',231,24,13,'#ffdf92')
  }
  function preview(t,s){
@@ -1754,7 +1758,7 @@
     if(tuneTime>t){px(ctx,5,156,246,23,'#12112b');word(ctx,'18 stars to tune Night Post',128,171,12)}
     return
    }
-   if(mail)mailSky(ctx,s.calm?0:t,refined)
+   if(mail)mailSky(ctx,s.calm?0:t,refined,phase==='end'&&[8,76])
    else ctx.drawImage(ridge(refined),0,0)
    if(phase==='end'){
     const won=mail?score>=3:score>=18&&lives
@@ -1765,7 +1769,10 @@
     word(ctx,won?mail?'Mail delivered':'Sky full of stars':lives?'Last stop':'Line down',128,28,21)
     const best=mail?s.discover.mailBest:s.discover.duskBest
     word(ctx,score+(mail?' bag':' star')+(score===1?'':'s')+'   /   Best '+best,128,50,15,'#dbfff0')
-    word(ctx,mail?won?'A postcard on the bench':'3 bags to run the lift':won?'The room glows...':'18 stars to light the room',128,68,15)
+    // The goal is only worth repeating until it has been met once.
+    const goal=mail?won?'A postcard on the bench':best<3&&'3 bags to run the lift':
+     won?'The room glows...':!s.discover.stars&&(score<18?'18 stars to light the room':'Reach the last stop to win')
+    if(goal)word(ctx,goal,128,68,15)
     if(next)word(ctx,'Tune II for Night Post',128,150,15,'#c7f2fe')
     word(ctx,'Tap or Space to ride again',128,169,15)
     return

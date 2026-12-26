@@ -302,18 +302,21 @@ window.SportKite=(()=>{
  }
  // Light polyline ribbons follow the recent wingtip path. Their leading
  // edges are fixed to the stitching even when one wing is banked away.
- function stream(g,side,tail,x,y,w,t,f,dt){
+ // After a crash they hang from the wing and trail along the grass.
+ function stream(g,side,tail,x,y,w,t,f,dt,floor){
   const flutter=.4+f.wind
   const len=w*.042
   let u=x,v=y
   for(let i=0;i<tail.length;i++){
    const knot=tail[i],tilt=side+sin(t*16-i*.8)*flutter*.9
-   const still=!f.started||f.done==='land'||f.done==='bump'
-   const X=still?u+len*(tilt+f.drift*9):knot.x+dt*len*(tilt*2+f.drift*20)
-   const Y=still?v+len*.23*sin(t*9+i):knot.y+dt*len*2
+   const limp=f.done==='bump',flat=limp&&v>floor-1
+   const still=!f.started||f.done==='land'
+   const X=limp?u+len*(flat?side:side*.3+f.drift*5+.22*sin(t*2.3+i*.5)):still?u+len*(tilt+f.drift*9):knot.x+dt*len*(tilt*2+f.drift*20)
+   const Y=limp?v+(flat?0:len):still?v+len*.23*sin(t*9+i):knot.y+dt*len*2
    const d=max(.001,hypot(X-u,Y-v))
    knot.x=u+(X-u)*len/d;knot.y=v+(Y-v)*len/d
    if(still)knot.y=min(knot.y,y+len*.25)
+   if(limp)knot.y=min(knot.y,floor+len*.2*(i%3))
    const h=clamp(w*.026,1.1,4)*(1-i*.038)
    line(g,'#502a3069',h+1.8,u,v+.74,knot.x,knot.y+.74)
    line(g,i%5===4?'#ec592c':i%5<2?ivory:'#ffb434',h,u,v,knot.x,knot.y)
@@ -345,7 +348,12 @@ window.SportKite=(()=>{
   }
   g.restore()
  }
+ // How far the lowest part of the wing hangs below its middle, as a share
+ // of the span. Follows the nose, the curve of the leading edge and the tips.
+ const rim=Array.from({length:9},(_,i)=>{const t=i/8,u=1-t;return [110*u*t+100*t*t,-46*u*u-38*u*t+48*t*t]})
+ const reach=angle=>max(...rim.flatMap(([u,v])=>[u,-u].map(u=>u*sin(angle)+v*.99*cos(angle))))/200
  function renderer(canvas,s){
+  let rest=0
   const g=canvas.getContext('2d',{alpha:false})
   let tint,hands
   let w,h,ground,sx,sy,tails,W,previous
@@ -397,11 +405,14 @@ window.SportKite=(()=>{
    const crash=f.done==='bump'
    const down=!f.started||crash||f.done==='land'
    const width=W*(1-.21*f.y-.08*f.x*f.x)
-   const angle=down?(crash?Math.sign(sin(f.heading)||1)*2.75:0):
-    atan2(sin(f.heading)*sx,cos(f.heading)*sy)
+   const flying=atan2(sin(f.heading)*sx,cos(f.heading)*sy)
+   // It tumbles onto the side that hit and lies along that leading edge.
+   if(crash)rest+=wrap((sin(f.heading)<0?-2.36:2.36)-rest)*(1-exp(-11*dt))
+   else rest=flying
+   const angle=crash?rest:down?0:flying
    const load=down?.6:f.tension,lean=(f.right-f.left)*.8
    const c=cos(angle),a=sin(angle)
-   if(crash)y-=.118*width
+   if(crash)y=ground-(reach(angle)-.012)*width
    if(f.y<.38){
     g.save();g.globalAlpha=.59*clamp(1-f.y/.38)
     disc(g,x+6,ground+3,width*.48,width*.038,'#211c32a0')
@@ -432,7 +443,7 @@ window.SportKite=(()=>{
     }
     lead('#1b1f4071',2.3*z)
     lead(night?'#ffcc7fba':'#fffbdfed',max(.94,1.12*z))
-    stream(g,i,tails[hnd],...wing(100,48),width,lapse,f,s.calm?0:dt)
+    stream(g,i,tails[hnd],...wing(100,48),width,lapse,f,s.calm&&!crash?0:dt,ground)
     wrists.push({ux,uy,pull,i,hnd,wing})
    }
    sail(g,x,y,width,angle,night,load,lean)
