@@ -104,13 +104,16 @@ window.Journal=(()=>{
  }
  // Save a thumbnail of the rendered room with its actual light and weather.
  // The optional postcard cache lives outside the save and its backup.
- function frame(s,v,canvas){
+ function framing(s){return pending?.room===s.room}
+ function frame(s,v,canvas,whole=true){
   // Keep the first view as a fallback. When a hike opens up, save the
   // actual crossing with its bridge, floes, dog and weather in frame.
   if(journey&&journey.room===s.room&&Discover.rooms[s.room].portrait(s,v)){
    pending=journey;journey.midway=true;journey=null
   }
   if(!pending||s.room!==pending.room||v.crossing||v.fade>.05||v.turn)return
+  // The room beyond the screen's edge is painted from the next frame on.
+  if(!whole)return
   const p=pending;pending=null
   try{
    const c=document.createElement('canvas')
@@ -1026,5 +1029,5 @@ window.Journal=(()=>{
    }}
   },'journal')
  }
- return {arrive,frame,placePrint,freeCache,bird,catchFish,remember,open}
+ return {arrive,frame,framing,placePrint,freeCache,bird,catchFish,remember,open}
 })()

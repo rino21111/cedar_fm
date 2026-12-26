@@ -437,5 +437,5 @@ window.CedarFilm=(()=>{
    return true
   }
  })
- return {open,gallery,prints,image,roomName,afterPaint,model:{scan},get watching(){return !!finder}}
+ return {open,gallery,prints,image,roomName,afterPaint,model:{scan},get watching(){return !!finder},get framing(){return !!(finder||timer)}}
 })()

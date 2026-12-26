@@ -488,6 +488,7 @@ function focusView(which){
  // cards open over the room and leave the camera where it is.
  const place=center||approach()
  if(!place)return
+ Scene.unfold(s,v)
  const [x,y,z]=place,rect=canvas.getBoundingClientRect()
  const sx=x*rect.width/roomWidth(),sy=y*rect.height/540
  const scale=Math.min(z,window.innerWidth/(.18*rect.width*960/roomWidth()))
@@ -620,6 +621,7 @@ function skyIcon(){
  return s.minute<325||s.minute>=1110?'moon':'sun'
 }
 function skip(m,nap=false){
+ Scene.unfold(s,v)
  close();s.minute=m;stopAlarm()
  if(nap){
   ValleyDay.nextDay(s);s.fan=true;s.birdLeft=0;s.jacket=false
@@ -2515,7 +2517,7 @@ function advance(ts){
  // close-ups that need a view through the window can run more slowly.
  const liveFinder=window.CedarFilm?.watching&&v.t-lastFilmPaint>=1/32
  const background=modal.open&&['panel','tape','stereo'].includes(modal.dataset.type)&&Math.floor(v.t*8)!==Math.floor((v.t-dt)*8)
- if(pendingEntry||!modal.open||liveFinder||background||window.RoomMusic?.pose())paint()
+ if(pendingEntry||!modal.open||liveFinder||background||window.RoomMusic?.pose()||!Scene.covers(v))paint()
 }
 function syncRecords(){
  Records.refresh()

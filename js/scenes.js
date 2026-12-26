@@ -783,8 +783,9 @@
  // Dissolve from the last finished view of the room, not from a second
  // painting of it: the evening tint has already gone from that one.
  const turns=[325,510,1110]
- let settled=null
+ let settled=null,kept
  function keepScene(g){
+  kept=seen
   const c=transition.canvas
   if(c.width!==canvas.width||c.height!==canvas.height){c.width=canvas.width;c.height=canvas.height}
   g.setTransform(1,0,0,1,0,0)
@@ -809,6 +810,8 @@
  // Called with the whole room painted, just before anyone walks onto it.
  function dissolve(s,v,width){
   if(v.turn){
+   // A cut is better than a seam, if the last view stopped short of this one.
+   if(!covers(v,kept)){v.turn=null;return}
    ctx.globalAlpha=v.turn.fade
    ctx.drawImage(transition.canvas,0,0,width,canvas.height/SceneRaster.scale)
    ctx.globalAlpha=1
@@ -817,6 +820,26 @@
   }else if(!(v.fade>0)&&turns.some(m=>s.minute<m&&m-s.minute<.4)){
    keepScene(transition);settled.kept=true
   }
+ }
+ // A trail or an upright phone shows only part of a room. Paint that part
+ // and a little to either side, so the camera can drift between frames.
+ // Photographs, journal pictures and dissolves still need all of it.
+ const margin=48
+ let seen=[0,Infinity],all=false
+ function span(s,v,width){
+  if(all||v.viewCenter==null||v.turn||turns.some(m=>Math.abs(s.minute-m)<1)||
+    window.CedarFilm?.framing||window.Journal?.framing(s))return [0,width]
+  const left=v.viewLeft||0,right=v.viewCenter*2-left
+  return [Math.max(0,left-margin),Math.min(width,right+margin)]
+ }
+ function covers(v,part=seen){
+  return v.viewCenter==null||(v.viewLeft||0)>=part[0]&&v.viewCenter*2-(v.viewLeft||0)<=part[1]+.01
+ }
+ // The camera can move in on something at the very edge of the screen.
+ function unfold(s,v){
+  if(!seen[0]&&seen[1]>=House.width(s.room))return
+  all=true
+  try{render(s,v)}finally{all=false}
  }
  let lastScene
  function render(s,v) {
@@ -839,6 +862,13 @@
   const a=images[i]?.ok?images[i]:first
   lightTurn(s,v,i)
   ctx.globalAlpha=1
+  const [from,to]=seen=span(s,v,width),whole=!from&&to===width
+  ctx.save()
+  if(!whole){
+   const l=Math.floor(from*SceneRaster.scale),q=Math.ceil(to*SceneRaster.scale)
+   ctx.setTransform(1,0,0,1,0,0);ctx.beginPath();ctx.rect(l,0,q-l,canvas.height);ctx.clip()
+   ctx.setTransform(SceneRaster.scale,0,0,SceneRaster.scale,0,0);ctx.beginPath()
+  }
   const openAir=House.outdoors(r),place=window.Discover?.rooms[r]
   if(lastScene!==r){
    // The large trail paintings are never part of a home light crossfade.
@@ -1132,7 +1162,8 @@
   window.Discover?.paint('over',ctx,s,v,t,night,dawn)
   if(openAir&&!place?.landscape)Woods.foreground(ctx,s,v,t,night,dawn)
   if(!place?.landscape)WeatherArt.flash(ctx,s,v,night)
-  window.Journal?.frame(s,v,canvas)
+  ctx.restore()
+  window.Journal?.frame(s,v,canvas,whole)
  }
- window.Scene={load,backdrop,beyond,lights,render,swallows,musicPlate,art:name=>art[name]?.ok?art[name]:null}
+ window.Scene={load,backdrop,beyond,lights,render,covers,unfold,swallows,musicPlate,art:name=>art[name]?.ok?art[name]:null}
 })()
