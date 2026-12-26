@@ -36,7 +36,9 @@ window.SkiCard=(()=>{
   let left=false,frame=0
   const leave=again=>{if(left)return;left=true;then(again)}
   api.show('Your run down the mountain',host=>{
-   const root=document.createElement('div');root.className='ski-card'
+   // The photo and the slip lie on the same worktop as the other benches.
+   const desk=document.createElement('div'),root=document.createElement('div');desk.className='ski-desk';root.className='ski-card'
+   desk.style.setProperty('--bench','url("'+asset('worktop.png')+'")');desk.append(root)
    const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
    // ---- the picture, and what the whole run came to
    const print=make('figure','ski-print'),photo=make('canvas');photo.setAttribute('role','img');photo.setAttribute('aria-label','A photo of the last jump, over the lake')
@@ -55,7 +57,7 @@ window.SkiCard=(()=>{
    })
    const row=make('div','ski-go'),button=(text,go)=>{const b=make('button','',text);b.type='button';b.onclick=()=>{api.fx('click');go()};row.append(b);return b}
    const first=button('Ski it again',()=>{leave(true);api.close()}),last=button('Take them off',()=>api.close())
-   const side=make('section','ski-side');side.append(list,row);root.append(top,side);host.append(root);first.focus({preventScroll:true})
+   const side=make('section','ski-side');side.append(list,row);root.append(top,side);host.append(desk);first.focus({preventScroll:true})
    function size(){
     const dpr=min(3,window.devicePixelRatio||1)
     for(const [cv,draw] of views){const w=round(cv.clientWidth*dpr),h=round(cv.clientHeight*dpr);if(!w||!h||cv.width===w&&cv.height===h)continue;cv.width=w;cv.height=h;draw(cv.getContext('2d'),w,h)}
