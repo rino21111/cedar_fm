@@ -3,7 +3,7 @@
 .clay-bench {
  position:absolute;inset:0;isolation:isolate;display:flex;align-items:center;justify-content:center;
  background:radial-gradient(ellipse at 36% 30%,#833a1e,#381c18 47%,#150e12 93%);overflow:hidden;
- touch-action:none;user-select:none;container-type:size;color:#ffebbc;font:600 clamp(15px,2.5vmin,21px)/1.14 var(--pixel)
+ touch-action:none;user-select:none;container-type:size;color:#ffebbc;font:600 clamp(15px,2.5vmin,max(21px,2.33dvh))/1.14 var(--pixel)
 }
 .clay-bench canvas {image-rendering:pixelated;display:block;cursor:grab;outline:none;touch-action:none;flex-shrink:0}
 .clay-bench canvas:active {cursor:grabbing}

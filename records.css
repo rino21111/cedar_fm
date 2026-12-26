@@ -27,7 +27,7 @@
 .lp-divider{
  position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%) rotate(-1deg);
  display:flex;align-items:center;gap:4px;border-radius:2px;color:#392524;white-space:nowrap;
- font:700 clamp(14px,2vw,19px)/1 var(--pixel);background:linear-gradient(120deg,#eabb79,#ffe8b7 34%,#ebc68a);
+ font:700 clamp(14px,2vw,max(19px,2.11dvh))/1 var(--pixel);background:linear-gradient(120deg,#eabb79,#ffe8b7 34%,#ebc68a);
  box-shadow:0 2px #905231,0 5px 5px #200a11aa,inset 0 1px #fff5d0
 }
 .lp-bin[hidden]~.lp-divider{display:none}
@@ -133,7 +133,7 @@
  align-items:center;justify-content:center;padding:4px 6px;min-height:36px;
  color:var(--ink);background:linear-gradient(110deg,#fff6cf 30%,var(--paper) 60%);
  box-shadow:1px 2px #6e3925,2px 5px 6px #270b148a;transform:rotate(7deg);
- font:700 clamp(12px,1.35vw,17px)/1 var(--pixel);transition:transform .2s}
+ font:700 clamp(12px,1.35vw,max(17px,1.89dvh))/1 var(--pixel);transition:transform .2s}
 /* Keep the lettering clear on jackets with titles along the top. */
 :is(.lp-sleeve,.lp-choice):is([data-album="afterhours"],[data-album="switchback"],[data-album="tide"],[data-album="firline"],[data-album="cup"]) + .lp-insert{top:auto;bottom:-6%}
 .lp-insert::after{content:"Notes"}

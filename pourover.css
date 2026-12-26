@@ -4,7 +4,7 @@
  position:absolute;inset:0;display:grid;place-items:center;
  background:radial-gradient(ellipse 72% 77% at 42% 44%,#cd802819,#28101b38 65%,#1e101879),var(--bench) center / max(151%,180dvh) auto no-repeat;
  color:#44251e;touch-action:none;font-family:var(--pixel);isolation:isolate;
- --leaf:max(238px,min(35vw,61dvh,460px));--work:min(calc(97vw - var(--leaf)),115dvh,980px)
+ --leaf:max(238px,min(35vw,61dvh,max(460px,51.1dvh)));--work:min(calc(97vw - var(--leaf)),115dvh,max(980px,109dvh))
 }
 .v60-set{display:flex;align-items:center;justify-content:center}
 .v60-board canvas{display:block;position:absolute;left:0;bottom:0;pointer-events:none}
@@ -13,7 +13,7 @@
 .v60:is([data-phase=fold],[data-phase=rinse],[data-phase=pour]) .v60-board{cursor:crosshair}
 .v60:is([data-phase=drain],[data-phase=result]) .v60-board{cursor:auto}
 .v60-card{
- font-size:clamp(14px,min(1.69vw,3.06dvh),23px);line-height:1.16;
+ font-size:clamp(14px,min(1.69vw,3.06dvh),max(23px,2.56dvh));line-height:1.16;
  text-align:left;position:relative;z-index:1;width:var(--leaf);container-type:inline-size;display:grid;gap:.73em;
  padding:1.5em 1.22em 1.16em;
  border-radius:2px 5px 1px 7px;

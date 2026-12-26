@@ -9,7 +9,7 @@
 .cedarCycle button {
  background:repeating-linear-gradient(78deg,#7e431608 0 1px,transparent 1px 5px),linear-gradient(157deg,#ffedbf,#f6d39e);border:1px solid #784624;border-radius:3px 5px 2px 6px;color:#44251e;
  letter-spacing:.02em;box-shadow:inset 1px 1px #fff7dc,0 2px #cc8743,0 3px #543025,0 6px 9px #1c0d1666;
- padding:6px clamp(8px,1.65vw,20px);font:bold clamp(14px,min(2.4vw,4.5vh),19px) Cedar,monospace;
+ padding:6px clamp(8px,1.65vw,20px);font:bold clamp(14px,min(2.4vw,4.5vh),max(19px,2.11dvh)) Cedar,monospace;
  min-height:43px;line-height:1;white-space:nowrap;min-width:48px;touch-action:none;
 }
 .cedarCycle button[aria-pressed=true],.cedarCycle button:active {color:#ffedc9;background:#9d3f23;transform:translateY(2px);box-shadow:none}
@@ -49,7 +49,7 @@
 .cedarCycle .cc-note {
  position:absolute;margin:0;top:max(16px,calc(env(safe-area-inset-top) + 10px));left:50%;transform:translate(-50%,-6px);
  max-width:min(74%,520px);text-align:center;text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;
- color:var(--say);text-shadow:var(--say-edge);font:500 19px/1.25 Cedar,monospace
+ color:var(--say);text-shadow:var(--say-edge);font:500 max(19px,2.11dvh)/1.25 Cedar,monospace
 }
 .cedarCycle .cc-note.on {opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){.cedarCycle .cc-note{transition:none;transform:translate(-50%,0)}}

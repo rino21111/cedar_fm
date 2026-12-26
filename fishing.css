@@ -1,5 +1,5 @@
 #modal[data-type=fishing] #host{background:#0b283b;touch-action:none}
-.fish-stage{position:relative;isolation:isolate;width:100%;height:100%;overflow:hidden;container-type:size;color:#fff2ce;font:500 clamp(16px,2.6cqmin,24px)/1 var(--pixel);touch-action:none}
+.fish-stage{position:relative;isolation:isolate;width:100%;height:100%;overflow:hidden;container-type:size;color:#fff2ce;font:500 clamp(16px,2.6cqmin,max(24px,2.67dvh))/1 var(--pixel);touch-action:none}
 .fish-stage [hidden]{display:none!important}
 .fish-stage canvas{display:block;image-rendering:pixelated}
 .fish-stage button{font:inherit;touch-action:manipulation}
@@ -19,7 +19,7 @@
 .fs-tip{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:65cqw;bottom:max(4.6cqh,21px,env(safe-area-inset-bottom));text-align:center;text-wrap:balance;pointer-events:none;line-height:1.16}
 .fs-tip:not(:empty){color:var(--say);text-shadow:var(--say-edge)}
 .fs-tip.fs-warn:not(:empty){font-weight:700;color:#ffd76f;font-size:1.13em}
-.fs-sheet{position:absolute;inset:0;display:grid;place-items:center;isolation:isolate;background:#0a14285e;padding:max(1cqh,env(safe-area-inset-top)) max(1cqw,env(safe-area-inset-right)) max(1cqh,env(safe-area-inset-bottom)) max(1cqw,env(safe-area-inset-left));font:500 clamp(16px,2.65cqmin,24px)/1.14 var(--pixel)}
+.fs-sheet{position:absolute;inset:0;display:grid;place-items:center;isolation:isolate;background:#0a14285e;padding:max(1cqh,env(safe-area-inset-top)) max(1cqw,env(safe-area-inset-right)) max(1cqh,env(safe-area-inset-bottom)) max(1cqw,env(safe-area-inset-left));font:500 clamp(16px,2.65cqmin,max(24px,2.67dvh))/1.14 var(--pixel)}
 .fs-done{color:#4a201b;background:#ffe0a2;border:1px solid #fff3c7;border-radius:5px;box-shadow:0 3px #ae562d,0 6px 5px #2c132549;padding:.56em .91em;min-height:37px;font-weight:700!important}
 .fish-stage button:active{transform:translateY(2px)}
 .fs-pill:hover,.fs-done:hover{filter:brightness(1.07)}
