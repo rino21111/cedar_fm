@@ -50,6 +50,7 @@
 .paper-flight [hidden]{display:none!important}
 @media(max-width:440px){
  .paper-flight nav{left:5px;gap:0}
+ .paper-flight .gl-status{bottom:max(4px,env(safe-area-inset-bottom));padding-block:.2em;line-height:1.3;text-wrap:balance}
  .paper-flight button{padding:.36em .43em}
  .paper-flight .gl-status span:not(:empty){display:block}
  .paper-flight .gl-status span:not(:empty):before{content:none}

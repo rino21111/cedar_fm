@@ -447,6 +447,9 @@ window.Glide=(()=>{
    canvas.width=round(w*4/3);canvas.height=H*4/3
    canvas.style.width=w/H*height+'px'
    canvas.style.height=height+'px'
+   // A tall phone leaves a margin. Most of it goes below, so three lines of
+   // results stay off the edge of the picture.
+   canvas.style.top=round(height/2+(r.height-height)*.36)+'px'
    g??=canvas.getContext('2d',{alpha:false})
    if(!g)return
    g.imageSmoothingEnabled=false
