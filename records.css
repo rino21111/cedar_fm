@@ -199,3 +199,5 @@
  .lp-insert{font-size:12px;gap:3px;padding:2px 5px;min-height:29px}
 }
 @media(prefers-reduced-motion:reduce){.lp-insert{transition:none}}
+/* The sleeves nearly reach the bottom of a wide window. Keep words below them. */
+@media (min-aspect-ratio:1/1){#modal:has(.lp-choice) #flash.over:not(:empty){bottom:1dvh}}

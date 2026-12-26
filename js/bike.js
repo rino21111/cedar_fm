@@ -86,7 +86,13 @@ function stage(host,aria){
   alive=false;cancelAnimationFrame(raf);reset()
   for(const f of clean)f()
  }
- const panel={root,cv,g,press,active,button,listen,resize,run,destroy,point,clean}
+ // Words painted on the panel itself, spoken for anyone who can't see them.
+ let voice
+ function say(words){
+  if(!voice){voice=document.createElement('output');voice.className='cycleVoice';root.append(voice)}
+  voice.textContent=words
+ }
+ const panel={root,cv,g,press,active,button,listen,resize,run,destroy,point,clean,say}
  return panel
 }
 
@@ -3019,6 +3025,13 @@ function bellBox(s,api){
   else signalWorks(P,s,'shed',780,470)
   const resize=()=>P.resize(574,514)
   resize();P.listen(window,'resize',resize)
+  // The box fills a wide window, so a pop-up would land on its buttons.
+  // Upright, there is open ground below it and room for larger letters.
+  let told='',tellTo=0
+  function tell(words,ms=2600){
+   if(innerHeight>innerWidth){api.toast(words,ms);return}
+   told=words;tellTo=time+ms/1000;P.say(words)
+  }
   const gx=i=>58+65*i
   function play(n,volume=1){
    if(!n)return
@@ -3045,12 +3058,12 @@ function bellBox(s,api){
     free=true;calls[room]=pins;delete draft[room]
     api.fx('clack',.65)
     run={score:pins,duet:calls[reply],n:0,at:time+.4,end:time+3}
-    api.toast(calls[reply]?'The bells at the other end answer.':'The clutch let go. Now I can set my own arrival tune.',3600)
+    tell(calls[reply]?'The bells at the other end answer.':'The clutch let go. Now I can set my own arrival tune.',3600)
    }
    api.save()
   }
   function clue(){
-   api.toast(free?'Touch a slot to place a pin. Touch the pin again for a rest.':halt?
+   tell(free?'Touch a slot to place a pin. Touch the pin again for a rest.':halt?
     'Start on the right. Each drum also winds the two to its left.':
     'Start on the left. Each drum takes its right neighbor with it.',4200)
   }
@@ -3064,10 +3077,10 @@ function bellBox(s,api){
     api.save();return
    }
    if(i===3&&!free){
-    api.toast('The local bells still need tuning.');return
+    tell('The local bells still need tuning.');return
    }
    if(i===3&&!calls[reply]){
-    api.toast(halt?'The other set is in the signal shed.':'The other set is on the platform at Hollow Halt.');return
+    tell(halt?'The other set is in the signal shed.':'The other set is on the platform at Hollow Halt.');return
    }
    if(run&&run.mode===i){run=null;return}
    run={score:i===0?old:pins,duet:i===3?calls[reply]:null,n:0,at:time,end:time+2.45,mode:i}
@@ -3192,7 +3205,8 @@ function bellBox(s,api){
      g.restore()
     }
    }
-   text(g,free?'Tap a slot to set a note or lift a pin':halt?'Two drums follow to the left':'One drum follows to the right',287,418,18)
+   const words=time<tellTo?told:free?'Tap a slot to set a note or lift a pin':halt?'Two drums follow to the left':'One drum follows to the right'
+   text(g,words,287,418,words.length>50?15:18)
    const names=['Roll','Play',free?'Original':'Reset','Duet']
    names.forEach((name,i)=>{
     const x=84+i*136,on=run?.mode===i||lastAct===i&&time-actAt<.17
@@ -3381,6 +3395,7 @@ function bouquet(s,api){
   resize();P.listen(window,'resize',resize)
   P.root.classList.add('posy')
   let drag,focus=null,t=0,changed=0,full=0
+  const packed='Full. Drag a stem back to the cloth'
   // Cuttings on the towel always remain available in the meadow. At home
   // the only stems on the cloth are the ones just taken out of this jug.
   const tray=(j,n=5)=>({x:270+(j-(n-1)/2)*min(93,440/max(1,n-1)),y:376+9*sin(2*j)})
@@ -3398,7 +3413,7 @@ function bouquet(s,api){
    // Lay stems from the cloth back into fresh places if they overlap.
    if(!field&&loose.includes(f)&&flowers.some(v=>v.x===f.x&&v.y===f.y))Object.assign(f,start(f.kind))
    if(!flowers.includes(f)){
-    if(flowers.length>=limit){full=t+2.6;api.fx('peg',.4);return}
+    if(flowers.length>=limit){full=t+2.6;P.say(packed);api.fx('peg',.4);return}
     flowers.push(f)
     if(!field)loose.splice(loose.indexOf(f),1)
    }
@@ -3646,7 +3661,7 @@ function bouquet(s,api){
    text(g,heading,55,475,18,'#563222','left')
    let instruction
    // Said on the card itself, where a pop-up would land on these words.
-   if(t<full&&flowers.length>=limit)instruction='Full. Drag a stem back to the cloth'
+   if(t<full&&flowers.length>=limit)instruction=packed
    else if(!field&&!loose.length)instruction=vase?'Drag a stem down to the cloth':'Snip the tie or drag a stem down'
    else if(flowers.length)instruction='Drag back to the cloth to remove'
    else if(field)instruction='Tap a stem or place it by hand'
