@@ -128,8 +128,10 @@
 }
 .duet-bars select:focus-visible{outline:2px solid var(--aqua);outline-offset:1px}
 .duet-bars select:enabled:hover{background:#44211d}
-.duet-strip:has([data-state=writing]) .duet-bars{display:none}
-.duet-strip button[data-state=writing]{border-radius:6px}
+/* Wide enough for its longest word, so the buttons after it stay put. */
+.duet-strip button[data-control=arm]{min-width:8.4em}
+.duet-strip:has([data-state=writing]) .duet-bars:after{display:none}
+.duet-bars select:disabled{opacity:1;cursor:default;color:#a08d78}
 .duet-lights i.cut.lit{background:#ffe699}
 @container (max-width:560px){
  .duet-bars{margin-left:-2px}
@@ -149,6 +151,7 @@
  .duet-strip{gap:3px;font-size:14px}
  .duet-strip button{padding:0 .48em;min-width:34px}
  .duet-strip button[data-control=layers]{padding:0 .4em}
+ .duet-strip button[data-control=arm]{min-width:7.6em}
  .duet-lights i{width:5px}
 }
 @container (max-width:416px){
@@ -160,6 +163,9 @@
  .duet-strip button[data-control=keep]{min-width:auto}
  .duet-strip button[data-control=arm]::before,.duet button[data-control=layers]>span:first-child::after{display:none}
 }
-@container (max-width:416px){
+@container (max-width:374px){
+ .duet-strip button[data-control=arm]{min-width:0}
+ .duet-strip button[data-state=writing]{border-radius:6px}
+ .duet-strip:has([data-state=writing]) .duet-bars,
  .duet-strip:has([data-state=waiting]) button[data-control=keep]{display:none}
 }

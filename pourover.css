@@ -14,7 +14,8 @@
 .v60:is([data-phase=drain],[data-phase=result]) .v60-board{cursor:auto}
 .v60-card{
  font-size:clamp(14px,min(1.69vw,3.06dvh),max(23px,2.56dvh));line-height:1.16;
- text-align:left;position:relative;z-index:1;width:var(--leaf);container-type:inline-size;display:grid;gap:.73em;
+ text-align:left;position:relative;z-index:1;width:var(--leaf);container-type:inline-size;display:flex;flex-direction:column;gap:.73em;
+ min-height:var(--sheet);
  padding:1.5em 1.22em 1.16em;
  border-radius:2px 5px 1px 7px;
  background:
@@ -24,6 +25,13 @@
  border:1px solid #784624;
  box-shadow:inset 1px 1px 1px #fff7dc,0 2px #cc8743,0 3px 0 #543025,0 .4em .65em #1c0d1680,0 1em 1.8em #5e180e45
 }
+/* Each bench has one length of paper, cut for its longest step. The card
+   and the tools above it stay where they are as the steps change. */
+.v60{--sheet:22.2em}
+.v60.pancakes{--sheet:21.8em}
+.v60.pf-desk{--sheet:23.4em}
+.v60.bike-stand{--sheet:0px}
+.v60-card nav{margin-top:auto}
 .v60-card:before{
  content:"";position:absolute;width:3.7em;height:1.04em;top:-.42em;left:calc(50% - 1.85em);
  background:linear-gradient(0deg,#773920,#b77839 14%,#ffd991 23%,#d49a57 31%,#9b4e2e 38%,#d99f51 66%,#fff0ad 73%,#cd8b47);
@@ -111,4 +119,22 @@
 @media(min-aspect-ratio:11/10) and (max-height:350px){
  .v60-content p,.v60-ends{display:none}
  .v60-card{font-size:13px}
+}
+@media(max-aspect-ratio:11/10){
+ .v60{--sheet:19.1em}
+ .v60.pancakes{--sheet:19.4em}
+ .v60.pf-desk{--sheet:21.3em}
+}
+@media(max-aspect-ratio:11/10) and (max-height:700px){
+ .v60{--sheet:17.7em}
+ .v60.pancakes{--sheet:18.4em}
+ .v60.pf-desk{--sheet:21.9em}
+}
+@media(min-aspect-ratio:11/10) and (max-height:530px){
+ .v60{--sheet:18.4em}
+ .v60.pancakes{--sheet:18em}
+ .v60.pf-desk{--sheet:20.2em}
+}
+@media(min-aspect-ratio:11/10) and (max-height:350px){
+ .v60,.v60.pancakes,.v60.pf-desk{--sheet:0px}
 }

@@ -527,7 +527,9 @@ window.CedarLoops=(()=>{
     const soloTip=(q.looping?'Mute ':'Play ')+names[kind]+' · '+q.bars+' bars'
     if(solo.title!==soloTip)solo.title=soloTip
     mark(rec,!!busy)
-    solo.hidden=!q.saved||!!busy
+    // It keeps its place in the strip while a new take is played over it.
+    solo.hidden=!q.saved
+    solo.disabled=!!busy
     mark(solo,q.looping)
    }
    const i=Math.floor(q.step/4)%8
