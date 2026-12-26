@@ -56,11 +56,10 @@
  .bh-photo{margin-block:.32em}
 }
 .bh-vista{display:flex;justify-content:center;align-items:center;flex-direction:column;gap:0;background:#120f18;padding:0;overflow:hidden}
-.bh-scenery{flex:1;display:block;width:100%;min-height:0;max-height:100vw;cursor:grab;touch-action:none}
+.bh-scenery{flex:1;display:block;width:100%;min-height:0;cursor:grab;touch-action:none}
 .bh-scenery:active{cursor:grabbing}
 .bh-scenery:focus-visible{outline:none}
 .bh-rests,.bh-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.5em min(1.6vw,.85em);color:#ffeecf;font:500 clamp(15px,min(2.04vw,3.76dvh),max(23px,2.56dvh))/1.2 var(--pixel)}
-.bh-rest .bh-scenery{max-height:none}
 .bh-rests{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#120f18b8);padding:.9em max(1em,env(safe-area-inset-right)) max(.9em,env(safe-area-inset-bottom)) max(1em,env(safe-area-inset-left))}
 .bh-rests span{color:var(--say);text-shadow:var(--say-edge);margin-right:.3em}
 .bh-rests button,.bh-actions button{

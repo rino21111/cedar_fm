@@ -305,6 +305,7 @@
   const history=s.discover
   host.innerHTML='<div class="spring-play"><canvas width="1280" height="720" tabindex="0" aria-label="Swimming hole. Swim with the arrows. R catches the rope. Space releases the swing."></canvas><p role="status"></p></div>'
   const el=host.querySelector('.spring-play'),canvas=el.querySelector('canvas'),tip=el.querySelector('p')
+  window.Scene?.beyond?.(el,canvas,14)
   const g=canvas.getContext('2d')
   g.setTransform(scale,0,0,scale,0,0);g.imageSmoothingEnabled=false
   canvas.focus({preventScroll:true})
@@ -594,7 +595,7 @@
  function worktop(host,s,api,setup){
   host.innerHTML='<section class="ff-table"><canvas width="1280" height="720" tabindex="0"></canvas><p role="status"></p></section>'
   const el=host.querySelector('.ff-table'),canvas=el.querySelector('canvas'),words=el.querySelector('p')
-  window.Scene?.beyond?.(el,canvas,setup===brewing?14:64)
+  window.Scene?.beyond?.(el,canvas,setup===brewing?14:64,setup===brewing?14:22)
   const g=canvas.getContext('2d')
   g.setTransform(scale,0,0,scale,0,0);g.imageSmoothingEnabled=false
   const hand={clock:0,decoration:0,focus:0,keys:false,tall:false}

@@ -95,39 +95,56 @@
   })
   return c
  }
- // A painted close-up keeps its own shape, so a taller window has room to spare
- // above and below. Carry the paint on into it on the same pixel grid, folded at
- // the edge and falling into shade. `band` is how much of each edge is bare
- // boards, in 540ths of the picture, so nothing on them turns up twice.
- function beyond(root,picture,band){
+ // A painted close-up keeps its own shape, so a taller or wider window has room
+ // to spare. Carry the paint on into it on the same pixel grid, folded at the
+ // edge and falling into shade. `band` and `side` are how much of the edges is
+ // bare, in 540ths of the picture, so nothing on them turns up twice.
+ function beyond(root,picture,band,side=band){
   const c=document.createElement('canvas'),g=c.getContext('2d')
   if(!g)return
   c.className='room-behind';c.setAttribute('aria-hidden','true');root.prepend(c)
+  // Fold back and forth along one edge. In here the picture's near edge is x=0
+  // and the margin runs away from it to the left.
+  function fold(gap,deep,far,wide,from,dark,strip){
+   for(let i=0;i*deep<gap;i++){
+    const n=Math.min(deep,gap-i*deep),flip=i%2===0
+    g.save();g.translate(-i*deep,0)
+    if(flip)g.scale(-1,1);else g.translate(-n,0)
+    strip(flip?0:deep-n,n)
+    g.restore()
+   }
+   const shade=g.createLinearGradient(0,0,-far,0)
+   shade.addColorStop(0,from);shade.addColorStop(1,dark)
+   g.fillStyle=shade;g.fillRect(-gap,0,gap,wide)
+  }
   const paint=()=>{
    if(!c.isConnected){clearInterval(timer);observer.disconnect();return}
    const a=root.getBoundingClientRect(),b=picture.getBoundingClientRect(),k=b.height/picture.height
-   const top=Math.ceil((b.top-a.top)/k),w=picture.width,h=picture.height
-   c.hidden=top<1||document.hidden
+   const w=picture.width,h=picture.height
+   let top=Math.ceil((b.top-a.top)/k),left=Math.ceil((b.left-a.left)/k)
+   if(left>top)top=0;else left=0
+   c.hidden=top+left<1||document.hidden
    if(c.hidden)return
-   const tall=h+top*2
-   if(c.width!==w||c.height!==tall){c.width=w;c.height=tall}
-   Object.assign(c.style,{inset:'auto',left:b.left-a.left+'px',top:b.top-a.top-top*k+'px',width:b.width+'px',height:tall*k+'px'})
+   const wide=w+left*2,tall=h+top*2
+   if(c.width!==wide||c.height!==tall){c.width=wide;c.height=tall}
+   Object.assign(c.style,{inset:'auto',left:b.left-a.left-left*k+'px',top:b.top-a.top-top*k+'px',width:wide*k+'px',height:tall*k+'px'})
    g.imageSmoothingEnabled=false
-   const deep=Math.max(4,Math.round(h*band/540))
-   for(const y of [0,h]){
-    for(let i=0;i*deep<top;i++){
-     const n=Math.min(deep,top-i*deep),flip=i%2===0
-     // Fold back and forth: the first strip mirrors the edge, the next runs on.
-     g.save()
-     g.translate(0,y?top+h+i*deep:top-i*deep);if(!y)g.scale(1,-1)
-     if(flip===!!y){g.translate(0,n);g.scale(1,-1)}
-     const near=flip?0:deep-n
-     g.drawImage(picture,0,y?h-near-n:near,w,n,0,0,w,n)
-     g.restore()
-    }
-    const from=y?top+h:top,to=y?tall:0,shade=g.createLinearGradient(0,from,0,from+(y?1:-1)*Math.min(Math.max(top,h*.09),Math.max(h*.17,deep*2.2)))
-    shade.addColorStop(0,'#1a0f1340');shade.addColorStop(1,'#1a0f13e8')
-    g.fillStyle=shade;g.fillRect(0,Math.min(from,to),w,top)
+   const gap=top||left,size=top?h:w,deep=Math.max(4,Math.round(h*(top?band:side)/540))
+   // Whatever stands at the sides turns up again in the margin, so that goes dark
+   // sooner than bare boards do.
+   const far=left?size*(deep>h*.05?.105:.05):Math.min(Math.max(gap,size*.09),Math.max(size*.17,deep*2.2))
+   for(const end of [0,1]){
+    g.save()
+    if(left){g.translate(end?left+w:left,0);if(end)g.scale(-1,1)}
+    else{g.transform(0,1,1,0,0,end?top+h:top);if(end)g.scale(-1,1)}
+    fold(gap,deep,far,left?h:w,left?'#1a0f1300':'#1a0f1340',left?'#1a0f13f6':'#1a0f13e8',(near,n)=>{
+     const from=end?size-near-n:near
+     // Turn the far edge round, so both ends read outward from the picture.
+     if(end){g.translate(n,0);g.scale(-1,1)}
+     if(left)g.drawImage(picture,from,0,n,h,0,0,n,h)
+     else{g.transform(0,1,1,0,0,0);g.drawImage(picture,0,from,w,n,0,0,w,n)}
+    })
+    g.restore()
    }
   }
   // Steam, light and leaves move slowly. A few frames a second is enough.
