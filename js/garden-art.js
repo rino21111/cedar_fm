@@ -219,13 +219,14 @@ window.GardenArt=(()=>{
   else BedroomPlants.corner(g)
   g.restore()
  }
+ const lounge=[84.75,495,143,177]
  function room(g,s,v,t,night){
   switch(s.room){
    case 'bed':
     if(!BedroomStyle.hybrid(s))draw(g,s,'fern',854.25,246.75,111,155,night,t,.38+(v.fx.rotor.speed||0)*1.82)
     break
    case 'music':
-    draw(g,s,'monstera',84.75,495,143,177,night,t,.56)
+    draw(g,s,'monstera',...lounge,night,t,.56)
     break
    case 'kitchen':
     draw(g,s,'pothos',266.25,77,77,59,night,t)
@@ -237,5 +238,24 @@ window.GardenArt=(()=>{
     break
   }
  }
- return {room,clearPlate}
+ // Lift the monstera, leaves and light together, from the finished floor.
+ // Lay it back over anyone who walks between its pot and the desk.
+ const near=document.createElement('canvas'),[nx,ny,nw,nh]=[0,300,184,212]
+ function lift(g,s,t,night){
+  const k=SceneRaster.scale,w=round(nw*k),h=round(nh*k)
+  if(near.width!==w||near.height!==h){near.width=w;near.height=h}
+  const c=near.getContext('2d')
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h)
+  c.setTransform(k,0,0,k,-nx*k,-ny*k)
+  draw(c,s,'monstera',...lounge,night,t,.56)
+  c.setTransform(1,0,0,1,0,0)
+  c.globalCompositeOperation='source-in'
+  c.drawImage(g.canvas,round(nx*k),round(ny*k),w,h,0,0,w,h)
+  c.globalCompositeOperation='source-over'
+  return ()=>{
+   g.save();g.imageSmoothingEnabled=false
+   g.drawImage(near,nx,ny,w/k,h/k);g.restore()
+  }
+ }
+ return {room,lift,clearPlate}
 })()

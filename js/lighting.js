@@ -111,7 +111,7 @@ function lamps(s,x,y,elevation,dark){
  return {warm:clamp(power),dir:dir/(power+.065)}
 }
 const alpine=new Set(['ravine','fork','timberline','saddle','highwire','crag','crest'])
-const home=new Set(['bed','kitchen','music','deck'])
+const home=new Set(['bed','kitchen','music','deck','gameroom','summit'])
 function darkness(s,v,air){
  const r=s.room,m=s.minute
  if(r==='glasshouse'||r==='carriage')return 1
@@ -124,7 +124,9 @@ function darkness(s,v,air){
   const prev=v.fade>0&&v.under?Number(v.under.key===Scene.lights[r][2]):night
   return night+(prev-night)*clamp(v.fade)
  }
- if(House.outdoors(r))return clamp(Math.max((m-1064)/46,(373-m)/48))
+ // These two change with the hour, without a second painted plate.
+ if(r==='boathouse'||r==='basement')return Number(m>=1110||m<325)
+ if(House.outdoors(r)||r==='sauna')return clamp(Math.max((m-1064)/46,(373-m)/48))
  return 1-air.daylight
 }
 function aperture(s){
@@ -191,7 +193,7 @@ function shadows(ctx,x,y,L,o,pet,seat,z){
 function shade(L,s,height){
  const {warm,dir,sky,sun,exterior,snow,rain,gold,dark,day}=L
  const r=s.room,c=body,top=Y-height
- const nightShade=r==='glasshouse'?.34:r==='carriage'||r==='basement'||r==='gameroom'?.38:r==='refuge'?.64:exterior?.59:.49
+ const nightShade=r==='glasshouse'?.34:r==='carriage'||r==='basement'||r==='gameroom'?.38:r==='refuge'?.64:r==='sauna'?.72:r==='boathouse'?.66:exterior?.59:.49
  const dayShade=(snow?.045:exterior?.098:.127)+rain*.104-.06*sun
  const fill=dayShade*day+nightShade*dark
  c.save()

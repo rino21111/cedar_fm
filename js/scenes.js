@@ -670,7 +670,6 @@
     cut([264,415,266,405,270,405,276,408,282,405,286,405,288,415,284,415,282,409,278,411,278,416,274,416,274,411,270,409,268,415])
     if(window.RoomMusic?.pose()?.kind!=='guitar')cut([266,377,274,369,282,375,282,391,280,391,280,425,292,429,292,448,300,470,292,482,255,482,255,459,262,447,259,431,272,425,272,392,267,390])
     cut([119,393,145,392,146,379,188,379,192,392,204,392,210,387,227,387,232,393,246,393,240,506,120,506])
-    if(x<190)cut([12,337,60,319,98,319,114,344,137,345,145,355,145,375,121,379,105,420,95,469,42,469,12,423])
    }
    if(!seated&&x>563&&y<351){
     cut([631,369,641,340,655,340,655,320,659,315,852,315,858,320,858,331,873,336,884,360,884,419,632,419])
@@ -893,6 +892,7 @@
   if(!place?.landscape)WeatherArt.airlight(ctx,s,t,night)
   ctx.save()
   if(place?.viewY)ctx.translate(0,-place.viewY(s,v))
+  const plant=r==='music'&&[p.x,pet.x??dog.x].some(x=>x<230)?window.GardenArt?.lift(ctx,s,t,night):null
   // Occlusion follows floor depth. The high point of the arc changes
   // the toy's screen height without bringing it in front of furniture.
   function drawToy(x,y,depth){
@@ -972,6 +972,7 @@
    const layers=[[p.y,char],[pet.y??dog.y,pup],[432,grill]]
    layers.sort((a,b)=>a[0]-b[0]).forEach(([,draw])=>draw())
   }else if(p.y>(pet.y??dog.y)){pup();char()}else{char();pup()}
+  plant?.()
   if(fx.flying){
    const {x0,y0,x1,y1,ground,begin}=fx.flying,part=clamp((v.t-begin)/.7)
    drawToy(x0+(x1-x0)*part,y0+(y1-y0)*part-90*Math.sin(pi*part),ground+(y1-ground)*part)
