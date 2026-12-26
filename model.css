@@ -1,6 +1,7 @@
 /* The same two halves of the instrument case stack on tall viewports. */
-.model-bench{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#803f21,#301c1a 61%,#130e17)}
-.model-cabinet{position:relative;display:flex;flex-flow:row wrap;width:min(100vw,162.1dvh,1640px);box-shadow:0 9px 44px #0b0710ba}
+.model-bench{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#2c1513}
+.model-boards{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.model-cabinet{position:relative;display:flex;flex-flow:row wrap;width:min(100vw,162.1dvh);box-shadow:0 9px 44px #0b0710ba}
 .model-cabinet canvas{width:50%;display:block;image-rendering:pixelated;touch-action:none;cursor:pointer;align-self:start}
 .model-cabinet canvas:first-child{width:100%}
 .model-cabinet canvas:focus-visible{outline:2px solid #ffeaab;outline-offset:-3px}

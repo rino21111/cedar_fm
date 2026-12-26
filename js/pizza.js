@@ -221,7 +221,7 @@
   const boards={}
   const still=api.reduced,tempo=still?.62:1,fx=(n,l=1)=>api.fx(n,l)
   const night=api.sky().minute>=1110||api.sky().minute<325
-  let tall,cx,cy,raf,last=0,time=0,stopped=false,keyboard=false,tabbing=false
+  let tall,wide,high,ox=0,oy=0,around,hearth,cx,cy,raf,last=0,time=0,stopped=false,keyboard=false,tabbing=false
   let drag,spin,slide,rolled,test,match,keyStroke,lastToolSound=-1
   let checking=false,lift=0,fromTime=0,fireButton
   const strokes={dough:[]}
@@ -379,7 +379,18 @@
   function resize(){
    if(!root.isConnected)return
    tall=root.clientWidth<root.clientHeight
-   canvas.width=tall?720:1280;canvas.height=tall?1280:720
+   wide=tall?720:1280;high=tall?1280:720
+   // The table and the terrace carry on past the stage to the edges of
+   // the screen. Everything that is played with stays where it was.
+   const unit=wide/root.clientWidth
+   const spare=(all,own)=>Math.max(0,Math.ceil((all-own)*unit/2))||0
+   ox=spare(host.clientWidth,root.clientWidth);oy=spare(host.clientHeight,root.clientHeight)
+   canvas.width=wide+2*ox;canvas.height=high+2*oy
+   canvas.style.cssText='left:'+-ox/wide*100+'%;top:'+-oy/high*100+'%;width:'+canvas.width/wide*100+'%;height:'+canvas.height/high*100+'%'
+   root.style.setProperty('--side',ox/unit+'px');root.style.setProperty('--foot',oy/unit+'px')
+   around=null
+   // A very tall screen would run past the top of the chimney.
+   hearth=tall?Math.min(high*.465,541*1700/1254-oy):high*.43
    c.imageSmoothingEnabled=false
    cx=tall?392:638;cy=tall?638:328
    cancel()
@@ -645,8 +656,8 @@
   function point(e){
    const b=canvas.getBoundingClientRect()
    const scale=size*crustSize()
-   return {x:((e.clientX-b.left)*canvas.width/b.width-cx)*100/scale,
-           y:((e.clientY-b.top)*canvas.height/b.height-cy)*100/scale}
+   return {x:((e.clientX-b.left)*canvas.width/b.width-ox-cx)*100/scale,
+           y:((e.clientY-b.top)*canvas.height/b.height-oy-cy)*100/scale}
   }
   for(const [kind,title,shortcut] of dishes){
    const b=document.createElement('button')
@@ -664,7 +675,7 @@
   function ovenPoint(e){
    const b=canvas.getBoundingClientRect(),unit=1254/(tall?1700:2110)
    return {x:627+((e.clientX-b.left)/b.width-.5)*canvas.width*unit,
-    y:541+((e.clientY-b.top)/b.height-(tall?.465:.43))*canvas.height*unit}
+    y:541+((e.clientY-b.top)/b.height*canvas.height-oy-hearth)*unit}
   }
   function checkBase(){
    if(slide||spin||p.sole==null||checking)return
@@ -854,8 +865,13 @@
    }
   }
   function topView(){
+   c.save();c.translate(ox,oy)
    c.save()
    if(tall){c.translate(720,0);c.rotate(Q)}
+   if(ox||oy){
+    const ax=tall?oy:ox,ay=tall?ox:oy
+    c.drawImage(around??=PizzaBowls.table(board,ax,ay),-ax,-ay)
+   }
    // Use the player's real pantry even before dressing and after cutting.
    const prepared=boards.all??=PizzaBowls.paint(board,layout,1-dull)
    // Clear the sauce side for the dipper. The other tray still
@@ -932,6 +948,7 @@
    c.restore()
    if((p.phase==='cut'||result)&&p.eaten!==63)steam(0,-39,1.35)
    c.restore()
+   c.restore()
   }
   function bakeView(){
    const W=canvas.width,H=canvas.height
@@ -940,11 +957,13 @@
    const size=tall?1700:2110
    c.fillStyle='#381e24';c.fillRect(0,0,W,H)
    if(bg){
-    c.drawImage(bg,233,76,499,tall?862:281,0,0,W,H)
+    const across=499/wide,down=(tall?862:281)/high,fit=Math.min(1,bg.height/(H*down))
+    const w=W*across*fit,h=H*down*fit
+    c.drawImage(bg,482.5-w/2,Math.max(0,Math.min(bg.height-h,76-oy*down)),w,h,0,0,W,H)
     c.fillStyle='#21112386';c.fillRect(0,0,W,H)
    }
    c.save()
-   c.translate(W/2,H*(tall?.465:.43))
+   c.translate(W/2,oy+hearth)
    c.scale(size/1254,size/1254);c.translate(-627,-541)
    Hearth.paint(c,time,night,fire,still,refined)
    if(p.phase==='fire'){
@@ -1112,7 +1131,7 @@
   window.addEventListener('keyup',keyUp)
   window.addEventListener('blur',cancel)
   document.addEventListener('visibilitychange',cancel)
-  const ro=new ResizeObserver(resize);ro.observe(root)
+  const ro=new ResizeObserver(resize);ro.observe(root);ro.observe(host)
   resize()
   if(p.phase==='cut'&&p.cuts.length===3)judge()
   ui()

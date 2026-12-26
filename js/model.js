@@ -871,6 +871,41 @@ window.ModelRail=(()=>{
   }
   return c
  }
+ // The boards of the trestle it stands on, out to the edges of the
+ // screen and in pixels the size of the railway's own.
+ function trestle(c,w,h){
+  c.width=w;c.height=h
+  const g=c.getContext('2d'),deep=66
+  const pr=i=>{const v=sin(i*91.7+4.2)*24634.63;return v-floor(v)}
+  // Count from the middle, so that a resize never reshuffles the grain.
+  const X=round(w/2),Y=round(h/2),rows=Math.ceil(Y/deep)
+  for(let k=-rows;k<rows;k++){
+   const y=Y+k*deep,long=430,shift=round(pr(k+50)*long)
+   for(let n=-Math.ceil(X/long)-1;n<=Math.ceil(X/long);n++){
+    const x=X+n*long+shift,id=k*37+n*11+400
+    px(g,x,y,long,deep,['#5d2c1c','#6a3420','#532619','#64301e'][floor(pr(id)*4)])
+    // Long streaks, bowed a little around a knot in some of the boards.
+    const knot=pr(id+7)>.62?x+60+pr(id+8)*300:null,eye=y+20+pr(id+9)*28
+    for(let j=0;j<46;j++){
+     const v=y+4+pr(id*3+j)*(deep-9),a=x+pr(id*5+j)*long*.8,span=30+pr(id*7+j)*130
+     const ink=['#7d412766','#3d1a1666','#8d4b2a4d','#33151480'][j%4]
+     for(let u=0;u<span&&a+u<x+long-3;u+=6){
+      const near=knot==null?0:max(0,1-abs(a+u-knot)/44)
+      px(g,a+u,v+near*near*(v<eye?-7:7),6,j%5?1:2,ink)
+     }
+    }
+    if(knot!=null)for(const [rx,ry,ink] of [[13,6,'#7b3e26'],[11,5,'#381716'],[8,3,'#5c2a1c'],[4,2,'#241012']])dot(g,round(knot),round(eye),rx,ry,ink)
+    px(g,x,y,long,1,'#8f4e2e');px(g,x,y+deep-3,long,3,'#241014')
+    px(g,x+long-2,y,2,deep,'#241014');px(g,x,y,1,deep-3,'#7f432a')
+    for(const u of [9,long-13])for(const v of [12,deep-17]){
+     px(g,x+u,y+v,3,3,'#1e0e13');px(g,x+u,y+v,2,1,'#a8673f')
+    }
+   }
+  }
+  const lamp=g.createRadialGradient(X,Y,0,X,Y,hypot(X,Y))
+  lamp.addColorStop(.35,'#12081300');lamp.addColorStop(1,'#12081390')
+  px(g,0,0,w,h,lamp)
+ }
  function keycap(g,x,y,w,h,text,k=0){
   const down=k===1
   const colors=[['#fff2c6','#e6c28b','#ac6c43','#4d2618'],['#ffc776','#f98630','#9b431c','#371621'],['#fbdb93','#bb4e23','#8a291e','#ffefbc']][k]
@@ -1141,7 +1176,13 @@ window.ModelRail=(()=>{
   const background=cabinet()
   const unwatch=PanelType.watch(glass,left,right)
   const narrow=matchMedia('(max-width: 690px), (max-height: 410px)')
-  root.append(casework,paper,tokenView);casework.append(glass,left,right);host.append(root)
+  const boards=canvas(1,1);boards.className='model-boards'
+  root.append(boards,casework,paper,tokenView);casework.append(glass,left,right);host.append(root)
+  const bench=new ResizeObserver(()=>{
+   const unit=960/casework.clientWidth
+   if(root.clientHeight&&isFinite(unit))trestle(boards,Math.ceil(root.clientWidth*unit),Math.ceil(root.clientHeight*unit))
+  })
+  bench.observe(root)
   for(const [el,label] of [
    [glass,'Cedar Valley railway. H shows the timetable or the photographs. W sounds the whistle.'],
    [left,'A moves A and B, B moves B and C, C moves alone. Up and down change speed.'],
@@ -1639,7 +1680,7 @@ window.ModelRail=(()=>{
   return {key,destroy(){
    dead=true;cancelAnimationFrame(frame)
    if(pending)finishFit()
-   post?.destroy();unwatch()
+   post?.destroy();unwatch();bench.disconnect()
    artwork.onload=artwork.onerror=null
    root.remove()
   }}

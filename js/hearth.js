@@ -245,7 +245,7 @@ window.Hearth=(()=>{
   // sits on this mount in portrait and on the right flange in landscape.
   g.save()
   g.beginPath();g.ellipse(627,315,61,55,0,0,tau);g.clip()
-  g.drawImage(painted,464,258,121,111,566,259,122,111)
+  g.drawImage(painted,450,258,121,111,566,259,122,111)
   g.restore()
   if(refined)surround(g,night)
   cold.set(key,g.canvas)

@@ -268,5 +268,114 @@ window.PizzaBowls=(()=>{
   const right=Object.keys(places).filter(id=>places[id][0]>640)
   return draw(draw(board,layout(['red','cheese',...right]),sun),null,sun)
  }
- return {layout,paint:draw,finish}
+ // The painting stops where a widescreen would. Lay more of the same
+ // table around it: ax boards' length at each side, ay above and below.
+ function table(board,ax,ay){
+  const canvas=document.createElement('canvas')
+  canvas.width=1280+2*ax;canvas.height=720+2*ay
+  const g=canvas.getContext('2d')
+  g.imageSmoothingEnabled=false
+  g.translate(ax,ay)
+  const noise=i=>{const v=Math.sin(i*127.1+3.7)*43758.5453;return v-Math.floor(v)}
+  // Clean lengths of the painted planks, folded so that they repeat
+  // without a join.
+  function timber(x,y,w,h){
+   const tile=document.createElement('canvas')
+   tile.width=2*w;tile.height=2*h
+   const t=tile.getContext('2d')
+   for(const u of [1,-1])for(const v of [1,-1]){
+    t.setTransform(u,0,0,v,u<0?2*w:0,v<0?2*h:0)
+    t.drawImage(board,x,y,w,h,0,0,w,h)
+   }
+   return g.createPattern(tile,'repeat')
+  }
+  const woods=[timber(905,645,195,71),timber(136,4,214,66)],crack=timber(900,632,190,12)
+  // Each row stops at its own length, so new grain runs into the old.
+  function plank(x,y,w,h,k,left=0,right=0){
+   g.save();g.beginPath()
+   for(let r=0;r<h;r+=2){
+    const a=2*Math.round(noise(r+k*41)*left/2),b=2*Math.round(noise(r*1.7+k*23)*right/2)
+    g.rect(x+a,y+r,w-a-b,Math.min(2,h-r))
+   }
+   g.clip();g.translate(k*137%600,y);g.fillStyle=woods[k&1]
+   g.fillRect(-1300,0,3400,h);g.restore()
+  }
+  // The same grain inside a drawn outline. Sunlight ends on a curve
+  // like this, the way it does at the edge of a leaf's shadow.
+  function grain(outline,y,k){
+   g.save();g.clip(outline);g.translate(k*137%600,y);g.fillStyle=woods[k&1]
+   g.fillRect(-1300,0,3400,1000);g.restore()
+  }
+  const drift=i=>Math.round((Math.sin(i*.043)*11+Math.sin(i*.117+2)*7+Math.sin(i*.31)*3)/2)*2
+  function seam(x,y,w){
+   g.save();g.translate(0,y-6);g.fillStyle=crack
+   g.fillRect(x,0,w,12);g.restore()
+  }
+  // Fold the painting outwards over one of its edges, inside an outline.
+  function mirror(outline,down=0,across=null){
+   g.save();g.clip(outline)
+   if(across==null){g.translate(0,down);g.scale(1,-1)}
+   else{g.translate(across,0);g.scale(-1,1)}
+   g.drawImage(board,0,0);g.restore()
+  }
+  const strip=(x,y,w,h)=>{const p=new Path2D();p.rect(x,y,w,h);return p}
+  if(ay){
+   mirror(strip(0,-60,1280,60))
+   plank(-40,-60,190,60,1,0,30)
+   plank(470,-60,340,60,3,30,30)
+   // The cork has a top after all.
+   const cork=new Path2D();cork.ellipse(51,0,20,7,0,Math.PI,TAU)
+   mirror(cork)
+   const shade=new Path2D()
+   for(let x=840;x<1280;x+=2){const d=24+drift(x);shade.rect(x,-60,2,60-d)}
+   grain(shade,-60,1)
+   mirror(strip(0,720,1280,70),1440)
+   const low=new Path2D()
+   for(let x=120;x<400;x+=2){const d=23+drift(x);low.rect(x,720+d,2,70-d)}
+   grain(low,720,2)
+   plank(-40,720,200,70,2,0,30)
+   plank(1040,720,240,70,4,30)
+   mirror(new Path2D('M0 720H58L38 728L14 732L0 733Z'),1440)
+   let y=-60,k=5
+   while(y>-ay){seam(0,y,1280);plank(0,y-154,1280,148,k++);y-=154}
+   y=790
+   while(y<720+ay){seam(0,y,1280);plank(0,y+6,1280,148,k++);y+=154}
+   // The handle runs on toward whoever is holding it.
+   for(let y=720;y<720+ay;y+=18)g.drawImage(board,585,700,106,18,585,y,106,18)
+  }
+  if(ax){
+   const seams=[92,240,394,638]
+   let k=2
+   // Sun and grain cross the right-hand edge before the new boards
+   // begin. Below them the basil only needs its tips.
+   mirror(strip(1280,0,96,565),0,2560)
+   for(const [i,y] of [0,...seams].entries()){
+    const end=seams[i]??720
+    plank(-ax,y,ax,end-y,k++)
+    if(i>3)plank(1280,y,ax,end-y,k++)
+    else{
+     const far=new Path2D()
+     for(let v=y;v<end;v+=2)far.rect(v<565?1310+drift(v):1280,v,ax,2)
+     grain(far,y,i===3?k++|1:k++)
+    }
+   }
+   for(const y of seams){seam(-ax,y,ax);seam(1280,y,ax)}
+   // The lowest basil leaf was cut short, and gets its tip back.
+   g.fillStyle='#2a100fa0';g.fill(new Path2D('M1280 634L1294 646L1301 667L1280 662Z'))
+   mirror(new Path2D('M1280 627L1284 629L1289 635L1294 644L1298 658L1290 656L1280 656Z'),0,2560)
+   // The cloth is folded under a little way past the old edge.
+   const hem='L-14 91L-28 101L-37 128L-33 190L-42 262L-37 344L-46 430L-41 508L-50 590L-45 660L-54 722'
+   const fold=new Path2D('M0 97'+hem+'H0Z'),edge=new Path2D('M0 97'+hem)
+   g.save();g.translate(-7,7);g.fillStyle='#1c070c80';g.fill(fold);g.restore()
+   mirror(fold,0,0)
+   g.save();g.clip(fold);g.lineJoin='round'
+   for(const [w,col] of [[16,'#4b0d1452'],[7,'#6d141d'],[4,'#c94a4c']]){
+    g.lineWidth=w;g.strokeStyle=col;g.stroke(edge)
+   }
+   g.restore()
+  }
+  g.drawImage(board,0,0)
+  return canvas
+ }
+ return {layout,paint:draw,finish,table}
 })()
