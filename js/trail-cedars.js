@@ -131,6 +131,12 @@ window.TrailCedars=(()=>{
   g.drawImage(cache.get(id),round((x+(left?15:-10))*4/3)-200,0)
   g.restore()
  }
+ function ahead(night){
+  const id=[0,2].map(n=>n+Number(night)).find(n=>!cache.has(n))
+  if(id==null)return false
+  cache.set(id,tree(id>1,night))
+  return true
+ }
  // The rhizomes follow the front edge of the camera plane. Use the
  // lake's leaf construction with different arcs on either side of a rock.
  const fans=[
@@ -172,5 +178,5 @@ window.TrailCedars=(()=>{
   }
   g.restore()
  }
- return {draw,floor,fork}
+ return {draw,floor,fork,ahead}
 })()

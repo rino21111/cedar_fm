@@ -322,11 +322,12 @@ window.DeckTrees=(()=>{
   }
   return atlas.tile(colors)
  }
- let planes
+ const plant=[slopes,stand,()=>oldCedar(558,false),()=>oldCedar(2186,true)]
+ let planes=[]
  const caches=[]
  function build(night){
   if(caches[+night])return caches[+night]
-  planes??=[slopes(),stand(),oldCedar(558,false),oldCedar(2186,true)]
+  plant.forEach((grow,i)=>planes[i]??=grow())
   const colors=night?moon:palettes
   const ends=colors.map((colors,i)=>twigs(i,colors))
   const parts=planes.map((p,i)=>({
@@ -334,8 +335,16 @@ window.DeckTrees=(()=>{
    speed:[.19,.34,.62,.58][i],tips:p.tips,ends:ends[min(i,2)]
   }))
   caches[+night]=parts
-  if(caches[+!night])planes=null
+  if(caches[+!night])planes=[]
   return parts
+ }
+ // One stand of trees at a time, before the view is needed.
+ function ahead(night){
+  if(caches[+night])return false
+  const next=plant.findIndex((_,i)=>!planes[i])
+  if(next<0)build(night)
+  else planes[next]=plant[next]()
+  return true
  }
  function sway(g,part,dx,s,t){
   const wind=s.calm?0:max(s.rain||0,window.ValleyDay?.at(s).wind??.42)
@@ -359,5 +368,5 @@ window.DeckTrees=(()=>{
   pine(tree,81,1,i%2?-119:119,209,(i%3-1)*8,i%5)
   return tree.tile((night?moon:palettes)[1+(i%3===1?0:1)])
  }
- return {build,sway,crown}
+ return {build,ahead,sway,crown}
 })()

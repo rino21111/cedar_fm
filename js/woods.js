@@ -180,7 +180,8 @@ window.Woods=(()=>{
   stroke(g,[-5,-3,-3,0,-3,-2,-1,.5,2,-3],'#788327',.9)
   g.restore()
  }
- function plate(r,img,night,s){
+ // What a finished plate depends on. Anything new here repaints it.
+ function look(r,night,s){
   // The view through the music room door can finish loading before the woodpile.
   const beach=r==='lake'?s.beachArt:null
   const yard=r==='yard'&&s.yardArt==='refined'
@@ -195,8 +196,29 @@ window.Woods=(()=>{
   // a second full-size hillside. Day and night both use the same drawing.
   const damp=r==='trail'&&ValleyDay.at(s).kind==='dew'
   const variant=Number(furnished)+'/'+Number(damp)+'/'+Pantry.variant(r,s)+'/'+Expansion.variant(r,s)+(r==='lake'?'/'+window.LowWater?.variant(s):'')
-  const hit=cache.get(key)
-  if(hit&&hit.variant===variant)return hit.el
+  return {key,variant,beach,yard,trail,falls,island,pass,damp}
+ }
+ // A plate begun ahead of time, one stage for each step.
+ let begun=null
+ function plate(r,img,night,s){
+  const now=look(r,night,s),{key,variant}=now,hit=cache.get(key)
+  if(hit?.variant===variant)return hit.el
+  const mine=begun?.key===key
+  const work=mine&&begun.variant===variant?begun.work:stages(now,r,img,night,s)
+  if(mine)begun=null
+  let step
+  do step=work.next();while(!step.done)
+  return step.value
+ }
+ // True when there was something to paint.
+ function ahead(r,img,night,s){
+  const now=look(r,night,s),{key,variant}=now
+  if(cache.get(key)?.variant===variant)return false
+  if(begun?.key!==key||begun.variant!==variant)begun={key,variant,work:stages(now,r,img,night,s)}
+  if(begun.work.next().done)begun=null
+  return true
+ }
+ function*stages({key,variant,beach,yard,trail,falls,island,pass,damp},r,img,night,s){
   const w=House.width(r)
   const el=falls?document.createElement('canvas'):SceneRaster.prepare(img,Math.round(w*4/3),720,null,r!=='lake')
   if(falls){el.width=1280;el.height=720;el.getContext('2d').drawImage(FernFalls.plate(),0,0)}
@@ -226,8 +248,11 @@ window.Woods=(()=>{
    const front=source.getContext('2d')
    front.translate(1280,0);front.scale(-1,1);front.drawImage(el,0,0)
    g.save();g.translate(1280,0);g.scale(-1,1)
+   yield
    YardGravel.paint(g)
+   yield
    YardView.paint(g)
+   yield
    YardCabin.paint(g)
    YardWheels.paint(g,source)
    g.restore()
@@ -244,8 +269,11 @@ window.Woods=(()=>{
   if(r==='trail'){
    g.save();g.resetTransform()
    if(trail){
+    yield
     TrailView.paint(g)
+    yield
     TrailPath.paint(g)
+    yield
    }else Inlet.clearSky(g)
    g.restore()
    for(const [x,y,z] of [[657,486,.94],[665,487,.57],[807,496,.75],[1036,491,.64],[1044,488,1.1]])flyAgaric(g,x,y,z)
@@ -276,6 +304,7 @@ window.Woods=(()=>{
   Expansion.landscape(g,r,s)
   g.restore()
   if(night){
+   yield
    // Separate the sky and its reflection from the warm ground. Preserve
    // texture in the shadows and compress sun flecks into patches of moonlight.
    try{
@@ -742,9 +771,10 @@ window.Woods=(()=>{
   g.restore()
  }
  function release(){
+  begun=null
   Inlet.release()
   for(const {el} of cache.values())SceneRaster.release(el)
   cache.clear()
  }
- return {background,foreground,door,sign,release}
+ return {background,foreground,door,sign,release,ahead}
 })()

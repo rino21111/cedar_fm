@@ -982,7 +982,37 @@ function warmHouse(){
  Scene.load('oven');Scene.load('spring-portrait')
  if(Expansion.installed(s.discover).length)Scene.load('fieldkits')
 }
+// A place is painted on the first visit, and that used to hold the door
+// shut in the dark. Paint the next one a piece at a time, while he stands.
+// Each job says whether it found something to paint, once its art is in.
+const porch=night=>s.deckArt==='refined'&&Terrace.ahead(Scene.art(night?'deck-night':'deck'))
+const outside=r=>night=>Woods.ahead(r,Scene.art(r),night,s)
+const woodland=night=>s.trailArt==='refined'&&(Inlet.ahead()||TrailView.stand()||TrailCedars.ahead(night))
+const yardJob=[['yard','props',...roomArt.yard],outside('yard')]
+const porchJob=[['deck','deck-night'],porch]
+const nextDoor={
+ bed:[porchJob],kitchen:[porchJob,yardJob],music:[yardJob],
+ yard:[[['lake'],woodland],[['trail','props',...roomArt.trail],outside('trail')]]
+}
+let aheadTimer
+function paintAhead(wait=900){
+ clearTimeout(aheadTimer)
+ const here=s.room
+ aheadTimer=runTimer(()=>{
+  if(s.room!==here)return
+  if(busy||modal.open||document.hidden||v.t-Math.max(lastWalk,motionTo)<.7){paintAhead(300);return}
+  const night=s.minute>=1110||s.minute<325
+  let late=false
+  for(const [art,paint] of nextDoor[here]){
+   art.forEach(Scene.load)
+   if(!art.every(Scene.art))late=true
+   else if(paint(night)){paintAhead(150);return}
+  }
+  if(late)paintAhead(800)
+ },wait)
+}
 function arrive(from){
+ if(nextDoor[s.room])paintAhead()
  $('#hud [data-act=home]').hidden=homeProperty.has(s.room)
  $('#hud [data-act=line]').hidden=!window.Climb?.route.includes(s.room)
  if(from&&homeRooms.includes(s.room)&&!homeRooms.includes(from))warmHouse()

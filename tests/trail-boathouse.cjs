@@ -21,7 +21,7 @@ async function boot(store,search=''){
  const world={
   Path2D:class {rect(){}},URLSearchParams,location,history:{replaceState:(_,title,url)=>{location.search=url}},
   localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},
-  matchMedia:()=>({matches:false}),performance,requestAnimationFrame:noop,addEventListener:noop,
+  matchMedia:()=>({matches:false}),performance,requestAnimationFrame:noop,setTimeout:noop,clearTimeout:noop,addEventListener:noop,
   document:{body:el,querySelectorAll:()=>[],addEventListener:(name,f)=>events[name]=f,
    createElement:()=>({querySelector:noop,addEventListener:noop})},
   UI:{$:()=>el,toast:noop,indicator:noop,modal:{},show:(_,kind,draw)=>draw({append:n=>panel=n})},

@@ -153,23 +153,35 @@ window.TrailView=(()=>{
   }
   g.globalAlpha=1
  }
- // Inlet owns and retires both sets of layers on the climb.
- function planes(){
-  const sky=sheet(),coast=sheet(),back=sheet(),near=sheet()
-  lake(sky);promontory(coast)
-  for(const g of [back,near]){
-   const deep=g===back
-   const trees=runs(g),{pine}=brush(trees)
-   for(let x=290,i=0;x<2290;i++){
-    const gap=min(abs(x-1300)/500,1)
-    const top=(deep?291:330)-gap*(deep?87:123)+sin(i*6.8)*13+cos(x*.71)*24
-    const h=437-top
-    pine(x,top,h*(.4+.11*sin(i*3.46)),h,deep?mist:blue)
-    x+=round(h*(.16+.041*cos(i*1.9)))
-   }
-   trees.flush()
+ // Inlet owns and retires both sets of layers on the climb. Pieces painted
+ // ahead wait here until it asks for them.
+ let waiting={}
+ function plane(key){
+  const g=sheet()
+  if(key==='sky'){lake(g);return g}
+  if(key==='coast'){promontory(g);return g}
+  const deep=key==='back',trees=runs(g),{pine}=brush(trees)
+  for(let x=290,i=0;x<2290;i++){
+   const gap=min(abs(x-1300)/500,1)
+   const top=(deep?291:330)-gap*(deep?87:123)+sin(i*6.8)*13+cos(x*.71)*24
+   const h=437-top
+   pine(x,top,h*(.4+.11*sin(i*3.46)),h,deep?mist:blue)
+   x+=round(h*(.16+.041*cos(i*1.9)))
   }
-  return {sky,coast,back,near}
+  trees.flush()
+  return g
+ }
+ const planeKeys=['sky','coast','back','near']
+ function planes(){
+  const layers={}
+  for(const key of planeKeys)layers[key]=waiting[key]||plane(key)
+  waiting={}
+  return layers
+ }
+ function ahead(){
+  const key=planeKeys.find(k=>!waiting[k])
+  if(key)waiting[key]=plane(key)
+  return !!key
  }
  // Each limb spreads in two ranks. The hanging fans overlap below it
  // and a few shorter sprays catch the sun above the bend.
@@ -373,14 +385,17 @@ window.TrailView=(()=>{
   }
  }
  let frame
+ function stand(){
+  if(frame)return false
+  const c=sheet(1920,429)
+  const trees=runs(c)
+  grove(trees)
+  trees.flush()
+  frame=c.canvas
+  return true
+ }
  function paint(g){
-  if(!frame){
-   const c=sheet(1920,429)
-   const stand=runs(c)
-   grove(stand)
-   stand.flush()
-   frame=c.canvas
-  }
+  stand()
   g.clearRect(0,0,1920,418)
   g.drawImage(frame,0,0)
  }
@@ -403,5 +418,5 @@ window.TrailView=(()=>{
   }
   g.restore()
  }
- return {paint,planes,animate}
+ return {paint,planes,ahead,stand,animate}
 })()

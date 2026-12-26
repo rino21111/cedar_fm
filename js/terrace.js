@@ -205,23 +205,38 @@ window.Terrace=(()=>{
   }
   return art
  }
+ function panes(art,img,night){
+  if(art.glass)return
+  const sky=surface(376,480),rail=surface(376,480)
+  for(const g of [sky,rail]){
+   g.scale(SceneRaster.scale,SceneRaster.scale)
+   g.translate(20,-43)
+  }
+  DeckValley.draw(sky,art.view,{minute:night?1230:635,rain:0,room:'deck'},{viewCenter:480},0,night,false,false)
+  if(art.floor)DeckBoards.draw(rail,art.floor,{minute:720,rain:0,calm:true},0,night)
+  rail.drawImage(art.front,0,0,1920,540)
+  window.Perch?.tubes(rail,{calm:true},null,1,img)
+  art.glass=[sky,rail].map(g=>SceneRaster.prepare(g.canvas,188,240,null,true))
+ }
+ // The kitchen and the porch share this view, and it is the longest job in
+ // the house. Paint one piece of it at a time before he gets to the door.
+ function ahead(img){
+  const night=img.key==='deck-night',art=refinedCache.get(img)
+  if(art?.front){
+   if(art.glass)return false
+   panes(art,img,night)
+  }else if(art)layers(img,null,true)
+  else if(!DeckTrees.ahead(night)&&!DeckView.ahead(night)){
+   refinedCache.set(img,{view:DeckValley.build(img,true),floor:DeckBoards.layer(night)})
+  }
+  return true
+ }
  // Look out from the kitchen at the west bay, with its actual bench
  // and chimes. Keep the valley and porch separate so moving the camera
  // changes the sight line, including through the four small panes.
  function through(ctx,img,s,eye,night,rain){
   const art=layers(img,null,s.deckArt==='refined'),open=s.open.kitchen
-  if(!art.glass){
-   const sky=surface(376,480),rail=surface(376,480)
-   for(const g of [sky,rail]){
-    g.scale(SceneRaster.scale,SceneRaster.scale)
-    g.translate(20,-43)
-   }
-   DeckValley.draw(sky,art.view,{minute:night?1230:635,rain:0,room:'deck'},{viewCenter:480},0,night,false,false)
-   if(art.floor)DeckBoards.draw(rail,art.floor,{minute:720,rain:0,calm:true},0,night)
-   rail.drawImage(art.front,0,0,1920,540)
-   window.Perch?.tubes(rail,{calm:true},null,1,img)
-   art.glass=[sky,rail].map(g=>SceneRaster.prepare(g.canvas,188,240,null,true))
-  }
+  panes(art,img,night)
   ctx.save();ctx.imageSmoothingEnabled=false
   if(open){ctx.beginPath();ctx.rect(84,70,73,176);ctx.clip()}
   else{
@@ -282,5 +297,5 @@ window.Terrace=(()=>{
  }
  const front=(ctx,img,s,v,t,night)=>porch(ctx,img,layers(img,null,s.deckArt==='refined'),s,v,t,night)
  const floor=img=>layers(img,null,true).floor
- return {paint,front,floor,through,outlook}
+ return {paint,front,floor,through,outlook,ahead}
 })()

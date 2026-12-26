@@ -121,6 +121,7 @@ window.Inlet=(()=>{
   if(!scenery.has(refined))scenery.set(refined,refined?TrailView.planes():build())
   return scenery.get(refined)
  }
+ const ahead=()=>!scenery.has(true)&&TrailView.ahead()
  // Snap the viewport once, then move each stand of trees in screen
  // pixels. Rounding the whole translation separately for each plane
  // makes slow scenery rock back and forth at fractional display scales.
@@ -196,5 +197,5 @@ window.Inlet=(()=>{
   for(const layers of scenery.values())for(const key of order)SceneRaster.release(layers[key].canvas)
   scenery.clear()
  }
- return {draw,clearSky,gap,release}
+ return {draw,clearSky,gap,release,ahead}
 })()

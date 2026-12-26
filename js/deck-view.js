@@ -10,7 +10,8 @@ window.DeckView=(()=>{
   g.translate(-left,0)
   return {tile,left:left*.75,width:width*.75,speed}
  }
- function build(night){
+ // The stages can be painted one at a time.
+ function*stages(night){
   const sky=layer(0,2560,.035),pass=layer(-600,3760,.097)
   const g=sky.tile.getContext('2d'),c=pass.tile.getContext('2d')
   const {ink,wash,puff,ridge}=RidgeArt(g,372,night)
@@ -39,6 +40,7 @@ window.DeckView=(()=>{
    puff(x,119-17*z+4*sin(.82*i),z,i%2?1:-1)
    ink(x,127+2*sin(.35*i),37,2,tint('#c8def9','#243b77'))
   }
+  yield
   ridge([0,122,560,108,785,136,907,112,964,115,1050,136,1162,119,1253,128,1329,134,1497,119,1579,128,1637,124,1720,137,1798,128,1901,107,2026,140,2184,105,2560,132],
    band(110,162,'#388ad7','#a0dafa','#142c61','#264175'))
   ridge([0,160,743,130,886,149,1013,135,1097,122,1260,151,1322,149,1411,136,1520,145,1662,134,1732,148,1808,138,1856,139,2015,124,2232,157,2560,143],
@@ -52,6 +54,7 @@ window.DeckView=(()=>{
    ink(x,y,w,1,tint('#def9ffa6','#6281ac69'))
    ink(x+16,y-2,w*.36,1,tint('#a7daff9d','#3c618bbe'))
   }
+  yield
   // Inlet below the eastern saddle, with the bright lee of a point,
   // broken reflections and a channel behind the little island.
   const coast=RidgeArt(g,186,night)
@@ -75,6 +78,7 @@ window.DeckView=(()=>{
    ink(x+w*.65,y-1,w*.32,1,tint('#ffedbe','#a1bed6'))
   }
 
+  yield
   // A V-shaped cutting cradles the railway. Leave the deck of the bridge
   // and its catenary to ValleyRail so the train never leaves the tracks.
   const cut=RidgeArt(c,372,night)
@@ -97,7 +101,21 @@ window.DeckView=(()=>{
   }
   cut.ridge([-600,157,0,125,985,175,1143,197,1214,236,1305,264,1364,271,1440,249,1542,221,1670,260,1811,302,1952,275,2111,212,2560,151,3160,205],
    shade(194,300,'#195672','#124263','#0a1833','#091937'),15)
+  yield
   return {sky,pass}
+ }
+ const begun=[]
+ function ahead(night){
+  const step=(begun[+night]??=stages(night)).next()
+  if(step.done)begun[+night]=function*(){return step.value}()
+  return !step.done
+ }
+ function build(night){
+  const work=begun[+night]??stages(night)
+  begun[+night]=null
+  let step
+  do step=work.next();while(!step.done)
+  return step.value
  }
  function shimmer(c,s,t,night,dx){
   c.save();c.translate(dx,0);c.scale(.75,.75)
@@ -114,5 +132,5 @@ window.DeckView=(()=>{
   }
   c.restore()
  }
- return {build,shimmer}
+ return {build,ahead,shimmer}
 })()
