@@ -164,12 +164,13 @@
    }
    function resize(){
     const w=root.clientWidth,h=root.clientHeight
-    scale=min(w/640,(h-76)/370)
+    const panel=root.lastElementChild,below=max(68,panel.offsetHeight)
+    scale=min(w/640,(h-below-8)/370)
     if(scale<=0)return
     cv.width=round(w/scale);cv.height=round(h/scale)
     cv.style.imageRendering=scale>=1?'pixelated':'auto'
-    root.lastElementChild.style.bottom=max(9,(h-68-H*scale)/2-84)+'px'
-    left=round((cv.width-W)/2);top=round((cv.height-H-68/scale)/2)
+    panel.style.bottom=max(9,(h-below-H*scale)/2-below-16)+'px'
+    left=round((cv.width-W)/2);top=round((cv.height-H-below/scale)/2)
     draw()
    }
    function commit(next){

@@ -121,19 +121,21 @@
    if(!c.isConnected){clearInterval(timer);observer.disconnect();return}
    const a=root.getBoundingClientRect(),b=picture.getBoundingClientRect(),k=b.height/picture.height
    const w=picture.width,h=picture.height
-   let top=Math.ceil((b.top-a.top)/k),left=Math.ceil((b.left-a.left)/k)
-   if(left>top)top=0;else left=0
-   c.hidden=top+left<1||document.hidden
+   let left=Math.ceil((b.left-a.left)/k),top=Math.max(0,Math.ceil((b.top-a.top)/k)),foot=Math.max(0,Math.ceil((a.bottom-b.bottom)/k))
+   if(left>Math.max(top,foot))top=foot=0;else left=0
+   c.hidden=top+foot+left<1||document.hidden
    if(c.hidden)return
-   const wide=w+left*2,tall=h+top*2
+   const wide=w+left*2,tall=h+top+foot
    if(c.width!==wide||c.height!==tall){c.width=wide;c.height=tall}
    Object.assign(c.style,{inset:'auto',left:b.left-a.left-left*k+'px',top:b.top-a.top-top*k+'px',width:wide*k+'px',height:tall*k+'px'})
    g.imageSmoothingEnabled=false
-   const gap=top||left,size=top?h:w,deep=Math.max(4,Math.round(h*(top?band:side)/540))
+   const size=left?w:h,deep=Math.max(4,Math.round(h*(left?side:band)/540))
    // Whatever stands at the sides turns up again in the margin, so that goes dark
    // sooner than bare boards do.
-   const far=left?size*(deep>h*.05?.105:.05):Math.min(Math.max(gap,size*.09),Math.max(size*.17,deep*2.2))
    for(const end of [0,1]){
+    const gap=left||(end?foot:top)
+    if(!gap)continue
+    const far=left?size*(deep>h*.05?.105:deep>h*.02?.05:.035):Math.min(Math.max(gap,size*.09),Math.max(size*.17,deep*2.2))
     g.save()
     if(left){g.translate(end?left+w:left,0);if(end)g.scale(-1,1)}
     else{g.transform(0,1,1,0,0,end?top+h:top);if(end)g.scale(-1,1)}

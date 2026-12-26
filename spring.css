@@ -8,6 +8,8 @@
 .ff-table p{margin:0;pointer-events:none;text-align:center;position:absolute;bottom:max(2.4%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);color:var(--say);text-shadow:var(--say-edge);font:500 clamp(15px,3.45cqh,24px)/1.18 var(--pixel);width:max-content;max-width:94%;padding:.38em .85em;text-wrap:balance}
 .ff-table p:empty{display:none}
 @container (aspect-ratio < 1.25){.ff-table p{top:calc(50% + 28.125cqw + 2cqh);bottom:auto;background:transparent;border:none;font-size:clamp(16px,4.8cqw,24px)}}
+/* The ivy hangs from the top of the picture, so it stays at the top of the window. */
+@container (aspect-ratio > 1.25){.ff-table.ff-hob:not(.ff-upright) canvas{align-self:start}}
 @container (width < 620px){
  .ff-table p[data-swatch]:not([data-swatch=""]):before{content:"";display:inline-block;vertical-align:middle;width:1.08em;height:1.08em;border-radius:100%;margin-right:.6em;border:2px solid #ffdfac;background:var(--liquor)}
 }

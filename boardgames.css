@@ -42,9 +42,9 @@
 /* The shelf and the table share the room's quiet controls. */
 .game-shelf{font-family:var(--pixel);position:absolute;inset:0;overflow:hidden;touch-action:none}
 .game-shelf canvas{display:block;width:100%;height:100%;outline:none;image-rendering:pixelated}
-.game-shelf>div{position:absolute;bottom:max(9px,env(safe-area-inset-bottom));width:100%;text-align:center;color:#ffe1b1;text-shadow:0 2px 2px #21131a;pointer-events:none}
-.game-shelf small{font:inherit;text-shadow:0 2px 1px #2b1516,0 0 5px #27111c;font-size:clamp(14px,2.2vw,19px)}
+.game-shelf>div{position:absolute;bottom:max(9px,env(safe-area-inset-bottom));width:100%;text-align:center;color:var(--say);text-shadow:var(--say-edge);pointer-events:none}
+.game-shelf small{font:inherit;font-size:clamp(14px,2.2vw,max(19px,2.2dvh))}
 .game-shelf nav{display:flex;justify-content:center;gap:10px;margin-top:5px}
-.game-shelf button{min-height:36px;padding:4px 13px;background:repeating-linear-gradient(78deg,#7e431608 0 1px,transparent 1px 5px),linear-gradient(157deg,#ffedbf,#f6d39e);border:1px solid #784624;border-radius:3px 5px 2px 6px;box-shadow:inset 1px 1px #fff7dc,0 2px #cc8743,0 3px #543025,0 6px 9px #1c0d1666;color:#44251e;text-shadow:none;font:inherit;font-size:clamp(15px,2.5vw,20px);pointer-events:auto;cursor:pointer}
+.game-shelf button{min-height:36px;padding:.2em .65em;background:repeating-linear-gradient(78deg,#7e431608 0 1px,transparent 1px 5px),linear-gradient(157deg,#ffedbf,#f6d39e);border:1px solid #784624;border-radius:3px 5px 2px 6px;box-shadow:inset 1px 1px #fff7dc,0 2px #cc8743,0 3px #543025,0 6px 9px #1c0d1666;color:#44251e;text-shadow:none;font:inherit;font-size:clamp(15px,2.5vw,max(20px,2.33dvh));pointer-events:auto;cursor:pointer}
 .game-shelf button:hover{filter:brightness(1.07)}
 .game-shelf button:focus-visible{outline:2px solid #ffae36;outline-offset:3px}

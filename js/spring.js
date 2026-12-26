@@ -595,6 +595,7 @@
  function worktop(host,s,api,setup){
   host.innerHTML='<section class="ff-table"><canvas width="1280" height="720" tabindex="0"></canvas><p role="status"></p></section>'
   const el=host.querySelector('.ff-table'),canvas=el.querySelector('canvas'),words=el.querySelector('p')
+  el.classList.toggle('ff-hob',setup===brewing)
   window.Scene?.beyond?.(el,canvas,setup===brewing?14:64,setup===brewing?14:22)
   const g=canvas.getContext('2d')
   g.setTransform(scale,0,0,scale,0,0);g.imageSmoothingEnabled=false

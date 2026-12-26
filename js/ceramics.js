@@ -1087,7 +1087,7 @@ window.Ceramics=(()=>{
   let highlight=initialSlot(),overwrite=-1,inspect=false
   host.innerHTML='<section class="clay-bench"><canvas tabindex="0" aria-label="Potter’s wheel"></canvas><div class="clay-link"></div><div class="clay-swatches"></div><footer><p role="status"></p><div class="clay-tools"></div></footer></section>'
   const $=q=>host.querySelector(q),root=$('.clay-bench'),canvas=$('canvas'),g=canvas.getContext('2d')
-  window.Scene?.beyond?.(root,canvas,14)
+  window.Scene?.beyond?.(root,canvas,14,6)
   const tray=$('.clay-tools'),swatches=$('.clay-swatches'),link=$('.clay-link'),caption=$('p')
   const painter=surface(),plates={}
   const art=id=>plates[id]??=LeafLight.plate(id,api.art(id),s)
@@ -1332,6 +1332,9 @@ window.Ceramics=(()=>{
    const sc=min(h/height,a/width)
    canvas.width=round(width*4/3);canvas.height=round(height*4/3)
    canvas.style.width=round(width*sc)+'px';canvas.style.height=round(height*sc)+'px'
+   // The fern, ivy and flue hang from the top of the picture, so keep it at
+   // the top of the window until there's too much bench left over below.
+   canvas.style.alignSelf=height*sc>h*.7?'start':''
    range={width,height,x:(960-width)/2,tall,sc}
    g.setTransform(canvas.width/width,0,0,canvas.height/height,-range.x*canvas.width/width,0)
    g.imageSmoothingEnabled=false
