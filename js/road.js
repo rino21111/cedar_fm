@@ -511,7 +511,7 @@ function signs(g,q,s,t,w,X,lit=false){
    if(!lit)raised(g,q,x,()=>chime(g,q,x-(s.discover.bellPath?138:77),s.calm?0:t))
    if(!s.discover.bellPath)continue
   }
-  const a=id==='yard'?-min(133,w*.137):id==='halt'?(s.haltArt==='refined'?min(179,max(0,w*.315-96)):min(133,w*.073)):id==='meadow'?min(186,w*.184):-min(241,w*.211)
+  const a=id==='yard'?-min(133,w*.137):id==='halt'?(s.haltArt==='refined'?min(179,max(0,w*.315-(w>650?90:96))):min(133,w*.073)):id==='meadow'?min(186,w*.184):-min(241,w*.211)
   const directions=[[id,0]]
   if(id==='shed')directions.push(['yard',-1],[s.discover.bellPath?'meadow':'halt',1])
   if(id==='meadow')directions.push(['shed',-1],['halt',1])
