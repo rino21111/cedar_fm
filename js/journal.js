@@ -207,6 +207,15 @@ window.Journal=(()=>{
    g.fillStyle='#8d6036';g.fillRect(0,0,w,h)
   }
  }
+ function fishInk(parent,id,seen,w,h,wide){
+  const g=canvas(parent,w,h,seen?'':'fj-shade')
+  // Deep fish are held by their height, so no fin is cut off.
+  FishArt.draw(g,id,w/2,h/2,Math.min(wide,h*.91/FishArt.ratio(id)))
+  if(!seen){
+   g.globalCompositeOperation='source-in'
+   g.fillStyle='#8d6036';g.fillRect(0,0,w,h)
+  }
+ }
  function signature(parent){
   const g=canvas(parent,166,85,'fj-signature')
   g.translate(60,46);g.scale(1.45,1.45)
@@ -383,14 +392,7 @@ window.Journal=(()=>{
       mini.classList.add('fj-land')
       photo(mini,all.at(-1))
      }else if(key==='birds')birdInk(mini,first?.q||birdOrder[0],!!first)
-     else if(key==='fish'){
-      const g=canvas(mini,220,106)
-      FishArt.draw(g,first?.id||'bluegill',110,53,186)
-      if(!first){
-       g.globalCompositeOperation='source-in';g.fillStyle='#976d44';g.fillRect(0,0,220,106)
-       g.canvas.className='fj-shade'
-      }
-     }
+     else if(key==='fish')fishInk(mini,first?.id||'bluegill',!!first,220,106,186)
      else if(first)renderItem(mini,first,true)
      else if(key==='secrets')mini.classList.add('fj-mount')
      else mini.innerHTML=UI.icon(({books:'book',pantry:'mug'})[key])
@@ -423,8 +425,8 @@ window.Journal=(()=>{
      if(entry)controls.push(bt)
      else bt.disabled=true
      if(key==='birds')birdInk(holder,birdOrder[i],!!entry)
+     else if(key==='fish')fishInk(holder,fishList[i].id,!!entry,248,108,205)
      else if(!entry)holder.classList.add('fj-mount')
-     else if(key==='fish')FishArt.draw(canvas(holder,248,108),entry.id,124,54,205)
      else renderItem(holder,entry,true)
      el(bt,'span','fj-serial',n)
     }

@@ -48,7 +48,6 @@
 .fj-sprig{position:absolute;bottom:.35em;right:.58em;width:30%;transform:rotate(6deg);image-rendering:pixelated;pointer-events:none}
 .fj-grid-fish .fj-slot .fj-art{width:78%;height:70%}
 .fj-grid-fish .fj-slot[aria-pressed=true]:after,.fj-grid-records .fj-slot[aria-pressed=true]:after,.fj-grid-pantry .fj-slot[aria-pressed=true]:after{left:5%;right:5%;transform:rotate(-5deg)}
-.fj-grid-fish .fj-slot:disabled .fj-art{width:59%}
 .fj-mount:before,.fj-mount:after{content:'';position:absolute;inset:9% 11%;--arm:linear-gradient(#9c734c6b,#9c734c6b);background:var(--arm) left top/22% .09em,var(--arm) left top/.09em 26%,var(--arm) right bottom/22% .09em,var(--arm) right bottom/.09em 26%;background-repeat:no-repeat}
 .fj-mount:after{transform:scaleX(-1)}
 .fj-sub{display:flex;justify-content:space-between;padding:.26em 0 .54em;gap:.35em;border-bottom:1px solid var(--rule)}

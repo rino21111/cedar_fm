@@ -23,7 +23,8 @@
 .bas-print span{display:block;font:600 2cqw/2.3 var(--pixel);letter-spacing:.14em}
 .bas-album .bas-note{color:#47221a;text-align:left}
 .bas-note h2{margin:0 0 2cqw;font:700 3.18cqw/1.08 var(--pixel);color:#8c351e}
-.bas-note p{margin:0;font:400 2.51cqw/1.42 var(--pixel)}
+/* Room for the longest note, so the arrows stay put as the pages turn. */
+.bas-note p{margin:0;font:400 2.51cqw/1.42 var(--pixel);min-height:5.68em}
 .bas-note nav{display:flex;align-items:center;justify-content:center;margin-top:2cqw;font-size:2.6cqw;gap:2.5cqw}
 .bas-note button{background:none;padding:0;width:max(36px,5.5cqw);height:max(36px,5.5cqw);font:700 4.5cqw/1 var(--pixel);color:#782616}
 .bas-note button:active{color:#cc5b17}
