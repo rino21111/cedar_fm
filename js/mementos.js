@@ -329,7 +329,7 @@ window.Mementos=(()=>{
     ctx.globalCompositeOperation='multiply';px(ctx,0,0,pw,ph,night?'#a094b4':'#f0c8a8')
     ctx.globalCompositeOperation='destination-in';ctx.drawImage(shelfCoach(false,pw,ph),0,0)
    }
-   tiles[key]=toy?SceneRaster.settle(cel,.28):cel
+   tiles[key]=cel
   }
   const cel=tiles[key]
   SceneRaster.stamp(g,cel,x,y,round(cel.width/2),cel.height)

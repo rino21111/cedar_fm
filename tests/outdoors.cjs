@@ -54,7 +54,7 @@ test('yard variants cache separately, update after a harvest and draw the live i
  const canvas=()=>({getContext:()=>brush})
  const surface=name=>({paint:()=>steps.push(name),animate:noop})
  const {Woods}=load('woods',{
-  SceneRaster:{prepare:canvas,settle:x=>x},Scene:{art:()=>null},PanelType:{legend:noop},
+  SceneRaster:{prepare:canvas},Scene:{art:()=>null},PanelType:{legend:noop},
   House:{width:()=>960,yardPath:{sign:[841,293]}},document:{createElement:canvas},
   Inlet:{gap:()=>steps.push('gap'),draw:()=>steps.push('water')},
   YardCabin:surface('cabin'),YardGravel:surface('gravel'),YardView:surface('trees'),YardWheels:surface('wagon'),

@@ -459,25 +459,6 @@ window.SceneRaster=(()=>{
   g.putImageData(frame,0,0)
   return tile
  }
- // Tame single-pixel spikes in hand-drawn cels. Integrate coverage and
- // colour together so silhouettes pick up the local backdrop without a
- // black fringe. This only runs when a small static cel is constructed.
- function settle(c,strength=.34){
-  const w=c.width,h=c.height,g=c.getContext('2d')
-  let pixels
-  try{pixels=g.getImageData(0,0,w,h)}catch(e){if(e.name==='SecurityError')return c;throw e}
-  const d=pixels.data,src=d.slice(),stride=w*4
-  const center=1-strength,side=strength/4
-  for(let y=1;y<h-1;y++)for(let i=(y*w+1)*4;i<((y+1)*w-1)*4;i+=4){
-   const a=src[i+3]*center,b=src[i-1]*side,k=src[i+7]*side,l=src[i-stride+3]*side,r=src[i+stride+3]*side
-   const sum=a+b+k+l+r
-   if(!sum)continue
-   d[i+3]=sum
-   for(let j=i;j<i+3;j++)d[j]=(src[j]*a+src[j-4]*b+src[j+4]*k+src[j-stride]*l+src[j+stride]*r)/sum
-  }
-  g.putImageData(pixels,0,0)
-  return c
- }
  // Center or foot anchors are given in world units, offsets in cel pixels.
  function stamp(g,img,x,y,cx,cy){
   const m=g.getTransform()
@@ -568,5 +549,5 @@ window.SceneRaster=(()=>{
   g.globalCompositeOperation='destination-in';g.drawImage(stencil,0,0)
   g.restore()
  }
- return {dusk,loadImage,air,sweep,release,stageRaster,bedroom,cel,nativeCel,prepare,fernPool,pens,shape,dapple,stamp,illustration,settle,width,height,snap,hard,slope,thicket,scale}
+ return {dusk,loadImage,air,sweep,release,stageRaster,bedroom,cel,nativeCel,prepare,fernPool,pens,shape,dapple,stamp,illustration,width,height,snap,hard,slope,thicket,scale}
 })()

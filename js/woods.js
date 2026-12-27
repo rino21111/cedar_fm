@@ -161,7 +161,7 @@ window.Woods=(()=>{
     for(const dx of [1.7,6.4])fill(c,u+dx,-37,3.5,3.5,ivory)
     fill(c,u+2,-31,8,1,edge)
    }
-   tiles.set(key,SceneRaster.settle(tile,.26))
+   tiles.set(key,tile)
   }
   g.save();g.imageSmoothingEnabled=false;g.drawImage(tiles.get(key),x-60,y-57,120,66);g.restore()
  }

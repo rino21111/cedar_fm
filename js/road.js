@@ -276,7 +276,7 @@ function deck(g,x){
 // single, native-grid cel, so scratches stay put as the camera tracks.
 const fixtures=new Map()
 function fixture(id,w,h,paint){
- if(!fixtures.has(id))fixtures.set(id,SceneRaster.settle(sheet(w,h,paint),.23))
+ if(!fixtures.has(id))fixtures.set(id,sheet(w,h,paint))
  return fixtures.get(id)
 }
 function pin(g,x,y){

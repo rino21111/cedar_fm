@@ -28,7 +28,6 @@ window.Pastimes=(()=>{
   const c=img.getContext('2d')
   c.imageSmoothingEnabled=false
   paint(c,SceneRaster.pens(c),SceneRaster.shape(c)(0,0))
-  SceneRaster.settle(img,.17)
   tiles.set(key,img)
   return img
  }

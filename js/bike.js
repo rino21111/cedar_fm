@@ -2297,7 +2297,6 @@ function turnout(g,dark){
   box(23,14,5,5,red);dot(24,14,twine,3)
   box(35,25,17,5,paper);dot(37,27,walnut,6);dot(45,27,edge,4)
   if(dark)SceneRaster.dusk(b,'#17264caa')
-  SceneRaster.settle(tile,.28)
  }
  SceneRaster.stamp(g,tile,892.5,337.5,35,33)
 }

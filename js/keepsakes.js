@@ -416,7 +416,7 @@
     a.resetTransform();a.globalCompositeOperation='source-atop'
     box(a,0,0,w,h,night)
    }
-   details.set(name,key==='barrel'?c:SceneRaster.settle(c,.39))
+   details.set(name,c)
   }
   return details.get(name)
  }

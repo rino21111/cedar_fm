@@ -441,7 +441,6 @@ function foldedMap(g,dark){
   box(6,-2,6,9,dark?'#872a1b':'#bf3416');dot(6,-2,dark?'#ef9140':'#ffb354',6)
   box(6,1,6,2,'#772216')
   if(dark)box(1,1,38,12,'#140a1e54')
-  SceneRaster.settle(map,.22)
  }
  SceneRaster.stamp(g,map,923.25,200.25,23,15)
 }

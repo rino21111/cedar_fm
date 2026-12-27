@@ -509,7 +509,7 @@ window.Pantry=(()=>{
      case 'trout':tin(c);break
     }
     if(night)blend(c,scene?'#131c3c59':'#26113352')
-    cache.set(tag,{el:journal?el:SceneRaster.settle(el,scene?.31:.13),ax:round(62*unit),ay:round(108*unit)})
+    cache.set(tag,{el,ax:round(62*unit),ay:round(108*unit)})
    }
   }
   const {el,ax,ay}=cache.get(tag)

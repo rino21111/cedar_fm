@@ -658,7 +658,6 @@ window.TeaLife=(()=>{
    for(const x of [15,75]){
     box(x-2,8,5,4,bronze);dot(x-2,8,gold,5);dot(x-1,9,light,2)
    }
-   SceneRaster.settle(a,.31)
   }
   SceneRaster.stamp(g,bridgePull,1069.5,318.75,45,19)
   const m=d.teaMirrors
