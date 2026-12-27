@@ -42,7 +42,7 @@ const bulbs={
  passage:[[489,110,202]],
  carriage:[[122,178,227],[275,178,246],[417,178,249],[557,178,245],[696,178,241],[843,178,211]],
  glasshouse:[[55,166,181],[229,108,257],[473,108,244],[790,108,278]],
- halt:[[193,169,200],[907,155,229]],shed:[[356,214,170],[801,97,96]],meadow:[],
+ halt:[[671,300,150,'nightLine'],[868,143,215]],shed:[[356,214,170],[801,97,96]],meadow:[],
  lodge:[[127,100,257],[815,220,216],[913,111,217],[437,445,186]],
  island:[],camp:[[750,214,129]],spring:[[842,312,131]],
  station:[[412,218,148],[324,282,77],[705,350,119]],
@@ -93,6 +93,8 @@ function lampOn(s,x,name){
  const r=s.room
  if(r==='basement'&&(x===217&&s.discover.dial||x===908&&s.discover.floorDark))return false
  if(name==='refugeFire')return !!window.Refuge?.lit(s)
+ // The open carriage door lights the boards, once there is a train.
+ if(name==='nightLine')return !!s.discover.nightLine
  if(name==='porch'&&s.lamps.porch==null&&s.minute>=348&&s.minute<1050)return false
  return !name||s.lamps[name]!==false
 }
