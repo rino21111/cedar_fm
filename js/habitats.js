@@ -398,7 +398,7 @@ window.CedarHabitat=(()=>{
  }
  // Fog, cloud and haze over the hills behind these places. The lakes
  // paint their own.
- const distant={falls:'spring',meadow:'meadow',shed:'shed',station:'station'}
+ const distant={camp:'camp',falls:'spring',meadow:'meadow',shed:'shed',station:'station'}
  function distance(g,id,img,t,sky){
   const {crop,width,height}=sites[id],room=distant[id]
   if(!room)return

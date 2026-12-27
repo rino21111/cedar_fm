@@ -1046,7 +1046,7 @@ const nextDoor={
  bed:[porchJob],kitchen:[porchJob,...yardJobs],music:yardJobs,basement:[loungeJob,...yardJobs],
  yard:[woodsJob,trailJob],
  trail:[shoreJob,stop('spring'),...yardJobs],lake:[shedJob,stop('spring')],spring:[hideawayJob,woodsJob,trailJob,shoreJob],station:yardJobs,sauna:[stop('spring')],passage:[shoreJob],
- lodge:[stop('camp')],boathouse:[shoreJob,boatJob,stop('island'),stop('camp')],island:[boatJob,shoreJob],camp:[lookoutJob,boatJob],
+ lodge:[stop('camp')],boathouse:[shoreJob,boatJob,stop('island'),stop('camp')],island:[boatJob,shoreJob],camp:[[['camp'],()=>s.discover.binoculars&&s.campArt==='refined'&&OpticsLand.ahead()],lookoutJob,boatJob],
  shed:[stop('meadow')],meadow:[stop('halt'),stop('shed')],halt:[stop('meadow')]
 }
 let aheadTimer

@@ -373,9 +373,9 @@ window.WeatherArt=(()=>{
  let lastVista,depth,skylight
  function matte(img,s){
   const room=s.room
-  // Only the falls are repainted through the binoculars. Elsewhere the
-  // lens still has the source's own trees and ironwork in front.
-  const key=s.lens&&room!=='spring'?room+' lens':room
+  // The falls and the camp are repainted through the binoculars too. The
+  // others still have the source's own trees and ironwork in front.
+  const key=s.lens&&room!=='spring'&&room!=='camp'?room+' lens':room
   if(lastVista===key)return
   const plate=sheet(1280,424)
   plate.drawImage(img,0,0,1280,720)
