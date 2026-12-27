@@ -158,7 +158,7 @@ window.WeatherArt=(()=>{
  }
  // A second wisp crosses the road and disappears behind the tree line.
  function inlet(g,s,t,night,layer,offset){
-  const w=air(s)
+  const w=s.air||air(s)
   if(!w)return
   const gold=!night&&(s.minute<510||s.minute>1020),x=719+offset
   if(layer==='sky')high(g,w,t,night,gold,-210,1880,x,144,0)

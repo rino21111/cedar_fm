@@ -371,9 +371,34 @@ window.OpticsLand=(()=>{
   const {width,height,crop}=CedarHabitat.sites.camp,u=1280/1672,v=720/941
   g.drawImage(campsite,crop[0]*u,crop[1]*v,crop[2]*u,crop[3]*v,0,0,width,height)
  }
- function rooms(g,id,img){
+ // The corner of the driveway, facing the lake as it does in the room.
+ // The inlet and its weather lie behind a gap between the cedars.
+ let corner
+ function driveway(g,img,sky,t){
+  if(!corner){
+   corner=layer(1280,720)
+   corner.save();corner.translate(1280,0);corner.scale(-1,1)
+   corner.drawImage(SceneRaster.prepare(img,1280,720),0,0)
+   corner.restore()
+   YardView.paint(corner)
+   YardCabin.paint(corner)
+  }
+  const {width,height,crop}=CedarHabitat.sites.yard
+  const w=crop[2]*1280/1672,h=crop[3]*720/941,x=1280-w
+  g.save()
+  g.beginPath();g.rect(0,0,width,height);g.clip()
+  g.scale(width/w,height/h);g.translate(-x,0)
+  g.save();g.scale(4/3,4/3)
+  // The lens has its own evening. It shades this with the trees.
+  Inlet.draw(g,{room:'yard',yardArt:'refined',minute:640,rain:sky.rain,air:sky.air,calm:sky.calm,discover:{}},{},t,false)
+  g.restore()
+  g.drawImage(corner.canvas,0,0)
+  g.restore()
+ }
+ function rooms(g,id,img,sky,t){
   if(!window.RoomArt?.get)return
   if(id==='camp')return camp(g,img)
+  if(id==='yard')return driveway(g,img,sky,t)
   if(!shared.has(id))return
   const state={room:id,[id+'Art']:'refined'}
   const pass=RoomArt.get(state)

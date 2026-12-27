@@ -452,6 +452,7 @@ window.CedarHabitat=(()=>{
   const {image,extra,near}=sites[id]||{}
   if(shot?.sky?.refined&&['trail','lake','offshore','island'].includes(id))
    return [image,extra,near,'lake'].filter(Boolean)
+  if(shot?.sky?.refined&&id==='yard')return [image,'cove','inlet-sky']
   return [image,extra,near,id==='summit'&&'valley'].filter(Boolean)
  }
  const preload=shot=>Promise.all(layers(shot?.site||'trail',shot).map(Scene.load))
