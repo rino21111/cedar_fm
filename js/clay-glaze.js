@@ -540,38 +540,66 @@ window.ClayFinish=(()=>{
   }
  }
 
- // The zinc bath belongs on the wheel. Keep the back rim behind the
+ // The side of the bath is turned wood. Each pixel takes one of a few
+ // tones, with the steps between them broken up, like the wheel and kiln.
+ let wall
+ function turned(){
+  const w=397,h=98,c=document.createElement('canvas')
+  c.width=w;c.height=h
+  const g=c.getContext('2d'),image=g.createImageData(w,h)
+  const tones=[[42,14,14],[78,28,18],[120,45,22],[161,69,29],[200,102,42],[233,146,64],[251,192,102],[255,228,158]]
+  const mesh=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5]
+  for(let x=0;x<w;x++){
+   const v=(x-198)/198,u=Math.sqrt(1-v*v),around=Math.asin(v)*190
+   const top=round(5+23*u),deep=round(13+54*u)
+   const light=.36+.3*u-.14*v+.24*exp(-((v+.46)**2)*77)+.1*exp(-((v-.72)**2)*150)
+   for(let k=-3;k<deep;k++){
+    let l=light
+    if(k===-3||k===deep-1)l=.1
+    else if(k===-2)l+=.36
+    else if(k<4)l+=.17-k*.03
+    else if(k<6)l*=.42
+    else if(k>deep-7)l*=k===deep-6?1.25:.55
+    else{
+     // Turning rings and short streaks of grain, like the wheel beneath it.
+     const row=k>>1,n=i=>abs(sin(i*121.7+68.1)*25712.6)%1
+     l+=(n(row)-.5)*.11+(n(floor((around+n(row+40)*30)/(9+row%5*4))*17+row)-.5)*.14
+     if(k===floor(deep*.4))l*=.62
+     else if(k===floor(deep*.4)+1)l+=.16
+     l-=(k/deep)**2*.2
+    }
+    const step=clamp(l,.04,.98)*7+(mesh[(k+4)%4*4+x%4]/16-.47)*.8
+    const tone=tones[clamp(round(step),0,7)],at=((top+k)*w+x)*4
+    image.data[at]=tone[0];image.data[at+1]=tone[1];image.data[at+2]=tone[2];image.data[at+3]=255
+   }
+  }
+  g.putImageData(image,0,0)
+  return c
+ }
+ // The wooden bath belongs on the wheel. Keep the back rim behind the
  // bisque and let the waterline cut across the rotating surface.
  function bath(g,id,front,ripple){
   const {oval,box,dot,line}=SceneRaster.pens(g),base=raw[id]
   if(!front){
    oval(486,356,183,31,'#220d12b0')
    oval(480,350,167,28,'#351817')
-   for(let i=0;i<70;i++){
+   for(let i=0;i<58;i++){
     const r=161+round(.44*i)
     oval(480,348-i,r,26,i%4?'#9f6139':'#894227')
    }
    oval(480,291,199,27,'#402017');oval(480,290,197,26,'#f6c377')
    oval(480,290,193,25,'#562719');oval(480,290,190,22,'#b36a36')
-   oval(480,291,187,19,rgb(base))
+   oval(480,291,187,19,rgb(base,.7));oval(480,293,184,17,rgb(base))
+   for(const [x,y,w] of [[372,287,46],[391,289,19],[534,283,38],[556,285,61],[590,287,17],[334,294,22],[617,295,15]])
+    dot(x,y,rgb(base,1.17),w)
    return
   }
   for(let i=0;i<19;i++){
    const r=round(187*Math.sqrt(1-(i/19)**2))
    dot(480-r,291+i,rgb(base,1-.003*i),2*r)
   }
-  for(let x=-198;x<=198;x++){
-   const v=x/198,u=Math.sqrt(1-v*v)
-   const y=round(289+23*u),h=round(13+54*u)
-   const l=clamp(.62+.52*u-.31*v+.38*exp(-((v+.46)**2)*77),.24,1.6)
-   const base=[154,92,51]
-   box(480+x,y,1,h,rgb(base,l))
-   box(480+x,y+h-6,1,6,rgb(base,l*.6));dot(480+x,y+h-7,rgb(base,l*1.1))
-   box(480+x,y+7,1,3,rgb(base,.64*l));dot(480+x,y+10,rgb(base,1.08*l))
-   box(480+x,y-1,1,6,rgb([209,148,83],l))
-   dot(480+x,y-2,rgb([255,202,116],l))
-   dot(480+x,y-3,'#60351e')
-  }
+  wall??=turned()
+  g.drawImage(wall,282,284)
   for(const d of [-1,1]){
    const x=480+153*d
    box(x-10,315,20,24,'#623b23');box(x-8,314,16,24,'#874823')
