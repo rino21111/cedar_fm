@@ -1,7 +1,7 @@
 /* Cedar 35. Etched marks and the counter sit on the glass, outside the negative. */
 .cf-view{width:100%;height:100%;display:grid;place-items:center;container-type:size;font:clamp(15px,2.4vmin,max(21px,2.33dvh)) var(--pixel);color:#fce2b8;background:radial-gradient(ellipse at 45% 35%,#443733,#171419 76%)}
 .cf-body{--e:max(2px,round(.222dvh,1px));display:flex;flex-direction:column;align-items:center;gap:clamp(15px,3cqh,26px);padding:clamp(12px,2.65cqh,25px);background:var(--leather) 0 0/calc(64*var(--e)) auto #292328;image-rendering:pixelated;border:var(--e) solid #100c10;box-shadow:inset 0 0 0 var(--e) #8d6d50,inset 0 var(--e) 0 var(--e) #cfa878,inset 0 0 0 calc(2*var(--e)) #171217,0 calc(3*var(--e)) #0c090c}
-.cf-glass{position:relative;width:min(88cqw,calc(135cqh - 111px),max(1130px,125.6dvh));box-shadow:0 0 0 calc(2*var(--e)) #0f0c11,0 0 0 calc(3*var(--e)) #765741,0 var(--e) 0 calc(3*var(--e)) #ad8660}
+.cf-glass{position:relative;width:min(88cqw,calc(135cqh - max(111px,11.6dvh)),max(1130px,125.6dvh));box-shadow:0 0 0 calc(2*var(--e)) #0f0c11,0 0 0 calc(3*var(--e)) #765741,0 var(--e) 0 calc(3*var(--e)) #ad8660}
 .cf-glass canvas{display:block;width:100%;aspect-ratio:3/2;touch-action:none;cursor:grab;image-rendering:pixelated;outline:none}
 .cf-glass canvas:active{cursor:grabbing}
 .cf-glass aside{position:absolute;pointer-events:none}
@@ -22,7 +22,7 @@
 .cf-body nav,.cf-knob{display:flex;align-items:center;justify-content:center;gap:clamp(6px,.8cqw,14px)}
 .cf-knob{gap:var(--e);background:repeating-linear-gradient(90deg,#6b5847 0 var(--e),transparent var(--e) calc(3*var(--e))) center bottom/100% calc(3*var(--e)) no-repeat,#120f15;box-shadow:0 0 0 var(--e) #0d0a0e,0 calc(2*var(--e)) #57483f}
 .cf-knob output{width:4.35em;padding-bottom:4px;text-align:center;color:#ffbd61}
-.cf-body button{min-height:44px;min-width:39px;padding:0 .52em;border-radius:0;border:var(--e) solid #120d11;background:linear-gradient(#514340 0 80%,#40343a 80%);box-shadow:inset 0 var(--e) #9b8065,inset 0 calc(-1*var(--e)) #2a2127,0 var(--e) #0b080b}
+.cf-body button{min-height:max(44px,4.9dvh);min-width:max(39px,4.3dvh);padding:0 .52em;border-radius:0;border:var(--e) solid #120d11;background:linear-gradient(#514340 0 80%,#40343a 80%);box-shadow:inset 0 var(--e) #9b8065,inset 0 calc(-1*var(--e)) #2a2127,0 var(--e) #0b080b}
 .cf-body button.cf-speed{min-width:5.1em}
 .cf-body button:hover:not(:disabled),.cf-body [aria-pressed=true]{color:#ffca67;border-color:#977551}
 .cf-body button:active{transform:translateY(var(--e))}
@@ -45,7 +45,7 @@
 .cf-spot span{position:relative;width:6em;height:.83em;background:linear-gradient(currentColor,currentColor) center bottom/.12em 100% no-repeat,linear-gradient(currentColor,currentColor) center bottom/100% 1px no-repeat,repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px .5em) left bottom/100% 48% no-repeat}
 .cf-spot u{position:absolute;top:0;left:50%;width:.16em;min-width:2px;height:100%;background:#ff9053;box-shadow:0 0 2px #32131a;transform:translateX(-50%)}
 .cf-spot u:before{content:"";position:absolute;bottom:66%;left:50%;transform:translateX(-50%);border:.29em solid transparent;border-top-color:#ff9053}
-.cf-body .cf-shoot{height:60px;width:60px;border:0;background:var(--release) center/100% 100%;image-rendering:pixelated;box-shadow:none}
+.cf-body .cf-shoot{height:max(60px,6.67dvh);width:max(60px,6.67dvh);border:0;background:var(--release) center/100% 100%;image-rendering:pixelated;box-shadow:none}
 .cf-body .cf-shoot:active{background-image:var(--released)}
 .cf-body[aria-busy] .cf-shoot{background-image:var(--released);transform:translateY(var(--e))}
 .cf-body[aria-busy] .cf-shots output{color:#ff935c}
