@@ -445,7 +445,7 @@ window.ValleySide=(()=>{
   }
   g.restore()
  }
- function deck(g,v,scene){
+ function deck(g,v,scene,late){
   const {x:cx,y:cy,w,night}=v
   if(cx>2320)return
   const tint=(a,b)=>night?b:a
@@ -457,6 +457,8 @@ window.ValleySide=(()=>{
   g.save();g.translate(3838,0);g.scale(-1,1);g.beginPath();g.rect(1500,284,419.25,256);g.clip()
   scene.floor(g);g.restore()
   g.save();g.beginPath();g.rect(-9,-9,1928.25,560);g.clip();scene.front(g);g.restore()
+  if(late[0]){g.fillStyle='#ee702020';g.fillRect(-9,-40,2329,600)}
+  if(late[1]){g.fillStyle='rgba(26,20,56,'+late[1]*.34+')';g.fillRect(-9,-40,2329,600)}
   g.restore()
   // Fascia along the cut ends and across the front.
   const poly=(c,...a)=>{g.fillStyle=c;g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.closePath();g.fill()}
@@ -464,6 +466,7 @@ window.ValleySide=(()=>{
   poly(ink,1899,286,1906,286,e+8,541,e+8,563,e-2,563,e-2,540)
   poly(tint('#72352a','#282336'),1901,288,1904,287,e+5,541,e+5,560,e+1,560)
   poly(tint('#ffad46','#6e85b8'),1899,286,1901.5,286,e+2.5,541,e,541)
+  if(late[1])poly('rgba(26,20,56,'+late[1]*.5+')',1899,286,1906,286,e+8,541,e+8,563,e,563,e,541)
   g.fillStyle=ink;g.fillRect(cx-9,540,e-cx+15,24)
   g.fillStyle=tint('#72352a','#282336');g.fillRect(cx-9,543,e-cx+12,18)
   g.fillStyle=tint('#d77b36','#55618a');g.fillRect(cx-9,543,e-cx+12,2.25)
@@ -632,8 +635,10 @@ window.ValleySide=(()=>{
     g.fillRect(snap((i*73.6-c.x*.4%w+w+y*.079)%w),snap(y),.75,6)
    }
   }
-  deck(g,v,q.scene)
   if(!dark){WeatherArt.lowSun(g,0,0,w,H,u.low,u.dawn);WeatherArt.moonlight(g,0,0,w,H,u.night)}
+  // The porch warms and dims at dusk just as the room does. With the
+  // valley's nightfall on it, whoever stood there seemed to glow.
+  deck(g,v,q.scene,!dark&&[q.dusk||s.minute>=1020,u.night])
   if(s.rain){g.fillStyle='rgba(31,47,84,'+s.rain*.23+')';g.fillRect(0,0,w,H)}
   // Whoever is on the porch already stands in the room's own light.
   if(c.x<=2320){g.save();g.translate(-snap(c.x),-snap(c.y));q.scene.people(g);g.restore()}
