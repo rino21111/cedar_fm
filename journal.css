@@ -76,7 +76,7 @@
 .fj-caption button{text-align:left;display:flex;align-items:center;gap:.37em}
 .fj-caption button i{font-size:.93em}
 .fj-caption small{color:var(--quiet);font-size:.91em}
-.fj-lines{font:italic 1.075em/1.55 Georgia,'Times New Roman',serif;background:repeating-linear-gradient(transparent 0 calc(1.55em - 1px),#86563232 calc(1.55em - 1px) 1.55em);color:#503423;margin:.34em 0 .12em;overflow-wrap:anywhere}
+.fj-lines{text-wrap:pretty;font:italic 1.075em/1.55 Georgia,'Times New Roman',serif;background:repeating-linear-gradient(transparent 0 calc(1.55em - 1px),#86563232 calc(1.55em - 1px) 1.55em);color:#503423;margin:.34em 0 .12em;overflow-wrap:anywhere}
 .fj-link,.fj-listen{font-size:.89em;min-height:2.15em;display:flex;align-items:center;gap:.45em}
 .fj-link .fj-chevron{font-size:.72em}
 .fj-listen svg{width:1.27em;height:1.27em}
@@ -145,6 +145,8 @@
 .fj-actions:empty{display:none}
 .fj-actions button,.fj-more button{font-size:.89em;min-height:2.1em;color:inherit;text-align:left}
 .fj-actions .fj-link:last-child:not(:only-child){margin-left:auto}
+/* On a narrow page the second link can drop to a line of its own. */
+@media(max-aspect-ratio:11/10){.fj-actions .fj-link:last-child:not(:only-child){margin-left:0}}
 .fj-link .fj-chevron{flex:none;margin-right:.21em}
 .fj-actions button[aria-pressed=true],.fj-actions button[aria-expanded=true]{font-weight:700;color:var(--rust);box-shadow:inset 0 -.08em}
 .fj-variants{color:var(--quiet);border-top:1px solid var(--rule);margin-top:.26em}
@@ -208,7 +210,7 @@
 .fj-sub button{min-height:2.44em}
 .fj-card{margin:1.75em auto 1.34em;width:92%}
 .fj-card>:is(img,canvas){height:13.6em}
-.fj-lines{font-size:1.17em}
+.fj-lines{text-wrap:pretty;font-size:1.17em}
 .fj-actions button{min-height:3em;font-size:1em}
 .fj-slot .fj-serial{font-size:.79em}
 .fj-slot[aria-pressed=true]:after{display:none}
@@ -232,7 +234,7 @@
 .fj-tabs button[aria-pressed=true]:after{bottom:.57em}
 .fj-card{width:86%;margin:1.02em auto .75em}
 .fj-card>:is(img,canvas){height:11.73em}
-.fj-lines{font-size:1.17em}
+.fj-lines{text-wrap:pretty;font-size:1.17em}
 }
 @media(max-aspect-ratio:11/10){
  .fj-stamp{right:-.05em}

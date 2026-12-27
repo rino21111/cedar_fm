@@ -72,6 +72,6 @@
 .nl-gazette img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 72%;filter:grayscale(1) brightness(1.45) sepia(.8)}
 .nl-gazette h2{font-size:1.2em;font-weight:700;color:#64261c}
 .nl-gazette p{margin:.23em 0 .85em}
-.nl-gazette footer{font-size:max(.79em,14px);border-top:3px double;padding-top:.51em}
+.nl-gazette footer{text-wrap:pretty;font-size:max(.79em,14px);border-top:3px double;padding-top:.51em}
 @media(max-aspect-ratio:1/1){.nl-gazette article{width:91cqw;padding:1em}.nl-gazette h1{font-size:1.37em}}
 @media(max-height:500px) and (min-aspect-ratio:1/1){.nl-gazette article{width:min(83cqw,640px)}.nl-gazette figure{float:left;width:39%;height:6.6em;margin:0 .9em .31em 0}.nl-gazette article>div{margin-bottom:.48em}.nl-gazette footer{clear:both}}

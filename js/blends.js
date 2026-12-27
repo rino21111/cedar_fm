@@ -478,7 +478,7 @@ window.Blends=(()=>{
      }else text(g,'Try another steep',282,444,17,'#754b35')
     }else{
      text(g,list.length?'Browse '+list.length+(list.length>1?' cups':' cup'):'First pressing',282,343,22,ink)
-     para(g,list.length?'I haven’t tasted this one yet.':'I’ll keep a note of every new cup here, even the bitter ones.',282,397,298,20)
+     para(g,list.length?'I haven’t tasted this one yet.':'I’ll note every new cup here, even the bitter ones.',282,397,298,20)
     }
     text(g,'Pressed sprigs',673,61,31,'#513422')
     text(g,'Choose up to two for the pot',673,94,19,'#68432c')
