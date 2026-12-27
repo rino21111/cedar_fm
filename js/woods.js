@@ -495,10 +495,12 @@ window.Woods=(()=>{
   // of that view, right down to the player's patches on the desk.
   if(!img&&!f)return
   const inside=img&&Scene.musicPlate(img,s)
-  const x=149+Math.round(((v.viewCenter??480)-480)*.075)
+  // He stands as tall out here as in there, so the room keeps its own size
+  // and its own pixels.
+  const x=141+Math.round(((v.viewCenter??480)-480)*.075)
   function room(){
-   g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high'
-   g.drawImage(inside,x,49,191,456,796.5,119.25,66,157.5)
+   g.imageSmoothingEnabled=false
+   g.drawImage(inside,x,176,88,210,796.5,119.25,66,157.5)
   }
   if(inside){
    g.save();g.beginPath();g.rect(806.25,129.75,43.5,125.25);g.clip()
