@@ -58,6 +58,8 @@ window.HouseEnds=(()=>{
    const x=round(noise(i)*56),y=ledge(x)+4+round(noise(i+40)*20)
    r(x,y,1,6+round(noise(i+9)*13),i%2?'#5016294e':'#ffca6633')
   }
+  // The bay by the desk has a real door of its own in this opening.
+  if(!(music&&right))hall()
   // The near jamb at the edge of the room, and the thick one beside the post.
   r(9,arch(9),3,sill(10)+7-arch(9),ink)
   r(0,arch(9)+4,1,sill(0)-arch(9)-5,light);r(7,arch(9)+2,2,sill(8)-arch(9)-3,wood)
@@ -71,6 +73,78 @@ window.HouseEnds=(()=>{
   post();glow()
   for(let x=0;x<61;x++){r(x,brow(x),1,3,ink);r(x,ledge(x)-2,1,2,ink)}
   lantern(g,night,right,ink,shade)
+  // The passage beyond the doorway: a window on the pines, boards and a long
+  // woven runner. Everything lies along the slope of the threshold.
+  function hall(){
+   const edge=x=>round(foot+1.7*(42-x)),wall=309,rug=331
+   g.save();g.beginPath()
+   for(let x=9;x<43;x++){const y=arch(x),h=edge(x)-y;g.rect(right?1283-x:x,y,1,h)}
+   g.clip()
+   r(9,140,34,wall-140,'#5b2c20')
+   for(const x of [30,38]){r(x,140,1,wall-140,'#2f1519');r(x+1,140,1,wall-140,'#7c412a')}
+   for(let i=0;i<9;i++)r(28+round(noise(i+5)*13),170+round(noise(i+25)*110),1,8+round(noise(i+45)*16),i%2?'#451f1a':'#70392a')
+   // Sky first, then three depths of forest, each a hedge of small crowns.
+   r(9,140,17,92,'#8fd0dd')
+   for(const [top,tone,lit,step] of [[166,'#4d9a8d','#6db59a',5],[180,'#2b7258','#4b9a55',6],[197,'#1c4a41','#7fae3c',7]])for(let k=-1;k<4;k++){
+    const mid=10+k*step+round(noise(k+top)*3),peak=top+round(noise(k*3+top)*13)
+    for(let y=peak;y<232;y++){
+     const d=y-peak,w=Math.min(step,1+Math.floor(d/4)+(d%5<2?0:1))
+     // Nothing grows past the frame, onto the wall.
+     const from=mid-w,to=Math.min(26,mid+w+1)
+     if(to<=from)continue
+     r(from,y,to-from,1,tone)
+     if(d%5===3)r(from,y,Math.min(to-from,Math.max(1,w)),1,lit)
+    }
+   }
+   r(16,140,2,92,'#3a1b1b');r(18,140,1,92,'#a65a30')
+   r(9,192,17,2,'#3a1b1b');r(9,194,17,1,'#a65a30')
+   r(25,140,4,95,'#311921');r(26,140,2,92,'#a65a30');r(26,140,1,92,'#d98a48')
+   r(9,231,21,6,'#311921');r(9,232,20,3,'#b5683a');r(9,232,20,1,'#e7a45c')
+   r(9,298,34,11,'#311921');r(9,299,34,8,'#7c412a');r(9,299,34,1,'#b5683a')
+   // Boards narrow toward the wall. The runner has two borders.
+   for(let y=wall,j=0,next=wall;y<460;y++){
+    if(y===next){j++;next+=4+j*2;r(9,y,34,1,'#4e241e')}
+    else r(9,y,34,1,['#a35a33','#96502e','#ad623a'][j%3])
+    if(y<rug)continue
+    for(let x=9;x<43;x++){
+     const v=edge(x)-y,far=y-rug,k=Math.min(v-5,far)
+     if(v<5)continue
+     const across=abs((v+400)%26-13),along=abs((y*1.3+400)%22-11),d=across+along
+     r(x,y,1,1,k<1?'#4b1a20':k<4?'#f0d3a0':k<5?'#7d2222':k<8?((x+y)%4<2?'#d98a3c':'#7d2222'):k<9?'#f0d3a0':
+      d<4?'#f0d3a0':d<7?'#2f4d63':d<9?'#e0a04c':'#ab3526')
+    }
+   }
+   if(!right)fern()
+   if(night){
+    g.globalCompositeOperation='multiply';g.fillStyle='#6c6da6';g.fillRect(right?1240:0,130,44,340)
+    g.globalCompositeOperation='source-over'
+   }
+   if(bed)table()
+   g.restore()
+   for(let x=9;x<43;x++){r(x,edge(x),1,1,ink);r(x,edge(x)+1,1,1,light);r(x,edge(x)+2,1,2,shade)}
+  }
+  // A potted fig on the hall floor, half behind the jamb.
+  function fern(){
+   r(20,308,22,3,'#2a141866')
+   r(21,270,24,8,'#311921');r(22,271,23,5,'#c8703a');r(22,271,23,1,'#f0a860')
+   for(let y=278;y<309;y++){const i=round((y-278)/9);r(23+i,y,22,1,'#311921');if(y<308){r(24+i,y,20,1,'#9c4c2b');r(25+i,y,3,1,'#c8703a')}}
+   for(const [x,y,u,v] of [[35,270,33,228],[34,270,24,244],[36,270,43,240]])for(let i=0;i<20;i++)r(round(x+(u-x)*i/20),round(y+(v-y)*i/20),1,3,'#4b4a22')
+   for(const [x,y,w,lean] of [[33,226,6,1],[26,238,8,-1],[37,236,8,1],[21,250,8,-1],[31,247,9,-1],[41,250,8,1],[24,262,8,-1],[35,260,9,1]]){
+    for(let i=-w;i<=w;i++){
+     const h=round((1-(i/w)**2)*w*.5),m=y+round(i*lean*.35)
+     r(x+i,m-h-1,1,h*2+3,'#1d2a22')
+     if(abs(i)<w){r(x+i,m-h,1,h*2+1,'#3f6b34');r(x+i,m-h,1,h+1,'#86a83c');if(abs(i)<w-2)r(x+i,m,1,1,'#c6cf63')}
+    }
+   }
+  }
+  // The hall table by the bedroom, with its little shaded lamp.
+  function table(){
+   const lamp=night?'#ffb23e':'#f59a35',pale=night?'#ffe08a':'#ffcf75'
+   r(9,272,33,3,ink);r(9,273,32,5,wood);r(9,273,32,1,gold);r(9,278,32,2,ink)
+   r(9,280,31,16,dark);r(9,280,31,1,shade);r(20,287,5,2,gold);r(37,280,3,29,ink);r(38,280,1,28,wood)
+   for(let y=0;y<14;y++){const w=round(3+(y/13)**.7*7);r(19-w,257+y,w*2,1,ink);if(y&&y<13){r(20-w,257+y,w*2-2,1,lamp);r(18-round(w*.5),257+y,round(w*.7),1,pale)}}
+   r(18,270,3,2,ink)
+  }
   // Lantern post. Its skirting runs back along the floor to the far wall.
   function post(){
    for(let x=61;x<(music?91:102);x++){
