@@ -80,7 +80,11 @@ test('retired pots retain a portrait, their seal, firing notes and links past th
  const e=record(s,c)
  s.discover.journal.notes[e.id]='Leave more clay under the foot.'
  const thumb='data:image/webp;base64,UklGRg=='
- scope.document={createElement:()=>({toDataURL:()=>thumb,getContext:()=>({drawImage(){},beginPath(){},ellipse(){},fill(){}})})}
+ scope.document={createElement:()=>({toDataURL:()=>thumb,getContext(){
+  const canvas=this
+  return {canvas,drawImage(){},beginPath(){},ellipse(){},fill(){},putImageData(){},
+   getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)})}
+ }})}
  scope.Ceramics.still=()=>({box:{angle:.26}})
  scope.Ceramics.place=()=>({x:88,footY:93,footRadius:40})
  record(s,c,true)

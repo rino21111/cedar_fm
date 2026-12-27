@@ -531,6 +531,16 @@
       }
     }
   }
+  // The same cassette at rest, for the notebook.
+  let resting;
+  function still(s){
+    if(!window.RoomArt?.refined(s))return null;
+    if(!resting){
+      resting=document.createElement('canvas');
+      cassette(resting)(0,0,true);
+    }
+    return resting;
+  }
   function template() {
     return `<div class="ct-layout">
       <div class="ct-deck">
@@ -941,7 +951,7 @@
         if (!t) return [];
         const stamp=String(t.field?.stamp||'');
         const room=Object.keys(locations).find(k=>stamp.startsWith(locations[k][0]+' · '));
-        return [{t,room,color:colors[t.slot??t.id],face}];
+        return [{t,room,color:colors[t.slot??t.id],face,still}];
       });
     },
     async alarm(){
