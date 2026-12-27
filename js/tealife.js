@@ -242,7 +242,7 @@ window.TeaLife=(()=>{
   const offset=snap(refined?64+dx*.122:clamp(dx*.45,-154,234)),near=snap(dx*(refined?.042:.097))
   const move=ease(glass),bank=near-156
   g.save();g.imageSmoothingEnabled=false
-  g.beginPath();poly(g,[543.75,84,1176.75,84,1176.75,245.25,939,245.25,921,239,899,243,822,242,807,245,553,245,543.75,242]);g.clip()
+  g.beginPath();poly(g,[543.75,84,1176.75,84,1176.75,245.25,897,245.25,885,240.75,876,243,858.75,240.75,844.5,243,830,240.75,816,245.25,553,245,543.75,242]);g.clip()
   piece(g,'fallsview',298.5+offset,15,1044,294)
   const mid=862+offset
   if(refined)FernFalls.windowView(g,s,t,mid)

@@ -207,9 +207,9 @@ window.TeaCraft=(()=>{
  function bricks(g,b){
   const {line,dot,box,noise}=b,p=SceneRaster.shape(g)(0,0)
   g.save()
-  g.clip(new Path2D(`M128 236Q61 248 57 344V449L119 457H221V346H235Q238 253 170 236V243H128Z
-   M110 346L122 325L147 312L156 310L180 314L199 327L208 343V392H110Z
-   M131 414H192V445H131Z M170 459L173 444L192 439L194 448L211 445L217 458Z`),'evenodd')
+  g.clip(new Path2D(`M128 236Q61 248 57 344V449L119 457H221V346H235Q238 253 170 236V242H128Z
+   M113 391V348L114 338L119 329L128 321L140 315L153 310H167L180 315L192 321L201 329L206 338L207 348V391L193 383V388H128V383Z
+   M131 414H191V444H131Z M170 459L173 444L192 439L194 448L211 445L217 458Z`),'evenodd')
   box(55,236,183,221,'#421e1c')
   const course=[238,249,264,278,293,308,323,338,353,368,383,397,411,426,442,457]
   const pigment=['#b45c2b','#c77936','#a35127','#b4602b','#c86a2b']
@@ -312,6 +312,22 @@ window.TeaCraft=(()=>{
    for(const j of [y+3,y+10,228,232])dot(x+2,j,gold,w-4)
    box(x+2,y+14,w-4,11,shade)
    for(const j of [y+16,y+19,y+22])dot(x+3,j,j%2?amber:butter,w-7)
+  }
+  // The last manual, one leaning on it, and four laid flat. A copy of
+  // Half a Cup stands in front once it has been found.
+  box(297,187,13,52,ink);box(298,188,11,50,wood);box(300,189,2,48,'#ffbc5b56')
+  for(const y of [190,197,226,233])dot(300,y,gold,8)
+  box(300,202,8,9,shade);dot(301,204,butter,5);dot(301,207,amber,5)
+  p(ink,309,194,317,190,325,190,340,235,333,239,324,239)
+  p('#3c4229',318,191,324,191,338,234,333,237)
+  p('#555734',310,195,317,191,332,236,325,238)
+  line(317,192,332,236,'#8d8246')
+  for(const [x,y] of [[312,199],[314,204],[321,226],[323,231]])line(x,y,x+7,y-3,gold)
+  p(shade,315,209,322,206,325,216,318,219)
+  for(const [x,y,w,h,k,e] of [[340,215,42,6,'#a45a29',amber],[343,221,37,6,'#4a5034','#8d8246'],[339,227,44,6,wood,gold],[338,233,46,6,'#3c4229','#7d8246']]){
+   box(x,y,w,h,ink);box(x+1,y+1,w-2,h-2,k);dot(x+1,y+1,e,w-2)
+   box(x+5,y+1,2,h-2,gold);box(x+w-10,y+1,2,h-2,gold)
+   dot(x+12,y+3,shade,13)
   }
  }
  function apron(g,b){
