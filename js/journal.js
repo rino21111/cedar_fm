@@ -266,8 +266,9 @@ window.Journal=(()=>{
    const fine=small?1:e.fine||1
    const g=e.play?canvas(holder,small?184:384,small?162:324):canvas(holder,112*fine,88*fine)
    if(fine>1)g.scale(fine,fine)
-   if(e.kind==='Module'&&!Scene.art('fieldkits')){
-    Scene.load('fieldkits').then(()=>{if(g.canvas.isConnected)e.paint(g)})
+   const sheet=e.kind==='Module'?'fieldkits':e.sheet
+   if(sheet&&!Scene.art(sheet)){
+    Scene.load(sheet).then(()=>{if(g.canvas.isConnected)e.paint(g)})
    }else e.paint(g)
   }
  }

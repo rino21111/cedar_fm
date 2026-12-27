@@ -292,7 +292,8 @@ window.Mementos=(()=>{
  const tile=id=>tiles[id]??=(id==='toy'?mallard():coach(id==='lit'))
  function place(g,id,x,y,w,night,dawn,shadow=true){
   const src=tile(id),h=round(w*src.height/src.width)
-  if(shadow){
+  if(shadow&&w>60)oval(g,x+1,y-1,w*.4,max(1.9,h*.09),'#2a122066')
+  else if(shadow){
    oval(g,x+2,y-1,w*.46,max(1.9,h*.13),'#240c1979')
    oval(g,x,y-1,w*.31,max(1,h*.073),'#240d1bb8')
   }

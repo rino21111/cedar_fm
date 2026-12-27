@@ -564,9 +564,10 @@ function keepsakes(s){
   const count=entry.finished.length
   return [{kind:'Book',title:book.name,id:'volume-'+book.id,day:entry.day,room:entry.room,
     note:count===10?book.final:book.find+' '+(count?count+' of 10 finished.':'It lives on my bedroom shelf.'),
-    paint(g){
+    fine:4,paint(g){
      g.save();g.translate(55,42);g.rotate(-.09)
-     rect(g,-28,-34,59,79,'#3e281b40')
+     g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high'
+     rect(g,-27,-36,58,78,'#3e281b40')
      g.drawImage(hardback(i),-29,-38,58,78);g.restore()
     }}]
  })

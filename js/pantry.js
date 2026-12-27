@@ -78,9 +78,11 @@ window.Pantry=(()=>{
  }
  function blend(g,k){g.globalCompositeOperation='source-atop';rect(g,-100,-135,200,180,k)}
  // The shade under an ingredient belongs to the shelf, not to his palm.
- let lifted=false
+ // On a journal page it is one soft tone, since two rings read as a target.
+ let lifted=false,printed=false
  function shadow(g,r,y=0){
   if(lifted)return
+  if(printed){oval(g,1,y-1,r*1.17,r*.19,'#4a30414d');return}
   oval(g,-3,y,r*1.27,r*.25,'#24122351');oval(g,0,y,r,r*.17,'#29112088')
  }
  function knot(g,x,y){
@@ -169,17 +171,35 @@ window.Pantry=(()=>{
   line(g,'#ffe5a1',1,-7,-26,3,-26)
  }
  function tin(g){
-  oval(g,1,0,18,3.7,'#31122350');oval(g,0,-1,15.5,3,'#290e1d92')
+  if(printed)oval(g,.6,-1.7,15.8,3.6,'#4a30414d')
+  else{oval(g,1,0,18,3.7,'#31122350');oval(g,0,-1,15.5,3,'#290e1d92')}
   const brass=wash(g,-15,0,30,0,'#70432c','#ffdd9a','#b07c4b','#e9b76e','#5d301d')
   oval(g,0,-3,15.4,3.6,ink);rect(g,-15,-12,30,10,ink)
   oval(g,0,-3.5,14.4,2.8,brass)
   shape(g,wash(g,-14,0,28,0,'#163737','#78b193','#26655e','#164340','#122129'),
    'M-14 -12H14V-4Q0 -.7 -14 -4Z')
+  if(printed){g.save();g.translate(-.2,.75);g.scale(.92,.92)}
   shape(g,'#ffc878','M-8 -9L-4 -7Q2 -11 7 -6Q1 -3 -4 -6L-8 -5Z')
-  rect(g,3,-7,1,1,ink)
+  if(printed){
+   // Big enough on the page for the label to be read as a trout.
+   shape(g,'#e08a4c','M-3 -5.2Q2 -4 6.4 -6Q2 -2.7 -3 -5.2Z')
+   shape(g,'#ffc878','M-1.4 -8.9L1.2 -10.2L2.6 -8.7Z')
+   for(const [x,y] of [[-2,-7.1],[-.3,-7.9],[1.1,-7.2],[2.5,-8],[-3.2,-6.6]])oval(g,x,y,.27,.27,'#8e3a22')
+   line(g,'#a3522c',.35,4.1,-7.9,3.7,-5.3);oval(g,5.3,-6.9,.42,.42,ink);g.restore()
+  }else rect(g,3,-7,1,1,ink)
   oval(g,0,-12,15.5,3.7,ink);oval(g,0,-12,14.5,3,brass)
   oval(g,1,-12,12,2,'#7c4832');oval(g,1,-12,10,1.3,'#b27b4a')
   oval(g,-5,-12,4,1.1,'#ffdf99')
+  if(printed){
+   oval(g,4.6,-12,3.4,1.15,'#5e3525');oval(g,4.6,-12.2,3.1,.95,'#f2cd8a');oval(g,5.5,-12.2,1.5,.45,'#7c4832')
+  }
+  if(printed){
+   // The light follows the round of the rim on a picture this large.
+   for(const [y,r,k] of [[-12,3.45,'#fff2bc'],[-3.5,2.35,'#ffe3a4']]){
+    g.beginPath();g.ellipse(0,y,14.6,r,0,PI*.6,PI*.8);g.lineWidth=.45;g.strokeStyle=k;g.stroke()
+   }
+   return
+  }
   line(g,'#fff2bc',1,-12,-10,-4,-9)
   line(g,'#f7d387',.85,-11,-3,0,-2)
  }
@@ -419,6 +439,60 @@ window.Pantry=(()=>{
    line(g,j%2?'#424814':'#94a331',1.7,x,-1,x+sin(j)*6,-5-j%3*4)
   }
  }
+ // The page is large enough to show how oyster mushrooms really grow: wavy
+ // fans on short stems, one above another, along a length of birch.
+ function oysters(g){
+  shadow(g,34,-1)
+  const pt=(cx,cy,a,x,y)=>[cx+x*cos(a)-y*sin(a),cy+x*sin(a)+y*cos(a)]
+  const fill=(points,col)=>{
+   g.beginPath();points.forEach(p=>g.lineTo(...p));g.closePath();g.fillStyle=col;g.fill()
+  }
+  // Pale bark, darker as it turns under, with the breaks birch always has.
+  const log='M-37 -17Q-37 -21 -31 -21L33 -24Q38 -24 38 -13Q38 -3 33 -2L-31 1Q-37 1 -37 -9Z'
+  g.save();g.lineWidth=1.3;g.strokeStyle=ink;g.lineJoin='round';g.stroke(new Path2D(log))
+  shape(g,wash(g,0,-24,0,25,'#fff3d6','#e6d3b4','#b59b86','#6d5452'),log)
+  g.clip(new Path2D(log))
+  for(let j=0;j<40;j++){
+   const x=-24+j*23%61,y=-22+j*37%101*.2
+   oval(g,x,y,1+j%4*.8,.42,j%3?'#5a4340b8':'#fffaea9c')
+  }
+  for(const [x,y] of [[-17,-14],[29,-8],[8,-4]]){
+   shape(g,'#3a2628',`M${x-4} ${y+1}Q${x} ${y-3} ${x+4} ${y+1}Q${x} ${y} ${x-4} ${y+1}Z`)
+  }
+  g.restore()
+  oval(g,-32,-10,5.9,11.4,ink);oval(g,-32,-10,5.2,10.6,'#e2cfae')
+  for(const [r,k] of [[.86,'#c98f56'],[.7,'#e8b578'],[.52,'#c98f56'],[.36,'#dda668'],[.17,'#9c623a']])oval(g,-32,-10,5.2*r,10.6*r,k)
+  const cap=(x,y,r,a,seed,tone)=>{
+   const [bx,by]=pt(x,y,a,0,r*1.02),edge=[],under=[]
+   for(let i=0;i<48;i++){
+    const u=i/48*PI*2,w=1+.045*sin(u*5+seed)+.03*sin(u*9+seed*2)
+    edge.push(pt(x,y,a,cos(u)*r*w,sin(u)*r*.42*w))
+   }
+   for(let i=0;i<=24;i++)under.push(edge[i])
+   under.push([bx-1.9,by],[bx+1.9,by])
+   // Outline, gills running into the stem, then the cap itself.
+   for(const p of [under,edge]){
+    g.beginPath();p.forEach(q=>g.lineTo(...q));g.closePath();g.lineWidth=1.25;g.lineJoin='round';g.strokeStyle='#3b2226';g.stroke()
+   }
+   fill(under,wash(g,x,y,0,r,'#a4765b','#f0d6ae','#fbe8c6'))
+   for(let i=1;i<24;i+=1.6){
+    const q=edge[round(i)];line(g,'#9b6d5478',.42,q[0],q[1],bx+(q[0]-bx)*.12,by-1.6)
+   }
+   const [top,mid,low]=tone
+   fill(edge,wash(g,x-r*.5,y-r*.42,r*.7,r*.95,top,mid,low))
+   // A dimple where the stem meets it, and the thin rim catching light.
+   const [dx,dy]=pt(x,y,a,r*.06,r*.1)
+   oval(g,dx,dy,r*.45,r*.13,'#4d2e2f33',a);oval(g,dx,dy+r*.03,r*.27,r*.07,'#4d2e2f40',a)
+   for(let i=27;i<40;i++)line(g,'#fff4d8c4',.5,...pt(...edge[i],0,0,.5),...pt(...edge[i+1],0,0,.5))
+   for(let i=4;i<21;i++)line(g,'#fdebc8',.55,...edge[i],...edge[i+1])
+  }
+  const pale=['#f6e3c3','#d2b190','#94705f'],warm=['#e9cda4','#b98d6d','#7c5548'],deep=['#cfac89','#9a725d','#664343']
+  for(const c of [[3,-41,14,-.05,1,deep],[-12,-34,11.5,-.3,3,warm],[19,-35,12.5,.24,5,warm],
+   [5,-30,12.5,.03,2,pale],[-17,-24,9,-.32,6,deep],[24,-24,9.5,.28,4,pale],[-5,-20.5,9.5,-.12,7,warm],[11,-18.5,9.5,.12,8,pale]])cap(...c)
+  for(const [x,n] of [[-24,5],[-4,4],[17,5],[32,6]])for(let j=0;j<n;j++){
+   oval(g,x+j*2.4-4,-.6-j%2*1.1,1.9,1.25,['#3c4a1c','#6d7d28','#98a43a'][j%3])
+  }
+ }
  function caps(g){
   for(const [x,y,r,k] of [[6,-24,15,-.1],[-7,-21,11,-.6],[21,-22,13,.4],[8,-18,13,.09],[25,-15,9,.4],[-7,-14,9,-.53],[9,-9,10,-.18]]){
    g.save();g.translate(x,y);g.rotate(k)
@@ -474,8 +548,8 @@ window.Pantry=(()=>{
  const cache=new Map()
  // A narrow grounded shadow follows the same plane as the windowsill,
  // deck and counter. The garlic hangs in front of the window stile.
- function object(g,k,x,y,scale,night=false,taken=false,scene=false,journal=false){
-  const tag=[k,scale,+night,+scene,+journal].join('/')
+ function object(g,k,x,y,scale,night=false,taken=false,scene=false,journal=0){
+  const tag=[k,scale,+night,+scene,journal].join('/')
   if(!cache.has(tag)){
    const crops={
     chili:['planters',[77,13,482,596],38,51],
@@ -494,13 +568,14 @@ window.Pantry=(()=>{
     if(night)rect(c,0,0,el.width,el.height,k==='chili'||k==='garlic'?'#42223a52':'#15173792')
     cache.set(tag,{el,ax:round(el.width/2),ay:el.height-1})
    }else{
-    const el=document.createElement('canvas'),unit=scale*SceneRaster.scale
+    const el=document.createElement('canvas'),unit=scale*(journal||SceneRaster.scale)
     el.width=round(124*unit);el.height=round(122*unit)
     const c=el.getContext('2d')
     c.scale(unit,unit);c.translate(62,108)
+    printed=!!journal
     switch(k){
      case 'basil':basilLeaves(c);break
-     case 'mushroom':birch(c);break
+     case 'mushroom':journal?oysters(c):birch(c);break
      case 'garlic':garlic(c);break
      case 'chili':scene?paper(c):chili(c);break
      case 'honey':jar(c,true);break
@@ -508,6 +583,7 @@ window.Pantry=(()=>{
      case 'rosemary':rosemary(c,scene,taken);break
      case 'trout':tin(c);break
     }
+    printed=false
     if(night)blend(c,scene?'#131c3c59':'#26113352')
     cache.set(tag,{el,ax:round(62*unit),ay:round(108*unit)})
    }
@@ -519,7 +595,7 @@ window.Pantry=(()=>{
     oval(g,x+2,y,w*1.37,2.7,'#48202462');oval(g,x,y,w,1.35,'#32121cbd')
    }
    SceneRaster.stamp(g,el,x,y,ax,ay)
-  }else g.drawImage(el,x-ax*.75,y-ay*.75,el.width*.75,el.height*.75)
+  }else g.drawImage(el,x-ax/journal,y-ay/journal,el.width/journal,el.height/journal)
  }
  function under(g,s,v,t,night){
   foreground(g,s)
@@ -548,13 +624,65 @@ window.Pantry=(()=>{
    if(owned('honey'))object(g,'honey',871,240,.78,night)
   }
  }
+ // These four have a proper painting elsewhere in the game. The journal
+ // samples it at the page's own size: [sheet,area,width,height,foot].
+ const portraits={
+  basil:['peel',[1284,574,244,244],74,74,81],
+  garlic:['planters',[779,628,291,568],43,83,85],
+  chili:['planters',[77,13,482,596],64,79,83],
+  rosemary:['planters',[635,13,558,594],74,79,83],
+  honey:['harvest',[883,895,108,131],54,65.5,77],
+  tomato:['harvest',[883,895,108,131],54,65.5,77]
+ }
+ // The preserves go in the same jar as the honey, with a darker lid,
+ // a redder filling and a tomato in place of the bee.
+ function relabel(a,z){
+  a.save();a.scale(z,z);a.globalCompositeOperation='source-atop'
+  rect(a,0,35,108,96,'#b0200f5c')
+  rect(a,0,0,108,35,'#1b4a4599')
+  // Paper over the bee, but keep the torn edge of the printed label.
+  a.beginPath();a.roundRect(30,67,54,34,5);a.fillStyle='#efd5a0';a.fill()
+  rect(a,33,68,46,1,'#f9e8bd');rect(a,33,99,46,1,'#cfa86c')
+  oval(a,57,86,13,11,'#7d1e10');oval(a,57,85,12,10,'#d63d1a');oval(a,54,83,7,6,'#f0662a')
+  rect(a,50,79,4,3,'#ffd49a')
+  shape(a,'#40601f','M57 72L60 76L67 75L62 79L63 83L57 79L51 83L52 79L47 75L54 76Z')
+  a.restore()
+ }
+ function portrait(g,k){
+  const [sheet,area,w,h,foot]=portraits[k],art=Scene.art(sheet)
+  if(!art)return
+  const fine=g.getTransform().a,unit=fine/SceneRaster.scale
+  const c=SceneRaster.illustration(art,area,w*unit,h*unit),a=c.getContext('2d')
+  if(k==='basil'){
+   // Lift the enamel bowl off the baker's table.
+   a.globalCompositeOperation='destination-in'
+   oval(a,c.width/2,c.height/2,c.width*.485,c.height*.485,'#000')
+  }
+  if(sheet==='harvest'){
+   // Cut the jar away from the garden behind the stall.
+   const z=c.width/area[2]
+   a.save();a.scale(z,z);a.globalCompositeOperation='destination-in'
+   shape(a,'#000','M15 10H95V36H92V41Q103 45 103 57V116Q102 128 90 129H18Q7 128 6 116V57Q6 45 17 41V36H15Z')
+   a.restore()
+  }
+  const frame=a.getImageData(0,0,c.width,c.height),d=frame.data
+  for(let i=3;i<d.length;i+=4)d[i]=d[i]>140?255:0
+  a.putImageData(frame,0,0)
+  if(k==='tomato')relabel(a,c.width/108)
+  if(k==='basil')oval(g,58,foot-34,37,36,'#4a304147')
+  else if(k!=='garlic')oval(g,57,foot-1.5,w*.33,3.6,'#4a30414d')
+  g.save();g.imageSmoothingEnabled=false
+  g.drawImage(c,round((56-w/2)*fine)/fine,foot-h,c.width/fine,c.height/fine);g.restore()
+ }
  function keepsakes(s){
-  const layout={basil:[2.1,84],mushroom:[1.19,75],garlic:[1.76,79],chili:[1.21,81],rosemary:[1.14,81],honey:[2.34,75],tomato:[2.34,75],trout:[2.92,64]}
+  const layout={basil:[2.1,84],mushroom:[1.3,79],garlic:[1.76,79],chili:[1.21,81],rosemary:[1.14,81],honey:[2.34,75],tomato:[2.34,75],trout:[2.92,64]}
   return Object.keys(names).filter(key=>has(s,key)).map(k=>{
    const {room,day}=s.discover.pantry[k]
    const note=names[k][2]
-   return {id:id(k),title:names[k][0],kind:'Pantry',room,day,note,paint(g){
-    const [scale,y]=layout[k];object(g,k,56,y,scale,false,false,false,true)
+   return {id:id(k),title:names[k][0],kind:'Pantry',room,day,note,
+    fine:2,...(portraits[k]&&{sheet:portraits[k][0]}),paint(g){
+    if(portraits[k]){portrait(g,k);return}
+    const [scale,y]=layout[k];object(g,k,56,y,scale,false,false,false,g.getTransform().a)
    }}
   })
  }
