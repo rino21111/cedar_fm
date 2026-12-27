@@ -289,10 +289,7 @@ window.Coals=(()=>{
   const ry=small?49:82,b=layer(small),f=layer(small),h=layer(small)
   body(b,small,ry);bed(b,ry,false);grate(f,ry,small);bed(h,ry,true)
   if(refined)fittings(f,ry,small)
-  if(night)for(const c of [b,f]){
-   c.globalCompositeOperation='source-atop'
-   box(c,-210,small?-81:-126,420,336,small?'#0c193ec2':'#0c193e72')
-  }
+  if(night)for(const c of [b,f])SceneRaster.dusk(c,small?'#0c193ec2':'#0c193e72',.35)
   for(const k of [-1,1])for(let j=0;j<4;j++){
    const x=36+j*10,y=(small?104:97)-(small?.0027:.00175)*x*x
    box(h,k*x-1,y,2,small?8:3,'#ff8324')

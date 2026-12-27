@@ -2249,8 +2249,7 @@ function parked(g,s,t,dark){
   b.save();b.clearRect(0,0,c.width,c.height)
   b.translate(112,144);b.scale(-1.1066,1.1066);b.rotate(-.032)
   rider(b,s,t,.62,1,false,false,true)
-  b.restore();b.save();b.globalCompositeOperation='source-atop'
-  rect(b,0,0,224,156,'#0c1638b0');b.restore()
+  b.restore();SceneRaster.dusk(b,'#0c1638a4',.4)
   g.drawImage(c,-84,-108,168,117)
  }else{
   g.scale(-.83,.83);g.rotate(-.032)
@@ -2296,10 +2295,7 @@ function turnout(g,dark){
   line(26,16,34,11,red,2);line(34,11,34,15,twine,2);line(26,16,34,15,red,2)
   box(23,14,5,5,red);dot(24,14,twine,3)
   box(35,25,17,5,paper);dot(37,27,walnut,6);dot(45,27,edge,4)
-  if(dark){
-   b.globalCompositeOperation='source-atop'
-   box(0,0,75,43,'#17264caa')
-  }
+  if(dark)SceneRaster.dusk(b,'#17264caa')
   SceneRaster.settle(tile,.28)
  }
  SceneRaster.stamp(g,tile,892.5,337.5,35,33)

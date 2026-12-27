@@ -405,7 +405,7 @@ window.Drift=(()=>{
     g.fillStyle='#ff8a2c70';g.fillRect(0,0,c.width,c.height)
     g.fillStyle='#ffe58c9e';g.fillRect(5,5,10,8)
     g.fillStyle='#fffbd8';g.fillRect(8,8,4,4)
-   }else{g.fillStyle='#12234f94';g.fillRect(0,0,c.width,c.height)}
+   }else SceneRaster.dusk(g,'#12234f94')
   }
   cels.set(key,c)
   return c
@@ -426,7 +426,7 @@ window.Drift=(()=>{
    put(2*x,2*y,d===a&&d!==e&&a!==b?a:p);put(2*x+1,2*y,a===b&&a!==d&&b!==e?b:p)
    put(2*x,2*y+1,e===d&&e!==b&&d!==a?d:p);put(2*x+1,2*y+1,b===e&&b!==a&&e!==d?e:p)
   }
-  if(tone!=='day'){g.globalCompositeOperation='source-atop';g.fillStyle='#12234f94';g.fillRect(0,0,c.width,c.height)}
+  if(tone!=='day')SceneRaster.dusk(g,'#12234f94')
   large.set(key,c)
   return c
  }

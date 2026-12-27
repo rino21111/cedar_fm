@@ -177,7 +177,7 @@ window.Pastimes=(()=>{
     if(news)l(u-3,19,u-5,22-j*.6,'#80504573')
    }
    l(16,21,36,20,'#97503058');l(16,24,16,28,'#d49867')
-   if(night){c.globalCompositeOperation='source-atop';c.fillStyle='#18254791';c.fillRect(0,0,70,34)}
+   if(night)SceneRaster.dusk(c,'#18254791')
   })
  }
  function rail(g,s,night){
