@@ -748,17 +748,32 @@ function lenses(g,a,done,close,reach=24){
 // The post lamps burn through the night. Lit again above its shade, less
 // the handcar, which passes in front of them.
 let burning
+// A clear sheet the size of the view, in the same coordinates.
+function overlay(g){
+ burning??=canvas(1,1).getContext('2d')
+ const c=burning.canvas,{width,height}=g.canvas
+ if(c.width!==width||c.height!==height){c.width=width;c.height=height}
+ burning.setTransform(1,0,0,1,0,0);burning.clearRect(0,0,width,height)
+ burning.setTransform(g.getTransform())
+ return c
+}
+// The night wash falls on everything alike. Give the handcar and the two
+// aboard some of their own colour back, as moonlight does elsewhere.
+function moonlit(g,s,car){
+ const dark=WeatherArt.hour(s).night
+ if(dark<.02)return
+ const c=overlay(g)
+ burning.save();car(burning);burning.restore()
+ g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=dark*.3
+ g.drawImage(c,0,0);g.restore()
+}
 function nightLenses(g,q,s,w,car){
  const dark=WeatherArt.hour(s).night
  if(dark<.02)return
  for(let i=0;i<3;i++){
   const a=round((i+1)*835-q.pos+q.x)
   if(a<-170||a>w+170)continue
-  burning??=canvas(1,1).getContext('2d')
-  const c=burning.canvas,{width,height}=g.canvas
-  if(c.width!==width||c.height!==height){c.width=width;c.height=height}
-  burning.setTransform(1,0,0,1,0,0);burning.clearRect(0,0,width,height)
-  burning.setTransform(g.getTransform())
+  const c=overlay(g)
   burning.save()
   lenses(burning,a,i<q.stamps,abs(a-q.x)<=97,48)
   burning.globalCompositeOperation='destination-out'
@@ -1662,6 +1677,7 @@ function pumpRide(s,api){
    car(g)
    CedarRoad.foreground(g,q,w,true)
    weather(g,w,s,t,q)
+   moonlit(g,s,car)
    nightLenses(g,q,s,w,car)
    rainfall(g,w,s,t,q,speed)
    if(practice){

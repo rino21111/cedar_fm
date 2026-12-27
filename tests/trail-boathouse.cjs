@@ -385,21 +385,27 @@ test('leaving the inlet for the mountains retires both sets of scenery and permi
 test('near cedars pan with the trail, cutting around each walker before the ground cover',()=>{
  const trunks=[],cuts=[]
  const layer={save:noop,restore:noop,clearRect:noop,scale:noop,translate:noop,
-  fillRect(){cuts.push(this.globalCompositeOperation)},
-  createRadialGradient:()=>({addColorStop:noop})}
+  // A soft hole here would let the background through the bark.
+  fillRect(){cuts.push('hole')}}
  const stage={save:noop,restore:noop,drawImage:noop}
  const {Woods}=load({
   document:{createElement:()=>({getContext:()=>layer})},House:{width:()=>1440},
+  Daylight:{actor:(g,s,x,y,o,pet)=>{
+   assert.equal(g,layer)
+   assert.ok(g.globalAlpha>.4&&g.globalAlpha<.8,'bark still shows over the walker')
+   cuts.push([g.globalCompositeOperation,x,y,pet])
+  }},
   WeatherArt:{settle:(g,s,night,draw)=>draw(g)},
   TrailCedars:{draw:(g,x)=>trunks.push([x,g===layer]),floor:()=>trunks.push('ferns')}
  },'raster','woods')
  const s={room:'trail',trailArt:'refined',calm:true,minute:566,p:{x:303,y:418},dog:{room:'trail',x:1150,y:409}}
  const draw=viewCenter=>{
-  Woods.foreground(stage,s,{fx:{},viewCenter},1,false,false)
+  Woods.foreground(stage,s,{fx:{},viewCenter,player:{pose:'stand'},pet:{pose:'sit'}},1,false,false)
   return trunks.splice(0)
  }
  assert.deepEqual(draw(720),[[288,true],[1150,true],'ferns'])
- assert.deepEqual(cuts,['destination-out','destination-out'])
+ const both=[['destination-out',303,418,false],['destination-out',1150,409,true]]
+ assert.deepEqual(cuts,both)
  s.p.x=680;s.dog.x=580
  const west=draw(480),east=draw(960)
  for(const i of [0,1]){
@@ -409,7 +415,7 @@ test('near cedars pan with the trail, cutting around each walker before the grou
   assert.equal(west[i][1],false)
   assert.equal(east[i][1],false)
  }
- assert.deepEqual(cuts,['destination-out','destination-out'])
+ assert.deepEqual(cuts,both)
 })
 
 test('boathouse reflections respond to the water and light and stop with Less motion',()=>{
