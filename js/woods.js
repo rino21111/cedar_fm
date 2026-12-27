@@ -376,7 +376,7 @@ window.Woods=(()=>{
    sign(g,114,342,true,'HOME',night);sign(g,1326,340,false,'LAKE',night)
   }else if(r==='lake')sign(g,39,405,true,'TRAIL',night)
   // Fog, storm cloud and heat haze go behind what stands in front.
-  if((r==='camp'||falls)&&!['rain','fair','still','clear'].includes(ValleyDay.at(s).kind)){
+  if((r==='camp'||r==='meadow'||falls)&&!['rain','fair','still','clear'].includes(ValleyDay.at(s).kind)){
    yield
    yield*WeatherArt.outline({...s,room:r})
   }
