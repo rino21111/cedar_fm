@@ -429,10 +429,12 @@ def main():
     grotto()
     billows()
     # ---- the range, before dawn and just after
+    # The settings below are for a picture 756 pixels high
+    import cv2
     p = art('refugeview')
+    p = cv2.resize(p, (p.shape[1] * 756 // p.shape[0], 756), interpolation=cv2.INTER_CUBIC).clip(0, 1)
     h, w = p.shape[:2]
     # The sky is whatever can be reached from the top without a jolt
-    import cv2
     im = cv2.GaussianBlur((p * 255).astype(np.uint8), (0, 0), .8)
     m = np.zeros((h + 2, w + 2), np.uint8)
     for x in range(5, w, 40):

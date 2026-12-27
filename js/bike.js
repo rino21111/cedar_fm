@@ -1571,10 +1571,11 @@ function slip(g,x,y,count,number,nightMode=false,errors=null,note=null){
   const xx=(j-1)*60
   if(j<2)for(let k=0;k<5;k++)rect(g,xx+29,k*8+6,1,4,'#a66c40')
   text(g,'ABC'[j],xx-13,31,18,'#77482b')
-  g.save();g.translate(xx+9,25);if(!g.whole)g.rotate((j-1)*.071)
+  // A stamp lands a little crooked. The blank line under it is printed straight.
+  g.save();g.translate(xx+9,25);if(count>j&&!g.whole)g.rotate((j-1)*.071)
   if(count>j){
    ring(g,0,0,15,2,'#9c372b');text(g,String(number[j]),0,7,20,'#91372a')
-  }else{line(g,-6,6,7,6,1.5,'#8b502f')}
+  }else{rect(g,-6,5,13,2,'#8b502f')}
   g.restore()
  }
  g.restore()

@@ -181,7 +181,7 @@ window.CedarStart=(()=>{
  }
 })()
 </script>
-<script>window.asset = name => 'assets/'+name + (name==='meadow.png'?'?route=26':'')</script>
+<script>window.asset = name => 'assets/'+name + ({'meadow.png':'?route=26','refugeview.png':'?route=230'}[name]??'')</script>
 <script src="js/lettering.js?route=223"></script>
 <script src="js/pressing.js?route=134"></script>
 <script src="js/places.js?route=128"></script>
