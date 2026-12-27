@@ -180,7 +180,7 @@ The room notes follow the illustrated spreads. The pass number above and in the 
 - **Reuse.** Keep the tile grid, herb cutouts and booth lighting. Let the counter and nook provide separate layers for changing objects.
 - **By hand.** Line up the kettle base, burner and spout. Give the tap a clear landing in the sink. Keep highlights on the toaster lip and warm wear on the booth seat. Let the towel hang from one fixed fold.
 - **Play check.** Open the deck door and watch the herbs and towel. Brew, pour, toast bread and run the tap. Fill the dog bowl and check the muzzle when the dog drinks.
-- **Source.** [`kitchen-counter.js`](../js/kitchen-counter.js), [`kitchen-nook.js`](../js/kitchen-nook.js), [`kitchen-herbs.js`](../js/kitchen-herbs.js), [`brewstation.js`](../js/brewstation.js)
+- **Source.** [`kitchen-counter.js`](../js/kitchen-counter.js), [`kitchen-nook.js`](../js/kitchen-nook.js), [`house-ends.js`](../js/house-ends.js), [`kitchen-herbs.js`](../js/kitchen-herbs.js), [`brewstation.js`](../js/brewstation.js)
 
 ### Music and the view
 
