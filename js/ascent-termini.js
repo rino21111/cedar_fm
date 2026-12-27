@@ -146,7 +146,7 @@
    for(const j of [4,6])dot(x+1,y+j,'#282229',6)
   }
  }
- RoomArt.add('station',{paint(g){track(g);platform(g);cabin(g)},relay})
+ RoomArt.add('station',{paint(g){track(g);platform(g);cabin(g)},relay,standing:track})
  // The surveyor's azimuth ring is let into the boards, under the
  // three leveling screws. The raised front feet break its reflection.
  function survey(g,dark){
