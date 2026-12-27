@@ -953,7 +953,7 @@
    c.restore()
   }
   function bakeView(){
-   const W=canvas.width,H=canvas.height
+   const W=canvas.width,H=canvas.height,sky=WeatherArt.hour(api.state)
    const bg=Scene.art(night?'deck-night':'deck')
    // Center on the stone, leaving room for the long handle in portrait.
    const size=tall?1700:2110
@@ -962,12 +962,13 @@
     const across=499/wide,down=(tall?862:281)/high,fit=Math.min(1,bg.height/(H*down))
     const w=W*across*fit,h=H*down*fit
     c.drawImage(bg,482.5-w/2,Math.max(0,Math.min(bg.height-h,76-oy*down)),w,h,0,0,W,H)
+    if(!night)WeatherArt.grade(c,0,0,W,H,api.state)
     c.fillStyle='#21112386';c.fillRect(0,0,W,H)
    }
    c.save()
    c.translate(W/2,oy+hearth)
    c.scale(size/1254,size/1254);c.translate(-627,-541)
-   Hearth.paint(c,time,night,fire,still,refined)
+   Hearth.paint(c,time,night,fire,still,refined,Math.max(sky.night,.4*sky.rain))
    if(p.phase==='fire'){
     if(test)F.flour(c,test,still)
     if(match!=null&&time-match<.6&&!still){

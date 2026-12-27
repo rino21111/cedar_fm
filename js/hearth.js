@@ -596,12 +596,14 @@ window.Hearth=(()=>{
   glow(c,-32,49,43,28,'#ff711273')
   c.restore()
  }
- function paint(c,t,night,fire,still,refined=false){
+ // `late` brings the night's oven in over the day's as the evening goes.
+function paint(c,t,night,fire,still,refined=false,late=0){
   const image=kiln(night,false,refined)
   if(!image)return
   c.save()
   c.imageSmoothingEnabled=false
   c.drawImage(image,0,0)
+  if(late>.01&&!night){c.globalAlpha=late;c.drawImage(kiln(true,false,refined),0,0);c.globalAlpha=1}
   firelight(c,still?1:t,fire)
   if(refined)glints(c,still?1:t,fire)
   gauge(c,night,fire,false,refined)
