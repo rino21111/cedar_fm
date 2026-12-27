@@ -104,3 +104,61 @@
   .ivory {height:33dvh}
   .piano-desk::before {bottom:calc(100% + 11px)}
 }
+/* The refined upright, in the same hard steps as the wood around it. */
+.crisp .piano-desk{
+  --e:max(2px,round(.222dvh,1px));
+  border:var(--e) solid #2a100d;border-radius:0;
+  box-shadow:inset 0 var(--e) #eda054,inset 0 calc(2*var(--e)) #893912,inset var(--e) 0 #8a4019,inset calc(-1*var(--e)) 0 #4a1c10,inset 0 calc(-1*var(--e)) #a3521f,
+    0 calc(4*var(--e)) #39110e,0 calc(5*var(--e)) #1b0a0c,0 calc(-1*var(--e)) #cd7b30,0 -13px #542216,0 -15px #d78028;
+}
+.crisp .piano-desk::after{z-index:0}
+.crisp :is(.piano-book,.ivory){z-index:1}
+.crisp .piano-book{
+  border-radius:0;background:none;
+  box-shadow:0 var(--e) #c08a52,0 calc(2*var(--e)) #f4d295,0 calc(3*var(--e)) #a8683a,0 calc(4*var(--e)) #f0c884,0 calc(5*var(--e)) #5c2a1a,0 calc(7*var(--e)) #210a0a;
+}
+.crisp .piano-book.lit{box-shadow:0 var(--e) #c08a52,0 calc(2*var(--e)) #f4d295,0 calc(3*var(--e)) #a8683a,0 calc(5*var(--e)) #5c2a1a,0 0 0 var(--e) #ffc765}
+.crisp .piano-book::before{border:var(--e) solid #3d1812;background:linear-gradient(#f0b96a 0 25%,#b5652c 25% 70%,#7c3a19 70%)}
+.crisp .piano-book :is(section,section+section){
+  border-radius:0;box-shadow:inset 0 var(--e) #fff6d9;
+  background:repeating-linear-gradient(#c98d4a14 0 var(--e),transparent var(--e) calc(3*var(--e))),
+    linear-gradient(90deg,#f3d49b 0 1.5%,#ffe9bd 1.5% 95%,#fbe1b1 95% 97.2%,#f3d29b 97.2% 98.7%,#e2b880 98.7%);
+}
+.crisp .piano-book section+section{
+  background:repeating-linear-gradient(#c98d4a14 0 var(--e),transparent var(--e) calc(3*var(--e))),
+    linear-gradient(90deg,#a06a43 0 .6%,#e2b880 .6% 1.9%,#f3d29b 1.9% 3.4%,#fbe1b1 3.4% 5.6%,#ffe9bd 5.6% 98.5%,#f3d49b 98.5%);
+}
+.crisp .piano-book button{border-bottom:var(--e) solid #cf9f68}
+.crisp .ivory{
+  border-block:calc(2*var(--e)) solid #471717;border-top-color:#9b1f19;
+  box-shadow:0 calc(3*var(--e)) #210c0c,0 0 0 var(--e) #210c0c,0 calc(-2*var(--e)) #250b08,0 calc(-4*var(--e)) #ba5e1f,0 calc(-5*var(--e)) #f4ad53,0 calc(-6*var(--e)) #521b0a;
+}
+.crisp .ivory button{
+  border:0;border-radius:0;
+  background:
+    linear-gradient(#8a5a3b 0 var(--e),#c89a69 var(--e) calc(3*var(--e)),#e9c592 calc(3*var(--e)) calc(6*var(--e)),transparent calc(6*var(--e))),
+    linear-gradient(#f9e2b2 0 62%,#ffefc8 62%);
+  box-shadow:inset calc(-1*var(--e)) 0 #5a3324,inset var(--e) 0 #fff9e2,inset calc(-2*var(--e)) 0 #dcb57f,
+    inset 0 calc(-3*var(--e)) #b07f50,inset 0 calc(-4*var(--e)) #fffbe9;
+}
+.crisp .ivory button.ebony{
+  background:
+    linear-gradient(90deg,transparent 0 16%,#6b4a45 16% 22%,transparent 22% 78%,#1c1218 78%),
+    linear-gradient(#1f1318 0 calc(4*var(--e)),#3a272b calc(4*var(--e)) 60%,#432f31 60%);
+  box-shadow:inset 0 0 0 var(--e) #140c11,inset 0 calc(-5*var(--e)) #1c1218,inset 0 calc(-6*var(--e)) #8a635a,
+    var(--e) var(--e) #a87a4f,calc(2*var(--e)) calc(2*var(--e)) #c89a6980;
+}
+.crisp .ivory .natural:nth-child(3n+1){filter:none}
+.crisp .ivory .natural.struck{
+  transform:none;background:linear-gradient(#a8683a 0 calc(3*var(--e)),#e8a55e calc(3*var(--e)) calc(6*var(--e)),#ffc67d calc(6*var(--e)));
+  box-shadow:inset calc(-1*var(--e)) 0 #5a3324,inset var(--e) 0 #d99150,inset 0 calc(-1*var(--e)) #8f5630;
+}
+.crisp .ivory .ebony.struck{
+  transform:none;height:calc(60% - 2*var(--e));background:linear-gradient(#2a1517 0 calc(4*var(--e)),#7c3a22 calc(4*var(--e)));
+  box-shadow:inset 0 0 0 var(--e) #140c11,inset 0 calc(-3*var(--e)) #4a2018,inset 0 calc(-4*var(--e)) #e08a4a;
+}
+@media(max-aspect-ratio:10/11){
+  .crisp .piano-book :is(section,section+section){
+    background:repeating-linear-gradient(#c98d4a14 0 var(--e),transparent var(--e) calc(3*var(--e))),linear-gradient(90deg,#f3d49b 0 1.5%,#ffe9bd 1.5% 98.5%,#f3d49b 98.5%);
+  }
+}

@@ -270,6 +270,7 @@
    $('.old-hall').style.setProperty('--piano-worktop','url("'+asset('worktop.png')+'")')
    Scene.load('lodge').then(art=>{if(art&&host.isConnected)$('.old-hall')?.style.setProperty('--piano-wall','url("'+panelling(art)+'")')})
    const refined=s.lodgeArt==='refined'
+   $('.old-hall').classList.toggle('crisp',refined)
    const source=$('.score-source'),play=$('.score-play'),record=$('.score-rec'),status=$('output')
    const notes=new Map(),echo=new Map(),timers=new Map(),pedal=$('.score-pedal')
    let sounding=null,preview=null,prev=-1,frame
@@ -306,7 +307,11 @@
      g.fillStyle=line&&i===notes.length-1?'#a43719':solved?'#873818':'#50281e'
      if(pitch===0)g.fillRect(x-16,y,32,2)
      if(sharp)PanelType.draw(g,'#',x-16,y+7,19)
-     g.beginPath();g.ellipse(x,y,9,5,-.39,0,PI*2);g.fill()
+     if(refined)for(let v=-3;v<=3;v++){
+      // A tilted head in two-pixel rows, to match the stems and staff.
+      const half=[4,6,8,8,8,6,4][v+3]
+      g.fillRect(Math.round(x)-half-v,Math.round(y)+v*2-1,half*2,2)
+     }else{g.beginPath();g.ellipse(x,y,9,5,-.39,0,PI*2);g.fill()}
      if(y>42)g.fillRect(x+7,y-35,2,34)
      else g.fillRect(x-9,y,2,35)
      if(known||line||i===0)PanelType.draw(g,names[n%12],x,103,22)
