@@ -992,7 +992,9 @@ function warmHouse(){
 // shut in the dark. Paint the next one a piece at a time, while he stands.
 // Each job says whether it found something to paint, once its art is in.
 const porch=night=>s.deckArt==='refined'&&Terrace.ahead(Scene.art(night?'deck-night':'deck'))
-const outside=r=>night=>Woods.ahead(r,Scene.art(r),night,s)
+const outside=r=>night=>Woods.ahead(r,Scene.art(Scene.lights[r][1]),night,{...s,room:r})
+// Everything a place shown outdoors needs before it can be painted.
+const stop=r=>[[Scene.lights[r][1],...roomArt[r]||[],...Discover.rooms[r]?.needs||[]],outside(r)]
 const woodland=night=>s.trailArt==='refined'&&(Inlet.ahead()||TrailView.stand()||TrailCedars.ahead(night))
 const yardJob=[['yard','props',...roomArt.yard],outside('yard')]
 const lookoutJob=[['deck','deck-night'],night=>s.deckArt==='refined'&&DeckValley.ahead(Scene.art(night?'deck-night':'deck'))]
@@ -1002,7 +1004,9 @@ const porchJob=[['deck','deck-night'],porch]
 const nextDoor={
  bed:[porchJob],kitchen:[porchJob,yardJob],music:[yardJob],
  yard:[[['lake'],woodland],[['trail','props',...roomArt.trail],outside('trail')]],
- trail:[shoreJob],boathouse:[boatJob],island:[boatJob],camp:[lookoutJob,boatJob]
+ trail:[shoreJob],lake:[stop('spring')],spring:[shoreJob],sauna:[stop('spring')],passage:[shoreJob],
+ boathouse:[boatJob,stop('island'),stop('camp')],island:[boatJob,shoreJob],camp:[lookoutJob,boatJob],
+ shed:[stop('meadow')],meadow:[stop('halt'),stop('shed')],halt:[stop('meadow')]
 }
 let aheadTimer
 function paintAhead(wait=900){
