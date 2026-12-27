@@ -203,17 +203,18 @@ window.TeaLife=(()=>{
   }
   g.restore()
  }
- function sash(g,x,side,rain,t){
+ function sash(g,x,side,rain,t,glare){
   g.save()
   g.translate(snap(x),0);g.scale(side,1)
   g.beginPath();g.rect(0,83,159,164);g.clip()
   rect(g,0,84,159,163,'#b9f7ff0f')
+  g.globalAlpha=glare
   for(let [left,w] of [[128,32],[119,4]]){
    g.beginPath();poly(g,[left,83,left+w,83,left+w-98,246,left-98,246])
    g.fillStyle='#fff4e211';g.fill()
   }
   if(rain>.01){
-   g.globalAlpha*=rain*.7
+   g.globalAlpha=rain*.7
    for(let i=0;i<34;i++){
     const f=(t*(.03+.15*seed(i))+seed(i*3+5))%1
     const u=round(7+seed(i*2+side)*145),y=round(83+f*164)
@@ -301,6 +302,8 @@ window.TeaLife=(()=>{
    const x=round(593+i*46+15*sin(t*.5+i*71)+near),y=round(215+13*sin(t*.69+i*6.8))
    glow(g,x,y,5,5,'#c3ff6a',a*.6);rect(g,x,y,1.5,1.5,'#edf97f')
   }
+  // Only an open sky shines back off the glass.
+  const glare=(1-.85*dusk)*(1-.6*s.rain)
   const bars=[]
   function frame(x,dir,grip){
    bars.push(snap(x))
@@ -308,7 +311,7 @@ window.TeaLife=(()=>{
   }
   for(const dir of [-1,1]){
    const inner=860+dir*153*move
-   sash(g,860+dir*158,dir,s.rain,t);sash(g,inner,dir,s.rain,t)
+   sash(g,860+dir*158,dir,s.rain,t,glare);sash(g,inner,dir,s.rain,t,glare)
    frame(860+dir*158,dir,false)
    if(move>.02)frame(inner+dir*157,dir,false)
    frame(inner,dir,true)

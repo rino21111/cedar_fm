@@ -1070,7 +1070,7 @@
   const m=s.minute,darkness=night?1:max(clamp((m-1010)/100),clamp((455-m)/130),s.rain*.48)
   if(s.lodgeArt==='refined')LodgeCinema.run(g,s,on,now-started,darkness)
   if(img){
-   sundown(g,img,on?1:darkness)
+   if(s.lodgeArt!=='refined')sundown(g,img,on?1:darkness)
    furniture(g,img)
   }
   // The two walls stay warm when the projector is running. The hard
