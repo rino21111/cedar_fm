@@ -67,6 +67,7 @@ window.MusicStudio=(()=>{
    r(x+w-4,y,1,h,shade);r(x+3,y+7,1,round(.46*h),cedar)
    r(x+2,y+round(.71*h),1,round(.24*h),edge)
   }
+  window.HouseEnds?.paint(g,night,true)
   g.save()
   g.save()
   // Clear the whole left panel, except the footprint of the extra row
@@ -78,7 +79,8 @@ window.MusicStudio=(()=>{
   g.save()
   g.clip(new Path2D('M90 31H265V185H212V225H207V263H141L121 294V305H133V350H90Z M1023 31H1195V168H1092V270H1026V244L1023 238Z'))
   panels(90,31,175,320)
-  panels(1023,31,172,240)
+  panels(1023,31,170,240)
+  r(1193,31,2,240,ink)
   const base=g.createLinearGradient(0,250,0,347)
   base.addColorStop(0,'#130e2400');base.addColorStop(1,'#170d1d96')
   r(90,250,100,100,base)
