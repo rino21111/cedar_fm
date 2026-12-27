@@ -60,6 +60,7 @@
    g.restore()
   }
   function rect(g,x,y,w,h,c){
+   if(typeof c==='function'){box(g,x,y,w,h,0,c);return}
    onGrid(g,(X,Y)=>{g.fillStyle=c;g.fillRect(X(x),Y(y),max(1,X(x+w)-X(x)),max(1,Y(y+h)-Y(y)))})
   }
   function rows(g,top,bottom,c,unit,span){
@@ -93,15 +94,52 @@
     for(let j=0;j<=n;j++)g.fillRect(a+round(u*j/n)-o,b+round(v*j/n)-o,T,T)
    })
   }
+  // Angles start at the top and run clockwise.
   function arc(g,x,y,r,from,to,w,c){
    onGrid(g,(X,Y,k)=>{
-    const T=max(1,round(w*k)),n=Math.ceil((to-from)*r*k*1.5)
+    const R=r*k,T=max(1,w*k)/2,cx=X(x),cy=Y(y),far=Math.ceil(R+T),span=to-from
     g.fillStyle=c
-    for(let j=0;j<=n;j++){
-     const q=from+(to-from)*j/n
-     g.fillRect(X(x+sin(q)*r)-(T>>1),Y(y-cos(q)*r)-(T>>1),T,T)
+    for(let v=-far;v<=far;v++){
+     let start=null
+     for(let u=-far;u<=far+1;u++){
+      const on=abs(Math.hypot(u,v)-R)<=T&&(span>=2*PI||((Math.atan2(u,-v)-from)%(2*PI)+2*PI)%(2*PI)<=span)
+      if(on)start??=u
+      else if(start!==null){g.fillRect(cx+start,cy+v,u-start,1);start=null}
+     }
     }
    })
+  }
+  function poly(g,c,...pts){
+   onGrid(g,(X,Y)=>{
+    const p=[];for(let i=0;i<pts.length;i+=2)p.push([X(pts[i]),Y(pts[i+1])])
+    const ys=p.map(q=>q[1])
+    g.fillStyle=c
+    for(let y=min(...ys);y<max(...ys);y++){
+     const hit=[]
+     p.forEach(([ax,ay],i)=>{
+      const [bx,by]=p[(i+1)%p.length]
+      if((ay<=y)!==(by<=y))hit.push(ax+(y+.5-ay)/(by-ay)*(bx-ax))
+     })
+     hit.sort((a,b)=>a-b)
+     for(let i=1;i<hit.length;i+=2)g.fillRect(round(hit[i-1]),y,max(1,round(hit[i])-round(hit[i-1])),1)
+    }
+   })
+  }
+  // A polished dome in rings of colour, broken up where one meets the next.
+  const domes=new Map()
+  function dome(g,x,y,r,stops){
+   const k=g.getTransform().a,R=round(r*k),key=R+stops.join()
+   if(!domes.has(key)){
+    const c=tile(R*2+1,R*2+1),q=c.getContext('2d'),tone=grad(q,0,1,...stops)
+    for(let v=-R;v<=R;v++)for(let u=-R;u<=R;u++){
+     if(Math.hypot(u,v)>R+.2)continue
+     const away=Math.hypot(u+R*.33,v+R*.45)/(R*1.42)
+     q.fillStyle=tone(away+((u+v&1)-.5)*.022);q.fillRect(u+R,v+R,1,1)
+    }
+    if(domes.size>12)domes.clear()
+    domes.set(key,c)
+   }
+   onGrid(g,(X,Y)=>g.drawImage(domes.get(key),X(x)-R,Y(y)-R))
   }
   // The game's own lettering. Each letter starts on a whole pixel, or equal
   // strokes would come out one wide here and two wide there. At odd sizes
@@ -139,7 +177,7 @@
    oval(g,x-2.6,y-3,r*.32,r*.26,'#ffe89c')
    oval(g,x,y,r*.24,r*.24,'#40221b');rect(g,x-.7,y-1,1.5,1.5,'#ffbe51')
   }
-  return {onGrid,rect,oval,line,arc,box,grad,label,screw,brass}
+  return {onGrid,poly,dome,rect,oval,line,arc,box,grad,label,screw,brass}
  })()
 
  // Trail markers. The upper fork continues down to the lake, the lower
