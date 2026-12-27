@@ -2794,7 +2794,7 @@ function platform(g,s,v,t,dark,dawn){
   RailStops.clock(to,s.minute,dark,open)
   to.restore()
  })
- glow(g,868,dark?146:140,dark?66:42,dark?'#ffae37a0':'#ffcc576f')
+ glow(g,868,dark?146:140,42,dark?'#ffae3778':'#ffcc576f')
  oval(g,868,140,4,5,'#fff3b8')
  if(refined)return
  g.save();g.translate(304,173);g.rotate(.06)

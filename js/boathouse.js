@@ -178,12 +178,8 @@
    g.restore()
   }
  }
- function bay(g){
-  g.beginPath()
-  g.moveTo(220,99);g.lineTo(255,65);g.lineTo(814,65)
-  g.lineTo(847,99);g.lineTo(847,218);g.lineTo(220,218)
-  g.closePath();g.clip()
- }
+ const opening=new Path2D('M220 99L255 65H814L847 99V218H220Z')
+ function bay(g){g.clip(opening)}
  // Native pixels in the painted slip, from (294,272) to the first plank.
  // Separate one rigid launch, including the motor, wheel and windshield,
  // from the original water. Keep the chrome and curved seat tops intact.
@@ -299,6 +295,46 @@
   }
   g.restore()
  }
+ // Where the lanterns reach, the night never lands on the paint, so wood,
+ // rope and brass keep their own colors with no haze laid over them. The
+ // lake outside is too far off to catch any of it.
+ const nights=[]
+ function nightfall(g,lamp,refined){
+  const [tint,veil]=nights[+lamp]??=['#435486','#0a194950'].map((color,veil)=>{
+   const c=document.createElement('canvas'),q=c.getContext('2d')
+   c.width=240;c.height=135
+   q.scale(.25,.25)
+   rect(q,0,0,960,540,color)
+   q.globalCompositeOperation=veil?'destination-out':'lighten'
+   function pool(x,y,r,flat,k){
+    q.save();q.translate(x,y);q.scale(1,flat)
+    const fall=q.createRadialGradient(0,0,0,0,0,r)
+    for(const [at,a] of [[0,1],[.25,.82],[.5,.46],[.75,.15],[1,0]])
+     fall.addColorStop(at,veil?`rgba(0,0,0,${a*k})`:`rgb(${[[67,255],[84,205],[134,142]].map(([n,l])=>round(n+(l-n)*a*k))})`)
+    rect(q,-r,-r,2*r,2*r,fall)
+    q.restore()
+   }
+   if(lamp){pool(194,148,265,1,1);pool(150,402,215,.4,.62)}
+   pool(898,114,175,1,.95)
+   return c
+  })
+  function lay(tint,veil){
+   g.globalCompositeOperation='multiply';tint()
+   g.globalCompositeOperation='source-over';veil()
+  }
+  const flat=color=>()=>rect(g,0,0,960,540,color)
+  const lit=map=>()=>g.drawImage(map,0,0,960,540)
+  g.save();g.imageSmoothingEnabled=true
+  g.save()
+  if(refined){g.resetTransform();g.clip(BoathouseBay.aperture);g.scale(4/3,4/3)}else bay(g)
+  lay(flat('#435486'),flat('#0a194950'))
+  g.restore()
+  const walls=new Path2D('M0 0H960V540H0Z')
+  walls.addPath(refined?BoathouseBay.aperture:opening,refined?new DOMMatrix([.75,0,0,.75,0,0]):undefined)
+  g.clip(walls,'evenodd')
+  lay(lit(tint),lit(veil))
+  g.restore()
+ }
  // Re-light the painted lanterns through their actual wire cages.
  // Both crops are taken before the room receives its evening tint.
  const lampTiles=[]
@@ -306,17 +342,14 @@
   const pulse=.93+.045*sin(t*3.17)+.025*sin(t*6.1)
   g.save();g.imageSmoothingEnabled=false
   if(lamp){
-   glow(g,194,148,184,'#ffa13770',pulse)
-   glow(g,194,148,43,'#ff9a24a1',pulse)
+   glow(g,194,148,43,'#ff9a2484',pulse)
    g.save()
    g.clip(new Path2D('M176 137L186 126H202L212 137L205 162L200 166H187L182 160Z'))
    g.drawImage(lamps[0],174,120,42,51)
    glow(g,194,148,14,'#ffde77a0',pulse)
    g.restore()
-   g.save();g.translate(116,402);g.scale(1,.42);glow(g,0,0,163,'#fd972b5b',pulse);g.restore()
   }
-  glow(g,898,114,130,'#ff992768',pulse)
-  glow(g,898,114,31,'#ff8a4290',pulse)
+  glow(g,898,114,31,'#ff8a4270',pulse)
   g.clip(new Path2D('M886 97L899 91L912 97L914 125L909 132L888 132L883 123Z'))
   g.drawImage(lamps[1],879,87,39,48)
   glow(g,899,116,11,'#ffcf6699',pulse)
@@ -422,12 +455,8 @@
     return tile
    })
    ColdLamp[lamp?'ready':'draw'](g,'boat')
-   g.save()
-   g.globalCompositeOperation='multiply'
-   rect(g,0,0,960,540,'#435486')
-   g.globalCompositeOperation='source-over'
-   rect(g,0,0,960,540,'#0a194950')
-   bay(g);g.translate(shift,0)
+   nightfall(g,lamp,refined)
+   g.save();bay(g);g.translate(shift,0)
    for(let j=0;j<60;j++)rect(g,232+noise(j)*567,67+noise(j+52)*43,1.2,1.2,'#cfeeff99')
    if(Aurora.active(s,true)){
     Aurora.sky(g,244,59,580,65,t,1-.5*s.rain)
@@ -802,7 +831,7 @@
   if((!fold||fold.times!==times)&&a?.naturalWidth)fold={table:chest(a,s),times}
   if(!fold)return
   g.save();g.translate(741.75,462.75)
-  poly(g,tint(g,-46,48,27,70,'#270b1800','#2b101889','#180d21b5'),-66,77,23,16,210,26,235,77)
+  poly(g,night?tint(g,-46,48,27,70,'#0a0a1c00','#0a0a1c80','#080818b0'):tint(g,-46,48,27,70,'#270b1800','#2b101889','#180d21b5'),-66,77,23,16,210,26,235,77)
   g.drawImage(fold.table,0,0,225,77.25)
   if(night||dawn||s.rain>.1)poly(g,night?'#0a16408b':dawn?'#e5812548':'#19264634',0,35,27,0,210,0,225,35,225,78,0,78)
   if(night)glow(g,190,26,81,'#ff9b3433')
