@@ -119,8 +119,7 @@ window.KitchenCounter=(()=>{
   // Narrow cedar boards continue through from the bedroom. The round
   // pools of light belong to the sconces, not to individual boards.
   g.save()
-  g.clip(new Path2D(`M90 34H1194V172H903V54H402V171H400V114H398V109H396V106H393V103H390V101H290V103H287V106H284V109H282V114H281V328H222V78H101V328H90Z
-   M223 144H271V163H258V222L260 226V243L261 246V253L258 256H252L249 253V246L251 243V231H245L238 223V168L241 163H222Z`),'evenodd')
+  g.clip(new Path2D(`M90 34H1194V172H903V54H402V171H400V114H398V109H396V106H393V103H390V101H290V103H287V106H284V109H282V114H281V328H222V78H101V328H90Z`),'evenodd')
   const wall=bands(0,34,0,228,c('#592629','#341925'),c('#90462b','#612319'),c('#803720','#612118'))
   r(90,34,1104,295,wall)
   for(const x of [74,1207]){
@@ -141,8 +140,36 @@ window.KitchenCounter=(()=>{
   r(90,34,1104,5,'#180d1c65')
   for(const y of [106,151])r(913,y,165,6,'#230b214c')
   g.restore()
-  // Close the end of the lead rack, once hidden by the trailing plant.
-  r(270,144,1,19,ink)
+  // The lead rack: a short cedar board with three brass pegs.
+  r(224,163,46,3,'#2b101c70')
+  r(222,144,49,19,ink);r(223,145,47,17,wood)
+  r(223,145,47,1,gold);r(223,146,47,1,light);r(223,160,47,2,shade)
+  r(227,155,13,1,'#51192373');r(251,151,11,1,'#51192373')
+  const peg=x=>{
+   r(x-3,149,7,8,'#4a171f8c');r(x-3,148,6,7,ink)
+   r(x-2,149,4,5,metal);r(x-2,149,3,2,steel);r(x-2,149,1,1,cream)
+  }
+  // The lead hangs folded in a loop, its clip below.
+  const web=SceneRaster.shape(g)(247,162),red=c('#c93a24','#942a1c'),dim=c('#8c2222','#5c1719')
+  web('#2b101c5c',-4,2,6,2,11,7,11,62,8,68,2,69,-5,64)
+  r(253,224,6,33,'#2b101c5c')
+  web(ink,-3,0,5,0,10,7,10,60,5,68,-3,68,-9,60,-9,7)
+  web(red,-2,1,4,1,9,8,9,59,4,67,-2,67,-8,59,-8,8)
+  web(dim,3,1,4,1,9,8,9,59,4,67,-2,67,3,64,6,59,6,8)
+  r(239,173,1,46,c('#ed6a42','#b5402a'))
+  web(ink,-1,6,2,6,5,10,5,57,2,62,-1,62,-4,57,-4,10)
+  // The wall shows through the loop.
+  r(244,173,7,45,wall);r(245,218,5,2,wall);r(246,220,3,2,wall)
+  for(let y=176;y<218;y+=6)r(254,y,1,3,c('#6d1a1f','#45121a'))
+  peg(230);peg(247);peg(263)
+  // A brass hook on the middle peg goes through the loop.
+  r(245,155,5,15,ink);r(246,154,3,15,metal);r(246,154,1,14,steel)
+  // Swivel, spring clip and its open hook.
+  r(251,226,7,8,ink);r(252,227,5,6,metal);r(252,227,2,5,steel)
+  r(252,234,5,6,ink);r(253,234,3,5,metal);r(253,234,1,5,steel)
+  r(251,239,7,2,ink);r(249,241,11,12,ink);r(251,253,7,2,ink)
+  r(251,240,7,13,steel);r(250,242,9,9,steel);r(252,242,5,9,ink)
+  r(253,243,3,7,wall);r(250,243,1,6,cream);r(257,243,2,7,metal)
   // A single timber spans the room. Scarf joints over the partitions
   // and paired pegs at the ends hold the beam above the windows.
   r(92,9,1102,25,ink);r(93,10,1100,21,bands(0,10,0,21,shade,wood,wood,copper))
