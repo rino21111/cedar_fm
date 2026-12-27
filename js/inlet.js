@@ -167,7 +167,7 @@ window.Inlet=(()=>{
    WeatherArt.inlet(g,s,t,night,key,offsets[key])
    if(lights&&key==='sky')Aurora.water(g,glowX,149,560,89,s.calm?0:t,1-.45*s.rain)
    if(!refined&&key==='coast'&&!s.calm&&s.rain<.65){
-    const water=ValleyDay.at(s)
+    const water=s.air||ValleyDay.at(s)
     // Points of sunlight follow the reflection, behind the near pines.
     g.fillStyle=night?'#7fbcff':'#fffddd'
     for(let i=0;i<30;i++){
