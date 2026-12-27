@@ -844,9 +844,11 @@
    c.save();c.translate(x,y);c.scale(z,z)
    for(let i=0;i<6;i++){
     const a=(time*.66+i*.27)%1
-    c.fillStyle='rgba(255,238,197,'+Math.sin(a*Math.PI)*.3+')'
-    for(let j=0;j<7;j++){
-     c.fillRect(Math.floor(62*Math.sin(i*11)+Math.cos(a*7+j*.44+i)*3),-a*42-j*1.4,1.6,1.7)
+    // A long wisp that thins toward both ends, so it reads as steam.
+    for(let j=0;j<22;j++){
+     const u=j/21,wide=1.6+1.6*Math.sin(u*Math.PI)
+     c.fillStyle='rgba(255,238,197,'+Math.sin(a*Math.PI)*Math.sin(u*Math.PI)*.2+')'
+     c.fillRect(Math.floor(62*Math.sin(i*11)+Math.sin(a*4+u*4.4+i)*(1.5+4*u)),-a*34-j*1.4,wide,1.5)
     }
    }
    c.restore()

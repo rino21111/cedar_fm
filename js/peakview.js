@@ -766,7 +766,7 @@ window.PeakView=(()=>{
   const p=s.discover.peakCard
   if(!p)return []
   return [{id:'peakCard',kind:'Postcard',title:'Home from Bellweather',room:'crest',day:p.day,minute:p.minute,note:message(p),
-   controls:[{label:'Read postcard',run:read}],
+   controls:[{label:'Read postcard',run:read}],fine:4,
    paint(g){
     print(p,img=>{
      g.save()

@@ -570,7 +570,7 @@ window.Mementos=(()=>{
    const label=option(s,id)
    if(label)controls.push({label,run(s,api){next(s,api,id)}})
    return {id,title:titles[i],kind:'Souvenir',note:sentence(s,id),room:places[i],controls,
-    fine:id==='homePhoto'||id==='coffeeCup'?4:1,
+    fine:['homePhoto','coffeeCup','mailBookmark'].includes(id)?4:1,
     paint(g){
      token(g,s,id)
      // Journal canvases paint only once. After a cold load a newly

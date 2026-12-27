@@ -940,9 +940,9 @@ function keepsakes(s){
  if(!d.sluiceOpen)return []
  return [{id:'weatherGlass',kind:'Instrument',title:'Weather glass',day:d.sluiceDay,room:'passage',
   note:'The spare from the pump house hangs above the fan. The red hand marks a reading. Low pressure brings wetter weather, high pressure drier. By midnight the valley takes over again.',
-  paint(g){
-   // Lettering this small would only run together, so it is left off.
-   g.sheet=[]
+  fine:3,paint(g){
+   // Lettering would only run together in the small list, so it is left off.
+   if(g.getTransform().a<2)g.sheet=[]
    weatherFace(g,56,46,37)
    hands(g,56,46,37,reading(s).pressure,d.glassMark)
    delete g.sheet

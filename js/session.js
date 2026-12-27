@@ -153,7 +153,7 @@
   const found=s.discover.instruments
   return ids.filter(k=>found?.[k]).map(k=>{
    const {room,title,note,size}=cases[k]
-   return {id:key(k),kind:'Instrument',room,title,note,...found[k],paint(g){
+   return {id:key(k),kind:'Instrument',room,title,note,...found[k],fine:3,paint(g){
     const [w,h]=size,r=Math.min(100/w,80/h)
     g.save()
     g.translate((112-r*w)/2,(88-r*h)/2)

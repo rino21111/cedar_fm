@@ -158,7 +158,7 @@ window.Expansion=(()=>{
    casesAtScale.set(key,c)
   }
   const c=casesAtScale.get(key)
-  if(held){g.drawImage(c,-18,-24,36,24);return}
+  if(held){g.drawImage(c,round(-w/2),-h+2,w,h);return}
   g.save()
   const shade=g.createRadialGradient(0,0,1,0,0,w*.65)
   shade.addColorStop(0,'#170c16d6');shade.addColorStop(.72,'#27101d7d');shade.addColorStop(1,'#34112400')
@@ -175,13 +175,15 @@ window.Expansion=(()=>{
  function portrait(g,id){
   const art=Scene.art('fieldkits')
   if(!art)return
-  const [area,w,h]=crop[id],{oval}=SceneRaster.pens(g),{scale}=SceneRaster
-  const c=SceneRaster.illustration(art,area,w*1.8/scale,h*1.8/scale),a=c.getContext('2d')
+  const [area,w,h]=crop[id],{oval}=SceneRaster.pens(g),fine=g.getTransform().a
+  const size=1.8*fine/SceneRaster.scale
+  const c=SceneRaster.illustration(art,area,w*size,h*size),a=c.getContext('2d')
   const frame=a.getImageData(0,0,c.width,c.height),d=frame.data
   for(let i=3;i<d.length;i+=4)d[i]=d[i]>150?255:0
   a.putImageData(frame,0,0)
-  oval(58,82,c.width*.56,4.5,'#4a304180')
-  g.drawImage(c,round(56-c.width/2),83-c.height)
+  oval(57,81.5,w*.95,4,'#4a30414d')
+  g.imageSmoothingEnabled=false
+  g.drawImage(c,round((56-w*.9)*fine)/fine,83-c.height/fine,c.width/fine,c.height/fine)
  }
  function variant(r,s){
   const id=byLocation[r]
@@ -231,7 +233,7 @@ window.Expansion=(()=>{
     const box=cases[id]
     return {id:'module-'+id,title:box.title,kind:'Module',note:box.note+' Try “'+box.tune+'” in the patch book.',
      room:box.room,day:s.discover.modules[id],
-     paint:g=>portrait(g,id)}
+     fine:2,paint:g=>portrait(g,id)}
    })
   }
  })

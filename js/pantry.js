@@ -443,10 +443,6 @@ window.Pantry=(()=>{
  // fans on short stems, one above another, along a length of birch.
  function oysters(g){
   shadow(g,34,-1)
-  const pt=(cx,cy,a,x,y)=>[cx+x*cos(a)-y*sin(a),cy+x*sin(a)+y*cos(a)]
-  const fill=(points,col)=>{
-   g.beginPath();points.forEach(p=>g.lineTo(...p));g.closePath();g.fillStyle=col;g.fill()
-  }
   // Pale bark, darker as it turns under, with the breaks birch always has.
   const log='M-37 -17Q-37 -21 -31 -21L33 -24Q38 -24 38 -13Q38 -3 33 -2L-31 1Q-37 1 -37 -9Z'
   g.save();g.lineWidth=1.3;g.strokeStyle=ink;g.lineJoin='round';g.stroke(new Path2D(log))
@@ -462,6 +458,16 @@ window.Pantry=(()=>{
   g.restore()
   oval(g,-32,-10,5.9,11.4,ink);oval(g,-32,-10,5.2,10.6,'#e2cfae')
   for(const [r,k] of [[.86,'#c98f56'],[.7,'#e8b578'],[.52,'#c98f56'],[.36,'#dda668'],[.17,'#9c623a']])oval(g,-32,-10,5.2*r,10.6*r,k)
+  oysterCaps(g)
+  for(const [x,n] of [[-24,5],[-4,4],[17,5],[32,6]])for(let j=0;j<n;j++){
+   oval(g,x+j*2.4-4,-.6-j%2*1.1,1.9,1.25,['#3c4a1c','#6d7d28','#98a43a'][j%3])
+  }
+ }
+ function oysterCaps(g){
+  const pt=(cx,cy,a,x,y)=>[cx+x*cos(a)-y*sin(a),cy+x*sin(a)+y*cos(a)]
+  const fill=(points,col)=>{
+   g.beginPath();points.forEach(p=>g.lineTo(...p));g.closePath();g.fillStyle=col;g.fill()
+  }
   const cap=(x,y,r,a,seed,tone)=>{
    const [bx,by]=pt(x,y,a,0,r*1.02),edge=[],under=[]
    for(let i=0;i<48;i++){
@@ -489,9 +495,6 @@ window.Pantry=(()=>{
   const pale=['#f6e3c3','#d2b190','#94705f'],warm=['#e9cda4','#b98d6d','#7c5548'],deep=['#cfac89','#9a725d','#664343']
   for(const c of [[3,-41,14,-.05,1,deep],[-12,-34,11.5,-.3,3,warm],[19,-35,12.5,.24,5,warm],
    [5,-30,12.5,.03,2,pale],[-17,-24,9,-.32,6,deep],[24,-24,9.5,.28,4,pale],[-5,-20.5,9.5,-.12,7,warm],[11,-18.5,9.5,.12,8,pale]])cap(...c)
-  for(const [x,n] of [[-24,5],[-4,4],[17,5],[32,6]])for(let j=0;j<n;j++){
-   oval(g,x+j*2.4-4,-.6-j%2*1.1,1.9,1.25,['#3c4a1c','#6d7d28','#98a43a'][j%3])
-  }
  }
  function caps(g){
   for(const [x,y,r,k] of [[6,-24,15,-.1],[-7,-21,11,-.6],[21,-22,13,.4],[8,-18,13,.09],[25,-15,9,.4],[-7,-14,9,-.53],[9,-9,10,-.18]]){
@@ -512,27 +515,57 @@ window.Pantry=(()=>{
   lifted=true
   try{inHand(g,k)}finally{lifted=false}
  }
- function inHand(g,k){
-  g.scale(.67,.67)
-  if(k==='mushroom'){g.translate(-6,6);caps(g)}
-  else if(k==='basil')basilLeaves(g)
-  else if(k==='garlic')garlic(g)
-  else if(k==='honey')jar(g,true)
-  else if(k==='chili')paper(g)
-  else if(k==='tomato'){
-   oval(g,0,-13,15,14,ink)
-   oval(g,0,-13,14,13,wash(g,-8,-23,14,19,'#fff688','#ecad26','#a35414'))
-   oval(g,-7,-19,3,1.7,cream,-.58)
-   shape(g,'#435320','M-10 -24L-2 -26L-1 -32L2 -26L9 -23L3 -23L2 -19L-2 -24Z')
-  }else if(k==='rosemary'){
-   for(const angle of [-.48,0,.44]){
-    g.save();g.rotate(angle)
-    line(g,'#513319',2,0,0,0,-30)
-    for(let j=0;j<6;j++)for(const sign of [-1,1])
-     line(g,sign>0?'#3f6129':'#9db94d',2.6,0,-4-j*4,sign*5,-13-j*4)
-    g.restore()
-   }
+ // What he holds up is cut from the same painting he picked it from:
+ // [sheet,area,width,height,outline]. Basil is lifted off its bowl by color.
+ const jarEdge='M15 10H95V36H92V41Q103 45 103 57V116Q102 128 90 129H18Q7 128 6 116V57Q6 45 17 41V36H15Z'
+ const held={
+  basil:['peel',[1300,590,212,212],21,21],
+  garlic:['harvest',[640,82,590,470],27,23],
+  rosemary:['planters',[860,20,140,300],13,28,
+   'M45 6H96L93 42L114 48L111 63L90 90L123 99L99 129L135 150L102 174L120 198L90 252L87 300H75L72 252L30 210L57 180L18 144L54 132L12 93L54 96L30 51L63 54Z'],
+  honey:['harvest',[883,895,108,131],14.5,17.6,jarEdge],
+  tomato:['harvest',[210,170,120,120],23,23,
+   'M16 46L25 32L43 39L44 20L52 13L56 18L74 12L68 25L70 35L86 29L78 40Q104 47 104 71Q103 104 62 105Q18 104 17 74Q17 56 28 48Z']
+ }
+ // The light on him is soft enough to keep his face readable. Bright fruit
+ // needs a little more shade than that, or it glows in the dark.
+ const grips={}
+ let dark=false
+ function grip(k){
+  const tag=k+(dark?'-night':'')
+  if(grips[tag])return grips[tag]
+  const [sheet,area,w,h,edge]=held[k],art=Scene.art(sheet)
+  if(!art)return
+  const c=SceneRaster.illustration(art,area,w,h),a=c.getContext('2d')
+  if(edge){
+   a.save();a.scale(c.width/area[2],c.height/area[3])
+   a.globalCompositeOperation='destination-in';shape(a,'#000',edge);a.restore()
   }
+  const frame=a.getImageData(0,0,c.width,c.height),d=frame.data
+  for(let i=0;i<d.length;i+=4){
+   const leaf=k!=='basil'||d[i+1]>d[i]*1.02&&d[i+1]>d[i+2]*1.3
+   d[i+3]=leaf&&d[i+3]>120?255:0
+  }
+  a.putImageData(frame,0,0)
+  if(dark){
+   a.globalCompositeOperation='source-atop'
+   a.fillStyle='#1a1a4080';a.fillRect(0,0,c.width,c.height)
+  }
+  return grips[tag]=c
+ }
+ function inHand(g,k){
+  if(k==='mushroom'){g.scale(.46,.46);g.translate(-3,14);oysterCaps(g);return}
+  if(k==='chili'){g.scale(.67,.67);paper(g);return}
+  const c=held[k]&&grip(k)
+  if(!c){if(held[k])Scene.load(held[k][0]);return}
+  const [,,w,h]=held[k]
+  g.save();g.imageSmoothingEnabled=false
+  if(k==='rosemary'){
+   for(const lean of [-.24,.27]){
+    g.save();g.rotate(lean);g.drawImage(c,-w/2,-h+5,w,h);g.restore()
+   }
+  }else g.drawImage(c,-w/2,-h+(k==='basil'?6:3),w,h)
+  g.restore()
  }
  function basilLeaves(g){
   shadow(g,18)
@@ -598,6 +631,7 @@ window.Pantry=(()=>{
   }else g.drawImage(el,x-ax/journal,y-ay/journal,el.width/journal,el.height/journal)
  }
  function under(g,s,v,t,night){
+  dark=!!night&&!['kitchen','glasshouse'].includes(s.room)
   foreground(g,s)
   const owned=k=>has(s,k)
   if(s.room==='meadow'&&!night&&!s.calm&&s.rain<.31)for(let i=1;i<=4;i++){
@@ -662,7 +696,7 @@ window.Pantry=(()=>{
    // Cut the jar away from the garden behind the stall.
    const z=c.width/area[2]
    a.save();a.scale(z,z);a.globalCompositeOperation='destination-in'
-   shape(a,'#000','M15 10H95V36H92V41Q103 45 103 57V116Q102 128 90 129H18Q7 128 6 116V57Q6 45 17 41V36H15Z')
+   shape(a,'#000',jarEdge)
    a.restore()
   }
   const frame=a.getImageData(0,0,c.width,c.height),d=frame.data

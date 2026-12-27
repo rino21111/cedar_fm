@@ -893,7 +893,7 @@ function bindTap(button,action,peek=false){
 const roomArt={
  yard:['harvest'],trail:['harvest','fieldkits','lake'],boathouse:['lake'],spring:['harvest'],meadow:['harvest'],
  shed:['fieldkits'],summit:['fieldkits'],lodge:['fieldkits'],
- music:['cuckoo'],kitchen:['planters','spring-portrait'],deck:['planters','harvest']
+ music:['cuckoo'],kitchen:['planters','spring-portrait','peel'],deck:['planters','harvest']
 }
 function loadRoom(r){
  if(r==='yard')Scene.load(s.minute>=1110||s.minute<325?'music':'music-day')

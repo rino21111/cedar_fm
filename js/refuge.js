@@ -268,7 +268,7 @@
   return [{id:'summitSeal',kind:'Summit stamp',title:'Bellweather Peak',room:'refuge',day:p.day,minute:p.minute,
    note:'2,846 m. I signed the register as “'+p.name+'” and stamped a scrap of paper for the trip home.'+
     (p.note?' “'+p.note+'”':''),
-   paint(g){imprint(g,p)}
+   fine:3,paint(g){imprint(g,p)}
   }]
  }
  function register(host,s,api){
