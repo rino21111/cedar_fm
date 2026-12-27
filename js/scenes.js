@@ -711,23 +711,37 @@
   if(fx.waterObject!=='bowl'||player.pose!=='reach'||!player.pouring)return
   const {x,y}=House.bowl
   // Tilt the enamel water jug into the player's outstretched fingers.
-  ctx.save();ctx.translate(x-10,y-59);ctx.rotate(1.16);ctx.scale(1.1,1.2)
-  const rim='#37212a'
-  rect(-7,-5,14,16,rim)
-  rect(-6,-4,12,14,night?'#a27e64':'#efcb91')
-  rect(-4,-4,5,14,night?'#c5a47f':'#ffefbe')
-  rect(-7,-6,15,2,rim);rect(7,-7,4,2,rim)
-  rect(-6,-5,14,1,night?'#607281':'#537982')
-  rect(-6,7,12,1,night?'#54576c':'#537982')
-  ctx.restore()
-  if(s.calm)return
-  for(let i=0;i<11;i++){
-   const q=(t*2+i*.091)%1
-   if(remain<.4*(1-q))continue
-   const xx=x-(1-q)+seed(i)*5,yy=y-(1-q)*49
-   rect(Math.round(xx),Math.round(yy),2,3,i%2?'#acf1f7':'#94cbe3')
-   if(q>.52)rect(x+(seed(i+4)-.5)*(q-.52)*53,y-sin((q-.52)*6)*9,2,2,'#fffbd7')
+  ctx.save();ctx.scale(.75,.75)
+  const px=Math.round(x/.75),py=Math.round(y/.75)
+  const {box,oval:ring}=SceneRaster.pens(ctx),jug=SceneRaster.shape(ctx)(px,py)
+  const c=(day,dusk)=>night?dusk:day,ink=c('#37212a','#21131f'),blue=c('#4c7890','#4e5f78')
+  jug(ink,-33,-83,-12,-94,-6,-94,3,-75,3,-70,-2,-70,-6,-73,-26,-63,-31,-66,-36,-78)
+  jug(c('#f4dcae','#b58d6c'),-32,-82,-11,-92,-4,-76,-26,-65,-34,-78)
+  jug(c('#fff3cf','#d2a67d'),-31,-82,-11,-92,-9,-88,-30,-77)
+  jug(c('#c99e78','#84604f'),-28,-69,-5,-79,-4,-76,-26,-65)
+  jug(blue,-11,-93,-7,-93,2,-74,2,-71,-2,-72)
+  jug(c('#7fb0bd','#7f8a99'),-9,-93,-7,-93,-2,-82,-4,-82)
+  jug(blue,-32,-82,-30,-83,-24,-66,-26,-65,-34,-78)
+  // One stream leaves the lip, thins as it falls and stops at the
+  // water. The last of it drops away when the jug is raised.
+  const start=s.calm?0:clamp(1-remain/.18),top=Math.round(-71+72*start)
+  const deep=c('#7fc3dd','#6f98bb'),pale=c('#dcf7f8','#b9d3e2')
+  for(let v=top;v<1;v++){
+   const dx=v<-62?0:1,wide=v<-40?4:3
+   box(px+dx,py+v,wide,1,deep);box(px+dx+1,py+v,1,1,pale)
   }
+  ring(px+3,py+2,9,2,c('#c9eef2a8','#a5c3d892'));ring(px+3,py+2,4,1,pale)
+  if(!s.calm&&start<1){
+   for(let i=0;i<3;i++){
+    const v=Math.round((t*2.2+i/3)%1*72)-71
+    if(v>=top&&v<-2)box(px+(v<-62?2:3),py+v,1,4,'#ffffffb0')
+   }
+   for(let i=0;i<6;i++){
+    const u=(t*2.6+i*.171)%1
+    box(Math.round(px+3+(i%2?1:-1)*(2+u*(5+i))),Math.round(py+1-sin(u*pi)*(3+seed(i+4)*5)),1,1,pale)
+   }
+  }
+  ctx.restore()
  }
  // Cut the foreground silhouettes out of the character layer. This keeps
  // paws and shoes behind the furniture while crossing a narrow doorway.
