@@ -51,7 +51,7 @@ window.KitchenCounter=(()=>{
      r(x,y,29,14,c('#b58b6b','#673a38'))
      r(x+1,y+1,28,13,c('#e2c69f','#916658'))
      edge(x+1,y+1,28,13,c('#ffe9c3','#c68e61'),c('#cba681','#70443f'))
-     if(j===1&&[517,575,662,778,894,1126,1184].includes(x)){
+     if(j===1&&[517,575,662,894,1126,1184].includes(x)){
       const leaf=c('#4d7459','#493433')
       line(x+10,y+5,x+14,y+9,leaf,2);line(x+17,y+4,x+15,y+7,leaf,2)
       r(x+14,y+2,2,3,wood)
@@ -59,7 +59,15 @@ window.KitchenCounter=(()=>{
     }
    }
    r(398,171,796,6,'#43141e3f');r(398,207,796,4,'#6b2b285c')
-   if(night)r(402,170,490,40,bands(0,170,0,40,'#15336a75','#3163b026'))
+   if(night){
+    // Moonlight thins out towards the lamp over the pans.
+    const moon=bands(0,170,0,40,'#15336a75','#3163b026')
+    r(402,170,430,40,moon)
+    for(let i=0;i<24;i++){
+     g.globalAlpha=1-(i+1)/25;r(832+i*4,170,4,40,moon)
+    }
+    g.globalAlpha=1
+   }
   }
   if(topOnly==='tile'){
    g.save();g.beginPath();g.rect(401,171,100,39);g.clip()
@@ -224,7 +232,7 @@ window.KitchenCounter=(()=>{
   // The stock red cone is painted on the kitchen plate. Once its
   // replacement is live, carry the tiles down to the glass instead.
   const gap=s&&window.Ceramics?.fitted?.(s,'dripper')?'H487V201H465V205H461V184H454L439 178':'H501V178'
-  g.clip(new Path2D(`M401 171H921V184L924 188L929 191V210H592V207L590 197L584 190H540L535 197L533 205H531${gap}H435V192H421L409 204H401Z
+  g.clip(new Path2D(`M401 171H921V184L924 188L929 191V210H592V207L590 198L586 193L582 191V190H543V191L539 193L535 198L533 205H531${gap}H435V192H421L409 204H401Z
     M523 204H534V209H523Z M961 171H979V210H957V194L954 190L959 187L962 182L963 176Z
     M1077 171H1094L1098 174L1104 176H1112L1118 174L1122 171H1194V210H1077Z`))
   backsplash()
@@ -235,18 +243,22 @@ window.KitchenCounter=(()=>{
    r(x+1,237,w-2,1,c(cream,'#efa355'))
   }
   g.save()
-  // The utensil crock stands on the slab between the rosemary and stove.
-  g.clip(new Path2D('M590 210H1194V237H590Z M928 210H958V221L953 225H933L928 221Z'),'evenodd')
-  for(const [x,w] of [[1086,105],[819,160],[597,62]]){
+  // The toaster and utensil crock stand on one slab, which carries on
+  // behind the taps and soap.
+  g.clip(new Path2D('M501 231H528V210H1194V237H501Z M533 210H592V213L597 214V222L592 223V227L588 230V233H535V230L532 225V222H530V213H533Z M928 210H958V221L953 225H933L928 221Z'),'evenodd')
+  for(const [x,w] of [[1086,105],[501,477]]){
    r(x,211,w,25,bands(x,0,w,0,c('#c28c6c','#83504c'),c('#e8b38d','#b0714e'),c('#f8c798','#895043')))
    r(x,211,w,1,metal)
+  }
+  // The window glances off the stone wherever it is clear.
+  for(const [x,w] of [[1086,105],[819,108],[597,62]]){
    for(let i=0;i<22;i++){
     r(x+6+i,214+i,10,1,c('#fff3b78f','#ffb3514a'))
     if(w>60)r(x+32+i,214+i,3,1,c('#fff3b78f','#ffb3514a'))
    }
    r(x+5,233,18,1,'#783e353b');r(x+28,217,12,1,'#78403b44')
   }
-  oval(946,225,20,3,'#4f1e2766')
+  oval(946,225,20,3,'#4f1e2766');oval(566,232,33,3,'#4f1e2766')
   g.restore()
   // Framed cedar doors and three graduated drawers. Light grazes
   // the rails below the worktop and the recessed toe space stays dark.
