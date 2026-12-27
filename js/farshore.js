@@ -430,6 +430,9 @@
  function roll(s,api){
   FieldActivities.start(s,'cinema')
   started=now+1.9;scoreAt=-1;scoreStart=0;playing=scoreFor(s.discover);api.fx('tape')
+  take(api)
+ }
+ function take(api){
   if(api.act)api.act('watchHall')
   else api.sit(292,458,'right')
  }
@@ -481,7 +484,11 @@
    case 'personalReel':
     d.homeMovies=homeMovies=!homeMovies
     roll(s,api);break
-   case 'film':case 'screening':
+   case 'screening':
+    // Going up to a lit screen is a wish to see it, not to stop it.
+    if(started!=null){take(api);break}
+    roll(s,api);break
+   case 'film':
     if(started==null)roll(s,api)
     else {started=null;api.fx('tape')}
     break

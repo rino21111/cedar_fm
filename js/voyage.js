@@ -1396,7 +1396,22 @@ window.Voyage=(()=>{
     hinted=true
     if((Drift.book(s).glides||0)<2)api.toast((byKey?'Press Space':'Tap')+' to cut the motor and glide in.',3000)
    }
+   // The first time out, say how to steer if nothing has been tried yet.
+   let waited=0
+   function teach(dt){
+    if(waited<0||!ready)return
+    const b=Drift.book(s)
+    if(b.sailed||b.glides||b.bumps){waited=-1;return}
+    if(touch||target||keys.size){b.sailed=true;waited=-1;return}
+    const due=waited<2.2
+    waited+=dt
+    if(due&&waited>=2.2)api.toast(matchMedia('(pointer:coarse)').matches?
+     'Hold on the water to steer. Tap a landing to go there.':'Steer with the arrows, or click a landing to go there.',6000)
+    // Still sitting there. Ask again in a while.
+    if(waited>16)waited=0
+   }
    function move(dt){
+    teach(dt)
     if(arriving&&(arriving.t+=dt)>(arriving.hard?.95:.6)){
      const {id}=arriving
      leave(id);return

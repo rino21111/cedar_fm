@@ -833,7 +833,9 @@
    if(panel){text('');return}
    if(until>time){text(flash);return}
    if(phase==='ready'){
-    if(!seen)text(keys?'Aim ahead of a fish · hold Space for distance':'Tap the water just ahead of a fish')
+    // Anyone who has remembered the cork came here for it, not for a fish.
+    if(keyInWater()&&discover.corkMemory)text(keys?'Aim for the red cork · hold Space for distance':'Tap the red cork to cast to it')
+    else if(!seen)text(keys?'Aim ahead of a fish · hold Space for distance':'Tap the water just ahead of a fish')
     else text('')
    }else if(phase==='snag')text(held?'':keys?'Hold Space to wind in':'Hold to wind in')
    else if(phase==='key')text('Boathouse key · No. 07')
