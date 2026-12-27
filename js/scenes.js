@@ -1033,10 +1033,16 @@
   if(!hybrid)endWall(ctx,r,night,dawn)
   if(r==='music')Woods.door(ctx,s,v,night)
   if(!night){
-   if((dawn&&r!=='bed')||s.minute>=1020)rect(0,0,width,540,'#ee702020')
-   if(s.rain)rect(0,0,width,540,'rgba(31,47,84,'+s.rain*.23+')')
+   // Multiplied, so the evening darkens the paint and black stays black.
+   // Laid over the top, the same colors turn the whole room milky. Outside
+   // there is no lamplight to come, and the red boards go blue sooner.
    const late=WeatherArt.hour(s)
-   if(late.night&&!(late.dawn&&r==='bed'))rect(0,0,width,540,'rgba(26,20,56,'+late.night*.34+')')
+   const tint=(ink,a)=>{ctx.globalAlpha=Math.min(1,a);rect(0,0,width,540,ink)}
+   ctx.save();ctx.globalCompositeOperation='multiply'
+   if((dawn&&r!=='bed')||s.minute>=1020)tint('#ffe2cc',1)
+   if(s.rain)tint('#c6cfe0',s.rain)
+   if(late.night&&!(late.dawn&&r==='bed'))tint(r==='deck'?'#8ea6d0':'#a59fc6',late.night)
+   ctx.restore()
   }
   if(r==='bed'){
    if(!refined&&!night&&Linen.shade()){
