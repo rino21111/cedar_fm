@@ -33,14 +33,9 @@ window.BrewStation=(()=>{
   }
   g.scale(c.width/960,c.height/540)
   if(tiled){
-   // Refined tiles sit behind the coffee things, right up to their outlines.
+   // Refined tiles and stone sit behind the coffee things, right up to
+   // their outlines.
    g.save();g.scale(.75,.75);KitchenCounter.paint(g,art.key,null,'tile');g.restore()
-   if(night){
-    // The window's blue fades before the lamplit stone beside the toaster.
-    const lamp=g.createLinearGradient(308,0,376,0)
-    lamp.addColorStop(0,'#a8583c00');lamp.addColorStop(1,'#a8583cd8')
-    g.fillStyle=lamp;g.fillRect(308,158,68,19)
-   }
   }
   const ink=night?'#1e111c':'#401a12'
   const hot=night?'#ffae44':'#fff1ab',light=night?'#ffd990':'#fff9dd'
