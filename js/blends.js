@@ -108,9 +108,12 @@ window.Blends=(()=>{
    g.globalCompositeOperation='source-atop'
    const light=g.createLinearGradient(0,0,0,h)
    const glass=i===3
-   light.addColorStop(0,glass?'#7363ea15':night?'#0a215fa2':i===0?'#00346730':'#ffbf4410')
-   light.addColorStop(1,glass?'#150c3839':night?'#050e36c4':'#2819203f')
+   // Out of the lamps' reach, moonlight takes the green out of the leaves.
+   const wild=night&&(i===1||i===2)
+   light.addColorStop(0,glass?'#7363ea15':wild?'#0a215f00':night?'#0a215fa2':i===0?'#00346730':'#ffbf4410')
+   light.addColorStop(1,glass?'#150c3839':wild?'#050e3666':night?'#050e36c4':'#2819203f')
    box(g,0,0,w,h,light)
+   if(wild){SceneRaster.dusk(g,'#0c2058a6',.62);g.globalCompositeOperation='source-atop'}
    // Only the pots touch a hard surface. The kitchen light glances off
    // the blue glaze while the arch catches the gas lamps from the left.
    if(i===0||glass){
@@ -196,7 +199,13 @@ window.Blends=(()=>{
    g.rotate(shake)
    g.imageSmoothingEnabled=false
    const unit=1/SceneRaster.scale
-   const plant=to=>to.drawImage(pic,-round(pic.width*.5)*unit,-pic.height*unit,pic.width*unit,pic.height*unit)
+   const cel=(to,pic)=>to.drawImage(pic,-round(pic.width*.5)*unit,-pic.height*unit,pic.width*unit,pic.height*unit)
+   const plant=to=>{
+    cel(to,pic)
+    // The dimmed day leaves would stay green until the minute night falls.
+    const late=!night&&(i===1||i===2)?WeatherArt.hour(s).night:0
+    if(late>.02){to.save();to.globalAlpha=.6*late;cel(to,sprite(i,true,true,w));to.restore()}
+   }
    // The trail and the meadow dim everything in them. The deck
    // doesn't, and its roof keeps off the worst of the rain.
    if(i===0)WeatherArt.settle(g,{minute:s.minute,rain:s.rain*.4},night,plant,[-w*.7,-h*1.2,w*1.4,h*1.3])

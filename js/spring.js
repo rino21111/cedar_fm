@@ -248,7 +248,11 @@
   }
   g.restore()
  }
- function swimmer(g,p,u,night,ready){
+ // The ball on the water dims with the pool, in rain and at dusk.
+ function felt(g,s,x,y,r,night){
+  WeatherArt.settle(g,{minute:s.minute,rain:(s.rain||0)*.7},night,to=>Swimmer.ball(to,x,y,r,night),[x-10,y-10,20,20])
+ }
+ function swimmer(g,s,p,u,night,ready){
   const dir=abs(p.dx)>abs(p.dy)?p.dx>0?'right':'left':p.dy<0?'up':'down'
   const head=figure('stand',dir,night)
   const x=round(p.x),y=round(p.y)
@@ -282,7 +286,7 @@
    }
   }
   wake(g,x,y,19+2*sin(u*4),u*4,night)
-  if(ready)Swimmer.ball(g,x+18,y-4+sin(u*3),6.4,night)
+  if(ready)felt(g,s,x+18,y-4+sin(u*3),6.4,night)
  }
  function splash(g,x,y,age,size,night){
   if(age>=1)return
@@ -506,7 +510,7 @@
     move(dog,clamp(x+51,178,555),365,78,dt);pup()
    }else{
     if(dog.y<=p.y)pup()
-    if(!landing||t-landing.t>.19)swimmer(g,p,u,night,hasBall&&!cast)
+    if(!landing||t-landing.t>.19)swimmer(g,s,p,u,night,hasBall&&!cast)
     if(dog.y>p.y)pup()
     if(landing){
      const age=t-landing.t
@@ -526,7 +530,7 @@
      const x=cast.x+(cast.ex-cast.x)*q,y=cast.y+(cast.ey-cast.y)*q
      if(q<1)oval(g,x,y,5,2,'#10263c94')
      else wake(g,x,y,8+2*sin(u*7),u,night)
-     Swimmer.ball(g,x,y-((1-q)*q*255)-(q===1?3+sin(u*7):6),6,night)
+     felt(g,s,x,y-((1-q)*q*255)-(q===1?3+sin(u*7):6),6,night)
     }
     if(hit)splash(g,hit.x,hit.y,t-hit.t,.58,night)
    }

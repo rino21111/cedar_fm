@@ -188,12 +188,19 @@
  const stems=[[201,713,65,-23],[190,715,59,3],[207,716,78,12],[347,662,45,-4],[351,664,53,18],
   [760,707,62,19],[795,716,40,15],[774,715,80,22],[1107,714,51,-8],[1156,655,59,20],[1160,654,45,5],
   [566,484,37,-6],[558,483,41,5],[566,485,32,14],[953,501,48,9],[961,497,42,18],[970,501,56,15]]
+ const petals=[['#183b33','#07162a'],['#40742e','#163336'],['#aabe2c','#476078'],['#2b338f','#0d1635'],
+  ['#5d58d8','#233871'],['#889bff','#4862a2'],['#edeeff','#94acd5'],['#fff3b9','#bad3e6']]
+ function blend(day,dark,k){
+  if(k<=0||k>=1)return k>0?dark:day
+  const [a,b]=[day,dark].map(c=>parseInt(c.slice(1),16))
+  return 'rgb('+[16,8,0].map(n=>Math.round((a>>n&255)*(1-k)+(b>>n&255)*k)).join(' ')+')'
+ }
  function animate(g,s,v,t,night){
   const {line,dot,box}=SceneRaster.pens(g)
-  const [ink,stem,lit,deep,blue,sky,white]=night?
-   ['#07162a','#163336','#476078','#0d1635','#233871','#4862a2','#94acd5']:
-   ['#183b33','#40742e','#aabe2c','#2b338f','#5d58d8','#889bff','#edeeff']
-  g.textAlign='center';g.fillStyle=night?'#bad3e6':'#fff3b9';PanelType.draw(g,'ROAD',78,401,21)
+  // The painting behind them turns from day to night over the evening.
+  const late=night?1:WeatherArt.hour(s).night
+  const [ink,stem,lit,deep,blue,sky,white,word]=petals.map(([day,dark])=>blend(day,dark,late))
+  g.textAlign='center';g.fillStyle=word;PanelType.draw(g,'ROAD',78,401,21)
   const gust=s.calm?0:ValleyDay.at(s).wind+.16
   for(const [x,y,h,lean] of stems){
    const a=t-x/414,w=gust*(.38+.67*sin(a*1.31)+.34*sin(a*2.25+.73)+.2*sin(a*4.31))

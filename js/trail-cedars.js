@@ -124,7 +124,7 @@ window.TrailCedars=(()=>{
   return g.canvas
  }
  // `cloud` fades the bars of sun on the bark, from 0 to 1.
- function draw(g,x,left,night,cloud=0){
+ function draw(g,x,left,night,cloud=0,dusk=0){
   const id=2*Number(left)+Number(night)
   if(!cache.has(id))cache.set(id,tree(left,night))
   g.save();g.imageSmoothingEnabled=false;g.scale(.75,.75)
@@ -134,6 +134,11 @@ window.TrailCedars=(()=>{
    const dull=4+Number(left)
    if(!cache.has(dull))cache.set(dull,tree(left,false,true))
    g.globalAlpha=cloud;g.drawImage(cache.get(dull),at,0)
+  }
+  if(dusk>0&&!night){
+   const dark=2*Number(left)+1
+   if(!cache.has(dark))cache.set(dark,tree(left,true))
+   g.globalAlpha=dusk;g.drawImage(cache.get(dark),at,0)
   }
   g.restore()
  }

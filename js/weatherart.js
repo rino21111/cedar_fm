@@ -685,8 +685,9 @@ window.WeatherArt=(()=>{
   draw(to)
   to.restore()
   to.globalCompositeOperation='source-atop'
-  // Rain takes the color out of the view, so mute these by as much.
-  for(const [ink,a] of [['#294559',u.rain*.55],['#0c1433',u.night*.58]]){
+  // Rain takes the color out of the view, so mute these by as much. A wet
+  // evening stays grey until dark, so most of this outlasts the daylight.
+  for(const [ink,a] of [['#294559',(s.rain||0)*(1-.2*u.night)*.55],['#0c1433',u.night*.58]]){
    if(a<.01)continue
    to.globalAlpha=a;to.fillStyle=ink;to.fillRect(0,0,w,h)
   }

@@ -2642,7 +2642,7 @@ function bellTree(g,s,v,t,dark){
  // A bronze bell tied to the same limb as the swing. The dark bronze
  // catches narrow bands of sky blue and yellow from the clearing.
  g.save();g.translate(344,111)
- const metal=dark?['#111429','#3c2a2b','#67413b','#ab7245','#d9a35d','#ffe59b']:['#251419','#673018','#a74c19','#d47520','#ffb82f','#ffef9b']
+ const metal=dark?['#0e1126','#2a2740','#453f55','#716879','#9a91a0','#d3d5e4']:['#251419','#673018','#a74c19','#d47520','#ffb82f','#ffef9b']
  line(g,0,-13,0,58,2.1,metal[0])
  line(g,.35,-10,.35,56,.85,metal[3])
  for(let j=-12;j<1;j+=3){
@@ -2665,7 +2665,7 @@ function bellTree(g,s,v,t,dark){
   }
   if(j<9||j>11&&j<17)rect(g,round(r*.31),y,2,1.1,metal[5])
   if(j%3)rect(g,-r+1,y,1,1,'#9ca57c91')
-  rect(g,round((pr(j+13)-.5)*r*1.6),y,1+j%2,.8,j%2?'#ffe69371':'#380f3683')
+  rect(g,round((pr(j+13)-.5)*r*1.6),y,1+j%2,.8,j%2?(dark?'#c3cbe45c':'#ffe69371'):'#380f3683')
  }
  oval(g,0,25,16,3.1,metal[0]);oval(g,0,25,14.5,2.5,metal[3]);oval(g,0,25,13,1.7,metal[0])
  rect(g,2,26,8,.75,metal[4])

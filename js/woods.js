@@ -597,21 +597,34 @@ window.Woods=(()=>{
   }
   g.restore()
  }
- // Rain greys the driveway, but not the lamp by the door. It is cut from the
- // dry painting with a soft edge.
- let warm=null
- function porch(g,day,amount){
-  if(warm?.day!==day){
-   const c=document.createElement('canvas'),k=4/3,X=824,Y=70,W=136,H=138
-   c.width=Math.round(W*k);c.height=H*k
-   const q=c.getContext('2d');q.scale(k,k);q.translate(-X,-Y);q.imageSmoothingEnabled=false
-   const pool=q.createRadialGradient(893.5,139,15,893.5,139,66)
-   pool.addColorStop(0,'#000');pool.addColorStop(.12,'#000000a6');pool.addColorStop(.45,'#00000052');pool.addColorStop(1,'#0000')
-   q.fillStyle=pool;q.fillRect(X,Y,W,H)
-   q.globalCompositeOperation='source-in';q.drawImage(day,0,0,960,540)
-   warm={day,c,X,Y,W,H}
+ // Rain greys the view, but not a lamp that is on. These are cut from the dry
+ // painting: soft pools around bulbs, [x,y,inner,outer], and lit glass. In
+ // art pixels, before the driveway is turned round.
+ const burning={
+  yard:{pools:[[1191,185,20,88]]},
+  station:{pools:[[551,273,15,84]]},
+  haltline:{
+   pools:[[831,299,16,66],[964,299,16,66],[896,446,8,92]],
+   glass:'M549 280H627V363H549Z M638 280H722V363H638Z M733 280H811V363H733Z M985 280H1063V363H985Z M1076 280H1160V363H1076Z M1171 280H1227V363H1171Z M1244 280H1255V363H1244Z M1266 280H1280V363H1266Z M851 411V288Q854 262 896 257Q940 262 944 288V411Z'
   }
-  g.globalAlpha=amount;g.drawImage(warm.c,warm.X,warm.Y,warm.W,warm.H);g.globalAlpha=1
+ }
+ const warm=new Map()
+ function lamplit(g,place,day,amount){
+  const lit=burning[place];if(!lit)return
+  let hit=warm.get(place)
+  if(hit?.day!==day){
+   const c=document.createElement('canvas');c.width=1280;c.height=720
+   const q=c.getContext('2d');q.imageSmoothingEnabled=false
+   for(const [x,y,r,R] of lit.pools){
+    const pool=q.createRadialGradient(x,y,r,x,y,R)
+    pool.addColorStop(0,'#000');pool.addColorStop(.12,'#000000a6');pool.addColorStop(.45,'#00000052');pool.addColorStop(1,'#0000')
+    q.fillStyle=pool;q.fillRect(x-R,y-R,2*R,2*R)
+   }
+   if(lit.glass){q.fillStyle='#000000e8';q.fill(new Path2D(lit.glass))}
+   q.globalCompositeOperation='source-in';q.drawImage(day,0,0,1280,720)
+   warm.set(place,hit={day,c})
+  }
+  g.globalAlpha=amount;g.drawImage(hit.c,0,0,960,540);g.globalAlpha=1
  }
  function background(g,img,s,v,t,night,dawn){
   const w=House.width(s.room),r=s.room
@@ -671,7 +684,7 @@ window.Woods=(()=>{
    if(night){g.globalAlpha=s.rain;fill(g,0,0,w,540,'#2f3e563d');g.globalAlpha=1}
    else{
     WeatherArt.overcast(g,0,0,w,540,s.rain)
-    if(r==='yard'&&day)porch(g,day,s.rain*(1-dusk*.35))
+    if(day)lamplit(g,r==='halt'&&s.discover.nightLine?'haltline':r,day,s.rain*(1-dusk*.35))
    }
   }
   if(r==='lake'){
@@ -769,8 +782,10 @@ window.Woods=(()=>{
     // the bark over either walker only while their silhouettes overlap.
     const a=clamp((Math.abs(s.p.x-(x+(flip?15:-10)))-49)/45)
     const size=flip?276:303
-    WeatherArt.settle(g,s,night,to=>{
-    const trunk=target=>refined?TrailCedars.draw(target,x,flip,night,cloud):
+    // The bark turns into its night painting along with the wood behind it,
+    // so only the rain is left to lay over it.
+    WeatherArt.settle(g,refined?{minute:720,rain:s.rain*(1-duskAt(s,night))}:s,night,to=>{
+    const trunk=target=>refined?TrailCedars.draw(target,x,flip,night,cloud,duskAt(s,night)):
      props(target,2,x-Math.round(size*.46),flip?-39:-20,size,flip?612:599,night,flip)
     const center=refined?x+(flip?15:-10):x
     const b=s.dog?.room==='trail'?clamp((Math.abs(s.dog.x-center)-45)/41):1
