@@ -201,13 +201,25 @@ window.BedroomJoinery=(()=>{
   g.restore()
   // The mirror, jewellery box, recorder and cable occupy separate
   // parts of the dresser. Leave their contact shadows on the same plane.
-  mask('M855 479H885V489L892 496H920V502H875L873 505L875 525L879 527H922V532H864Z '+
-   (d.recorder?'M975 479H1046L1054 532H922V501H969L975 493Z':
-    'M1036 479H1046L1054 532H1009L1039 509Z'))
+  // Every edge follows an object, so the varnish never stops in mid-air.
+  const jewelBox='M874 503H912L917 514V527H877L874 515Z'
+  const deckShape='M924 502H969V497L974 501L976 505L982 508V519L980 522L955 527H944L943 529H936L925 513Z'
+  const phones='M983 507V490L985 480L990 473L998 468L1003 467H1012L1021 469L1028 473L1034 482L1036 490L1034 498L1031 503L1027 512L1021 516H1015L1011 522L1003 528L996 530H990L985 526L983 521L985 518L994 517L999 512H990Z'
+  const phonesGap='M992 485L995 481L1003 478H1015L1025 483L1029 488V494L1024 490H1016L1010 494L1006 500L1005 510L1009 514H1004L1003 511L1004 500L1003 490L1000 487Z'
+  const cordGap='M986 523L989 521L999 516H1009L1005 521L999 525H992L988 524Z'
+  g.save()
+  g.clip(new Path2D('M855 479H889V492L892 496V502H969V495H972V479H1046L1054 532H864Z '+jewelBox+
+   (d.recorder?'':deckShape+phones+phonesGap+cordGap)),'evenodd')
   wash(855,479,199,54,6,7);grain(859,480,189,50)
+  g.translate(3,2)
+  g.fillStyle='#34111d5c'
+  g.fill(new Path2D(jewelBox))
+  if(!d.recorder){
+   g.fill(new Path2D(deckShape))
+   g.fill(new Path2D(phones+phonesGap+cordGap),'evenodd')
+  }
   g.restore()
   box(863,533,189,1,7);box(867,536,181,1,5)
-  box(883,496,87,2,dark)
   if(d.recorder){
    box(981,489,43,1,dark);box(989,490,32,1,honey);box(933,511,28,1,dark)
    box(962,523,57,1,dark);box(978,524,38,1,honey)
