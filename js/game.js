@@ -1033,16 +1033,19 @@ const outside=r=>night=>Woods.ahead(r,Scene.art(Scene.lights[r][1]),night,{...s,
 // Everything a place shown outdoors needs before it can be painted.
 const stop=r=>[[Scene.lights[r][1],...roomArt[r]||[],...Discover.rooms[r]?.needs||[]],outside(r)]
 const woodland=night=>s.trailArt==='refined'&&(Inlet.ahead()||TrailView.stand()||TrailCedars.ahead(night))
-const yardJob=[['yard','props',...roomArt.yard],outside('yard')]
+const indoors=(r,...art)=>[[Scene.lights[r][1],Scene.lights[r][2],...art,...Discover.rooms[r]?.needs||[]],night=>s[r+'Art']==='refined'&&Scene.ahead(r,s,night)]
+const loungeJob=indoors('music'),shedJob=indoors('boathouse'),hideawayJob=indoors('sauna')
+// The driveway looks in at the lounge, and past the car to the inlet.
+const yardJobs=[[['yard','props',...roomArt.yard],outside('yard')],[['cove','inlet-sky'],()=>Inlet.beside()],loungeJob]
 const lookoutJob=[['deck','deck-night'],night=>s.deckArt==='refined'&&DeckValley.ahead(Scene.art(night?'deck-night':'deck'))]
 const shoreJob=[['lake','props'],night=>s.beachArt==='refined'&&(LakeFerns.ahead()||outside('lake')(night))]
 const boatJob=[['voyage','offshore','inlet-sky'],()=>Voyage.ahead(s)]
-const trailJob=[['trail','props',...roomArt.trail],outside('trail')]
+const woodsJob=[['lake'],woodland],trailJob=[['trail','props',...roomArt.trail],outside('trail')]
 const porchJob=[['deck','deck-night'],porch]
 const nextDoor={
- bed:[porchJob],kitchen:[porchJob,yardJob],music:[yardJob],
- yard:[[['lake'],woodland],trailJob],
- trail:[shoreJob,yardJob,stop('spring')],lake:[stop('spring')],spring:[trailJob,shoreJob],station:[yardJob],sauna:[stop('spring')],passage:[shoreJob],
+ bed:[porchJob],kitchen:[porchJob,...yardJobs],music:yardJobs,basement:[loungeJob,...yardJobs],
+ yard:[woodsJob,trailJob],
+ trail:[shoreJob,stop('spring'),...yardJobs],lake:[shedJob,stop('spring')],spring:[hideawayJob,woodsJob,trailJob,shoreJob],station:yardJobs,sauna:[stop('spring')],passage:[shoreJob],
  lodge:[stop('camp')],boathouse:[shoreJob,boatJob,stop('island'),stop('camp')],island:[boatJob,shoreJob],camp:[lookoutJob,boatJob],
  shed:[stop('meadow')],meadow:[stop('halt'),stop('shed')],halt:[stop('meadow')]
 }

@@ -728,5 +728,11 @@ window.TeaLife=(()=>{
   }
   g.restore()
  }
- return {heat,leaves,prepare,room,items,use,tick,clip,enter,draw,served,cup,canBrew,finished}
+ // The glade outside the window, as cut and scaled for view().
+ function ahead(){
+  for(const [name,w,h,crop] of [['fallsview',1044,294],['roadflora',198,68,[.25,0,.25,.5]],['roadflora',113,53,[0,0,.25,.5]],
+   ['roadflora',221,86,[.51,.01,.238,.48]],['roadflora',237,95,[0,0,.25,.5]],['roadflora',169,75,[.25,.5,.25,.5]],
+   ['roadcanopy',398,128],['roadcanopy',416,135]])tile(name,w,h,crop)
+ }
+ return {ahead,heat,leaves,prepare,room,items,use,tick,clip,enter,draw,served,cup,canBrew,finished}
 })()

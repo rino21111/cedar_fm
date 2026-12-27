@@ -7,7 +7,7 @@
  const raster=SceneRaster.stageRaster(ctx)
  // Keep the room's actual furnished plate intact for in-place comparisons.
  const furnished=new WeakMap()
- function refinedInterior(original,s,v,t,night,dawn){
+ function furnish(original,s){
   let plate=furnished.get(original)
   if(!plate){
    plate=document.createElement('canvas')
@@ -36,6 +36,10 @@
    }
    furnished.set(original,plate)
   }
+  return plate
+ }
+ function refinedInterior(original,s,v,t,night,dawn){
+  const plate=furnish(original,s)
   ctx.save();ctx.resetTransform();ctx.imageSmoothingEnabled=false
   ctx.drawImage(plate,0,0)
   if(plate.dull){
@@ -801,6 +805,24 @@
   const original=raster.plate(img,s)
   return InteriorArt.active(s,'music')?InteriorArt.plate(original,img.key,s):original
  }
+ // Build the still picture of a room next door, one part for each call.
+ // True when there was something to paint.
+ const begun=new Set()
+ function ahead(r,s,night){
+  const there={...s,room:r},place=window.Discover?.rooms[r]
+  const img=art[lights[r][night?2:1]]
+  const parts=r==='music'?[()=>musicPlate(img,there)]:[
+   ()=>furnish(raster.plate(img,null,House.width(r),place.furnish),there),
+   ...r==='sauna'?[TeaFinish.ahead,TeaLife.ahead]:[BoathouseBay.ahead]
+  ]
+  for(const [i,part] of parts.entries()){
+   const key=img.key+i
+   if(begun.has(key))continue
+   begun.add(key);part()
+   return true
+  }
+  return false
+ }
  // Nightfall, sunrise and the end of dawn arrive on an exact minute.
  // Dissolve from the last finished view of the room, not from a second
  // painting of it: the evening tint has already gone from that one.
@@ -1218,5 +1240,5 @@
   ctx.restore()
   window.Journal?.frame(s,v,canvas,whole)
  }
- window.Scene={load,backdrop,beyond,lights,render,covers,unfold,swallows,musicPlate,art:name=>art[name]?.ok?art[name]:null}
+ window.Scene={load,backdrop,beyond,lights,render,covers,unfold,swallows,musicPlate,ahead,art:name=>art[name]?.ok?art[name]:null}
 })()

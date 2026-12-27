@@ -122,6 +122,11 @@ window.Inlet=(()=>{
   return scenery.get(refined)
  }
  const ahead=()=>!scenery.has(true)&&TrailView.ahead()
+ // The same inlet, seen past the driveway.
+ const beside=()=>{
+  if(scenery.has(false))return false
+  planes(false);return true
+ }
  // Snap the viewport once, then move each stand of trees in screen
  // pixels. Rounding the whole translation separately for each plane
  // makes slow scenery rock back and forth at fractional display scales.
@@ -197,5 +202,5 @@ window.Inlet=(()=>{
   for(const layers of scenery.values())for(const key of order)SceneRaster.release(layers[key].canvas)
   scenery.clear()
  }
- return {draw,clearSky,gap,release,ahead}
+ return {draw,clearSky,gap,release,ahead,beside}
 })()
