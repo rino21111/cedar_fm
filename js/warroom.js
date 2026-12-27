@@ -798,22 +798,7 @@ window.BannerTable=(()=>{
   g.save();g.scale(tx,ty)
   g.drawImage(setting,220,457,1232,430)
   medals(g,d,night)
-  if(s.lamps.paint===false){
-   // Take down what the lamp was lighting, and leave the darker wall.
-   g.save();g.globalCompositeOperation='darken'
-   const tone=night?'#74452f':'#9a6b52'
-   pool(g,1425,270,240,180,tone+(night?'f0':'c0'))
-   // The beam on the boards goes back to the bare wall's colour.
-   pool(g,1415,255,135,95,night?'#4a2010ff':'#7a4630e0')
-   g.globalCompositeOperation='multiply'
-   pool(g,1425,270,220,170,night?'#9c96b4e0':'#c4bccbb0')
-   g.restore()
-   g.save();g.translate(1450,230);g.rotate(.43)
-   oval(g,0,0,23,6,'#7e4327')
-   oval(g,0,0,20,4,'#291d29')
-   oval(g,-1,-1,7,3,'#a17155')
-   g.restore()
-  }
+  ColdLamp[s.lamps.paint===false?'draw':'ready'](g,'paint',night?'night':'day',1/tx/SceneRaster.scale,1/ty/SceneRaster.scale)
   g.restore()
  }
  // Hide only the portion crossing the near edge of the table. The seated

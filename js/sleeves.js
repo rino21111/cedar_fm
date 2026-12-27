@@ -515,10 +515,11 @@ function sceneJacket(g,id,slip,empty,night,dawn,s){
  rect(g,x+1,-h,3,1,sky)
  rect(g,x,-3,w,3,'#180f181c')
  if(dim||night&&!['rings','nightbus'].includes(id)){
-  rect(g,x-1,-h-1,w+3,h+2,dim?'#12162cbe':id==='switchback'?'#071634b8':id==='marmalade'?'#6b201439':'#26142d64')
+  rect(g,x-1,-h-1,w+3,h+2,dim?id==='marmalade'?'#2a1a3a78':'#12162cbe':id==='switchback'?'#071634b8':id==='marmalade'?'#6b201439':'#26142d64')
  }else if(dawn)rect(g,x,-h,w,h,'#ed79302d')
  // Lamplight spills across one edge, with a tight highlight on the fold.
- if(!dim&&['marmalade','afterhours','tide','nightbus','cup','orchard'].includes(id)){
+ const cold=id==='marmalade'&&s.lamps.kitchen===false
+ if(!dim&&!cold&&['marmalade','afterhours','tide','nightbus','cup','orchard'].includes(id)){
   const light=g.createLinearGradient(x-1,-h,x+w*.7,-h*.67)
   light.addColorStop(0,night?'#ffbd4db8':'#ffd1736e')
   light.addColorStop(.18,night?'#ed843a5a':'#ffac4325')

@@ -413,43 +413,8 @@
   }
   ctx.restore()
  }
- // The painted rooms have bulbs on. Pull light first from the pool,
- // then the rim and filament. Multiply preserves the underlying hatching.
+ // The breakfast booth, for the evening painting with its beam of haze.
  const COLD_BOOTH=[[202,411],[224,411],[224,430],[236,435],[247,443],[255,454],[259,463],[326,463],[326,516],[155,516],[146,482],[141,482],[141,463],[168,463],[172,454],[180,443],[191,435],[202,430]]
- function unlit(room,night,hybrid=false){
-  const spot=(x,y,w,h,colors)=>{
-   ctx.save();ctx.translate(x,y);ctx.scale(w,h)
-   const g=ctx.createRadialGradient(0,0,0,0,0,1)
-   for(const [t,c] of colors)g.addColorStop(t,c)
-   ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore()
-  }
-  ctx.save()
-  // Bring only what the lamp was lighting down to the level of the room.
-  // Paint that was already darker stays as it is, so the floor beside a
-  // cold lamp never goes blacker than the floor further away.
-  ctx.globalCompositeOperation='darken'
-  const [x,y,w,h]=room==='kitchen'?[158,385,150,132]:room==='bed'?[108,182,150,128]:[812,338,158,130]
-  const tone=night?'#8a4c38':'#b98a74'
-  spot(x,y,w,h,[[0,tone+(night?'58':'80')],[.6,tone+(night?'50':'58')],[1,tone+'00']])
-  // A slight cool shade evens out the rest and keeps the contrast.
-  ctx.globalCompositeOperation='multiply'
-  const cool=night?'#84719c':'#ccc6d6'
-  spot(x,y,w,h,[[0,cool],[.45,cool+'d0'],[1,cool+'00']])
-  ctx.globalCompositeOperation='source-over'
-  const bulb=(x,y,w,h,angle)=>{
-   ctx.save();ctx.translate(x,y);ctx.rotate(angle)
-   oval(0,0,w,h,'#402637')
-   oval(0,0,w-1.5,h-1,night?'#613d33':'#815336')
-   oval(0,1,w*.33,h*.82,'#422b32')
-   oval(0,h*.5,w*.27,h*.65,night?'#877273':'#b7a18c')
-   rect(-w*.14,1,w*.16,1.5,night?'#ab9191':'#e2d8b4')
-   ctx.restore()
-  }
-  if(room==='kitchen')bulb(160,356.7,12,4.3,0)
-  if(room==='bed')bulb(hybrid?111.5:117.5,138.5,14.8,4.9,-.29)
-  if(room==='music')bulb(826.5,298.6,26.8,5.7,.11)
-  ctx.restore()
- }
  // Match the creamware and pressed glass already painted in the booth.
  function breakfast(s,night,player){
   const served=s.pancakes?.phase==='served'
@@ -1082,8 +1047,8 @@
    if(hybrid)display(s.minute,t,282.75,177)
    else{Relay.print(ctx,night,s.lamps.bed);display(s.minute,t)}
    fan(fx.rotor,night)
-   if(s.lamps.bed===false)unlit('bed',night,hybrid)
-   else glow(117,145,90,'#ffc33622')
+   ColdLamp[s.lamps.bed===false?'draw':'ready'](ctx,hybrid?'hybrid':'bed',night?'night':a.key==='bed'?'dawn':'day')
+   if(s.lamps.bed!==false)glow(117,145,90,'#ffc33622')
    switchAt(hybrid?239:249,179,s.lamps.bed)
 
   }
@@ -1111,7 +1076,7 @@
     toastSlice(rise,night)
    }else if(s.toasting){rect(409,145,26,2,'#ff6226');glow(422,145,20,'#fe662d55')}
    breakfast(s,night,player)
-   if(s.lamps.kitchen===false)unlit('kitchen',night)
+   ColdLamp[s.lamps.kitchen===false?'draw':'ready'](ctx,'kitchen',night?'night':'day')
    switchAt(160,260,s.lamps.kitchen)
    roomBoard(ctx,s.board.table,{night,dawn,rain:s.rain})
   }
@@ -1134,7 +1099,7 @@
    paintDesk(ctx,s)
    platter(s)
    switchAt(828,258,s.lamps.music)
-   if(s.lamps.music===false)unlit('music',night)
+   ColdLamp[s.lamps.music===false?'draw':'ready'](ctx,'music',night?'night':'day')
   }
   if(r==='deck'){
    window.Perch?.paint(ctx,s,v,t)
