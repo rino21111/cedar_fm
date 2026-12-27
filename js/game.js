@@ -1913,6 +1913,16 @@ function standing(){
  o.dir=d.x>p.x?'right':'left'
  if(turn<.1&&!dogRoute.length&&!d.bed&&!d.couch)d.dir=d.x>p.x?'left':'right'
 }
+// Clipping the corner of a chest shouldn't stop a walk through the gap
+// beside it. Ease past when a few pixels to either side are clear ahead.
+function skirt(axis,ahead,step){
+ const open=(along,off)=>axis==='y'?coords(s.room,p.x+along,p.y+off):coords(s.room,p.x+off,p.y+along)
+ for(let k=1;k<=14;k++)for(const side of [-1,1]){
+  if(!open(0,side*k)||!open(ahead*step,side*k)||!open(ahead*12,side*k))continue
+  if(open(0,side*Math.min(k,step)))p[axis]+=side*Math.min(k,step)
+  return
+ }
+}
 function updatePlayer(dt){
  if(Discover.rooms[s.room]?.traverse?.(s,v,field,modal.open?0:dt,held))return
  const portable=window.RoomMusic?.carrying(),free=!modal.open||portable
@@ -1944,8 +1954,10 @@ function updatePlayer(dt){
   for(let i=0;i<steps;i++){
    x=p.x+dx*step;y=p.y+dy*step
    if(trail){trail.step(p,x,y);continue}
-   if(coords(s.room,x,p.y))p.x=x
-   if(coords(s.room,p.x,y))p.y=y
+   if(dx&&coords(s.room,x,p.y))p.x=x
+   else if(!dy)skirt('y',Math.sign(dx),step)
+   if(dy&&coords(s.room,p.x,y))p.y=y
+   else if(!dx)skirt('x',Math.sign(dy),step)
   }
   if(window.Discover?.handle('edge',s,field,dx,dy)||window.Discover?.rooms[s.room]){
    // New paths own their thresholds. A held arrow must never fall
