@@ -116,12 +116,15 @@ function lamps(s,x,y,elevation,dark){
 }
 const alpine=new Set(['ravine','fork','timberline','saddle','highwire','crag','crest'])
 const home=new Set(['bed','kitchen','music','deck','gameroom','summit'])
+// The open slip loses most of its light before the lamps take over.
+const slip=m=>.75*clamp(Math.max((m-1064)/46,(373-m)/48))
 function darkness(s,v,air){
  const r=s.room,m=s.minute
  // Carry both actors through the same dissolve as the room.
  if(v.turn&&(home.has(r)||r==='boathouse'||r==='basement')){
-  const night=Number(m>=1110||m<325)
-  return night+(Number(v.turn.from===2)-night)*clamp(v.turn.fade)
+  const night=Number(m>=1110||m<325),dusk=r==='boathouse'?slip(m):0
+  const level=dark=>dark?1:dusk
+  return level(night)+(level(v.turn.from===2)-level(night))*clamp(v.turn.fade)
  }
  if(r==='glasshouse'||r==='carriage')return 1
  if(r==='refuge')return 1-air.daylight
@@ -133,7 +136,9 @@ function darkness(s,v,air){
   return night+(prev-night)*clamp(v.fade)
  }
  // These two change with the hour, without a second painted plate.
- if(r==='boathouse'||r==='basement')return Number(m>=1110||m<325)
+ if(m>=1110||m<325){if(r==='boathouse'||r==='basement')return 1}
+ else if(r==='boathouse')return slip(m)
+ else if(r==='basement')return 0
  if(House.outdoors(r)||r==='sauna')return clamp(Math.max((m-1064)/46,(373-m)/48))
  return 1-air.daylight
 }

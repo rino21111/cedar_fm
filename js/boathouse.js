@@ -299,7 +299,9 @@
  // rope and brass keep their own colors with no haze laid over them. The
  // lake outside is too far off to catch any of it.
  const nights=[]
- function nightfall(g,lamp,refined){
+ // At dusk and dawn the lake has its own light, and `dusk` says how much of
+ // the night has reached the walls.
+ function nightfall(g,lamp,refined,dusk=0){
   const [tint,veil]=nights[+lamp]??=['#435486','#0a194950'].map((color,veil)=>{
    const c=document.createElement('canvas'),q=c.getContext('2d')
    c.width=240;c.height=135
@@ -327,11 +329,13 @@
   g.save();g.imageSmoothingEnabled=true
   g.save()
   if(refined){g.resetTransform();g.clip(BoathouseBay.aperture);g.scale(4/3,4/3)}else bay(g)
-  lay(flat('#435486'),flat('#0a194950'))
+  if(dusk)rect(g,0,0,960,540,'rgba(18,18,52,'+dusk*.42+')')
+  else lay(flat('#435486'),flat('#0a194950'))
   g.restore()
   const walls=new Path2D('M0 0H960V540H0Z')
   walls.addPath(refined?BoathouseBay.aperture:opening,refined?new DOMMatrix([.75,0,0,.75,0,0]):undefined)
   g.clip(walls,'evenodd')
+  g.globalAlpha=dusk?.78*dusk:1
   lay(lit(tint),lit(veil))
   g.restore()
  }
@@ -468,7 +472,7 @@
   }else{
    ColdLamp[lamp?'ready':'draw'](g,'boat')
    const hour=WeatherArt.hour(s)
-   if(hour.low){
+   if(hour.low||hour.night){
     g.save()
     if(refined){g.resetTransform();g.clip(BoathouseBay.aperture)}else bay(g)
     WeatherArt.lowSun(g,0,0,g.canvas.width,g.canvas.height*.85,hour.low,hour.dawn)
@@ -479,7 +483,7 @@
     WeatherArt.lowSun(g,30,133,38,54,hour.low,hour.dawn)
     WeatherArt.moonlight(g,30,133,38,54,hour.night*.7)
     g.restore()
-    if(hour.night)rect(g,0,0,960,540,'rgba(18,18,52,'+hour.night*.42+')')
+    if(hour.night)nightfall(g,lamp,refined,hour.night)
     g.save();g.globalAlpha=hour.low;rect(g,0,0,960,540,'#f06a1a22');g.restore()
    }
    if(s.rain){
@@ -834,6 +838,8 @@
   poly(g,night?tint(g,-46,48,27,70,'#0a0a1c00','#0a0a1c80','#080818b0'):tint(g,-46,48,27,70,'#270b1800','#2b101889','#180d21b5'),-66,77,23,16,210,26,235,77)
   g.drawImage(fold.table,0,0,225,77.25)
   if(night||dawn||s.rain>.1)poly(g,night?'#0a16408b':dawn?'#e5812548':'#19264634',0,35,27,0,210,0,225,35,225,78,0,78)
+  const dusk=night?0:WeatherArt.hour(s).night
+  if(dusk)poly(g,`rgba(10,22,64,${.4*dusk})`,0,35,27,0,210,0,225,35,225,78,0,78)
   if(night)glow(g,190,26,81,'#ff9b3433')
   g.restore()
  }
