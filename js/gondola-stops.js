@@ -73,6 +73,13 @@ window.GondolaStops=(()=>{
    g.restore()
   }
   g.restore()
+  // The lamps keep some of the orange in the paint after dark, as on the
+  // ride. The roof and its snow are left to the moon.
+  const paint=tile(300,320),p=paint.getContext('2d')
+  p.beginPath();p.rect(0,158,300,145);p.clip();p.drawImage(car,0,0)
+  p.globalCompositeOperation='destination-out'
+  pose(p);p.fill(panes);p.restore()
+  SceneRaster.dusk(p,'#131a40a4',.12)
   g.save();g.translate(150,46);g.scale(lean,scale);wheelPair(g,d,.4,false);g.drawImage(d.fork,219,1,49,48,-24,-24,49,48);g.restore()
   const roof=x=>143+80*max(0,abs(x-150)/118-.66)**1.6
   if(snow){snowOn(g,38,224,roof,on?snow*.5:snow,3);teeth(g,42,216,x=>roof(x)+1,on?5:12)}
@@ -82,7 +89,7 @@ window.GondolaStops=(()=>{
   pose(b);b.save();b.clip(panes);inside(b,'#8a4a2a','#ffbd63','#a85a31')
   for(const a of [122,381])halo(b,a,140,96,'#ffe9a6cc')
   b.restore();b.restore()
-  return d.cars[key]={car,lit}
+  return d.cars[key]={car,lit,paint}
  }
  // Through the doors: the far window, a slatted bench and a boarded floor.
  // With the lamp on only the opening is drawn. The leaves stay in the dark.
@@ -204,6 +211,18 @@ window.GondolaStops=(()=>{
   const stop=stops[s.room]
   if(!stop||!on||!dark||!made)return
   const c=cabin(made,stop)
+  g.save()
+  // Keep it off the bushes and the tree that stand in front.
+  if(stop.near){const open=new Path2D(near(s,stop));open.rect(-900,-900,3420,2340);g.clip(open,'evenodd')}
+  // The two short posts at the head of the steps do too.
+  if(stop.step>40){const y=stop.y+290;g.beginPath();g.rect(-900,-900,3420,2340);for(const k of [-38,38])g.rect(stop.x+k-4,y,8,17);g.clip('evenodd')}
+  g.globalAlpha=dark*.9
+  hang(g,stop,t,true,s.calm,g=>{
+   const {x,y,w,h}=DOOR
+   if(here.open){g.beginPath();g.rect(0,0,300,320);g.rect(x,y,w,h);g.clip('evenodd')}
+   g.drawImage(c.paint,0,0)
+  })
+  g.restore()
   g.save();g.globalAlpha=min(1,dark*.95)
   hang(g,stop,t,true,s.calm,g=>{
    const {x,y,w,h}=DOOR
