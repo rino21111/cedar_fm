@@ -689,6 +689,8 @@ window.Woods=(()=>{
    if(!yard){fill(g,930,103,25,235,'#344635');return}
    const tex=plate('yard',yard,night,s)
    g.drawImage(tex,3+Math.round(((v.viewCenter??480)-480)*.018),60,26,415,930,109,24,224)
+   // Dusk and rain reach the yard as well.
+   if(!night)WeatherArt.grade(g,930,109,24,224,s)
   }
   if(f>0){
    g.save();panel(far,near,1,0);outdoors();g.restore()
