@@ -333,3 +333,85 @@
 .ct-recorder .ct-keys button:disabled{color:#cba982;filter:none;background:#46302a}
 .ct-recorder .ct-keys button[aria-pressed=true]{color:#ffd082;background:#2c1a16}
 .ct-recorder .ct-label input,.ct-recorder .ct-spine b{font-family:var(--pixel);font-style:normal;letter-spacing:0}
+/* The refined recorder in the hard steps of its cassette and the hi-fi. */
+.ct-refined .ct-layout{--e:max(2px,round(.36*var(--u),1px))}
+.ct-recorder.ct-refined .ct-deck{
+  border-radius:0;
+  background:
+    repeating-linear-gradient(#0b1a1a21 0 var(--e),transparent var(--e) calc(3*var(--e))),
+    linear-gradient(#3f6358 0 14%,#38594f 14% 34%,#304f49 34% 58%,#294541 58% 80%,#233b3a 80%);
+  box-shadow:inset 0 0 0 var(--e) #c5803f,inset 0 0 0 calc(2*var(--e)) #5e3420,
+    inset 0 calc(3*var(--e)) #7ba08e,inset calc(3*var(--e)) 0 #55796c,
+    inset 0 calc(-3*var(--e)) #182a2c,inset calc(-3*var(--e)) 0 #1c3132,
+    0 var(--lip) 0 #6b3a20,0 calc(1.5*var(--lip)) 0 #2a1712;
+}
+.ct-refined .ct-nameplate{text-shadow:0 var(--e) #1b2f2f}
+.ct-refined .ct-nameplate svg{shape-rendering:crispEdges}
+.ct-recorder.ct-refined .ct-nameplate i{
+  opacity:1;mask:none;
+  background:
+    conic-gradient(#121c20 25%,transparent 0) 0 0/calc(3*var(--e)) calc(3*var(--e)),
+    conic-gradient(#6d9080 25%,transparent 0) 0 var(--e)/calc(3*var(--e)) calc(3*var(--e));
+}
+.ct-refined [data-action=input]{text-shadow:none}
+.ct-recorder.ct-refined [data-action=input] span{
+  border-radius:0;background:#15161c;
+  box-shadow:inset 0 var(--e) #07090c,0 0 0 var(--e) #1b2f2f,0 calc(2*var(--e)) #6d9080;
+}
+.ct-recorder.ct-refined [data-action=input] span::before{
+  border-radius:0;
+  background:repeating-linear-gradient(90deg,transparent 0 var(--e),#8d6e505c var(--e) calc(2*var(--e))),linear-gradient(#f6dcab 0 55%,#cfab7c 55%);
+  box-shadow:inset 0 var(--e) #fff6d8,inset 0 calc(-1*var(--e)) #8d6e50;
+}
+.ct-recorder.ct-refined .ct-cradle{
+  border-radius:0;
+  background:repeating-linear-gradient(#24262a 0 calc(2*var(--e)),#15171c calc(2*var(--e)) calc(4*var(--e)));
+  box-shadow:inset 0 0 0 var(--e) #0d1015,inset 0 calc(4*var(--e)) #0d1015,0 var(--e) #6d9080;
+}
+.ct-refined .ct-cassette{filter:drop-shadow(0 calc(2*var(--e)) 0 #06080b)}
+.ct-recorder.ct-refined .ct-readout{
+  border-radius:0;
+  background:linear-gradient(120deg,#142430 0 30%,#1c313c 30% 32%,#101a24 32%);
+  box-shadow:inset 0 0 0 var(--e) #0a0d13,inset 0 calc(2*var(--e)) #0a0d13,0 var(--e) #6d9080;
+}
+.ct-refined .ct-indicator:before{border-radius:0;box-shadow:inset var(--e) var(--e) #ffffff26,0 0 0 var(--e) #0a0d13}
+.ct-recorder.ct-refined :is(.ct-transport,.ct-transport button,.ct-keys button,.ct-cover button,.ct-num){border-radius:0}
+.ct-recorder.ct-refined .ct-transport{box-shadow:0 var(--e) #6d9080}
+.ct-recorder.ct-refined .ct-transport button{
+  --edge:#8d6e50;
+  background:linear-gradient(#f7e6c4 0 82%,#ecd3a6 82%);
+  box-shadow:inset 0 var(--e) #fff8df,inset var(--e) 0 #fff1cf,inset calc(-1*var(--e)) 0 #c9a67a,0 var(--lip) 0 var(--edge);
+}
+.ct-recorder.ct-refined .ct-transport [data-action=record]{
+  --edge:#96411f;background:linear-gradient(#ff9d5c 0 82%,#f08648 82%);
+  box-shadow:inset 0 var(--e) #ffd08d,inset var(--e) 0 #ffb574,inset calc(-1*var(--e)) 0 #c96233,0 var(--lip) 0 var(--edge);
+}
+.ct-recorder.ct-refined .ct-transport button:disabled{
+  --edge:#6d6152;background:linear-gradient(#c3b69d 0 82%,#b5a68b 82%);
+  box-shadow:inset 0 var(--e) #d8ccb3,inset calc(-1*var(--e)) 0 #94866f,0 var(--lip) 0 var(--edge);
+}
+.ct-recorder.ct-refined.ct-recording .ct-transport [data-action=record],.ct-recorder.ct-refined.ct-playing .ct-transport [data-action=play]:not([aria-pressed=false]),.ct-recorder.ct-refined .ct-transport button:enabled:active{
+  background:#3b2328;box-shadow:inset 0 calc(2*var(--e)) #1b1018,inset 0 calc(-1*var(--e)) #5f3a35;
+}
+.ct-recorder.ct-refined .ct-keys button{
+  border:var(--e) solid #2a1712;
+  background:linear-gradient(#6c4129 0 78%,#5a341f 78%);
+  box-shadow:inset 0 var(--e) #c98a52,inset 0 calc(-1*var(--e)) #472818,0 var(--e) #160f12;
+  text-shadow:none;
+}
+.ct-recorder.ct-refined .ct-keys button:disabled{background:#4a322a;box-shadow:inset 0 var(--e) #6d4a39,0 var(--e) #160f12}
+.ct-recorder.ct-refined .ct-keys button[aria-pressed=true]{background:#2c1a16;box-shadow:inset 0 calc(2*var(--e)) #160c0f}
+.ct-recorder.ct-refined .ct-slots button[aria-pressed=true]{box-shadow:inset 0 calc(-1.5*var(--e)) var(--current),inset 0 calc(2*var(--e)) #160c0f}
+.ct-recorder.ct-refined .ct-keys button i{border-radius:0;box-shadow:0 0 0 var(--e) #1d1013;margin-left:var(--e)}
+.ct-recorder.ct-refined .ct-save [data-action=file]:enabled{background:linear-gradient(#e8ae66 0 78%,#d19450 78%);box-shadow:inset 0 var(--e) #ffdc99,inset 0 calc(-1*var(--e)) #99602f,0 var(--e) #160f12}
+.ct-recorder.ct-refined .ct-cover{border-radius:0}
+.ct-refined .ct-case{
+  border-radius:0;
+  background:repeating-linear-gradient(#2a171226 0 var(--e),transparent var(--e) calc(4*var(--e))),#5d3827;
+  box-shadow:inset 0 var(--e) #c98a52,inset 0 calc(-1*var(--e)) #351e18,0 calc(3*var(--e)) #221720;
+}
+.ct-refined .ct-stack{box-shadow:inset 0 calc(2*var(--e)) #120b0e,0 var(--e) #a8703f}
+.ct-refined .ct-spine{border-radius:0}
+@container tape (max-height:520px) and (min-aspect-ratio:6/5){
+  .ct-recorder.ct-refined .ct-keys button i{box-shadow:0 0 0 1px #1d1013}
+}
