@@ -1774,7 +1774,7 @@
      won?'The room glows...':!s.discover.stars&&(score<18?'18 stars to light the room':'Reach the last stop to win')
     if(goal)word(ctx,goal,128,68,15)
     if(next)word(ctx,'Tune II for Night Post',128,150,15,'#c7f2fe')
-    word(ctx,'Tap or Space to ride again',128,169,15)
+    word(ctx,(matchMedia('(pointer:coarse)').matches?'Tap':'Click or press Space')+' to ride again',128,169,15)
     return
    }
    if(mail&&bag===3){
@@ -1803,7 +1803,7 @@
    if(phase==='pause'){
     px(ctx,0,0,W,H,'#0e1126aa')
     word(ctx,'Paused',128,74,24)
-    word(ctx,'Tap or Space to ride',128,101,13,'#bcffeb')
+    word(ctx,(matchMedia('(pointer:coarse)').matches?'Tap':'Click or press Space')+' to ride',128,101,13,'#bcffeb')
     word(ctx,s.discover.stars?'Tune to switch games':'18 stars to tune Night Post',128,154,12)
    }
   }
