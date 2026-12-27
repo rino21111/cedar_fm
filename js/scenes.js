@@ -419,22 +419,18 @@
    ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore()
   }
   ctx.save()
+  // Bring only what the lamp was lighting down to the level of the room.
+  // Paint that was already darker stays as it is, so the floor beside a
+  // cold lamp never goes blacker than the floor further away.
+  ctx.globalCompositeOperation='darken'
+  const [x,y,w,h]=room==='kitchen'?[158,385,150,132]:room==='bed'?[108,182,150,128]:[812,338,158,130]
+  const tone=night?'#8a4c38':'#b98a74'
+  spot(x,y,w,h,[[0,tone+(night?'b8':'80')],[.6,tone+(night?'90':'58')],[1,tone+'00']])
+  // A slight cool shade evens out the rest and keeps the contrast.
   ctx.globalCompositeOperation='multiply'
-  const pool=night?[[0,'#516291'],[.52,'#7787b0'],[1,'#abb6d900']]:[[0,'#a7afcc'],[.62,'#bec7dd'],[1,'#b3c8e500']]
-  const shade=[[0,'#6c7394'],[.55,'#848caa'],[1,'#b8c6da00']]
-  if(room==='kitchen'){
-   spot(156,395,138,116,pool)
-   spot(160,345,63,53,shade)
-  }else if(room==='bed'){
-   spot(106,187,120,95,pool)
-   spot(117,140,55,46,shade)
-  }else{
-   spot(808,343,133,102,pool)
-   spot(824,304,80,38,shade)
-  }
+  const cool=night?'#a79fbd':'#ccc6d6'
+  spot(x,y,w,h,[[0,cool],[.45,cool+'d0'],[1,cool+'00']])
   ctx.globalCompositeOperation='source-over'
-  const [cx,cy]=room==='bed'?[113,165]:room==='music'?[829,320]:[158,368]
-  spot(cx,cy,91,77,[[0,night?'#30203d72':'#39223f2b'],[1,'#30203d00']])
   const bulb=(x,y,w,h,angle)=>{
    ctx.save();ctx.translate(x,y);ctx.rotate(angle)
    oval(0,0,w,h,'#402637')

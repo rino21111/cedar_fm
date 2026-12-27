@@ -571,8 +571,12 @@
   g.restore()
   if(s.lamps.album===false){
    // Keep the smaller amber votive alight when the reading lamp is off.
-   soft(g,1432,697,late?218:169,late?'#120e27f0':'#25152cca')
-   soft(g,1404,768,113,'#261831a8')
+   // Only the lit paint comes down, so the carpet around it stays put.
+   g.save();g.globalCompositeOperation='darken'
+   soft(g,1432,712,late?250:200,late?'#643f2cf0':'#7d543ed8')
+   g.globalCompositeOperation='multiply'
+   soft(g,1432,712,late?230:190,late?'#9c96b4e0':'#c4bccbc0')
+   g.restore()
    g.save();g.translate(1441,691);g.rotate(.45)
    oval(g,0,0,30,8,'#793b1c')
    oval(g,0,0,27,6,'#251923')
