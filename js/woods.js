@@ -235,6 +235,7 @@ window.Woods=(()=>{
    el.width=1280;el.height=720;el.getContext('2d').drawImage(FernFalls.plate(shaded||night),0,0)
   }
   const g=el.getContext('2d')
+  if(pass||island)yield
   // 80/20 draws the ridges and pier directly on the original painting.
   // Only the dry sand changes below the pier, preserving the water and foam.
   if(beach==='clean'||beach==='balanced'||beach==='refined'){
@@ -259,7 +260,9 @@ window.Woods=(()=>{
   }
   if(island){
    IslandWater.paint(g)
+   yield
    IslandSand.paint(g)
+   yield
    IslandPine.paint(g)
   }
   if(yard){
