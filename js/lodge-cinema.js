@@ -2,7 +2,7 @@
    the hanging photographs on their original registration marks. */
 window.LodgeCinema=(()=>{
  'use strict'
- const {min,max,round,sin,cos,PI,abs}=Math
+ const {min,max,round,floor,sin,cos,PI,abs}=Math
  const {pens,shape}=SceneRaster
  const ink='#21131b',brass='#d88b45',gold='#ffdb8b',tint='#7f432c'
  // A shutter projects two long, broken fans over the oak. The sun and
@@ -256,8 +256,44 @@ window.LodgeCinema=(()=>{
    }
   }
  }
+ // The painting has bars of sun on the wall round the door. For rain and
+ // evening, lay the shaded grain of the same planks over them. The grooves
+ // are darker than the bars and stay as they are.
+ let wall
+ const bars=[[4,106,136,72,[4,76,136,28]],[158,187,46,86,[160,290,22,140]],[220,392,86,61,[160,290,22,140]],
+  [60,178,52,14,[112,178,40,14]],[222,453,92,13,[330,453,92,13]]]
+ function unlit(g){
+  const read=(x,y,w,h)=>g.getImageData(x,y,w,h)
+  const bright=(d,i)=>d[i]*.5+d[i+1]*.4+d[i+2]*.1
+  const level=({data:d},k)=>{
+   const all=[]
+   for(let i=0;i<d.length;i+=4)all.push(bright(d,i))
+   return all.sort((a,b)=>a-b)[floor(all.length*k)]
+  }
+  const c=document.createElement('canvas');c.width=320;c.height=470
+  const to=c.getContext('2d')
+  try{
+   for(const [x,y,w,h,[u,v,rw,rh]] of bars){
+    const at=read(x,y,w,h),from=read(u,v,rw,rh),d=at.data,r=from.data
+    const base=level(at,.36),typical=level(from,.5)
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+     const p=(j*w+i)*4
+     if(bright(d,p)<base*1.13){d[p+3]=0;continue}
+     // Fold the short sample back on itself so its ends never show.
+     const row=j%(2*rh),q=((row<rh?row:2*rh-1-row)*rw+i%rw)*4,b=bright(r,q)
+     const plain=b>typical*.85&&b<typical*1.15,scale=base/(plain?typical:b)
+     for(let n=0;n<3;n++)d[p+n]=r[q+n]*scale
+    }
+    to.putImageData(at,x,y)
+   }
+  }catch(e){
+   if(e.name!=='SecurityError')throw e
+  }
+  return c
+ }
  let still
  function paint(g){
+  wall=unlit(g)
   boards(g);paddles(g);screen(g);keyboard(g);machine(g)
   if(!still){
    still=document.createElement('canvas')
@@ -275,7 +311,10 @@ window.LodgeCinema=(()=>{
  function run(g,s,on,age,darkness){
   g.save();g.resetTransform()
   g.imageSmoothingEnabled=false
-  if(!on&&darkness<1){g.globalAlpha=(1-darkness)*(1-.92*s.rain);g.drawImage(sunlight,0,466);g.globalAlpha=1}
+  const day=on?0:(1-darkness)*(1-.92*s.rain)
+  if(day){g.globalAlpha=day;g.drawImage(sunlight,0,466)}
+  if(wall&&day<1){g.globalAlpha=1-day;g.drawImage(wall,0,0)}
+  g.globalAlpha=1
   if(on&&!s.calm)wheels(g,age)
   else g.drawImage(still,496,484)
   if(on){
