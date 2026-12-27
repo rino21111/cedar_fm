@@ -70,10 +70,11 @@ window.KitchenCounter=(()=>{
   // Narrow cedar boards continue through from the bedroom. The round
   // pools of light belong to the sconces, not to individual boards.
   g.save()
-  g.clip(new Path2D(`M90 34H1194V172H903V54H402V171H400V112L388 99V58L371 40H311L272 64L252 106V144H269V128L275 128V179L280 189V328H222V78H101V328H90Z
+  g.clip(new Path2D(`M90 34H1194V172H903V54H402V171H400V114H398V109H396V106H393V103H390V101H290V103H287V106H284V109H282V114H281V328H222V78H101V328H90Z
    M972 61H1014V96H972Z M1019 52H1069V96H1019Z
    M1080 81H1179V94H1080Z
-   M224 144H272V165H260V256H236V165H224Z`),'evenodd')
+   M223 144H271V163H258V222L260 226V243L261 246V253L258 256H252L249 253V246L251 243V231H245L238 223V168L241 163H222Z
+   M921 172L924 169H932L936 172L937 167L941 165H946L949 168V172L953 169H959L962 172Z`),'evenodd')
   const wall=bands(0,34,0,228,c('#592629','#341925'),c('#90462b','#612319'),c('#803720','#612118'))
   r(90,34,1104,295,wall)
   for(const x of [74,1207]){
@@ -94,6 +95,11 @@ window.KitchenCounter=(()=>{
   r(90,34,1104,5,'#180d1c65')
   for(const y of [106,151])r(913,y,165,6,'#230b214c')
   g.restore()
+  // Close the end of the lead rack and the fridge lid, both once hidden
+  // by the trailing plant.
+  r(270,144,1,19,ink)
+  r(290,101,100,1,ink);r(290,102,100,3,c('#8d8257','#6d4c35'))
+  r(290,102,100,1,c('#a79a68','#8a6040'));r(338,104,36,1,'#2b161c70')
   // A single timber spans the room. Scarf joints over the partitions
   // and paired pegs at the ends hold the beam above the windows.
   r(92,9,1102,25,ink);r(93,10,1100,21,bands(0,10,0,21,shade,wood,wood,copper))
@@ -218,8 +224,9 @@ window.KitchenCounter=(()=>{
   // The stock red cone is painted on the kitchen plate. Once its
   // replacement is live, carry the tiles down to the glass instead.
   const gap=s&&window.Ceramics?.fitted?.(s,'dripper')?'H487V201H465V205H461V184H454L439 178':'H501V178'
-  g.clip(new Path2D(`M401 171H920V197L928 202V210H592V207L590 197L584 190H540L535 197L533 205H531${gap}H435V192H421L409 204H401Z
-    M523 204H534V209H523Z M962 171H977V210H962Z M1081 177H1192V210H1081Z`))
+  g.clip(new Path2D(`M401 171H921V184L924 188L929 191V210H592V207L590 197L584 190H540L535 197L533 205H531${gap}H435V192H421L409 204H401Z
+    M523 204H534V209H523Z M961 171H979V210H957V194L954 190L959 187L962 182L963 176Z
+    M1077 171H1094L1098 174L1104 176H1112L1118 174L1122 171H1194V210H1077Z`))
   backsplash()
   g.restore()
   // Continuous stone nosing and the exposed section of worktop.
@@ -227,7 +234,10 @@ window.KitchenCounter=(()=>{
    r(x,236,w,10,ink);r(x,237,w,6,bands(0,237,0,6,c('#fbdbb4','#cc9883'),c('#efbd82','#b46740'),c('#bf8154','#91472f')))
    r(x+1,237,w-2,1,c(cream,'#efa355'))
   }
-  for(const [x,w] of [[1086,105],[819,108],[597,62]]){
+  g.save()
+  // The utensil crock stands on the slab between the rosemary and stove.
+  g.clip(new Path2D('M590 210H1194V237H590Z M928 210H958V221L953 225H933L928 221Z'),'evenodd')
+  for(const [x,w] of [[1086,105],[819,160],[597,62]]){
    r(x,211,w,25,bands(x,0,w,0,c('#c28c6c','#83504c'),c('#e8b38d','#b0714e'),c('#f8c798','#895043')))
    r(x,211,w,1,metal)
    for(let i=0;i<22;i++){
@@ -236,6 +246,8 @@ window.KitchenCounter=(()=>{
    }
    r(x+5,233,18,1,'#783e353b');r(x+28,217,12,1,'#78403b44')
   }
+  oval(946,225,20,3,'#4f1e2766')
+  g.restore()
   // Framed cedar doors and three graduated drawers. Light grazes
   // the rails below the worktop and the recessed toe space stays dark.
   function cabinet(x,y,w,h,side){
