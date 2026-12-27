@@ -966,7 +966,7 @@
   function roomArt(g,img,details=true){
    // Paint precipitation into each exterior before compositing the room.
    // The old light plate in a crossfade has its own rendering context.
-   const rain=()=>rainfall(g,s,t,night)
+   const rain=(to=g)=>rainfall(to,s,t,night)
    const flight=details?x=>highSky(s,t,night,x):null
    if(r==='deck'){
     // Distant birds cross the pass behind the canopy. Rain falls in

@@ -274,6 +274,62 @@ window.Terrace=(()=>{
   DeckValley.draw(ctx,layers(img,null,true).view,s,{viewCenter:x+181+eye.offset*.15},t,night,dawn,false)
   ctx.restore()
  }
+ // The music room's glass doors open on the middle of the valley. The far
+ // rail is the deck's own, drawn at the size it has from in here.
+ let bay
+ const rails=new Map(),{round}=Math
+ function balustrade(night){
+  if(rails.has(night))return rails.get(night)
+  const g=surface(840,80),{box:r,noise}=SceneRaster.pens(g)
+  const [ink,deep,dark,base,face,edge,honey,sun]=night?
+   ['#080d1c','#111022','#1c1a2b','#282336','#352c3a','#414159','#55618a','#6e85b8']:
+   ['#20111e','#361a25','#54252a','#72352a','#924424','#b4612c','#d77b36','#ffad46']
+  for(const y of [20,37,54]){
+   r(0,y,840,8,ink);r(0,y+1,840,5,base);r(0,y+1,840,1,honey);r(0,y+2,840,1,edge);r(0,y+5,840,1,dark)
+   for(let x=0;x<840;x+=37)r(x+round(noise(x+y)*20),y+3,7+round(noise(x+y+1)*19),1,dark)
+  }
+  r(0,69,840,5,ink);r(0,70,840,2,base);r(0,70,840,1,edge)
+  for(let x=48;x<840;x+=92){
+   r(x-7,10,14,62,ink);r(x-6,12,12,59,base);r(x-5,12,3,59,face);r(x-5,12,1,57,edge);r(x+4,12,2,59,dark)
+   r(x-6,11,12,3,deep)
+   for(const y of [23,40,57]){r(x-1,y,3,3,ink);r(x-1,y,2,2,night?'#79665b':'#aa7345')}
+  }
+  r(0,0,840,11,ink);r(0,1,840,8,face);r(0,1,840,3,honey);r(0,1,840,1,sun);r(0,7,840,2,dark)
+  for(let x=0;x<840;x+=31){
+   const a=x+round(noise(x)*15),w=9+round(noise(x+3)*17)
+   r(a,2,w,1,night?'#a7c8db7d':'#ffe39bb4');r(a+5,5,w,1,'#210f235b')
+  }
+  rails.set(night,g.canvas)
+  return g.canvas
+ }
+ function doors(ctx,img,s,v,eye,t,night,dawn,details,flight,rain){
+  const k=SceneRaster.scale,left=213,w=540,h=222,dark=img.key==='deck-night',art=layers(img,null,true)
+  // Work on a sheet of its own. The view matches trees to the slope it has
+  // just painted, and the door frames would get in the way.
+  bay??=surface(w*k,h*k)
+  const c=bay
+  c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.imageSmoothingEnabled=false
+  c.clearRect(0,0,w*k,h*k);c.setTransform(k,0,0,k,-left*k,0)
+  const x=345
+  c.save();c.translate(left-x,-9)
+  // The towers, the bridge and the cable cars keep the places they have
+  // from the deck.
+  DeckValley.draw(c,art.view,Object.create(s,{room:{value:'deck'}}),{...v,viewCenter:x+w/2+eye.offset*.15},t,night,dawn,details,flight)
+  c.restore()
+  if(rain)rain(c)
+  const y=190,shift=eye.rail
+  // The boards slide with the rail at the far edge, and not at the sill.
+  c.save();c.beginPath();c.rect(left,y,w,h-y);c.clip()
+  c.translate(0,h);c.transform(1,0,-shift/(h-y),1,0,0);c.translate(left-x,y-280.5-h)
+  DeckBoards.draw(c,art.floor,s,t,dark)
+  c.restore()
+  if(!night){
+   const u=WeatherArt.hour(s)
+   WeatherArt.overcast(c,left,y,w,h-y,u.rain);WeatherArt.moonlight(c,left,y,w,h-y,u.night*.7)
+  }
+  c.drawImage(balustrade(dark),SceneRaster.snap(left-45+shift),136.5,630,60)
+  ctx.drawImage(c.canvas,left,0,w,h)
+ }
  function paint(ctx,img,coffee,s,v,t,night,dawn,details=true,flight,rain){
   const refined=s.deckArt==='refined',art=layers(img,coffee,refined)
   DeckValley.draw(ctx,art.view,s,v,t,night,dawn,details,flight)
@@ -297,5 +353,5 @@ window.Terrace=(()=>{
  }
  const front=(ctx,img,s,v,t,night)=>porch(ctx,img,layers(img,null,s.deckArt==='refined'),s,v,t,night)
  const floor=img=>layers(img,null,true).floor
- return {paint,front,floor,through,outlook,ahead}
+ return {paint,front,floor,through,outlook,doors,ahead}
 })()

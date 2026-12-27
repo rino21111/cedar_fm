@@ -921,6 +921,8 @@ function loadRoom(r){
   const needed=r==='lake'?['fishwater','boathouse']:r==='trail'?['fernway','canopy','cove','deck','inlet-sky']:['cove','deck','inlet-sky']
   return Promise.all([room,Scene.load('props'),...needed.map(Scene.load)]).then(art=>art.every(Boolean)&&art[0])
  }
+ // The glass doors look out over the deck. Have it here before he is.
+ if(r==='music'&&s.deckArt==='refined')return Promise.all([room,Scene.load(s.minute>=1110||s.minute<325?'deck-night':'deck')]).then(([image])=>image)
  if(r!=='deck')return room
  return Promise.all([room,Scene.load('oven'),Scene.load('peel')]).then(([image])=>image)
 }
@@ -1043,8 +1045,8 @@ const boatJob=[['voyage','offshore','inlet-sky'],()=>Voyage.ahead(s)]
 const woodsJob=[['lake'],woodland],trailJob=[['trail','props',...roomArt.trail],outside('trail')]
 const porchJob=[['deck','deck-night'],porch]
 const nextDoor={
- bed:[porchJob],kitchen:[porchJob,...yardJobs],music:yardJobs,basement:[loungeJob,...yardJobs],
- yard:[woodsJob,trailJob],
+ bed:[porchJob],kitchen:[porchJob,...yardJobs],music:[porchJob,...yardJobs],basement:[loungeJob,porchJob,...yardJobs],
+ yard:[woodsJob,trailJob,porchJob],
  trail:[shoreJob,yardJobs[0],stop('spring'),...yardJobs.slice(1)],lake:[woodsJob,trailJob,shedJob,stop('spring')],spring:[hideawayJob,woodsJob,trailJob,shoreJob],station:[...yardJobs,summitJob],sauna:[stop('spring')],passage:[shoreJob],
  lodge:[stop('camp')],boathouse:[shoreJob,boatJob,stop('island'),stop('camp')],island:[boatJob,shoreJob],camp:[[['camp'],()=>s.discover.binoculars&&s.campArt==='refined'&&OpticsLand.ahead()],lookoutJob,boatJob],
  carriage:[stop('halt')],shed:[stop('meadow')],meadow:[stop('halt'),stop('shed')],halt:[stop('meadow')]

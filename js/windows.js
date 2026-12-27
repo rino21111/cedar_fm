@@ -428,6 +428,19 @@ window.Windows=(()=>{
    }
    return
   }
+  // The same goes for the glass doors onto the deck.
+  if(r==='music'&&window.InteriorArt?.active(s)&&s.deckArt==='refined'){
+   const porch=Scene.art(img.key==='music'?'deck-night':'deck')
+   if(porch){
+    c.save();c.imageSmoothingEnabled=false;c.clip(glass(s))
+    Terrace.doors(c,porch,s,v,eye,t,night,dawn,details,flight,rain)
+    WeatherArt.glass(c,s,t,night,eye.slide||0)
+    c.restore()
+    // The old view leaves a row of its boards along the threshold.
+    c.fillStyle='#20111e';c.fillRect(350.25,222,113.25,.75);c.fillRect(473.25,222,133.5,.75)
+    return
+   }
+  }
   const original=build(img,r)
   const layers=img.key==='bed-day'&&BedroomStyle.hybrid(s)?BedroomStyle.panorama(original,X*scale):original
   c.save()
