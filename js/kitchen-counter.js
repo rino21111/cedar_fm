@@ -70,9 +70,10 @@ window.KitchenCounter=(()=>{
   }
   // One slab carries on behind the coffee things, toaster, taps and soap.
   function slab(){
-   for(const [x,w] of [[1086,105],[401,577]]){
+   for(const [x,w] of [[1077,117],[401,577]]){
     r(x,211,w,25,bands(x,0,w,0,c('#c28c6c','#83504c'),c('#e8b38d','#b0714e'),c('#f8c798','#895043')))
     r(x,211,w,1,metal)
+    r(x,210,w,1,c('#6b5049','#150d16'))
    }
   }
   // Two enamel doors in a rounded shell. SpringPortrait swings a copy of
@@ -103,6 +104,7 @@ window.KitchenCounter=(()=>{
    }
    for(const y of [203,217]){r(394,y,4,7,ink);r(395,y+1,2,5,metal);r(395,y+1,1,2,cream)}
    pull(298,201,32);pull(298,227,32)
+   SpringPortrait.print(g,night)
    r(284,327,113,9,shade);r(290,329,100,6,ink);r(292,329,96,1,metal)
    for(let x=299;x<384;x+=5)r(x,331,2,2,c('#82623d','#60412d'))
    // Floor beside the left foot, and the shadow under the plinth.
@@ -146,7 +148,7 @@ window.KitchenCounter=(()=>{
   r(93,29,1100,1,light);r(93,31,1100,2,shade)
   for(const x of [110,232,386,568,720,882,1003,1148]){
    const w=25+x%29
-   r(x,16,w,1,'#51192373');r(x+w-1,17,22,1,'#51192373')
+   r(x,16,w,1,'#51192373');r(x+w-1,17,Math.min(22,1192-x-w),1,'#51192373')
    r(x-7,26,w+6,1,'#f6a33632')
   }
   for(const x of [105,1175]){
@@ -261,10 +263,7 @@ window.KitchenCounter=(()=>{
   oval(201,218,7,7,ink);oval(201,218,6,6,'#a84d1c');oval(201,216,5,4,gold)
   r(198,214,4,2,cream);r(200,226,2,3,ink)
   r(111,326,100,3,ink);r(114,327,92,1,metal)
-  // The photo stays where SpringPortrait hung it on the plate.
-  g.save()
-  g.clip(new Path2D('M279 100H402V338H279Z M303 135.5L320 134.3Q321 130 325 130Q330 130 331 135L382.6 132.5L384.6 190.5L305 193.2Z'),'evenodd')
-  fridge();g.restore()
+  fridge()
   // The window frame sits behind the two herb pots. Each rail lands
   // precisely on a cutout in Windows.paint.
   g.save()
@@ -288,10 +287,13 @@ window.KitchenCounter=(()=>{
   g.save();g.beginPath();g.rect(401,171,793,39);g.clip()
   backsplash();g.restore()
   // Continuous stone nosing and the exposed section of worktop.
-  for(const [x,w] of [[400,574],[1085,111]]){
+  for(const [x,w] of [[400,574],[1085,110]]){
    r(x,236,w,10,ink);r(x,237,w,6,bands(0,237,0,6,c('#fbdbb4','#cc9883'),c('#efbd82','#b46740'),c('#bf8154','#91472f')))
    r(x+1,237,w-2,1,c(cream,'#efa355'))
   }
+  // The worktop dies straight into the post at the bedroom end.
+  r(1194,171,2,166,ink)
+  g.drawImage(g.canvas,1202,210,6,113,1196,210,6,113)
   g.save()
   g.beginPath();g.rect(401,210,793,27);g.clip()
   slab()
