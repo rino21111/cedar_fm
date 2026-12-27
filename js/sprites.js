@@ -243,15 +243,31 @@
   }
   const raise=opt.grip?.angle??opt.liftSnack
   if(raise&&n===13){
-   // Hinge the reaching arm at the sleeve as the snack is lifted.
-   const k=.335,arm=atlases[+!!jacket]
+   // Hinge the reaching arm at the sleeve as the snack is lifted. It is
+   // the far arm, so it goes in behind the chest. A round shoulder in the
+   // same cloth fills the turn of the sleeve at any angle.
+   const k=.335,coat=+!!jacket
+   const sheetPath=points=>{
+    ctx.beginPath()
+    for(let i=0;i<points.length;i+=2)ctx.lineTo((points[i]-403)*k,(points[i+1]-1409)*k)
+    ctx.closePath()
+   }
    ctx.save()
-   ctx.clearRect(9,-67,33,17)
+   ctx.globalCompositeOperation='destination-out'
+   sheetPath(coat?[431,1206,431,1240,434,1246,435,1254,516,1254,516,1206]:
+    [430,1206,430,1254,516,1254,516,1206])
+   ctx.fill()
+   ctx.globalCompositeOperation='destination-over'
    ctx.translate(8,-61)
    if(opt.grip?.reach)ctx.scale(opt.grip.reach,1)
    ctx.rotate(-raise)
    ctx.imageSmoothingEnabled=true
-   ctx.drawImage(arm,425,1207,88,42,-.7,-6.67,88*k,42*k)
+   // Leave the front of the shirt or coat out of the turning piece.
+   const root=coat?434:430
+   ctx.drawImage(atlases[coat],root,1207,513-root,42,(root-425)*k-.7,-6.67,(513-root)*k,42*k)
+   for(const [r,col] of [[4.1,coat?'#343b26':'#343548'],[4.9,'#17131b']]){
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(.6,.2,r,0,Math.PI*2);ctx.fill()
+   }
    ctx.restore()
   }
   if(opt.grip?.visible&&n===13){

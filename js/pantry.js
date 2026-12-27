@@ -77,7 +77,10 @@ window.Pantry=(()=>{
   return k
  }
  function blend(g,k){g.globalCompositeOperation='source-atop';rect(g,-100,-135,200,180,k)}
+ // The shade under an ingredient belongs to the shelf, not to his palm.
+ let lifted=false
  function shadow(g,r,y=0){
+  if(lifted)return
   oval(g,-3,y,r*1.27,r*.25,'#24122351');oval(g,0,y,r,r*.17,'#29112088')
  }
  function knot(g,x,y){
@@ -432,6 +435,10 @@ window.Pantry=(()=>{
   }
  }
  function handful(g,k){
+  lifted=true
+  try{inHand(g,k)}finally{lifted=false}
+ }
+ function inHand(g,k){
   g.scale(.67,.67)
   if(k==='mushroom'){g.translate(-6,6);caps(g)}
   else if(k==='basil')basilLeaves(g)
