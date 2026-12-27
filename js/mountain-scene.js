@@ -57,12 +57,15 @@ window.MountainScene=(()=>{
    work??=build();while(!work.next().done);work=null
    return true
   }
-  function warm(){
+  // `aside` leaves it to the other thread, or to the curtain. In the middle
+  // of a climb there is no still moment to paint a strip in.
+  function warm(s,aside){
    if(front)return true
    if(!work){
     job??=window.ClimbPainter?.ask(name)
     if(job?.layers)return prepare()
     if(job&&!job.failed)return false
+    if(aside)return true
    }
    work??=build(210)
    if(work.next().done)work=null
