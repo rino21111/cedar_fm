@@ -363,14 +363,14 @@ window.Coals=(()=>{
  }
  function world(g,x,y,t,night,lit,refined=false){
   g.save();g.translate(x,y)
-  halo(g,0,-6,49,13,'#331126ba')
+  halo(g,0,-6,49,13,night?'#080d28ba':'#331126ba')
   if(!night){
    oval(g,12,-1,36,8,'#3a1c3545')
    halo(g,23,1,38,10,'#3e153645')
   }
   for(const k of [-1,1]){
-   halo(g,k*33,0,9,2.5,'#1e1020e9')
-   halo(g,k*25,-13,7,2,'#1e1020d2')
+   halo(g,k*33,0,9,2.5,night?'#080d22e9':'#1e1020e9')
+   halo(g,k*25,-13,7,2,night?'#080d22d2':'#1e1020d2')
   }
   if(lit&&night)halo(g,0,-8,82,43,'#ff7a284c')
   g.translate(0,-61)
