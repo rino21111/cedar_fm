@@ -626,6 +626,10 @@ window.TeaCraft=(()=>{
   const scale=art.width/2160
   box(1868,216,149,117,ink)
   g.drawImage(art,1872*scale,220*scale,141*scale,111*scale,1872,220,141,111)
+  // Boards from the far side close the gap where an old plant hung in.
+  for(const [x,y,w,h,u,v] of [[1872,226,20,54,1993,228],[1872,232,20,14,1993,282],[1874,246,10,9,2003,296]]){
+   g.drawImage(art,x*scale,y*scale,w*scale,h*scale,u,v,w,h)
+  }
   box(1872,220,141,111,'#42222241')
   for(const x of [1869,2013]){
    box(x,218,3,113,wood);box(x,219,1,110,amber)
@@ -641,11 +645,6 @@ window.TeaCraft=(()=>{
  function collection(g,b){
   const {line,dot,box,oval}=b,p=SceneRaster.shape(g)(0,0)
   // The shed antler rests on two low feet beside a split geode.
-  box(318,101,88,62,wash(g,318,0,88,0,['#3b1c1c','#693520','#55271e','#50221b']))
-  for(const x of [335,363,391]){
-   box(x,102,2,59,'#32191c')
-   box(x+2,102,1,59,'#9b5125')
-  }
   for(const x of [335,364]){
    box(x,151,7,14,shade);dot(x,152,amber,6);dot(x,163,gold,7)
   }
