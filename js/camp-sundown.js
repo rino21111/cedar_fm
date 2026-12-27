@@ -685,5 +685,7 @@ window.CampSundown=(()=>{
   return g.canvas
  }
  RoomArt.add('camp',{paint,steps,animate,standing})
- return {actions}
+ // The bell at rest, for a picture with nobody there to ring it.
+ const hang=g=>g.drawImage(bell.canvas,463,331)
+ return {actions,hang}
 })()

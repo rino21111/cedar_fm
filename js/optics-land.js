@@ -216,30 +216,6 @@ window.OpticsLand=(()=>{
    }
   }
  }
- function pad(g,x,y,r){
-  const {oval}=SceneRaster.pens(g),p=SceneRaster.shape(g)(x,y,r/38,r/38)
-  oval(x,y+5,round(r),round(r*.39),'#074753dc')
-  p('#394a23',-37,1,-34,-6,-26,-10,-13,-14,7,-15,26,-12,36,-6,38,2,34,10,15,15,4,16,-8,3,-5,15,-20,13,-33,8)
-  p('#849826',-37,0,-33,-7,-18,-13,5,-16,22,-13,36,-8,37,1,32,7,17,12,7,13,-8,0,-6,13,-23,10,-34,6)
-  p('#aebe31',-33,-5,-19,-12,4,-16,22,-12,35,-7,29,-4,19,-7,21,-3,5,-4,7,-2,-8,-2,-17,-6,-18,-3)
-  p('#e6e75a',-20,-10,-11,-14,10,-15,21,-12,5,-13,-6,-11)
-  p('#53612a',-8,0,25,-8,6,-2,25,4,4,2,12,10)
-  p('#bfd340',-33,6,-9,0,-12,4,-25,8)
-  p('#f0d350',-8,0,2,0,-3,2,3,10)
-  p('#c8f5ad',-31,11,-22,11,-11,14,-20,15)
- }
- function lotus(g,x,y,z){
-  const {oval,noise,dot}=SceneRaster.pens(g)
-  for(let j=0;j<2;j++)for(const d of [-1,1])for(let i=0;i<4;i++){
-   const p=SceneRaster.shape(g)(x,y+j*z*2,d*z*(1-.12*j),z*(1-.43*j))
-   const a=3+i*7,b=-24+i*4
-   p('#976274',0,2,a-6,b+8,a,b,a+3,b+9,a+2,b+16,7,4)
-   p(i<2?'#ffc690':'#ffe0a6',1,1,a-4,b+6,a,b,a+2,b+8,a,b+15,8,3)
-   p('#fff9de',4,1,a,b,a+2,b+8,a,b+14)
-  }
-  oval(x,y-4,round(6*z),round(4*z),'#ed8e25')
-  for(let i=0;i<11;i++)dot(x+(noise(i)-.5)*13*z,y-4-noise(i+12)*5*z,'#ffec66',2)
- }
  const stamps=new Map()
  // Store the little pieces of foreground, not an extra full copy of
  // twenty landscapes. Their supports stay on a fixed source pixel.
@@ -313,32 +289,6 @@ window.OpticsLand=(()=>{
   p('#332b43',-16,38,-6,32,-3,22,8,18,5,24,-2,26,-1,34)
   p('#68687a',30,21,23,29,29,38,29,30,37,27)
  }
- function shorePatch(g){
-  // Mirror Lake at Camp Sundown. Cool the blown highlights over the
-  // swimming lane. Keep the pads, shore foam and bell on the near bank.
-  const {box,dot,noise}=SceneRaster.pens(g)
-  const {wash}=RidgeArt(g,0)
-  const gradient=wash(328,775,'#206f9e','#30a8a1')
-  for(let y=324;y<785;y++){
-   const a=clamp((y-324)/70)*clamp((780-y)/160)
-   const end=round(705-max(0,y-411)*.32+7*sin(y*.11))
-   const start=round(88+175*clamp((y-459)/114)+4*sin(y*.14))
-   for(let i=start;i<end;i+=8){
-    g.globalAlpha=.87*a*clamp((i-start)/88)*clamp((end-i)/80)
-    box(i,y,8,1,gradient)
-   }
-  }
-  g.globalAlpha=1
-  for(let i=0;i<170;i++){
-   const x=108+noise(i)*467,y=347+noise(i+120)*278
-   if(x<286&&y>542)continue
-   const w=4+noise(i+93)*46
-   box(x,y,w,1+i%3,i%4?'#74d8e550':'#10375c38')
-   dot(x+w*.55,y-1,i%7?'#8cdff295':'#fffac9',w*.35)
-  }
-  for(const a of [[77,581,32],[134,596,24],[54,686,44],[153,664,47],[205,673,30],[238,691,17]])pad(g,...a)
-  lotus(g,147,661,1.26)
- }
  function foreground(id,patch){
   // Branches, signs and cut wood in the source are registered to
   // each bird's feet. Leave their weathered edges visible through
@@ -348,8 +298,6 @@ window.OpticsLand=(()=>{
     limb(g,[[1027,151,6],[1072,158,11],[1103,152,14],[1121,148,15],[1184,129,12],[1232,121,7]])
     fan(g,1086,161,-65,53)
    })
-  }else if(id==='camp'){
-   patch(0,319,736,505,shorePatch)
   }else if(id==='halt'||id==='haltline'){
    patch(1340,161,301,238,g=>{
     const {box,dot,noise}=SceneRaster.pens(g)
@@ -401,8 +349,32 @@ window.OpticsLand=(()=>{
  // original mountain painting show through all of the skyline holes.
  const shared=new Set(['meadow','ravine','timberline','fork','saddle','crest'])
  let terrain
- function rooms(g,id){
-  if(!shared.has(id)||!window.RoomArt?.get)return
+ // The camp is new from the far shore to the bell. Use all of it.
+ let campsite,painting
+ function*pitch(img){
+  const tile=layer(1280,720)
+  tile.drawImage(SceneRaster.prepare(img,1280,720),0,0)
+  yield*RoomArt.get({room:'camp',campArt:'refined'}).steps(tile)
+  CampSundown.hang(tile)
+  campsite=tile.canvas
+ }
+ // One part for each call, while he stands on the shore.
+ function ahead(){
+  const img=Scene.art('camp')
+  if(campsite||!img)return false
+  painting??=pitch(img);painting.next()
+  return true
+ }
+ function camp(g,img){
+  painting??=pitch(img)
+  while(!campsite)painting.next()
+  const {width,height,crop}=CedarHabitat.sites.camp,u=1280/1672,v=720/941
+  g.drawImage(campsite,crop[0]*u,crop[1]*v,crop[2]*u,crop[3]*v,0,0,width,height)
+ }
+ function rooms(g,id,img){
+  if(!window.RoomArt?.get)return
+  if(id==='camp')return camp(g,img)
+  if(!shared.has(id))return
   const state={room:id,[id+'Art']:'refined'}
   const pass=RoomArt.get(state)
   if(!pass?.paint)return
@@ -449,5 +421,5 @@ window.OpticsLand=(()=>{
   const tiles=patches(id,patch=>foreground(id,patch))
   for(const {tile,x,y} of tiles)g.drawImage(tile,x,y)
  }
- return {horizon,cove,rooms,close}
+ return {ahead,horizon,cove,rooms,close}
 })()
