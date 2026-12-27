@@ -135,6 +135,7 @@
 .fj-caption .fj-link{font-size:1em;min-height:1.45em}
 .fj-trophy{height:13em;display:grid;place-items:center;margin:.68em 0 .4em;position:relative}
 .fj-trophy canvas{position:absolute;width:90%;height:97%;image-rendering:pixelated;filter:drop-shadow(.19em .25em .12em #712d102a)}
+.fj-trophy canvas[width="448"]{image-rendering:auto}
 .fj-record canvas{transform:rotate(-5deg);filter:drop-shadow(.21em .3em .17em #4c230d4d)}
 .fj-specimen{width:100%;height:12em;margin:.77em auto;image-rendering:pixelated}
 .fj-leaf h3{font-size:1.48em;line-height:1.12;margin:.3em 0}

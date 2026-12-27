@@ -262,7 +262,10 @@ window.Journal=(()=>{
    const img=el(holder,'img')
    img.src=e.src;img.alt=e.title
   }else if(e.paint){
-   const g=e.play?canvas(holder,small?184:384,small?162:324):canvas(holder,112,88)
+   // A photograph or a glazed cup holds more detail than the other finds.
+   const fine=small?1:e.fine||1
+   const g=e.play?canvas(holder,small?184:384,small?162:324):canvas(holder,112*fine,88*fine)
+   if(fine>1)g.scale(fine,fine)
    if(e.kind==='Module'&&!Scene.art('fieldkits')){
     Scene.load('fieldkits').then(()=>{if(g.canvas.isConnected)e.paint(g)})
    }else e.paint(g)
