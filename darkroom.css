@@ -253,7 +253,7 @@
 .cf-lab .cf-note:empty{min-height:0}
 .cf-lab .cf-console{align-self:center}
 @media(min-aspect-ratio:1/1) and (min-height:531px){
- .cf-lab{--case:clamp(236px,24vw,340px);width:min(94vw,calc(132dvh + var(--case) - 108px),1510px)}
+ .cf-lab{--case:clamp(236px,24vw,max(340px,37.8dvh));width:min(94vw,calc(132dvh + var(--case) - 108px),max(1510px,168dvh))}
  /* One height for every step, so the panel keeps its place and the red
     button is always at the bottom of it. */
  .cf-lab .cf-console{min-height:18.4em;grid-template-rows:auto 1fr}
