@@ -125,14 +125,9 @@
 .cf-timer-bar output{font-size:.93em;color:#ffbe54;white-space:nowrap}
 .cf-timer-bar button{min-width:max(2em,34px);font-size:1.1em;font-family:var(--mono)}
 .cf-dial-knob{
- height:clamp(48px,7dvh,max(81px,9dvh));aspect-ratio:1;position:relative;isolation:isolate;cursor:grab;touch-action:none;border-radius:50%;
- background:radial-gradient(circle,#1d1013 0 54%,transparent 56%),repeating-conic-gradient(from -1deg,#ffdc99 0 2deg,transparent 2deg 22deg) #38201e;
+ height:clamp(48px,7dvh,max(81px,9dvh));aspect-ratio:1;position:relative;isolation:isolate;cursor:grab;touch-action:none;
+ background:var(--dial) center/100% 100% no-repeat;image-rendering:pixelated
 }
-.cf-dial-knob i{
- position:absolute;inset:12%;border-radius:50%;box-shadow:0 2px 1px #10090b;
- background:radial-gradient(circle at 37% 27%,#7a6653,#342c2c 56%,#21191b 72%);
-}
-.cf-dial-knob i:after{content:'';position:absolute;inset:4% 46% 50%;transform-origin:bottom;transform:rotate(var(--tick));background:#ffe5a8}
 .cf-switches [data-name=stock]{
  --paper:#f8e8b8;box-shadow:0 2px #180c0d,inset 0 1px #fff9de,inset 0 -3px #90512b;color:#391514;text-shadow:none;
  background:linear-gradient(115deg,#fff6,transparent 88%),var(--paper)
@@ -304,3 +299,44 @@
 @keyframes cf-arm{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media(prefers-reduced-motion:reduce){.cf-lab .cf-arming:after{animation:none}}
 .cf-album:focus{outline:none}
+/* The bench controls and the light box in hard steps, like the easel. */
+.cf-darkroom{--e:max(2px,round(.222dvh,1px))}
+.cf-bath{
+ border-radius:0;
+ background:repeating-linear-gradient(#0000 0 calc(2*var(--e)),#2a0a1028 calc(2*var(--e)) calc(3*var(--e))),#6b2020;
+ box-shadow:inset 0 0 0 var(--e) #240a12,inset 0 calc(2*var(--e)) #d9683a,inset calc(2*var(--e)) 0 #94341f,inset calc(-2*var(--e)) 0 #48141a,inset 0 calc(-2*var(--e)) #3a1017,
+  0 calc(2*var(--e)) #240a12,var(--e) calc(5*var(--e)) #14070cb0;
+}
+.cf-bath:before{
+ border-radius:0;background:#2a0f13;
+ box-shadow:inset 0 0 0 var(--e) #16070c,inset 0 calc(3*var(--e)) #16070c,0 var(--e) #b84c2b;
+}
+.cf-bath:after{background:none}
+.cf-paper{box-shadow:inset 0 var(--e) #fff9ea,0 var(--e) #b86c43,var(--e) calc(3*var(--e)) #180510b8}
+.cf-album.negative .cf-paper{box-shadow:0 var(--e) #6d2f1d,var(--e) calc(3*var(--e)) #12060acc}
+.cf-roll{background:#6b2f20;box-shadow:inset 0 0 0 var(--e) #240a12,inset 0 calc(2*var(--e)) #c9743f,0 calc(2*var(--e)) #240a12;padding:calc(2*var(--e))}
+.cf-roll>button{background:linear-gradient(#4a352d 0 80%,#35252a 80%);box-shadow:inset 0 var(--e) #94614b,inset 0 calc(-1*var(--e)) #1b1015}
+.cf-console{
+ border:var(--e) solid #1c0b10;border-radius:0;
+ background:repeating-linear-gradient(#2a121324 0 var(--e),transparent var(--e) calc(3*var(--e))),linear-gradient(#5b3326 0 34%,#4f2b22 34% 72%,#45251f 72%);
+ box-shadow:inset 0 var(--e) #b86a42,inset var(--e) 0 #7a4530,inset calc(-1*var(--e)) 0 #351a19,inset 0 calc(-1*var(--e)) #2b1416,0 calc(2*var(--e)) #140a0f,var(--e) calc(4*var(--e)) #14070cb0;
+}
+.cf-album .cf-console output,.cf-readout{background:#1a1014;box-shadow:inset 0 0 0 var(--e) #0f090d,inset 0 calc(2*var(--e)) #0f090d,0 var(--e) #8f5339}
+.cf-readout output{text-shadow:none}
+.cf-console button{
+ border:var(--e) solid #150c11;border-radius:0;
+ background:linear-gradient(#483b36 0 80%,#362b2d 80%);
+ box-shadow:inset 0 var(--e) #8d7762,inset 0 calc(-1*var(--e)) #21181c,0 var(--e) #100a0e;
+}
+.cf-console .cf-red{
+ background:linear-gradient(#b8462a 0 80%,#983622 80%);
+ box-shadow:inset 0 var(--e) #f28f50,inset 0 calc(-1*var(--e)) #64201a,0 var(--e) #100a0e;
+}
+.cf-console button[aria-pressed=true]{background:#5a2318;box-shadow:inset 0 calc(2*var(--e)) #2c100f,0 var(--e) #a5643d}
+.cf-timer-bar>div:last-child{background:#1a1014;box-shadow:0 var(--e) #8f5339;padding:0}
+.cf-switches [data-name=stock]{
+ background:linear-gradient(var(--paper) 0 80%,color-mix(in srgb,var(--paper) 82%,#90512b) 80%);
+ box-shadow:inset 0 var(--e) #fff9de,inset 0 calc(-1*var(--e)) #90512b,0 var(--e) #100a0e;
+}
+.cf-head button{border-radius:0}
+.cf-log{background:repeating-linear-gradient(#c98d4a1c 0 var(--e),transparent var(--e) calc(3*var(--e))),#f6d49a;box-shadow:inset 0 var(--e) #fff0cb,0 var(--e) #a06242,0 calc(2*var(--e)) #201015}

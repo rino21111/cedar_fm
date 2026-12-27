@@ -133,6 +133,27 @@ window.Darkroom=(()=>{
   lab.erase(f.id+'.work');lab.erase(f.id+'.bench')
   lab.loaded?.delete(f.id)
  }
+ // The timer dial is drawn again at each setting, so its mark stays crisp.
+ function dialFace(turn){
+  const SceneRaster=window.SceneRaster
+  if(!SceneRaster)return ''
+  const c=document.createElement('canvas');c.width=c.height=33
+  const {box}=SceneRaster.pens(c.getContext('2d'))
+  const ramp=['#1f171b','#2e2527','#443836','#5f4e46','#85705f']
+  for(let i=0;i<16;i++){
+   const a=i*Math.PI/8,x=Math.sin(a),y=-Math.cos(a)
+   for(let r=14.4;r<=16;r+=.4)box(Math.round(16+x*r),Math.round(16+y*r),1,1,i%4?'#b98a58':'#ffdc99')
+  }
+  for(let y=-12;y<=12;y++)for(let x=-12;x<=12;x++){
+   const d=Math.hypot(x,y)
+   if(d>12.3)continue
+   const lit=-(x*.6+y*.8)/12.3
+   box(16+x,16+y,1,1,d>11.2?'#140c10':d>9?ramp[Math.max(0,Math.min(4,Math.floor(lit*2.5+2.5)))]:lit>.32?'#4b3e3b':'#3a2f30')
+  }
+  const a=turn*Math.PI/180
+  for(let r=3;r<=9;r+=.5)box(Math.round(16+Math.sin(a)*r),Math.round(16-Math.cos(a)*r),2,2,'#ffe5a8')
+  return 'url('+c.toDataURL()+')'
+ }
  function open(host,s,api,lab){
   const d=s.discover,list=lab.frames(d)
   const root=document.createElement('section')
@@ -463,7 +484,7 @@ window.Darkroom=(()=>{
    const dial=$('.cf-dial-knob')
    if(!dial)return
    dial.setAttribute('aria-valuenow',r.time);dial.setAttribute('aria-valuetext',timer(r.time))
-   dial.style.setProperty('--tick',r.time*22+'deg')
+   dial.style.setProperty('--dial',dialFace(r.time*22))
    $('.cf-timer-bar output').textContent=timer(r.time)
    b('less').disabled=r.time<=-6;b('more').disabled=r.time>=6
    b('stock').textContent=papers[r.stock];b('stock').dataset.paper=r.stock
@@ -483,7 +504,7 @@ window.Darkroom=(()=>{
   }
   function knobs(){
    return `<div class="cf-timer-bar">
-    <div class="cf-dial-knob" tabindex="0" role="slider" aria-label="Exposure in thirds of a stop" aria-valuemin="-6" aria-valuemax="6"><i></i></div>
+    <div class="cf-dial-knob" tabindex="0" role="slider" aria-label="Exposure in thirds of a stop" aria-valuemin="-6" aria-valuemax="6"></div>
     <div>${button('less','−','Shorter exposure (−)')}<output></output>${button('more','+','Longer exposure (+)')}</div></div>
     ${pair(button('stock','','Paper (P)'),button('grade','','Contrast filter (G)'))}`
   }
