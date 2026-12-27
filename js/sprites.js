@@ -288,7 +288,17 @@
     ctx.rotate(opt.liftSnack);ctx.translate(0,cream?-5.8:-5)
    }else{
     ctx.translate(jacket?17.4:17.9,jacket?-74.4:-75.1)
-    ctx.clearRect(-5.6,-5.9,12,10)
+    ctx.clearRect(-5.6,-5.9,jacket?13:12,10)
+    // The painted slice covered his mouth and chin. Take them from the
+    // standing profile, registered to the tip of the nose.
+    ctx.save()
+    ctx.beginPath();ctx.rect(-5.6-px,-5.9,12,10);ctx.clip()
+    ctx.globalCompositeOperation='destination-over'
+    ctx.translate((jacket?1:3)*px-(jacket?17.4:17.9),-6*px+(jacket?74.4:75.1))
+    head(0)
+    ctx.restore()
+    // Stop the food at the palm so no edge hangs below his thumb.
+    ctx.beginPath();ctx.rect(-8,-10,17,14);ctx.clip()
    }
    if(opt.snack==='toast'){
     const edge=opt.bitten?-1:-6
