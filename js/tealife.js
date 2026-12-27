@@ -589,6 +589,7 @@ window.TeaLife=(()=>{
   g.restore()
  }
  function embers(g,s,t){
+  ColdLamp[s.lamps.fern?'ready':'draw'](g,'fern')
   if(!s.lamps.pottery){
    // A fire doesn't keep burning unattended. Leave the brickwork in
    // place and let the embers fade after the last firing.
@@ -692,10 +693,6 @@ window.TeaLife=(()=>{
   // The door has panes of its own, above and below its rail.
   if(!night)for(const [y,h] of [[117,51],[173,71]])WeatherArt.overcast(g,384,y,66,h,s.rain*.85)
   view(g,s,v,t,night,dawn)
-  if(!s.lamps.fern){
-   ellipse(g,219,104,7,9,'#50321b')
-   rect(g,217,105,5,5,'#331612')
-  }
   g.save()
   g.globalCompositeOperation='screen'
   function lamp(x,y,a,green=false){
