@@ -396,6 +396,20 @@ window.CedarHabitat=(()=>{
    }
   }
  }
+ // Fog, cloud and haze over the hills behind these places. The lakes
+ // paint their own.
+ const distant={falls:'spring',meadow:'meadow',shed:'shed',station:'station'}
+ function distance(g,id,img,t,sky){
+  const {crop,width,height}=sites[id],room=distant[id]
+  if(!room)return
+  g.save()
+  if(crop){
+   g.beginPath();g.rect(0,0,width,height);g.clip()
+   g.scale(width/crop[2],height/crop[3]);g.translate(-crop[0],-crop[1])
+  }
+  WeatherArt.sight(g,room,img,sky,t)
+  g.restore()
+ }
  function weather(g,id,sky,t){
   if(sky.refined&&['island','lake','offshore'].includes(id))return
   if(id==='timberline'||id==='ravine'){
@@ -445,5 +459,5 @@ window.CedarHabitat=(()=>{
   const id=site(s)
   if(id&&s.discover.binoculars)preload({site:id})
  }})
- return {site,sites,frames,visitor,weather,preload,layers,backdrop}
+ return {site,sites,frames,visitor,weather,distance,preload,layers,backdrop}
 })()

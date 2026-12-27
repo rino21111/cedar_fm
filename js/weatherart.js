@@ -373,19 +373,29 @@ window.WeatherArt=(()=>{
  let lastVista,depth,skylight
  function matte(img,s){
   const room=s.room
-  if(lastVista===room)return
+  // Only the falls are repainted through the binoculars. Elsewhere the
+  // lens still has the source's own trees and ironwork in front.
+  const key=s.lens&&room!=='spring'?room+' lens':room
+  if(lastVista===key)return
   const plate=sheet(1280,424)
   plate.drawImage(img,0,0,1280,720)
   let pixels
   try{pixels=plate.getImageData(0,0,1280,424)}
   catch(err){
    if(err.name!=='SecurityError')throw err
-   lastVista=room;depth=null;return
+   lastVista=key;depth=null;return
   }
   const p=pixels.data
   const [,horizon,,end]=openings[room]
-  for(const _ of outline(s));
-  const front=outlines.get(room)
+  if(key===room)for(const _ of outline(s));
+  const front=key===room&&outlines.get(room)
+  // Ridges painted over the old ones don't share their outline either.
+  const hills=window.RoomArt?.get(s)?.hills
+  let ridge
+  if(hills){
+   const g=sheet(1280,424)
+   hills(g);ridge=g.getImageData(0,0,1280,424).data
+  }
   for(let j=0;j<424;j++){
    const y=j*.75,vertical=smooth((end-y)/49),sky=smooth((horizon+19-y)/65)
    for(let i=0;i<1280;i++){
@@ -406,7 +416,7 @@ window.WeatherArt=(()=>{
     // center. Do not leave its silhouette punched through those clouds.
     // The hills behind the camp and the falls are new, and what stands
     // in front of them is cut out below.
-    const gap=room==='island'?smooth((x-105)/48)*smooth((372-x)/34):(room==='camp'||room==='spring')&&front?1:0
+    const gap=room==='island'?smooth((x-105)/48)*smooth((372-x)/34):(room==='camp'||room==='spring')&&front?1:ridge?ridge[k+3]/255:0
     p[k+3]=round(255*max(gap,blue,cloud)*gate)
    }
   }
@@ -415,14 +425,13 @@ window.WeatherArt=(()=>{
    plate.globalCompositeOperation='destination-out'
    plate.drawImage(front,0,0)
   }
-  lastVista=room;depth=plate.canvas
+  lastVista=key;depth=plate.canvas
   skylight??=sheet(1280,424)
  }
- function overlook(g,img,s,t,night){
-  const r=s.room,w=air(s)
-  if(!w)return
+ function vista(img,s,w,t,night){
+  const r=s.room
   if(!openings[r]||!(w.fog||w.heat||w.storm||w.cold||w.dew))return
-  if(r==='halt'&&s.discover.nightLine)return
+  if(r==='halt'&&s.discover?.nightLine)return
   matte(img,s)
   if(!depth)return
   const [cx,h,span]=openings[r],a=skylight
@@ -436,7 +445,18 @@ window.WeatherArt=(()=>{
   a.globalCompositeOperation='destination-in'
   a.drawImage(depth,0,0)
   a.globalCompositeOperation='source-over'
-  g.drawImage(a.canvas,0,0,960,318)
+  return a.canvas
+ }
+ function overlook(g,img,s,t,night){
+  const w=air(s),view=w&&vista(img,s,w,t,night)
+  if(view)g.drawImage(view,0,0,960,318)
+ }
+ // The same weather through the binoculars, on the grid of the painting.
+ // The shutter's own weather and minute decide it, not today's.
+ function sight(g,room,img,sky,t){
+  if(!sky.air)return
+  const view=vista(img,{room,lens:true,minute:sky.minute,rain:sky.rain,[room+'Art']:(room==='spring'?sky.refinedFalls:sky.refined)?'refined':''},sky.air,t,false)
+  if(view)g.drawImage(view,0,0,1672,318*941/540)
  }
  // Shallow pools in low spots of the path. Mirror actual pixels from
  // the scene before character shadows, so moving light and the lodge
@@ -710,5 +730,5 @@ window.WeatherArt=(()=>{
   radial(g,x,103,width*.96,578,night?'#cfe9ff':'#e1edff')
   g.restore()
  }
- return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,outline,wetGround,overcast,moonlight,lowSun,hour,late,grade,wall,settle,airlight,breath,flash}
+ return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,sight,outline,wetGround,overcast,moonlight,lowSun,hour,late,grade,wall,settle,airlight,breath,flash}
 })()

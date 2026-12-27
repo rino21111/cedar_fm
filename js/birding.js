@@ -607,6 +607,7 @@
   }else{
    CedarHabitat.backdrop(g,id,src,scene.pivot||cam,t,sky)
    if(sky.refined)OpticsLand.rooms(g,id)
+   CedarHabitat.distance(g,id,src,t,sky)
    CedarHabitat.weather(g,id,sky,t)
   }
   if(sky.refined)OpticsLand.close(g,id,sky,t)
