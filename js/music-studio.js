@@ -90,6 +90,26 @@ window.MusicStudio=(()=>{
   // The bookcase and tall speaker shade the corner between them.
   r(1087,168,5,102,'#170d1d4d');r(1080,209,7,61,'#170d1d4d')
   g.restore()
+  // Under the desk the same boards run on to one skirting board. Cut
+  // around the stool, which stands in front with its first painting.
+  g.save()
+  g.clip(new Path2D(`M90 306H192V312H407V350H90Z
+   M165 335L169 331L175 329L183 326H202L210 329L215 331L220 335V346L213 351H171L165 346Z`),'evenodd')
+  const under=g.createLinearGradient(0,306,0,350)
+  under.addColorStop(0,'#190c1be0');under.addColorStop(.5,'#190c1ba0');under.addColorStop(1,'#190c1b86')
+  r(133,306,274,44,wood)
+  for(let x=128;x<407;x+=19){
+   r(x,306,1,34,dark);r(x+1,306,1,34,'#f3a46232')
+   r(x+7,316+x%5,1,13,'#3612213b')
+  }
+  r(90,339,317,11,ink);r(90,340,317,8,wood);r(90,340,317,1,light);r(90,346,317,2,dark)
+  for(let x=104;x<400;x+=37)r(x,342+x%3,13+x%11,1,'#3612215a')
+  r(133,306,274,44,under)
+  r(134,306,10,44,ink)
+  const corner=g.createLinearGradient(90,0,133,0)
+  corner.addColorStop(0,'#170d1d50');corner.addColorStop(1,'#170d1d90')
+  r(90,339,43,11,corner)
+  g.restore()
   // The window post, seen through the clear lid of the turntable.
   r(1006,207,12,18,'#4a1d1c73');r(1005,200,14,4,'#4a1d1c59')
   r(0,0,1280,8,night?'#201624':'#3a2324')
