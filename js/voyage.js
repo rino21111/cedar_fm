@@ -1380,6 +1380,8 @@ window.Voyage=(()=>{
     stop()
     arriving={id,hard,t:0}
     boat.vx*=.15;boat.vy=hard?abs(boat.vy)*(.3+.3*hard):boat.vy*.1
+    // How to come in has nothing left to say once she is alongside.
+    if(hinted)api.toast('')
     if(hard){
      api.fx('land',.7+.5*hard);api.fx('mug',.4+.8*hard)
      if(hard>.3){
