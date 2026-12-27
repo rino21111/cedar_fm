@@ -146,26 +146,123 @@
   }
   return vines.get(img)
  }
- // The rest of the plant and its pot, lifted off the wall for the close-up.
- const pots=new WeakMap()
- function plant(img){
-  if(!pots.has(img)){
-   const el=make(230,250),g=el.getContext('2d'),mask=make(230,250),m=mask.getContext('2d')
-   g.drawImage(img,60,180,230,250,0,0,230,250)
-   const patch=g.getImageData(0,0,230,250),a=patch.data
-   for(let i=0;i<a.length;i+=4){
-    const x=i/4%230+60,y=floor(i/920)+180
-    const leaf=a[i+1]>=24&&a[i+1]>=a[i]*.81&&a[i+1]>=a[i+2]*1.7
-    const pot=x>190&&x<240&&y>205&&y<303&&a[i]>78&&a[i+2]>a[i]*.56
-    if(!leaf&&!pot||y>302&&x>=134)a[i+3]=0
+ // The wall and shelf top without the plant. The boards are upright, so a
+ // clean course above or below it runs straight on behind.
+ const walls=new WeakMap()
+ function bareWall(img,night){
+  if(walls.has(img))return walls.get(img)
+  const w=img.naturalWidth,h=img.naturalHeight,c=make(w,h),g=c.getContext('2d')
+  g.drawImage(img,0,0)
+  g.drawImage(img,104,164,128,12,104,176,128,112)
+  g.drawImage(img,276,224,24,8,232,224,44,64)
+  // Lamplight falls away down the wall.
+  const fall=g.createLinearGradient(0,176,0,288)
+  fall.addColorStop(0,'#1a0a0f00');fall.addColorStop(1,night?'#1a0a0fb8':'#1a0a0f38')
+  g.fillStyle=fall;g.fillRect(104,176,128,112)
+  // The corner of the picture that a leaf lay across.
+  g.drawImage(img,226,184,28,12,226,196,28,18)
+  g.drawImage(img,262,212,20,12,240,212,16,12)
+  g.save();g.translate(2*306,0);g.scale(-1,1);g.drawImage(img,370,211,14,13,370,211,14,13);g.restore()
+  g.drawImage(img,104,398,30,10,104,288,30,112)
+  // Ease one course into the other beside the shelf.
+  for(let y=0;y<40;y++){g.globalAlpha=1-y/40;g.drawImage(c,104,286,30,1,104,288+y,30,1)}
+  g.globalAlpha=1
+  g.drawImage(img,275,286,48,17,134,286,48,17)
+  for(let x=182;x<275;x+=48)g.drawImage(img,275,286,min(48,275-x),17,x,286,min(48,275-x),17)
+  clearTop(g,img)
+  walls.set(img,c)
+  return c
+ }
+ // The same plant for the close-up, grown leaf by leaf on this view's own
+ // pixels. Enlarged from the room it was a blur, with stems going nowhere.
+ // Each leaf is [stalk x, y, tip x, y, width, light], back to front.
+ const leaves=[
+  [388,330,340,226,60,0],[400,320,432,214,58,0],[360,330,268,262,62,0],[430,320,530,262,60,0],[340,350,236,322,60,0],[440,340,548,330,54,0],
+  [330,380,262,440,60,0],[352,372,310,470,64,0],[440,360,470,420,56,0],[250,420,140,440,54,0],
+  [355,222,270,138,54,1],[370,222,460,140,50,1],[292,250,162,214,66,2],[438,240,562,192,60,3],
+  [186,288,104,332,48,1],[522,276,610,334,54,2],[592,308,628,378,28,1],[246,356,164,390,42,1],
+  [470,278,524,356,58,2],[268,284,192,370,72,3],[334,262,298,392,74,2],[394,226,414,338,80,4],
+  [162,390,72,464,62,3],[256,392,184,482,62,2],[532,356,548,424,30,2],[560,384,600,436,38,3],[544,462,632,504,48,3],
+  [392,362,398,464,78,4],[166,476,98,592,54,3],[254,470,214,592,70,3],[356,440,378,524,78,2],[340,520,350,604,80,4]
+ ]
+ const hanging=[
+  [206,586,216,622,24,1],[182,612,116,668,28,3],[176,590,178,652,20,2],[196,664,212,704,24,2],[166,718,106,790,40,3],
+  [174,738,186,784,20,2],[170,790,176,830,14,2],[180,792,218,812,16,3],
+  [306,612,354,686,46,2],[292,608,282,712,62,4],[284,722,250,774,26,2],[298,722,350,764,38,3],
+  [296,786,334,840,42,2],[292,786,246,838,42,3],[294,790,286,874,40,4],[302,880,308,918,15,2]
+ ]
+ const stems=[[[336,470],[312,560],[290,612],[296,722],[292,790],[302,884],[306,902]],[[244,520],[206,590],[186,664],[170,720],[172,792],[174,816]],
+  [[206,590],[182,614],[176,632]],[[290,610],[306,614]],[[500,330],[532,358],[560,386],[546,464]],[[170,440],[162,480]],[[186,664],[197,666]],[[172,792],[182,793]]]
+ const greens=['1a2414','25361a','374f1d','51701f','718f25','97ab2b','bfc83c','e4e06c'].map(c=>[0,2,4].map(i=>parseInt(c.slice(i,i+2),16)))
+ const pots={}
+ function plant(night){
+  if(pots[night])return pots[night]
+  const w=500,h=580,ox=156,oy=316,el=make(w,h),g=el.getContext('2d')
+  const X=x=>x*.5807-93.8+ox,Y=y=>y*.5807-309.8+oy
+  const {line,box}=SceneRaster.pens(g)
+  const hash=(x,y)=>Math.abs(Math.sin(x*127.1+y*311.7)*43758.55)%1
+  // Glazed stoneware, round at the shoulder and lit from the window side.
+  const glaze=['#7a6664','#957f7a','#b39b91','#cdb8a9','#e2d1be','#f3e6d2']
+  for(let y=0;y<92;y++){
+   const q=y/91,lip=y<9,r=lip?63:min(61,46+16*Math.sin(min(1,(1-q)*1.5+.06)*Math.PI/2)),cx=round(X(402))
+   for(let x=-round(r);x<=round(r);x++){
+    const e=x/r,edge=Math.abs(x)>=round(r)-1||y===0||y===91||y===9
+    let n=4.2-3.6*Math.abs(e-.28)**1.4*1.2-q*1.1+(lip?.5:0)+(hash(x>>2,y>>2)>.9?-.5:0)
+    if(e>.36&&e<.47&&q>.16&&q<.7)n=5
+    box(cx+x,round(Y(370))+y,1,1,edge?'#2a1718':glaze[max(0,min(5,round(n)))])
    }
-   g.putImageData(patch,0,0)
-   m.drawImage(el,0,0);m.globalCompositeOperation='source-in';m.fillStyle='#24130f';m.fillRect(0,0,230,250)
-   g.globalCompositeOperation='destination-over'
-   for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]])g.drawImage(mask,x,y)
-   pots.set(img,el)
   }
-  return pots.get(img)
+  const data=()=>g.getImageData(0,0,w,h)
+  function grow(list){
+   const im=data(),d=im.data
+   list.forEach(([a,b,c,e,wide,tone],k)=>{
+    const x0=X(a),y0=Y(b),dx=X(c)-x0,dy=Y(e)-y0,len=Math.hypot(dx,dy),cos=dx/len,sin=dy/len,half=wide*.5807/2,bend=(hash(k,tone)-.5)*half*.55
+    const shape=u=>u<=0||u>=1?0:Math.sin(Math.PI*u**.62)**.82
+    const at=(x,y)=>{
+     const px=x-x0,py=y-y0,u=(px*cos+py*sin)/len,v=-px*sin+py*cos-bend*Math.sin(Math.PI*u)
+     return [u,v,half*shape(u)-Math.abs(v)]
+    }
+    for(let y=max(0,floor(min(y0,y0+dy)-half-3));y<min(h,max(y0,y0+dy)+half+3);y++)
+     for(let x=max(0,floor(min(x0,x0+dx)-half-3));x<min(w,max(x0,x0+dx)+half+3);x++){
+      const [u,v,inside]=at(x,y);if(inside<=0)continue
+      const rim=[[1,0],[-1,0],[0,1],[0,-1]].some(([i,j])=>at(x+i,y+j)[2]<=0)
+      let n=1.7+tone*.55
+      if(rim)n=0
+      else{
+       // One half turns to the light. Veins run forward from the midrib.
+       const up=v*(cos>=0?1:-1)<0,across=Math.abs(v)/(half*shape(u))
+       n+=up?.95:-.35
+       n-=across*.55+max(0,.22-u)*4
+       const vein=((u*5.2-across*.9)%1+1)%1
+       if(len>24&&vein<.15&&across>.12)n-=.8
+       if(len>24&&vein>.45&&vein<.7&&across>.25&&across<.8&&up)n+=.7
+       if(half>9&&hash(floor(x/2)+k*7,floor(y/2))>.93)n+=1.2
+       if(Math.abs(v)<(half>14?1:.6)&&u>.04&&u<.93)n=min(7,n+1.9)
+      }
+      const col=greens[max(0,min(7,round(n)))],i=(y*w+x)*4
+      d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=255
+     }
+   })
+   g.putImageData(im,0,0)
+  }
+  function vine(){
+   for(const path of stems)for(let i=1;i<path.length;i++){
+    const [a,b]=path[i-1],[c,e]=path[i]
+    line(X(a),Y(b),X(c),Y(e),'#1f1c10',4);line(X(a),Y(b),X(c),Y(e),'#6d7a24',2)
+   }
+  }
+  for(const [a,b] of leaves.slice(10)){
+   // Leaf stalks spring from the soil and arch over the rim.
+   const from=X(402)+(X(a)-X(402))*.3,mid=(from+X(a))/2+(X(a)-from)*.12,top=min(Y(b),Y(368))-7
+   if(b<400)for(const [c,k] of [['#1f1c10',4],['#5c6b22',2]]){line(from,Y(372),mid,(Y(372)+top)/2-5,c,k);line(mid,(Y(372)+top)/2-5,X(a),Y(b),c,k)}
+  }
+  vine();grow(hanging);grow(leaves)
+  if(night){g.globalCompositeOperation='source-atop';g.fillStyle='#2a173a70';g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over'}
+  // What it shades on the wood behind it.
+  const out=make(w,h),o=out.getContext('2d')
+  o.drawImage(el,3,5);o.globalCompositeOperation='source-in';o.fillStyle='#180b1659';o.fillRect(0,0,w,h)
+  o.globalCompositeOperation='source-over';o.drawImage(el,0,0)
+  return pots[night]=Object.assign(out,{ox,oy})
  }
  let cache
  function furnishings(g,s,v,t,night){
@@ -202,13 +299,12 @@
     g.imageSmoothingEnabled=false
     g.fillStyle='#261417';g.fillRect(-left,-top,w,h)
     g.save();g.scale(2,2);g.translate(-134,-303)
-    g.drawImage(img,0,0);clearTop(g,img)
+    g.drawImage(bareWall(img,night),0,0)
     g.restore()
     carcase(g,night,left,top,w,h)
     const display=hand?.next||rows
     paint(g,night,games,display,hand?.move?rows[index].id:null)
-    g.drawImage(plant(img),-148,-246,460,500)
-    g.drawImage(ivy(img),0,0,128,244)
+    const pot=plant(night);g.drawImage(pot,-pot.ox,-pot.oy)
     if(inspect){
      g.fillStyle='#190e15c7';g.fillRect(-left,-top,w,h)
      g.fillStyle='#130b15';g.fillRect(142,2,320,320)

@@ -11,20 +11,20 @@
 .meteor-case .meteor-field {width:52.439%}
 .meteor-case .meteor-count {width:47.561%}
 .meteor-case .meteor-pause {
- position:absolute;top:66.1%;left:5%;transform:translate(-50%,-50%);
+ position:absolute;top:66.1%;left:9.6%;transform:translate(-50%,-50%);
  width:max(40px,5.4cqw);height:max(36px,5.4cqw);display:grid;place-items:center;
  color:#ffe2aa;font:700 max(16px,2.1cqw) var(--pixel);text-shadow:0 1px 2px #1e1427
 }
 .meteor-case .meteor-pause::before {
- content:'';position:absolute;z-index:-1;width:74%;aspect-ratio:1;max-height:90%;border-radius:50%;
+ content:'';position:absolute;z-index:-1;width:55%;aspect-ratio:1;max-height:90%;border-radius:50%;
  background:linear-gradient(#a93c21,#76221b);box-shadow:inset 0 1px #ffb957,0 1px 0 2px #170c17,0 1px 0 3px #e5844a
 }
 .meteor-case .meteor-pause::after {
- content:'';display:block;width:23%;height:31%;border:solid #ffeabe;
+ content:'';display:block;width:19%;height:25%;border:solid #ffeabe;
  border-width:0 max(2px,.32cqw);box-sizing:border-box
 }
 .meteor-case .meteor-pause.is-paused::after {
- width:24%;border:none;background:#ffeabe;clip-path:polygon(0 0,100% 50%,0 100%);margin-left:6%
+ width:20%;border:none;background:#ffeabe;clip-path:polygon(0 0,100% 50%,0 100%);margin-left:6%
 }
 .meteor-case .meteor-pause:active::before {background:#561d21}
 .meteor-speech {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
@@ -37,4 +37,7 @@
  .meteor-case {width:min(100vw,calc((100dvh - var(--top) - var(--bottom)) * .51));flex-direction:column}
  .meteor-case .meteor-field,.meteor-case .meteor-count {width:100%}
  .meteor-case .meteor-pause {top:5.5%;left:90.9%;font-size:4.3cqw;width:max(42px,10cqw);height:max(40px,10cqw)}
+ .meteor-case .meteor-pause::before {width:74%}
+ .meteor-case .meteor-pause::after {width:23%;height:31%}
+ .meteor-case .meteor-pause.is-paused::after {width:24%}
 }
