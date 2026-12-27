@@ -301,6 +301,8 @@ window.BedroomJoinery=(()=>{
    box(x+1,396,1,5,9);box(x-1,407,1,4,6)
    box(x-4,413,8,2,6);box(x-3,413,4,1,8)
   }
+  // The dark boards carry on through the gap between the shirts.
+  shape(tint('#3f2721','#38211d','#2b1719'),'M1123 549L1127 512H1132L1136 549Z')
   const shirt=tint('#e9b393','#d59771','#a26746')
   const chambray=tint('#405885','#3e486e','#292541')
   const shade=tint('#233557','#272b48','#18172c')
