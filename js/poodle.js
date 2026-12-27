@@ -122,6 +122,8 @@
     ctx.beginPath();
     ctx.rect(-42,-58,84,68);
     ctx.rect(left,-54,35-left,54+cut-.75);
+    // The toy hangs a hair below the seam in one stride.
+    if(profile&&duck)ctx.rect(18,cut-.75,17,3);
     ctx.clip('evenodd');
     draw(ctx,cel,mallard);
     ctx.restore();
