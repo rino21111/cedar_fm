@@ -171,6 +171,19 @@ window.Expansion=(()=>{
    g.fillRect(x-15,y-21.75,3,.75);g.restore()
   }
  }
+ // The journal enlarges this picture, so it is sampled at its own size with
+ // solid edges. Scaling up the room's little case would only blur it.
+ function portrait(g,id){
+  const art=Scene.art('fieldkits')
+  if(!art)return
+  const [area,w,h]=crop[id],{oval}=SceneRaster.pens(g),{scale}=SceneRaster
+  const c=SceneRaster.illustration(art,area,w*1.8/scale,h*1.8/scale),a=c.getContext('2d')
+  const frame=a.getImageData(0,0,c.width,c.height),d=frame.data
+  for(let i=3;i<d.length;i+=4)d[i]=d[i]>150?255:0
+  a.putImageData(frame,0,0)
+  oval(58,82,c.width*.56,4.5,'#4a304180')
+  g.drawImage(c,round(56-c.width/2),83-c.height)
+ }
  function variant(r,s){
   const id=byLocation[r]
   return (id==='field'||id==='divider')&&Scene.art('fieldkits')&&!s?.discover?.modules?.[id]?id:''
@@ -219,7 +232,7 @@ window.Expansion=(()=>{
     const box=cases[id]
     return {id:'module-'+id,title:box.title,kind:'Module',note:box.note+' Try “'+box.tune+'” in the patch book.',
      room:box.room,day:s.discover.modules[id],
-     paint(g){g.save();g.translate(56,82);g.scale(1.8,1.8);paint(g,id,0,0);g.restore()}}
+     paint:g=>portrait(g,id)}
    })
   }
  })
