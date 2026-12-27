@@ -943,6 +943,38 @@ const withBook=art=>teaSeat(art,false),bare=art=>teaSeat(art,true)
 function furnishSeat(s){
  if(s.room==='sauna')Discover.rooms.sauna.furnish=s.discover.library?.garden?bare:withBook
 }
+// The little stargazing book lies on the plaid, between the rails. It is
+// drawn on the pixel grid of the room, tipped back towards the pillow.
+function stargazer(g,night){
+ g.save();g.scale(1/SceneRaster.scale,1/SceneRaster.scale)
+ const {box,dot}=SceneRaster.pens(g),p=SceneRaster.shape(g)(0,0),ink='#17142a'
+ const gold='#f4c97c',dim='#a98455'
+ p('#210e1e70',1164,176,1168,184,1211,184,1213,175,1208,166)
+ p(ink,1161,151,1203,151,1209,171,1209,179,1168,179,1166,173)
+ // Page block, then the cover above it.
+ box(1168,173,39,5,'#ffe2a7');dot(1168,174,'#c1945b',39);dot(1168,176,'#c1945b',39);dot(1168,177,'#8f5337',39)
+ for(let y=152;y<172;y++){
+  const x=1162+Math.round((y-152)*.27)
+  box(x,y,40,1,y<156?'#46558c':y<165?'#36447a':'#2a3465')
+  dot(x,y,'#7d88b6',1);dot(x+3,y,'#1f2751',1);dot(x+39,y,'#1f2751',1)
+ }
+ dot(1162,152,'#a5aed0',40);dot(1167,171,'#1f2751',40)
+ dot(1177,155,gold,13);dot(1180,157,dim,8)
+ // A crescent inside one orbit, with four stars on its track.
+ const star=(x,y,c=gold)=>dot(x,y,c,1)
+ for(let i=0;i<34;i++){
+  const a=i*Math.PI/17
+  if(i%3)star(Math.round(1184.5+12*Math.cos(a)),Math.round(163.5+4.6*Math.sin(a)),dim)
+ }
+ box(1181,160,3,1,gold);box(1180,161,3,1,gold);box(1179,162,3,2,gold);box(1180,164,3,1,gold);box(1181,165,5,1,gold);box(1185,164,2,1,gold)
+ for(const [x,y] of [[1190,161],[1173,161],[1194,166],[1176,167]]){star(x,y,'#ffeebc');star(x-1,y,dim);star(x+1,y,dim)}
+ // The ribbon follows the front edge and trails over the wool.
+ for(const [x,y,h] of [[1190,172,5],[1191,177,4],[1192,181,3],[1193,184,2],[1194,186,2],[1195,188,2]]){
+  box(x-1,y,4,h,'#4d1525');box(x,y,2,h,'#cf4430')
+ }
+ if(night)p('#100e2a38',1161,151,1203,151,1209,171,1209,179,1168,179,1166,173)
+ g.restore()
+}
 const jackets=[]
 function world(g,s,v,t,night,dawn){
  const p=places[s.room],list=s.discover.library||{}
@@ -979,32 +1011,19 @@ function world(g,s,v,t,night,dawn){
   }
  }
  if(!p||s.room==='sauna'||list[books[p.index].id])return
- const w=p.size,h=p.flat?14.25:35
+ if(p.flat){stargazer(g,night);return}
+ const w=p.size,h=35
  const plate=jackets[p.index]??=SceneRaster.prepare(hardback(p.index),round(w*SceneRaster.scale),round(h*SceneRaster.scale))
  g.save();g.translate(p.x,p.y);g.rotate(p.tilt)
  circle(g,1,0,w*.64,'#210e1e6a',0,2.1)
  circle(g,0,-.6,w*.53,'#1a0d17a7',0,1.75)
- if(p.flat){
-  // Keep the little stargazing book on the plaid, between the rails.
-  g.transform(1,0,.23,1,0,0)
-  rect(g,-w*.5,-5,w,5,'#2a1722')
-  rect(g,1-w*.5,-5,w-3,4,'#c1945b')
-  rect(g,1-w*.5,-4,w-4,.75,'#ffe2a7')
-  rect(g,2-w*.5,-2.75,w-4,.75,'#8f5337')
-  g.translate(0,-5)
-  stroke(g,[3,-4,4,8,7,12],'#561725',2.25)
-  stroke(g,[3,-4,4,8,6,11],'#b53525',1.35)
- }else{
   rect(g,-w*.5-1,-h+.75,w+2,h,'#231926')
   rect(g,w*.5-.75,-h+1,1.75,h-2,night?'#514858':'#b37b51')
- }
  g.imageSmoothingEnabled=false
  g.drawImage(plate,-w*.5,-h,w,h)
- rect(g,-w*.5,-h,w,.75,night&&!p.flat?'#857767':'#eeaf5d')
- rect(g,-w*.5,-h,.75,h,night&&!p.flat?'#67545a':'#9c5d32')
- if(p.flat){
-  rect(g,-w*.5,-h,w,h,grad(g,0,-h,0,0,['#ffcc7457','#ff742605','#3b111a49']))
- }else if(night){
+ rect(g,-w*.5,-h,w,.75,night?'#857767':'#eeaf5d')
+ rect(g,-w*.5,-h,.75,h,night?'#67545a':'#9c5d32')
+ if(night){
   rect(g,-w*.5-1,-h,w+2,h+1,'#071535a5')
  }else{
   rect(g,-w*.5,-h,w,h,grad(g,-w*.5,-h,w*.5,0,['#ffbd633f','#f19c450d','#3f1a2372']))

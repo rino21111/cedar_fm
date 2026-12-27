@@ -390,23 +390,31 @@ function pinnedPhoto(g,dark){
  let sheet=prints[+dark]
  if(!sheet){
   sheet=document.createElement('canvas')
-  sheet.width=102;sheet.height=72
-  const b=sheet.getContext('2d'),{box,dot}=SceneRaster.pens(b)
-  b.translate(9,9);b.rotate(-.074);b.imageSmoothingEnabled=false
+  sheet.width=94;sheet.height=66
+  // Lay the print out square, then hang it a little crooked by moving
+  // whole columns. Its edges and the clip stay on the pixel grid.
+  const flat=document.createElement('canvas'),f=flat.getContext('2d'),{box,dot}=SceneRaster.pens(f)
+  flat.width=85;flat.height=56
   const cream=dark?'#b89972':'#ffe6b1',edge=dark?'#66412a':'#bd7e43'
-  box(3,3,84,51,'#34152276');box(1,1,86,51,'#1b0f1a84')
-  box(0,0,84,51,edge);box(0,0,83,50,cream)
-  b.drawImage(SceneRaster.prepare(pic,78,42),3,3)
-  box(0,0,84,50,dark?'#0d133773':'#b4521c25')
-  box(32,-1,22,10,'#36182494')
-  box(32,-5,19,10,'#531922')
-  box(32,-5,18,8,dark?'#9b2b15':'#c94115')
-  dot(32,-5,dark?'#bb6639':'#ffbc5e',18)
-  dot(32,-2,'#662012',18)
-  dot(34,1,dark?'#d66b3e':'#ff944b',14)
-  sheet=prints[+dark]=SceneRaster.settle(sheet,.24)
+  box(0,5,85,51,edge);box(0,5,84,50,cream);dot(0,5,dark?'#cfb084':'#fff6d2',84)
+  f.drawImage(SceneRaster.prepare(pic,78,42),3,8)
+  box(0,5,85,51,dark?'#0d133773':'#b4521c1c')
+  box(33,10,20,3,'#3618246b')
+  box(32,0,20,11,'#531922');box(33,1,18,9,dark?'#9b2b15':'#c94115')
+  dot(33,1,dark?'#bb6639':'#ffbc5e',18);dot(33,5,'#662012',18);dot(35,7,dark?'#d66b3e':'#ff944b',13)
+  const b=sheet.getContext('2d'),slip=x=>6-Math.floor((x+7)/14)
+  b.fillStyle='#24101f7a'
+  for(let x=0;x<85;x++)b.fillRect(x+2,7+slip(x),1,51)
+  for(let x=0;x<85;x++){
+   b.clearRect(x,5+slip(x),1,51)
+   b.drawImage(flat,x,0,1,56,x,slip(x),1,56)
+  }
+  prints[+dark]=sheet
  }
- SceneRaster.stamp(g,sheet,797,146,52,32)
+ const k=SceneRaster.scale
+ g.save();g.imageSmoothingEnabled=false
+ g.drawImage(sheet,1021/k,160/k,sheet.width/k,sheet.height/k)
+ g.restore()
 }
 // A folded survey sheet peeks from the atlas. Its three fine inks and
 // red ribbon tie the close-up back to this particular book.

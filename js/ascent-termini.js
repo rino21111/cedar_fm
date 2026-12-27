@@ -255,6 +255,7 @@
    dot(x-4,383,lit,8);dot(x-4,385,lit,2)
    for(let i=0;i<5;i++)bolt(g,x+round((5-i)*1.36),225+27*i,dark)
   }
+  blanket(g,dark)
   // A hem folded over the rail. Its wool takes the warm lamp color
   // while the outer frame and the star atlas pick up the cold glass.
   const p=SceneRaster.shape(g)(0,0)
@@ -271,9 +272,53 @@
    }
    if(!(i%3))box(x,y+1,1,3+noise(x)*4,'#e3a059')
   }
+  // One length of wool from the mattress to the fringe, with a shallow
+  // fold where it goes over the edge of the shelf.
+  p('#ad3724',1139,204,1192,204,1194,214,1139,215)
+  p('#ec5229',1140,208,1192,207,1193,212,1140,213)
+  box(1138,204,1,10,ink);box(1193,204,1,6,ink)
+  for(let i=2;i<54;i++){
+   if(i%11<3)box(1139+i,204,1,11,'#6b1d22')
+   if(i%11===4)box(1139+i,204,1,11,'#e08a48')
+  }
   for(const x of [452,543,569,779,806,997]){
    box(x,338,6,5,'#291622');dot(x+1,338,lit,4)
   }
+ }
+ // The rest of the blanket, seen between the tubes of the guard rail. The
+ // stripes line up with the hem, then lean back over the mattress.
+ function blanket(g,dark){
+  const {box,dot,noise}=SceneRaster.pens(g),p=SceneRaster.shape(g)(0,0)
+  g.save();g.beginPath()
+  for(const a of [[1046,166,68,16],[1046,188,68,20],[1119,150,106,58]])g.rect(...a)
+  g.clip()
+  const ink='#281621',edge=[1060,206,1058,199,1058,190,1060,181,1065,173,1074,167,1088,164,1112,163,1148,163,1156,159,1202,159,1213,163,1221,169,1224,178,1224,205,1196,207,1090,207]
+  p(ink,...edge.map((v,i)=>i%2?v+(v<185?-1:1):v+(v<1100?-1:v>1200?1:0)))
+  g.beginPath()
+  for(let i=0;i<edge.length;i+=2)g.lineTo(edge[i],edge[i+1])
+  g.clip()
+  box(1057,157,169,52,'#ad3724')
+  p('#d4482b',1057,157,1226,157,1226,176,1204,173,1180,177,1150,174,1121,177,1090,174,1057,181)
+  p('#ec5229',1070,170,1086,166,1112,165,1146,166,1160,168,1140,171,1114,169,1094,172)
+  // The side drops away from the light, with two shallow creases.
+  p('#8b2825',1057,193,1090,190,1118,193,1152,190,1184,194,1226,189,1226,209,1057,209)
+  p('#7a2324',1128,178,1132,177,1129,192,1123,206,1118,206,1124,193)
+  p('#7a2324',1206,166,1211,168,1210,184,1214,206,1208,206,1205,186)
+  for(let x=1057;x<1226;x++)for(let y=158;y<208;y++){
+   const lean=y<181?round((181-y)**1.5*.085):0
+   const i=((x-1139-lean)%11+11)%11
+   if(i<3)box(x,y,1,1,'#3f142478')
+   if(i===4)box(x,y,1,1,y<181?'#ffbe6cc4':'#e39a5796')
+  }
+  for(let x=1057;x<1226;x++){
+   const sag=round(1.5*sin(x*.07))
+   for(const [y,h] of [[168,2],[178,4],[192,4]])box(x,y+sag,1,h,'#3f142466')
+   for(const y of [173,186,200])box(x,y+sag,1,1,'#ffb565a8')
+  }
+  box(1057,203,169,5,'#2a102285')
+  // After dark the lamp only reaches the pillow end.
+  if(dark)for(let x=1057;x<1168;x+=8)box(x,150,8,58,'#0f1238'+Math.round(118*(1168-x)/111).toString(16).padStart(2,'0'))
+  g.restore()
  }
  // The tripod sits on a dry floor. Keep the cupboard feet, sill and
  // ladder, then lay the new boards underneath the survey ring.
