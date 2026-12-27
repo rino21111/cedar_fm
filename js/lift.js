@@ -704,21 +704,26 @@
     for(let j=0;j<3;j++)rect(g,x-11,y+21+j*3,22,1,'#888074')
     if(focused===i)rect(g,x-19,339,38,3,'#109484')
    }
-   const color=lit?'#66fa92':trip>0?'#ff4521':ready?'#ffc654':'#493029'
-   oval(g,404,155,18,18,'#0b1117')
-   oval(g,404,155,15,15,'#778080');oval(g,404,155,13,13,'#1e151c')
-   oval(g,404,155,11,11,color);oval(g,400,151,4,2,'#fffbeb8a')
-   if(lit||trip>0||ready)halo(g,404,155,38,color+'aa')
+   const color=ready?'#ffc654':'#493029'
+   const words=lit?'RUNNING':trip>0?target>18?'TOO HIGH':'TOO LOW':''
+   if(words){
+    // The lamp lights the whole window, so no glow is cut off by its frame.
+    box(g,343,139,121,34,3,'#0b1117')
+    box(g,345,141,117,30,2,lit?'#1d5a40':'#722b1f')
+    box(g,347,143,113,26,1,lit?'#174233':'#4d2019')
+    label(g,words,404,162,18,lit?'#85ffaa':'#ffb07a')
+   }else{
+    oval(g,404,155,18,18,'#0b1117')
+    oval(g,404,155,15,15,'#778080');oval(g,404,155,13,13,'#1e151c')
+    oval(g,404,155,11,11,color);oval(g,400,151,4,2,'#fffbeb8a')
+    if(ready)halo(g,404,155,38,color+'aa')
+   }
    const u=220+64*grip
    box(g,351,u-9,106,31,6,'#110f16da')
    box(g,349,u-15,110,31,5,'#28111c')
    box(g,352,u-13,104,26,3,grad(g,u-15,30,'#813220','#e75a25','#a3301a','#611714'))
    rect(g,355,u-10,98,2,'#ffa24a')
    for(const k of [358,444])rect(g,k,u-13,6,26,'#421e21a9')
-   if(trip>0||lit){
-    rect(g,344,139,120,32,'#232b2d')
-    label(g,lit?'RUNNING':target>18?'TOO HIGH':'TOO LOW',404,162,18,lit?'#85ffaa':'#ff9e63')
-   }
    g.restore()
    request=requestAnimationFrame(draw)
   }
