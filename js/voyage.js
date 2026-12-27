@@ -1272,6 +1272,9 @@ window.Voyage=(()=>{
     target={x:clip(X,225,W-225),y:clip(Y,548,666),id:'deep',school}
    }
    const around=()=>Object.keys(areas).find(id=>abs(x-areas[id].x)<176&&y<606)
+   // The landing she set out from, until she has been well clear of it.
+   const left=around()
+   let strayed=!left
    const world=e=>{
     const r=canvas.getBoundingClientRect()
     const u=(e.clientX-r.left)*width/r.width+cam,v=(e.clientY-r.top)*height/r.height+top
@@ -1359,6 +1362,8 @@ window.Voyage=(()=>{
      else if(['e',' ','enter',s.keys?.use].includes(k)){
       // The same key that sets a course cuts the motor on the way in.
       if(target&&(target.find||areas[target.id]))target=null
+      // Right after casting off, it doesn't take her straight home again.
+      else if(jetty&&!strayed)api.toast('Steer with the arrows. F to fish.',2600)
       else jetty?land(jetty):cast()
      }
     }
@@ -1439,6 +1444,7 @@ window.Voyage=(()=>{
     yaw=boat.a
     if(!arriving){
      const pier=around()
+     if(pier!==left)strayed=true
      if(pier&&y<=492&&(target?.id===pier||upright))touchLanding(pier,max(way,boat.headway))
      else if(bound&&!target&&!touch&&boat.headway<.04){
       // Nearly there. Someone can always reach the last few feet.

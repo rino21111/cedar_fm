@@ -138,6 +138,9 @@ function show(title,i,fn,size='',type='panel'){
  modal.dataset.type=type
  modal.showModal()
  current=fn(host)||{}
+ // A dialog opens with Back focused. Where something plays from the
+ // keyboard, a stray Space or Enter must not put it away.
+ if(current.key&&document.activeElement===$('#back'))modal.focus({preventScroll:true})
  host.scrollTop=0
 }
 modal.addEventListener('cancel',e=>{e.preventDefault();close()})

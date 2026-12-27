@@ -1214,7 +1214,9 @@
  // matching light paintings; the dog curls up just behind the guardrail.
  function loft(host,s,api,fromLens){
   const canvas=document.createElement('canvas'),g=canvas.getContext('2d')
-  const day=api.art('summit'),evening=api.art('summit-night')
+  // The same finished paintings as the room, down to the plaid blanket.
+  const [day,evening]=['summit','summit-night'].map(key=>
+   RoomArt.plate(SceneRaster.prepare(api.art(key),1280,720),s,key))
   let w,h,buttons=[],raf,alive=true,start=0,before,last=0
   canvas.style.cssText='width:100%;height:100%;display:block;image-rendering:pixelated;cursor:pointer'
   canvas.tabIndex=0;canvas.setAttribute('role','application')
