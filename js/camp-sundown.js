@@ -24,7 +24,7 @@ window.CampSundown=(()=>{
   p(bright?'#a9bf39':'#23805e',15,0,19,2,25,-1,27,4,33,5,38,2,36,7,31,6,30,9,25,6,23,3,19,6)
   if(bright)p('#ffda68',19,3,24,-2,25,1,31,2,26,4,24,2)
  }
- function forest(g){
+ function*forest(g){
   const {puff,ridge,wash}=RidgeArt(g,300)
   const {box,dot,line}=pens(g)
   box(0,0,1280,300,wash(0,112,'#146acc','#a4e4ff'))
@@ -51,6 +51,7 @@ window.CampSundown=(()=>{
    dot(893+w,48+j,j%12<6?'#96485c':'#aecce0')
    dot(893-w+(j%11)*w*.2,48+j,'#657aa6')
   }
+  yield
   for(const [x,y,w] of [[1,137,28],[46,174,19],[77,167,21],[109,109,33],[135,148,23],[164,128,21],[208,221,24],[253,173,29],[278,151,22],[314,122,27],[344,146,25],[373,198,21],[393,133,24],[438,99,35],[476,149,28],[513,122,23],[548,90,28],[586,119,34],[625,86,31],[666,120,33],[704,109,32],[749,74,29],[1111,88,27],[1242,116,28]]){
    const p=shape(g)(x-2,y,w/31,(281-y)/151)
    p('#0f3b51',0,0,6,23,4,21,12,47,9,42,21,83,14,78,25,118,17,115,26,144,-27,146,-14,117,-24,119,-13,78,-20,83,-9,50,-12,51,-5,22,-8,24)
@@ -546,7 +547,7 @@ window.CampSundown=(()=>{
  // The cove takes a while to paint. Stop between the parts, so that a
  // frame can be drawn when it is only being got ready.
  function*steps(g,s,key,shaded){
-  forest(g);yield
+  yield*forest(g);yield
   lookout(g);water(g);yield
   landing(g,shaded);yield
   bank(g);yield

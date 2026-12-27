@@ -45,7 +45,7 @@ window.FernGrove=(()=>{
    spray(a,gleam?sun:c,gleam?4:side===1?4:3,(x+side+j)%4<2)
   }
  }
- function valleyView(g,pen,p){
+ function*valleyView(g,pen,p){
   const {ink,wash,puff,ridge}=RidgeArt(g,344)
   ink(0,0,1280,344,wash(0,99,'#1985e5','#b8eaff'))
   for(const [x,y,z] of [[560,49,1.1],[605,48,1.3],[579,34,.9],[622,52,.5],[659,52,.86],[735,27,1.1],[752,32,1.3],[770,8,1.6],[798,40,1.41],[776,34,1.2],[812,26,1],[853,12,1.1]])puff(x,y,z,x%2?1:-1)
@@ -58,10 +58,12 @@ window.FernGrove=(()=>{
   ridge([0,98,478,78,638,136,743,91,1033,71,1280,132],wash(110,165,'#185d9a','#508fbe'),7)
   ridge([0,40,420,67,606,129,678,147,797,72,944,28,1280,8],wash(123,202,'#184c7c','#277f9a'),8)
   ridge([0,15,410,85,632,180,693,156,886,71,1280,4],wash(132,275,'#14426c','#154c6b'),9)
+  yield
   for(let j=0;j<26;j++){
    const x=389+j*19,h=70+abs(642-x)*.45+21*cos(x*1.3)
    pine(pen,x,184-h,h*.37,h,mist,false,4*sin(x))
   }
+  yield
   for(const [x,y,w] of [[351,-10,86],[436,32,79],[488,6,67],[521,68,54],[558,49,61],[577,93,36],[604,102,31],[627,122,24],[660,130,24],[678,104,32],[699,87,35],[729,49,51],[759,40,58],[799,12,74],[850,27,100],[901,-28,115]]){
    pine(pen,x,y,w,192-y,valley,false,5*cos(x))
   }
@@ -406,7 +408,7 @@ window.FernGrove=(()=>{
   const pen=SceneRaster.shape(g),p=pen(0,0)
   g.save()
   g.clip(new Path2D('M0 0H1280V118L870 236L872 243L979 240V332L927 334L752 325H485L410 331L258 337L145 342H0Z'))
-  valleyView(g,pen,p)
+  yield*valleyView(g,pen,p)
   yield
   trunks(pen,p)
   yield
