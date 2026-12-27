@@ -6,9 +6,12 @@ window.TeaFinish=(()=>{
  const {sin,round,min,max}=Math
  const ink='#241520',umber='#4e241e',cedar='#924823',rust='#bf6631',sun='#ee9443',honey='#ffc36b',flax='#ffebad'
  const bronze='#714126',brass='#c17b35'
- const floor=new Path2D(`M0 474L31 459L71 465L102 458H1094L1135 466L1143 459H2082L2087 470Q2106 480 2125 470L2133 462L2160 475
+ // The boards run on behind the daisies, which are drawn again in front.
+ // Light on the floor stops at their leaves.
+ const outline=bouquet=>new Path2D(`M0 474L31 459L71 465L102 458H1094L1135 466L1143 459H2082L2087 470Q2106 480 2125 470L2133 462L2160 475
  V720H0V701H644L604 546H413L415 521L374 519L342 515L276 514L225 516
- L214 533L214 505L223 508L221 500L232 500L228 491L223 486L220 466L212 457H174L173 466L159 465L163 478L153 484L147 495L164 492L161 502L179 502L173 511L174 526L162 521L129 519L123 524L108 546H62L0 672Z`)
+ ${bouquet}L162 521L129 519L123 524L108 546H62L0 672Z`)
+ const floor=outline('L214 533L214 505L223 508L221 500L232 500L228 491L223 486L220 466L212 457H174L173 466L159 465L163 478L153 484L147 495L164 492L161 502L179 502L173 511L174 526'),boards=outline('L214 533V507H173V526')
  function wash(g,x,y,w,h,tones){
   const grad=g.createLinearGradient(x,y,x+w,y+h)
   tones.forEach((c,i)=>grad.addColorStop(i/(tones.length-1),c))
@@ -26,7 +29,7 @@ window.TeaFinish=(()=>{
  const courses=[458,469,481,494,508,523,539,556,575,595,617,641,667,695,726]
  function planks(g,b){
   const {box,dot,oval,noise}=b
-  g.save();g.clip(floor)
+  g.save();g.clip(boards)
   const stain=['#97542f','#8f492b','#984f2a','#a3572a','#8a4226','#a1542b','#954728']
   for(let j=0;j<courses.length-1;j++){
    const y=courses[j],h=courses[j+1]-y
@@ -635,7 +638,26 @@ window.TeaFinish=(()=>{
  // White petals hang in front of the dark bricks and the sun patch by
  // the cup. The glazed foot of the vase casts a short shadow on the oak.
  function daisies(b){
-  const {oval,dot,line}=b
+  const {oval,dot,line,box}=b
+  // Long leaves arch out of the neck, dark underneath and lit along the rib.
+  const leaf=(x,y,u,v,w)=>{
+   const n=Math.max(Math.abs(u-x),1),lift=(x+u)/2<193?-1:1
+   for(let i=0;i<=n;i++){
+    const k=i/n,q=x+(u-x)*k,m=y+(v-y)*k-9*sin(k*Math.PI),h=w*sin(Math.PI*min(1,.14+k*.86))
+    box(round(q),round(m-h/2-1),1,round(h)+3,'#2b2a16')
+    if(h>=1){
+     box(round(q),round(m-h/2),1,round(h)+1,'#66752a')
+     box(round(q),round(m-h/2),1,max(1,round(h/2)),lift<0?'#a9a63a':'#879033')
+     if(i%5&&k<.8)dot(round(q),round(m),'#c9bd55')
+    }
+   }
+  }
+  // Upright blades fill the middle, with the dark between them.
+  for(const [u,v,k] of [[173,469,0],[214,467,0],[188,463,0],[199,465,0],[168,484,1],[218,480,1],[182,471,1],[194,470,1],[206,474,1],[177,487,2],[190,481,2],[202,486,2]]){
+   const x=193+(u-193)*.25
+   line(x,504,u,v,'#2b2a16',4);line(x,504,u,v+2,['#4d5a24','#66752a','#879033'][k],2)
+  }
+  for(const l of [[189,504,151,491,6],[197,504,233,491,6],[189,506,162,502,5],[197,506,224,504,5]])leaf(...l)
   const flowers=[[181,451],[164,471],[176,481],[205,458],[211,484],[226,470]]
   for(const [x,y] of flowers){
    line(x,y,193,505,'#39432b',2);line(x,y,192,505,'#8e9539')
@@ -652,6 +674,24 @@ window.TeaFinish=(()=>{
   dot(175,504,honey,10);dot(178,506,flax,5)
   dot(184,539,'#20162791',22);dot(181,540,'#3f232687',25)
  }
+ // Every painted pixel of the bouquet, in room units, so whoever walks
+ // behind it shows between the blades.
+ let stems
+ function bouquet(){
+  if(stems)return stems
+  const c=document.createElement('canvas'),X=140,Y=430,W=110,H=78
+  c.width=W;c.height=H
+  const g=c.getContext('2d',{willReadFrequently:true})
+  g.translate(-X,-Y);daisies(SceneRaster.pens(g))
+  const {data}=g.getImageData(0,0,W,H)
+  stems=new Path2D()
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+   let n=x
+   while(n<W&&data[(y*W+n)*4+3]>127)n++
+   if(n>x){stems.rect((X+x)*.75,(Y+y)*.75,(n-x)*.75,.75);x=n}
+  }
+  return stems
+ }
  function paint(g){
   g.save();g.imageSmoothingEnabled=false
   const b=SceneRaster.pens(g)
@@ -662,7 +702,6 @@ window.TeaFinish=(()=>{
   millwork(g,b)
   kiln(g,b)
   counter(g,b)
-  daisies(b)
   g.restore()
  }
  // Warm pools of lamplight fall off across the grain.
@@ -707,5 +746,5 @@ window.TeaFinish=(()=>{
   g.restore()
  }
  const ahead=()=>{light??=canopyLight();sheen??=moonSheen()}
- return {paint,animate,sunlight,moonlight,aperture,ahead}
+ return {paint,daisies,bouquet,animate,sunlight,moonlight,aperture,ahead}
 })()

@@ -159,9 +159,14 @@ window.TeaLife=(()=>{
  }
  function clip(g,s,x,y,pet){
   if(s.room!=='sauna'||x>366)return
+  const refined=s.saunaArt==='refined'
+  if(refined){
+   const gaps=new Path2D(TeaFinish.bouquet())
+   gaps.rect(0,0,1620,540);g.clip(gaps,'evenodd')
+  }
   g.beginPath();g.rect(0,0,1620,540)
   // The near side of the reading desk, including the vase and its daisies.
-  poly(g,[57,444,82,389,125,389,126,378,109,359,123,353,127,337,145,345,155,335,172,348,178,363,159,381,160,388,306,388,307,456,276,460,269,497,247,497,246,460,87,460,85,498,61,498])
+  poly(g,[57,444,82,389,125,389,...refined?[130,381,161,381]:[126,378,109,359,123,353,127,337,145,345,155,335,172,348,178,363,159,381],160,388,306,388,307,456,276,460,269,497,247,497,246,460,87,460,85,498,61,498])
   g.clip('evenodd')
  }
  const tiles=new Map()

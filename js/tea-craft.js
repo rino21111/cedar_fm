@@ -203,13 +203,13 @@ window.TeaCraft=(()=>{
   notebook(g,b)
  }
  // The firebricks turn away from the light on the near shoulder.
- // Keep the active firing slots, brick arch, iron doors and daisies.
+ // Keep the active firing slots, brick arch and iron doors.
  function bricks(g,b){
   const {line,dot,box,noise}=b,p=SceneRaster.shape(g)(0,0)
   g.save()
   g.clip(new Path2D(`M128 236Q61 248 57 344V449L119 457H221V346H235Q238 253 170 236V242H128Z
    M113 391V348L114 338L119 329L128 321L140 315L153 310H167L180 315L192 321L201 329L206 338L207 348V391L193 383V388H128V383Z
-   M131 414H191V444H131Z M170 459L173 444L192 439L194 448L211 445L217 458Z`),'evenodd')
+   M131 414H191V444H131Z`),'evenodd')
   box(55,236,183,221,'#421e1c')
   const course=[238,249,264,278,293,308,323,338,353,368,383,397,411,426,442,457]
   const pigment=['#b45c2b','#c77936','#a35127','#b4602b','#c86a2b']
@@ -719,6 +719,7 @@ window.TeaCraft=(()=>{
   workshop(g,b)
   apron(g,b)
   runner(g)
+  TeaFinish.daisies(b)
   desk(g,b)
   cushion(g,b)
   slip(g,b)
