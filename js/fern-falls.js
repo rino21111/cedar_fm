@@ -14,17 +14,29 @@ window.FernFalls=(()=>{
  function fill(g,x,y,w,h,color){
   g.fillStyle=color;g.fillRect(round(x),round(y),round(w),round(h))
  }
- let still,windowLight
- function plate(){
-  if(still)return still
+ // The second plate is the same bank under cloud.
+ const stills=[]
+ let windowLight
+ function plate(shaded=false){
+  for(const _ of steps(shaded));
+  return stills[+shaded]
+ }
+ // Stop between the parts, so that a frame can be drawn when the bank is
+ // only being got ready.
+ function*steps(shaded){
+  if(stills[+shaded])return
   const src=SceneRaster.prepare(Scene.art('fernpool'),1280,720)
   const g=tile()
   g.drawImage(src,0,0)
   for(const layer of [FernPath,FernGrove,FernHouse]){
-   g.save();layer.paint(g);g.restore()
+   g.save()
+   if(layer.steps)yield*layer.steps(g,shaded)
+   else layer.paint(g,shaded)
+   g.restore()
+   yield
   }
   paint(g,src)
-  return still=g.canvas
+  stills[+shaded]=g.canvas
  }
  // The two side streams catch on projecting shelves. The middle course
  // drops straight through. Each lip has its own width and initial throw.
@@ -227,11 +239,11 @@ window.FernFalls=(()=>{
  }
  // The field glasses and the photograph use the source image grid.
  function lens(g,sky,t){
-  const base=plate()
+  const base=plate(sky.rain>.4)
   g.save();g.scale(1672/1280,941/720)
   g.drawImage(base,0,0)
   animate(g,base,sky,t,false)
   g.restore()
  }
- return {plate,exterior,windowView,lens}
+ return {plate,steps,exterior,windowView,lens}
 })()

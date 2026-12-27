@@ -8,7 +8,7 @@ window.FernHouse=(()=>{
  const base=x=>round(465+.078*(x-980))
  const eave=x=>round(231-.151*(x-869))
  const green=['#102831','#103b39','#22503a','#44632f','#78932e','#b3be3a','#ffdf66']
- function frame(g){
+ function frame(g,shaded){
   const pen=SceneRaster.shape(g)
   const {box,dot,line,noise,oval}=SceneRaster.pens(g)
   const p=pen(0,0)
@@ -180,7 +180,7 @@ window.FernHouse=(()=>{
     }
     for(const y of [246,379,434])dot(x+7,y,dark,2)
    }
-   for(let y=239;y<462;y++){
+   if(!shaded)for(let y=239;y<462;y++){
     for(let x=980;x<1090;x++){
      if(x%16===3)continue
      const a=x-980+(y-350)*.51

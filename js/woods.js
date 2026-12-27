@@ -200,7 +200,7 @@ window.Woods=(()=>{
   const variant=Number(furnished)+'/'+Number(damp)+'/'+Pantry.variant(r,s)+'/'+Expansion.variant(r,s)+(r==='lake'?'/'+window.LowWater?.variant(s):'')
   return {key,variant,night,shaded,beach,yard,trail,falls,island,pass,damp}
  }
- const dappled=new Set(['yard','station','trail','camp','halt','haltline'])
+ const dappled=new Set(['yard','station','trail','camp','halt','haltline','shed','spring'])
  const shadeAt=(r,s)=>dappled.has(r)&&(r==='yard'||r==='trail'?s[r+'Art']==='refined':RoomArt.refined(s,r))?clamp(1.6*s.rain-.03):0
  const duskAt=({minute:m},night)=>night?1:clamp(Math.max((m-1064)/46,(373-m)/48))
  // A plate begun ahead of time, one stage for each step.
@@ -229,7 +229,11 @@ window.Woods=(()=>{
  function*stages({key,variant,shaded,beach,yard,trail,falls,island,pass,damp},r,img,night,s){
   const w=House.width(r)
   const el=falls?document.createElement('canvas'):SceneRaster.prepare(img,Math.round(w*4/3),720,null,r!=='lake')
-  if(falls){el.width=1280;el.height=720;el.getContext('2d').drawImage(FernFalls.plate(),0,0)}
+  if(falls){
+   // Neither cloud nor moonlight throws a shaft through the crowns.
+   yield*FernFalls.steps(shaded||night)
+   el.width=1280;el.height=720;el.getContext('2d').drawImage(FernFalls.plate(shaded||night),0,0)
+  }
   const g=el.getContext('2d')
   // 80/20 draws the ridges and pier directly on the original painting.
   // Only the dry sand changes below the pier, preserving the water and foam.
@@ -250,7 +254,7 @@ window.Woods=(()=>{
   if(pass?.paint){
    g.save();g.imageSmoothingEnabled=false
    if(pass.steps)yield*pass.steps(g,s,img.key,shaded)
-   else pass.paint(g,s,img.key,shaded)
+   else pass.paint(g,s,img.key,shaded,night)
    g.restore()
   }
   if(island){
