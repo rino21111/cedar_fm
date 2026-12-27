@@ -899,7 +899,9 @@ function loadRoom(r){
  if(r==='yard')Scene.load(s.minute>=1110||s.minute<325?'music':'music-day')
  const choices=Scene.lights[r]
  const base=Scene.load(choices[s.minute>=1110||s.minute<325?2:s.minute<510?0:1])
- const room=Promise.all([base,...(roomArt[r]||[]).map(Scene.load),ColdLamp.prepare(s,r)]).then(images=>images.every(Boolean)&&images[0])
+ // These two look out on the deck's own valley. Have it here before he is.
+ const valley=(r==='music'||r==='gameroom')&&s.deckArt==='refined'&&Scene.load(s.minute>=1110||s.minute<325?'deck-night':'deck').then(image=>image||true)
+ const room=Promise.all([base,...valley?[valley]:[],...(roomArt[r]||[]).map(Scene.load),ColdLamp.prepare(s,r)]).then(images=>images.every(Boolean)&&images[0])
  if(r==='bed'){
   // Clean uses the original paintings. Fetch alternate art only when
   // it is selected for comparison or the player opens Settings.
@@ -921,8 +923,6 @@ function loadRoom(r){
   const needed=r==='lake'?['fishwater','boathouse']:r==='trail'?['fernway','canopy','cove','deck','inlet-sky']:['cove','deck','inlet-sky']
   return Promise.all([room,Scene.load('props'),...needed.map(Scene.load)]).then(art=>art.every(Boolean)&&art[0])
  }
- // The glass doors look out over the deck. Have it here before he is.
- if(r==='music'&&s.deckArt==='refined')return Promise.all([room,Scene.load(s.minute>=1110||s.minute<325?'deck-night':'deck')]).then(([image])=>image)
  if(r!=='deck')return room
  return Promise.all([room,Scene.load('oven'),Scene.load('peel')]).then(([image])=>image)
 }
@@ -1044,8 +1044,13 @@ const shoreJob=[['lake','props'],night=>s.beachArt==='refined'&&(LakeFerns.ahead
 const boatJob=[['voyage','offshore','inlet-sky'],()=>Voyage.ahead(s)]
 const woodsJob=[['lake'],woodland],trailJob=[['trail','props',...roomArt.trail],outside('trail')]
 const porchJob=[['deck','deck-night'],porch]
+// The valley has one painting for the day and one for the night. Get the
+// other ready in the half hour before the light turns.
+const valleyRooms=['music','gameroom','kitchen','deck']
+const turnSoon=()=>s.minute>=1080&&s.minute<1110||s.minute>=295&&s.minute<325
+const turnJob=[['deck','deck-night'],night=>porch(!night)]
 const nextDoor={
- bed:[porchJob],kitchen:[porchJob,...yardJobs],music:[porchJob,...yardJobs],basement:[loungeJob,porchJob,...yardJobs],
+ bed:[porchJob],kitchen:[porchJob,...yardJobs],music:[porchJob,...yardJobs],gameroom:[porchJob],basement:[loungeJob,porchJob,...yardJobs],
  yard:[woodsJob,trailJob,porchJob],
  trail:[shoreJob,yardJobs[0],stop('spring'),...yardJobs.slice(1)],lake:[woodsJob,trailJob,shedJob,stop('spring')],spring:[hideawayJob,woodsJob,trailJob,shoreJob],station:[...yardJobs,summitJob],sauna:[stop('spring')],passage:[shoreJob],
  lodge:[stop('camp')],boathouse:[shoreJob,boatJob,stop('island'),stop('camp')],island:[boatJob,shoreJob],camp:[[['camp'],()=>s.discover.binoculars&&s.campArt==='refined'&&OpticsLand.ahead()],lookoutJob,boatJob],
@@ -1060,7 +1065,7 @@ function paintAhead(wait=900){
   if(busy||modal.open||document.hidden||v.t-Math.max(lastWalk,motionTo)<.7){paintAhead(300);return}
   const night=s.minute>=1110||s.minute<325
   let late=false
-  for(const [art,paint] of nextDoor[here]){
+  for(const [art,paint] of [...turnSoon()&&valleyRooms.includes(here)?[turnJob]:[],...nextDoor[here]||[]]){
    art.forEach(Scene.load)
    if(!art.every(Scene.art))late=true
    else if(paint(night)){paintAhead(70);return}
@@ -1069,7 +1074,7 @@ function paintAhead(wait=900){
  },wait)
 }
 function arrive(from){
- if(nextDoor[s.room])paintAhead()
+ if(nextDoor[s.room]||turnSoon())paintAhead()
  $('#hud [data-act=home]').hidden=homeProperty.has(s.room)
  $('#hud [data-act=line]').hidden=!window.Climb?.route.includes(s.room)
  if(from&&homeRooms.includes(s.room)&&!homeRooms.includes(from))warmHouse()
@@ -2088,7 +2093,9 @@ function houseTick(dt){
  if(!s.calm&&opened&&v.t%82>=2&&(v.t-dt)%82<2)sound('train')
  // It stays the hour each climb is painted in for as long as it takes.
  if(!s.hold&&!s.alarm&&!Discover.rooms[s.room]?.climb){
+  const early=!turnSoon()
   s.minute+=dt*2/3
+  if(early&&turnSoon()&&valleyRooms.includes(s.room))paintAhead()
   if(s.minute>=1440){s.minute-=1440;ValleyDay.nextDay(s)}
  }
  const air=ValleyDay.at(s),speed=s.weather==='drift'?dt*.08:dt*.63

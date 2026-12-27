@@ -302,32 +302,96 @@ window.Terrace=(()=>{
   rails.set(night,g.canvas)
   return g.canvas
  }
- function doors(ctx,img,s,v,eye,t,night,dawn,details,flight,rain){
-  const k=SceneRaster.scale,left=213,w=540,h=222,dark=img.key==='deck-night',art=layers(img,null,true)
-  // Work on a sheet of its own. The view matches trees to the slope it has
-  // just painted, and the door frames would get in the way.
-  bay??=surface(w*k,h*k)
+ // A flight of paving under the deck, with ferns along its far edge.
+ const slabs=new Map()
+ function paving(night){
+  if(slabs.has(night))return slabs.get(night)
+  const W=700,H=76,top=14,g=surface(W,H),{box:r,line,noise}=SceneRaster.pens(g),shade=SceneRaster.dapple(noise)
+  const [joint,edge,...stone]=night?
+   ['#141a37','#4f6296','#323e6c','#3a4778','#2c3662','#424f82']:
+   ['#5b4348','#fbe3c0','#c4a68c','#d3b699','#b3988a','#dcc3a2']
+  // Broad flags in uneven courses. Their joints fan out toward the glass.
+  const fan=(x,y)=>round(W/2+(x-W/2)*(1+(y-top)*.0062))
+  r(0,top,W,H-top,joint)
+  for(let y=top+1,j=0;y<H;j++){
+   const h=8+j*4
+   for(let x=-70-round(noise(j*7)*60),i=0;x<W+70;i++){
+    const w=34+round(noise(i*5+j*31)*66),n=i*3+j*17,c=stone[round(noise(n)*3)]
+    for(let d=0;d<h-1&&y+d<H;d++){
+     const nick=d===0||d===h-2?1:0,u=fan(x,y+d)+nick,q=fan(x+w,y+d)-1-nick
+     r(u,y+d,q-u,1,d===0?edge:c)
+    }
+    for(let m=0;m<4;m++){
+     const v=y+2+round(noise(n+m*5)*(h-5)),u=fan(x+6+noise(n+m*23)*(w-22),v)
+     r(u,v,3+m*2,1,m%2?edge+'70':joint+'48')
+    }
+    if(noise(n+41)>.7){const v=y+3,u=fan(x+w*.4,v);line(u,v,u+5,v+h-6,joint+'66')}
+    x+=w
+   }
+   y+=h
+  }
+  // Sun or moon through the boughs, in the same steps as on the deck.
+  for(let y=top+1;y<H;y+=2)for(let x=0;x<W;x+=4){
+   const u=x+(y-top)*1.6,k=shade(u/64,y/21)+.6*shade(u/23,y/9)
+   if(k<-.12)r(x,y,4,2,night?'#0a0f2a70':'#4a2b5670')
+   else if(k>.3)r(x,y,4,2,night?'#6f8cd02a':'#ffcf7a55')
+  }
+  const greens=night?['#0a1830','#12304a','#1d4a5e']:['#12333a','#1f5145','#4f8044']
+  r(0,top-1,W,3,greens[0])
+  for(let x=0;x<W;x+=3){
+   const h=4+round(noise(x)*9),d=round((noise(x+5)-.5)*8)
+   line(x,top+1,x+d,top+1-h,greens[0])
+   if(noise(x+9)>.35)line(x+1,top,x+1+d,top+2-h,greens[1])
+   if(noise(x+2)>.72)r(x+d,top+1-h,2,1,greens[2])
+  }
+  slabs.set(night,g.canvas)
+  return g.canvas
+ }
+ // Paint what a big window sees on a sheet of its own. The view matches
+ // trees to the slope it has just painted, and the frames would be in the way.
+ function outside(art,s,v,eye,t,night,dawn,details,flight,rain,{left,w,h,x,lift,nudge=0}){
+  const k=SceneRaster.scale
+  bay??=surface(1,1)
   const c=bay
+  if(c.canvas.width!==w*k||c.canvas.height!==h*k){c.canvas.width=w*k;c.canvas.height=h*k}
   c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.imageSmoothingEnabled=false
   c.clearRect(0,0,w*k,h*k);c.setTransform(k,0,0,k,-left*k,0)
-  const x=345
-  c.save();c.translate(left-x,-9)
+  c.save();c.translate(left-x+nudge,-lift)
   // The towers, the bridge and the cable cars keep the places they have
   // from the deck.
   DeckValley.draw(c,art.view,Object.create(s,{room:{value:'deck'}}),{...v,viewCenter:x+w/2+eye.offset*.15},t,night,dawn,details,flight)
   c.restore()
   if(rain)rain(c)
-  const y=190,shift=eye.rail
-  // The boards slide with the rail at the far edge, and not at the sill.
-  c.save();c.beginPath();c.rect(left,y,w,h-y);c.clip()
-  c.translate(0,h);c.transform(1,0,-shift/(h-y),1,0,0);c.translate(left-x,y-280.5-h)
-  DeckBoards.draw(c,art.floor,s,t,dark)
-  c.restore()
-  if(!night){
-   const u=WeatherArt.hour(s)
-   WeatherArt.overcast(c,left,y,w,h-y,u.rain);WeatherArt.moonlight(c,left,y,w,h-y,u.night*.7)
-  }
-  c.drawImage(balustrade(dark),SceneRaster.snap(left-45+shift),136.5,630,60)
+  return c
+ }
+ function weathered(c,s,night,x,y,w,h){
+  if(night)return
+  const u=WeatherArt.hour(s)
+  WeatherArt.overcast(c,x,y,w,h,u.rain);WeatherArt.moonlight(c,x,y,w,h,u.night*.7)
+ }
+ // The ground slides with its far edge, and not at the sill.
+ function slope(c,left,w,y,h,shift,draw){
+  c.save();c.beginPath();c.rect(left,y-12,w,h-y+12);c.clip()
+  c.translate(0,h);c.transform(1,0,-shift/(h-y),1,0,0);c.translate(0,-h)
+  draw();c.restore()
+ }
+ function doors(ctx,img,s,v,eye,t,night,dawn,details,flight,rain){
+  const left=213,w=540,h=222,x=345,y=190,dark=img.key==='deck-night',art=layers(img,null,true)
+  const c=outside(art,s,v,eye,t,night,dawn,details,flight,rain,{left,w,h,x,lift:9})
+  slope(c,left,w,y,h,eye.rail,()=>{
+   c.beginPath();c.rect(left-60,y,w+120,h-y);c.clip()
+   c.translate(left-x,y-280.5);DeckBoards.draw(c,art.floor,s,t,dark)
+  })
+  weathered(c,s,night,left,y,w,h-y)
+  c.drawImage(balustrade(dark),SceneRaster.snap(left-45+eye.rail),136.5,630,60)
+  ctx.drawImage(c.canvas,left,0,w,h)
+ }
+ // The rec room is a floor below, close under the cedars of the east bay.
+ function lower(ctx,img,s,v,eye,t,night,dawn,details,flight,rain){
+  const left=261,w=453,h=246,y=199,dark=img.key==='deck-night'
+  const c=outside(layers(img,null,true),s,v,eye,t,night,dawn,details,flight,rain,{left,w,h,x:1240,lift:36,nudge:21})
+  slope(c,left,w,y,h,eye.rail,()=>c.drawImage(paving(dark),left-36,y-10.5,525,57))
+  weathered(c,s,night,left,y,w,h-y)
   ctx.drawImage(c.canvas,left,0,w,h)
  }
  function paint(ctx,img,coffee,s,v,t,night,dawn,details=true,flight,rain){
@@ -353,5 +417,5 @@ window.Terrace=(()=>{
  }
  const front=(ctx,img,s,v,t,night)=>porch(ctx,img,layers(img,null,s.deckArt==='refined'),s,v,t,night)
  const floor=img=>layers(img,null,true).floor
- return {paint,front,floor,through,outlook,doors,ahead}
+ return {paint,front,floor,through,outlook,doors,lower,ahead}
 })()

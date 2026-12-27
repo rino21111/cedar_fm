@@ -54,7 +54,7 @@
   for(const [i,[x,u]] of bays.entries()){
    const w=u-x
    for(const [n,r] of [.14,.42,.71,.9].entries()){
-    const c=night?['#113586','#1462bb','#2057c1','#4799ff']:['#5d8280','#b4ca4b','#7fa993','#83ceef']
+    const c=night?['#113586','#1462bb','#2057c1','#4799ff']:['#5d8280','#a4b877','#7fa993','#83ceef']
     const length=round(88+51*noise(31*i+n))
     for(let d=0;d<length;d++){
      const y=341+d,f=round(sin(y*.47+i)*3+sin(y*1.86)*3+sin(y*.13+n)*5)

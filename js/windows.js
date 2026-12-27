@@ -428,16 +428,17 @@ window.Windows=(()=>{
    }
    return
   }
-  // The same goes for the glass doors onto the deck.
-  if(r==='music'&&window.InteriorArt?.active(s)&&s.deckArt==='refined'){
-   const porch=Scene.art(img.key==='music'?'deck-night':'deck')
+  // The same goes for the glass doors onto the deck, and the rec room.
+  const below=r==='gameroom'&&s.gameroomArt==='refined'
+  if(s.deckArt==='refined'&&(below||r==='music'&&window.InteriorArt?.active(s))){
+   const porch=Scene.art(img.key==='music'||img.key==='game-room-night'?'deck-night':'deck')
    if(porch){
     c.save();c.imageSmoothingEnabled=false;c.clip(glass(s))
-    Terrace.doors(c,porch,s,v,eye,t,night,dawn,details,flight,rain)
+    Terrace[below?'lower':'doors'](c,porch,s,v,eye,t,night,dawn,details,flight,rain)
     WeatherArt.glass(c,s,t,night,eye.slide||0)
     c.restore()
     // The old view leaves a row of its boards along the threshold.
-    c.fillStyle='#20111e';c.fillRect(350.25,222,113.25,.75);c.fillRect(473.25,222,133.5,.75)
+    if(!below){c.fillStyle='#20111e';c.fillRect(350.25,222,113.25,.75);c.fillRect(473.25,222,133.5,.75)}
     return
    }
   }

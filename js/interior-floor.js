@@ -130,8 +130,8 @@ window.InteriorFloor=(()=>{
   pool(g,1084,457,202,159,night?'#f9792fc1':'#ff9a405a')
   // Diffuse reflection below the glass doors. Broken runs of light
   // follow the grain and disappear further from the threshold.
-  pool(g,627,332,380,318,night?'#2f57c48c':'#90b4e070')
-  const glints=night?['#7da8fe','#4488ff','#315299']:
+  pool(g,627,332,380,318,night?'#2a479670':'#90b4e070')
+  const glints=night?['#5673b8','#3c5fae','#2c4684']:
    ['#94daff','#95a857','#addbf1','#78bbdf','#dce897','#8ed5f7','#ffdda2','#a2daf7']
   for(let j=0;j<8;j++){
    const u=467+43*j,w=27+j%3*5
@@ -140,7 +140,7 @@ window.InteriorFloor=(()=>{
     const x=u+k+(u-632)*d*.00062
     g.globalAlpha=clamp(1-d/(155+34*(j%3)))*(.56+.10*sin(y*1.11+j)+.09*sin(y*1.36))
     rect(g,x,y,w,1,glints[j%glints.length])
-    if((y+3*j)%7===0)rect(g,x+4,y,14,1,night?'#477ede':'#fff4d9')
+    if((y+3*j)%7===0)rect(g,x+4,y,14,1,night?'#5f7fc4':'#fff4d9')
     if(d%21<2)rect(g,x,y,w+4,1,'#3d244779')
    }
   }
@@ -270,7 +270,7 @@ window.InteriorFloor=(()=>{
    const f=eye.slide**2*(3-2*eye.slide)
    if(cook){
     g.globalAlpha=f*(night?.35:warmth*.55)
-    g.fillStyle=wash(g,330,402,night?['#659eff','#264aa400']:['#fffab6','#ffdf7600'])
+    g.fillStyle=wash(g,330,402,night?['#5478c4','#264aa400']:['#fffab6','#ffdf7600'])
     g.fill(new Path2D('M111 331H207L208 401H122L93 372Z'))
    }else{
     const x=round((604-118*f)*4/3)
