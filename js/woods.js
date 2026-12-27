@@ -743,18 +743,21 @@ window.Woods=(()=>{
     const b=s.dog?.room==='trail'?clamp((Math.abs(s.dog.x-center)-45)/41):1
     if(a===1&&b===1){trunk(to);return}
     // Composite on a small local surface, preserving the parallax and
-    // keeping the ferns solid. A soft-edged hole follows each walker.
+    // keeping the ferns solid. Only each walker's own outline opens, so
+    // the tree stays whole and nothing behind it bleeds through.
     if(!screen){screen=document.createElement('canvas');screen.width=420;screen.height=720}
     const c=screen.getContext('2d'),left=x-150
     c.save();c.clearRect(0,0,420,720);c.scale(4/3,4/3);c.translate(-left,0)
     trunk(c)
     c.globalCompositeOperation='destination-out'
-    for(const [who,fade,off,w,h] of [[s.p,a,66,98,164],[s.dog,b,19,78,65]]){
-     if(fade===1)continue
-     c.save();c.translate(who.x,who.y-off);c.scale(w,h)
-     const cut=c.createRadialGradient(0,0,.48,0,0,1)
-     cut.addColorStop(0,'#000');cut.addColorStop(1,'#0000')
-     c.globalAlpha=(1-fade)*.91;c.fillStyle=cut;c.fillRect(-1,-1,2,2);c.restore()
+    const {player,pet={}}=v
+    if(a<1&&player){
+     c.globalAlpha=(1-a)*(night?.7:.58)
+     Daylight.actor(c,s,s.p.x,s.p.y,player,false,s.p.seat,v)
+    }
+    if(b<1){
+     c.globalAlpha=(1-b)*(night?.7:.58)
+     Daylight.actor(c,s,pet.x??s.dog.x,pet.y??s.dog.y,{...pet,t:s.calm&&pet.pose!=='walk'?0:pet.t},true,null,v)
     }
     c.restore();to.drawImage(screen,left,0,315,540)
     },[x-160,0,330,540])
