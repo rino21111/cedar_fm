@@ -599,13 +599,17 @@
   // The deep shelf casts its own shadow. A shielded red bulb is left
   // on over the film when the work light is switched off.
   if(d.dial){
-   soft(g,390,345,178,'#180c26f1')
+   // It tints the board and desk rather than hanging over them as a haze.
+   g.save();g.globalCompositeOperation='multiply'
+   const red=g.createRadialGradient(392,322,0,402,368,190)
+   for(const [at,c] of [[0,'#d6513f'],[.3,'#a23d38'],[.62,'#6f3b46c8'],[1,'#5a3a5000']])red.addColorStop(at,c)
+   px(g,205,170,390,390,red);g.restore()
    g.save();g.translate(384,301);g.rotate(-.38)
    oval(g,0,0,26,7,'#291324')
    oval(g,0,0,22,5,'#811820')
    oval(g,0,-1,8,4,'#ff6140')
    g.restore()
-   soft(g,395,357,89,'#f2200f75')
+   soft(g,384,303,34,'#ff3a1c50')
   }else{
    soft(g,395,368,100,'#ffce7237')
    if(!s.calm)for(let i=0;i<9;i++){
