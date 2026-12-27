@@ -309,3 +309,14 @@
 .fj-pot:has(.fj-seal) canvas:first-of-type{width:81%;left:3%}
 .fj-pot canvas.fj-seal{height:auto;width:14%;bottom:.08em;right:.18em;opacity:.84}
 .fj-sub:has([data-section=pottery]){justify-content:space-between;gap:.4em}
+
+/* A fingertip reaches a little past the small words and the cloth tabs. */
+@media(pointer:coarse){
+ .fj-tabs button,.fj-sub button,.fj-foot .fj-contents-link{position:relative}
+ .fj-tabs button:before,.fj-sub button:before,.fj-foot .fj-contents-link:before{content:'';position:absolute}
+ .fj-tabs button:before{inset:-12px -1% 0}
+ .fj-sub button:before{inset:-7px -5px}
+ .fj-foot .fj-contents-link:before{inset:-14px -14px -12px}
+}
+/* The fish are long, so the sprig takes the corner below them. */
+.fj-grid-fish .fj-sprig{width:22%;bottom:-.1em}
