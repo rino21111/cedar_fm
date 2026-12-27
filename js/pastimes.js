@@ -145,7 +145,7 @@ window.Pastimes=(()=>{
     l(x+1,y-1,x+dx+1,y-h,j%2?'#819714':'#bdb71f')
     if(j%4===0)d(x+dx,y-h,'#ffea64')
    }
-   if(night){c.globalCompositeOperation='source-atop';c.fillStyle='#081b3da9';c.fillRect(0,0,200,114)}
+   if(night)SceneRaster.dusk(c,'#081b3da9')
   })
   SceneRaster.stamp(g,cel,858,370,100,88)
   const {line}=SceneRaster.pens(g)

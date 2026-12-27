@@ -1108,7 +1108,7 @@
    const x=(i*617)%w,cut=y+pitch+deep>h?last:row
    g.drawImage(cut,x,0);g.drawImage(cut,x-w,0);g.restore()
   }
-  if(night){g.globalCompositeOperation='source-atop';rect(g,0,0,w,h,'#0b1a4cc4')}
+  if(night)SceneRaster.dusk(g,'#0b1a4cc4')
   return c
  }
  function ridge(st,night,from=0,to=from){

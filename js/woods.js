@@ -85,7 +85,7 @@ window.Woods=(()=>{
    const c=el.getContext('2d')
    c.globalCompositeOperation='source-atop'
    if(n===2||n===3)fill(c,0,0,el.width,el.height,'#09132d5b')
-   if(night)fill(c,0,0,el.width,el.height,'#0c1c49b2')
+   if(night)SceneRaster.dusk(c,'#0c1c49b2')
    tiles.set(id,el)
   }
   g.save()

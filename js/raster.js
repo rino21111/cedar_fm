@@ -549,5 +549,24 @@ window.SceneRaster=(()=>{
    }
   }
  }
- return {loadImage,air,sweep,release,stageRaster,bedroom,cel,nativeCel,prepare,fernPool,pens,shape,dapple,stamp,illustration,settle,width,height,snap,hard,slope,thicket,scale}
+ // Lay a night color over a cut-out drawing. A flat see-through wash lifts
+ // the ink with it and the thing goes pale, so take the wash's strength on
+ // white paint and multiply by that. Only painted pixels change.
+ let stencil
+ function dusk(g,wash,cool=.5,lift=1.1){
+  const {canvas}=g,n=parseInt(wash.slice(1),16),a=(n&255)/255
+  const ink=[24,16,8].map(s=>Math.min(255,Math.round(lift*(255*(1-a)+a*(n>>>s&255)))))
+  stencil??=document.createElement('canvas')
+  stencil.width=canvas.width;stencil.height=canvas.height
+  stencil.getContext('2d').drawImage(canvas,0,0)
+  g.save();g.resetTransform()
+  // Moonlight takes the red out of bark and paint before it dims them.
+  g.globalCompositeOperation='color';g.globalAlpha=cool
+  g.fillStyle='#4f69a3';g.fillRect(0,0,canvas.width,canvas.height)
+  g.globalCompositeOperation='multiply';g.globalAlpha=1
+  g.fillStyle='rgb('+ink.join(' ')+')';g.fillRect(0,0,canvas.width,canvas.height)
+  g.globalCompositeOperation='destination-in';g.drawImage(stencil,0,0)
+  g.restore()
+ }
+ return {dusk,loadImage,air,sweep,release,stageRaster,bedroom,cel,nativeCel,prepare,fernPool,pens,shape,dapple,stamp,illustration,settle,width,height,snap,hard,slope,thicket,scale}
 })()

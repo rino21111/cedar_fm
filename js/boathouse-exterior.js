@@ -224,7 +224,8 @@ window.BoathouseExterior=(()=>{
   }
   if(tint){
    g.globalCompositeOperation='source-atop'
-   r(left,top,tile.width,tile.height,tint)
+   if(tint===moonlight)SceneRaster.dusk(g,tint,.25)
+   else r(left,top,tile.width,tile.height,tint)
    // At night the neighbouring lantern catches in the curved pane.
    if(tint===moonlight){
     r(1221,301,4,8,'#e6903757');r(1222,302,2,5,'#ffbc70a2')

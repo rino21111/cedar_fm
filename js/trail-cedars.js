@@ -89,8 +89,7 @@ window.TrailCedars=(()=>{
  }
  function shade(g,night){
   if(!night)return
-  g.save();g.globalCompositeOperation='source-atop'
-  g.fillStyle='#0c1e46ae';g.fillRect(0,0,g.canvas.width,g.canvas.height);g.restore()
+  SceneRaster.dusk(g,'#0c1e46ae',.8)
  }
  function tree(left,night,shaded=night){
   const g=tile(400,720),p=SceneRaster.shape(g)

@@ -219,7 +219,7 @@ window.Voyage=(()=>{
   }
   if(night){
    g.globalCompositeOperation='source-atop'
-   box(g,-169,-167,338,225,'#0b1d427b')
+   SceneRaster.dusk(g,'#0b1d427b',.15)
    glow(g,...p(-13,0,53),50,'#ffa5463b')
    g.globalCompositeOperation='source-over'
    const [x,y]=p(138,0,43)
@@ -1886,7 +1886,7 @@ window.Voyage=(()=>{
   }
   if(night){
    g.globalCompositeOperation='source-atop'
-   box(g,-80,-124,160,172,'#0a1b4bbe')
+   SceneRaster.dusk(g,'#0a1b4bbe',.3)
   }
   return g.canvas
  }

@@ -213,7 +213,8 @@
    Sprites.person(g,0,0,{pose,dir,t:.14,calm:true})
    g.restore()
    g.globalCompositeOperation='source-atop'
-   fill(g,0,0,124,170,night?'#1020448d':'#14284114')
+   if(night)SceneRaster.dusk(g,'#1020448d')
+   else fill(g,0,0,124,170,'#14284114')
    if(pose==='stand'){
     const water=g.createLinearGradient(0,68,0,110)
     water.addColorStop(0,'#00656400');water.addColorStop(1,'#007d86bf')
