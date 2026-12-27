@@ -304,9 +304,11 @@ window.TeaLife=(()=>{
   }
   // Only an open sky shines back off the glass.
   const glare=(1-.85*dusk)*(1-.6*s.rain)
-  const bars=[]
+  const bars=[],wood=new Path2D()
   function frame(x,dir,grip){
-   bars.push(snap(x))
+   x=snap(x);bars.push(x)
+   wood.rect(x-4,83,8,164)
+   if(grip)wood.rect(dir<0?x-6:x-5,190,11,31)
    rail(g,x,dir,grip,night)
   }
   for(const dir of [-1,1]){
@@ -318,6 +320,14 @@ window.TeaLife=(()=>{
   }
   rect(g,543,84,636,2,'#241120c9');rect(g,543,244,636,2,'#27140ee0')
   rect(g,543,242,636,1,night?'#66382c':'#eaa150')
+  // The stiles stand inside the room, so they darken along with it.
+  if(dusk||s.rain>.01){
+   wood.rect(543,242,636,4)
+   g.save();g.clip(wood)
+   if(s.rain>.01)rect(g,543,83,636,164,'rgba(29,44,89,'+s.rain*.33+')')
+   shadow(g,s,dusk)
+   g.restore()
+  }
   g.restore()
   if(refined)TeaFinish.sunlight(g,s,night,bars)
  }

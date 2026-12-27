@@ -105,7 +105,8 @@ window.HallArt=(()=>{
   const {box,dot,line,oval}=SceneRaster.pens(g),p=SceneRaster.shape(g)(0,0)
   const ink='#321a21',brass='#ffbb43',steel='#a6b4ba'
   g.save()
-  g.clip(new Path2D('M254 197H268L263 214L254 226Z M276 197H398V270H379V279H258L253 245L275 215L277 216Q272 225 276 239Q291 243 315 225Q311 212 294 207L287 200L277 199Z'))
+  // The board runs right up to the lamp, and shows through its loop.
+  g.clip(new Path2D('M254 197H398V270H379V280H258L253 245L275 215L277 216Q272 225 276 239Q291 243 315 225L311 218L305 212L298 209L293 208L290 204L284 203L281 200L276 198L271 199L267 203L266 213L262 217L254 228Z M270 205L273 203H279L281 206L278 210L276 212L270 213Z'))
   box(253,194,148,97,wash(g,283,271,380,211,'#df8331','#a95220','#803c21'))
   for(let x=259;x<399;x+=7)for(let y=201;y<284;y+=7){
    box(x,y+1,2,2,'#ffba5661');box(x,y,2,2,'#492026')
@@ -141,11 +142,18 @@ window.HallArt=(()=>{
   box(379,270,18,2,ink);dot(380,270,'#eba453',15)
   // The same exposed strip of beech is visible after pocketing the
   // camera. Leave the lamp's foot, the envelopes and the film intact.
-  p(wash(g,256,281,320,299,'#c66221','#ffd06e','#ec952d'),259,283,319,282,322,299,265,299,265,286)
-  box(259,278,63,4,'#a04219');box(259,282,62,1,'#ffb246')
-  for(const [x,y,w] of [[265,287,16],[285,296,21],[297,284,12],[309,292,8]]){
-   dot(x,y,'#fff59386',w);dot(x+4,y+1,'#a6442265',w-4)
+  p('#973c0c',259,280,329,280,327,283,326,286,259,286)
+  box(259,280,71,1,'#c25a17');box(259,285,67,1,'#5e220e')
+  p(wash(g,262,0,312,0,'#e67610','#f99a20','#fdb838','#fccb52'),263,286,312,286,312,301,259,301,259,297,264,294)
+  for(let y=288;y<301;y++)dot(312,y,y<296?'#fccb52':'#fdd563',1+y*5%4)
+  p(wash(g,0,293,0,301,'#fde07300','#fde073a0'),292,293,312,293,312,301,284,301)
+  box(263,286,49,1,wash(g,262,0,312,0,'#c65c0c','#ef9820'))
+  p('#7a2c0c78',262,288,267,290,268,293,262,296)
+  for(const [x,y,w] of [[271,290,14],[284,297,19],[294,289,11]]){
+   dot(x,y,'#ffdc7078',w);dot(x+4,y+1,'#b8561c4a',w-4)
   }
+  // The tip of an old brush on the timber beside the board.
+  box(398,249,4,14,'#2d1b14');box(401,249,1,14,'#3b2218')
   line(233,304,403,304,'#351321')
   if(packed)return
   pool(g,289,296,30,5,'#210e17ea')
