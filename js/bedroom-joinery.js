@@ -269,19 +269,22 @@ window.BedroomJoinery=(()=>{
   g.restore()
   rail(12,675,136,13)
 
+  // The rail stands against its own boards. They darken towards the shelf,
+  // and the clothes throw a shadow a little to the right.
+  const recess=g.createLinearGradient(0,405,0,601)
+  recess.addColorStop(0,p[4]);recess.addColorStop(.2,p[3]);recess.addColorStop(.75,p[1]);recess.addColorStop(1,p[2])
+  box(1069,405,166,196,recess)
+  for(let x=1073,n=0;x<1235;x+=21,n++){
+   box(x,405,1,196,p[0]);box(x+1,405,1,196,dark);box(x+2,407,1,193,honey)
+   for(let y=411+n*17%29;y<592;y+=47){
+    box(x+7+n%3*3,y,1,19,dark);box(x+14-n%2*3,y+16,1,13,honey)
+   }
+  }
+  patch('#180f2355',1076,436,1100,420,1226,420,1233,450,1234,540,1200,556,1120,558,1084,552,1076,530)
+
   // Dress the wooden rail from back to front. The far sleeve of the
   // linen shirt is only visible when the raincoat has been picked up.
-  // Shadow cast by the rail and the back of the empty hanger. Carry
-  // the two grooves down behind it where taking the coat reveals them.
   if(jacket){
-   mask('M1175 406H1232V551H1192V517L1203 516L1193 443L1180 428L1175 425Z')
-   wash(1170,406,64,155,2,1)
-   for(const x of [1199,1220]){
-    box(x,410,1,150,0);box(x+1,414,1,146,dark)
-    box(x+2,428,1,134,honey);box(x+9,462,1,38,dark)
-   }
-   patch('#180f2366',1171,406,1232,406,1232,412,1213,410,1194,414,1173,410)
-   patch('#180f238b',1172,423,1197,415,1203,426,1214,478,1208,518,1187,523)
    const a=SceneRaster.shape(g)(1201,415)
    a(p[0],-33,19,-6,3,-5,-2,5,-2,7,3,29,19,30,27,-33,27)
    a(p[4],-32,20,-4,3,-4,-1,4,-1,6,3,28,20,28,25,-32,25)
@@ -290,7 +293,6 @@ window.BedroomJoinery=(()=>{
    a(p[7],-29,18,-4,3,-3,0,3,0,6,4,26,19,21,17,1,3,-3,4,-24,17)
    box(1189,437,39,1,6);box(1191,440,36,1,3)
    box(1199,423,1,13,p[0]);box(1201,424,1,12,honey)
-   g.restore()
   }
   // Thin brass hooks turn over the top of the dowel and back under
   // the collars. The right recess stays visible with the jacket gone.
@@ -301,12 +303,31 @@ window.BedroomJoinery=(()=>{
    box(x+1,396,1,5,9);box(x-1,407,1,4,6)
    box(x-4,413,8,2,6);box(x-3,413,4,1,8)
   }
-  // The dark boards carry on through the gap between the shirts.
-  shape(tint('#3f2721','#38211d','#2b1719'),'M1123 549L1127 512H1132L1136 549Z')
+  // Each garment has an ink edge a pixel wide all the way round.
+  function cut(color,...points){
+   for(const [u,v] of [[-1,0],[1,0],[0,-1],[0,1]])patch('#17131f',...points.map((n,i)=>n+(i%2?v:u)))
+   patch(color,...points)
+  }
+  // A turned shoulder of the hanger in the open neck, then both collar points.
+  function neck(x,color,fold,lining){
+   patch('#17131f',x-9,421,x-5,418,x+6,418,x+10,421,x+8,434,x+1,442,x-7,434)
+   patch(lining,x-6,421,x+7,421,x+6,432,x+1,439,x-5,432)
+   hanger(x)
+   patch('#17131f',x-7,417,x-4,419,x-5,428,x+1,439,x-4,446,x-12,432,x-11,424)
+   patch(color,x-8,420,x-6,420,x-6,429,x,439,x-4,443,x-11,431,x-10,425)
+   patch('#17131f',x+8,417,x+5,419,x+6,428,x+1,439,x+6,446,x+13,432,x+12,424)
+   patch(fold,x+9,420,x+7,420,x+7,429,x+2,439,x+6,443,x+12,431,x+11,425)
+  }
+  function hanger(x){
+   patch(p[0],x-2,411,x+3,411,x+7,416,x+8,427,x+5,425,x+1,423,x-4,425,x-7,427,x-6,416)
+   patch(p[6],x-1,412,x+2,412,x+6,417,x+7,424,x+3,422,x-2,422,x-6,424,x-5,417)
+   patch(p[8],x-1,413,x+1,413,x-3,417,x-4,422,x-5,422,x-5,417)
+  }
   const shirt=tint('#e9b393','#d59771','#a26746')
   const chambray=tint('#405885','#3e486e','#292541')
   const shade=tint('#233557','#272b48','#18172c')
   const linen=tint('#f5d8bf','#efbb92','#b47654')
+  cut(shirt,1069,483,1076,442,1086,430,1094,421,1108,421,1116,430,1114,490,1106,490,1106,544,1086,545,1078,540,1078,488)
   mask('M1069 483L1076 442L1087 430L1093 444L1097 440L1104 448L1095 486L1105 490V540L1086 545L1078 540V489Z')
   box(1068,426,38,121,shirt)
   shape('#6324385f','M1084 451L1088 465V490H1076L1084 485Z M1092 444H1107V547H1092L1097 501Z')
@@ -317,14 +338,18 @@ window.BedroomJoinery=(()=>{
    box(x,430,2,117,'#9d442964');box(x+3,430,1,117,'#ffefc966')
   }
   g.restore()
+  neck(1101,shirt,tint('#cb8a72','#b87a5a','#8a5237'),tint('#7d4436','#6d392b','#43201d'))
+  cut(chambray,1097,485,1104,443,1112,430,1124,421,1139,420,1150,428,1152,445,1146,519,1145,544,1132,549,1117,551,1106,548,1106,488)
   mask('M1097 485L1104 443L1121 423L1129 440L1134 438L1140 420L1149 427L1137 444L1130 516L1145 519V544L1133 547L1129 515L1125 548L1117 551L1106 548V488Z')
   box(1096,420,54,132,chambray)
   shape(shade,'M1106 438L1116 451L1124 443L1121 540L1116 552V494L1104 491V480L1113 485L1114 456Z M1134 439L1146 434L1144 548L1133 548Z')
   shape('#749ac04e','M1108 452L1111 474L1101 478L1103 470Z M1110 490L1116 498L1110 542Z')
-  box(1130,441,2,67,'#101426b0')
-  for(let y=444;y<488;y+=14)box(1131,y,2,2,'#e5b884')
-  seam('#98b3e255','M1097 476L1114 478L1115 454M1109 490V536L1111 548')
   g.restore()
+  box(1130,441,1,108,'#101426b0')
+  for(let y=444;y<488;y+=14)box(1131,y,2,2,'#e5b884')
+  seam('#98b3e255','M1098 476L1114 478L1115 454M1109 490V536L1111 548')
+  neck(1132,chambray,shade,shade)
+  cut(linen,1131,512,1139,445,1149,430,1158,421,1173,421,1182,431,1192,443,1200,514,1186,516,1186,542,1164,543,1152,544,1146,541,1146,515)
   mask(jacket?
    'M1131 512L1139 445L1150 430L1157 444L1166 438L1175 444L1181 431L1192 443L1200 514L1185 516V542L1164 541L1152 544L1146 541V515Z':
    'M1131 512L1139 445L1150 430L1157 444L1166 438L1157 523L1167 526V541L1153 544L1146 541V515Z')
@@ -334,9 +359,11 @@ window.BedroomJoinery=(()=>{
   seam('#64384a8c','M1131 505L1148 508L1150 468M1165 441L1162 542M1183 508L1200 505')
   for(let y=451;y<540;y+=15)box(1165,y,2,2,'#864637')
   g.restore()
+  neck(1165,linen,tint('#d7ad9b','#cf9878','#94603f'),tint('#8d625e','#7d5148','#4d2f2b'))
   if(!jacket){
    const moss=tint('#77722b','#786025','#54401a')
    const fern=tint('#4c512b','#52472b','#352720')
+   cut(moss,1158,514,1167,440,1173,428,1186,418,1194,414,1210,414,1220,419,1229,431,1233,443,1233,523,1229,524,1229,542,1211,547,1191,547,1170,543,1170,523,1159,523)
    mask('M1159 513L1169 439L1180 444L1198 463L1215 444L1227 444L1235 515L1229 516V542L1211 547H1191L1170 543V517Z')
    box(1159,439,78,109,moss)
    shape(fern,'M1169 440L1182 449L1187 464L1179 508L1182 536L1168 543L1165 505L1174 476Z M1217 445H1231L1227 503L1239 511L1235 546L1219 545L1221 527L1213 500L1217 461L1208 469Z')
@@ -348,6 +375,106 @@ window.BedroomJoinery=(()=>{
    seam('#281a29ac','M1188 506L1181 525M1211 506L1219 525M1170 535L1195 538H1214L1228 535M1159 510H1171M1225 509L1235 508')
    seam('#ffdd606c','M1186 505L1178 524M1214 506L1222 524')
    g.restore()
+   // The hood rests open on the shoulders, lined in a darker green.
+   const hem=tint('#9a9336','#a37f30','#6d5320')
+   patch('#17131f',1187,420,1213,420,1211,440,1200,460,1189,441)
+   patch(tint('#22391f','#2a3320','#17170f'),1189,421,1212,421,1210,439,1200,457,1191,440)
+   hanger(1201)
+   patch('#17131f',1183,418,1190,415,1191,422,1190,436,1200,457,1196,467,1180,449,1173,441,1175,429)
+   patch(hem,1184,420,1188,418,1188,437,1198,457,1195,463,1182,448,1176,440,1177,430)
+   patch(moss,1183,424,1185,424,1185,438,1194,455,1194,460,1183,447,1178,440,1179,431)
+   patch('#17131f',1219,418,1212,415,1211,422,1212,436,1201,457,1205,467,1221,449,1230,441,1227,429)
+   patch(moss,1218,420,1214,418,1214,437,1203,457,1206,463,1219,448,1227,440,1225,430)
+   patch(fern,1219,424,1221,430,1219,440,1208,456,1206,461,1219,447,1226,440,1224,430)
+   box(1159,514,10,1,fern);box(1160,516,8,1,hem);box(1229,514,4,1,fern)
+  }
+  stand(p[0])
+  const leather=tint(['#4a2119','#7a3a22','#a35429','#c97a3c','#f0b868'],
+   ['#42201c','#733623','#a04f27','#c97234','#f5ae55'],
+   ['#24111a','#4a2019','#6f3019','#9a4a1d','#d98532'])
+  boot(1074,569,leather);boot(1103,571,leather)
+  pack(leather)
+
+  // The two posts, the dowel and the shelf the boots are kept on. The boards
+  // at the back meet the grooves uncovered behind the raincoat.
+  function stand(ink){
+   box(1069,389,166,7,3);box(1069,389,166,1,1)
+   for(const [x,w] of [[1074,19],[1108,31],[1149,12],[1176,40]]){box(x,392,w,1,2);box(x+2,393,w-5,1,honey)}
+   box(1069,601,166,3,1);box(1069,603,166,1,ink)
+   box(1069,604,166,30,4);box(1069,604,166,5,3)
+   for(const [x,y,w] of [[1143,612,13],[1072,628,21],[1146,625,17],[1100,630,38],[1186,631,34]]){
+    box(x,y,w,1,3);box(x+3,y+1,w-6,1,honey)
+   }
+   box(1069,633,166,1,8);box(1069,634,166,1,7)
+   box(1069,635,166,8,5);box(1069,641,166,2,3);box(1069,643,166,2,ink)
+   for(const [x,w] of [[1078,24],[1117,37],[1171,15],[1199,26]])box(x,638,w,1,3)
+   box(1068,396,167,1,ink);box(1068,397,167,2,7);box(1068,398,167,1,6)
+   box(1068,399,167,3,5);box(1068,402,167,2,3);box(1068,404,167,1,ink)
+   for(const x of [1101,1132,1165,1201]){
+    box(x-4,397,9,8,2);box(x-1,392,3,10,8);box(x,392,1,10,9);box(x-2,403,5,2,6)
+   }
+   for(const x of [1058,1235]){
+    box(x,389,11,277,ink)
+    box(x+1,390,9,275,5);box(x+1,390,2,275,7);box(x+8,390,2,275,3)
+    box(x+1,390,9,2,8);box(x+1,663,9,2,2)
+    for(const [y,h] of [[413,31],[461,18],[497,44],[559,25],[602,17],[648,9]])box(x+5,y,1,h,3)
+    peg(x+4,399);peg(x+4,637)
+   }
+  }
+  // Laced leather, turned a little to the left on a cleated sole.
+  function boot(x,y,[ink,low,mid,high,shine]){
+   const a=SceneRaster.shape(g)(x,y),k='#1c1019'
+   a('#1c101966',-1,53,38,57,43,53,41,59,3,60)
+   a(k,16,2,20,-1,36,0,39,3,38,16,37,29,38,42,39,52,34,57,6,57,0,53,-1,44,3,38,11,33,15,25,17,14)
+   a(mid,17,3,20,1,35,2,37,4,36,16,35,29,36,46,1,46,2,42,5,39,13,35,17,26,19,14)
+   // Heel and ankle turn away from the window.
+   a(low,30,5,37,4,36,16,35,29,36,46,25,46,27,36,30,27,31,14)
+   a(high,3,42,6,39,13,36,18,36,20,40,18,43,9,44)
+   box(x+6,y+39,6,1,shine);box(x+5,y+40,3,1,shine)
+   // The padded cuff, with the dark opening behind the tongue.
+   a(k,18,2,21,0,35,1,36,4,31,6,21,5);a(low,21,3,24,2,33,3,33,4,24,4)
+   box(x+17,y+5,3,3,high);box(x+20,y+6,12,3,high);box(x+32,y+5,4,3,mid);box(x+18,y+9,18,1,ink)
+   // Tongue and six crossed laces.
+   a(ink,18,10,27,10,26,22,22,32,15,36,13,34,17,26)
+   for(const [u,v] of [[18,12],[18,16],[17,20],[16,24],[14,28],[12,32]]){
+    box(x+u,y+v,8,1,shine);box(x+u+1,y+v+1,8,1,low);box(x+u-1,y+v,1,2,shine);box(x+u+8,y+v+1,2,1,shine)
+   }
+   box(x+20,y+37,1,9,ink);box(x+21,y+36,4,1,ink)
+   // Welt and the blocks of the sole.
+   box(x+1,y+46,37,1,shine);box(x,y+47,38,2,ink)
+   box(x+1,y+49,37,4,'#59403a');box(x+1,y+49,37,1,'#8d6750')
+   for(let u=4;u<36;u+=6)box(x+u,y+51,2,5,k)
+  }
+  // Canvas pack: lid, pocket and two buckled straps on the face, with the
+  // gusset and its bottle pocket on the shaded side.
+  function pack([ink,low,mid,high,shine]){
+   const a=SceneRaster.shape(g)(1160,552),k='#14141c'
+   const olive=tint('#6d7a2b','#706c29','#4d4519'),light=tint('#929b3c','#978937','#6f5d22')
+   const lit=tint('#b6b956','#c2a648','#94782d'),deep=tint('#43551f','#474c20','#302c17'),dim=tint('#2c3c1d','#30351d','#1d1c15')
+   a('#1c101966',2,71,64,74,73,67,72,77,8,79)
+   a(k,26,9,29,0,46,0,51,9,51,14,46,14,45,5,31,5,30,14,26,14)
+   a(mid,28,9,30,2,45,2,48,9,48,12,47,12,45,4,31,4,29,12,28,12);box(1191,553,13,1,shine)
+   a(k,7,15,13,8,55,7,64,12,70,26,72,58,69,71,57,77,10,77,4,72,3,58,0,55,0,44,4,41,5,28)
+   a(deep,56,10,63,14,68,27,70,57,67,69,57,75)
+   a(dim,62,14,63,14,68,27,70,57,67,69,65,70,66,40)
+   a(olive,7,38,56,38,55,75,11,75,6,71)
+   a(deep,7,63,56,66,55,75,11,75,6,71)
+   box(1161,597,3,9,deep)
+   // Pocket front and its seam.
+   a(k,12,49,48,49,49,71,46,73,14,73,11,70);a(olive,13,50,47,50,48,70,45,72,15,72,12,69)
+   a(light,13,50,47,50,47,54,13,53);box(1174,602,33,1,lit);box(1174,607,33,1,dim)
+   a(deep,13,66,48,66,48,70,45,72,15,72,12,69)
+   // Lid, folded over the front.
+   a(k,9,11,14,8,54,8,56,14,55,38,51,42,8,40,5,36,6,22)
+   a(light,10,13,15,10,53,10,54,15,53,36,50,40,9,38,7,35,8,22)
+   a(olive,8,29,54,30,53,36,50,40,9,38,7,35);box(1175,562,37,1,lit);box(1170,565,2,14,lit)
+   box(1171,588,38,1,dim);a(lit,16,15,38,14,34,17,17,19)
+   // Bottle pocket on the gusset.
+   a(k,58,46,67,42,71,46,70,63,60,69,57,66);a(olive,59,48,66,44,69,47,68,61,60,67);box(1220,597,7,1,light)
+   for(const x of [1171,1194]){
+    box(x-1,580,9,36,k);box(x,581,7,34,mid);box(x,581,2,34,high);box(x+6,581,1,34,low)
+    box(x-1,597,9,8,k);box(x,598,7,6,shine);box(x+2,600,3,2,ink);box(x+3,585,1,2,ink);box(x+3,590,1,2,ink);box(x+3,609,1,2,ink)
+   }
   }
  }
  return {paint}
