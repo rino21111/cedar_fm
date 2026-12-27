@@ -6,9 +6,7 @@ window.TeaFinish=(()=>{
  const {sin,round,min,max}=Math
  const ink='#241520',umber='#4e241e',cedar='#924823',rust='#bf6631',sun='#ee9443',honey='#ffc36b',flax='#ffebad'
  const bronze='#714126',brass='#c17b35'
- const floor=new Path2D(`M0 474L31 459L71 465L102 458H339L336 466H355L361 458
- H411L407 473L413 476L420 473L424 459H463L466 474H479L475 458H482V463H488V458
- H1094L1135 466L1143 459H2082L2087 470Q2106 480 2125 470L2133 462L2160 475
+ const floor=new Path2D(`M0 474L31 459L71 465L102 458H1094L1135 466L1143 459H2082L2087 470Q2106 480 2125 470L2133 462L2160 475
  V720H0V701H644L604 546H413L415 521L374 519L342 515L276 514L225 516
  L214 533L214 505L223 508L221 500L232 500L228 491L223 486L220 466L212 457H174L173 466L159 465L163 478L153 484L147 495L164 492L161 502L179 502L173 511L174 526L162 521L129 519L123 524L108 546H62L0 672Z`)
  function wash(g,x,y,w,h,tones){
@@ -152,15 +150,14 @@ window.TeaFinish=(()=>{
  function lining(g,b){
   const {box,line,oval,dot,noise}=b
   // The boards run on behind the ivy, brushes and shelf finds, which are
-  // all drawn again in front. Only the lantern, the last two books, the
-  // stack beside them and the clay board keep their first painting.
+  // all drawn again in front. Only the lantern, the last two books and
+  // the stack beside them keep their first painting.
   const wall=new Path2D(`M0 83H130V240L93 251L67 281L57 330V400H36L24 412L20 428L0 443Z
    M166 83H459V149H472V338H212L199 285L185 254L166 241Z M464 338H472V386H464Z
    M280 99L286 96H298L304 99V110L308 115L314 149L307 156L310 166H274L277 156L270 149L276 115L280 110Z
    M296 187H311L312 192L325 190L339 233L336 239H296Z M340 215H382V226L384 228V239H338V226H340Z
-   M320 338L330 331H359L360 322L366 315L380 312L391 320L393 333H400V338Z
-   M237 357H464V386L406 387 386 367 316 366 300 377 298 391H236Z
-   M459 84H698V320L675 313 656 202 644 176 633 166 619 203 610 227 611 145H493V410H472V149H461Z
+   M222 357H464V386H472V410H476V458H222Z
+   M459 84H698V458H489V410H472V149H461Z
    M1598 83H2160V443L2136 428V455H2074V331H1598Z M1617 331L1627 326H1701L1707 331Z`)
   const clock=new Path2D()
   clock.rect(0,0,2160,460);clock.moveTo(2036,168);clock.arc(1997,168,39,0,Math.PI*2)
@@ -213,6 +210,39 @@ window.TeaFinish=(()=>{
   }
   for(let i=0;i<13;i++)line(587+i,156,509+i,290,'#fffbc425')
   g.restore()
+ }
+ // Under the potting bench, a skirting board, the bench's own legs
+ // and the housing of the wheel, behind its two front legs.
+ function underbench(g,b){
+  const {box,dot,noise}=b
+  box(222,357,254,101,wash(g,0,357,0,101,['#1b0e1a99','#1b0e1a4d','#1b0e1a70']))
+  box(222,423,254,31,ink)
+  box(222,424,254,28,wash(g,0,424,0,28,['#6b3420','#5a2b1d','#3f1e1b']))
+  dot(222,424,'#96522b',254)
+  for(let i=0;i<9;i++)dot(236+round(noise(i+61)*200),429+round(noise(i+83)*19),i%2?'#2f151c88':'#a4592e66',12+round(noise(i)*26))
+  box(222,454,254,4,'#1c0f1a')
+  for(const x of [221,446]){
+   box(x,357,15,100,ink)
+   box(x+1,357,13,99,wash(g,x,0,15,0,[umber,cedar,'#7a3c22',umber]))
+   box(x+3,366,1,86,rust)
+   for(let i=0;i<4;i++)box(x+5+i*2,372+round(noise(x+i)*42),1,12+round(noise(x+i+9)*24),'#45192288')
+   box(x+1,357,13,9,'#241520a0')
+  }
+  // The same skirting past the door, and the end of the window seat.
+  box(616,423,68,31,ink)
+  box(616,424,68,28,wash(g,0,424,0,28,['#73391f','#5f2d1d','#421f1b']))
+  dot(616,424,'#9c572c',51);box(476,454,208,4,'#1c0f1a')
+  box(697,317,14,6,ink)
+  dot(624,436,'#a4592e66',22);dot(638,444,'#2f151c88',25)
+  box(665,419,20,8,ink);box(666,421,19,4,cedar);dot(666,421,rust,19)
+  box(667,427,18,30,ink)
+  box(669,427,14,29,wash(g,669,0,14,0,[umber,cedar,'#7a3c22',umber]))
+  dot(676,436,'#45192288',2);box(673,431,1,19,rust)
+  box(322,424,64,31,ink)
+  box(324,426,60,27,wash(g,0,426,0,27,['#5d5a34','#47482c','#30301f']))
+  dot(324,426,'#8d8246',60);dot(324,451,'#6a6238',60)
+  box(353,427,1,24,'#2b2a1f')
+  for(const [x,y] of [[338,432],[370,435]]){dot(x,y,'#8a4a2688',3);dot(x+1,y+1,'#8a4a2688',2)}
  }
  // Beams terminate at a post. Light catches only the lower arris of
  // the ceiling timbers and the upper arris of the shelves.
@@ -288,6 +318,20 @@ window.TeaFinish=(()=>{
   rail(473,118,167,21)
   for(const x of [481,627])peg(x,127,3)
   post(476,139,14,316)
+  // Two stiles and a head hold the glass above the painted boards.
+  for(const [x,w] of [[490,18],[603,14]]){
+   box(x,139,w,316,ink)
+   box(x+1,140,w-2,314,wash(g,x,0,w,0,['#4a231d','#7b3d22','#6c341f','#43201c']))
+   box(x+2,142,1,308,'#a25a2d')
+   for(let i=0;i<13;i++){
+    const u=x+4+round(noise(x+i)*(w-8)),v=148+round(noise(x+i*7)*262)
+    box(u,v,1,12+round(noise(u+i)*31),i%3?'#3a171f8c':'#c8743c5c')
+   }
+  }
+  box(508,139,95,16,ink)
+  box(508,140,95,13,wash(g,0,140,0,13,['#3e1d1b','#6c341f','#7b3d22']))
+  for(const [x,y,w] of [[516,145,31],[553,149,24],[574,143,19]])dot(x,y,'#3a171f8c',w)
+  dot(509,152,'#a25a2d',93)
   for(const x of [509,600]){
    box(x,153,3,172,'#31191cb0');box(x+1,154,1,169,'#d78937')
   }
@@ -548,6 +592,7 @@ window.TeaFinish=(()=>{
   const b=SceneRaster.pens(g)
   planks(g,b)
   lining(g,b)
+  underbench(g,b)
   canopy(g,b)
   millwork(g,b)
   kiln(g,b)
