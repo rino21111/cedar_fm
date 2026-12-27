@@ -119,7 +119,7 @@ test('the wheel unlocks the whole line. One ride from the peak to anywhere he ha
  const {enter,items,s,Discover,w,api}=mountain({visits:[...climbs]})
  const go=[],trips=[],shown=[]
  api.go=(id,...at)=>go.push([id,...at]);api.show=(title,draw)=>shown.push([title,draw])
- w.CedarLift={kit:{},ride(s,api,trip){trips.push(trip)}}
+ w.CedarLift={kit:{crisp:{}},ride(s,api,trip){trips.push(trip)}}
  for(const f of ['mountain-arrival','route-board'])runInNewContext(readFileSync(join(__dirname,'../js/'+f+'.js'),'utf8'),Object.assign(w,{setTimeout:()=>0,clearTimeout(){}}))
  enter('crest','crown')
  assert.equal(items().upperCar,'Free the last wheel')

@@ -5,7 +5,7 @@
 window.RouteBoard=(()=>{
  'use strict'
  const {min,max,round,floor,abs,sin,cos,PI}=Math
- const {noise,tile,rect,oval,halo,line,label,grad,box,chips,brass,screw}=CedarLift.kit
+ const {crisp,noise,tile,halo}=CedarLift.kit,{onGrid,rect,oval,line,label,grad,box,brass,screw}=crisp
  const clamp=(x,a=0,b=1)=>min(b,max(a,x)),mix=(a,b,u)=>a+(b-a)*u,ease=u=>{u=clamp(u);return u*u*(3-2*u)}
  // Where everything stands on the plate, upright for a phone and long for a
  // desk. A name sits to the left of its lamp unless it says otherwise.
@@ -110,13 +110,13 @@ window.RouteBoard=(()=>{
   rect(g,x-size*.04,y-size*.1,size*.08,size*.12,'#2a1b20')
  }
  // ---- the frame around it
- function frame(p){
-  const {W,H,pic:[x,y,w,h]}=p,c=tile(round(W*2),round(H*2)),g=c.getContext('2d');g.scale(2,2)
+ function frame(p,k){
+  const {W,H,pic:[x,y,w,h]}=p,c=tile(round(W*k),round(H*k)),g=c.getContext('2d');g.scale(k,k)
   box(g,1,5,W-2,H-6,16,'#180c16a1');box(g,0,0,W,H-6,15,'#1d131b')
   box(g,3,2,W-6,H-11,12,grad(g,0,H,'#efc490','#7d6a52','#4d413b'))
   box(g,6,5,W-12,H-17,10,grad(g,0,H,'#537b72','#32504c','#1b3337'))
   for(let i=0;i<1500;i++)rect(g,8+floor((W-16)*noise(i*27)),7+floor((H-22)*noise(i+673)),1+floor(2*noise(i+2)),1,i%3?'#dceab21a':'#20141b38')
-  chips(g,8,7,W-18,34,60,5);chips(g,8,H-24,W-18,10,40,90)
+  for(let i=0;i<100;i++)rect(g,8+(W-18)*noise(3*i),i<60?7+34*noise(41+i):H-24+10*noise(41+i),i%3?1:2,1,i%3?'#ffe0874c':'#1e0c1c62')
   // The close button has the fourth corner.
   for(const [u,v] of [[17,16],[17,H-22],[W-17,H-22]])screw(g,u,v,u*v)
   box(g,x-3,y-3,w+6,h-12,6,'#1a1118');box(g,x-1.5,y-1.5,w+3,h-15,5,'#d9ab6c')
@@ -156,18 +156,25 @@ window.RouteBoard=(()=>{
    const r=root.getBoundingClientRect(),aspect=clamp(r.width/max(1,r.height),.32,3.5),was=p
    p=aspect<1?tall:wide
    const need=max((p.W+4)/aspect,p.H+4)
-   a=clamp(r.height*min(2,window.devicePixelRatio||1)/need,1.1,2.2)
+   a=PanelType.snap(need*aspect,r.width,1.2)
    const w=cv.width=round(a*need*aspect),h=cv.height=round(a*need)
    PanelType.fit(cv,r.width)
    x=round((w-p.W*a)/2);y=round((h-p.H*a)/2)
-   if(p!==was||!pic){front=p.front??=frame(p);pic=p.plate??=picture(p,1.15)}
+   // Paint the board and its picture on the same grid as everything on them.
+   // A phone's dots are half the size, so there the picture takes two to a side.
+   if(p!==was||p.grid!==a){p.grid=a;p.front=frame(p,a);p.plate=picture(p,a>1.5?a/2:a)}
+   front=p.front;pic=p.plate
    back=tile(w,h);const b=back.getContext('2d'),art=api.art('station'),sw=clamp(314*aspect,96,561)
    if(art)CedarLift.wall(b,art,692,485,sw,w,h)
    WeatherArt.wall(b,w,h,s,'#281722b0','#0b1421d4')
-   b.translate(x,y);b.scale(a,a);b.imageSmoothingEnabled=true;b.drawImage(front,0,0,p.W,p.H)
+   b.drawImage(front,x,y);b.translate(x,y);b.scale(a,a)
    const [u,v,pw,ph]=p.pic
-   b.save();b.beginPath();b.roundRect(u,v,pw,ph-18,4);b.clip();b.imageSmoothingEnabled=false;b.drawImage(pic,u,v,pw,ph)
-   ways(b);b.restore()
+   const cut=tile(w,h),q=cut.getContext('2d')
+   q.setTransform(b.getTransform());box(q,u,v,pw,ph-18,4,'#000');q.globalCompositeOperation='source-in'
+   q.imageSmoothingEnabled=false
+   onGrid(q,(X,Y)=>q.drawImage(pic,X(u),Y(v),X(u+pw)-X(u),Y(v+ph)-Y(v)))
+   onGrid(b,()=>b.drawImage(cut,0,0))
+   ways(b)
    // Set the close button into the corner plate, beside the title strip.
    const shut=document.getElementById('back')?.offsetHeight||38,k=r.width/w
    const inset=max(18*a*k,8*a*k+shut/2)
@@ -180,6 +187,13 @@ window.RouteBoard=(()=>{
     q.style.cssText=`left:${(x+l*a)/w*100}%;top:${(y+(m-half)*a)/h*100}%;width:${(e-l)*a/w*100}%;height:${half*2*a/h*100}%`
    }
   }
+  function curve(b,[ax,ay],[cx,cy],[bx,by],w,c){
+   let u=ax,v=ay
+   for(let i=1;i<=16;i++){
+    const t=i/16,x=(1-t)**2*ax+2*t*(1-t)*cx+t*t*bx,y=(1-t)**2*ay+2*t*(1-t)*cy+t*t*by
+    line(b,u,v,x,y,w,c);u=x;v=y
+   }
+  }
   function ways(b){
    // Trail in cream dots, cable in steel.
    const pts=p.trail;let carry=0
@@ -190,12 +204,15 @@ window.RouteBoard=(()=>{
    }
    // The way down, once he has skied it.
    if(s.discover.ski?.runs)for(const [w,c] of [[4.4,'#24161c'],[2.4,'#ff8a4a']]){
-    const q=p.piste;b.beginPath();b.moveTo(...q[0]);for(let i=1;i<q.length-1;i++)b.quadraticCurveTo(...q[i],(q[i][0]+q[i+1][0])/2,(q[i][1]+q[i+1][1])/2);b.lineTo(...q.at(-1))
-    b.lineJoin=b.lineCap='round';b.lineWidth=w;b.strokeStyle=c;b.stroke()
+    const q=p.piste;let from=q[0]
+    for(let i=1;i<q.length-1;i++){const to=[(q[i][0]+q[i+1][0])/2,(q[i][1]+q[i+1][1])/2];curve(b,from,q[i],to,w,c);from=to}
+    line(b,...from,...q.at(-1),w,c)
    }
    for(const [w,c,dy] of [[3.6,'#1a1118',0],[1.5,'#d8c49a',-.5]]){
-    b.beginPath();LINE.forEach((id,i)=>{const [u,v]=p.stops[id];if(!i)b.moveTo(u,v+dy);else{const [pu,pv]=p.stops[LINE[i-1]];b.quadraticCurveTo((u+pu)/2+2,(v+pv)/2+7+dy,u,v+dy)}})
-    b.lineWidth=w;b.strokeStyle=c;b.stroke()
+    for(let i=1;i<LINE.length;i++){
+     const [u,v]=p.stops[LINE[i]],[pu,pv]=p.stops[LINE[i-1]]
+     curve(b,[pu,pv+dy],[(u+pu)/2+2,(v+pv)/2+7+dy],[u,v+dy],w,c)
+    }
    }
   }
   const text=names

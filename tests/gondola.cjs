@@ -9,7 +9,7 @@ function mountain(discover={}){
  const noop=()=>{},trips=[],boards=[],toasts=[]
  const w={Path2D:class{moveTo(){}lineTo(){}closePath(){}},SceneRaster:{snap:Math.round,scale:4/3},Scene:{load:async()=>null},
   Journal:{remember:noop},document:{hidden:false},matchMedia:()=>({matches:false}),setTimeout:()=>0,clearTimeout:noop,
-  CedarLift:{kit:{},ring:noop,ride:(s,api,trip)=>trips.push(trip)}}
+  CedarLift:{kit:{crisp:{}},ring:noop,ride:(s,api,trip)=>trips.push(trip)}}
  w.window=w
  for(const name of ['discover','alpine','mountain-pad','climb','mountain-ground',...climbs,'gondola-stops','route-board','upperline','mountain-arrival'])
   runInNewContext(readFileSync(join(__dirname,'../js/'+name+'.js'),'utf8'),w,{filename:name+'.js'})

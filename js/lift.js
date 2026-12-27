@@ -42,7 +42,7 @@
   g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=c;g.fill()
  }
 
- // The starter and the line bell are painted in whole pixels, like the other
+ // The starter, the line bell and the route map are painted in whole pixels, like the other
  // instruments. Everything here lands on the canvas's own grid, unsoftened.
  const crisp=(()=>{
   const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16))
@@ -103,16 +103,22 @@
     }
    })
   }
-  // The game's own lettering, with its soft edges settled onto whole pixels.
+  // The game's own lettering. Each letter starts on a whole pixel, or equal
+  // strokes would come out one wide here and two wide there. At odd sizes
+  // the gap under the dot of an i is a whole row as well.
   const written=new Map()
   function words(text,size,col){
    const key=size+col+text
    if(written.has(key))return written.get(key)
-   const c=tile(1,1),g=c.getContext('2d'),font='bold '+size+'px Cedar, monospace'
-   g.font=font;c.width=Math.ceil(g.measureText(text).width)+2;c.height=size*2;c.base=round(size*1.4)
-   g.font=font;g.fillStyle=col;g.fillText(text,1,c.base)
+   const c=tile(1,1),g=c.getContext('2d'),font=size+'px Cedar, monospace',edge=.06*size
+   g.font=font
+   let end=0
+   const at=Array.from(text,ch=>{const x=end;end+=round(g.measureText(ch).width)+(ch===' ');return [ch,x]})
+   c.width=end+2;c.height=size*2;c.base=round(size*1.4)
+   g.font=font;g.fillStyle=col
+   for(const [ch,x] of at)g.fillText(ch,x+1-edge,c.base-.012*size)
    const im=g.getImageData(0,0,c.width,c.height),d=im.data,ink=rgb(col)
-   for(let i=0;i<d.length;i+=4){d[i+3]=d[i+3]>160?255:0;d[i]=ink[0];d[i+1]=ink[1];d[i+2]=ink[2]}
+   for(let i=0;i<d.length;i+=4){d[i+3]=d[i+3]>126?255:0;d[i]=ink[0];d[i+1]=ink[1];d[i+2]=ink[2]}
    g.putImageData(im,0,0)
    if(written.size>80)written.clear()
    written.set(key,c)
@@ -121,7 +127,7 @@
   function label(g,text,x,y,size,col='#ffe8af'){
    g.font='bold '+size+'px Cedar, monospace';g.textAlign='center';g.fillStyle=col
    if(!/[a-z]/.test(text)){PanelType.draw(g,text,x,y,size);return}
-   onGrid(g,(X,Y,k)=>{const c=words(text,2*round(size*k/2),col);g.drawImage(c,X(x)-(c.width>>1),Y(y)-c.base)})
+   onGrid(g,(X,Y,k)=>{const c=words(text,2*floor(size*k/2)+1,col);g.drawImage(c,X(x)-(c.width>>1),Y(y)-c.base)})
   }
   function screw(g,x,y,k){
    oval(g,x,y+1,5,5,'#331919');oval(g,x,y,4,4,'#aca08b');oval(g,x-1,y-1.5,2.5,1.5,'#ffdfa5')
@@ -133,7 +139,7 @@
    oval(g,x-2.6,y-3,r*.32,r*.26,'#ffe89c')
    oval(g,x,y,r*.24,r*.24,'#40221b');rect(g,x-.7,y-1,1.5,1.5,'#ffbe51')
   }
-  return {rect,oval,line,arc,box,grad,label,screw,brass}
+  return {onGrid,rect,oval,line,arc,box,grad,label,screw,brass}
  })()
 
  // Trail markers. The upper fork continues down to the lake, the lower
@@ -605,11 +611,6 @@
   cv.style.cssText='display:block;width:100%;height:100%;image-rendering:pixelated;outline:none;touch-action:none;cursor:pointer'
   host.appendChild(cv);cv.focus({preventScroll:true})
   return cv
- }
- function screw(g,x,y,k){
-  oval(g,x,y+1,5,5,'#331919');oval(g,x,y,4,4,'#aca08b')
-  oval(g,x,y-1,3,2,'#ffdfa5')
-  line(g,x-3*cos(k),y-3*sin(k),x+3*cos(k),y+3*sin(k),1.55,'#4c3c37')
  }
  const taps=[2,4,7,9]
  const volts=bits=>taps.reduce((sum,n,i)=>sum+((bits>>i&1)*n),0)
@@ -1326,7 +1327,7 @@
  }
  // Deck click follows the moving cabin, not an invisible patch of sky.
  // A quiet indication of where it runs leaves the player to find the turn.
- window.CedarLift={wall,ride,views,pass,ring,signature,kit:{noise,tile,rect,oval,halo,line,label,grad,box,chips,brass,stud,screw,livery,canvasView,shell,panes,rig,cabinSprite,wheelPair}}
+ window.CedarLift={wall,ride,views,pass,ring,signature,kit:{crisp,noise,tile,rect,halo,line,grad,livery,canvasView,shell,panes,rig,cabinSprite,wheelPair}}
  Discover.add({
   rooms:{station:{title:'Lower tram station',outside:true,art:'station',needs:['inlet-sky','deck'],bounds:[35,390,933,511],arrival:[120,415,'right']}},
   items(s,A){
