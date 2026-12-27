@@ -183,24 +183,7 @@
   }
 
  }
- // Strands of steam, the same as those over a cup of coffee in the kitchen.
- function vapor(g,x,y,u,h,k=1){
-  if(h<=0)return
-  g.save();g.translate(x,y);g.scale(k,k);g.lineCap='round';g.strokeStyle='#e9f5ec'
-  const strength=g.globalAlpha*min(1,h)
-  for(let i=0;i<6;i++){
-   const z=(u*.36+i*.27)%1,lean=i*4.836,foot=sin(i*1.71)*27
-   g.beginPath()
-   for(let j=0;j<=18;j++){
-    const f=j/18
-    g.lineTo(foot*(1-z*.35)+sin(u*1.1+lean-f*5)*(3+6*f),-58*z-44*f)
-   }
-   for(const [wide,a] of [[9,.07],[4,.09],[1.4,.2]]){
-    g.globalAlpha=strength*sin(z*PI)*a;g.lineWidth=wide;g.stroke()
-   }
-  }
-  g.restore()
- }
+
  // The real atlas supplies the grip, tucked knees, shoulders and expressions.
  // Cache these three scales at the stage resolution, then composite the water
  // in shallow bands so only the immersed part refracts under a passing wave.
@@ -1227,10 +1210,10 @@
       const a=(u*(.6+seed(i))+seed(i+8))%1
       bead(g,125+seed(i+4)*125,308-46*a,(2.1+st+.8*sin(i))*(.6+.4*a),a)
      }
-     vapor(g,185,276,u,st===0?.06:st===1?.9:1.2,st===2?1.47:1)
+     SceneRaster.vapor(g,185,276,u,st===0?.06:st===1?.9:1.2,st===2?1.47:1)
      if(st===2){
       if(!song){song=true;api.fx('kettle',.98)}
-      if(!s.calm)vapor(g,360,300,u,1.35,1.1)
+      if(!s.calm)SceneRaster.vapor(g,360,300,u,1.35,1.1)
       const by=209+round(sin(u*4)*3)
       for(const [x,y] of [[312,by],[326,by-4]]){
        oval(g,x,y,5,3.8,'#ffdeb0')
@@ -1249,11 +1232,11 @@
     if(cupAt==null){
      steep(g,557,300,68,46,a,shade,u,tea,a>0&&a<1,true)
      Blends.infusion(g,bits,u,a)
-     if(a>0)vapor(g,550,282,u,.47)
+     if(a>0)SceneRaster.vapor(g,550,282,u,.47)
     }else{
      if(personal)myCup(b,shade)
      else steep(g,826,333,65,43,b,shade,u,tea,b<1)
-     vapor(g,822,335,u,b*.42,.85)
+     SceneRaster.vapor(g,822,335,u,b*.42,.85)
      if(b<1||k>0){
       if(!s.calm)lift(g,desk,coals,false,k,b,1-b,shade,u,tea,false,jet)
       else steep(g,557,300,68,46,1-b,shade,u,tea,false,true)

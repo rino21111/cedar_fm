@@ -806,7 +806,7 @@
    if(move&&!s.calm){g.translate(333,169-36*move);g.rotate(-.09*move);g.scale(1+move*.11,1+move*.11);g.translate(-333,-169)}
    g.drawImage(cup.canvas,0,0)
    if(tip==='pour'||tip==='stir'||tip==='sip')contents(g,q,t,spin,flow,clamp((scoop-.62)*3))
-   if(q.fill>0&&q.sips<3&&(!q.made||minutes(s)-q.made<34))steam(g,331,151,2.5,s.calm?1:t)
+   if(q.fill>0&&q.sips<3&&(!q.made||minutes(s)-q.made<34))SceneRaster.vapor(g,331,157,s.calm?1:t,1.6,1.35,{foot:32,color:'#fff8e4'})
    if(tip==='stir'){
     const x=333+cos(spin)*61,y=162+sin(spin)*30
     spoon(g,x,y,.42+.22*cos(spin),false)

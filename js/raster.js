@@ -549,5 +549,25 @@ window.SceneRaster=(()=>{
   g.globalCompositeOperation='destination-in';g.drawImage(stencil,0,0)
   g.restore()
  }
- return {dusk,loadImage,air,sweep,release,stageRaster,bedroom,cel,nativeCel,prepare,fernPool,pens,shape,dapple,stamp,illustration,width,height,snap,hard,slope,thicket,scale}
+ // Strands of steam over anything hot, close up. Each is long, thin at the
+ // ends and soft at the sides. Short strokes looked like worms. The foot is
+ // how far from the middle a strand may start.
+ function vapor(g,x,y,t,strength,size=1,{foot=27,strands=6,color='#e9f5ec'}={}){
+  if(strength<=0)return
+  g.save();g.translate(x,y);g.scale(size,size);g.lineCap='round';g.strokeStyle=color
+  const alpha=g.globalAlpha*Math.min(1,strength)
+  for(let i=0;i<strands;i++){
+   const z=(t*.36+i*.27)%1,lean=i*4.836,start=Math.sin(i*1.71)*foot
+   g.beginPath()
+   for(let j=0;j<=18;j++){
+    const f=j/18
+    g.lineTo(start*(1-z*.35)+Math.sin(t*1.1+lean-f*5)*(3+6*f),-58*z-44*f)
+   }
+   for(const [wide,a] of [[9,.07],[4,.09],[1.4,.2]]){
+    g.globalAlpha=alpha*Math.sin(z*Math.PI)*a;g.lineWidth=wide;g.stroke()
+   }
+  }
+  g.restore()
+ }
+ return {vapor,dusk,loadImage,air,sweep,release,stageRaster,bedroom,cel,nativeCel,prepare,fernPool,pens,shape,dapple,stamp,illustration,width,height,snap,hard,slope,thicket,scale}
 })()

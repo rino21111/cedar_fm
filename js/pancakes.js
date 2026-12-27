@@ -852,14 +852,8 @@ window.Pancakes=(()=>{
     }
     g.restore()
     if(c.crust[+c.turned]>1.34){
-     seed=321
-     for(let i=0;i<7;i++){
-      const u=(t*1.14+rand())%1
-      const x=c.x+(rand()-.5)*c.r*1.65,y=c.y-u*72
-      g.save();g.globalAlpha=.38*sin(u*PI)
-      path('#d7b7aa',[x,y,'q',x+sin(i+t*7)*10,y-10,x,y-20],3)
-      g.restore()
-     }
+     // It is catching. This is smoke, and a good deal darker than steam.
+     SceneRaster.vapor(g,c.x,c.y-6,t+c.x,2,1,{foot:c.r*.6,color:'#c9aba0'})
     }
    }
    if(act?.id==='line'&&act.line.p.length>1){
