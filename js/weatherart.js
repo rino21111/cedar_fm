@@ -359,7 +359,8 @@ window.WeatherArt=(()=>{
   spring:[497,61,98,112]
  }
  let lastVista,depth,skylight
- function matte(img,room){
+ function matte(img,s){
+  const room=s.room
   if(lastVista===room)return
   const plate=sheet(1280,424)
   plate.drawImage(img,0,0,1280,720)
@@ -394,6 +395,14 @@ window.WeatherArt=(()=>{
    }
   }
   plate.putImageData(pixels,0,0)
+  // Ironwork added in front of the view is not in the source painting.
+  const standing=window.RoomArt?.get(s)?.standing
+  if(standing){
+   const front=sheet(1280,424)
+   standing(front)
+   plate.globalCompositeOperation='destination-out'
+   plate.drawImage(front.canvas,0,0)
+  }
   lastVista=room;depth=plate.canvas
   skylight??=sheet(1280,424)
  }
@@ -402,7 +411,7 @@ window.WeatherArt=(()=>{
   if(!w)return
   if(!openings[r]||!(w.fog||w.heat||w.storm||w.cold||w.dew))return
   if(r==='halt'&&s.discover.nightLine)return
-  matte(img,r)
+  matte(img,s)
   if(!depth)return
   const [cx,h,span]=openings[r],a=skylight
   const gold=!night&&(s.minute<510||s.minute>1020)

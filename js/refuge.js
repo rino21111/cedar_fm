@@ -111,15 +111,19 @@
   g.globalAlpha=1
   WeatherArt.overcast(g,53,95,682,160,s.rain*.6*(1-night))
   if(mist>.01){
-   g.globalAlpha=mist
+   // Cloud is pale only while there is light on it.
+   const late=WeatherArt.hour(s).night
+   g.globalAlpha=mist*(1-late)
    box(g,53,95,682,160,down(g,95,249,'#72809c86','#bacacfdd','#809db695'))
+   g.globalAlpha=mist*late
+   box(g,53,95,682,160,down(g,95,249,'#1b275186','#35477edd','#26366a95'))
   }
   // A fine, wind-carried veil of ice just above the lower cloud bank.
   for(let i=0;i<18;i++){
    const m=(rand(i+32)+t*(.002+a.wind*.006)*(1+i%3*.55))%1
    g.globalAlpha=(.16+mist*.26)*sin(PI*m)
    g.save();g.translate(202+m*602,191+floor(rand(i+103)*63));g.scale(1,.17)
-   glow(g,0,0,58+rand(i)*81,night>.67?'#637bba':'#fffef2')
+   glow(g,0,0,58+rand(i)*81,WeatherArt.hour(s).night>.5?'#637bba':'#fffef2')
    g.restore()
   }
   for(let i=0;i<100*s.rain;i++){
