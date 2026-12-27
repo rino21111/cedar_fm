@@ -647,6 +647,30 @@
   if(!pose.breakfast&&lift<15)steam(0,-11,t)
   ctx.restore()
  }
+ // Small panes painted into the rooms: the mirror and the window by the day
+ // bed, and the windows seen through the doorways at each end. They show a
+ // fine day, so give them the same hour and weather as the big windows.
+ const sidePanes={
+  bed:[[678,306,720,306,723,309,723,358,720,361,678,361,675,358,675,309],[6,385,31,348,31,429,6,471],[940.5,127,952.5,135.5,952.5,170.5,940.5,170.5]],
+  kitchen:[[8.5,135.5,20.5,127,20.5,170,8.5,170],[941,125.5,952.5,135.5,952.5,173.5,941,173.5]],
+  music:[[8.5,135.5,17.5,129,17.5,168,8.5,168]]
+ }
+ function sideLight(g,s,key){
+  const u=WeatherArt.hour(s),painted=key==='bed'
+  const low=painted?0:u.low,late=painted?0:u.night
+  if(low<.01&&late<.01&&s.rain<.01)return
+  for(const shape of sidePanes[s.room]){
+   const xs=shape.filter((_,i)=>i%2===0),ys=shape.filter((_,i)=>i%2)
+   const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y
+   g.save();g.beginPath();g.moveTo(shape[0],shape[1])
+   for(let i=2;i<shape.length;i+=2)g.lineTo(shape[i],shape[i+1])
+   g.closePath();g.clip()
+   WeatherArt.lowSun(g,x,y,w,h,low,u.dawn)
+   WeatherArt.moonlight(g,x,y,w,h,late*.7)
+   WeatherArt.overcast(g,x,y,w,h,s.rain)
+   g.restore()
+  }
+ }
  function rainfall(g,s,t,night){
   const deck=s.room==='deck',width=House.width(s.room),h=deck?279:230
   // The bedroom has its own painted sunrise. Every other window borrows
@@ -1001,18 +1025,8 @@
       g.save();g.scale(.75,.75);g.globalAlpha=Math.min(1,dull*1.2);g.globalCompositeOperation='darken'
       g.fillStyle=img.key==='bed-day'?'#617ba7':'#62668d';g.fill(cushionSun);g.restore()
      }
-     // The mirror and the window by the day bed show a fine day as well.
-     if(s.rain>.01){
-      g.save();g.beginPath()
-      for(const [x,y,...rest] of [[678,306,720,306,723,309,723,358,720,361,678,361,675,358,675,309],[6,385,31,348,31,429,6,471]]){
-       g.moveTo(x,y);for(let i=0;i<rest.length;i+=2)g.lineTo(rest[i],rest[i+1])
-       g.closePath()
-      }
-      g.clip()
-      WeatherArt.overcast(g,0,306,960,165,s.rain)
-      g.restore()
-     }
     }
+    if(sidePanes[r]&&(r==='bed'?refined:InteriorArt.active(s))&&img.key!==lights[r][2])sideLight(g,s,img.key)
     if(r==='kitchen'&&window.Breakfast?.settled(s))KitchenNook.bare(g,plate)
     if(r==='kitchen'&&player.breakfast==='juice'){
      // The glass is in his hand. Continue the wood grain and seat seam
