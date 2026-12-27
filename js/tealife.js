@@ -274,7 +274,9 @@ window.TeaLife=(()=>{
   piece(g,'roadflora',827+bank,191,198,68,[.25,0,.25,.5])
   visitors(g,t,bank,s.calm)
   piece(g,'roadflora',876+bank,212,113,53,[0,0,.25,.5])
-  piece(g,'roadflora',1000+near,185,221,86,[.51,.01,.238,.48])
+  // Only the dark firs of this clump. Cut off by the sill, the pale seedling
+  // beside them looked like a mistake.
+  piece(g,'roadflora',1058+near,185,134,86,[.51,.01,.1443,.48])
   piece(g,'roadflora',403+near,177,237,95,[0,0,.25,.5])
   piece(g,'roadflora',547+near,204,169,75,[.25,.5,.25,.5])
   piece(g,'roadcanopy',353+near,26+1.5*sin(t*.95),398,128)
@@ -747,7 +749,7 @@ window.TeaLife=(()=>{
  // The glade outside the window, as cut and scaled for view().
  function ahead(){
   for(const [name,w,h,crop] of [['fallsview',1044,294],['roadflora',198,68,[.25,0,.25,.5]],['roadflora',113,53,[0,0,.25,.5]],
-   ['roadflora',221,86,[.51,.01,.238,.48]],['roadflora',237,95,[0,0,.25,.5]],['roadflora',169,75,[.25,.5,.25,.5]],
+   ['roadflora',134,86,[.51,.01,.1443,.48]],['roadflora',237,95,[0,0,.25,.5]],['roadflora',169,75,[.25,.5,.25,.5]],
    ['roadcanopy',398,128],['roadcanopy',416,135]])tile(name,w,h,crop)
  }
  return {ahead,heat,leaves,prepare,room,items,use,tick,clip,enter,draw,served,cup,canBrew,finished}

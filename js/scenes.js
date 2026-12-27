@@ -1133,6 +1133,8 @@
   const props=g=>window.Discover?.paint('under',g,s,v,t,night,dawn)
   if(openAir&&!place?.landscape&&r!=='halt')WeatherArt.settle(ctx,s,night,props)
   else props(ctx)
+  // Lit glass goes on after the dusk, but behind whoever stands in front.
+  if(openAir&&!place?.landscape)window.Discover?.paint('lit',ctx,s,v,t,night,dawn)
   // On the island the panning panorama is laid in just above the beach.
   if(r==='island'&&s.islandArt!=='refined')WeatherArt.overlook(ctx,a,s,t,night)
   if(!place?.landscape){WeatherArt.airlight(ctx,s,t,night);dissolve(s,v,width)}

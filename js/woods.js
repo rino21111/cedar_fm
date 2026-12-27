@@ -682,11 +682,12 @@ window.Woods=(()=>{
   }
   if(s.rain>.01){
    if(night){g.globalAlpha=s.rain;fill(g,0,0,w,540,'#2f3e563d');g.globalAlpha=1}
-   else{
-    WeatherArt.overcast(g,0,0,w,540,s.rain)
-    if(day)lamplit(g,r==='halt'&&s.discover.nightLine?'haltline':r,day,s.rain*(1-dusk*.35))
-   }
+   else WeatherArt.overcast(g,0,0,w,540,s.rain)
   }
+  // The lamp by the music room brightens with its own night painting. The
+  // others would go dull in the last light and then jump on.
+  const last=r==='yard'?0:dusk
+  if(!night&&day&&(s.rain>.01||last))lamplit(g,r==='halt'&&s.discover.nightLine?'haltline':r,day,Math.max(s.rain*(1-dusk*.35),last))
   if(r==='lake'){
    const x=691,y=43
    if(sin(t*3)>.15){glow(g,x,y,7,'#ff3118ba');fill(g,x-1,y-1,2,2,'#ff6645')}

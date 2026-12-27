@@ -647,6 +647,30 @@
   }
  }
 
+ // The cabin lamps click on a little before dark. Fading them in over blue
+ // glass would leave it grey for most of the evening. They go on after the
+ // dusk is laid over the platform, and the two doors carry theirs along.
+ function cabinLamps(g,s,v){
+  const late=clamp(WeatherArt.hour(s).night*12-6.2),plate=Discover.art('station'),power=running(s)
+  if(!late||!plate)return
+  const gap=round(ease(v.fx.shuttleOpening||0)*40)
+  g.save();g.globalAlpha=late
+  g.save();g.beginPath();g.rect(0,0,960,540);g.rect(677,212,84,161);g.clip('evenodd')
+  nightGlass(g,plate,power);g.restore()
+  g.beginPath();g.rect(677,212,84,161);g.clip()
+  for(const [x,k] of [[677,-1],[719,1]]){
+   g.save();g.beginPath();g.rect(x+gap*k,212,42,161);g.clip()
+   g.translate(gap*k,0);nightGlass(g,plate,power);g.restore()
+  }
+  if(gap&&power){
+   // The same lamps on the bench and the boards inside. The far window
+   // keeps its evening.
+   g.beginPath();g.rect(677,212,84,161);g.rect(682,226,74,62);g.clip('evenodd')
+   g.globalCompositeOperation='overlay';rect(g,719-gap,214,gap*2,158,'#ffb14fc8')
+   g.globalCompositeOperation='source-over';rect(g,719-gap,214,gap*2,158,'#ff9d3c2e')
+  }
+  g.restore()
+ }
  function canvasView(host,aria){
   const cv=document.createElement('canvas')
   cv.setAttribute('aria-label',aria);cv.tabIndex=0
@@ -1443,6 +1467,9 @@
   },
   under(g,s,v,t,night){
    if(s.room==='station')platform(g,s,v,t,night)
+  },
+  lit(g,s,v,t,night){
+   if(s.room==='station'&&!night)cabinLamps(g,s,v)
   },
   over(g,s,v,t,night){
    if(s.room==='station'){
