@@ -76,8 +76,10 @@ window.CedarStudio=(()=>{
    if(mark&&b.dataset.mark!==mark)b.dataset.mark=mark
   }
   function refresh(){
+   // A phone on its side is wide, but it still has no keys to press.
+   const touch=matchMedia('(pointer:coarse)').matches
    if(beat){
-    if(moveHome)hint.textContent=small?'Tap pads and steps. Hold a step to accent.':'1–8 play pads   ·   Space starts and stops   ·   Hold a step to accent'
+    if(moveHome)hint.textContent=small||touch?'Tap pads and steps. Hold a step to accent.':'1–8 play pads   ·   Space starts and stops   ·   Hold a step to accent'
     else hint.textContent=small?'Leave it running to play along.  Hold a step to accent.':'Hold a step to accent   ·   Leave it running to play along in the music room'
     return
    }
@@ -94,7 +96,7 @@ window.CedarStudio=(()=>{
    show(controls.octave,small?'8va':'+ Octave',q.high)
    show(controls.listen,study?'Stop':narrow?'Listen':inst.study.name,study,study?'stop':'play')
    const text=study?'Play a note to take over.':small?'Slide up for breath, down for a fall.':
-    'Hold a pearl or use A S D F G H J K. Slide up for breath, down for a fall.'
+    'Hold a pearl'+(touch?'':' or use A S D F G H J K')+'. Slide up for breath, down for a fall.'
    if(hint.textContent!==text)hint.textContent=text
   }
   if(beat){
