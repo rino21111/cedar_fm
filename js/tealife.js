@@ -686,7 +686,8 @@ window.TeaLife=(()=>{
   }
   Daylight.floor(g,s,night,dawn)
   if(dawn||s.minute>=1005&&!night)rect(g,0,0,1620,540,'#f85c2320')
-  if(s.rain>.01)rect(g,0,0,1620,540,'rgba(29,44,89,'+s.rain*.33+')')
+  // Cloud takes away daylight. After dark the room has only its lamps.
+  if(s.rain>.01&&dusk<1)rect(g,0,0,1620,540,'rgba(29,44,89,'+s.rain*.33*(1-dusk)+')')
   shadow(g,s,dusk)
   // The door has panes of its own, above and below its rail.
   if(!night)for(const [y,h] of [[117,51],[173,71]])WeatherArt.overcast(g,384,y,66,h,s.rain*.85)

@@ -411,6 +411,7 @@
  }
  // The painted rooms have bulbs on. Pull light first from the pool,
  // then the rim and filament. Multiply preserves the underlying hatching.
+ const COLD_BOOTH=[[202,411],[224,411],[224,430],[236,435],[247,443],[255,454],[259,463],[326,463],[326,516],[155,516],[146,482],[141,482],[141,463],[168,463],[172,454],[180,443],[191,435],[202,430]]
  function unlit(room,night,hybrid=false){
   const spot=(x,y,w,h,colors)=>{
    ctx.save();ctx.translate(x,y);ctx.scale(w,h)
@@ -425,10 +426,10 @@
   ctx.globalCompositeOperation='darken'
   const [x,y,w,h]=room==='kitchen'?[158,385,150,132]:room==='bed'?[108,182,150,128]:[812,338,158,130]
   const tone=night?'#8a4c38':'#b98a74'
-  spot(x,y,w,h,[[0,tone+(night?'b8':'80')],[.6,tone+(night?'90':'58')],[1,tone+'00']])
+  spot(x,y,w,h,[[0,tone+(night?'58':'80')],[.6,tone+(night?'50':'58')],[1,tone+'00']])
   // A slight cool shade evens out the rest and keeps the contrast.
   ctx.globalCompositeOperation='multiply'
-  const cool=night?'#a79fbd':'#ccc6d6'
+  const cool=night?'#84719c':'#ccc6d6'
   spot(x,y,w,h,[[0,cool],[.45,cool+'d0'],[1,cool+'00']])
   ctx.globalCompositeOperation='source-over'
   const bulb=(x,y,w,h,angle)=>{
@@ -931,6 +932,20 @@
   const hybrid=BedroomStyle.hybrid(s)
   const refined=s.bedroomArt==='refined'
   const finished=refined||s.bedroomArt==='clean'
+  // The night plate has the booth lamp's beam painted in the air. With
+  // the lamp off, take the shade and the bench behind it from the day plate.
+  function coldBooth(g,s){
+   const day=art.kitchen
+   if(!day?.ok){load('kitchen');return}
+   let plate=raster.plate(day,null,960,BrewStation.select(s))
+   if(InteriorArt.active(s))plate=InteriorArt.plate(plate,day.key,s)
+   g.save();g.beginPath()
+   for(const [x,y] of COLD_BOOTH)g.lineTo(x*.75,y*.75)
+   g.closePath();g.clip()
+   g.drawImage(plate,0,0,960,540)
+   g.globalCompositeOperation='multiply';g.fillStyle='#c8b8d8'
+   g.fillRect(105,300,120,105);g.restore()
+  }
   function bedroomPlate(img){
    if(hybrid)return BedroomStyle.plate(img.key,s)
    const original=raster.plate(img,null,960,SceneRaster.bedroom(s.discover,s.jacket))
@@ -952,6 +967,7 @@
     if(place?.houseWindows)plate=RoomArt.plate(plate,s,img.key)
     if(r==='kitchen'&&InteriorArt.active(s))plate=InteriorArt.plate(plate,img.key,s)
     g.drawImage(plate,0,0,960,540)
+    if(img.key==='kitchen-night'&&s.lamps.kitchen===false)coldBooth(g,s)
     if(r==='music')MusicLounge.stand(g,plate,img.key)
     if(r==='bed'&&refined&&img.key!=='bed-night'){
      // Rain and nightfall both take the sun off the boards. Its sunrise
