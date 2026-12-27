@@ -200,7 +200,18 @@ window.PlayerMusic=(()=>{
  }
  // Playing on the move. The near arm crosses the guitar body in profile.
  // At the back only the fret hand, tuning pegs and lower bout show.
- function walkingArms(g,m,opt,side){
+ // The relaxed hand hangs over the shorts in the original side cel. Lay
+ // the same cloth over it from the drawing that lifts that hand to a mug.
+ // The walking legs bring their own shorts and only need the gaps filled.
+ function shorts(g,cel,walk){
+  g.save()
+  g.beginPath();g.rect(walk?-13:-8,-68,walk?30:21,walk?17:22);g.clip()
+  if(walk)g.globalCompositeOperation='destination-over'
+  g.scale(1.3*SceneRaster.scale,1.3*SceneRaster.scale)
+  cel(20)
+  g.restore()
+ }
+ function walkingArms(g,m,opt,side,cel){
   const {line,dot,path,ramp}=paint(g)
   const {jacket}=opt,{note=-1,chord=0,attack=0,breath=0}=m
   const pick=round(((note>=0?note-2.5:0)*2.5+(m.up?-3:3))*attack-4*(1-attack))
@@ -262,10 +273,9 @@ window.PlayerMusic=(()=>{
   // Cover the relaxed forearm in the original side cel with the fold
   // of the shirt beneath it. Keep the painted hood and trouser hems.
   const cloth=jacket?['#272119','#50512a','#393b1e']:['#212034','#494962','#373749']
+  shorts(g,cel,opt.pose==='walk')
   path(ramp(-15,0,14,0,...cloth),'M-14 -101Q-12 -107 -3 -107L11 -100L13 -68Q0 -65 -14 -68Z',ink,1.5)
   path('#17112142','M-11 -88L3 -73L12 -76L12 -69L-11 -69Z')
-  path(ramp(-9,0,9,0,'#4f3420','#79552d','#634429'),'M-10 -67Q0 -65 10 -67L11 -49H-11Z')
-  line('#46321e',1,-9,-66,-10,-52)
   if(strings){
    path('#673822','M4 -114L9 -112L19 -80L14 -75Z',ink)
    line('#ce9962',1,7,-111,16,-83)
@@ -474,13 +484,13 @@ window.PlayerMusic=(()=>{
  }
  // The lower hand braces the case while the other plays a pad. On
  // the way upstairs both hands curl around the maple cheeks.
- function carryBeat(g,m,opt,side,back){
+ function carryBeat(g,m,opt,side,back,cel){
   const {path,line,ramp}=paint(g),jacket=opt.jacket
   const y=-78+round(11*(m.pack||0)),box=m.box()
   if(side){
+   shorts(g,cel,opt.pose==='walk')
    path(ramp(-12,0,13,0,...(jacket?['#322617','#555632','#34351d']:['#232334','#494962','#373749'])),
     'M-14 -101L-3 -107L11 -100L12 -67H-14Z',ink)
-   path('#624527','M-11 -66H10V-51H-11Z')
    arm(g,9,-95,24,y+6)
    g.drawImage(box,10,y-17,53,37)
    arm(g,-7,-101,7,y-2)
@@ -536,7 +546,7 @@ window.PlayerMusic=(()=>{
   if(walk){
    // From the front and back the shorts come whole, down to the hem.
    const hem=(opt.jacket?25.8:26.6)*1.3*SceneRaster.scale
-   g.beginPath();g.rect(-80,-202,160,side?139:202-hem);g.clip()
+   g.beginPath();g.rect(-80,-202,160,side?136:202-hem);g.clip()
   }
   g.scale(1.3*SceneRaster.scale,1.3*SceneRaster.scale)
   cel(side?0:front&&!back?4:8)
@@ -550,8 +560,8 @@ window.PlayerMusic=(()=>{
     line('#4a3422',1.5,i*14,-69,i*14,-52)
    }
   }
-  if(m.box)carryBeat(g,m,opt,side,back)
-  else if(side||back)walkingArms(g,m,opt,side)
+  if(m.box)carryBeat(g,m,opt,side,back,cel)
+  else if(side||back)walkingArms(g,m,opt,side,cel)
   else if(m.kind==='guitar')strings(g,m,opt.jacket)
   else if(m.kind==='sax')wind(g,m,opt.jacket)
   g.restore()
