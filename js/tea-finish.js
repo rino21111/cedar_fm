@@ -151,18 +151,21 @@ window.TeaFinish=(()=>{
  // the sink. Cut around the pots, clock, apron, pipes and leafy runners.
  function lining(g,b){
   const {box,line,oval,dot,noise}=b
-  const wall=new Path2D(`M0 88L8 72 14 121 24 133 22 215 33 137 43 143 49 221 60 204 68 144 82 138 94 193 102 145 118 96 127 89 127 240 93 251 67 281 55 332 42 307 31 319 15 298 15 343 26 381 20 428 0 443Z
-   M171 84H213L178 107 190 168 202 136 219 116 218 202 227 179 230 237 235 285 231 330 212 337 199 285 185 254 171 241Z
-   M258 87H463V123L432 111 433 131 407 136 394 154 383 157 405 117 402 105 386 110 367 107 352 117 344 136 314 151 302 92 280 95 264 114Z
-   M307 92V83H365L350 119 326 148 314 148Z M355 180H431L444 232 430 217 421 200 393 203 386 230 373 210 355 215Z
-   M245 250H454V272L465 278V338H445V309L457 279 448 279 434 297 425 268 419 278 418 301 401 274 395 286 405 313 404 337 394 329 382 309 359 312 351 321 322 328 319 301 275 302 265 313 243 314Z
+  // The boards run on behind the ivy, brushes and shelf finds, which are
+  // all drawn again in front. Only the lantern, the last two books, the
+  // stack beside them and the clay board keep their first painting.
+  const wall=new Path2D(`M0 83H130V240L93 251L67 281L57 330V400H36L24 412L20 428L0 443Z
+   M166 83H459V149H472V338H212L199 285L185 254L166 241Z M464 338H472V386H464Z
+   M280 99L286 96H298L304 99V110L308 115L314 149L307 156L310 166H274L277 156L270 149L276 115L280 110Z
+   M296 187H311L312 192L325 190L339 233L336 239H296Z M340 215H382V226L384 228V239H338V226H340Z
+   M320 338L330 331H359L360 322L366 315L380 312L391 320L393 333H400V338Z
    M237 357H464V386L406 387 386 367 316 366 300 377 298 391H236Z
    M459 84H698V320L675 313 656 202 644 176 633 166 619 203 610 227 611 145H493V410H472V149H461Z
-   M1600 83H2085L2094 151 2112 199 2120 259 2128 227 2147 124 2160 123V394L2148 361 2103 329 2041 338 2011 284 2005 289 1960 235 1937 218 1913 233 1904 266 1882 307 1860 322H1600Z`)
+   M1598 83H2160V443L2136 428V455H2074V331H1598Z M1617 331L1627 326H1701L1707 331Z`)
   const clock=new Path2D()
   clock.rect(0,0,2160,460);clock.moveTo(2036,168);clock.arc(1997,168,39,0,Math.PI*2)
   g.save()
-  g.clip(wall);g.clip(clock,'evenodd')
+  g.clip(wall,'evenodd');g.clip(clock,'evenodd')
   for(const [left,right] of [[0,700],[1597,2160]]){
    for(let x=left;x<right;x+=28){
     const tone=['#733c20','#854624','#70321d','#76351d','#783a21'][round(noise(x)*4)]
@@ -187,10 +190,6 @@ window.TeaFinish=(()=>{
   halo(g,1872,239,220,164,'#eb872935')
   halo(g,8,230,75,286,'#231125ad')
   halo(g,2154,231,104,255,'#200e1abb')
-  // Late sun spilling past the first roof rafter.
-  for(const [u,v] of [[3,235],[34,201],[57,170]]){
-   for(let i=0;i<17;i++)line(u,v+i,u+19,v-19+i,i<2?'#ffd17c5a':'#ff9e2740')
-  }
   g.restore()
   // Forest just outside the half-glazed door, behind the transom.
   g.save()
@@ -251,7 +250,7 @@ window.TeaFinish=(()=>{
   }
   // Bolted steel shoes under the projecting rafters.
   g.save()
-  g.clip(new Path2D(`M102 53H2096V79H2060V83H192V78H173V66H118Z M202 76H242V86H202Z`),'evenodd')
+  g.clip(new Path2D(`M90 53H2100V83H173V66H127V83H90Z`),'evenodd')
   rail(90,53,2010,30)
   g.restore()
   for(const x of [267,465,656,847,1044,1244,1441,1644,1840,2034]){
@@ -278,7 +277,6 @@ window.TeaFinish=(()=>{
    box(x+1,y+1,w-2,h-2,'#62342b')
    for(const u of [x+7,x+w-8])peg(u,y+10,3)
   }
-  g.save();g.clip(new Path2D('M0 0H2160V460H0Z M1603 156H1682L1685 185H1603Z M1721 160H1840L1841 186H1721Z M416 142H465V171H427Z M419 209H470V242H425Z'),'evenodd')
   // Shelf brackets cast a small triangular shadow on the planks.
   for(const [x,y,w] of [[242,166,203],[224,239,237],[216,346,251],[1603,179,261],[1599,248,267]]){
    rail(x,y,w,11,true)
@@ -286,7 +284,6 @@ window.TeaFinish=(()=>{
    for(const u of [x+8,x+w-8])peg(u,y+5,2)
   }
   for(const [x,y,d] of [[238,250,1],[425,250,-1],[230,357,1],[457,357,-1],[1848,259,-1],[1609,259,1]])bracket(x,y,d)
-  g.restore()
   // The door slides into a shallow channel behind the apron.
   rail(473,118,167,21)
   for(const x of [481,627])peg(x,127,3)
@@ -442,10 +439,8 @@ window.TeaFinish=(()=>{
     box(u,v,5,11,ink);box(u+1,v+1,3,9,bronze);dot(u+1,v+1,sun,3);dot(u+1,v+5,ink,3)
    }
   }
-  box(1601,349,408,108,ink)
-  for(const [x,y,w,h,d] of [[1610,353,73,96,1],[1683,353,72,96,-1],[1858,362,70,87,1],[1928,362,70,87,-1]])door(x,y,w,h,d)
-  g.save();g.clip(new Path2D('M1998 350H2066L2043 368L2030 392L2049 388L2056 391L2048 406L2075 399L2070 423L2062 449H1998Z'))
-  door(1998,353,74,96,-1);g.restore()
+  box(1601,349,475,108,ink)
+  for(const [x,y,w,h,d] of [[1610,353,73,96,1],[1683,353,72,96,-1],[1858,362,70,87,1],[1928,362,70,87,-1],[1998,353,74,96,-1]])door(x,y,w,h,d)
   for(let j=0;j<3;j++){
    const y=353+32*j
    box(1755,y,103,32,ink);box(1756,y+1,101,29,green)
@@ -463,10 +458,11 @@ window.TeaFinish=(()=>{
   }
   box(1603,351,255,10,'#11142373')
   box(1857,364,140,8,'#11142364')
-  dot(1602,450,'#88552e',454)
+  dot(1602,450,'#88552e',472)
   // A solid slab rests on both side stiles. The cutout around the
   // pump spout stays free for the actual moving handle and water.
-  for(const [x,w] of [[1597,268],[1994,71]]){
+  box(2058,332,46,10,wash(g,0,332,0,10,['#8d5930','#c08048']))
+  for(const [x,w] of [[1597,268],[1994,111]]){
    box(x,342,w,11,'#603425');box(x,343,w,8,'#c98c54')
    dot(x,343,'#ffe0a3',w);dot(x,351,'#885333',w)
    for(let j=0;j<w/17;j++)dot(x+noise(j)*(w-10),345+noise(j+3)*5,'#89472e6e',3+noise(j+6)*8)
