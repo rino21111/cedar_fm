@@ -69,6 +69,43 @@ window.KitchenCounter=(()=>{
     g.globalAlpha=1
    }
   }
+  // Two enamel doors in a rounded shell. SpringPortrait swings a copy of
+  // either one, so the closed and open doors are the same drawing.
+  function fridge(){
+   const [low,mid,high,rim]=c(['#7d7549','#b9a666','#d7c889','#fff0b4'],['#4f382a','#70502e','#8a643d','#c49d6a'])
+   for(let y=101;y<337;y++){
+    const a=y<103?290:y<106?287:y<109?284:y<114?282:281,w=2*(340-a)+1
+    r(a,y,w,1,ink)
+    if(y>101&&y<336)r(a+1,y,w-2,1,y<105?mid:low)
+   }
+   r(399,171,2,166,ink)
+   r(290,102,100,1,high);r(338,104,36,1,'#2b161c70')
+   r(283,114,1,212,mid);r(397,114,1,212,mid)
+   for(const [y,h] of [[105,107],[214,112]]){
+    for(let j=0;j<h;j++){
+     const e=Math.min(j,h-1-j),d=e===0?4:e===1?2:e<4?1:0
+     r(285+d,y+j,111-2*d,1,ink)
+     if(e===0)continue
+     const q=e===1?4:e<4?2:1
+     r(285+q,y+j,111-2*q,1,bands(286,0,109,0,mid,high,c('#ccbe80','#805b36')))
+    }
+    // Light rolls over the top edge and down the hinge side.
+    r(290,y+1,101,1,rim);r(289,y+2,103,2,high)
+    r(286,y+5,3,h-10,low);r(289,y+5,1,h-10,steel)
+    r(393,y+5,2,h-10,mid);r(391,y+5,1,h-10,c('#fce5a0',y<200?'#c49d6a':'#80869f'))
+    r(289,y+h-3,103,2,mid);r(289,y+h-2,103,1,low)
+   }
+   for(const y of [203,217]){r(394,y,4,7,ink);r(395,y+1,2,5,metal);r(395,y+1,1,2,cream)}
+   pull(298,201,32);pull(298,227,32)
+   r(284,327,113,9,shade);r(290,329,100,6,ink);r(292,329,96,1,metal)
+   for(let x=299;x<384;x+=5)r(x,331,2,2,c('#82623d','#60412d'))
+   // Floor beside the left foot, and the shadow under the plinth.
+   c(['#7e381a','#1e0916','#73452c','#b26d47','#b26d47','#b26d47','#a76343','#915038','#6d4d4b','#734b44'],
+    ['#331415','#271419','#522725','#4b2838','#4b2838','#4b2838','#4a2737','#3d2234','#422333','#3f2030'])
+    .forEach((color,i)=>r(279,328+i,2,1,color))
+   r(281,337,121,1,c('#4c2624','#1d0f1d'))
+  }
+  if(topOnly==='fridge')return fridge()
   if(topOnly==='tile'){
    g.save();g.beginPath();g.rect(401,171,100,39);g.clip()
    backsplash();g.restore()
@@ -101,11 +138,8 @@ window.KitchenCounter=(()=>{
   r(90,34,1104,5,'#180d1c65')
   for(const y of [106,151])r(913,y,165,6,'#230b214c')
   g.restore()
-  // Close the end of the lead rack and the fridge lid, both once hidden
-  // by the trailing plant.
+  // Close the end of the lead rack, once hidden by the trailing plant.
   r(270,144,1,19,ink)
-  r(290,101,100,1,ink);r(290,102,100,3,c('#8d8257','#6d4c35'))
-  r(290,102,100,1,c('#a79a68','#8a6040'));r(338,104,36,1,'#2b161c70')
   // A single timber spans the room. Scarf joints over the partitions
   // and paired pegs at the ends hold the beam above the windows.
   r(92,9,1102,25,ink);r(93,10,1100,21,bands(0,10,0,21,shade,wood,wood,copper))
@@ -227,17 +261,10 @@ window.KitchenCounter=(()=>{
   oval(201,218,7,7,ink);oval(201,218,6,6,'#a84d1c');oval(201,216,5,4,gold)
   r(198,214,4,2,cream);r(200,226,2,3,ink)
   r(111,326,100,3,ink);r(114,327,92,1,metal)
-  // Keep the hanging red lead and the photo on the moving refrigerator.
-  // The lower enamel follows the profile of the animated snack door.
-  r(287,220,105,104,bands(287,0,105,0,c('#b9a666','#70502e'),c('#d7c889','#8a643d'),c('#ccbe80','#805b36')))
-  r(288,221,2,102,steel);r(390,221,1,102,c('#fce5a0','#80869f'))
-  r(287,320,105,4,'#40231931')
-  pull(298,227,32)
-  r(288,212,102,3,ink);r(288,211,102,1,cream)
-  r(314,118,69,1,cream);r(387,123,2,86,c('#ffe6a6','#c49d6a'))
-  pull(298,201,32)
-  r(290,330,98,5,ink);r(292,330,94,1,metal)
-  for(let x=299;x<384;x+=5)r(x,332,2,2,c('#82623d','#60412d'))
+  // The photo stays where SpringPortrait hung it on the plate.
+  g.save()
+  g.clip(new Path2D('M279 100H402V338H279Z M303 135.5L320 134.3Q321 130 325 130Q330 130 331 135L382.6 132.5L384.6 190.5L305 193.2Z'),'evenodd')
+  fridge();g.restore()
   // The window frame sits behind the two herb pots. Each rail lands
   // precisely on a cutout in Windows.paint.
   g.save()
@@ -493,5 +520,5 @@ window.KitchenCounter=(()=>{
    g.fillStyle='#ffb34e';g.fillRect(581,216,2,1)
   }
  }
- return {paint,animate,stove:(g,key)=>paint(g,key,null,true)}
+ return {paint,animate,stove:(g,key)=>paint(g,key,null,true),fridge:(g,key)=>paint(g,key,null,'fridge')}
 })()
