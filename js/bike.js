@@ -1712,7 +1712,9 @@ function pumpRide(s,api){
     else if(t>noticeTill&&(!moving||abs(q.pos-next())<=97))str='Stop the pin on the red stripe.'
    }
    if(str&&(!moving||won||t<noticeTill||q.stamps===0)){
-    caption(g,str,w/2,(practice?132:108)+high,practice?16:17)
+    // A phone shrinks the whole scene, so its words start out larger.
+    const size=max(17,min(22,17*w/(cv.clientWidth||w)))-(practice?1:0)
+    caption(g,str,w/2,(practice?115:91)+size+high,size)
    }
    if(won&&!practice){
     // Actual brass turnout salvaged from the trolley toolbox.
