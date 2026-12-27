@@ -669,5 +669,6 @@ window.TeaFinish=(()=>{
   steam(g,s,t)
   g.restore()
  }
- return {paint,animate,sunlight,aperture}
+ const ahead=()=>{light??=canopyLight()}
+ return {paint,animate,sunlight,aperture,ahead}
 })()

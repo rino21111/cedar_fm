@@ -411,5 +411,6 @@ window.BoathouseBay=(()=>{
   g.restore()
   return (x0+921)*.75
  }
- return {paint,lights,aperture}
+ const ahead=()=>{view??=lake();hull??=boat()}
+ return {paint,lights,aperture,ahead}
 })()
