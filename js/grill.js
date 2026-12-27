@@ -567,7 +567,7 @@
       const a=(now*(.44+i%4*.08)+i*.3819)%1
       const u=x+sin(i*17)*wide*.39+a*11*sin(i+t)
       const z=y-5-abs(cos(i*7))*13-a*(smoke?108:74)
-      g.globalAlpha=sin(a*PI)*(smoke?.19:done?.055+steam*.08:.076)
+      g.globalAlpha=sin(a*PI)*(smoke?.19:done?(.055+steam*.08)*(bg.night?.4:1):.076)
       oval(g,round(u),round(z),1+a*(smoke?13:7),2+9*a,smoke?'#494252':'#fff5de')
      }
     }
@@ -580,7 +580,12 @@
     light.addColorStop(1,'#ff9a4a00')
     g.fillStyle=light
     g.globalCompositeOperation='overlay';g.fillRect(-cx,-cy,w,h)
-    g.globalCompositeOperation='screen';g.globalAlpha=.24;g.fillRect(-cx,-cy,w,h)
+    // Brighten what the coals reach without lifting the shadows: dodging
+    // leaves the charred skin and the rim of the plate dark.
+    const lift=g.createRadialGradient(-150,54,15,-150,54,380)
+    lift.addColorStop(0,'#8f7469');lift.addColorStop(.5,'#8f746990');lift.addColorStop(1,'#8f746900')
+    g.fillStyle=lift
+    g.globalCompositeOperation='color-dodge';g.globalAlpha=.6;g.fillRect(-cx,-cy,w,h)
    }
    g.restore()
   }
