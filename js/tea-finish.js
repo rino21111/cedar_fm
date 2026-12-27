@@ -122,6 +122,43 @@ window.TeaFinish=(()=>{
   }
   return c
  }
+ // The moonlit glade shines straight back off the varnish. Like the
+ // canopy light, the ripples are painted once and cut to the open panes.
+ let sheen
+ function moonSheen(){
+  const c=document.createElement('canvas')
+  c.width=860;c.height=200
+  const g=c.getContext('2d'),{dot,noise}=SceneRaster.pens(g)
+  const patch=SceneRaster.dapple(noise)
+  for(let y=0;y<200;y+=2){
+   // The seat shades the first boards. The far end dies away slowly.
+   const fade=min(1,(y+4)/22)*(1-y/200)**1.3
+   for(let x=0;x<860;x+=2){
+    const v=patch(x/27,y/58)+.62*patch(x/15,y/5)+.24*patch(x/6,y/3)
+    const tone=v<-.45?0:v<-.12?1:v<.2?2:v<.55?3:4
+    g.globalAlpha=fade*[.1,.2,.31,.43,.56][tone]
+    dot(x,y,tone<3?'#2f55ad':'#4a7bd6',2)
+   }
+  }
+  return c
+ }
+ function moonlight(g,s,dusk){
+  sheen??=moonSheen()
+  g.save()
+  g.resetTransform();g.clip(floor)
+  g.globalCompositeOperation='lighter'
+  // Two cuts, one inside the other, keep the edge of each pane soft.
+  g.globalAlpha=.5*dusk*(1-.45*s.rain)
+  for(const inset of [2,12]){
+   g.save();g.beginPath()
+   for(const [a,b] of aperture[3]){
+    const x=round(a*4/3)+inset,w=round(b*4/3)-inset-x
+    if(a>500&&w>0)g.rect(x,458,w,200)
+   }
+   g.clip();g.drawImage(sheen,718,458);g.restore()
+  }
+  g.restore()
+ }
  function sunlight(g,s,night,bars){
   const gaps=aperture[3]=openings(bars)
   if(night)return
@@ -669,6 +706,6 @@ window.TeaFinish=(()=>{
   steam(g,s,t)
   g.restore()
  }
- const ahead=()=>{light??=canopyLight()}
- return {paint,animate,sunlight,aperture,ahead}
+ const ahead=()=>{light??=canopyLight();sheen??=moonSheen()}
+ return {paint,animate,sunlight,moonlight,aperture,ahead}
 })()

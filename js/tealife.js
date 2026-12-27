@@ -289,7 +289,13 @@ window.TeaLife=(()=>{
   }
   if(dusk){
    g.save();g.globalAlpha=dusk
-   rect(g,542,81,640,167,'#071137d2')
+   // Moonlight cools the leaves first and is then multiplied, so the
+   // trunks and the undersides of the rocks stay dark in it.
+   g.globalCompositeOperation='color';g.globalAlpha=.55*dusk
+   rect(g,542,81,640,167,'#3a68a8')
+   g.globalCompositeOperation='multiply';g.globalAlpha=dusk
+   rect(g,542,81,640,167,'#41689f')
+   g.globalCompositeOperation='source-over'
    glow(g,mid,198,117,110,'#72cddd',.23)
    if(watch==='hart'){
     glow(g,944+bank,191,85,74,'#afedff',.22*visitor)
@@ -329,7 +335,7 @@ window.TeaLife=(()=>{
    g.restore()
   }
   g.restore()
-  if(refined)TeaFinish.sunlight(g,s,night,bars)
+  if(refined){TeaFinish.sunlight(g,s,night,bars);if(dusk)TeaFinish.moonlight(g,s,dusk)}
  }
  let dialCel,atMinute
  function dial(g,m){
@@ -387,7 +393,7 @@ window.TeaLife=(()=>{
    const m=matte.getContext('2d')
    // Opaque where the night is full. It is multiplied over the room, so
    // black iron and the seams of the wood stay black under it.
-   rect(m,0,0,1620,540,'#414b74')
+   rect(m,0,0,1620,540,'#4f5c90')
    rect(m,0,0,1620,46,'#26304f')
    rect(m,381,118,70,127,'#1c3670')
    m.globalCompositeOperation='destination-out'
