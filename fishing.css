@@ -106,3 +106,27 @@
 
 .fs-index .fs-afterdark[aria-pressed=true]{transform:none;background:#a9dbd255;box-shadow:inset 0 0 0 2px #1c616c}
 .fs-glimmer canvas{filter:drop-shadow(0 .22em .1em #46211992) drop-shadow(0 0 .6em #6ff8ff9c)}
+/* Cloth-bound field guide with printed plates. The pages stay clear of the
+   ruling that used to run through the fish and the words. */
+.fs-binding{
+  --e:max(2px,round(.222dvh,1px));
+  border:var(--e) solid #26141a;border-radius:0;
+  background:
+    repeating-linear-gradient(90deg,#3a171426 0 var(--e),transparent var(--e) calc(2*var(--e))),
+    repeating-linear-gradient(#c9764018 0 var(--e),transparent var(--e) calc(2*var(--e))),
+    #743722;
+  box-shadow:inset 0 var(--e) #c0733f,inset var(--e) 0 #98502d,inset 0 calc(-1*var(--e)) #4a2019,inset calc(-1*var(--e)) 0 #57281c,
+    0 calc(2*var(--e)) #3c1c1c,0 calc(4*var(--e)) #1b1019;
+}
+.fs-heading button+button{margin-left:0}
+.fs-done{border-radius:0;border:0;background:linear-gradient(#ffe6ae 0 80%,#f3cd8c 80%);box-shadow:inset 0 var(--e,2px) #fff6d2,0 var(--e,2px) #ae562d,0 calc(2*var(--e,2px)) #331a1e}
+.fs-keep{background:linear-gradient(#2c665a 0 80%,#235348 80%);box-shadow:inset 0 var(--e,2px) #6fa08c,0 var(--e,2px) #19332e,0 calc(2*var(--e,2px)) #331a1e}
+.fs-index,.fs-entry{
+  border-radius:0;
+  background:repeating-linear-gradient(#d9ae6a17 0 var(--e),transparent var(--e) calc(3*var(--e))),#ffecc3;
+  box-shadow:inset 0 var(--e) #fff8df,inset calc(-1*var(--e)) 0 #ecd09b,0 var(--e) #c99a63,0 calc(2*var(--e)) #ffe3ae,0 calc(3*var(--e)) #a86f4a;
+}
+.fs-index button{border-radius:0;background:none}
+.fs-index button:hover{background:#f7d79a}
+.fs-index button[aria-pressed=true]{transform:none;background:#ffd387;box-shadow:inset 0 0 0 var(--e) #b1502e}
+.fs-details{border-top:var(--e) solid #dcb880}
