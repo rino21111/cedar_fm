@@ -4,14 +4,14 @@ window.BrewStation=(()=>{
  'use strict'
  // The plate cache keys on this function. Suppress the painted pieces
  // only where a fitted ceramic will take their place in the live pass.
- const variations=Array.from({length:16},(_,i)=>art=>plate(art,i&1,i&2,i&4,i&8))
+ const variations=Array.from({length:8},(_,i)=>art=>plate(art,i&1,i&2,i&4))
  function select(s){
   const away=s?.discover&&Mementos.kitchenCup(s)!=='white'
   const dish=!!s&&!!window.Ceramics?.fitted?.(s,'dog')
   const cone=!!s&&!!window.Ceramics?.fitted?.(s,'dripper')
-  return variations[(away?1:0)+(dish?2:0)+(cone?4:0)+(s?.kitchenArt==='refined'?8:0)]
+  return variations[(away?1:0)+(dish?2:0)+(cone?4:0)]
  }
- function plate(art,clear,ownDish,ownCone,tiled){
+ function plate(art,clear,ownDish,ownCone){
   const c=document.createElement('canvas'),g=c.getContext('2d')
   c.width=art.naturalWidth;c.height=art.naturalHeight;g.drawImage(art,0,0)
   SpringPortrait.nook(g,art,ownDish)
@@ -32,11 +32,6 @@ window.BrewStation=(()=>{
    g.fillStyle=shadow;g.fillRect(666,276,26,27)
   }
   g.scale(c.width/960,c.height/540)
-  if(tiled){
-   // Refined tiles and stone sit behind the coffee things, right up to
-   // their outlines.
-   g.save();g.scale(.75,.75);KitchenCounter.paint(g,art.key,null,'tile');g.restore()
-  }
   const ink=night?'#1e111c':'#401a12'
   const hot=night?'#ffae44':'#fff1ab',light=night?'#ffd990':'#fff9dd'
   function line(points,fill,stroke,w=.95){
@@ -163,10 +158,19 @@ window.BrewStation=(()=>{
   const rim=window.Ceramics?.home?.(g,s,'dripper',356,154.5,27,24,{angle:.23})
   if(!q&&s.coffee!=='ready')return false
   g.save()
-  if(rim){
+  const {oval,dot}=SceneRaster.pens(g)
+  if(refined&&!rim&&q&&['rinse','empty','load','level','pour','drain'].includes(q.phase)){
+   // Folded paper standing just above the red rim.
+   const paper=night?'#d6995c':'#f1daac'
+   g.save();g.scale(.75,.75)
+   for(let y=176;y<181;y++)dot(461+(y>178),y,paper,29-2*(y>178))
+   oval(475,181,13,1,paper);oval(475,176,14,2,night?'#efb578':'#fff2cd')
+   oval(475,176,12,1,night?'#976444':'#b98557')
+   g.restore()
+  }else if(rim){
    g.translate(rim.x,rim.y);g.scale(rim.rx/11,1);g.translate(-356,-136)
   }
-  if(q&&['rinse','empty','load','level','pour','drain'].includes(q.phase)){
+  if((rim||!refined)&&q&&['rinse','empty','load','level','pour','drain'].includes(q.phase)){
    g.beginPath();g.moveTo(345,135.8);g.lineTo(346,132);g.quadraticCurveTo(355,129,366,131.85)
    g.lineTo(367,135.8);g.quadraticCurveTo(356,139,345,135.8)
    g.fillStyle=night?'#d6995c':'#f1daac';g.fill()
@@ -175,7 +179,6 @@ window.BrewStation=(()=>{
   }
   const water=refined&&(q?.phase==='rinse'||q?.phase==='empty')
   if(refined&&['level','pour','drain'].includes(q?.phase)){
-   const {oval,dot}=SceneRaster.pens(g)
    g.save();g.scale(.75,.75)
    oval(475,176,11,1,'#4e2418')
    for(let i=0;i<7;i++)dot(466+i*3,176+i%2,'#bb753c')
@@ -184,6 +187,19 @@ window.BrewStation=(()=>{
   g.restore()
   const fraction=water?Math.min(1,q.water/220):s.coffee==='ready'?1:Math.min(1,(q?.brewed||0)/220)
   if(fraction<=0)return false
+  if(refined){
+   // One row of pixels at a time, inside the server KitchenCounter draws.
+   const top=227-Math.round(15*fraction)
+   g.save();g.scale(.75,.75)
+   for(let y=top;y<228;y++){
+    const a=Math.min(12,7+Math.round((y-206)*.32))
+    dot(475-a,y,water?'#60959fa8':'#3a110fe6',2*a+1)
+    if(y===top)dot(475-a,y,water?'#cfe0cf':'#8a3a12',2*a+1)
+    if(y>top+1&&y<224)dot(475-a+1,y,'#ffd18699',2)
+   }
+   g.restore()
+   return s.calm?false:rim||true
+  }
   const y=170-11*fraction,w=8.7-2*fraction
   g.fillStyle=water?'#60959f91':'#3a110fdb';g.beginPath();g.moveTo(356-w,y)
   g.lineTo(347.5,168);g.quadraticCurveTo(355,173,364.6,168);g.lineTo(356+w,y);g.fill()
