@@ -181,7 +181,10 @@ window.Inlet=(()=>{
     g.globalAlpha=1
    }
   }
-  if(dusk){
+  // The driveway around it takes the moonlight pass. One blue multiply
+  // here would leave the island olive and the water bright.
+  if(dusk&&yard)WeatherArt.moonlight(g,0,-120,1440,560,dusk)
+  else if(dusk){
    g.globalAlpha=dusk
    g.globalCompositeOperation='multiply'
    g.fillStyle='#354a87';g.fillRect(0,0,1440,320)
