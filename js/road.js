@@ -575,19 +575,26 @@ function wayside(g,q,w,s,t,X,hand){
    halo(g,u,b,17,col+'a8');rect(g,u-2,b-2,5,5,col)
    if(s.discover.worksOpen)rect(g,u-1,b-1,3,2,'#e4ffc4')
   }
-  if(s.minute>=1110||s.minute<325){
+  const late=evening(s)
+  if(late){
    const [dx,dy]=porches[key]
-   halo(g,left+dx,top+dy,70,'#ffa32aaf')
+   g.save();g.globalAlpha=late
+   halo(g,left+dx,top+dy,70,'#ffa32aaf');g.restore()
   }
  }
 }
 // Coordinates of the actual porch lanterns, local to each plate.
 const porches={yard:[318,66],shed:[126,135],halt:[182,133]}
+// The lanterns come up as the light goes, and are full before it is dark.
+const evening=s=>clamp(WeatherArt.hour(s).night*2)
 function glowNight(g,w,s,q){
- if(s.minute>=325&&s.minute<1110)return
- g.save();g.globalAlpha=.66
+ const late=evening(s),clear=max(.66*late,.45*WeatherArt.hour(s).rain)
+ if(clear<.01)return
+ g.save();g.globalAlpha=clear
  signs(g,q,s,0,w,(u)=>snap(w*.5+u-q.cam),true)
  g.restore()
+ if(!late)return
+ g.save();g.globalAlpha=late
  for(const [x,y,b,h,key,kind] of q.hits){
   // Shines only until it has been found.
   if(kind==='ring'&&!s.discover.bellPath){halo(g,x+64, y+60,50,'#ffbf4490')}
@@ -602,6 +609,7 @@ function glowNight(g,w,s,q){
    }
   }
  }
+ g.restore()
 }
 // Small mountain lakeside details keep the exposed portions of the ride alive.
 function water(g,w,c,t,top,light){

@@ -770,14 +770,15 @@ function overlay(g){
  burning.setTransform(g.getTransform())
  return c
 }
-// The night wash falls on everything alike. Give the handcar and the two
-// aboard some of their own colour back, as moonlight does elsewhere.
+// The night wash falls on everything alike. Give whoever is riding some of
+// their own colour back, as they keep it on foot. Most of all at dusk,
+// before the lamps are any use. A wet day greys them less than the hills.
+const own=s=>{const {night:u,rain}=WeatherArt.hour(s);return .42*min(1,2*u)+.2*sin(PI*u)+.42*rain}
 function moonlit(g,s,car){
- const dark=WeatherArt.hour(s).night
- if(dark<.02)return
+ if(own(s)<.01)return
  const c=overlay(g)
  burning.save();car(burning);burning.restore()
- g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=dark*.3
+ g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=own(s)
  g.drawImage(c,0,0);g.restore()
 }
 function nightLenses(g,q,s,w,car){
@@ -1383,7 +1384,7 @@ function boardRide(s,api){
   function paint(w){
    q.upper=P.lift;q.lower=P.h-540-q.upper
    g.save();g.translate(0,q.upper)
-   const lamp=night(s)||s.bikeLight
+   const lamp=WeatherArt.hour(s).night>.5||s.bikeLight
    landscape(g,q,s,t,w)
    const level=x=>422+q.drop(x),bikeY=q.drop(q.x)+q.line*38
    q.bikeY=422+bikeY
@@ -1441,7 +1442,7 @@ function boardRide(s,api){
    for(const [y,draw] of walkers)if(y>q.bikeY-bikeY+q.line*38)draw()
    CedarRoad.foreground(g,q,w,false)
    weather(g,w,s,t,q)
-   if(night(s)){g.save();g.translate(q.x,SceneRaster.snap(q.bikeY));g.scale(q.dir,1);g.globalAlpha=.42;g.drawImage(buffer,-112.5,-177,225,198);g.restore()}
+   if(own(s)>.01){g.save();g.translate(q.x,SceneRaster.snap(q.bikeY));g.scale(q.dir,1);g.globalAlpha=own(s);g.drawImage(buffer,-112.5,-177,225,198);g.restore()}
    CedarRoad.glowNight(g,w,s,q)
    if(lamp){
     g.save();g.translate(q.x,q.bikeY);g.scale(q.dir,1);g.rotate(tilt)
