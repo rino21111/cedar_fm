@@ -61,6 +61,8 @@ body:has(#modal[open]) #hud [data-act]{visibility:hidden}
 /* The projector stands in the middle of the rec hall. Keep the
    buttons and messages on the floor beside it. */
 @media(min-aspect-ratio:1/1){#game.reels #quick{left:80%}#game.reels #feedback{left:60%}}
+/* Held upright, the projector fills the width. The roof beam is clear. */
+@media(max-aspect-ratio:1/1){#game.reels #feedback{bottom:auto;top:max(8.5%,calc(env(safe-area-inset-top) + 56px))}}
 #quick button{touch-action:none;width:var(--tool);height:var(--tool);outline-offset:-5px;opacity:.86;background:radial-gradient(closest-side,#120c169c 30%,#120c1600)}
 #quick i{pointer-events:none}
 #game.resting #quick button{opacity:.74}
