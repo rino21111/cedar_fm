@@ -285,7 +285,47 @@
    box(x,338,6,5,'#291622');dot(x+1,338,lit,4)
   }
  }
- // The rest of the blanket, seen between the tubes of the guard rail. The
+ // Yesterday's storm on the weather chart above the receivers. Pressure lines
+// ring the low over the water, and a front trails off it toward the coast.
+function chart(g,dark){
+  const {box,line}=SceneRaster.pens(g)
+  const [paper,land,low,sea,deep,coast,bars,red,blue]=dark?
+   ['#5d4a4e','#6b5250','#594549','#3f4a68','#374160','#2a2238','#1f2746','#a23f35','#27356b']:
+   ['#efc79c','#e9c08c','#d8a878','#8dabb6','#7a9baa','#7a4f45','#3f618c','#cf4030','#2b4b86']
+  const L=241,T=98,R=325,B=153
+  const west=x=>126-(x-L)*.68+2.4*sin(x*.31)+1.3*sin(x*.83)
+  const east=x=>153-(x-287)*.86+2.2*sin(x*.37+1)+1.2*sin(x*.91)
+  const bay=(x,y)=>((x-257)/5)**2+((y-103)/6)**2<1
+  const ground=(x,y)=>(y<west(x)&&!bay(x,y))||y>east(x)
+  const ring=(x,y)=>Math.floor((Math.hypot((x-286)/1.35,y-118+(x-286)*.16)+1.5)/6)
+  for(let y=T;y<=B;y++)for(let x=L;x<=R;x++){
+   const on=ground(x,y)
+   let k=on?land:sea
+   if(on&&(y<west(x)-13||y>east(x)+11))k=low
+   if(!on&&ring(x,y)<2)k=deep
+   if(on!==ground(x+1,y)||on!==ground(x,y+1))k=coast
+   else if(ring(x,y)!==ring(x+1,y)||ring(x,y)!==ring(x,y+1))k=bars
+   box(x,y,1,1,k)
+  }
+  // The front, with its teeth on the side it is moving toward.
+  let last
+  for(let i=0;i<=20;i++){
+   const q=i/20,x=round(290+24*q-11*q*q),y=round(122+27*q)
+   if(last)line(...last,x,y,blue,1)
+   if(i%5===3){box(x+1,y-1,1,3,blue);box(x+2,y,1,1,blue)}
+   last=[x,y]
+  }
+  last=null
+  for(let i=0;i<=14;i++){
+   const q=i/14,x=round(291+30*q),y=round(116-5*q-5*q*q)
+   if(last)line(...last,x,y,red,1)
+   if(i%5===3)box(x-1,y-2,3,2,red)
+   last=[x,y]
+  }
+  // L for low, on a scrap of clear paper.
+  box(282,113,7,9,paper);box(284,115,1,5,red);box(284,119,3,1,red)
+}
+// The rest of the blanket, seen between the tubes of the guard rail. The
  // stripes line up with the hem, then lean back over the mattress.
  function blanket(g,dark){
   const {box,dot,noise}=SceneRaster.pens(g),p=SceneRaster.shape(g)(0,0)
@@ -421,7 +461,7 @@
  }
  function observatory(g,s,key){
   const dark=key==='summit-night'
-  boards(g,dark);survey(g,dark);rack(g,dark);loft(g,dark)
+  boards(g,dark);chart(g,dark);survey(g,dark);rack(g,dark);loft(g,dark)
  }
  const samples=new Float32Array(512)
  function receive(g,s,monitor,dark){
