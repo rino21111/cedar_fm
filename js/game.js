@@ -1037,12 +1037,13 @@ const yardJob=[['yard','props',...roomArt.yard],outside('yard')]
 const lookoutJob=[['deck','deck-night'],night=>s.deckArt==='refined'&&DeckValley.ahead(Scene.art(night?'deck-night':'deck'))]
 const shoreJob=[['lake','props'],night=>s.beachArt==='refined'&&(LakeFerns.ahead()||outside('lake')(night))]
 const boatJob=[['voyage','offshore','inlet-sky'],()=>Voyage.ahead(s)]
+const trailJob=[['trail','props',...roomArt.trail],outside('trail')]
 const porchJob=[['deck','deck-night'],porch]
 const nextDoor={
  bed:[porchJob],kitchen:[porchJob,yardJob],music:[yardJob],
- yard:[[['lake'],woodland],[['trail','props',...roomArt.trail],outside('trail')]],
- trail:[shoreJob],lake:[stop('spring')],spring:[shoreJob],sauna:[stop('spring')],passage:[shoreJob],
- boathouse:[boatJob,stop('island'),stop('camp')],island:[boatJob,shoreJob],camp:[lookoutJob,boatJob],
+ yard:[[['lake'],woodland],trailJob],
+ trail:[shoreJob,yardJob,stop('spring')],lake:[stop('spring')],spring:[trailJob,shoreJob],station:[yardJob],sauna:[stop('spring')],passage:[shoreJob],
+ lodge:[stop('camp')],boathouse:[shoreJob,boatJob,stop('island'),stop('camp')],island:[boatJob,shoreJob],camp:[lookoutJob,boatJob],
  shed:[stop('meadow')],meadow:[stop('halt'),stop('shed')],halt:[stop('meadow')]
 }
 let aheadTimer

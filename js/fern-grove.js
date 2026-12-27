@@ -59,6 +59,9 @@ window.FernGrove=(()=>{
   ridge([0,40,420,67,606,129,678,147,797,72,944,28,1280,8],wash(123,202,'#184c7c','#277f9a'),8)
   ridge([0,15,410,85,632,180,693,156,886,71,1280,4],wash(132,275,'#14426c','#154c6b'),9)
   yield
+  yield*stand(pen)
+ }
+ function*stand(pen){
   for(let j=0;j<26;j++){
    const x=389+j*19,h=70+abs(642-x)*.45+21*cos(x*1.3)
    pine(pen,x,184-h,h*.37,h,mist,false,4*sin(x))
@@ -438,6 +441,18 @@ window.FernGrove=(()=>{
   g.drawImage(source,0,0)
   g.restore()
  }
+ // The trees alone, for the weather over the hills behind them.
+ function*standing(g){
+  const pen=SceneRaster.shape(g),p=pen(0,0)
+  g.globalAlpha=.8;yield*stand(pen);g.globalAlpha=1
+  yield
+  trunks(pen,p);yield
+  giant(g,pen,p,true);yield
+  // The crown names its moving shoots again. Those are already known.
+  const shoots=tips.slice()
+  crown(g,pen,p)
+  tips.splice(0,tips.length,...shoots)
+ }
  function animate(g,s,t,night,dawn){
   if(s.calm||night)return
   const rain=s.rain||0
@@ -467,5 +482,5 @@ window.FernGrove=(()=>{
   shrub(pen,x,y,w,h,4,brushSun)
   tassel(pen,x+w*.43,y-h*.5,w*.23,h*.93,cedar,4)
  }
- return {paint,steps,animate,moss,pine,shrub,boulder,spray,tassel,cedar,shade,valley,mist,sun}
+ return {paint,steps,animate,standing,moss,pine,shrub,boulder,spray,tassel,cedar,shade,valley,mist,sun}
 })()

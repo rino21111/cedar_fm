@@ -358,6 +358,18 @@ window.WeatherArt=(()=>{
   station:[688,161,205,259],camp:[258,125,165,242],island:[277,119,148,216],
   spring:[497,61,98,112]
  }
+ // Ironwork and trees added in front of a view are not in its source
+ // painting. Keep their outline, which is slow to draw. Woods gets it
+ // ready with the rest of the scenery.
+ const outlines=new Map()
+ const standing=s=>s.room==='spring'?s.springArt==='refined'&&FernGrove.standing:window.RoomArt?.get(s)?.standing
+ function*outline(s){
+  const paint=standing(s)
+  if(!paint||outlines.has(s.room))return
+  const front=sheet(1280,424),work=paint(front)
+  if(work)yield*work
+  outlines.set(s.room,front.canvas)
+ }
  let lastVista,depth,skylight
  function matte(img,s){
   const room=s.room
@@ -372,6 +384,8 @@ window.WeatherArt=(()=>{
   }
   const p=pixels.data
   const [,horizon,,end]=openings[room]
+  for(const _ of outline(s));
+  const front=outlines.get(room)
   for(let j=0;j<424;j++){
    const y=j*.75,vertical=smooth((end-y)/49),sky=smooth((horizon+19-y)/65)
    for(let i=0;i<1280;i++){
@@ -390,18 +404,16 @@ window.WeatherArt=(()=>{
 
     // A panning strip of mountains replaces the little island in the
     // center. Do not leave its silhouette punched through those clouds.
-    const gap=room==='island'?smooth((x-105)/48)*smooth((372-x)/34):0
+    // The hills behind the camp and the falls are new, and what stands
+    // in front of them is cut out below.
+    const gap=room==='island'?smooth((x-105)/48)*smooth((372-x)/34):(room==='camp'||room==='spring')&&front?1:0
     p[k+3]=round(255*max(gap,blue,cloud)*gate)
    }
   }
   plate.putImageData(pixels,0,0)
-  // Ironwork added in front of the view is not in the source painting.
-  const standing=window.RoomArt?.get(s)?.standing
-  if(standing){
-   const front=sheet(1280,424)
-   standing(front)
+  if(front){
    plate.globalCompositeOperation='destination-out'
-   plate.drawImage(front.canvas,0,0)
+   plate.drawImage(front,0,0)
   }
   lastVista=room;depth=plate.canvas
   skylight??=sheet(1280,424)
@@ -698,5 +710,5 @@ window.WeatherArt=(()=>{
   radial(g,x,103,width*.96,578,night?'#cfe9ff':'#e1edff')
   g.restore()
  }
- return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,wetGround,overcast,moonlight,lowSun,hour,late,grade,wall,settle,airlight,breath,flash}
+ return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,outline,wetGround,overcast,moonlight,lowSun,hour,late,grade,wall,settle,airlight,breath,flash}
 })()
