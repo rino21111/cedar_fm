@@ -677,20 +677,41 @@ function controls(){
  const keys=[s.keys.up,s.keys.left,s.keys.down,s.keys.right].join('').toUpperCase()
  // A touch screen has no keys, so its card names only taps and drags.
  const touch=matchMedia('(pointer:coarse)').matches,or=(tap,type)=>touch?tap:type
- const outdoor={
-  bed:'Fold a paper airplane on the low shelf by the cushion. Drag the curtain across the window. Compare bedroom art in Settings'+(touch||!trial||Object.values(s.keys).includes('h')?'.':' or press H.'),
-  music:'Tap the floor '+or('','or use the arrows ')+'to walk while playing the guitar'+(s.discover.instruments?.sax?' or sax.'+or('',' Shift with the arrows changes breath or bends a sax note.'):'.')+' Choose a record from the shelf to the right of the turntable, then tap the platter. Drag the needle to another part of the side, or turn the record by hand to scratch it. The paper tabs open liner notes. At the lathe beside the guitar, choose a recording and a photo you developed downstairs. The four-track is there if you want to mix several parts.',
-  kitchen:'Tap the stove to make pancakes. Once you mark a favorite tea, use the copper kettle beside the coffee dripper to make it. Pick basil at the window for the pizza oven. The freezer holds ice cream. Open the lower door for an apple. Use the cone by the toaster for pour-over coffee. At the newspaper, drag between squares'+or('.',' or use the arrows. Backspace retraces a step. Page Up and Page Down turn the page.'),
-  deck:(window.PaperFold?.latest(s)?'Tap the plane on the rail above the chair to fly it again. ':'')+'Tap the chimes from left to right'+or('',' or use 1–5')+'. At the table, tap a plate to eat or the flask to pour coffee.',
+ // A room with several things to try gets a line for each of them.
+ const here={
+  bed:[['Shelf','Fold a paper airplane on the low shelf by the cushion.'],['Curtain','Drag it across the window.'],
+   ['Art','Compare styles in Settings'+(touch||!trial||Object.values(s.keys).includes('h')?'.':' or press H.')]],
+  music:[['Guitar','Tap the floor '+or('','or use the arrows ')+'to walk while you play.'],
+   ...(s.discover.instruments?.sax?[['Sax','You can walk while you play this too.'+or('',' Shift with the arrows changes breath or bends a note.')]]:[]),
+   ['Records','Choose one from the shelf to the right of the turntable, then tap the platter. The paper tabs open liner notes.'],
+   ['Needle','Drag it to another part of the side, or turn the record by hand to scratch it.'],
+   ['Lathe','Cut a record from a recording and a photo you developed downstairs.'],
+   ['Four-track','Mix several parts together.']],
+  kitchen:[['Stove','Tap it to make pancakes.'],['Coffee','Use the cone by the toaster for pour-over.'],
+   ['Tea','Once you mark a favorite, make it in the copper kettle beside the coffee dripper.'],
+   ['Fridge','The freezer holds ice cream. Open the lower door for an apple.'],
+   ['Basil','Pick some at the window for the pizza oven.'],
+   ['Newspaper','Drag between squares'+or('.',' or use the arrows. Backspace retraces a step. Page Up and Page Down turn the page.')]],
+  deck:[...(window.PaperFold?.latest(s)?[['Plane','Tap it on the rail above the chair to fly it again.']]:[]),
+   ['Chimes','Tap them from left to right'+or('',' or use 1–5')+'.'],['Table','Tap a plate to eat or the flask to pour coffee.']],
   passage:or('Turn the red wheels to bring the water to the brass marks. Then sound the pipes.','Turn the red wheels or press 1–4. Z undoes a turn. Space tests the pipes.'),
   glasshouse:or('Choose a flower, then tap the pond to drop a pebble.','Choose a flower with 1–3. Aim with the arrows, hold Shift for finer steps and press Space to drop a pebble.'),
   spring:or('Tap the rope. Tap again to let go. Tap the water to swim.','Tap the rope. Release with a tap or Space. Swim with a tap or the arrows. R takes you back to the rope.'),
-  sauna:'The wheel and kiln are on the left. The kettle is on the right. Tap the window to slide it open. The book on the rug keeps your recipes. Tap the cup '+or('','or press V ')+'for a sip.',
-  shed:'Tap a sign to ride to that stop. Hold left or right to pedal, then coast or '+or('hold Brake. Tap a building to park. On the inspection loop, alternate left and right.','brake with Space. Use Enter to park. On the inspection loop, alternate the arrows and brake with Space.'),
+  sauna:[['Pottery','The wheel and kiln are on the left.'],['Tea','The kettle is on the right. The book on the rug keeps your recipes.'],
+   ['Cup','Tap it '+or('','or press V ')+'for a sip.'],['Window','Tap it to slide it open.']],
+  shed:[['Bicycle','Tap a sign to ride to that stop. Hold left or right to pedal, then coast or '+or('hold Brake. Tap a building to park.','brake with Space. Use Enter to park.')],
+   ['Handcar',or('Alternate left and right around the inspection loop.','Alternate the arrows around the inspection loop and brake with Space.')]],
   halt:'The bicycle is to the left. Tap a sign to ride there or '+or('hold left or right to pedal. Tap a building to park.','pedal with the arrows. Use Enter near a stop to park.'),
-  meadow:'Find the two-line kite in the grass beyond the honey stand. Tap a sign to ride. '+or('','B rings the bell. ')+'On the swing, tap the seat '+or('','or press Space ')+'to push. Pick flowers beside the path.',
-  ski:or('Tap anywhere to jump and keep holding to flip. In the air, tap again to flip. Landing a flip makes the skis run faster. On the ice, tap as he lands to skip. On a rope, tap to leap off.','There is one thing to press: Space, Enter, Up or ▲, or the mouse button. Press to jump and keep holding to flip. In the air, press again to flip. Landing a flip makes the skis run faster. On the ice, press as he lands to skip. On a rope, press to leap off.')+' Link things together before the bar runs out and they multiply. Home ends the run.',
-  station:'The PEAK sign starts the climb or takes you back to your last stop. The gondola runs to anywhere you have been. '+(s.discover.ski?.runs?'The skis by the car take you back up for another run. ':'')+or('Tap the switches, then pull the starter down. At the key, tap for a dot and hold for a dash.','Use 1–4 for the switches and Enter for the starter. At the key, use dots and dashes. Enter ends a letter and S stamps your call.'),
+  meadow:[['Kite','The two-line kite is in the grass beyond the honey stand.'],['Bicycle','Tap a sign to ride.'+or('',' B rings the bell.')],
+   ['Swing','Tap the seat '+or('','or press Space ')+'to push.'],['Flowers','Pick them beside the path.']],
+  ski:[['Jump',or('Tap anywhere.','Press Space, Enter, Up or ▲, or the mouse button.')],
+   ['Flip','Keep holding, or '+or('tap','press')+' again in the air. Landing one makes the skis run faster.'],
+   ['Ice',or('Tap','Press')+' as he lands to skip.'],['Rope',or('Tap','Press')+' to leap off.'],
+   ['Score','Link things together before the bar runs out and they multiply.'],['Home','Ends the run.']],
+  station:[['Climb','The PEAK sign starts it or takes you back to your last stop.'],['Gondola','It runs to anywhere you have been.'],
+   ...(s.discover.ski?.runs?[['Skis','They take you back up for another run.']]:[]),
+   ['Starter',or('Tap the switches, then pull it down.','Use 1–4 for the switches and Enter to start.')],
+   ['Line bell',or('Tap the key for a dot and hold it for a dash.','Key dots and dashes. Enter ends a letter and S stamps your call.')]],
   lanternwood:'Run left or right. Hold '+or('','Space, Up or ')+'▲ to jump and catch the edge. Keep holding to pull up. On a thin crack, move along it and jump again. Catch the rope the same way, then jump as you swing up.',
   weepingstair:'Hold '+or('','Space, Up or ')+'▲ to jump and reach. Move along a crack and jump again to push off. On a rope, jump on the upswing. Hold jump and follow the leaves through the rising spray.',
   sleepingstones:'Hold jump to catch the tops of the boulders or hop the low stones at the waterline. Move along a thin crack and jump again. On the rope, lean toward the far bank and leap on the upswing.',
@@ -700,25 +721,38 @@ function controls(){
   ravine:'Ring the trail bell. Follow PEAK to climb. The gondola runs down to the station and back up to anywhere you have been.',
   timberline:'Tap the water to rest by the tarn. Tap the path to stand up. Follow PEAK to keep climbing or take the gondola down.',
   saddle:'Follow PEAK to the right for Windward Ice.'+or('',' Hold Shift to jog in either direction.')+(!touch&&s.discover.binoculars?' Press N to watch the ridge.':''),
-  crest:'The red door leads inside. The skis stand at the far end, past the cairn. Tap them, or walk off the end of the peak, to ski down to the station. Free the last wheel, then ride the gondola to anywhere you have been.',
+  crest:[['Red door','It leads inside.'],['Skis','They stand at the far end, past the cairn. Tap them, or walk off the end of the peak, to ski down to the station.'],
+   ['Gondola','Free the last wheel, then ride to anywhere you have been.']],
   refuge:'Try the stove, the mug and the open register. Rest on the bunk or stop by the window.',
-  summit:'Drag the sky and tap two stars from the chart.'+or('',' Arrows aim, Space marks a star. Page Up and Page Down turn the chart. H gives a hint. At the radio, arrows pick a tune and Enter broadcasts. A opens the arrangement, Space previews and Enter saves.'),
-  gameroom:'Tap the shelf under the plant to move or turn a game box. Sit at the table or tap the board. Choose Fight to play or The March for a campaign. '+or('','Escape or ')+'× leaves your pieces set up. See your miniatures at the painting desk.',
-  basement:or('Drag to steer on the TV. Hold and release to launch a pinball, then tap each side to flip. On the railway, set the switches and send the train.','Drag or steer with the arrows on the TV. Hold Space to launch a pinball and use the arrows for the flippers. On the railway, P opens the photos. Use 1–5 to inspect the parts, H for the timetable, A–C for switches and Enter to send the train.'),
-  boathouse:'Tap a landing on the chart to cruise there. Drag '+or('','or use arrows ')+'to steer. Let go to coast. Tap a rise to fish there.'+or('',' E docks, F fishes, Home returns.'),
-  island:'Tap the boat to leave. At the model yacht, tap water '+or('to steer','or steer with arrows')+' toward the red buoy. Zigzag upwind. '+or('Flags change courses. The watch restarts.','Flags or 1–3 change courses. The watch or R restarts.'),
+  summit:[['Telescope','Drag the sky and tap two stars from the chart.'+or('',' Arrows aim, Space marks a star. Page Up and Page Down turn the chart. H gives a hint.')],
+   ['Radio',or('Pick a tune and broadcast it.','Arrows pick a tune and Enter broadcasts. A opens the arrangement, Space previews and Enter saves.')]],
+  gameroom:[['Shelf','Tap it under the plant to move or turn a game box.'],['Board','Choose Fight to play or The March for a campaign. '+or('','Escape or ')+'× leaves your pieces set up.'],
+   ['Desk','See your miniatures here.']],
+  basement:[['TV',or('Drag to steer.','Drag or steer with the arrows.')],
+   ['Pinball',or('Hold and release to launch, then tap each side to flip.','Hold Space to launch and use the arrows for the flippers.')],
+   ['Railway',or('Set the switches and send the train.','Use A–C for switches and Enter to send the train. 1–5 inspect the parts, H shows the timetable and P opens the photos.')]],
+  boathouse:[['Chart','Tap a landing to cruise there.'+or('',' Home returns.')],['Boat','Drag '+or('','or use arrows ')+'to steer. Let go to coast.'+or('',' E docks.')],
+   ['Fishing','Tap a rise'+or('',' or press F')+' to fish there.']],
+  island:[['Boat','Tap it to leave.'],['Yacht','Tap water '+or('to steer','or steer with arrows')+' toward the red buoy. Zigzag upwind.'],
+   ['Course',or('Flags change it. The watch restarts.','Flags or 1–3 change it. The watch or R restarts.')]],
   camp:'Tap the boat to head out again, or walk to the water on the left.',
-  lodge:or('Record a take on the piano, then','On the piano, the small letters are keyboard shortcuts. Record a take, then')+' choose a score and film at the projector.',
-  yard:'Use the tools above the bike for a tune-up. Tap the saddle to ride. Tap a sign for a stop, or hold left or right to pedal. Release to coast. '+or('Tap a building to park.','Space brakes, B rings the bell, Enter parks at a stop.'),
+  lodge:[['Piano','Record a take.'+or('',' The small letters are keyboard shortcuts.')],['Projector','Choose a score and film.']],
+  yard:[['Tools','Use them above the bike for a tune-up.'],
+   ['Bicycle','Tap the saddle to ride. Tap a sign for a stop, or hold left or right to pedal. Release to coast. '+or('Tap a building to park.','Space brakes, B rings the bell, Enter parks at a stop.')]],
   trail:or('Drag to look around. Hold a bird to photograph it.','Pan with a drag or the arrows. Hold a bird or press Space to photograph it. B opens your journal.'),
-  lake:(shore.aiming()||House.nearbyThrow(s)?'Throw the ball with a swipe'+or('',' or use arrows and Space')+'. Tap the stones and slide along the shore. Drag to turn a stone in your hand. Choose Ready, then flick right. '+or('','With keys, use arrows to search and turn, Enter to pick up and confirm, I to inspect again, then ↑ ↓ to aim and Space to throw. '):'')+'At the rod, hold for distance and release inside the rings. Strike when the float sinks. Hold to reel, ease off on a hard run.'+or('',' G opens the field guide. K keeps a fish for the grill.')
+  lake:[...(shore.aiming()||House.nearbyThrow(s)?[['Ball','Throw it with a swipe'+or('',' or use arrows and Space')+'.']]:[]),
+   ['Stones','Tap them and slide along the shore. Drag to turn a stone in your hand. Choose Ready, then flick right.'+or('',' With keys, use arrows to search and turn, Enter to pick up and confirm, I to inspect again, then ↑ ↓ to aim and Space to throw.')],
+   ['Rod','Hold for distance and release inside the rings. Strike when the float sinks. Hold to reel, ease off on a hard run.'+or('',' G opens the field guide. K keeps a fish for the grill.')]]
  }[s.room]
- panel('Controls','book','<div class="helpgrid">'+
+ const lines=list=>list.map(([name,text])=>'<kbd>'+name+'</kbd><span>'+text+'</span>').join('')
+ const grid=html=>'<div class="helpgrid">'+html+'</div>'
+ panel('Controls','book','<div class="help">'+
+  (here?block(names[s.room],Array.isArray(here)?grid(lines(here)):'<p>'+here+'</p>'):'')+
+  block('Anywhere',grid(
   (Discover.rooms[s.room]?.traverse?
    Discover.rooms[s.room]?.climb?'':'<kbd>Move</kbd><span>Tap a foothold, swipe toward it'+or('',' or use the arrows or '+keys)+'.</span>':
    '<kbd>Walk</kbd><span>Tap the floor'+or('. In portrait, swipe to pan',', use the arrows or press '+keys+'. Hold Shift to jog')+'.</span>')+
   '<kbd>Use</kbd><span>Tap an object'+or('',' or press '+s.keys.use.toUpperCase()+' near it')+'. '+or('Hold','Hover or hold')+' a tool to see its name.</span>'+
-  (outdoor?'<kbd>Here</kbd><span>'+outdoor+'</span>':'')+
   (touch?'':
   (trial&&artRooms[s.room]&&!Object.values(s.keys).includes('h')?'<kbd>H</kbd><span>Compare art styles. Shift + H goes back.</span>':'')+
   (trial&&!Object.values(s.keys).includes('g')?'<kbd>G</kbd><span>Compare the original walk with twice the frames.</span>':'')+
@@ -732,7 +766,7 @@ function controls(){
   (s.cup==='hand'?'<kbd>V</kbd><span>Take a sip</span>':'')+
   (s.discover.recorder?'<kbd>R</kbd><span>Recorder</span>':'')+
   (s.duck.room==='hand'?'<kbd>'+s.keys.call.toUpperCase()+'</kbd><span>Throw the duck</span>':'')+
-  '<kbd>F / M</kbd><span>Fullscreen or mute</span>')+'</div>'+
+  '<kbd>F / M</kbd><span>Fullscreen or mute</span>')))+'</div>'+
   row(touch?'':button('bind','Rebind keys'),button('settings','Settings')),{bind:rebind,settings})
 }
 function settings(){
