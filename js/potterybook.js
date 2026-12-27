@@ -8,6 +8,20 @@ window.PotteryBook=(()=>{
  const firings=['Low fire','High fire','Smoke']
  const racks=p=>[...(p.cups||[]),...(p.home||[])].filter(Boolean)
  const type=c=>c.kind?forms[window.PotteryHome?.slot?.(c)||c.kind]||'Cup':'Cup'
+ // Scaled down, the thin outline of the full-size pot breaks into dots.
+ // Ink the edge again at the size of the picture.
+ function outline(g){
+  const {width:w,height:h}=g.canvas
+  const image=g.getImageData(0,0,w,h),{data}=image
+  const solid=Uint8Array.from({length:w*h},(_,i)=>data[4*i+3]>127?1:0)
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const i=y*w+x
+   if(!solid[i])continue
+   if(x&&x<w-1&&y&&y<h-1&&solid[i-1]&&solid[i+1]&&solid[i-w]&&solid[i+w])continue
+   data.set([49,20,25,255],4*i)
+  }
+  g.putImageData(image,0,0)
+ }
  function portrait(c){
   const art=window.Ceramics
   const image=document.createElement('canvas')
@@ -15,6 +29,7 @@ window.PotteryBook=(()=>{
   const g=image.getContext('2d')
   const b=art.still(c,.26)
   const drawn=art.place(g,b,88,122,162,117)
+  outline(g)
   g.globalCompositeOperation='destination-over'
   // The shadow sits under the foot even on a wide, overhanging lip.
   const r=drawn.footRadius

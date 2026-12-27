@@ -70,8 +70,9 @@ window.Scrapbook=(()=>{
  }
  // Use the actual recorder shell, with the cassette's own handwritten label.
  let shell
- function cassette(g,{t,face,color}){
-  if(!shell){
+ function cassette(g,{t,face,color,still},s){
+  const deck=still?.(s)
+  if(!deck&&!shell){
    shell=new Image()
    const svg=face.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="430" height="262" ')
    shell.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
@@ -82,7 +83,7 @@ window.Scrapbook=(()=>{
    g.translate((w-430*scale)/2,(h-262*scale)/2)
    g.scale(scale,scale)
    g.imageSmoothingEnabled=true
-   g.drawImage(shell,0,0,430,262)
+   g.drawImage(deck||shell,0,0,430,262)
    g.fillStyle='#372c22';g.fillRect(36,36,37,30)
    g.fillStyle=color;g.fillRect(37,37,35,28)
    g.textAlign='center';g.fillStyle='#30281e';g.font='bold 20px Cedar,monospace'
@@ -94,7 +95,7 @@ window.Scrapbook=(()=>{
    g.fillText(t.field?.stamp||'CEDAR FM',215,186,358)
    g.restore()
   }
-  if(shell.naturalWidth)draw()
+  if(deck||shell.naturalWidth)draw()
   else shell.addEventListener('load',draw,{once:true})
  }
  function entries(s){
@@ -111,7 +112,7 @@ window.Scrapbook=(()=>{
    const details=[t.slot!=null?'Tape case':'Tape '+(t.id+1),!room&&place,weather,t.temporary&&'This visit only']
    result.push({id:'tape-'+t.id,title:t.name||details[0],kind:t.whole===false?'Sample':t.field?'Field recording':'Mix tape',
     room,day:/^Day \d+$/.test(day)?Number(day.slice(4)):undefined,minute:minute(time),duration:t.duration,
-    note:details.filter(Boolean).join(' · '),paint:g=>cassette(g,item),
+    note:details.filter(Boolean).join(' · '),paint:g=>cassette(g,item,s),
     // decodeAudioData takes ownership of its input. Leave the tape intact.
     play:end=>play(s,async ctx=>ctx.decodeAudioData(t.wave?t.wave.slice(0):(await CedarSampler.read(t.id)).wave),end)})
   }
