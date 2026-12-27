@@ -69,6 +69,13 @@ window.KitchenCounter=(()=>{
     g.globalAlpha=1
    }
   }
+  // One slab carries on behind the coffee things, toaster, taps and soap.
+  function slab(){
+   for(const [x,w] of [[1086,105],[401,577]]){
+    r(x,211,w,25,bands(x,0,w,0,c('#c28c6c','#83504c'),c('#e8b38d','#b0714e'),c('#f8c798','#895043')))
+    r(x,211,w,1,metal)
+   }
+  }
   // Two enamel doors in a rounded shell. SpringPortrait swings a copy of
   // either one, so the closed and open doors are the same drawing.
   function fridge(){
@@ -107,8 +114,10 @@ window.KitchenCounter=(()=>{
   }
   if(topOnly==='fridge')return fridge()
   if(topOnly==='tile'){
-   g.save();g.beginPath();g.rect(401,171,100,39);g.clip()
+   g.save();g.beginPath();g.rect(401,171,106,39);g.clip()
    backsplash();g.restore()
+   g.save();g.beginPath();g.rect(401,211,106,26);g.clip()
+   slab();g.restore()
    return
   }
   if(topOnly)return stove()
@@ -116,8 +125,7 @@ window.KitchenCounter=(()=>{
   // pools of light belong to the sconces, not to individual boards.
   g.save()
   g.clip(new Path2D(`M90 34H1194V172H903V54H402V171H400V114H398V109H396V106H393V103H390V101H290V103H287V106H284V109H282V114H281V328H222V78H101V328H90Z
-   M223 144H271V163H258V222L260 226V243L261 246V253L258 256H252L249 253V246L251 243V231H245L238 223V168L241 163H222Z
-   M921 172L924 169H932L936 172L937 167L941 165H946L949 168V172L953 169H959L962 172Z`),'evenodd')
+   M223 144H271V163H258V222L260 226V243L261 246V253L258 256H252L249 253V246L251 243V231H245L238 223V168L241 163H222Z`),'evenodd')
   const wall=bands(0,34,0,228,c('#592629','#341925'),c('#90462b','#612319'),c('#803720','#612118'))
   r(90,34,1104,295,wall)
   for(const x of [74,1207]){
@@ -286,13 +294,13 @@ window.KitchenCounter=(()=>{
   r(404,166,498,3,shade)
   g.restore()
   // Glazed tile behind the sink, leaving room for the grinder, carafe,
-  // rosemary and basil silhouettes, soap dispenser and utensil crock.
+  // rosemary and basil silhouettes and soap dispenser.
   g.save()
   // The stock red cone is painted on the kitchen plate. Once its
   // replacement is live, carry the tiles down to the glass instead.
   const gap=s&&window.Ceramics?.fitted?.(s,'dripper')?'H487V201H465V205H461V184H454L439 178':'H501V178'
-  g.clip(new Path2D(`M401 171H921V184L924 188L929 191V210H592V207L590 198L586 193L582 191V190H543V191L539 193L535 198L533 205H531${gap}H435V192H421L409 204H401Z
-    M523 204H534V209H523Z M961 171H979V210H957V194L954 190L959 187L962 182L963 176Z
+  g.clip(new Path2D(`M401 171H921V210H501${gap}H435V192H421L409 204H401Z
+    M920 171H979V210H920Z
     M1077 171H1094L1098 174L1104 176H1112L1118 174L1122 171H1194V210H1077Z`))
   backsplash()
   g.restore()
@@ -302,13 +310,8 @@ window.KitchenCounter=(()=>{
    r(x+1,237,w-2,1,c(cream,'#efa355'))
   }
   g.save()
-  // The toaster and utensil crock stand on one slab, which carries on
-  // behind the taps and soap.
-  g.clip(new Path2D('M501 231H528V210H1194V237H501Z M533 210H592V213L597 214V222L592 223V227L588 230V233H535V230L532 225V222H530V213H533Z M928 210H958V221L953 225H933L928 221Z'),'evenodd')
-  for(const [x,w] of [[1086,105],[501,477]]){
-   r(x,211,w,25,bands(x,0,w,0,c('#c28c6c','#83504c'),c('#e8b38d','#b0714e'),c('#f8c798','#895043')))
-   r(x,211,w,1,metal)
-  }
+  g.beginPath();g.rect(501,210,693,27);g.clip()
+  slab()
   // The window glances off the stone wherever it is clear.
   for(const [x,w] of [[1086,105],[819,108],[597,62]]){
    for(let i=0;i<22;i++){
@@ -317,8 +320,51 @@ window.KitchenCounter=(()=>{
    }
    r(x+5,233,18,1,'#783e353b');r(x+28,217,12,1,'#78403b44')
   }
-  oval(946,225,20,3,'#4f1e2766');oval(566,232,33,3,'#4f1e2766')
+  oval(946,225,20,3,'#4f1e2766');oval(566,231,33,3,'#4f1e2766')
   g.restore()
+  // The cream mug, unless a cup from the pottery stands in its place.
+  if(!s?.discover||Mementos.kitchenCup(s)==='white'){
+   oval(514,229,14,2,'#4f1e2766')
+   r(521,210,7,13,ink);r(522,209,5,15,ink)
+   r(521,211,5,11,steel);r(522,211,4,1,cream);r(521,213,3,7,ink);r(526,212,1,9,metal)
+   r(501,206,21,23,ink);r(502,205,19,25,ink);r(504,230,15,1,ink)
+   r(502,207,19,21,bands(502,0,19,0,c('#dfa678','#c2713f'),c('#ffdca2','#ffb265'),c('#efbd88','#db8a4c'),c('#b97a56','#93502f')))
+   r(503,228,17,1,metal);r(503,206,17,1,cream)
+   r(504,207,15,2,shade);r(505,209,13,1,cream);r(503,211,2,14,c('#fff0c4','#ffd391'))
+  }
+  // A two-slice toaster in brushed steel, wide slots along the top.
+  r(591,212,6,11,ink);r(591,214,4,7,metal);r(591,214,4,1,steel)
+  r(530,214,4,8,ink);r(531,215,3,5,metal)
+  const brushed=bands(535,0,55,0,c('#8d6354','#5c2f2c'),c('#b98e78','#8a4a35'),c('#a57a68','#74392f'),c('#d3ab8c','#b1623b'),c('#8d6354','#5c2f2c'))
+  for(let i=0;i<37;i++){
+   const d=[8,6,5,4,3,3,2,2,1,1,1][i]||(i>34?i-34:0)
+   r(534+d,190+i,57-2*d,1,ink)
+   if(i)r(535+d,190+i,55-2*d,1,brushed)
+  }
+  r(543,191,39,8,steel);r(543,191,39,1,cream);r(542,199,41,1,c('#fff2bf','#ffc07c'))
+  for(const x of [545,564]){r(x,193,16,4,ink);r(x+1,196,14,1,shade)}
+  r(539,202,1,22,steel);r(585,202,1,22,steel);r(540,200,2,2,steel);r(583,200,2,2,steel)
+  r(539,224,47,1,c('#ffe1a6','#f0a15a'))
+  for(let i=0;i<23;i++){
+   r(576-round(i*.42),201+i,4,1,c('#ffe5b440','#ffb06238'));r(569-round(i*.42),201+i,1,1,c('#ffe5b440','#ffb06238'))
+  }
+  r(537,226,51,5,ink);r(539,227,47,1,shade)
+  for(const x of [538,580])r(x,231,7,2,ink)
+  oval(547,218,4,4,ink);oval(547,218,3,3,metal);r(546,215,1,4,cream)
+  r(576,216,7,6,ink);r(577,217,5,4,steel);r(577,217,4,1,cream)
+  // Three wooden spoons in a stoneware crock.
+  const beech=c('#d9702a','#b34d22'),pale=c('#ffab45','#f08636')
+  for(const [x,y,a,h,foot] of [[929,178,7,9,937],[956,178,6,9,948],[943,174,6,9,943]]){
+   line(x-2,y+h-2,foot-2,196,ink,5);line(x-1,y+h-2,foot-1,196,beech,3);line(x-1,y+h-2,foot-1,196,pale)
+   oval(x,y,a,h,ink);oval(x,y,a-1,h-1,pale);oval(x+.5,y,a-2,h-2,beech)
+   oval(x,y-1,a-3,h-4,wood);r(x-a+3,y-3,1,5,gold)
+  }
+  r(930,193,27,30,ink);r(929,195,29,26,ink);r(932,223,23,2,ink)
+  r(931,198,25,24,bands(931,0,25,0,c('#d9a27a','#a5613f'),c('#ffdba6','#eda262'),c('#e9b487','#c1754a'),c('#ad7758','#7a4232')))
+  r(933,222,21,1,metal);r(930,196,27,3,steel);r(931,194,25,2,ink);r(930,196,27,1,cream)
+  r(931,199,25,1,metal);r(936,201,2,18,cream);r(939,201,1,12,c('#ffeec7','#ffc88b'))
+  // Moss-green band pressed into the clay.
+  r(931,212,25,1,c('#7e8a54','#75512f'))
   // Framed cedar doors and three graduated drawers. Light grazes
   // the rails below the worktop and the recessed toe space stays dark.
   function cabinet(x,y,w,h,side){
