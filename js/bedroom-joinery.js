@@ -33,10 +33,11 @@ window.BedroomJoinery=(()=>{
    }
   }
   // Cast light into the wall recess, preserving the switch, sconces,
-  // landscape, window trim, socket, fan guard, trailing wire and plant.
+  // landscape, window trim, socket, fan guard and trailing wire. The boards
+  // run on behind the potted plant, which is drawn live in front.
   mask('M90 33H371V215H362V237H354V299H349V210H126L122 216L117 198L125 193L128 186L137 177V192H164L177 179L157 159L149 151H90Z '+
    'M90 152H138L124 170L117 172L108 178V193L114 198V216L90 251Z '+
-   'M251 53H344V171H251Z M1011 33H1194V171L1179 158V144L1150 162L1147 141V63H1059V180H1096L1114 193L1093 202L1070 211V244L1082 253L1107 248L1104 296H1087V269H1066V296H1028V273L1043 261L1050 244L1048 223L1033 205L1011 202Z')
+   'M251 53H344V171H251Z M1011 33H1194V296H1087V269H1066V296H1028V273L1043 261L1050 244L1048 223L1033 205L1011 202Z M1059 63H1147V180H1059Z')
   for(const x of [90,1011]){
    const w=x===90?281:183
    wash(x,33,w,101,2,4)
@@ -64,6 +65,8 @@ window.BedroomJoinery=(()=>{
   for(const [x,y,w,h] of [[253,54,90,116],[1061,65,85,113],[90,139,142,12],[127,210,221,16]]){
    box(x+3,y+4,w,h,'#200f2270');box(x+6,y+7,w,h,dark)
   }
+  // The planter and its lower leaves shade the boards they stand against.
+  glow(1150,262,64,'#180b1b8c')
   g.restore()
 
   // Continuous lintel with recessed pins over each post.

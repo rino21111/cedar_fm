@@ -72,6 +72,7 @@ window.BedroomPlants=(()=>{
   // just above the leaves. Keep the outlet and lamp cable intact.
   patch(1084,137,27,43,1122,137,19)
   patch(1140,81,8,57,1140,137,8,38)
+  patch(1136,81,4,30,1136,137)
   patch(1101,168,18,11,1125,168)
   patch(1147,116,46,19,1147,135,46,45)
   for(let i=0;i<3;i++)patch(1073,173,20,8,1093+17*i,173,17)
