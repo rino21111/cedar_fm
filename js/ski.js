@@ -39,8 +39,6 @@ window.Ski=(()=>{
    return
   }
   done=null
-  // He is on them now. The hint about where they stand has had its use.
-  api.toast?.('')
   S=s;A=api;begin(s)
   pad=window.MountainPad?.({press:input.press,release:input.release,turn(){}},'Jump. Keep holding to flip.','windward')
   pad?.classList.add('ski');upright.open()

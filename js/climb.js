@@ -356,6 +356,11 @@ window.Climb=(()=>{
    const w=walls.find(w=>a.x+HALF>=w.l&&a.x-HALF<=w.r&&a.y-3>w.t&&a.y-TALL+3<w.b)
    if(!w)return null
    const l=a.x+HALF-w.l,r=w.r-a.x+HALF
+   if(w.r>W-14&&l>34){
+    // This pillar runs off the picture. Down on top of it, he slides off
+    // the near side. The far one would put him out of sight.
+    a.x-=5;a.vx=min(a.vx,0);return null
+   }
    if(min(l,r)>34)return null
    if(l<r){a.x=w.l-HALF;a.vx=min(a.vx,0)}else{a.x=w.r+HALF;a.vx=max(a.vx,0)}
    return w

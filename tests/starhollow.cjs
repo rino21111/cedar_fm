@@ -93,6 +93,14 @@ test('leaving a foot too long slides back to safety, kicking in time reaches the
  move(432);chimney(g,1,'recess',.3)
  assert.equal(a.falls,0)
 })
+test('coming down on the last pillar slides him off the near side, never out of the picture',()=>{
+ for(const x of [1530,1548,1566]){
+  const g=start(11),{a,s,tick}=g
+  Object.assign(a,{mode:'air',on:null,vx:0,vy:100,air:.5});s.p.x=x;s.p.y=895
+  for(let i=0;i<60&&a.mode==='air';i++){tick();assert.ok(a.x<=1571,'out at '+a.x)}
+  assert.ok(a.x<1500,x+' ended at '+a.x)
+ }
+})
 test('a short hop off the notch can recover on the lower crack and join the traverse above',()=>{
  const g=start(7,true),{a,move,tick,press,release,wait,jump}=g
  upper(g)

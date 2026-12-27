@@ -982,6 +982,8 @@ function change(r,from,landing){
   pendingEntry=true
   if(window.RoomMusic?.carrying()&&!RoomMusic.house(r))close()
   s.room=r;v.old=null;v.fade=0
+  // A hint about the ledge or the hill he was on doesn't follow him out.
+  if(Discover.rooms[was]?.climb||Discover.rooms[r]?.climb)toast('')
   if(window.RoomMusic?.carrying())RoomMusic.pose().room=r
   let dest=[460,463,'up']
   fx.openSide=null
