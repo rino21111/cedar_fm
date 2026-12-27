@@ -398,7 +398,9 @@ function pinnedPhoto(g,dark){
   const cream=dark?'#b89972':'#ffe6b1',edge=dark?'#66412a':'#bd7e43'
   box(0,5,85,51,edge);box(0,5,84,50,cream);dot(0,5,dark?'#cfb084':'#fff6d2',84)
   f.drawImage(SceneRaster.prepare(pic,78,42),3,8)
-  box(0,5,85,51,dark?'#0d133773':'#b4521c1c')
+  if(dark){
+   f.globalCompositeOperation='multiply';box(0,5,85,51,'#a08f9c');f.globalCompositeOperation='source-over'
+  }else box(0,5,85,51,'#b4521c1c')
   box(33,10,20,3,'#3618246b')
   box(32,0,20,11,'#531922');box(33,1,18,9,dark?'#9b2b15':'#c94115')
   dot(33,1,dark?'#bb6639':'#ffbc5e',18);dot(33,5,'#662012',18);dot(35,7,dark?'#d66b3e':'#ff944b',13)
@@ -443,14 +445,21 @@ function foldedMap(g,dark){
  }
  SceneRaster.stamp(g,map,923.25,200.25,23,15)
 }
+// The night print comes up over the day one while the room dims.
+function fading(g,late,draw){
+ if(late<1)draw(g,false)
+ if(!late)return
+ g.save();g.globalAlpha*=late;draw(g,true);g.restore()
+}
 function under(g,s,v,t,night){
  if(s.room==='summit'){
   // Keep the gilt surveying globe on the painted cover. The tab peeks
   // from the lower edge of the folio and bends over the shelf.
-  if(!s.discover.railBearing)foldedMap(g,!!night)
+  const late=night?1:WeatherArt.gloom(s)
+  if(!s.discover.railBearing)fading(g,late,foldedMap)
   const x=915,y=246.75
   g.save()
-  if(night)g.globalAlpha=.68
+  g.globalAlpha=1-.32*late
   rect(g,x,y,6,16.5,'#32181892')
   rect(g,x-.75,y,4.5,16.5,'#7a2018')
   rect(g,x,y,3,15,'#bd3d19')
@@ -461,7 +470,7 @@ function under(g,s,v,t,night){
   rect(g,x+3,y+16.5,.75,.75,'#8c2613')
   g.restore()
  }
- if(s.room==='lodge')pinnedPhoto(g,!!(night||v.projecting))
+ if(s.room==='lodge')fading(g,night||v.projecting?1:WeatherArt.gloom(s),pinnedPhoto)
  if(s.room!=='carriage')return
  view(g,s)
  plate(g,57,'HOLLOW HALT');plate(g,906,'GLASSHOUSE')

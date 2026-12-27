@@ -633,6 +633,10 @@ window.WeatherArt=(()=>{
  // For views that keep a finished picture: how many of six steps the
  // evening has taken from sunset to dark. By night they repaint anyway.
  const late=s=>s.minute>=1110||s.minute<325?0:Math.round(6*hour(s).night)
+ // How dim the lamplit rec hall and the other late rooms are, in sixths,
+ // for the papers and boxes left lying about in them.
+ const gloom=s=>s.minute>=1110||s.minute<325?1:s.room!=='lodge'?late(s)/6:
+  Math.round(6*clamp(max((s.minute-1010)/100,(455-s.minute)/130,(s.rain||0)*.48)))/6
  // The outdoor wall behind a box or a board, with its shade for the day
  // and for the night laid over it. One gives way to the other at dusk.
  function wall(g,w,h,s,day,dark){
@@ -730,5 +734,5 @@ window.WeatherArt=(()=>{
   radial(g,x,103,width*.96,578,night?'#cfe9ff':'#e1edff')
   g.restore()
  }
- return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,sight,outline,wetGround,overcast,moonlight,lowSun,hour,late,grade,wall,settle,airlight,breath,flash}
+ return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,sight,outline,wetGround,overcast,moonlight,lowSun,hour,late,gloom,grade,wall,settle,airlight,breath,flash}
 })()

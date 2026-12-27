@@ -945,7 +945,7 @@ function furnishSeat(s){
 }
 // The little stargazing book lies on the plaid, between the rails. It is
 // drawn on the pixel grid of the room, tipped back towards the pillow.
-function stargazer(g,night){
+function stargazer(g,late){
  g.save();g.scale(1/SceneRaster.scale,1/SceneRaster.scale)
  const {box,dot}=SceneRaster.pens(g),p=SceneRaster.shape(g)(0,0),ink='#17142a'
  const gold='#f4c97c',dim='#a98455'
@@ -972,7 +972,7 @@ function stargazer(g,night){
  for(const [x,y,h] of [[1190,172,5],[1191,177,4],[1192,181,3],[1193,184,2],[1194,186,2],[1195,188,2]]){
   box(x-1,y,4,h,'#4d1525');box(x,y,2,h,'#cf4430')
  }
- if(night)p('#100e2a38',1161,151,1203,151,1209,171,1209,179,1168,179,1166,173)
+ if(late){g.globalAlpha=late*(late<1?.5:.22);p('#100e2a',1161,151,1203,151,1209,171,1209,179,1168,179,1166,173)}
  g.restore()
 }
 const jackets=[]
@@ -1011,7 +1011,7 @@ function world(g,s,v,t,night,dawn){
   }
  }
  if(!p||s.room==='sauna'||list[books[p.index].id])return
- if(p.flat){stargazer(g,night);return}
+ if(p.flat){stargazer(g,night?1:WeatherArt.gloom(s));return}
  const w=p.size,h=35
  const plate=jackets[p.index]??=SceneRaster.prepare(hardback(p.index),round(w*SceneRaster.scale),round(h*SceneRaster.scale))
  g.save();g.translate(p.x,p.y);g.rotate(p.tilt)

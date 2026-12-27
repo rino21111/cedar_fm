@@ -1086,7 +1086,12 @@
     const strength=on?.35:darkness*.75
     if(img){
      g.save();g.globalAlpha=strength
-     if(piano)slice(g,img,785,176,64,28)
+     if(piano){
+      // Follow the brass itself. The wall takes its light from the glow.
+      g.beginPath()
+      for(const [a,b] of [[788,184.5],[791,182],[792,179],[793.5,178.5],[816,178.5],[816,176],[821.25,176],[821.25,178.5],[845,178.5],[847,180],[847,190.5],[821.25,190.5],[821.25,203.25],[828,204],[829.5,207.75],[807.75,207.75],[809.25,204],[816,203.25],[816,190.5],[793.5,190.5],[791,187]])g.lineTo(a,b)
+      g.clip();slice(g,img,785,175.5,64,33)
+     }
      else slice(g,img,x-12,y-24,24,51)
      g.restore()
     }

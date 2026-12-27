@@ -153,8 +153,7 @@ window.Expansion=(()=>{
    stain.addColorStop(1,'#30122156')
    a.fillStyle=stain;a.fillRect(0,0,c.width,c.height)
    if(night){
-    a.fillStyle='rgba(20,22,53,'+night+')'
-    a.fillRect(0,0,c.width,c.height)
+    SceneRaster.dusk(a,'#141635'+Math.round(night*255).toString(16).padStart(2,'0'),.1)
    }
    casesAtScale.set(key,c)
   }
@@ -200,7 +199,7 @@ window.Expansion=(()=>{
   const id=local(s)
   if(!id||id==='field'||id==='divider')return
   const {x,y}=cases[id]
-  const shade=v.projecting?.56:night?.36:dawn?.18:0
+  const shade=v.projecting?.56:night?.36:s.room==='lodge'&&WeatherArt.gloom(s)?WeatherArt.gloom(s)*.36:dawn?.18:0
   paint(g,id,x,y,shade,!v.projecting&&!s.calm&&Math.cos(t*1.33)>.955)
  }
  Discover.add({

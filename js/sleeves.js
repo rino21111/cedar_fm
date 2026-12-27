@@ -469,6 +469,11 @@ function flap(g,empty){
  }
 }
 const jacketArt={}
+// The multiplier that darkens white paper as far as a wash would.
+function shaded(wash){
+ const n=parseInt(wash.slice(1),16),a=(n&255)/255
+ return 'rgb('+[24,16,8].map(k=>Math.min(255,round(1.1*(255*(1-a)+a*(n>>>k&255))))).join(' ')+')'
+}
 function sceneJacket(g,id,slip,empty,night,dawn,s){
  const n=notes[id],w=n.w-(slip?6:0),h=n.h-(slip?5:0)
  const dark=id==='nightbus'||id==='rings'||night
@@ -515,7 +520,10 @@ function sceneJacket(g,id,slip,empty,night,dawn,s){
  rect(g,x+1,-h,3,1,sky)
  rect(g,x,-3,w,3,'#180f181c')
  if(dim||night&&!['rings','nightbus'].includes(id)){
-  rect(g,x-1,-h-1,w+3,h+2,dim?id==='marmalade'?'#2a1a3a78':'#12162cbe':id==='switchback'?'#071634b8':id==='marmalade'?'#6b201439':'#26142d64')
+  // Multiply, so the paper goes dim without turning grey.
+  g.globalCompositeOperation='multiply'
+  rect(g,x-1,-h-1,w+3,h+2,shaded(dim?id==='marmalade'?'#2a1a3a78':'#12162cbe':id==='switchback'?'#071634b8':id==='marmalade'?'#6b201439':'#26142d64'))
+  g.globalCompositeOperation='source-over'
  }else if(dawn)rect(g,x,-h,w,h,'#ed79302d')
  // Lamplight spills across one edge, with a tight highlight on the fold.
  const cold=id==='marmalade'&&s.lamps.kitchen===false
@@ -628,6 +636,7 @@ function under(g,s,v,t,night,dawn){
  if(id==='afterhours'&&v.projecting)night=true
  if(id&&(!found(s,id)||id==='switchback')&&!behindGuest(s)){
   const {x,y}=notes[id]
+  const jacket=night=>{
   const key=[id,insertOnly(s,id),found(s,id),!!night,!!dawn,!!s.discover.shedDark,s.lamps.kitchen,s.lamps.fern,!!s.discover.floorDark].join('/')
   const scale=SceneRaster.scale
   const l=SceneRaster.snap(x-34),top=SceneRaster.snap(y-71)
@@ -639,6 +648,13 @@ function under(g,s,v,t,night,dawn){
   }
   g.imageSmoothingEnabled=false
   g.drawImage(patches[key],l,top,92/scale,124/scale)
+  }
+  jacket(night)
+  // These rooms dim around the jacket before their night begins.
+  const late=['lodge','summit','boathouse'].includes(s.room)?WeatherArt.gloom(s):0
+  if(!night&&late){
+   g.save();g.globalAlpha*=late;jacket(true);g.restore()
+  }
  }
  if(sceneMusic(s))movingPrint(g,s,t,night)
 }
