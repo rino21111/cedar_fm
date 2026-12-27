@@ -534,7 +534,9 @@ window.PlayerMusic=(()=>{
   // the rolled hems, where the standing hands normally overlap them.
   g.clip(torso)
   if(walk){
-   g.beginPath();g.rect(-80,-202,160,side?139:153);g.clip()
+   // From the front and back the shorts come whole, down to the hem.
+   const hem=(opt.jacket?25.8:26.6)*1.3*SceneRaster.scale
+   g.beginPath();g.rect(-80,-202,160,side?139:202-hem);g.clip()
   }
   g.scale(1.3*SceneRaster.scale,1.3*SceneRaster.scale)
   cel(side?0:front&&!back?4:8)
