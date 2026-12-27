@@ -72,9 +72,9 @@ function surface(w,h){
 // Work in unscaled actor coordinates. In particular, the two walkers
 // can occupy different depths of the same switchback in one frame.
 const W=144,H=165,X=72,Y=150
-const body=surface(W,H),mask=surface(W,H),tone=surface(960,540)
+const body=surface(W,H),mask=surface(W,H),gel=surface(W,H),tone=surface(960,540)
 const grid=SceneRaster.scale
-for(const layer of [body,mask]){
+for(const layer of [body,mask,gel]){
  layer.canvas.width=W*grid
  layer.canvas.height=H*grid
  layer.scale(grid,grid)
@@ -216,6 +216,22 @@ function shade(L,s,height){
   c.fillStyle=paint
   c.fillRect(0,0,W,H)
  }
+ // Direct light colors the cloth and skin but leaves the ink dark. A flat
+ // wash alone would lift the outline and make him look faded by a lamp.
+ function glow(paint,amount){
+  if(amount<.002)return
+  wash(paint,amount*.3)
+  // Blending would also paint the empty pixels around him. Cut the light
+  // to his outline first.
+  gel.globalCompositeOperation='copy'
+  gel.drawImage(mask.canvas,0,0,W,H)
+  gel.globalCompositeOperation='source-in'
+  gel.fillStyle=paint;gel.fillRect(0,0,W,H)
+  c.globalCompositeOperation='overlay'
+  c.globalAlpha=clamp(amount*1.15)
+  c.drawImage(gel.canvas,0,0,W,H)
+  c.globalCompositeOperation='source-atop'
+ }
  // Unlit surfaces pick up skylight. Keep the base pigments of the
  // clothing and fur, then add the local key light on the lit side.
  wash(exterior||r==='refuge'?'#07183d':'#1a142f',fill*(1-.69*warm))
@@ -229,15 +245,15 @@ function shade(L,s,height){
   const lamp=c.createLinearGradient(X-dir*28,top+height*.3,X+dir*25,Y)
   lamp.addColorStop(0,'#ffb35e')
   lamp.addColorStop(1,'#d54e0c00')
-  wash(lamp,warm*(.19+.08*dark))
+  glow(lamp,warm*(.19+.08*dark))
  }
  if(sun+sky+gold+L.flash>.002){
   const beam=c.createLinearGradient(X-L.dx*32,top,X+L.dx*26,Y)
   beam.addColorStop(0,snow?'#ecf9ff':'#ffe6a8')
   beam.addColorStop(.64,snow?'#baddff4d':'#ffbc4e37')
   beam.addColorStop(1,'#ffe39200')
-  wash(beam,.026*sky+.122*sun+.2*L.flash)
-  wash('#ec7633',.092*gold)
+  glow(beam,.026*sky+.122*sun+.2*L.flash)
+  glow('#ec7633',.092*gold)
  }
  const bounce=c.createLinearGradient(0,Y-height*.44,0,Y)
  const ground=snow?'#bddeff':exterior?'#8bace3':'#dd7337'
