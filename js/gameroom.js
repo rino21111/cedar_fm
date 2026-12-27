@@ -174,7 +174,8 @@
  Discover.add({
   rooms:{gameroom:{title:'Game room',art:'game-room',lights:['game-room','game-room','game-room-night'],
    outside:false,houseWindows:true,furnish,needs:['hobby'],
-   bounds:[55,300,925,510,[265,351,695,466]],arrival:[892,315,'left']}},
+   // The open floor runs right up to the windows, between the shelf and desk.
+   bounds:[55,264,925,510,[265,351,695,466],[0,0,264,281],[716,0,960,288],[902,0,960,298]],arrival:[892,315,'left']}},
   enter,edge,items,use,hobbyHall,clip
  })
 })()

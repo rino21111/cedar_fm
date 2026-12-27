@@ -813,7 +813,7 @@
   const img=art[lights[r][night?2:1]]
   const parts=r==='music'?[()=>musicPlate(img,there)]:[
    ()=>furnish(raster.plate(img,null,House.width(r),place.furnish),there),
-   ...r==='sauna'?[TeaFinish.ahead,TeaLife.ahead]:[BoathouseBay.ahead]
+   ...r==='summit'?Summit.ahead(there,night):r==='sauna'?[TeaFinish.ahead,TeaLife.ahead]:[BoathouseBay.ahead]
   ]
   for(const [i,part] of parts.entries()){
    const key=img.key+i
