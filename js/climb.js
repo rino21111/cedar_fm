@@ -235,6 +235,8 @@ window.Climb=(()=>{
   // He runs in from the edge of the picture and off the far side of it.
   // `quiet` keeps the first hint back until the name of the place has gone.
   let inward=0,outward=0,gone=0,quiet=0
+  // Falls in a row from one lantern. Every third brings that ledge's hint back.
+  let slips=0,slipped=-1,again=false,said=0
   const emit=(type,x,y,more)=>events.push({type,x,y,...more})
   const extra=()=>on.walks?.()??[]
   function surface(x,y0,y1){
@@ -326,6 +328,8 @@ window.Climb=(()=>{
   function fall(){
    if(a.mode==='tug')return
    motion.reset(a);a.wall=0;a.mantle=null;a.pressed=9;a.holding=false
+   if(slipped!==a.home){slipped=a.home;slips=0;again=false}
+   if(++slips%3===0)again=true
    a.falls++;Object.assign(a,{tug:{x:a.x,y:a.y,q:0},mode:'tug',vx:0,vy:0,spin:0,on:null})
    on.fall?.();emit('fall',a.x,a.y);A.fx('cloth',.5)
   }
@@ -472,8 +476,11 @@ window.Climb=(()=>{
    return true
   }
   function hint(name,text,ms=5200){
-   if(a.clock<quiet||told[name]||S.discover[id]?.told?.[name])return
-   told[name]=true;keep({told:{...S.discover[id]?.told,[name]:true}});A.toast(text,ms)
+   if(a.clock<quiet)return
+   if(told[name]||S.discover[id]?.told?.[name]){
+    if(!again||a.mode!=='ground'||slipped!==a.home||a.clock-said<25)return
+   }
+   again=false;slips=0;said=a.clock;told[name]=true;keep({told:{...S.discover[id]?.told,[name]:true}});A.toast(text,ms)
   }
   function traverse(s,v,api,dt,held){
    if(!dt)return true
