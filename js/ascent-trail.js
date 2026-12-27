@@ -984,7 +984,7 @@
   }
   crossing(g)
  }
- RoomArt.add('ravine',{paint:ravine,animate:cascade,cloud})
+ RoomArt.add('ravine',{paint:ravine,animate:cascade,cloud,shut:made=>made?shut=made:shut})
  // Blue Tarn. The still reflection sits above a submerged shelf. Keep
  // the lichen and the lower stones visible through the lighter water.
  const shoreline=[[809,426],[884,421],[920,417],[969,408],[1048,403],[1141,407],[1229,410],[1286,425],[1324,431],[1297,445],[1290,460],[1255,462],[1240,473],[1195,476],[1154,486],[1122,490],[1031,489],[972,487],[933,480],[885,475],[822,455]]

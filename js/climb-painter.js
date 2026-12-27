@@ -8,7 +8,8 @@
   'raster','beach-hills','fern-grove','climb-paint','mountain-ground','climb','mountain-sky','mountain-valley','mountain-stone','mountain-moving','mountain-scene',
   'windward-scene','windward','lanternwood-scene','lanternwood','granite-water','granite-vista','granite-stream',
   'granite-west','granite-throat','granite-art','weepingstair','sleepingstones-scene','sleepingstones',
-  'starhollow-scene','starhollow','crown-scene','crown','ski-hill','ski-places'
+  'starhollow-scene','starhollow','crown-scene','crown','ski-hill','ski-places',
+  'lake-ferns','room-art','alpine','ascent-trail'
  ]
  if(typeof document==='undefined'){
   self.window=self
@@ -17,11 +18,14 @@
   self.Discover={rooms:{},add({rooms}){Object.assign(this.rooms,rooms)}}
   self.onmessage=({data})=>{
    if(data.scripts)return importScripts(...data.scripts)
-   const work=data.id==='Weepingstair'?GraniteArt.layers():data.id==='Ski'?SkiPlaces.skies():self[data.id+'Scene'].paint()
+   const work=data.art?Alpine.layers(data.id,data.art):data.id==='Weepingstair'?GraniteArt.layers():data.id==='Ski'?SkiPlaces.skies():self[data.id+'Scene'].paint()
    let step
-   while(!(step=work.next()).done);
+   // A trail that can't be finished here is painted on the page. The climbs
+   // still have their painter.
+   try{while(!(step=work.next()).done);}
+   catch(e){if(!data.art)throw e;self.postMessage({id:data.id,failed:true});return}
    const layers=step.value.map(c=>c.transferToImageBitmap())
-   self.postMessage({id:data.id,layers},layers)
+   self.postMessage({id:data.id,layers,spots:step.value.spots},layers)
   }
   return
  }
@@ -44,18 +48,20 @@
    hand.onerror=e=>{e.preventDefault();fail()}
    hand.onmessage=({data})=>{
     const job=waiting[data.id];delete waiting[data.id]
-    if(job&&!job.done)job.layers=data.layers
+    if(data.failed){if(job)job.failed=true;return}
+    if(job&&!job.done)Object.assign(job,{layers:data.layers,spots:data.spots})
     else free(data.layers)
    }
    hand.postMessage({scripts})
   }catch(e){fail()}
  }
- // A job to look in on. It ends with layers, or failed.
- function ask(id){
+ // A job to look in on. It ends with layers, or failed. A trail is finished
+ // over its own painting, which has to be handed across with it.
+ function ask(id,art){
   if(!broken&&!hand)hire()
   if(broken)return {failed:true}
   const job=waiting[id]={}
-  hand.postMessage({id})
+  hand.postMessage(art?{id,art}:{id},art||[])
   return job
  }
  // He got there first, or turned back.

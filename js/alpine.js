@@ -132,6 +132,7 @@ window.Alpine=(()=>{
    SceneRaster.release(cache.foreground,cache.back,cache.refinedFront,nightLayer)
    cache=nightLayer=null
   }
+  if(coming&&coming.r!==s.room&&coming.r!==Climb.next(s.room))forget()
   if(s.room!=='saddle'&&tread){
    SceneRaster.release(tread)
    tread=null
@@ -299,7 +300,7 @@ window.Alpine=(()=>{
   ravine:new Path2D('M105.5 124L119 126V132L112 132L105 128ZM118.5 139.5L126 139V143H118.5ZM127 139L131 140V143H127ZM179 148H197V151.3H179Z'),
   timberline:new Path2D('M29 138L40 139V144L29 142ZM41.5 136L48 136V140H41.5ZM61.4 138.5L66 138.5L71.5 141V145L61.4 142Z')
  }
- function prepare(tile,r){
+ function prepare(tile,r,distant=Scene.art(relief[r])){
   const foreground=document.createElement('canvas')
   foreground.width=tile.width;foreground.height=tile.height
   const g=foreground.getContext('2d')
@@ -342,9 +343,45 @@ window.Alpine=(()=>{
     g.save();g.scale(f,f);g.clip(trunks);g.drawImage(tile,0,0,900,300);g.restore()
    }
   }
-  const distant=Scene.art(relief[r])
   const back=distant?SceneRaster.prepare(distant,tile.width,tile.height):tile
   return {r,foreground,back}
+ }
+ // The trail he will step out on, painted by the other thread during the
+ // climb below it. Without one it is painted when he gets there, as before.
+ function*layers(r,[painting,distant]){
+  const cut=prepare(SceneRaster.prepare(painting,W*SceneRaster.scale,540*SceneRaster.scale),r,distant)
+  const pass=RoomArt.get({room:r,[r+'Art']:'refined'})
+  const front=document.createElement('canvas')
+  front.width=cut.foreground.width;front.height=cut.foreground.height
+  const g=front.getContext('2d')
+  g.imageSmoothingEnabled=false;g.drawImage(cut.foreground,0,0);pass.paint(g)
+  const shut=pass.shut?.()||[]
+  return Object.assign([cut.foreground,cut.back,front,...shut.map(o=>o.el)],{spots:shut.map(({x,y})=>({x,y}))})
+ }
+ let coming=null
+ const painted={ravine:1,timberline:1}
+ function forget(){if(coming?.job)window.ClimbPainter?.cancel(coming.job);coming=null}
+ // True once there is nothing left to wait for.
+ function warm(s,r){
+  if(!painted[r]||cache?.r===r||!window.ClimbPainter||typeof createImageBitmap!=='function'||!RoomArt.refined(s,r))return true
+  if(coming?.r===r)return !!(coming.failed||coming.job?.failed||coming.job?.layers)
+  const art=[r,relief[r]].map(Scene.art)
+  if(!art.every(Boolean)){[r,relief[r]].forEach(Scene.load);return false}
+  forget()
+  const mine=coming={r}
+  Promise.all(art.map(a=>createImageBitmap(a))).then(bits=>{
+   if(coming===mine)mine.job=ClimbPainter.ask(r,bits)
+   else bits.forEach(b=>b.close())
+  },()=>{mine.failed=true})
+  return false
+ }
+ function arrived(r){
+  const job=coming?.r===r&&coming.job
+  if(!job?.layers){if(coming?.r===r)forget();return null}
+  const [foreground,back,refinedFront,...rest]=job.layers
+  RoomArt.get({room:r,[r+'Art']:'refined'}).shut?.(rest.map((el,i)=>({el,...job.spots[i]})))
+  coming=null
+  return {r,foreground,back,refinedFront}
  }
  function horizon(g,r,back,eye){
   const dx=snap(r==='ravine'?clamp((eye-365)*.39,-180,240):(eye-W*.5)*(r==='crest'?.65:.49))
@@ -435,7 +472,7 @@ window.Alpine=(()=>{
   g.imageSmoothingEnabled=false
   const blue=1-clamp((s.minute-296)/94)*clamp((1164-s.minute)/96)
   if(r==='saddle')return pass(g,tile,s,v,t,blue,night,dawn)
-  if(!cache||cache.r!==r)cache=prepare(tile,r)
+  if(!cache||cache.r!==r)cache=arrived(r)||prepare(tile,r)
   const refined=RoomArt.refined(s)
   const dx=horizon(g,r,cache.back,eye)
   // Use the finished crowns and roof for both the foreground and its
@@ -706,5 +743,5 @@ window.Alpine=(()=>{
  let tickTime=0
  function tick(s,v){tickTime=v.t}
  Discover.add({rooms,items,edge,use,enter,under,tick,keepsakes})
- return {leaveHut,snow,light,rooms,blaze,contact,eagleCel,flight,watchAt,ridge}
+ return {leaveHut,snow,light,rooms,blaze,contact,eagleCel,flight,watchAt,ridge,warm,layers}
 })()
