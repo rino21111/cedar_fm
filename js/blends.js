@@ -495,7 +495,7 @@ window.Blends=(()=>{
      }
      specimen(g,i,x,y-6,68,(i-1.5)*.14,known?1:.29)
      text(g,herb.name,x,y+43,20,on?'#8c281d':'#463322',158)
-     text(g,known?(on?'In the pot':'In the tin'):herb.where,x,y+62,16,on?'#8c281d':'#734229',154)
+     text(g,known?(on?'In the pot':'In the jar'):herb.where,x,y+62,16,on?'#8c281d':'#734229',154)
     })
     line(g,517,364,834,364,'#90582774')
     {

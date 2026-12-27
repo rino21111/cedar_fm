@@ -117,6 +117,7 @@
  .bas-own .bas-hang,.bas-own .bas-copy{font-size:clamp(14px,4.4cqw,18px)}
 }
 @media(max-height:490px) and (min-aspect-ratio:1/1){
+ .bas-album{width:min(82vw,166dvh)}
  .bas-note nav{margin-top:0}
  .bas-album .bas-tab{right:10%;top:1%;min-height:28px}
 }

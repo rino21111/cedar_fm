@@ -839,7 +839,27 @@
  // Rigid props on a counter. Register their origin at each spout, so the
  // free stream follows a stable point even while the handle turns.
  let cutouts
- function lift(g,art,coals,kettle,q,f,level,col,t,n,tall=false,jet=stream){
+ // The counter behind a vessel comes from a second painting, whose boards
+ // are not quite the same. Each side eases in between the outline and
+ // whatever stands next to it.
+ const uncovered=new WeakMap()
+ function counterBehind(coals,kettle){
+  const both=uncovered.get(coals)||[];uncovered.set(coals,both)
+  const n=kettle?0:1
+  if(both[n])return both[n]
+  const [x,y,r,b,sides]=kettle?[8,136,392,500,[32,14,16,22]]:[378,212,740,502,[22,28,28,26]]
+  const w=r-x,h=b-y,c=tile(w*scale,h*scale),W=c.canvas.width,H=c.canvas.height
+  c.drawImage(coals,x*scale,y*scale,W,H,0,0,W,H)
+  c.globalCompositeOperation='destination-out'
+  sides.map(n=>n*scale).forEach((n,i)=>{
+   const flat=i%2===0,far=i>1?(flat?W:H):0,near=far?far-n:n
+   const fade=flat?c.createLinearGradient(far,0,near,0):c.createLinearGradient(0,far,0,near)
+   fade.addColorStop(0,'#000');fade.addColorStop(1,'#0000')
+   fill(c,flat?min(far,near):0,flat?0:min(far,near),flat?n:W,flat?H:n,fade)
+  })
+  return both[n]={art:c.canvas,x,y,w,h}
+ }
+ function lift(g,art,coals,kettle,q,f,level,col,t,n,tall=false,jet=stream,trim){
   if(!cutouts)cutouts=[
    new Path2D('M64 292C18 96 345 121 311 292L320 323Q338 324 342 300C345 275 397 294 374 309C321 327 333 358 311 383C263 469 87 463 53 379Q43 339 59 307Q43 298 61 286ZM73 291Q93 214 185 216Q265 218 297 290C323 139 38 140 73 291Z'),
    new Path2D('M489 276Q524 223 595 259L651 308Q670 302 680 293C688 280 716 292 711 307Q682 321 676 353Q672 375 656 384C610 508 476 467 453 400Q371 375 402 307Q421 259 489 292ZM452 377Q440 347 458 317Q461 302 426 305Q393 348 452 377Z')
@@ -847,9 +867,9 @@
   const silhouette=cutouts[kettle?0:1]
   const x=kettle?361:694,y=kettle?300:299,dx=kettle?(tall?-67:149):98,dy=kettle?(tall?129:-110):-91
   // Uncover the hot coals and counter behind the moving vessels.
-  const left=kettle?25:390,top=kettle?150:223
-  const w=kettle?365:340,h=482-top
-  g.drawImage(coals,left*scale,top*scale,w*scale,h*scale,left,top,w,h)
+  const behind=counterBehind(coals,kettle)
+  g.drawImage(behind.art,behind.x,behind.y,behind.w,behind.h)
+  trim?.()
   g.save()
   g.globalAlpha=.63-.5*q
   if(kettle)oval(g,186+q*80,418,116,36,'#2b0a10')
@@ -976,6 +996,11 @@
    g.save();g.translate(474,443);g.scale(1.33,1.33);g.translate(-870,-125)
    Blends.cover(g,bits)
    g.restore()
+  }
+  // The front of the upper board crosses the top of the pot's place.
+  function ledge(){
+   g.drawImage(shelf,0,724*scale,760,31*scale,390,214,570,31)
+   fill(g,390,245,570,5,'#21111768')
   }
   function station(x,y){g.save();if(hand.tall)g.translate(x,y)}
   const aqua='#89bbbd'
@@ -1238,7 +1263,7 @@
      else steep(g,826,333,65,43,b,shade,u,tea,b<1)
      SceneRaster.vapor(g,822,335,u,b*.42,.85)
      if(b<1||k>0){
-      if(!s.calm)lift(g,desk,coals,false,k,b,1-b,shade,u,tea,false,jet)
+      if(!s.calm)lift(g,desk,coals,false,k,b,1-b,shade,u,tea,false,jet,hand.tall?ledge:null)
       else steep(g,557,300,68,46,1-b,shade,u,tea,false,true)
      }
     }

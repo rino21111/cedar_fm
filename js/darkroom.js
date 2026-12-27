@@ -211,13 +211,13 @@ window.Darkroom=(()=>{
    }
   }
   function reset(){
-   confirm=null;question.hidden=true;actions.hidden=false
+   confirm=null;question.hidden=true;actions.hidden=false;note.style.visibility=''
   }
   function ask(message,label,fn){
    confirm=fn
    question.firstChild.textContent=message
    b('yes').textContent=label
-   actions.hidden=true;question.hidden=false;focus(b('cancel'))
+   actions.hidden=true;question.hidden=false;note.style.visibility='hidden';focus(b('cancel'))
   }
   b('cancel').onclick=()=>{reset();focus(primary())}
   b('yes').onclick=()=>{const action=confirm;reset();action?.()}

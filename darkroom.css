@@ -340,3 +340,7 @@
 }
 .cf-head button{border-radius:0}
 .cf-log{background:repeating-linear-gradient(#c98d4a1c 0 var(--e),transparent var(--e) calc(3*var(--e))),#f6d49a;box-shadow:inset 0 var(--e) #fff0cb,0 var(--e) #a06242,0 calc(2*var(--e)) #201015}
+@media(pointer:coarse){
+ .cf-head button{position:relative}
+ .cf-head button:before{content:'';position:absolute;inset:-9px -10px -7px}
+}

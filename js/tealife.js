@@ -104,7 +104,7 @@ window.TeaLife=(()=>{
   api.hold();api.fx('mug',.73)
   if(s.room==='kitchen'){api.toast(tea.name,1700);return}
   if(tea.first)api.toast(tea.name+'  ·  Something stirred on the bank by the window.',3600)
-  else if(tea.tea===2&&tea.good&&!d.whiteStag)api.toast('The blue tin reads “At dusk, sit still by the falls.”',4100)
+  else if(tea.tea===2&&tea.good&&!d.whiteStag)api.toast('The blue jar reads “At dusk, sit still by the falls.”',4100)
   else if(!d.railBridge)api.toast('I saved spring water for the bowls.',2700)
  }
  function finished(s){
