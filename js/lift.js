@@ -42,6 +42,100 @@
   g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=c;g.fill()
  }
 
+ // The starter and the line bell are painted in whole pixels, like the other
+ // instruments. Everything here lands on the canvas's own grid, unsoftened.
+ const crisp=(()=>{
+  const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16))
+  const grad=(g,y,h,...cols)=>{
+   const steps=(cols.length-1)*11,stops=cols.map(rgb)
+   return v=>{
+    const q=clamp(round(clamp((v-y)/h)*steps)/steps)*(cols.length-1),i=min(cols.length-2,floor(q))
+    return 'rgb('+stops[i].map((n,k)=>round(n+(stops[i+1][k]-n)*(q-i)))+')'
+   }
+  }
+  function onGrid(g,paint){
+   const m=g.getTransform()
+   g.save();g.setTransform(1,0,0,1,0,0)
+   paint(x=>round(m.a*x+m.e),y=>round(m.d*y+m.f),m.a,y=>(y-m.f)/m.d)
+   g.restore()
+  }
+  function rect(g,x,y,w,h,c){
+   onGrid(g,(X,Y)=>{g.fillStyle=c;g.fillRect(X(x),Y(y),max(1,X(x+w)-X(x)),max(1,Y(y+h)-Y(y)))})
+  }
+  function rows(g,top,bottom,c,unit,span){
+   for(let y=top;y<bottom;y++){
+    g.fillStyle=typeof c==='function'?c(unit(y+.5)):c
+    const [from,to]=span(y);g.fillRect(from,y,to-from,1)
+   }
+  }
+  function box(g,x,y,w,h,r,c){
+   onGrid(g,(X,Y,k,unit)=>{
+    const l=X(x),e=X(x+w),top=Y(y),end=Y(y+h),R=min(round(r*k),(end-top)/2)
+    rows(g,top,end,c,unit,j=>{
+     const d=max(0,R-.5-min(j-top,end-1-j)),inset=round(R-Math.sqrt(max(0,R*R-d*d)))
+     return [l+inset,e-inset]
+    })
+   })
+  }
+  function oval(g,x,y,w,h,c){
+   onGrid(g,(X,Y,k,unit)=>{
+    const W=max(1,round(w*k*2)),H=max(1,round(h*k*2)),l=X(x-w),top=Y(y-h)
+    rows(g,top,top+H,c,unit,j=>{
+     const d=(j-top+.5)/H*2-1,half=round(W/2*(1-Math.sqrt(max(0,1-d*d))))
+     return [l+half,max(l+half+1,l+W-half)]
+    })
+   })
+  }
+  function line(g,x1,y1,x2,y2,w,c){
+   onGrid(g,(X,Y,k)=>{
+    const T=max(1,round(w*k)),o=T>>1,a=X(x1),b=Y(y1),u=X(x2)-a,v=Y(y2)-b,n=max(1,abs(u),abs(v))
+    g.fillStyle=c
+    for(let j=0;j<=n;j++)g.fillRect(a+round(u*j/n)-o,b+round(v*j/n)-o,T,T)
+   })
+  }
+  function arc(g,x,y,r,from,to,w,c){
+   onGrid(g,(X,Y,k)=>{
+    const T=max(1,round(w*k)),n=Math.ceil((to-from)*r*k*1.5)
+    g.fillStyle=c
+    for(let j=0;j<=n;j++){
+     const q=from+(to-from)*j/n
+     g.fillRect(X(x+sin(q)*r)-(T>>1),Y(y-cos(q)*r)-(T>>1),T,T)
+    }
+   })
+  }
+  // The game's own lettering, with its soft edges settled onto whole pixels.
+  const written=new Map()
+  function words(text,size,col){
+   const key=size+col+text
+   if(written.has(key))return written.get(key)
+   const c=tile(1,1),g=c.getContext('2d'),font='bold '+size+'px Cedar, monospace'
+   g.font=font;c.width=Math.ceil(g.measureText(text).width)+2;c.height=size*2;c.base=round(size*1.4)
+   g.font=font;g.fillStyle=col;g.fillText(text,1,c.base)
+   const im=g.getImageData(0,0,c.width,c.height),d=im.data,ink=rgb(col)
+   for(let i=0;i<d.length;i+=4){d[i+3]=d[i+3]>160?255:0;d[i]=ink[0];d[i+1]=ink[1];d[i+2]=ink[2]}
+   g.putImageData(im,0,0)
+   if(written.size>80)written.clear()
+   written.set(key,c)
+   return c
+  }
+  function label(g,text,x,y,size,col='#ffe8af'){
+   g.font='bold '+size+'px Cedar, monospace';g.textAlign='center';g.fillStyle=col
+   if(!/[a-z]/.test(text)){PanelType.draw(g,text,x,y,size);return}
+   onGrid(g,(X,Y,k)=>{const c=words(text,2*round(size*k/2),col);g.drawImage(c,X(x)-(c.width>>1),Y(y)-c.base)})
+  }
+  function screw(g,x,y,k){
+   oval(g,x,y+1,5,5,'#331919');oval(g,x,y,4,4,'#aca08b');oval(g,x-1,y-1.5,2.5,1.5,'#ffdfa5')
+   line(g,x-3*cos(k),y-3*sin(k),x+3*cos(k),y+3*sin(k),1,'#4c3c37')
+  }
+  function brass(g,x,y,r){
+   oval(g,x,y+1,r+.5,r+.5,'#1d161c');oval(g,x,y,r*.95,r*.95,'#6b2c1c')
+   oval(g,x-.6,y-.6,r*.8,r*.8,'#ab571c');oval(g,x-1.2,y-1.2,r*.62,r*.62,'#e79c39')
+   oval(g,x-2.6,y-3,r*.32,r*.26,'#ffe89c')
+   oval(g,x,y,r*.24,r*.24,'#40221b');rect(g,x-.7,y-1,1.5,1.5,'#ffbe51')
+  }
+  return {rect,oval,line,arc,box,grad,label,screw,brass}
+ })()
+
  // Trail markers. The upper fork continues down to the lake, the lower
  // fork runs off the side of the gravel to the lower station.
  function marker(g,night){
@@ -206,6 +300,7 @@
   g.restore()
  }
  function lineBell(host,s,api){
+  const {rect,oval,box,grad,label,screw,brass}=crisp
   const d=s.discover,cv=canvasView(host,'Route 04 line bell')
   const g=cv.getContext('2d'),tests=['UP','DOWN']
   let stage=d.lineChecks||0,word=d.lineCall||'',marks='',sent=!!word
@@ -222,7 +317,7 @@
   function resize(){
    const r=host.getBoundingClientRect(),aspect=clamp(r.width/max(1,r.height),.32,3.5)
    const units=max(464,494*aspect)
-   a=PanelType.snap(units,r.width,aspect<1?1.55:1.72)
+   a=PanelType.snap(units,r.width,1.1)
    w=cv.width=round(a*units);h=cv.height=round(w/aspect)
    PanelType.fit(cv,r.width)
    x=round((w-446*a)/2);y=round((h-464*a)/2)
@@ -524,8 +619,9 @@
  }
  // Stationary painted metal, porcelain, grease, scale and instruction
  // plate are cached independently of the moving needle and contactor.
- function face(){
-  const cv=tile(1040,820),g=cv.getContext('2d');g.scale(2,2)
+ function face(k){
+  const {rect,box,line,arc,grad,label,screw}=crisp
+  const cv=tile(Math.ceil(520*k),Math.ceil(414*k)),g=cv.getContext('2d');g.scale(k,k)
   box(g,5,16,510,394,19,'#1b1019a6')
   box(g,2,2,512,396,17,'#2d1b1b')
   box(g,4,4,508,392,14,grad(g,3,396,'#fae4a8','#4a3729','#351b1c'))
@@ -548,16 +644,14 @@
   box(g,44,71,268,147,5,'#252229')
   box(g,51,77,254,133,3,grad(g,76,136,'#90715a','#efd2a0','#ffe4ae','#f7d594','#b89166'))
   // Voltmeter with the cut-in mark in green and trip range in red.
-  g.beginPath();g.arc(178,191,97,-PI/2-1.006,-PI/2+1.006)
-  g.strokeStyle='#593b30';g.lineWidth=1;g.stroke()
+  arc(g,178,191,97,-1.006,1.006,1,'#593b30')
   for(let i=0;i<=24;i++){
    const shade=i===18?'#1e7450':i>18?'#af3927':'#4a3026'
    const [u,v]=needle(i,74)
    line(g,...needle(i,97),...needle(i,i%6===0?82:90),i%6===0?2:1,shade)
    if(i%6===0)label(g,String(i),u,v+6,16,shade)
   }
-  g.beginPath();g.arc(178,191,99,-PI/2+.44,-PI/2+.57)
-  g.lineWidth=8;g.strokeStyle='#277556';g.stroke()
+  for(let r=95.5;r<103;r+=.6)arc(g,178,191,r,.447,.563,1,'#277556')
   label(g,'V',178,158,22,'#5f3c2b')
   for(const x of [48,308])for(const y of [75,214])screw(g,x,y,x/3)
   box(g,37,236,282,118,6,'#1f2024')
@@ -588,16 +682,17 @@
   return cv
  }
  function panel(host,s,api){
+  const {rect,oval,box,line,grad,label,screw}=crisp
   const f=s.discover,cv=canvasView(host,'Line 04 starter')
-  const g=cv.getContext('2d'),base=face()
+  const g=cv.getContext('2d')
   let bits=f.liftTaps??2,lit=!!f.liftPower
   let voltage=volts(bits),speed=0,grip=lit?1:0,trip=0,done=-1
-  let w,h,a,x,y,bg,drag=null,request,clock=0,last=0,closed=false,focused=-1
+  let w,h,a,x,y,bg,base,drag=null,request,clock=0,last=0,closed=false,focused=-1
   function resize(){
    const box=cv.getBoundingClientRect()
    const ar=clamp(box.width/max(1,box.height),.36,3.1)
    const units=max(548,445*ar)
-   a=PanelType.snap(units,box.width,ar<1?1.48:1.66)
+   a=PanelType.snap(units,box.width,1.1)
    w=cv.width=round(a*units);h=cv.height=round(w/ar)
    PanelType.fit(cv,box.width)
    x=round((w-516*a)/2);y=round((h-410*a)/2)
@@ -606,6 +701,7 @@
    wall(c,st,539,496,sw,w,h)
    WeatherArt.wall(c,w,h,s,'#260d196d','#100e1cc5')
    halo(c,w*.56,h*.39,h*.51,'#ff8a2733')
+   base=face(a)
   }
   function announce(){
    const sw=focused<0?'':' Switch '+(focused+1)+', '+taps[focused]+' volts, '+(bits>>focused&1?'on.':'off.')
@@ -686,8 +782,8 @@
    if(!lit&&!drag)grip=max(0,grip-dt*5)
    const ready=target===18&&abs(voltage-18)<.25
    g.drawImage(bg,0,0)
+   g.drawImage(base,x,y)
    g.save();g.translate(x,y);g.scale(a,a)
-   g.drawImage(base,0,0,520,410)
    const V=clamp(voltage,0,24),[nx,ny]=needle(V,108)
    line(g,180,193,nx+2,ny+3,2,'#633a2352')
    line(g,178,191,nx,ny,2,'#a11c13')
