@@ -199,6 +199,49 @@ window.CedarFilm=(()=>{
   api.fx('click');api.close()
   api.toast('Seven seconds to step into the shot.',1800)
  }
+ // Pebbled leather and the shutter release, in the same small pixels as the
+ // rest of the house.
+ let leather
+ function skin(){
+  const SceneRaster=window.SceneRaster
+  if(leather||!SceneRaster)return leather||{}
+  const tile=(w,h,draw)=>{
+   const c=document.createElement('canvas');c.width=w;c.height=h
+   const g=c.getContext('2d');draw(SceneRaster.pens(g).box)
+   return 'url('+c.toDataURL()+')'
+  }
+  const noise=SceneRaster.pens(null).noise
+  const button=down=>box=>{
+   const metal=['#4d3829','#7d5b3f','#ab8359','#d8b47c','#f7e2ae'],red=['#7c2419','#a53622','#cb4a2b','#e9683c','#ff9259']
+   for(let y=0;y<30;y++)for(let x=0;x<30;x++){
+    const u=x-14.5,v=y-14.5,d=Math.hypot(u,v)
+    if(d>14.6)continue
+    const lit=-(u*.6+v*.8)/d
+    if(d>13.4)box(x,y,1,1,'#120d11')
+    else if(d>10.4)box(x,y,1,1,metal[clamp(Math.floor((lit*.5+.5)*5),0,4)])
+    else if(d>9.2)box(x,y,1,1,'#2b1214')
+    else{
+     const k=(down?-.5:1)*lit*d/9
+     box(x,y,1,1,red[clamp(Math.floor((k*.5+(down?.3:.5))*5),0,4)])
+    }
+   }
+  }
+  return leather={
+   '--leather':tile(64,64,box=>{
+    box(0,0,64,64,'#292328')
+    // Uneven grains, each with a lit edge above and a crease below.
+    for(let i=0;i<620;i++){
+     const x=Math.floor(noise(i*3)*64),y=Math.floor(noise(i*3+1)*64),n=noise(i*3+2)
+     for(const a of [x,x-64])for(const b of [y,y-64]){
+      box(a,b,n>.6?3:2,2,n>.5?'#332b30':'#2e272c')
+      if(n>.3)box(a,b,n>.8?2:1,1,'#403639')
+      box(a+1,b+2,n>.6?2:1,1,'#1f191e')
+     }
+    }
+   }),
+   '--release':tile(30,30,button(false)),'--released':tile(30,30,button(true))
+  }
+ }
  function open(s,api){
   const d=s.discover
   if(!d.camera)return
@@ -210,13 +253,12 @@ window.CedarFilm=(()=>{
      <div class="cf-glass"><canvas width="768" height="512" tabindex="0" aria-label="Drag or use arrow keys to frame. Pinch or plus and minus to zoom. F changes film. Space takes a photo. T sets the timer."></canvas>
       <i></i><aside>
        <button class="cf-stock" aria-expanded="false" aria-controls="cf-films" aria-keyshortcuts="F" title="Change film (F)"></button>
-       <span aria-hidden="true"></span>
       </aside>
       <div id="cf-films" role="group" aria-label="Film stock" hidden>
        ${stocks.map((v,i)=>`<button data-stock="${i}"><b>${v.name}</b><small>${v.note}</small></button>`).join('')}
       </div>
       <div class="cf-spot" role="meter" aria-label="Light at the center of the frame in stops" aria-valuemin="-3" aria-valuemax="3" aria-valuenow="0" title="Light inside the center marks">−<span><u></u></span>+</div>
-      <output aria-label="Exposed film"></output><div class="cf-grid" hidden></div>
+      <div class="cf-shots"><span aria-hidden="true"></span><output aria-label="Exposed film"></output></div><div class="cf-grid" hidden></div>
      </div>
      <nav aria-label="Camera">
       <div class="cf-knob"><button data-lens="-1" aria-label="Wider lens">−</button><output></output><button data-lens="1" aria-label="Longer lens">+</button></div>
@@ -229,7 +271,8 @@ window.CedarFilm=(()=>{
     </div>
    </section>`
    const $=q=>host.querySelector(q),canvas=$('canvas'),g=canvas.getContext('2d'),touch=new Map()
-   $('.cf-glass aside span').innerHTML='<em></em>'.repeat(rollSize)
+   for(const [k,v] of Object.entries(skin()))$('.cf-body').style.setProperty(k,v)
+   $('.cf-shots span').innerHTML='<em></em>'.repeat(rollSize)
    const settings=d.cameraSettings||{}
    let zoom=focal.indexOf(settings.lens),speed=speeds.indexOf(settings.shutter)
    let stock=stocks.findIndex(f=>f.name===settings.stock)
@@ -283,7 +326,7 @@ window.CedarFilm=(()=>{
    function update(){
     const used=negatives(d)
     $('.cf-glass output').textContent=String(used).padStart(2,'0')+' / 06'
-    host.querySelectorAll('aside em').forEach((slot,i)=>slot.classList.toggle('filled',i<used))
+    host.querySelectorAll('.cf-shots em').forEach((slot,i)=>slot.classList.toggle('filled',i<used))
     $('[data-lens="-1"]').disabled=zoom===0;$('[data-lens="1"]').disabled=zoom===3
     $('[data-ev="-1"]').disabled=ev<=-2;$('[data-ev="1"]').disabled=ev>=2
     $('.cf-knob output').textContent=focal[zoom]+' mm'
