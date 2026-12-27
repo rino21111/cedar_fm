@@ -638,6 +638,22 @@ window.Hearth=(()=>{
   c.drawImage(splitWood,45,58.5,24.75,15.75)
   c.restore()
  }
+ // With the fire out there is only the moon on the enamel, the bench and
+ // the basil. One flat silhouette takes the whole stand down together.
+ const shadows=new Map()
+ function moonlight(c,image,fire){
+  const cold=1-clamp(1.1*fire.flame+fire.stone/700)
+  if(cold<=0)return
+  if(!shadows.has(image)){
+   const tile=surface(image.width,image.height)
+   tile.drawImage(image,0,0)
+   tile.globalCompositeOperation='source-in'
+   tile.fillStyle='#747fb6';tile.fillRect(0,0,image.width,image.height)
+   shadows.set(image,tile.canvas)
+  }
+  c.save();c.globalAlpha=cold;c.globalCompositeOperation='multiply'
+  c.drawImage(shadows.get(image),0,0,side,side);c.restore()
+ }
  function patio(c,t,night,fire,refined=false){
   const size=Math.round(side*SceneRaster.scale),image=fire?kiln(night,true,refined):plate(size,night)
   if(!image)return
@@ -664,6 +680,7 @@ window.Hearth=(()=>{
    c.restore()
   }
   if(fire)porchGauge(c,fire,night,refined)
+  if(fire&&night)moonlight(c,image,fire)
   c.restore()
  }
  return {patio,plate,paint,glow,flame}
