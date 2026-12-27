@@ -240,7 +240,7 @@ window.BoathouseBay=(()=>{
   for(const x of [312,1105]){
    if(x<400&&s.discover.shedDark)continue
    const r=g.createRadialGradient(x,344,0,x,344,178)
-   r.addColorStop(0,'#ff933833');r.addColorStop(1,'#ff853300')
+   r.addColorStop(0,'#ff933812');r.addColorStop(1,'#ff853300')
    box(x-178,172,356,302,r)
    for(let i=0;i<19;i++){
     const f=sin(i*1.71+t*2)
