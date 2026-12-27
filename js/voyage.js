@@ -1970,7 +1970,7 @@ window.Voyage=(()=>{
    let night,low,rain,late
    let race,boat,aim,route
    const keys=new Set(),trails=[]
-   let byKey=false
+   let byKey=false,taught=false
    const depth=y=>.89+clip(y/520)*.22
    const pos=(x,y)=>[W/2+(x-360)*sx*depth(y),mid+(y-260)*sy]
    const at=(x,y)=>{const v=(y-mid)/sy+260;return [360+(x-W/2)/sx/depth(v),v]}
@@ -2064,6 +2064,12 @@ window.Voyage=(()=>{
     age+=dt
     for(const f of trails)f.age+=dt
     while(trails[0]?.age>1.3)trails.shift()
+    // Nobody has raced yet and nothing has moved. Say what to do.
+    if(!r.started&&!taught&&age>1.4&&!times(d).some(Boolean)){
+     taught=true
+     api.toast(matchMedia('(pointer:coarse)').matches?
+      'Tap the water to sail for the red buoy.':'Sail for the red buoy with the arrows, or click the water.',5000)
+    }
     if(!r.started||r.finished)return
     r.elapsed+=dt
     const wind=route.breeze(r.elapsed),gust=.96+.09*sin(.96*r.elapsed)+.05*sin(b.y*.027+b.x*.011)
