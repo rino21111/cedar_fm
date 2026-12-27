@@ -19,24 +19,104 @@ function ramp(g,x,y,u,v,colors){
  colors.forEach((c,i)=>r.addColorStop(i/(colors.length-1),c))
  return r
 }
+// The close-ups are painted on a coarse sheet and enlarged. There a shape is
+// cut into whole pixels, a row at a time, so no edge is blended.
+function rows(g,top,end,c,cut){
+ const m=g.getTransform(),flat=!m.b
+ g.fillStyle=c
+ if(!flat){g.save();g.resetTransform()}
+ for(let y=round(top);y<round(end);y++){
+  const spans=cut(y+.5)
+  for(let i=0;i<spans.length;i+=2){
+   const l=round(spans[i]),w=round(spans[i+1])-l
+   if(w<=0)continue
+   if(flat)g.fillRect((l-m.e)/m.a,(y-m.f)/m.d,w/m.a,1/m.d)
+   else g.fillRect(l,y,w,1)
+  }
+ }
+ if(!flat)g.restore()
+}
+const onSheet=(g,x,y)=>{
+ const m=g.getTransform()
+ return [m.a*x+m.c*y+m.e,m.b*x+m.d*y+m.f,hypot(m.a,m.b)]
+}
+// A round thing sits on the corner of four pixels, so both halves match.
+const middle=(g,x,y)=>{const [u,v,k]=onSheet(g,x,y);return [round(u),round(v),k]}
+function polygon(g,p,c){
+ if(!g.sheet){
+  g.beginPath()
+  for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1])
+  g.fillStyle=c;g.fill();return
+ }
+ const q=[]
+ for(let i=0;i<p.length;i+=2)q.push(onSheet(g,p[i],p[i+1]))
+ const ys=q.map(a=>a[1])
+ rows(g,min(...ys),max(...ys),c,y=>{
+  const cuts=[]
+  q.forEach(([x,v],i)=>{
+   const [u,w]=q[(i+1)%q.length]
+   if(v>y!==w>y)cuts.push(x+(y-v)*(u-x)/(w-v))
+  })
+  return cuts.sort((a,b)=>a-b)
+ })
+}
 function fill(g,x,y,w,h,c){
- g.fillStyle=c;g.fillRect(x,y,w,h)
+ g.fillStyle=c
+ if(!g.sheet){g.fillRect(x,y,w,h);return}
+ const m=g.getTransform(),l=round(m.a*x+m.e),t=round(m.d*y+m.f)
+ g.fillRect((l-m.e)/m.a,(t-m.f)/m.d,max(1,round(m.a*(x+w)+m.e)-l)/m.a,max(1,round(m.d*(y+h)+m.f)-t)/m.d)
 }
 function roundbox(g,x,y,w,h,r,c){
+ if(g.sheet){
+  const [l,t,k]=onSheet(g,x,y),a=l+w*k,b=t+h*k,q=r*k*.6
+  rows(g,t,b,c,v=>{
+   const d=max(0,q-min(v-t,b-v)),cut=q-Math.sqrt(max(0,q*q-d*d))
+   return [l+cut,a-cut]
+  })
+  return
+ }
  g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=c;g.fill()
 }
 function disk(g,x,y,r,c){
+ if(g.sheet){
+  const [u,v,k]=middle(g,x,y),q=max(1,r*k)
+  rows(g,v-q,v+q,c,y=>{const w=round(Math.sqrt(max(0,q*q-(y-v)**2)));return [u-w,u+w]})
+  return
+ }
  g.beginPath();g.arc(x,y,r,0,tau);g.fillStyle=c;g.fill()
 }
 function ring(g,x,y,r,c,w=1){
+ if(g.sheet){
+  const [u,v,k]=middle(g,x,y),far=k*(r+w/2),near=min(far-1,k*(r-w/2))
+  if(far<2){fill(g,x-.5/k,y-.5/k,1/k,1/k,c);return}
+  const half=(q,y)=>round(Math.sqrt(max(0,q*q-(y-v)**2)))
+  rows(g,v-far,v+far,c,y=>{
+   const a=half(far,y),b=near>0?min(half(near,y),abs(y-v)<near?a-1:a):0
+   return b?[u-a,u-b,u+b,u+a]:[u-a,u+a]
+  })
+  return
+ }
  g.beginPath();g.arc(x,y,r,0,tau);g.strokeStyle=c;g.lineWidth=w;g.stroke()
 }
 function path(g,xy,c,w=1){
+ if(g.sheet){
+  const half=max(w,1/onSheet(g,0,0)[2])/2
+  for(let i=2;i<xy.length;i+=2){
+   const [x,y,u,v]=xy.slice(i-2,i+2),n=hypot(u-x,v-y)||1,dx=(v-y)/n*half,dy=(x-u)/n*half
+   polygon(g,[x+dx,y+dy,u+dx,v+dy,u-dx,v-dy,x-dx,y-dy],c)
+  }
+  return
+ }
  g.beginPath();g.lineWidth=w;g.strokeStyle=c
  for(let i=0;i<xy.length;i+=2)g.lineTo(xy[i],xy[i+1])
  g.stroke()
 }
 function label(g,x,y,t,size,color=ivory,font='bold',maxw=500){
+ // Lettering keeps the full resolution. It goes on after the enlargement.
+ if(g.sheet){
+  g.sheet.push([g.getTransform(),x,y,t,size,color,font==='engrave'&&!g.paper?'bold':font,maxw])
+  return
+ }
  g.fillStyle=color;g.textAlign='center';g.textBaseline='middle'
  g.font=font==='ink'?'italic '+size+'px Georgia,serif':font==='engrave'?'bold '+size+'px Georgia,serif':size+'px Cedar,monospace'
  if(font==='ink'||(font==='engrave'&&String(t).length>1&&!/^\d+$/.test(t)))g.fillText(t,x,y,maxw)
@@ -46,13 +126,15 @@ function glow(g,x,y,r,color){
  const k=g.createRadialGradient(x,y,0,x,y,r);k.addColorStop(0,color);k.addColorStop(1,color.slice(0,7)+'00')
  fill(g,x-r,y-r,r*2,r*2,k)
 }
-function screw(g,x,y,r=4){
+function screw(g,x,y,r=4,turn=0){
  disk(g,x,y+1,r+1,'#21111db9');disk(g,x,y,r,ramp(g,x,y-r,x,y+r,brass))
- const a=sin(132*x+47*y)*PI
+ const a=sin(132*x+47*y)*PI+turn
  path(g,[x-cos(a)*r,y-sin(a)*r,x+cos(a)*r,y+sin(a)*r],'#512e1a',r*.36)
 }
 function patina(g,x,y,w,h,n=750){
  for(let i=0;i<n;i++){
+  // A speck fills a whole pixel on the coarse sheet, so it needs far fewer.
+  if(g.sheet&&i%3)continue
   const u=noise(i),v=noise(i+2173)
   fill(g,x+w*u,y+h*v,min(w*(1-u),.4+4.8*noise(i+180)**8),.6+noise(i+234),i%4?'#25131c20':'#ffdd8d29')
  }
@@ -61,7 +143,7 @@ function plate(g,x,y,w,h,colors,trim=brass,r=8){
  roundbox(g,x,y+5,w,h,r,'#150d16aa')
  roundbox(g,x,y,w,h,r,ramp(g,x,y,x+w,y+h,trim))
  roundbox(g,x+2,y+2,w-4,h-4,r-1,'#542315')
- roundbox(g,x+3,y+3,w-6,h-6,r-2,ramp(g,x,y,x+w*.2,y+h,colors))
+ roundbox(g,x+3,y+3,w-6,h-6,r-2,ramp(g,x,y,g.sheet&&w>h*2?x:x+w*.2,y+h,colors))
 }
 function casing(g,title,sub,extra=0){
  const timber=['#953b1c','#c9692a','#a3411c','#814524','#633420','#512014']
@@ -101,13 +183,39 @@ function openPanel(api,title,build,tall=0){
   const c=desk.querySelector('canvas'),live=desk.querySelector('.cp-report')
   // A phone held upright has room for wider rows on the drum.
   const extra=innerHeight>innerWidth*1.3?tall:0,height=520+extra
-  if(extra){
-   c.height=height*2
-   c.parentElement.style.setProperty('--shape',520/height)
+  const bench=c.parentElement
+  if(extra)bench.style.setProperty('--shape',520/height)
+  // About two screen pixels to each painted one, and never so few that a
+  // wheel loses its spokes on a phone.
+  const natural=()=>bench.getBoundingClientRect().width||735
+  const density=()=>window.devicePixelRatio||1
+  const wide=natural()*density()
+  const cell=max(1,min(round(density()*max(2,round(innerHeight*.00222))),floor(wide/340)))
+  const across=max(260,floor(wide/cell)),down=round(across*height/520)
+  const sheet=()=>{
+   const p=canvas(across,down).getContext('2d')
+   p.scale(across/520,across/520);p.sheet=[]
+   return p
   }
-  const fixed=canvas(1040,c.height),paper=fixed.getContext('2d'),g=c.getContext('2d')
-  g.scale(2,2);paper.scale(2,2)
+  const paper=sheet(),moving=sheet(),fixed=canvas(1),g=c.getContext('2d')
   const panel=build(paper,txt=>live.textContent=txt,extra)
+  function enlarge(to,from){
+   const k=to.canvas.width/across
+   to.imageSmoothingEnabled=false
+   to.drawImage(from.canvas,0,0,to.canvas.width,to.canvas.height)
+   for(const [m,...words] of from.sheet){
+    to.save();to.setTransform(m.a*k,m.b*k,m.c*k,m.d*k,m.e*k,m.f*k)
+    label(to,...words);to.restore()
+   }
+  }
+  function fit(opening){
+   bench.style.width=''
+   const k=opening?cell:max(1,Math.ceil(natural()*density()/across-.02))
+   c.width=fixed.width=across*k;c.height=fixed.height=down*k
+   if(opening)bench.style.width=c.width/density()+'px'
+   enlarge(fixed.getContext('2d'),paper)
+  }
+  fit(true)
   c.setAttribute('aria-label',title+'. '+panel.description)
   c.focus({preventScroll:true})
   let raf,prev=performance.now(),time=0
@@ -115,11 +223,16 @@ function openPanel(api,title,build,tall=0){
   function draw(at){
    const dt=clamp((at-prev)/1000,0,.05)
    prev=at;time+=dt
-   g.clearRect(0,0,520,height);g.drawImage(fixed,0,0,520,height)
-   panel.paint(g,time,dt)
+   g.drawImage(fixed,0,0)
+   moving.sheet.length=0
+   moving.clearRect(0,0,520,height)
+   panel.paint(moving,time,dt)
+   enlarge(g,moving)
    if(!panel.static)raf=requestAnimationFrame(draw)
   }
   const redraw=()=>{if(panel.static)draw(performance.now())}
+  const resize=()=>{fit();redraw()}
+  window.addEventListener('resize',resize)
   draw(prev)
   function point(e){
    const b=c.getBoundingClientRect()
@@ -159,6 +272,7 @@ function openPanel(api,title,build,tall=0){
    return result
   },destroy(){
    cancelAnimationFrame(raf)
+   window.removeEventListener('resize',resize)
    if(panel.chords){
     document.removeEventListener('keyup',panel.keyUp)
     window.removeEventListener('blur',lift)
@@ -178,22 +292,21 @@ function wheelAngles(history=[]){
 const col=i=>95+i*110,water=n=>239-n*15
 function brassMarker(g,x,y){
  const p=[x,y,x+10,y-6,x+22,y-6,x+22,y+6,x+10,y+6,x,y]
- path(g,p,'#201218',4);g.fillStyle=ramp(g,x,y-6,x,y+6,brass);g.fill()
+ path(g,p,'#201218',4);polygon(g,p,ramp(g,x,y-6,x,y+6,brass))
  screw(g,x+16,y,3)
 }
+// The light stays put as the spokes go round.
 function spinWheel(g,x,y,a){
- g.save();g.translate(x,y);g.rotate(a)
- for(const [off,c,w] of [[4,'#100b14af',13],[1,'#411821',11],[0,'#a5311c',8],[-1,'#e26634',4]]){
-  ring(g,0,off,31,c,w)
+ for(const [off,c,w] of [[4,'#100b14',13],[1,'#411821',11],[0,'#a5311c',8],[-1,'#e26634',4]]){
+  ring(g,x,y+off,31,c,w)
   for(let j=0;j<6;j++){
-   const b=tau*j/6
-   path(g,[0,off,sin(b)*30,off+cos(b)*30],c,w*.72)
+   const b=a+tau*j/6
+   path(g,[x,y+off,x+sin(b)*30,y+off-cos(b)*30],c,w*.72)
   }
  }
- disk(g,0,0,13,'#6c2018');disk(g,0,0,11,ramp(g,-8,-8,8,8,brass))
- screw(g,0,0,6)
- disk(g,0,-31,4,'#f6d884')
- g.restore()
+ disk(g,x,y,13,'#6c2018');disk(g,x,y,11,ramp(g,x-8,y-8,x+8,y+8,brass))
+ screw(g,x,y,6,a-sin(132*x+47*y)*PI)
+ disk(g,x+31*sin(a),y-31*cos(a),4,'#f6d884')
 }
 function column(g,i){
  const x=col(i)
@@ -638,11 +751,11 @@ function weatherFace(g,x,y,r){
   if(i%10===0)label(g,88*x,88*y,i+980,16,ink,'engrave')
  }
  for(const [q,t] of [[-1,'RAIN'],[0,'CHANGE'],[1,'FAIR']]){
-  g.save();g.rotate(q*1.53);label(g,0,-65,t,10,'#854124','engrave');g.restore()
+  g.save();g.rotate(q*1.53);label(g,0,q?-55:-65,t,10,'#854124','engrave');g.restore()
  }
- label(g,0,58,'hPa',12,ink,'engrave')
+ label(g,0,57,'hPa',14,ink,'engrave')
  label(g,0,79,'CEDAR',14,ink,'engrave')
- label(g,0,94,'No. 04',10,'#924323','engrave')
+ label(g,0,95,'No. 04',12,'#924323','engrave')
  disk(g,0,0,42,'#331a18');disk(g,0,0,40,ramp(g,0,-40,0,40,brass))
  disk(g,0,0,38,'#4b3025')
  for(const i of [-1,1]){
@@ -742,6 +855,7 @@ function logbook(s,api){
  openPanel(api,'West steps',(g,say)=>{
   const note='The gate rises under water pressure. Each stroke sends the number on the pump to the next pipe. D feeds A. Fill each tube to the brass notch and sound all four.'+(s.discover.sluiceOpen?' Tap the panes. The notes climb when the pressure is set to rise.':'')
   say(note)
+  g.paper=true
   plate(g,52,24,416,474,['#285452','#103837','#151b21'],copper)
   for(let i=0;i<4;i++)roundbox(g,62-i,31-i*2,392,451,3,['#502c20','#a88658','#583024','#ffdd97'][i])
   fill(g,60,27,391,448,ramp(g,55,0,460,0,['#cb9963','#f9dda1','#f9e2ab','#f3cf87']))
