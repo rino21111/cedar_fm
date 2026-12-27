@@ -533,8 +533,8 @@
   const finish=window.RoomArt?.get(s)
   g.save()
   g.translate(64.5,244);g.rotate(-.092)
-  label(g,'HOME',0,4,11,night?'#101126':'#ffcf7f')
-  label(g,'HOME',0,3,11,night?'#dde6f5':'#3b1e18')
+  for(const [x,y] of night?[[3,4]]:[[2.25,3],[3.75,3],[3,2.25],[3.75,4.5],[3,4.5]])label(g,'HOME',x,y,11,night?'#101126':'#4a2216')
+  label(g,'HOME',3,3,11,night?'#dde6f5':'#fff0b4')
   g.restore()
   if(night){
    // Light from the shed lamp catches the orange enamel and the relay.

@@ -2451,34 +2451,43 @@ function eaves(g,s,t,dark){
  }
  g.restore()
 }
-// One little torn-edge cloud per lighting state. Wind disperses smoke
+// Smoke and steam in round, hard-edged puffs. Wind disperses the smoke
 // above the workshop. At the halt the brake line vents just on arrival.
-const vaporTiles=[]
-let haltAt=-10
+let plume,haltAt=-10
 function vent(g,s,t,dark,brake=false){
  if(s.calm)return
  const age=s.elapsed-haltAt
  if(brake&&(age<.55||age>4))return
- const id=Number(dark),wind=ValleyDay.at(s).wind
- if(!vaporTiles[id]){
-  const c=vaporTiles[id]=canvas(40,26),a=c.getContext('2d')
-  for(let i=0;i<80;i++){
-   const f=pr(i)*tau,d=pr(i+51)
-   oval(a,20+cos(f)*d*15,13+sin(f)*d*9,2+pr(i+19)*3,1+pr(i+76)*3,dark?'#b7c6ea1b':'#efeeeb1d')
+ const wind=ValleyDay.at(s).wind,puffs=[]
+ for(let j=0;j<(brake?34:16);j++){
+  const u=brake?(age-.55-j*.055)/1.5:(t*.38+j/16)%1
+  if(u<=0||u>=1)continue
+  const f=sin(j*3.75+u*4),side=pr(j+31)-.5,far=.45+.75*pr(j+67)
+  // Each swells as it leaves and is eaten away at the end.
+  const r=(brake?1.4+(3+6*pr(j+7))*u**.5:(2+9*u)*(.8+.35*pr(j+7)))*Math.min(1,(1-u)*2.2)
+  // The brake blows out flat along the ballast, then curls up and thins.
+  puffs.push(brake?[582-78*far*(1-(1-u)**2.2)+20*u*u*wind,337+side*24*u-22*u*u*(.4+far)+2*f*u,r]:[618+u*(f*7-52*u*wind),35-u*62,r])
+ }
+ if(!puffs.length)return
+ const k=4/3,w=280,h=180,left=brake?610:680,top=brake?320:-60
+ plume??=canvas(w,h)
+ const a=plume.getContext('2d')
+ a.clearRect(0,0,w,h)
+ const tones=dark?['#4d5f8f','#7185b3','#a3b5d8']:['#aeb3c4','#dcdde2','#fbf8ee']
+ // All the shaded sides go down first, so the puffs join into one cloud.
+ for(const [n,tone] of tones.entries()){
+  a.fillStyle=tone
+  for(const [x,y,size] of puffs){
+   const r=size*k*[1,.8,.45][n],cx=x*k-left-r*[0,.08,.34][n],cy=y*k-top-r*[0,.16,.5][n]
+   for(let v=-Math.floor(r);v<=r;v++){
+    const reach=Math.round(Math.sqrt(r*r-v*v)*.98)
+    if(reach>0)a.fillRect(Math.round(cx)-reach,Math.round(cy)+v,reach*2,1)
+   }
   }
  }
- const {snap}=SceneRaster
  g.save();g.imageSmoothingEnabled=false
- for(let j=0;j<16;j++){
-  const u=brake?(age-.55-j*.073)/2.25:(t*.38+j/16)%1
-  if(u<=0||u>=1)continue
-  const f=sin(j*3.75+u*4)
-  const x=brake?584-75*u+32*u*u*wind:618+u*(f*7-52*u*wind)
-  const y=brake?330+46*u-54*u*u+7*f*u:35-u*62
-  const w=brake?7+70*u:10+38*u
-  g.globalAlpha=(brake?.45:.29)*sin(PI*u)*(1-u)
-  g.drawImage(vaporTiles[id],snap(x-w/2),snap(y-w*.31),snap(w),snap(w*.63))
- }
+ g.globalAlpha=brake?.66:.62
+ g.drawImage(plume,left/k,top/k,w/k,h/k)
  g.restore()
 }
 function shed(g,s,v,t,dark,dawn){

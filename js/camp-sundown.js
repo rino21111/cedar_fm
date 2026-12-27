@@ -623,7 +623,9 @@ window.CampSundown=(()=>{
   if(!raise)return
   const {box,dot}=pens(g)
   const width=round(86*(.28+.72*raise)),height=round(45*(.64+.36*raise))
-  const tones=old?['#7d4025','#f4a72a','#ffbe2d','#ffdd54','#e69926','#ffda62']:
+  const tones=night?old?['#1b2138','#3c4a68','#4c5b78','#6d7f9c','#33405d','#7f92ae']:
+   ['#1b2138','#3a3350','#544660','#6b6a80','#141d38','#8492ac']:
+   old?['#7d4025','#f4a72a','#ffbe2d','#ffdd54','#e69926','#ffda62']:
    ['#632c28','#ab2d21','#eb4921','#ffa12a','#142848','#ffcb6a']
   for(let j=0;j<width;j++){
    const u=j/width,k=height*(1-u)
@@ -637,15 +639,14 @@ window.CampSundown=(()=>{
    }else{
     box(x+j,top,1,h-tear,tones[2])
     dot(x+j,top,tones[5]);dot(x+j,top+h-tear-1,tones[1])
-    if(j===7||j===8)box(x+j,top+2,1,h-4,'#d28518')
+    if(j===7||j===8)box(x+j,top+2,1,h-4,night?'#33405d':'#d28518')
     if(j>13&&j<36){
      const mountain=round(max(0,11-abs(j-22),9-abs(j-30)))
-     if(mountain)box(x+j,center+3-mountain,1,mountain,'#c98026')
+     if(mountain)box(x+j,center+3-mountain,1,mountain,night?'#2c3854':'#c98026')
     }
    }
    const f=cos(t*3.5-j*.09)
-   if(f>.35||f<-.45)box(x+j,top,1,h-tear,f>.35?'#fff09041':'#20102335')
-   if(night)box(x+j,top,1,h-tear,'#111e4bb2')
+   if(f>.35||f<-.45)box(x+j,top,1,h-tear,f>.35?night?'#b9cdf02b':'#fff09041':'#20102335')
   }
   box(x,y,4,height,night?'#534047':'#ce772f')
   for(const b of [y+3,y+height-5]){box(x-5,b,11,3,ink);dot(x-5,b,night?'#7d7078':cream,11)}

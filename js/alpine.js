@@ -582,9 +582,12 @@ window.Alpine=(()=>{
    g.restore()
   }
   pin(g,x+4,y+8);pin(g,x+w-6,y+8)
+  letter(g,text,x+w/2,y,w-16,'#381c19',cream)
+ }
+ function letter(g,text,x,y,room,shade,face){
   g.textAlign='center';g.textBaseline='middle'
-  g.fillStyle='#381c19';PanelType.draw(g,text,x+w/2+.75,y+10.5,12,w-16)
-  g.fillStyle=cream;PanelType.draw(g,text,x+w/2,y+9,12,w-16)
+  g.fillStyle=shade;PanelType.draw(g,text,x+.75,y+10.5,12,room)
+  g.fillStyle=face;PanelType.draw(g,text,x,y+9,12,room)
  }
  function contact(g,x,y,h){
   g.save();g.translate(x,y)
@@ -663,10 +666,17 @@ window.Alpine=(()=>{
   blaze(g,0,0,103)
   plate(g,-37,-79,74,'PEAK',1)
   if(night||s.rain>.2){
-   g.globalAlpha=night?(s.stationArt==='refined'?.52:.65):s.rain*.29
-   g.fillStyle='#0c1d41'
    g.beginPath();g.rect(-7,-104,14,106);g.rect(-38,-80,76,23)
-   g.moveTo(38,-80);g.lineTo(48,-68);g.lineTo(38,-57);g.fill()
+   g.moveTo(38,-80);g.lineTo(48,-68);g.lineTo(38,-57)
+   if(night){
+    // Moonlight on the wood and paint, as on the other signs.
+    g.globalCompositeOperation='multiply';g.fillStyle='#3c4a72';g.fill()
+    g.globalCompositeOperation='lighter';g.fillStyle='#0a1830';g.fill()
+    g.globalCompositeOperation='source-over'
+    letter(g,'PEAK',0,-79,58,'#0c1220','#c9dfef')
+   }else{
+    g.globalAlpha=s.rain*.29;g.fillStyle='#0c1d41';g.fill()
+   }
   }
  }
  // Inharmonic partials with two slightly detuned rims, a second contact

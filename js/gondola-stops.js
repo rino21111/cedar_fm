@@ -57,7 +57,9 @@ window.GondolaStops=(()=>{
   const car=tile(300,320),g=car.getContext('2d')
   pose(g);g.drawImage(d.fork,0,-188)
   g.save();g.clip(panes);inside(g,'#1b3048','#2d5673','#1c2638');g.restore()
-  g.drawImage(d.car,0,0);livery(g,108,278,'04',24,false)
+  g.drawImage(d.car,0,0)
+  // The number is painted at the size it is seen, or its strokes thin out.
+  g.save();g.scale(1/scale,1/scale);livery(g,108*scale,279*scale,'04',15,false);g.restore()
   if(!on){
    // Rimed over since autumn.
    g.save();g.clip(shell);rect(g,0,0,490,366,'#d6e8ff5c')
