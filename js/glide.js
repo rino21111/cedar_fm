@@ -850,7 +850,15 @@ window.Glide=(()=>{
    trail.push([f.x,f.y,max(strong,clamp(f.turned-.8))])
    if(trail.length>46)trail.shift()
   }
+  // The view past the railing has the hour and the weather it has when he
+  // is only standing there.
   function rain(){
+   if(!night()){
+    const sky=WeatherArt.hour(room)
+    WeatherArt.lowSun(g,0,0,1920,279,sky.low,sky.dawn)
+    WeatherArt.moonlight(g,0,0,1920,279,sky.night*.7)
+    WeatherArt.overcast(g,0,0,1920,279,room.rain)
+   }
    if(room.rain<.03)return
    g.fillStyle=night()?'#779ad17d':'#c0e0f876'
    for(let i=0;i<480*room.rain;i++){
@@ -977,6 +985,8 @@ window.Glide=(()=>{
    if(!dark){
     if(dusk||s.minute>=1020){g.fillStyle='#ee702020';g.fillRect(camera,0,w,540)}
     if(s.rain){g.fillStyle='rgba(31,47,84,'+s.rain*.23+')';g.fillRect(camera,0,w,540)}
+    const late=WeatherArt.hour(room).night
+    if(late){g.fillStyle='rgba(26,20,56,'+late*.34+')';g.fillRect(camera,0,w,540)}
    }
    streamer(g,now,wind,dark);chalk()
    const flying=phase==='fly',moving=phase==='toss'||flying&&flight.t<.17
