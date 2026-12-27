@@ -19,7 +19,7 @@ async function boot(store,search=''){
   getBoundingClientRect:()=>({height:720}),addEventListener:noop,querySelector:()=>el}
  let state,panel
  const world={
-  Image:class {},asset:name=>'assets/'+name,Path2D:class {rect(){}},URLSearchParams,location,history:{replaceState:(_,title,url)=>{location.search=url}},
+  Image:class {naturalWidth=1;set src(_){queueMicrotask(()=>this.onload())}},asset:name=>'assets/'+name,Path2D:class {rect(){}},URLSearchParams,location,history:{replaceState:(_,title,url)=>{location.search=url}},
   localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},
   matchMedia:()=>({matches:false}),performance,requestAnimationFrame:noop,setTimeout:noop,clearTimeout:noop,addEventListener:noop,
   document:{body:el,querySelectorAll:()=>[],addEventListener:(name,f)=>events[name]=f,
