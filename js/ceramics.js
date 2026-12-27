@@ -995,12 +995,71 @@ window.Ceramics=(()=>{
   }
   return part
  }
+ // A pot on a shelf is a small copy of the one on the wheel. Its thin ink
+ // would break into dots there, so sample the clay and ink the edge again
+ // at the size it is seen.
+ function reduced(b,ratio){
+  const w=max(1,round(b.image.width*ratio)),h=max(1,round(b.image.height*ratio))
+  const sizes=b.sizes??=new Map()
+  let small=sizes.get(w)
+  if(small)return small
+  small=document.createElement('canvas');small.width=w;small.height=h
+  const g=small.getContext('2d',{willReadFrequently:true})
+  // Below a third the crackle is finer than a pixel. Average it.
+  g.imageSmoothingEnabled=ratio<.34
+  g.imageSmoothingQuality='high'
+  g.drawImage(b.image,0,0,w,h)
+  const image=g.getImageData(0,0,w,h),{data}=image
+  const solid=new Uint8Array(w*h)
+  for(let i=0;i<w*h;i++){solid[i]=data[4*i+3]>127?1:0;data[4*i+3]=255*solid[i]}
+  // A few pixels left standing on a nearly straight wall read as a thorn.
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+   const i=y*w+x,left=solid[i-1],right=solid[i+1]
+   if(!solid[i]||solid[i-w]||left&&right)continue
+   let tall=1
+   while(tall<6&&solid[i+tall*w])tall++
+   const inward=left?-1:1,inner=i+inward
+   if(!solid[inner]||!solid[inner+inward]||!solid[inner+2*inward])continue
+   const straight=solid[inner-4*w]&&solid[inner+(tall+3)*w]
+   if(tall>(straight?5:2))continue
+   for(let j=0;j<tall;j++)solid[i+j*w]=data[4*(i+j*w)+3]=0
+  }
+  const at=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&solid[y*w+x]
+  const within=(x,y)=>at(x,y)&&at(x-1,y)&&at(x+1,y)&&at(x,y-1)&&at(x,y+1)
+  const ink=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&data.set([49,20,25,255],4*(y*w+x))
+  const around=[[-1,0],[1,0],[0,-1],[0,1]]
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   if(!at(x,y)||within(x,y))continue
+   let wall=false
+   for(let j=-1;j<2;j++)for(let i=-1;i<2;i++)wall||=within(x+i,y+j)
+   // A handle this thin would be all ink. Line it from the outside.
+   if(wall)ink(x,y)
+   else for(const [i,j] of around)if(!at(x+i,y+j))ink(x+i,y+j)
+  }
+  g.putImageData(image,0,0)
+  if(sizes.size>=4)sizes.delete(sizes.keys().next().value)
+  sizes.set(w,small)
+  return small
+ }
  function place(g,b,x,bottom,w,h,fill){
   const {rim,top,angle}=b.box
   const scale=min(w/(b.width*2),h/(B-rim+3+b.depth))
   const y=bottom-(B+b.depth)*scale
+  const m=g.getTransform?.(),zoom=m?hypot(m.a,m.b):0,ratio=zoom*scale
+  const small=ratio>0&&ratio<.8&&reduced(b,ratio)
   g.save();g.imageSmoothingEnabled=false;g.translate(x,y);g.scale(scale,scale)
-  g.drawImage(b.image,-C-b.pad,0);g.translate(-C,0)
+  if(small){
+   const left=-C-b.pad
+   let dx=0,dy=0
+   if(!m.b&&!m.c){
+    // Meet the pixel grid, and carry the tea along with the cup.
+    const t=g.getTransform(),X=t.a*left+t.e
+    dx=(round(X)-X)/t.a;dy=(round(t.f)-t.f)/t.d
+   }
+   g.translate(dx,dy)
+   g.drawImage(small,left,0,small.width/ratio,small.height/ratio)
+  }else g.drawImage(b.image,-C-b.pad,0)
+  g.translate(-C,0)
   tea(g,b,fill)
   g.restore()
   const width=b.width*2*scale,footRadius=(b.plate||b.box.r)*scale
