@@ -140,7 +140,7 @@
   return clamp(.04+.09*(1-heat)+.64*(1-ValleyDay.at(s).daylight)+.11*s.rain)
  }
  function sunless(g,s){
-  const dim=clamp(1-ValleyDay.at(s).daylight+s.rain*.8),boards=dim&&Discover.art('refuge-shade.webp')
+  const dim=clamp(1-ValleyDay.at(s).daylight+s.rain),boards=dim&&Discover.art('refuge-shade.webp')
   if(!boards)return
   g.save();g.globalAlpha*=dim
   g.drawImage(boards,0,0,960,540)
