@@ -367,14 +367,6 @@ window.BoathouseFrame=(()=>{
    r(1180,225,15,1,'#ffb35689');r(1197,211,14,1,'#ffbd6289')
    r(1210,306,6,1,'#f399435e')
   }
-  if(dark){
-   for(let y=182;y<=216;y++){
-    const w=round(19-(y-182)*.18)
-    r(258-w,y,2*w,1,night?'#142239':'#45403e')
-   }
-   l(249,183,251,215,ink,2);l(265,183,264,215,ink,2)
-   r(243,197,31,2,ink);r(249,185,15,1,'#8d6844')
-  }
   // Pull straight down. The root stays fixed while the toggle settles.
   const turn=!s.calm&&age>=0&&age<1.75
   const x=258+(turn?round(5*sin(age*14)*Math.exp(-age*2.8)):0)

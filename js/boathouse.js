@@ -421,6 +421,7 @@
     tile.getContext('2d').drawImage(g.canvas,x,y,w,h,0,0,w,h)
     return tile
    })
+   ColdLamp[lamp?'ready':'draw'](g,'boat')
    g.save()
    g.globalCompositeOperation='multiply'
    rect(g,0,0,960,540,'#435486')
@@ -436,6 +437,7 @@
    if(refined)BoathouseBay.lights(g,s,v,t)
    lanterns(g,lamp,t,lamps)
   }else{
+   ColdLamp[lamp?'ready':'draw'](g,'boat')
    const hour=WeatherArt.hour(s)
    if(hour.low){
     g.save()
@@ -473,11 +475,6 @@
    line(g,'#211528bc',1.7,194,168,toggle,drop)
    for(let i=0;i<16;i++)rect(g,round(194+(toggle-194)*i/16),round(169+(drop-169)*i/16),1.5,1.7,lamp?'#efb957':'#815b35')
    oval(g,toggle,drop+4,3.8,7,'#3d1e1d');oval(g,toggle,drop+3,2.5,5,lamp?'#db8839':'#865130')
-   if(!lamp){
-    poly(g,'#142337d9',180,138,208,138,205,159,182,159)
-    for(const x of [187,199])line(g,'#37242a',1.5,x,138,x,159)
-    line(g,'#301f23',1.5,181,149,206,149)
-   }
   }
   const light=.4+.6*max(0,sin(t*1.98-.9))
   glow(g,mast,105,6,'#ff6152',light)

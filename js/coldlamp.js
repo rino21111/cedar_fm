@@ -8,11 +8,15 @@ window.ColdLamp=(()=>{
  // Top left corner on the 1280 × 720 room grid.
  const at={
   music:[1000,280],bed:[0,120],hybrid:[0,120],kitchen:[60,340],
-  paint:[960,110],album:[960,430],floor:[960,60]
+  paint:[960,110],album:[960,430],floor:[960,60],
+  fern:[268,112],boat:[230,178]
  }
+ // Lantern glass that was painted alight all the way through. These are whole
+ // pictures of the cold glass, laid in before the room takes on its evening.
+ const glass={fern:true,boat:true}
  const maps={}
  function load(name,hour){
-  const file='unlit-'+name+'-'+hour+'.png'
+  const file='unlit-'+name+(glass[name]?'':'-'+hour)+'.png'
   let m=maps[file]
   if(!m){
    const image=new Image()
@@ -28,6 +32,8 @@ window.ColdLamp=(()=>{
  function prepare(s,room){
   const night=s.minute>=1110||s.minute<325,d=s.discover||{}
   const off=room==='basement'?[s.lamps.album===false&&'album',d.floorDark&&'floor']:
+   room==='sauna'?[s.lamps.fern===false&&'fern']:
+   room==='boathouse'?[d.shedDark&&'boat']:
    room==='gameroom'?[s.lamps.paint===false&&'paint']:
    ['bed','kitchen','music'].includes(room)?[s.lamps[room]===false&&(room==='bed'&&s.bedroomArt==='hybrid'?'hybrid':room)]:[]
   const late=night||room==='basement'&&d.stars&&!d.hideStars
@@ -41,7 +47,7 @@ window.ColdLamp=(()=>{
   const {ok,image}=load(name,hour)
   if(!ok)return
   const [x,y]=at[name]
-  g.save();g.globalCompositeOperation='multiply';g.imageSmoothingEnabled=false
+  g.save();if(!glass[name])g.globalCompositeOperation='multiply';g.imageSmoothingEnabled=false
   g.drawImage(image,x*sx,y*sy,image.width*sx,image.height*sy)
   g.restore()
  }
