@@ -82,18 +82,10 @@ window.BedroomJoinery=(()=>{
   }
   g.restore()
 
-  // Narrow return posts. Keep the lit glass and the opening intact.
-  mask('M63 0H88V304L81 323L76 349L63 374V119L68 125L77 131L87 124V84L80 77H71L65 83L63 96Z '+
-   'M1197 0H1219V374L1197 332V127L1206 132L1218 124V83L1211 76H1200L1197 82Z')
-  for(const x of [63,1197]){
-   wash(x,0,26,374,3,4)
-   glow(x+11,104,116,night?'#fea02199':'#ffbe4378')
-   glow(x+11,104,44,night?'#ff9201ee':'#ffae11ad')
-   box(x,0,1,374,honey);box(x+3,11,1,352,dark)
-   box(x+19,12,1,320,dark);box(x+17,130,1,107,honey)
-   box(x+8,165,1,37,honey);box(x+10,194,1,65,dark);box(x+14,29,1,26,dark)
-  }
-  g.restore()
+  // HouseEnds draws the return posts and their lanterns.
+  // Baseboard behind the potted plant, up to the doorway post.
+  box(1168,296,26,16,1);box(1168,297,26,13,3);box(1168,297,26,1,6)
+  window.HouseEnds?.paint(g,night,'bed')
   const patch=SceneRaster.shape(g)(0,0)
   // Book cloth, paper fore edges, short titles and stamped spine marks.
   const cloth=['#535d36','#344660','#a44727','#bd7a39','#254353','#e0ad6d','#784036','#385155','#9e552a']

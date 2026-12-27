@@ -67,7 +67,7 @@ window.MusicStudio=(()=>{
    r(x+w-4,y,1,h,shade);r(x+3,y+7,1,round(.46*h),cedar)
    r(x+2,y+round(.71*h),1,round(.24*h),edge)
   }
-  window.HouseEnds?.paint(g,night,true)
+  window.HouseEnds?.paint(g,night,'music')
   g.save()
   g.save()
   // Clear the whole left panel, except the footprint of the extra row
