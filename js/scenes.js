@@ -295,25 +295,25 @@
   rect(155,70,2,174,'#26111d93')
  }
  function toastSlice(rise,night){
-  ctx.save();ctx.translate(420,SceneRaster.snap(146-rise))
-  const ink=night?'#461c20':'#602817'
-  const bread=new Path2D('M-8 1V-8Q-11-10-9-13Q-7-16-1-15Q8-16 10-12Q11-9 8-8L8 1Z')
-  ctx.lineWidth=1.8;ctx.strokeStyle=ink;ctx.stroke(bread)
-  ctx.fillStyle='#b5531c';ctx.fill(bread)
-  ctx.clip(bread)
-  rect(-7,-10,14,12,night?'#d68226':'#f0a43e')
-  oval(0,-10.5,8.5,3.6,night?'#ee9228':'#fdbc53')
-  rect(-5,-11,10,10,night?'#ed9234':'#ffcd70')
-  for(let i=0;i<53;i++){
-   const x=-6+Math.round(seed(i+7)*12),y=-13+Math.round(seed(i)*12)
-   rect(x,y,i%3?.75:1.5,.75,i%2?'#9a471d78':'#ffe2a77b')
+  ctx.save();ctx.scale(.75,.75);ctx.translate(560,196-Math.round(rise*4/3))
+  const {box,dot}=SceneRaster.pens(ctx),k=(day,dusk)=>night?dusk:day
+  for(let y=-21;y<1;y++){
+   const a=[7,10,11,12,13,13,13,12,12][y+21]||10
+   dot(-a,y,k('#602817','#461c20'),2*a+1)
+   if(y===-21)continue
+   dot(1-a,y,k('#b5531c','#9a4319'),2*a-1)
+   if(y<-19)continue
+   dot(3-a,y,k('#f0a43e','#d68226'),2*a-5)
+   if(y>-18)dot(5-a,y,k('#ffcd70','#ed9234'),2*a-9)
   }
-  rect(-5,-14,5,.8,'#ffda85')
-  rect(-9,-3,18,5,'#71342171')
+  box(-7,-19,7,1,k('#ffe39a','#ffb75c'))
+  for(let i=0;i<26;i++)dot(-5+Math.round(seed(i+7)*10),-16+Math.round(seed(i)*14),k(i%3?'#d99238':'#fff0b4',i%3?'#b8641f':'#ffbf6c'),i%4?1:2)
+  box(-9,-3,19,3,'#71342171')
   ctx.restore()
   if(rise<1.5){
-   rect(410,146.5,20,1,'#2b1c1d')
-   rect(412,147.5,14,1,'#fdd496')
+   // The near lip of the slot.
+   rect(408.75,147,26.25,.75,night?'#1c1121':'#311921')
+   rect(408.75,147.75,26.25,.75,night?'#e5a267':'#e4c6a5')
   }
  }
  // Cast iron on the front burner. The short handle clears the crock
@@ -321,32 +321,25 @@
  function skillet(q,t,night){
   const cake=q?.phase==='pan'&&q.pan[0]
   ctx.save()
-  ctx.translate(751,161)
-  oval(-1,7,17,3,'#36182575')
-  oval(0,4,14,4,'#281520')
-  oval(0,3,15,4,night?'#452932':'#5f4037')
-  oval(0,2,15,4,'#36212b')
-  rect(-9,5,6,1,night?'#7c4941':'#a57054')
-  rect(8,4,4,1,'#8b5243')
-  for(let i=0;i<6;i++){
-   const x=-15-i*3,y=-1-i
-   rect(x,y-1,7,5,'#281724')
-   rect(x,y,7,2,night?'#64413a':'#95604a')
-   rect(x,y,3,1,night?'#aa6748':'#f3b675')
+  ctx.scale(.75,.75);ctx.translate(1001,214)
+  const {box,line,oval}=SceneRaster.pens(ctx)
+  const k=(day,dusk)=>night?dusk:day
+  const ink=k('#2f1822','#1c1121'),iron=k('#4b3841','#33232f'),rim=k('#c1845e','#95583c')
+  oval(-1,9,22,3,'#36182575')
+  line(-40,-9,-18,-2,ink,6);line(-39,-8,-18,-1,iron,4)
+  line(-39,-8,-20,-2,k('#a06d56','#6f4539'));box(-37,-6,4,2,ink)
+  for(let y=0;y<9;y++){
+   const a=y<4?21:y<6?20:y<8?18:15
+   box(-a,y,2*a+1,1,ink);if(y<8)box(1-a,y,2*a-1,1,y<5?iron:k('#3d2a34','#281a26'))
   }
-  rect(-29,-6,3,2,'#37232a')
-  oval(0,0,16,5,'#241622')
-  oval(0,0,15,4.5,night?'#95583c':'#c1845e')
-  oval(0,0,14,3.5,night?'#251927':'#30232c')
-  oval(0,.7,12,2,night?'#382029':'#4b3939')
-  rect(-11,-3,5,1,night?'#d88950':'#ffe1ab')
-  rect(-4,-4,8,1,night?'#b37b56':'#e8af7a')
-  rect(4,1,6,1,night?'#633636':'#825243')
-  rect(-2,4,6,.75,'#dfa767')
+  box(-12,6,8,1,rim);box(9,5,5,1,k('#825243','#633636'))
+  oval(0,0,21,6,ink);oval(0,0,20,5,rim);oval(0,0,18,4,ink);oval(0,1,16,3,iron)
+  box(-13,-4,7,1,k('#ffe1ab','#d88950'));box(-4,-5,10,1,k('#e8af7a','#b37b56'))
+  box(5,2,8,1,k('#7a5148','#5b3437'))
   if(cake){
-   oval(0,0,10,3,'#9f4d24')
-   oval(0,-1,10,2.5,cake.turned?'#cf742c':'#efbe6f')
-   rect(-5,-2,5,1,'#ffdfa0');rect(4,-1,1,1,'#a45225')
+   oval(0,1,13,3,'#9f4d24');oval(0,0,13,3,cake.turned?'#cf742c':'#efbe6f')
+   box(-7,-2,7,1,'#ffdfa0');box(5,-1,2,1,'#a45225')
+   ctx.scale(4/3,4/3)
    if(q.temp>112)steam(0,-3,t)
   }
   ctx.restore()
