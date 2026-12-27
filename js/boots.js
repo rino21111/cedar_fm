@@ -205,6 +205,52 @@ window.Boots=(()=>{
   12:new Path2D('M20 -35V-23L16 -19L17 -15V-8L15 -4L10 1H48V-35Z'),
   29:new Path2D('M17 -35V-21L12 -15L13 -11L12 -6L7 1H48V-35Z')
  }
+ // Dark wool leggings for the high country. They take the place of the
+ // bare skin in each leg drawing and keep its folds and black outline, so
+ // they always meet the shorts at the painted hem.
+ const knit=new WeakMap()
+ function region(g,index){
+  g.beginPath()
+  if(index===3)g.rect(9,-57,48,61)
+  else if(index===12||index===29){
+   // Trace around the resting fingers in the two crouch poses.
+   const rim=index===12?[[-23,-18],[-9,-14],[-2,-22],[5,-24],[12,-19],[18,-21],[16,-27],[14,-35],[19,-47],[33,-47],[39,-8],[14,3],[-14,3]]:
+    [[-21,-18],[-11,-14],[-4,-22],[0,-21],[6,-9],[17,-9],[16,-16],[12,-24],[7,-42],[25,-50],[34,-34],[28,-4],[-15,3]]
+   for(const [x,y] of rim)g.lineTo(x,y)
+   g.closePath()
+  }else{
+   // Stay below the swinging hands.
+   g.rect(-65,-50,130,53)
+   g.rect(-17,-53,34,4)
+   if(index===16)g.rect(4,-66,35,22)
+  }
+ }
+ function leggings(index,cel,a,d){
+  const kept=knit.get(cel)
+  if(kept?.a===a)return kept.canvas
+  const canvas=document.createElement('canvas')
+  canvas.width=140;canvas.height=74
+  const g=canvas.getContext('2d',{willReadFrequently:true})
+  g.save();g.translate(70,68)
+  region(g,index);g.clip()
+  g.setTransform(a,0,0,d,70,68);cel(g)
+  g.restore()
+  const tile=g.getImageData(0,0,140,74),p=tile.data
+  let found=false
+  for(let i=0;i<p.length;i+=4){
+   const [r,v,b]=[p[i],p[i+1],p[i+2]]
+   // Skin is redder than the khaki shorts, even on the shaded leg,
+   // and nothing else down here is as bright.
+   if(r<186&&(r<45||r<v*(r<96?1.7:r<150?1.42:1.34)||r-b<(r<96?24:44))){p[i+3]=0;continue}
+   const light=.58+.5*(r*.3+v*.59+b*.11)/180
+   p[i]=54*light;p[i+1]=57*light;p[i+2]=66*light
+   found=true
+  }
+  if(!found)return null
+  g.putImageData(tile,0,0)
+  knit.set(cel,{a,canvas})
+  return canvas
+ }
  function draw(ctx,index,sheet,cel,cold=false){
   const {a,d,e,f}=ctx.getTransform()
   const scale=(sheet===3?.985:1)*Math.abs(a)/(1.30*SceneRaster.scale)
@@ -218,37 +264,16 @@ window.Boots=(()=>{
   for(let i=1;i<cut.length;i+=2)ctx.lineTo(cut[i],cut[i+1])
   ctx.lineTo(100,cut[cut.length-1]);ctx.lineTo(100,-220);ctx.clip()
   ctx.setTransform(a,0,0,d,e,f)
-  cel(ctx);ctx.restore()
+  cel(ctx)
   if(cold){
-   // Dark wool gaiters follow the outline and painted folds of each
-   // lower leg. Draw beneath the boot laces, clear of the petting hand.
-   ctx.save()
-   ctx.globalCompositeOperation='source-atop'
-   ctx.beginPath()
-   if(index===3){
-    ctx.rect(9,-54,48,58)
-   }else if(index===12||index===29){
-    // Trace around the resting fingers in the two crouch poses.
-    const rim=index===12?[[-23,-18],[-9,-14],[-2,-22],[5,-24],[12,-19],[18,-21],[16,-27],[14,-35],[20,-43],[33,-43],[39,-8],[14,3],[-14,3]]:
-     [[-21,-18],[-11,-14],[-4,-22],[0,-21],[6,-9],[17,-9],[16,-16],[12,-24],[7,-42],[25,-50],[34,-34],[28,-4],[-15,3]]
-    for(const [x,y] of rim)ctx.lineTo(x,y)
-    ctx.closePath()
-   }else{
-    ctx.rect(-65,-48,130,51)
-    if(index===16){
-     ctx.moveTo(4,-51);ctx.lineTo(16,-66);ctx.lineTo(39,-66);ctx.lineTo(39,-44);ctx.lineTo(4,-44)
-    }
-    if(index===5||index===6)ctx.rect(-17,-54,34,12)
+   const legs=leggings(index,cel,Math.abs(a),d)
+   if(legs){
+    // The drawings land on whole pixels. Lay the wool on the same ones.
+    ctx.setTransform(Math.sign(a),0,0,1,Math.round(e),Math.round(f))
+    ctx.drawImage(legs,-70,-68)
    }
-   ctx.clip()
-   const wool=ctx.createLinearGradient(0,-59,0,-16)
-   wool.addColorStop(0,'rgba(41,50,62,.85)')
-   wool.addColorStop(.77,'rgba(25,38,51,.82)')
-   wool.addColorStop(1,'rgba(17,21,38,.91)')
-   ctx.fillStyle=wool
-   ctx.fillRect(-65,-68,130,71)
-   ctx.restore()
   }
+  ctx.restore()
   const pair=walks[index]
   for(let i=0;i<pair.length;i++){
    const [x,y,art,degrees=0,width=1,height=1]=pair[i]
