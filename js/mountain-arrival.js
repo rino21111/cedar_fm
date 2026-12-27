@@ -37,11 +37,12 @@ window.MountainArrival=(()=>{
  // The climbs are painted at one hour, so they bring it with them. The walks
  // follow any clock. Only the trail below turns it for those.
  const trail=(from,room)=>window.Climb.next(from)===room||from==='station'&&!!Discover.rooms[room].climb
+ const painter=id=>Discover.rooms[id]?.climb?window[id[0].toUpperCase()+id.slice(1)+'Scene']:window.Alpine?.warm&&{warm:s=>Alpine.warm(s,id)}
  // Paint the next climb a strip at a time while he walks the trail below it.
  // It used to stop him in his tracks at the edge of the picture.
  function paint(s,id){
   clearTimeout(painting)
-  const scene=Discover.rooms[id]?.climb&&window[id[0].toUpperCase()+id.slice(1)+'Scene'],here=s.room
+  const scene=painter(id),here=s.room
   const place=Discover.rooms[here],up=place?.climb&&place.height
   if(!scene?.warm)return
   const on=()=>{
@@ -73,7 +74,7 @@ window.MountainArrival=(()=>{
  let car=null
  function ahead(s,id){
   car=id;clearTimeout(painting)
-  const scene=Discover.rooms[id]?.climb&&window[id[0].toUpperCase()+id.slice(1)+'Scene']
+  const scene=painter(id)
   if(!scene?.warm)return
   const on=()=>{if(car===id&&!scene.warm(s))painting=setTimeout(on,60)}
   painting=setTimeout(on,500)

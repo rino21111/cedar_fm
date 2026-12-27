@@ -40,3 +40,13 @@ test('without a second thread the climb paints itself',()=>{
  p.hired[0].onerror({preventDefault(){}})
  assert.equal(job.failed,true);assert.ok(p.hired[0].gone);assert.equal(p.ask('Crown').failed,true)
 })
+test('a trail hands its painting across, and failing at one leaves the painter to the climbs',()=>{
+ const p=painter(),art=[picture(),picture()],job=p.ask('ravine',art)
+ assert.equal(p.hired[0].sent[1].art,art)
+ const layers=[picture()],spots=[{x:4,y:0}]
+ p.hired[0].onmessage({data:{id:'ravine',layers,spots}})
+ assert.equal(job.layers,layers);assert.equal(job.spots,spots)
+ const next=p.ask('timberline',art)
+ p.hired[0].onmessage({data:{id:'timberline',failed:true}})
+ assert.equal(next.failed,true);assert.ok(!p.hired[0].gone);assert.ok(!p.ask('Crown').failed)
+})

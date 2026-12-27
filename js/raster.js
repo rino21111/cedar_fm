@@ -309,7 +309,7 @@ window.SceneRaster=(()=>{
   }
  }
  function release(...layers){
-  for(const layer of layers)if(layer)layer.width=layer.height=0
+  for(const layer of layers)if(layer?.close)layer.close();else if(layer)layer.width=layer.height=0
  }
  function stageRaster(ctx){
   const cache=[]
