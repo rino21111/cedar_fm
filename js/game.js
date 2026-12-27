@@ -1047,7 +1047,7 @@ const nextDoor={
  yard:[woodsJob,trailJob],
  trail:[shoreJob,yardJobs[0],stop('spring'),...yardJobs.slice(1)],lake:[woodsJob,trailJob,shedJob,stop('spring')],spring:[hideawayJob,woodsJob,trailJob,shoreJob],station:[...yardJobs,summitJob],sauna:[stop('spring')],passage:[shoreJob],
  lodge:[stop('camp')],boathouse:[shoreJob,boatJob,stop('island'),stop('camp')],island:[boatJob,shoreJob],camp:[[['camp'],()=>s.discover.binoculars&&s.campArt==='refined'&&OpticsLand.ahead()],lookoutJob,boatJob],
- shed:[stop('meadow')],meadow:[stop('halt'),stop('shed')],halt:[stop('meadow')]
+ carriage:[stop('halt')],shed:[stop('meadow')],meadow:[stop('halt'),stop('shed')],halt:[stop('meadow')]
 }
 let aheadTimer
 function paintAhead(wait=900){
