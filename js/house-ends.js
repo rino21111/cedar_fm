@@ -1,21 +1,25 @@
-/* The timber ends of the kitchen and the music room. Each side has a lantern post, a sloping
-   rail over the doorway and boards above it. The right side is the left one
-   mirrored, except that its doorway stands a little shallower on the floor. */
+/* The timber ends of the kitchen, music room and bedroom. Each side has a
+   lantern post, a sloping rail over the doorway and boards above it. The
+   right side is the left one mirrored. Only the footings differ by room. */
 window.HouseEnds=(()=>{
  'use strict'
  const {round,sin,abs}=Math
  const noise=i=>abs(sin(i*121.723+68.11)*25712.597)%1
- function side(g,night,right,music){
-  const c=(day,dusk)=>night?dusk:day
-  // Music has browner cedar under the same lanterns.
-  const [ink,shade,dark,wood,copper,light,gold]=music?
-   c(['#2b1720','#5a2a1c','#4f281e','#904523','#a75426','#cb7137','#f2a452'],['#1e1420','#3a1b1c','#35191d','#5f2a20','#743822','#a34d25','#dc7a36']):
-   c(['#311921','#66291c','#6f3324','#a64a21','#be5826','#e77c30','#ffb559'],['#1c1121','#40181b','#3f1c1c','#6f2a1a','#84351d','#c4531f','#fc8b36'])
-  const cream=c('#fff2bf','#ffe3a0')
+ // Ink, shadow, dark boards, wood, lit wood, edge and rim. By day, then night.
+ const palettes={
+  kitchen:[['#311921','#66291c','#6f3324','#a64a21','#be5826','#e77c30','#ffb559'],['#1c1121','#40181b','#3f1c1c','#6f2a1a','#84351d','#c4531f','#fc8b36']],
+  music:[['#2b1720','#5a2a1c','#4f281e','#904523','#a75426','#cb7137','#f2a452'],['#1e1420','#3a1b1c','#35191d','#5f2a20','#743822','#a34d25','#dc7a36']],
+  bed:[['#211322','#5a281f','#4e2822','#8f4627','#a5522a','#cb692b','#ffb951'],['#130f20','#401b1a','#331a1a','#642a18','#793316','#b64c17','#f89b32']]
+ }
+ // Height of the jamb's foot, then the fall of the skirting and the sill.
+ const footing={kitchen:[386,1.53,1.8],music:[382,1.53,1.8],bed:[381,1.72,1.9]}
+ function side(g,night,right,room){
+  const c=(day,dusk)=>night?dusk:day,music=room==='music',bed=room==='bed'
+  const [ink,shade,dark,wood,copper,light,gold]=palettes[room][+night]
   function r(x,y,w,h,col){
    g.fillStyle=col;g.fillRect(right?1284-x-w:x,y,w,h)
   }
-  const foot=right?music?382:386:392,run=right?1.53:1.57,depth=right?1.8:1.6
+  const [foot,run,depth]=right?footing[room]:[392,1.57,1.6]
   const ground=x=>round(foot-1-run*(x-63)),sill=x=>round(foot+1+depth*(44-x))
   // Edges of the sloping rail, measured at each column.
   const brow=x=>round(121+(60-x)*.65),arch=x=>round(143+(56-x)*.82),ledge=x=>round(70+(60-x)*.15)
@@ -24,8 +28,18 @@ window.HouseEnds=(()=>{
   r(0,10,59,22,wood);r(0,10,59,1,light);r(0,11,59,5,copper);r(0,29,59,1,gold);r(0,30,59,2,shade)
   for(const [x,y,w] of [[5,19,17],[28,23,20],[36,15,13],[11,26,9]])r(x,y,w,1,'#51192373')
   r(0,32,61,2,ink);r(0,34,61,45,dark)
-  for(const x of [-1,10,20,38,48]){r(x,34,1,45,ink);r(x+1,34,1,45,music?wood:c('#96472b','#5c2a20'))}
+  for(const x of [-1,10,20,38,48]){r(x,34,1,45,ink);r(x+1,34,1,45,room==='kitchen'?c('#96472b','#5c2a20'):wood)}
   r(0,34,61,5,'#180d1c65');r(59,10,3,62,ink)
+  // The bedroom's other wall has no doorway below these boards.
+  if(bed&&!right){
+   for(let x=0;x<61;x++)r(x,ledge(x)-2,1,2,ink)
+   // The bed hides the foot of this post.
+   r(61,0,3,374,ink)
+   g.save();g.clip(new Path2D('M63 0H91V304H88L81 323L76 349L63 374Z'))
+   post();glow();g.restore()
+   lantern(g,night,right,ink,shade)
+   return
+  }
   // Wall boards between the ledge and the rail, then the rail itself.
   for(let x=0;x<61;x++){
    const top=ledge(x),eave=brow(x),low=x<9?sill(x):x<57?arch(x):foot
@@ -52,39 +66,48 @@ window.HouseEnds=(()=>{
    r(x,y,1,foot-y,x<45?ink:x<57?dark:x<58?light:x<60?gold:light)
    if(x>44&&x<57)r(x,y,1,Math.max(0,164-y),'#1b112266')
   }
-  for(const [x,y,h] of [[47,190,40],[51,260,56],[49,335,34],[54,205,30],[53,350,28]])r(x,y,1,h,music?shade:c('#8b4430','#552622'))
+  for(const [x,y,h] of [[47,190,40],[51,260,56],[49,335,34],[54,205,30],[53,350,28]])r(x,y,1,h,room==='kitchen'?c('#8b4430','#552622'):shade)
   r(42,foot,20,2,ink)
+  post();glow()
+  for(let x=0;x<61;x++){r(x,brow(x),1,3,ink);r(x,ledge(x)-2,1,2,ink)}
+  lantern(g,night,right,ink,shade)
   // Lantern post. Its skirting runs back along the floor to the far wall.
-  for(let x=61;x<(music?91:102);x++){
-   const y=x<89?0:328,end=ground(x)
-   if(end<=y)continue
-   r(x,y,1,end-y,x<64||x>=89&&x<91?ink:x<65?light:x<66?copper:x>85?wood:copper)
-   if(x>63){
-    r(x,end-1,1,2,ink)
-    if(end-22>y&&x<89){r(x,end-23,1,2,light);r(x,end-24,1,1,shade)}
+  function post(){
+   for(let x=61;x<(music?91:102);x++){
+    const y=x<89?0:bed?311:328,end=ground(x)
+    if(end<=y)continue
+    r(x,y,1,end-y,x<64||x>=89&&x<91?ink:x<65?light:x<66?copper:x>85?wood:copper)
+    if(x>63){
+     r(x,end-1,1,2,ink)
+     if(end-22>y&&x<89){r(x,end-23,1,2,light);r(x,end-24,1,1,shade)}
+    }
+   }
+   r(89,9,2,319,ink)
+   for(let i=0;i<34;i++){
+    const x=66+round(noise(i+3)*20),y=round(noise(i+61)*300)
+    r(x,y,1,Math.min(10+round(noise(i+17)*34),ground(x)-26-y),i%3?'#5016293d':'#ffca6638')
    }
   }
-  r(89,9,2,319,ink)
-  for(let i=0;i<34;i++){
-   const x=66+round(noise(i+3)*20),y=round(noise(i+61)*300)
-   r(x,y,1,Math.min(10+round(noise(i+17)*34),ground(x)-26-y),i%3?'#5016293d':'#ffca6638')
-  }
   // Warm light from the lantern on the wood around it.
-  const u=right?1208:76,glow=g.createRadialGradient(u,103,8,u,103,night?125:88)
-  glow.addColorStop(0,c('#ffa02fb8','#ff9a12e0'));glow.addColorStop(.35,c('#ff8a1c50','#ff780f94'));glow.addColorStop(1,'#ff700000')
-  g.fillStyle=glow
-  g.save();g.beginPath()
-  for(let x=0;x<89;x++){
-   const y=x<61?ledge(x):0,h=(x<61?arch(x):ground(x))-y
-   if(x<61||x>63)g.rect(right?1283-x:x,y,1,h)
+  function glow(){
+   const u=right?1208:76,wide=g.createRadialGradient(u,103,8,u,103,night?125:88)
+   wide.addColorStop(0,c('#ffa02fb8','#ff9a12e0'));wide.addColorStop(.35,c('#ff8a1c50','#ff780f94'));wide.addColorStop(1,'#ff700000')
+   g.fillStyle=wide
+   g.save();g.beginPath()
+   for(let x=0;x<89;x++){
+    const y=x<61?ledge(x):0,h=(x<61?arch(x):ground(x))-y
+    if(x<61||x>63)g.rect(right?1283-x:x,y,1,h)
+   }
+   g.clip();g.fillRect(right?1080:0,0,204,330)
+   const near=g.createRadialGradient(u,103,6,u,103,night?58:36)
+   near.addColorStop(0,c('#ffc24a90','#ffcb3cf0'));near.addColorStop(.5,c('#ffb03a38','#ffa62478'));near.addColorStop(1,'#ff980000')
+   g.fillStyle=near;g.fillRect(right?1080:0,0,204,330);g.restore()
   }
-  g.clip();g.fillRect(right?1080:0,0,204,330)
-  const near=g.createRadialGradient(u,103,6,u,103,night?58:36)
-  near.addColorStop(0,c('#ffc24a90','#ffcb3cf0'));near.addColorStop(.5,c('#ffb03a38','#ffa62478'));near.addColorStop(1,'#ff980000')
-  g.fillStyle=near;g.fillRect(right?1080:0,0,204,330);g.restore()
-  for(let x=0;x<61;x++){r(x,brow(x),1,3,ink);r(x,ledge(x)-2,1,2,ink)}
-  // Brass lantern with frosted glass.
-  const brass=c('#d9822b','#b9601f'),pale=c('#ffd27a','#ffb34d')
+ }
+ // Brass lantern with frosted glass.
+ function lantern(g,night,right,ink,shade){
+  const r=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(right?1284-x-w:x,y,w,h)}
+  const brass=night?'#b9601f':'#d9822b',pale=night?'#ffb34d':'#ffd27a',cream=night?'#ffe3a0':'#fff2bf'
   r(72,77,8,3,ink);r(73,78,6,2,brass)
   r(68,80,16,7,ink);r(69,81,14,5,brass);r(70,82,12,1,cream);r(69,85,14,1,shade)
   r(66,86,20,34,ink);r(67,87,18,32,brass);r(69,88,14,30,ink)
@@ -93,11 +116,14 @@ window.HouseEnds=(()=>{
   r(67,119,18,5,ink);r(68,120,16,3,brass);r(69,120,12,1,cream)
   r(71,124,10,3,ink);r(72,124,8,2,brass);r(74,127,4,2,ink)
  }
- function paint(g,night,music=false){
-  // Rafters disappear into the dark over the main beam.
-  g.fillStyle=music?night?'#1e1420':'#3a2226':night?'#3f1c1c':'#6f3324';g.fillRect(91,0,1102,8)
-  g.fillStyle=night?'#1c1121':'#311921';g.fillRect(91,8,1102,1)
-  side(g,night,false,music);side(g,night,true,music)
+ function paint(g,night,room='kitchen'){
+  if(room!=='bed'){
+   // Rafters disappear into the dark over the main beam.
+   const roof={kitchen:['#6f3324','#3f1c1c'],music:['#3a2226','#1e1420']}[room]
+   g.fillStyle=roof[+night];g.fillRect(91,0,1102,8)
+   g.fillStyle=palettes[room][+night][0];g.fillRect(91,8,1102,1)
+  }
+  side(g,night,false,room);side(g,night,true,room)
  }
  return {paint}
 })()
