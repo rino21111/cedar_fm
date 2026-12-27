@@ -29,10 +29,14 @@ const LeafLight=(()=>{
    [84,481,440,540,[0,481,84,481,101,530,90,540,0,540]]],
   blendbook:[[0,0,960,540,[43,8,917,8,917,494,43,494],[464,490,495,490,495,537,464,537]]],
   stationwall:[[159,165,447,383,[270,234,348,234,348,333,270,333],[309,167,376,167,376,201,371,201,371,217,326,217,309,195],[410,179,419,179,425,193,423.5,217,418,220.5,410,220.5,404.5,217,403,193]]],
-  stationfloor:[[0,385,960,540]]
+  stationfloor:[[0,385,960,540]],
+  shedroof:[[157,78,749,157,[150,70,201,78,156,158,150,158],[697,78,760,70,760,160,749,158],[600,70,638,70,638,104,600,104]]],
+  oak:[[98,0,440,372,[75,67,108,67,135,80,168,112,167,160,138,200,102,260,75,287],[75,0,215,0,198,20,198,57,168,37,118,32,95,43,75,67],
+   [342,112,342,53,358,23,392,10,440,0,440,112],[348,112,322,190,331,285,376,326,440,360,440,112]]]
  }
- // Ivy, ferns and pipes cross these boards. Tell the wood by its colour.
- const boards=new Set(['stationwall','stationfloor'])
+ // Ivy, ferns and pipes cross these boards. Tell the wood by its colour:
+ // how much more red than green, and than blue, there is in it.
+ const boards={stationwall:[1.18,1.18],stationfloor:[1.18,1.18],shedroof:[1.01,.8],oak:[.93,.94]}
  const cels=new Map()
  // Average R pixels each way, so a line of grain is not taken for shade.
  // Crisp leaf shapes need a closer look than broad shafts of sun.
@@ -49,7 +53,7 @@ const LeafLight=(()=>{
   }
   c.globalCompositeOperation='source-over'
   const mask=c.getImageData(0,0,W,H).data
-  if(timber)for(let i=0;i<q.length;i+=4)if(q[i]<q[i+1]*1.18||q[i]<q[i+2]*1.18)mask[i+3]=0
+  if(timber)for(let i=0;i<q.length;i+=4)if(q[i]<q[i+1]*timber[0]||q[i]<q[i+2]*timber[1])mask[i+3]=0
   const sum=new Float32Array(W*4),near=new Float32Array(W*4),lit=new Uint8Array(W),bins=new Uint32Array(256)
   const from=q.slice(),shades=[]
   const add=(y,n)=>{
@@ -91,8 +95,9 @@ const LeafLight=(()=>{
    shades[y]=[r/n,g/n,b/n]
   })
   // The kettle's counter is one broad board, so its shade changes slowly.
-  // Following every row would draw a line where the coal tray begins.
-  const blend=bottom===508?24:0
+  // Following every row would draw a line where the coal tray begins, and
+  // bands across the bark of the oak.
+  const blend=bottom===508||bottom===372?24:0
   rows(y=>{
    const shade=[0,0,0];let n=0
    for(let v=y-blend;v<=y+blend;v++)if(shades[v]){n++;for(let p=0;p<3;p++)shade[p]+=shades[v][p]}
@@ -119,7 +124,7 @@ const LeafLight=(()=>{
    const g=el.getContext('2d'),c=mask.getContext('2d',{willReadFrequently:true})
    g.drawImage(tile,0,0)
    const all=g.getImageData(0,0,W,H)
-   for(const area of areas[id])tone(all.data,c,area,id.startsWith('tea')?3:1,boards.has(id))
+   for(const area of areas[id])tone(all.data,c,area,id.startsWith('tea')?3:1,boards[id])
    g.putImageData(all,0,0);cel=el
   }catch{}
   mask.width=0

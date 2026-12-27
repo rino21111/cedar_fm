@@ -200,7 +200,7 @@ window.Woods=(()=>{
   const variant=Number(furnished)+'/'+Number(damp)+'/'+Pantry.variant(r,s)+'/'+Expansion.variant(r,s)+(r==='lake'?'/'+window.LowWater?.variant(s):'')
   return {key,variant,night,shaded,beach,yard,trail,falls,island,pass,damp}
  }
- const dappled=new Set(['yard','station','trail','camp','halt','haltline','shed','spring'])
+ const dappled=new Set(['yard','station','trail','camp','halt','haltline','shed','meadow','spring'])
  const shadeAt=(r,s)=>dappled.has(r)&&(r==='yard'||r==='trail'?s[r+'Art']==='refined':RoomArt.refined(s,r))?clamp(1.6*s.rain-.03):0
  const duskAt=({minute:m},night)=>night?1:clamp(Math.max((m-1064)/46,(373-m)/48))
  // A plate begun ahead of time, one stage for each step.
@@ -248,9 +248,10 @@ window.Woods=(()=>{
    else BeachShore.paint(g,beach==='refined')
    beachWood(g)
   }
-  if(shaded&&r==='station')for(const part of ['stationwall','stationfloor']){
+  if(shaded)for(const part of {station:['stationwall','stationfloor'],shed:['shedroof'],meadow:['oak']}[r]||[]){
    yield
    LeafLight.fade(part,el,1)
+   yield
   }
   if(pass?.paint){
    g.save();g.imageSmoothingEnabled=false
