@@ -635,6 +635,32 @@ window.TeaFinish=(()=>{
   box(70,51,2030,2,'#241d21ba')
   g.restore()
  }
+ // The leaves outside, in the roof glass and the garden door, keep a sunlit
+ // green under the room's dark. Pick them out of the painting and lay them
+ // back in the moon's blue. The rafters cross the roof glass,
+ // so there the brown and the black are left alone.
+ const outside=[[65,13,2040,44],[512,156,88,68],[512,231,88,94]]
+ let blue=null
+ function pickLeaves(g){
+  blue=outside.map(([x,y,w,h],n)=>{
+   const c=document.createElement('canvas'),q=c.getContext('2d')
+   c.width=w;c.height=h
+   const pic=g.getImageData(x,y,w,h),d=pic.data
+   for(let i=0;i<d.length;i+=4){
+    const R=d[i],G=d[i+1],B=d[i+2],l=(.3*R+.59*G+.11*B)/(n?340:255)
+    if(!n&&(G<R*.9||G<24)){d[i+3]=0;continue}
+    d[i]=5+38*l;d[i+1]=13+88*l;d[i+2]=30+116*l
+   }
+   q.putImageData(pic,0,0)
+   return {c,x,y}
+  })
+ }
+ function moonleaf(g,dusk){
+  if(!blue||!dusk)return
+  g.save();g.resetTransform();g.globalAlpha=dusk
+  for(const {c,x,y} of blue)g.drawImage(c,x,y)
+  g.restore()
+ }
  // White petals hang in front of the dark bricks and the sun patch by
  // the cup. The glazed foot of the vase casts a short shadow on the oak.
  function daisies(b){
@@ -702,6 +728,7 @@ window.TeaFinish=(()=>{
   millwork(g,b)
   kiln(g,b)
   counter(g,b)
+  pickLeaves(g)
   g.restore()
  }
  // Warm pools of lamplight fall off across the grain.
@@ -746,5 +773,5 @@ window.TeaFinish=(()=>{
   g.restore()
  }
  const ahead=()=>{light??=canopyLight();sheen??=moonSheen()}
- return {paint,daisies,bouquet,animate,sunlight,moonlight,aperture,ahead}
+ return {paint,moonleaf,daisies,bouquet,animate,sunlight,moonlight,aperture,ahead}
 })()

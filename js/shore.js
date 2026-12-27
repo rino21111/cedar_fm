@@ -271,7 +271,7 @@ window.Shore=(()=>{
    }
    g.globalAlpha=1
    if(!dogBusy()||phase==='pick'||phase==='shake'){
-    oval(500,424,9,3,night?'#0a10308a':'#4621248a');Swimmer.ball(g,500,418,7.6,night)
+    oval(500,424,9,3,night?'#0a10308a':'#4621248a');felt(g,500,418,7.6,night)
    }
    if(aimVisible&&aiming()){
     oval(aimAt.x,aimAt.y,10,4,'#fff6c8',false);oval(aimAt.x,aimAt.y,3,1.3,'#fff6c8')
@@ -283,9 +283,13 @@ window.Shore=(()=>{
      y+=Math.sin(clock*5)*1.2
      oval(x,y+1,11+Math.sin(clock*5)*2,3,'#dfffffad',false)
     }
-    Swimmer.ball(g,x,y-3,5.5,night)
+    felt(g,x,y-3,5.5,night)
    }
    g.restore()
+  }
+  // The felt dims with the beach around it, in rain and at dusk.
+  function felt(g,x,y,r,night){
+   WeatherArt.settle(g,{minute:s.minute,rain:s.rain*.7},night,to=>Swimmer.ball(to,x,y,r,night),[x-10,y-10,20,20])
   }
   function dog(g,night){
    if(!dogBusy()||!pet)return false
@@ -293,7 +297,7 @@ window.Shore=(()=>{
   }
   function hand(g,night){
    if(phase!=='aim')return
-   Swimmer.ball(g,p.x-8,p.y-56,6.5,night)
+   felt(g,p.x-8,p.y-56,6.5,night)
   }
   const events={active,dogBusy,aiming,picking:()=>phase==='pick',get item(){return item},label,pick,aim,cast,key,leave,call,focus,tick,cancel:end,ground,dog,hand,print}
   v.shore=events

@@ -552,13 +552,9 @@
    g.clip();g.globalAlpha=.92;g.drawImage(st,0,0,960,540);g.restore()
    halo(g,414,205,13,'#fff0a8b0')
    halo(g,309,288,98,'#ff9e323b');halo(g,656,377,96,power?'#ff822552':'#d8431d14')
+   nightGlass(g,st,power)
    if(power){
-    for(const x of [640,800]){
-     halo(g,x,264,65,'#ffab3d5e')
-     box(g,x-31,219,58,78,8,grad(g,219,78,'#ffcb5893','#ffc76545','#eb8c3b87'))
-     rect(g,x-21,224,2,58,'#ffe3a471')
-     rect(g,x-28,279,55,2,'#311e2cbb')
-    }
+    for(const x of [640,800])halo(g,x,264,65,'#ffab3d5e')
    }
   }
   if(finish?.relay){
@@ -625,7 +621,11 @@
   halo(g,717,218,61,'#ffaf3f6b');rect(g,706,215,23,3,'#fff9ad')
   for(const [x,k] of [[677,-1],[719,1]]){
    g.drawImage(plate,x*plate.width/960,212*plate.height/540,42*plate.width/960,161*plate.height/540,x+gap*k,212,42,161)
-   if(night)rect(g,x+gap*k,212,42,161,'#051233bb')
+   if(night){
+    rect(g,x+gap*k,212,42,161,'#051233bb')
+    g.save();g.beginPath();g.rect(x+gap*k,212,42,161);g.clip()
+    g.translate(gap*k,0);nightGlass(g,plate,power);g.restore()
+   }
    if(finish){
     const stop=719+gap*k
     rect(g,stop+(k<0?-1.5:0),213,1.5,159,'#170e1d')
@@ -933,6 +933,30 @@
    line(g,x,y-1.8,x+1.7,y,.7+noise(x-travel)*.48,col[2])
    if(!far)line(g,x+2.3,y-1.3,x+4.1,y+1.1,1.15,col[0])
   }
+ }
+ // What shows through the glass once the scenery is cut away.
+ function inside(g,...c){
+  rect(g,12,71,470,165,grad(g,71,165,...c))
+  for(const a of [74,142,355,420]){rect(g,a,84,5,144,'#21172d');rect(g,a,84,1,144,'#b68154')}
+  rect(g,12,189,470,5,'#241a26');rect(g,12,189,470,1,'#e8ad6b')
+  g.save();g.transform(1,0,-.47,1,0,0)
+  for(const a of [120,300,470]){rect(g,a,68,30,170,'#d9f4ff24');rect(g,a+38,68,6,170,'#d9f4ff24')}
+  g.restore()
+ }
+ // The docked car's glass was painted by day, with clouds in it. After dark
+ // it shows the cabin instead, lit when there is power on the line.
+ function nightGlass(g,plate,power){
+  const k=960/plate.width
+  g.save();g.scale(k,k);g.translate(1004,298);g.clip(panes)
+  if(power){
+   inside(g,'#8a4a2a','#ffbd63','#a85a31')
+   for(const a of [122,381])halo(g,a,140,96,'#ffe9a6cc')
+  }else{
+   inside(g,'#1a2650','#2a3e78','#182044')
+   // No lamp in there to catch the brass rails.
+   rect(g,12,71,470,165,'#111a3c96')
+  }
+  g.restore()
  }
  function cabinSprite(image,night){
   const c=tile(490,366),g=c.getContext('2d')
@@ -1369,7 +1393,7 @@
  }
  // Deck click follows the moving cabin, not an invisible patch of sky.
  // A quiet indication of where it runs leaves the player to find the turn.
- window.CedarLift={wall,ride,views,pass,ring,signature,kit:{crisp,noise,tile,rect,halo,line,grad,livery,canvasView,shell,panes,rig,cabinSprite,wheelPair}}
+ window.CedarLift={wall,ride,views,pass,ring,signature,kit:{crisp,noise,tile,rect,halo,line,grad,livery,canvasView,shell,panes,inside,rig,cabinSprite,wheelPair}}
  Discover.add({
   rooms:{station:{title:'Lower tram station',outside:true,art:'station',needs:['inlet-sky','deck'],bounds:[35,390,933,511],arrival:[120,415,'right']}},
   items(s,A){

@@ -56,7 +56,7 @@ test('the Refined fetch boundary follows the surge, water level and motion setti
 })
 
 test('sand holds brief tracks on the Refined beach, never on the pier or across visits',()=>{
- const {Shore}=load('shore',{CedarFish:{surface(){}},Swimmer:{ball(){}}})
+ const {Shore}=load('shore',{CedarFish:{surface(){}},Swimmer:{ball(){}},WeatherArt:{settle:(g,s,night,draw)=>draw(g)}})
  const s={beachArt:'refined',p:{x:400,y:460},dog:{x:311,y:343}}
  const shore=Shore.setup(s,{},{}),contacts=[]
  const g=new Proxy({translate:(x,y)=>contacts.push(x)},{get:(o,k)=>o[k]||(()=>{})})

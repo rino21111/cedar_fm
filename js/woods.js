@@ -597,6 +597,22 @@ window.Woods=(()=>{
   }
   g.restore()
  }
+ // Rain greys the driveway, but not the lamp by the door. It is cut from the
+ // dry painting with a soft edge.
+ let warm=null
+ function porch(g,day,amount){
+  if(warm?.day!==day){
+   const c=document.createElement('canvas'),k=4/3,X=824,Y=70,W=136,H=138
+   c.width=Math.round(W*k);c.height=H*k
+   const q=c.getContext('2d');q.scale(k,k);q.translate(-X,-Y);q.imageSmoothingEnabled=false
+   const pool=q.createRadialGradient(893.5,139,15,893.5,139,66)
+   pool.addColorStop(0,'#000');pool.addColorStop(.12,'#000000a6');pool.addColorStop(.45,'#00000052');pool.addColorStop(1,'#0000')
+   q.fillStyle=pool;q.fillRect(X,Y,W,H)
+   q.globalCompositeOperation='source-in';q.drawImage(day,0,0,960,540)
+   warm={day,c,X,Y,W,H}
+  }
+  g.globalAlpha=amount;g.drawImage(warm.c,warm.X,warm.Y,warm.W,warm.H);g.globalAlpha=1
+ }
  function background(g,img,s,v,t,night,dawn){
   const w=House.width(s.room),r=s.room
   // After dark the day painting would only be covered over.
@@ -653,7 +669,10 @@ window.Woods=(()=>{
   }
   if(s.rain>.01){
    if(night){g.globalAlpha=s.rain;fill(g,0,0,w,540,'#2f3e563d');g.globalAlpha=1}
-   else WeatherArt.overcast(g,0,0,w,540,s.rain)
+   else{
+    WeatherArt.overcast(g,0,0,w,540,s.rain)
+    if(r==='yard'&&day)porch(g,day,s.rain*(1-dusk*.35))
+   }
   }
   if(r==='lake'){
    const x=691,y=43

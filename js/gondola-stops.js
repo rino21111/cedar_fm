@@ -5,7 +5,7 @@
 window.GondolaStops=(()=>{
  'use strict'
  const {sin,cos,PI,min,max,round,floor,abs,exp}=Math
- const {noise,tile,rect,halo,line,grad,livery,shell,panes,rig,cabinSprite,wheelPair}=CedarLift.kit
+ const {noise,tile,rect,halo,line,grad,livery,shell,panes,inside,rig,cabinSprite,wheelPair}=CedarLift.kit
  const clamp=(x,a=0,b=1)=>min(b,max(a,x)),ease=u=>{u=clamp(u);return u*u*(3-2*u)}
  // `x` is the middle of the doors and `y` the top of the car's own picture,
  // which is 320 deep. `sill` is where a boot goes. `near` is drawn again over
@@ -49,14 +49,6 @@ window.GondolaStops=(()=>{
  }
  // Hung from the same pin as at the bottom of the hill.
  const pose=g=>{g.imageSmoothingQuality='high';g.save();g.translate(150,62);g.scale(scale,scale);g.translate(-243,129)}
- function inside(g,...c){
-  rect(g,12,71,470,165,grad(g,71,165,...c))
-  for(const a of [74,142,355,420]){rect(g,a,84,5,144,'#21172d');rect(g,a,84,1,144,'#b68154')}
-  rect(g,12,189,470,5,'#241a26');rect(g,12,189,470,1,'#e8ad6b')
-  g.save();g.transform(1,0,-.47,1,0,0)
-  for(const a of [120,300,470]){rect(g,a,68,30,170,'#d9f4ff24');rect(g,a+38,68,6,170,'#d9f4ff24')}
-  g.restore()
- }
  function cabin(d,stop,on=true){
   // The cable falls away to the right off the summit and climbs to the right
   // everywhere else. The wheels sit to it.

@@ -301,6 +301,14 @@
  const nights=[]
  // At dusk and dawn the lake has its own light, and `dusk` says how much of
  // the night has reached the walls.
+ // The porthole in the door looks out on the same evening. The lantern beside
+ // it doesn't reach the water, so this goes over the room's own dark.
+ function porthole(g,hour){
+  g.save();g.beginPath();g.ellipse(48.7,160.3,17.5,26.5,0,0,Math.PI*2);g.clip()
+  WeatherArt.lowSun(g,30,133,38,54,hour.low,hour.dawn)
+  WeatherArt.moonlight(g,30,133,38,54,hour.night)
+  g.restore()
+ }
  function nightfall(g,lamp,refined,dusk=0){
   const [tint,veil]=nights[+lamp]??=['#435486','#0a194950'].map((color,veil)=>{
    const c=document.createElement('canvas'),q=c.getContext('2d')
@@ -460,6 +468,7 @@
    })
    ColdLamp[lamp?'ready':'draw'](g,'boat')
    nightfall(g,lamp,refined)
+   porthole(g,{low:0,night:1})
    g.save();bay(g);g.translate(shift,0)
    for(let j=0;j<60;j++)rect(g,232+noise(j)*567,67+noise(j+52)*43,1.2,1.2,'#cfeeff99')
    if(Aurora.active(s,true)){
@@ -478,12 +487,8 @@
     WeatherArt.lowSun(g,0,0,g.canvas.width,g.canvas.height*.85,hour.low,hour.dawn)
     WeatherArt.moonlight(g,0,0,g.canvas.width,g.canvas.height,hour.night*.7)
     g.restore()
-    // The porthole in the door looks out on the same evening.
-    g.save();g.beginPath();g.ellipse(48.7,160.3,17.5,26.5,0,0,Math.PI*2);g.clip()
-    WeatherArt.lowSun(g,30,133,38,54,hour.low,hour.dawn)
-    WeatherArt.moonlight(g,30,133,38,54,hour.night*.7)
-    g.restore()
     if(hour.night)nightfall(g,lamp,refined,hour.night)
+    porthole(g,hour)
     g.save();g.globalAlpha=hour.low;rect(g,0,0,960,540,'#f06a1a22');g.restore()
    }
    if(s.rain){

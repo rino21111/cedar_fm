@@ -206,7 +206,7 @@ test('Intake and One Pine comparisons leave their puzzles intact and the return 
 })
 
 test('One Pine keeps brief paw and boot tracks separate from the mainland and its fetch game',()=>{
- const {Shore}=load({CedarFish:{surface:noop},Swimmer:{ball:noop}},'shore')
+ const {Shore}=load({CedarFish:{surface:noop},Swimmer:{ball:noop},WeatherArt:{settle:(g,s,night,draw)=>draw(g)}},'shore')
  const s={room:'island',islandArt:'refined',beachArt:'original',boots:true,p:{x:380,y:458},dog:{x:442,y:439}}
  const marks=[],shore=Shore.setup(s,{},{})
  const g=new Proxy({translate:x=>marks.push(x)},{get:(o,k)=>o[k]||noop})

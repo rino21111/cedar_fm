@@ -710,6 +710,7 @@ window.TeaLife=(()=>{
   shadow(g,s,dusk)
   // The door has panes of its own, above and below its rail.
   if(!night)for(const [y,h] of [[117,51],[173,71]])WeatherArt.overcast(g,384,y,66,h,s.rain*.85)
+  if(s.saunaArt==='refined')TeaFinish.moonleaf(g,dusk)
   view(g,s,v,t,night,dawn)
   g.save()
   g.globalCompositeOperation='screen'
