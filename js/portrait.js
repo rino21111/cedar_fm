@@ -45,6 +45,32 @@ window.SpringPortrait=(()=>{
   rect(2,3,.8,.6,'#ffd479')
   g.restore()
  }
+ // The same photo at room scale for the repainted door. It hangs square,
+ // so the white border and both faces land on whole pixels.
+ function print(g,night){
+  const photo=Scene.art('spring-portrait')
+  if(!photo)return
+  const W=80,H=59,c=document.createElement('canvas'),p=c.getContext('2d')
+  c.width=W;c.height=H
+  const {box}=SceneRaster.pens(p)
+  box(0,0,W,H,night?'#f3cc95':'#fff2d0');box(0,0,W,1,night?'#ffe4aa':'#fffae7')
+  box(0,H-1,W,1,night?'#cf9c6b':'#e0c9a2');box(W-1,1,1,H-1,night?'#cf9c6b':'#e0c9a2')
+  box(3,3,74,50,night?'#ae7852':'#cda672')
+  // Shrink in two steps, which keeps the two smiles easy to read.
+  const half=document.createElement('canvas'),q=half.getContext('2d')
+  half.width=96;half.height=64;q.imageSmoothingQuality='high';q.drawImage(photo,0,0,96,64)
+  p.drawImage(SceneRaster.prepare(half,73,49),3,3)
+  const wash=p.createLinearGradient(6,51,75,7)
+  wash.addColorStop(0,night?'#d463162b':'#ea98261a');wash.addColorStop(1,night?'#521e2336':'#ffc99514')
+  box(3,3,73,49,wash);if(night)box(3,3,73,49,'#3d1a2020')
+  g.fillStyle=night?'#2a141c80':'#46221966'
+  g.fillRect(305,136,W,H);g.drawImage(c,304,134)
+  // The magnet sits over the blossoms, clear of both faces.
+  const {oval,dot}=SceneRaster.pens(g)
+  oval(326,137,5,4,'#53211280')
+  oval(325,135,5,5,'#492016');oval(325,135,4,4,night?'#d14e0b':'#f3650a');oval(325,134,3,3,'#ff9d1b')
+  oval(324,133,1,1,'#ffdc61');dot(323,133,'#fffadc',2)
+ }
  function lowerDoor(g,art){
   g.drawImage(art,364,315,141,52,364,315,141,108)
   // The left radius repeats the rolled lip from the opposite corner.
@@ -120,11 +146,9 @@ window.SpringPortrait=(()=>{
   const w=Math.round(W*1280/art.width),h=Math.round(H*720/art.height)
   const c=document.createElement('canvas'),p=c.getContext('2d')
   if(refined){
-   // The same drawing as the closed door, with the photo hung on it.
+   // The same drawing as the closed door, photo and all.
    c.width=w;c.height=h
    p.translate(-x,-y);KitchenCounter.fridge(p,art.key)
-   const photo=ice&&Scene.art('spring-portrait')
-   if(photo){p.scale(1280/art.width,720/art.height);hang(p,photo,night)}
   }else{
    c.width=W;c.height=H
    p.translate(-X,-Y)
@@ -269,5 +293,5 @@ window.SpringPortrait=(()=>{
   }
  }
  Discover.add({furnishings,tick})
- return {mount,nook}
+ return {mount,nook,print}
 })()
