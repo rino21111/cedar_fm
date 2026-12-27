@@ -31,7 +31,7 @@
 .pizza-stage [data-food] span{display:none}
 .pizza-stage.keys [data-food] span{display:grid;place-items:center;position:absolute;left:2%;top:38%;font:bold max(16px,3cqh) var(--pixel);width:1.55em;height:1.55em;background:#431820ed;color:#fff2cf;border:1px solid #fcd291;border-radius:4px}
 .pz-bar.solo .pz-note{max-width:90cqw}
-.pizza-stage[data-phase=result] .pz-bar{--shade:linear-gradient(0deg,#170b12f5,#30101ea3 57%,transparent)}
+.pizza-stage[data-phase=result] .pz-bar{--shade:linear-gradient(0deg,#170b12f5,#240f1ad6 62%,transparent)}
 .pizza-stage[data-phase=result] .pz-note{display:grid;gap:.32em;justify-items:center;max-width:67cqw}
 .pz-note strong{font:bold clamp(24px,4.3cqmin,45px)/1 var(--pixel);color:#ffe397}
 .pz-note small{font-size:.64em;color:#ffedc9}
