@@ -270,7 +270,7 @@ window.LowWater=(()=>{
      // The wall sinks out of sight in three clean depths.
      let f=y<=301?1:y<343?.46:y<356?.38:.29
      // Beyond the post the old gate lies deeper and fades toward the pier.
-     if(i>166)f*=.78*clamp((302-i)/30)
+     if(i>166)f*=.78*smooth((291-i)/62)
      const k=(row*308+i)*4,p=(row*308+clamp(i+shift,0,307))*4
      const diff=abs(data[p]-water[p])+abs(data[p+1]-water[p+1])+abs(data[p+2]-water[p+2])
      if(diff<4)continue
