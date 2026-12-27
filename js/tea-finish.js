@@ -150,12 +150,10 @@ window.TeaFinish=(()=>{
  function lining(g,b){
   const {box,line,oval,dot,noise}=b
   // The boards run on behind the ivy, brushes and shelf finds, which are
-  // all drawn again in front. Only the lantern, the last two books and
-  // the stack beside them keep their first painting.
+  // all drawn again in front. Only the lantern keeps its first painting.
   const wall=new Path2D(`M0 83H130V240L93 251L67 281L57 330V400H36L24 412L20 428L0 443Z
    M166 83H459V149H472V338H212L199 285L185 254L166 241Z M464 338H472V386H464Z
    M280 99L286 96H298L304 99V110L308 115L314 149L307 156L310 166H274L277 156L270 149L276 115L280 110Z
-   M296 187H311L312 192L325 190L339 233L336 239H296Z M340 215H382V226L384 228V239H338V226H340Z
    M222 357H464V386H472V410H476V458H222Z
    M459 84H698V458H489V410H472V149H461Z
    M1598 83H2160V443L2136 428V455H2074V331H1598Z M1617 331L1627 326H1701L1707 331Z`)
@@ -228,11 +226,39 @@ window.TeaFinish=(()=>{
    for(let i=0;i<4;i++)box(x+5+i*2,372+round(noise(x+i)*42),1,12+round(noise(x+i+9)*24),'#45192288')
    box(x+1,357,13,9,'#241520a0')
   }
+  // The deep sill below the glass. The seat's padded roll, the throw
+  // and the pillows are drawn over it by TeaBench.
+  box(711,108,15,226,ink);box(713,110,10,219,wash(g,713,0,10,0,[umber,'#6c341f','#43201c']))
+  box(1568,108,14,226,ink);box(1571,110,9,219,wash(g,1571,0,9,0,['#43201c','#6c341f',umber]))
+  box(711,326,872,22,ink)
+  box(712,327,870,7,wash(g,0,327,0,7,[sun,rust,'#7d3b22']));dot(712,327,honey,870)
+  box(712,336,870,11,wash(g,0,336,0,11,['#7a3a21','#8d4727','#5a291d']))
+  for(let i=0;i<22;i++){
+   const x=722+i*39,n=round(noise(i+301)*20)
+   dot(x+n,330,'#8a42249c',9+round(noise(i+44)*19))
+   dot(x+n-6,339+i%4*2,i%3?'#4a1e1a96':'#d88a4666',11+round(noise(i+17)*21))
+  }
+  // The seat's front rail, and the frame its drawers are set into.
+  box(684,419,580,8,ink);box(684,421,580,4,cedar);dot(684,421,rust,580)
+  box(684,427,581,31,ink)
+  box(684,428,581,28,wash(g,0,428,0,28,['#38191b','#4a231d','#2e151a']))
+  box(1252,427,13,30,ink);box(1253,427,11,29,wash(g,1253,0,11,0,[umber,cedar,'#6c341f']));box(1255,431,1,20,rust)
+  // Shaded wall at each end of the table with the three bowls.
+  box(1265,347,336,111,'#22121c')
+  box(1587,389,14,34,'#4a231e');box(1587,424,14,28,'#5a2b1d');dot(1587,424,'#96522b',14)
+  box(1587,389,14,63,wash(g,1587,0,14,0,['#1b0e1ab0','#1b0e1a50','#1b0e1ac0']))
+  // Skirting turns the two corners of the room.
+  for(const s of [-1,1]){
+   const q=SceneRaster.shape(g)(s<0?0:2160,0,-s,1)
+   q(ink,0,442,25,426,25,458,0,475)
+   q('#5a2b1d',0,446,25,430,25,454,0,470)
+   q('#96522b',0,444,25,428,25,430,0,446)
+   q('#3f1e1b',0,460,25,446,25,454,0,470)
+  }
   // The same skirting past the door, and the end of the window seat.
   box(616,423,68,31,ink)
   box(616,424,68,28,wash(g,0,424,0,28,['#73391f','#5f2d1d','#421f1b']))
   dot(616,424,'#9c572c',51);box(476,454,208,4,'#1c0f1a')
-  box(697,317,14,6,ink)
   dot(624,436,'#a4592e66',22);dot(638,444,'#2f151c88',25)
   box(665,419,20,8,ink);box(666,421,19,4,cedar);dot(666,421,rust,19)
   box(667,427,18,30,ink)
@@ -365,8 +391,6 @@ window.TeaFinish=(()=>{
    for(let i=0;i<6;i++)dot(x+13+noise(x+i)*(w-60),433+noise(i)*15,'#f6a95742',19+noise(x-i)*25)
    for(const u of [x+10,x+w-11])peg(u,441,2)
   }
-  box(684,420,218,3,umber);dot(684,423,sun,115)
-  box(1159,420,106,3,umber);dot(1159,423,rust,87)
   // The drawer pull is a puzzle part. Keep its whole casting intact.
   rail(1269,393,318,11,true)
   for(const x of [1270,1569])post(x,403,17,55)
@@ -409,6 +433,10 @@ window.TeaFinish=(()=>{
     ...ring(47,high-1,a+.015),...ring(47,high-1,c-.015),...ring(30,22,c-.02),...ring(30,22,a+.02))
    line(...ring(46,high-1,a+.015),...ring(46,high-1,c-.015),i<5?rust:sun)
    line(...ring(31,23,a+.02),...ring(31,23,c-.01),'#532123',2)
+  }
+  // Dressed jambs inside the firing door and the ash slot.
+  for(const [x,y,h] of [[127,349,33],[187,349,33],[131,414,26],[184,414,8+18]]){
+   box(x,y,7,h,'#4c231f');box(x+(x<160?6:0),y,1,h,'#8a4a2b')
   }
   for(const end of [-1,1]){
    const x=160+end*33,d=160+end*46
