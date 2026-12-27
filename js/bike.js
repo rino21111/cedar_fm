@@ -2237,8 +2237,9 @@ let parkedPlate
 function parked(g,s,t,dark){
  const x=s.room==='shed'?104:s.room==='meadow'?145:95,y=s.room==='shed'?365:s.room==='meadow'?407:402
  g.save();g.translate(x,y)
- oval(g,-1,0,75,5,'#1a0e1a77')
- for(const k of [-1,1])oval(g,k*39,k*1.1,12,2.8,'#1d121bdd')
+ // Warm brown looks red on ground lit by the moon.
+ oval(g,-1,0,75,5,dark?'#070b2277':'#1a0e1a77')
+ for(const k of [-1,1])oval(g,k*39,k*1.1,12,2.8,dark?'#060a1ecc':'#1d121bdd')
  // The bike is opaque in the moonlight. Shade the actual metal and wicker
  // instead of fading spokes, tyres and wildflowers into whatever is behind.
  if(dark){

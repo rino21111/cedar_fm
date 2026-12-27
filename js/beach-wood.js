@@ -17,7 +17,8 @@ window.beachWood=(()=>{
   [378,397,450,356,370,461],[430,451,465,412,425,477],
   [408,424,478,365,402,512],[383,395,481,348,363,506]
  ]
- function pier(g){
+ // `cloudy` is the same pier with no sun on it, for a rainy day.
+ function pier(g,cloudy=false){
   g.save()
   // Leave room for the rod and reel, tackle box and four pilings.
   g.clip(new Path2D(`M353 280 H430 L436 462 L431 468 V511 H317 V467
@@ -30,7 +31,7 @@ window.beachWood=(()=>{
    g.fillStyle='#37213244'
    g.fillRect(313,bottom-3,124,3)
   }
-  for(const [a,b,start,c,d,end] of light){
+  if(!cloudy)for(const [a,b,start,c,d,end] of light){
    for(let y=start;y<end;y++){
     const t=(y-start)/(end-start)
     const x=round(a+(c-a)*t)+[0,1,-2,0,3,-1,0][Math.floor(y/4)%7]
@@ -44,7 +45,7 @@ window.beachWood=(()=>{
    }
   }
   // Detached leaves and the glint on the lip of a sunlit plank.
-  for(const [x,y,w] of [[385,292,9],[373,300,7],[391,310,6],[418,329,9],
+  if(!cloudy)for(const [x,y,w] of [[385,292,9],[373,300,7],[391,310,6],[418,329,9],
    [379,342,11],[370,352,14],[354,362,16],[382,375,8],[337,378,11],
    [409,390,6],[385,402,10],[372,406,11],[399,418,16],[416,429,7],
    [359,437,8],[389,443,16],[363,456,8],[398,466,5],[387,475,8],
@@ -156,6 +157,15 @@ window.beachWood=(()=>{
    }
   }
   return tile
+ }
+ let still
+ pier.cloudy=(g,amount)=>{
+  if(!still){
+   still=document.createElement('canvas');still.width=164;still.height=232
+   const c=still.getContext('2d');c.translate(-310,-280);pier(c,true)
+  }
+  g.save();g.globalAlpha*=amount;g.imageSmoothingEnabled=false
+  g.drawImage(still,232.5,210,123,174);g.restore()
  }
  let trim
  pier.facade=g=>{
