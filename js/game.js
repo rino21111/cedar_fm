@@ -1832,6 +1832,10 @@ function interact(){
  else if(s.cup==='hand')sip()
 }
 let hovering=null,byKeys=false
+// On the first morning, once the clock's name has gone and nobody has moved,
+// say how. It goes with the first step and never comes back.
+let newcomer=s.day===1&&s.alarm&&s.p.seat==='bed'
+const firstStep={id:'walk',label:matchMedia('(pointer:coarse)').matches?'Tap the floor to walk':'Arrow keys or click to walk'}
 function reachTag(){
  let pick=null
  if(ready&&!busy&&!target&&!modal.open&&!shore.active()&&menu.hidden&&!v.dance&&!Supper.asking()&&!Breakfast.asking(s)&&!Discover.rooms[s.room]?.traverse){
@@ -1847,6 +1851,10 @@ function reachTag(){
    const place=Reach.anchor(pick.o,pt,width,viewY,left,right)
    if(!pick.pointed)Reach.clear(place,{x:p.x,y:p.y-viewY})
    Reach.draw(stage,pick,{...place,width,left,right},byKeys?s.keys.use.toUpperCase():'');return
+  }
+  if(newcomer&&still>7){
+   const left=v.viewLeft||0,right=v.viewCenter?v.viewCenter*2-left:roomWidth()
+   Reach.draw(stage,{o:firstStep,pointed:true},{x:p.x,y:Math.max(54,p.y-120),width:roomWidth(),left,right});return
   }
  }else if(canvas.style.cursor)canvas.style.cursor=''
  Reach.draw(stage,null)
@@ -2018,6 +2026,7 @@ function updatePlayer(dt){
  const travelDistance=dist(prev,p)
  const walk=travelDistance>.01
  if(walk){
+  newcomer=false
   if(v.crossing?.enter)v.crossing=null
   // Use the actual path length. A blocked step is silent, and both
   // tapping and keyboard walking put a foot down on the same beat.
