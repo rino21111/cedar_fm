@@ -599,7 +599,7 @@ window.TeaLife=(()=>{
    rect(g,102,311,35,19,'#311317bc')
    for(let i=0;i<10;i++)rect(g,103+round(30*seed(i)),281-round(seed(i+2)*4),3,1.5,'#913617')
   }
-  if(!s.lamps.coals)rect(g,1214,248,67,8,'#311318a5')
+  ColdLamp[s.lamps.coals?'ready':'draw'](g,'coals')
   pump(g,s,t)
   wetLeaves(g,s)
  }
