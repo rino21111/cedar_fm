@@ -79,8 +79,6 @@ window.KitchenCounter=(()=>{
   // pools of light belong to the sconces, not to individual boards.
   g.save()
   g.clip(new Path2D(`M90 34H1194V172H903V54H402V171H400V114H398V109H396V106H393V103H390V101H290V103H287V106H284V109H282V114H281V328H222V78H101V328H90Z
-   M972 61H1014V96H972Z M1019 52H1069V96H1019Z
-   M1080 81H1179V94H1080Z
    M223 144H271V163H258V222L260 226V243L261 246V253L258 256H252L249 253V246L251 243V231H245L238 223V168L241 163H222Z
    M921 172L924 169H932L936 172L937 167L941 165H946L949 168V172L953 169H959L962 172Z`),'evenodd')
   const wall=bands(0,34,0,228,c('#592629','#341925'),c('#90462b','#612319'),c('#803720','#612118'))
@@ -149,6 +147,40 @@ window.KitchenCounter=(()=>{
    r(x-1,119,19,20,ink);r(x+1,138,15,3,ink)
    r(x,121,17,16,col);r(x+1,137,15,2,metal);r(x+2,122,2,13,cream)
    oval(x+8,120,9,2,ink);r(x+1,120,15,1,metal);r(x,127,17,2,'#52312e59')
+  }
+  // Two green mixing bowls, the small one sitting inside the large.
+  const green=c(['#5b6137','#8a9058','#a9ad6d','#cfcf8d'],['#3f3527','#644f32','#85673c','#b98a4e'])
+  for(const [y,h,w,foot] of [[76,20,20,8],[66,11,19,14]]){
+   for(let j=0;j<h;j++){
+    const a=foot+round((w-foot)*Math.sqrt(1-(j/h)**2)),v=y+j
+    r(992-a-1,v,2*a+3,1,ink)
+    r(992-a,v,2*a+1,1,green[1]);r(992-a+2,v,round(a*1.25),1,green[2])
+    r(992+round(a*.62),v,round(a*.38),1,green[0])
+    if(j>2&&j<h*.6)r(992-a+4,v,2,1,green[3])
+   }
+   if(y===76)r(984,95,17,1,ink)
+  }
+  r(971,75,43,3,ink);r(972,75,41,2,green[2]);r(974,75,22,1,green[3])
+  oval(992,65,20,3,ink);oval(992,65,19,2,green[3]);oval(992,65,17,2,green[0]);r(978,66,27,1,green[1])
+  // Rice and red lentils under turned copper lids.
+  for(const [x,tones] of [[1030,c(['#b9793b','#e0a55b','#ffd58b'],['#7c4629','#ae6a38','#e39b52'])],[1058,c(['#a3331a','#d9561f','#ff9147'],['#6e2119','#a23b1d','#de6d2e'])]]){
+   r(x-12,65,25,31,ink);r(x-11,64,23,1,ink)
+   r(x-11,66,23,29,c('#8d7469','#5b4244'));r(x-10,67,21,27,c('#6b5252','#432f38'))
+   r(x-10,74,21,20,tones[1]);r(x-8,72,17,2,tones[1]);r(x-5,71,11,1,tones[1])
+   r(x+5,74,6,20,tones[0]);r(x-8,72,12,1,tones[2])
+   for(let i=0;i<17;i++)r(x-7+i*7%17,75+i*11%18,2,1,i%2?tones[0]:tones[2])
+   r(x-9,67,2,26,steel);r(x-9,67,1,19,cream);r(x+10,68,1,24,metal)
+   r(x-9,60,19,5,ink);r(x-8,61,17,3,copper);r(x-6,61,5,3,light)
+   r(x-11,54,23,6,ink);r(x-10,55,21,4,copper);r(x-9,55,18,1,light);r(x-7,55,7,2,gold);r(x-5,55,3,1,cream)
+   r(x-9,53,19,1,ink)
+  }
+  // A turned rail on two brackets, with a hook for each pan.
+  r(1083,81,93,11,ink);r(1081,83,97,7,ink)
+  r(1084,83,91,7,wood);r(1084,83,91,3,copper);r(1085,83,88,1,light);r(1084,88,91,2,shade)
+  for(const x of [1084,1172])r(x,83,3,7,metal)
+  for(const x of [1096,1121,1133,1161])r(x,86,7,1,shade)
+  for(const x of [1108,1154]){
+   r(x-4,81,9,11,ink);r(x-2,81,5,11,metal);r(x-2,82,2,8,steel);r(x-2,82,1,3,cream)
   }
   // Copper pans hang clear of the splashback. The inner circles
   // pick up a warmer edge from the wall light after sunset.
