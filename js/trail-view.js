@@ -36,7 +36,7 @@ window.TrailView=(()=>{
     const l=max(0,min(x,x+w)),r=min(width,max(x,x+w))
     if(l<r&&y<height)pixels.fill(ink,y*width+l,y*width+r)
    },
-   flush(){g.putImageData(rgba,0,0)}
+   flush(){g.putImageData(rgba,0,0);return pixels}
   }
  }
  // Stamp whole runs, keeping the same stepped edges for a pine on
@@ -384,13 +384,35 @@ window.TrailView=(()=>{
    }
   }
  }
+ // A nearer trunk or root can cover the spray a pendant hangs from. Keep
+ // only those still rooted in needles, so none floats over the bark.
+ function prune(pixels){
+  const needles=new Set([...cool,...green].map(css=>{
+   const c=parseInt(css.slice(1),16)
+   return (255<<24|(c&255)<<16|(c>>8&255)<<8|c>>16)>>>0
+  }))
+  for(let i=tips.length-1;i>=0;i--){
+   const [x,y,d]=tips[i]
+   if(y<0||y>306)continue
+   let held=0
+   for(const [u,v] of [[1,0],[3,1],[1,3],[4,4],[2,6]])held+=needles.has(pixels[(y+v)*1920+x+u*d])
+   if(held<4)tips.splice(i,1)
+  }
+ }
+ // The same moonlight that woods.js gives the painting behind them.
+ const moonlit=[...new Set(green)].reduce((ink,css)=>{
+  const c=parseInt(css.slice(1),16),R=c>>16,G=c>>8&255,B=c&255
+  const v=.282*(R*.23+G*.58+B*.19)
+  ink[css]=[[R,7+.54*v+.04*R],[G,10+.86*v+.056*G],[B,24+1.18*v+.21*B]]
+  return ink
+ },{})
  let frame
  function stand(){
   if(frame)return false
   const c=sheet(1920,429)
   const trees=runs(c)
   grove(trees)
-  trees.flush()
+  prune(trees.flush())
   frame=c.canvas
   return true
  }
@@ -405,6 +427,9 @@ window.TrailView=(()=>{
   const wind=s.calm?0:max(ValleyDay.at(s).wind,s.rain)
   const dusk=night?1:min(1,max(0,(s.minute-1064)/46,(373-s.minute)/48))
   const b=brush(g)
+  // Follow the painting from its day colors to its night ones.
+  const tone=css=>'rgb('+moonlit[css].map(([day,dark])=>round(day+(dark-day)*dusk)).join(' ')+')'
+  const inks=green.map(tone)
   g.save()
   for(const [x,y,d,k] of tips){
    if(y< -22||y>306)continue
@@ -413,8 +438,8 @@ window.TrailView=(()=>{
    const a=b.pen(x,y,d)
    const dx=d*u
    g.globalAlpha=.76
-   a(dusk>.5?'#081738':green[1],0,-2,5,2,8+dx,14,4+dx,12,2+dx,19,-1+dx,12,-2,6)
-   a(dusk>.5?'#124666':green[k-1],-2,1,2,-3,5,4,4+dx,10,1+dx,7,dx,13,-2,8)
+   a(inks[1],0,-2,5,2,8+dx,14,4+dx,12,2+dx,19,-1+dx,12,-2,6)
+   a(inks[k-1],-2,1,2,-3,5,4,4+dx,10,1+dx,7,dx,13,-2,8)
   }
   g.restore()
  }

@@ -355,9 +355,11 @@ window.Woods=(()=>{
      lamp*=lamp
      const glow=lamp*1.51
      const v=moon*l
-     d[i]=7+.54*v+.04*R+R*glow
-     d[i+1]=10+.86*v+.056*G+G*glow*.68
-     d[i+2]=24+1.18*v+.21*B+sky*14
+     // The night air shows in the shadows, but ink lines keep their dark.
+     const air=.3+.7*clamp(l/38)
+     d[i]=7*air+.54*v+.04*R+R*glow
+     d[i+1]=10*air+.86*v+.056*G+G*glow*.68
+     d[i+2]=24*air+1.18*v+.21*B+sky*14
     }
     g.save();g.resetTransform();g.putImageData(frame,0,0);g.restore()
    }catch{fill(g,0,0,w,540,'#041332be')}

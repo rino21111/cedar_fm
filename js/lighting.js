@@ -206,7 +206,6 @@ function shade(L,s,height){
  const r=s.room,c=body,top=Y-height
  const nightShade=r==='glasshouse'?.34:r==='carriage'||r==='basement'||r==='gameroom'?.38:r==='refuge'?.64:r==='sauna'?.72:r==='boathouse'?.66:exterior?.59:.49
  const dayShade=(snow?.045:exterior?.098:.127)+rain*.104-.06*sun
- const fill=dayShade*day+nightShade*dark
  c.save()
  // Rain mutes the whole view outdoors. Mute him and the pup a little too.
  // They are still the first thing you see.
@@ -245,14 +244,18 @@ function shade(L,s,height){
  }
  // Unlit surfaces pick up skylight. Keep the base pigments of the
  // clothing and fur, then add the local key light on the lit side.
- // Indoors it is multiplied, as the rooms are, so his outline stays dark.
- if(exterior)wash('#07183d',fill*(1-.69*warm))
- else blend('multiply',r==='refuge'?'#2a4a88':'#4b4378',fill*(1-.69*warm))
+ // Night and the indoors are multiplied, so his outline stays dark. By
+ // day outdoors a little of the open sky does fall on the shaded side.
+ const shaded=1-.69*warm
+ if(exterior){
+  wash('#07183d',dayShade*day*shaded)
+  blend('multiply','#263e7a',nightShade*dark*shaded)
+ }else blend('multiply',r==='refuge'?'#2a4a88':'#4b4378',(dayShade*day+nightShade*dark)*shaded)
  if(dark>.01&&(exterior||r==='refuge')){
   const moon=c.createLinearGradient(0,top,0,Y)
   moon.addColorStop(0,'#9fbfff')
   moon.addColorStop(.69,'#7caeff00')
-  wash(moon,dark*(1-warm)*(exterior?.11:.05))
+  wash(moon,dark*(1-warm)*.05)
  }
  if(warm>.005){
   const lamp=c.createLinearGradient(X-dir*28,top+height*.3,X+dir*25,Y)
