@@ -1045,7 +1045,7 @@ const porchJob=[['deck','deck-night'],porch]
 const nextDoor={
  bed:[porchJob],kitchen:[porchJob,...yardJobs],music:yardJobs,basement:[loungeJob,...yardJobs],
  yard:[woodsJob,trailJob],
- trail:[shoreJob,stop('spring'),...yardJobs],lake:[shedJob,stop('spring')],spring:[hideawayJob,woodsJob,trailJob,shoreJob],station:[...yardJobs,summitJob],sauna:[stop('spring')],passage:[shoreJob],
+ trail:[shoreJob,yardJobs[0],stop('spring'),...yardJobs.slice(1)],lake:[woodsJob,trailJob,shedJob,stop('spring')],spring:[hideawayJob,woodsJob,trailJob,shoreJob],station:[...yardJobs,summitJob],sauna:[stop('spring')],passage:[shoreJob],
  lodge:[stop('camp')],boathouse:[shoreJob,boatJob,stop('island'),stop('camp')],island:[boatJob,shoreJob],camp:[[['camp'],()=>s.discover.binoculars&&s.campArt==='refined'&&OpticsLand.ahead()],lookoutJob,boatJob],
  shed:[stop('meadow')],meadow:[stop('halt'),stop('shed')],halt:[stop('meadow')]
 }
@@ -1061,7 +1061,7 @@ function paintAhead(wait=900){
   for(const [art,paint] of nextDoor[here]){
    art.forEach(Scene.load)
    if(!art.every(Scene.art))late=true
-   else if(paint(night)){paintAhead(150);return}
+   else if(paint(night)){paintAhead(70);return}
   }
   if(late)paintAhead(800)
  },wait)
