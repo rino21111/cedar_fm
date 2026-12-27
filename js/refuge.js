@@ -342,13 +342,13 @@
   const g=canvas(root,828,426,'bh-scenery'),c=g.canvas
   c.tabIndex=0;c.setAttribute('aria-label','The view from the shelter. Drag or use the arrow keys to look along the ridge.')
   let x=551,drag,raf,last=0,t=0,asleep=0
-  // The close view has its own painting. Three of its pixels cover one of
+  // The close view has its own painting. Two of its pixels cover one of
   // the room's, over exactly the same ridge, so stepping up to the glass
   // brings the peak nearer without enlarging the picture on the wall.
   const near=s.refugeArt==='original'?null:api.art('refugeview')
   const pic=near||api.art('refuge')
-  const unit=960/1672/3
-  const pane=near?{x:451*3*unit,y:173*3*unit,w:near.width*unit,h:near.height*unit}:{x:260,y:98,w:467,h:148}
+  const unit=960/1672/2
+  const pane=near?{x:451*2*unit,y:173*2*unit,w:near.width*unit,h:near.height*unit}:{x:260,y:98,w:467,h:148}
   function wait(target){
    if(asleep)return
    if(target>=1440){ValleyDay.nextDay(s);target-=1440}
@@ -385,7 +385,7 @@
    g.setTransform(scale,0,0,scale,round((w/2-x)*scale),round(-y*scale))
    if(near)g.drawImage(near,pane.x,pane.y,pane.w,pane.h)
    else g.drawImage(pic,0,0,960,540)
-   air(g,s,s.calm?0:t,near?unit*2:1)
+   air(g,s,s.calm?0:t,near?unit:1)
   }
   c.onpointerdown=e=>{if(!asleep&&e.button===0){drag={x,start:e.clientX};c.setPointerCapture(e.pointerId)}}
   c.onpointermove=e=>{if(drag)x=drag.x+(drag.start-e.clientX)*148/c.clientHeight}

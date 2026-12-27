@@ -113,14 +113,14 @@ test('the peak window shows a fire only while the stove is burning',()=>{
  assert.ok(inks.length<50)
 })
 
-test('the refuge close-up is painted at three times the scale of the picture in the room',()=>{
+test('the refuge close-up is painted at twice the scale of the picture in the room',()=>{
  const size=name=>{const b=readFileSync(path('assets/'+name));return [b.readUInt32BE(16),b.readUInt32BE(20)]}
  const [w,h]=size('refugeview.png')
  assert.deepEqual(size('refuge.png'),[1672,941])
  // The pane it covers has to stay inside the window frame, above the table.
  const source=text('js/refuge.js')
- const [,x,y]=source.match(/pane=near\?\{x:(\d+)\*3\*unit,y:(\d+)\*3\*unit/).map(Number)
- assert.ok(x>=449&&x+w/3<=1270&&y>=171&&y+h/3<=426)
+ const [,x,y]=source.match(/pane=near\?\{x:(\d+)\*2\*unit,y:(\d+)\*2\*unit/).map(Number)
+ assert.ok(x>=449&&x+w/2<=1270&&y>=171&&y+h/2<=426)
  assert.match(source,/needs:\['refugeview'[,\]]/)
 })
 
