@@ -1653,7 +1653,8 @@
         break;
       case 'biscuit':
       case 'crunch':
-        for(let i=0;i<6;i++) play(rub('crust',.084,.008,.018,.02),rnd(.075,.115),rnd(.74,1.44),.13+rnd(.018,.049)*i);
+        // Loud enough to hear a bite of toast over the kitchen.
+        for(let i=0;i<6;i++) play(rub('crust',.084,.008,.018,.02),rnd(.66,1),rnd(.74,1.44),.13+rnd(.018,.049)*i);
         break;
       case "kindle":
         play(rub("matchStrike",.28,.019,.13,.24),.21,1.28);
@@ -1756,12 +1757,12 @@
         play(sample('china',.45,t=>(sin(1365*t)+.4*sin(2079*t)+.29*sin(3510*t))*env(t,.001,.071)),.064,rnd(.94,1.05));
         break;
       case 'appleBite':
-        play(rub('snap',.09,.002,.02,.04),.14,1.1);
-        for(let j=0;j<5;j++)play(rub('fruit',.069,.004,.013,.035),.093,rnd(.91,1.42),.03+j*.027);
+        play(rub('snap',.09,.002,.02,.04),.4,1.1);
+        for(let j=0;j<5;j++)play(rub('fruit',.069,.004,.013,.035),.27,rnd(.91,1.42),.03+j*.027);
         break;
       case 'iceBite':
-        play(rub('wafer',.19,.025,.057,.043),.086,.95);
-        play(rub('wafer',.19,.025,.057,.043),.059,1.16,.084);
+        play(rub('wafer',.19,.025,.057,.043),.66,.95);
+        play(rub('wafer',.19,.025,.057,.043),.46,1.16,.084);
         break;
       case 'fridgeOpen':
         play(thud(),.107,1.34);
