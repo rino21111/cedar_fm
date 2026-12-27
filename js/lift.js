@@ -1421,6 +1421,15 @@
    if(s.room==='station')platform(g,s,v,t,night)
   },
   over(g,s,v,t,night){
+   if(s.room==='station'){
+    const late=night?0:WeatherArt.late(s)/6
+    if(late){
+     // The bulb stays lit while the wall around it goes dark.
+     g.save();g.globalAlpha=late
+     halo(g,413,205,78,'#ff8c2d66');halo(g,414,206,15,'#ffd878e0')
+     rect(g,412.5,199.5,3,11.25,'#fffbda');g.restore()
+    }
+   }
    // Planted in the fern bank in front of the last walkable row.
    if(s.room==='yard')WeatherArt.settle(g,s,night,to=>marker(to,night),[860,370,100,60])
   }
