@@ -174,31 +174,6 @@ window.OpticsLand=(()=>{
   }
   return true
  }
- // A strip of warm cambium runs along each split. Follow the measured
- // upper contour, including the bare spots where a foot can land.
- function limb(g,path){
-  const {box,dot,noise}=SceneRaster.pens(g)
-  for(let i=1;i<path.length;i++){
-   const [x,y,h]=path[i-1],[u,v,k]=path[i]
-   for(let a=x;a<u;a++){
-    const f=(a-x)/(u-x),b=round(y+f*(v-y)),r=round(h+f*(k-h))
-    const knot=sin(a*.064)+sin(a*.148)*.55
-    box(a,b,1,r,'#201b2a')
-    if(r<5)continue
-    box(a,b+1,1,r*.85,'#52262b')
-    box(a,b+1,1,r*(.66+.065*knot),'#87412e')
-    box(a,b+1,1,r*(.31+.081*knot),'#bd5f31')
-    box(a,b+1,1,r*(.18+.043*knot),'#ef9948')
-    if(knot>-.68)dot(a,b+1,'#ffdc8b')
-    if(r>10){
-     dot(a,b+r*.5+1.2*knot,'#582429')
-     if(knot>0)dot(a,b+r*.47+.95*knot,'#dc7339')
-     if(knot<.17)dot(a,b+r*.81+.66*knot,'#342031')
-     if(noise(a)<.06)box(a,b+2,1,min(9,r*.22),'#985034')
-    }
-   }
-  }
- }
  function moss(g,x,y,w,h){
   const {box,dot,noise}=SceneRaster.pens(g),p=SceneRaster.shape(g)(x,y,w/41,h/19)
   p('#123b3c',0,6,3,-1,11,-4,18,0,26,-5,34,-3,41,4,37,8,34,5,29,12,27,6,18,10,17,16,14,7,9,11,5,5)
@@ -214,57 +189,6 @@ window.OpticsLand=(()=>{
     box(a+2,b+n*.72,1,n*.42,'#95a53a')
     box(a+1,b+n,1,4,'#dfc74c')
    }
-  }
- }
- const stamps=new Map()
- // Store the little pieces of foreground, not an extra full copy of
- // twenty landscapes. Their supports stay on a fixed source pixel.
- function patches(id,build){
-  if(stamps.has(id))return stamps.get(id)
-  const out=[]
-  function patch(x,y,w,h,draw){
-   const g=layer(w,h)
-   g.translate(-x,-y)
-   draw(g)
-   out.push({tile:g.canvas,x,y})
-  }
-  build(patch)
-  stamps.set(id,out)
-  return out
- }
- // The dark undersides and the paired needles of a fresh shoot
- // are best seen in profile. Leave some sky between the tip and its fork.
- function fan(g,x,y,w,h,light=true){
-  const draw=SceneRaster.shape(g)
-  const p=draw(x,y,w/80,h/52)
-  p('#112333',-2,-2,24,3,36,12,57,16,80,34,50,22,28,16,-3,5)
-  p('#854831',0,-1,24,4,40,15,24,8)
-  const {line,noise}=SceneRaster.pens(g)
-  for(const [u,v,dx,dy] of [[7,2,36,-19],[12,9,24,31],[21,7,35,-15],[25,12,26,37],[37,15,32,25],[43,17,33,-11],[54,20,31,15]]){
-   const X=x+u*w/80,Y=y+v*h/52
-   const a=draw(X,Y,dx*w/2400,dy*h/1460)
-   for(let i=0;i<11;i++){
-    const f=noise(i+u)*.66+.12
-    const z=X+dx*w*f/80,b=Y+dy*h*f/63
-    const k=4+noise(i+dx)*6
-    line(z,b,z+Math.sign(w)*k,b+Math.sign(dy)*k,i%3?'#10344a':light?'#afc637':'#4a9143',2)
-   }
-   a('#102a3e',0,-3,12,0,23,8,32,20,33,26,27,22,24,26,19,16,20,24,12,21,9,15,6,18,-1,9)
-   a('#065053',1,-3,9,-6,20,3,23,2,30,8,31,16,25,12,27,20,18,11,16,14,9,8,12,14,7,14,2,9)
-   a(light?'#62932d':'#237558',1,-1,10,-5,17,1,23,-2,30,4,25,5,15,3,17,8,11,7)
-   a(light?'#b2c538':'#74a63c',9,-4,16,-5,20,-1,26,-5,30,1,23,0,24,4,16,2)
-   if(light&&dy<0)a('#ffe268',21,-2,26,-6,31,1,26,-2)
-  }
- }
- function foreground(id,patch){
-  // Branches, roofs and cut stone in the source are registered to
-  // each bird's feet. Leave their weathered edges visible through
-  // the lens. Add support only where a new layer changes the perch.
-  if(id==='island'){
-   patch(1011,105,241,127,g=>{
-    limb(g,[[1027,151,6],[1072,158,11],[1103,152,14],[1121,148,15],[1184,129,12],[1232,121,7]])
-    fan(g,1086,161,-65,53)
-   })
   }
  }
  // The rock faces, paths and bridge have no actors in their
@@ -366,8 +290,6 @@ window.OpticsLand=(()=>{
  }
  function close(g,id,sky,t){
   if(heights[id])wisps(g,id,t,sky)
-  const tiles=patches(id,patch=>foreground(id,patch))
-  for(const {tile,x,y} of tiles)g.drawImage(tile,x,y)
  }
  return {ahead,horizon,cove,rooms,close}
 })()
