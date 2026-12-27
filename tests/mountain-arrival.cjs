@@ -8,7 +8,7 @@ const ROUTE=['lanternwood','ravine','weepingstair','timberline','sleepingstones'
 const next=id=>ROUTE[ROUTE.indexOf(id)+1]
 
 function mountain(){
- const timers=[],days=[],plugs=[],rooms=Object.fromEntries(ROUTE.map(id=>[id,{title:id,climb:!['ravine','timberline','saddle','crest'].includes(id)}]))
+ const timers=[],days=[],plugs=[],rooms=Object.fromEntries(ROUTE.map(id=>[id,{title:id,height:4260,climb:!['ravine','timberline','saddle','crest'].includes(id)}]))
  const window={Climb:{next,trailhead:()=>'lanternwood'},ValleyDay:{nextDay(s){s.day++;days.push(s.day)},at:s=>({rain:s.day/10})}}
  const world={window,Climb:window.Climb,ValleyDay:window.ValleyDay,Discover:{rooms,add(p){plugs.push(p)}},document:{},
   setTimeout(f){timers.push(f);return timers.length},clearTimeout(n){if(n)timers[n-1]=null}}
@@ -51,4 +51,8 @@ test('the climb above is painted from the trail below it, and stops if he turns 
  m.window.LanternwoodScene=m.window.WeepingstairScene
  Object.assign(s,{room:'station',p:{x:300}});m.enter(s,'yard');run();assert.equal(steps,0)
  s.p.x=700;run();assert.equal(steps,5)
+ // From one climb into the next, it waits until he is past halfway.
+ m.window.CrownScene={warm:(s,aside)=>{assert.equal(aside,true);return ++steps>=5}}
+ steps=0;Object.assign(s,{room:'windward',p:{x:300,y:4000}});m.enter(s,'saddle');run();assert.equal(steps,0)
+ s.p.y=900;run();assert.equal(steps,5)
 })
