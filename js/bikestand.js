@@ -399,7 +399,8 @@ window.BikeStand=(()=>{
     box(153,-205,43,412,shadow,10)
     box(154,-211,34,420,ink)
     box(157,-211,28,420,chrome(157,28,iron))
-    for(const y of [-146,146]){
+    // The spoke counter takes the place of the top left clamp.
+    for(const y of side<0?[146]:[-146,146]){
      box(141,y-22,59,44,ink,7);box(143,y-20,55,39,tube(y-20,39,metal),6)
      bolt(171,y,14,-.7)
     }
@@ -510,7 +511,7 @@ window.BikeStand=(()=>{
     knob(side,phase*side,press===side)
    }
    // The pointers on the stand mark the next pair of spoke nipples.
-   save(82,84)
+   save(70,56)
    box(-44,-25,88,46,ink,5)
    box(-42,-23,84,40,tube(-23,40,brass),4)
    box(-38,-19,76,32,'#2c1822',4)

@@ -411,7 +411,7 @@ window.Pancakes=(()=>{
    frame(-203,-171,406,344,15,'#b67c4a')
    frame(-202,-170,404,342,15,'#ffe6b1')
    frame(-201,-169,402,340,15,grad(-152,-162,147,171,'#deaa73','#fff6cd','#dbb273','#bf7545'))
-   for(const x of [-190,190])for(const y of [-158,159]){
+   for(const x of [-190,190])for(const y of [-158,159])if(x<0||y>0){
     oval(x,y+1,5,5,'#7d4423')
     oval(x,y,4,4,grad(x-4,y-4,x+4,y+4,...steel))
     path('#311522',[x-2,y+2,x+2,y-2],1)
