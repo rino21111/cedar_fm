@@ -221,6 +221,37 @@ window.Mementos=(()=>{
   b(49,19,3,5,light);b(50,20,1,1,red);b(50,22,1,1,red)
   return g.canvas
  }
+ // The coach again, drawn for a shelf. Its pillars, wheels and gold line
+ // each keep a whole room pixel, which no reduction of the big one does.
+ function shelfCoach(on,w,h){
+  const g=sprite(w,h),b=(...p)=>px(g,...p)
+  const ink='#24141d',gold='#d28736',light='#ffde84',red='#9c3626',deep='#672321'
+  const pitch=floor((w-16)/7),run=pitch*7-1,x0=floor((w-run)/2),end=w-3
+  // Roof, eaves and body.
+  b(7,0,w-14,1,ink);b(4,1,w-8,3,ink);b(3,4,w-6,h-9,ink);b(0,h-6,w,2,ink)
+  b(7,1,w-14,1,'#76674f');b(5,2,w-10,1,'#514439')
+  for(let x=11;x<w-11;x+=9)b(x,1,3,1,'#a78a68')
+  b(4,5,w-8,h-12,red);b(4,5,w-8,1,gold)
+  b(4,h-9,w-8,1,light);b(4,h-8,w-8,1,deep)
+  // A dark vestibule at both ends.
+  for(const x of [4,end-4]){b(x,6,3,h-15,'#172435');b(x,6,1,h-17,'#8b8a78')}
+  for(let i=0;i<7;i++){
+   const x=x0+i*pitch,W=pitch-1,H=h-18
+   b(x-1,6,W+2,H+1,ink);b(x,6,W,H,on?'#f3a13f':'#2e444a')
+   b(x,6,W,1,on?'#ffeb9e':'#8d9987')
+   b(x,7,floor(W/2),H-2,on?'#ffd873':'#586c6e')
+  }
+  const m=floor(w/2);b(m-3,h-10,6,3,ink);b(m-2,h-9,4,1,gold)
+  // Trucks and spoked wheels.
+  for(const c of [round(w*.19),round(w*.8)]){
+   b(c-7,h-5,14,2,ink);b(c-4,h-4,8,1,'#926636')
+   for(const x of [c-7,c+3]){
+    b(x+1,h-5,3,5,ink);b(x,h-4,5,3,ink)
+    b(x+1,h-4,3,3,'#67483b');b(x+2,h-3,1,1,light)
+   }
+  }
+  return g.canvas
+ }
  // Plush in the ferns, on the rug and in flight. The same emerald head,
  // cream collar and russet wing are registered to the carried cels below.
  function mallard(){
@@ -281,29 +312,24 @@ window.Mementos=(()=>{
    g.save();g.imageSmoothingEnabled=false;g.drawImage(img,round(x-w/2),round(y-h),w,h);g.restore()
    return
   }
-  // Downsample the windows and spoked wheels at their final room size.
-  // The little coach otherwise loses alternating pillars on the shelf.
   const key=[id,w,+!!night,+!!dawn].join('/')
   if(!tiles[key]){
    const pw=round(w*SceneRaster.scale),ph=round(pw*img.height/img.width)
-   const cel=SceneRaster.prepare(img,pw,ph,[0,0,img.width,img.height],true)
+   const toy=id==='toy'
+   const cel=toy?SceneRaster.prepare(img,pw,ph,[0,0,img.width,img.height],true):shelfCoach(id==='lit',pw,ph)
    const ctx=cel.getContext('2d')
    ctx.globalCompositeOperation='source-atop'
    const light=ctx.createLinearGradient(0,0,pw*.39,ph)
    light.addColorStop(0,night?'#5e325b50':'#ffc25626')
    light.addColorStop(.55,'#89242300')
    light.addColorStop(1,night?'#13162f69':'#3e102246')
-   px(ctx,0,0,pw,ph,light)
-   if(id!=='toy'){
-    const {dot,oval}=SceneRaster.pens(ctx)
-    for(const x of [12,26,73,87]){
-     const xx=round(pw*x/100)
-     oval(xx,ph-4,3,3,'#1b1519');oval(xx-1,ph-5,2,2,'#67483b')
-     dot(xx-2,ph-6,'#d38648',2);dot(xx,ph-4,'#eab872')
-    }
-    dot(6,2,'#e1b375ae',pw*.33)
+   if(toy)px(ctx,0,0,pw,ph,light)
+   // Lit from inside, it keeps its own color after dark.
+   if(id==='dark'&&(night||dawn)){
+    ctx.globalCompositeOperation='multiply';px(ctx,0,0,pw,ph,night?'#a094b4':'#f0c8a8')
+    ctx.globalCompositeOperation='destination-in';ctx.drawImage(shelfCoach(false,pw,ph),0,0)
    }
-   tiles[key]=SceneRaster.settle(cel,.28)
+   tiles[key]=toy?SceneRaster.settle(cel,.28):cel
   }
   const cel=tiles[key]
   SceneRaster.stamp(g,cel,x,y,round(cel.width/2),cel.height)
@@ -818,7 +844,7 @@ window.Mementos=(()=>{
   }
   if(s.room==='carriage'&&k.railMini==null){
    // Leave the guard rail in front of the wheels.
-   place(g,'lit',481,138,54,false,true)
+   place(g,'lit',481,136,54,false,true)
    px(g,453,135,57,1,'#e19e49');px(g,453,136,57,1,'#713517')
   }
   if(s.room==='lake'&&k.shoreAgate==null)shoreAgate(g,s,t,night)

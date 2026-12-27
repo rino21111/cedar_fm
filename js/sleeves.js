@@ -433,6 +433,27 @@ function face(id,slip){
  const key=slip?'paper'+id:id
  return faces[key]||=slip?folded(id):Records.cover(id)
 }
+// The same insert as it stands on a shelf, set straight onto the room's
+// pixels. The full page reduced this far is only a smudge.
+function standing(id,w,h,edge){
+ const n=notes[id],c=canvas(w,h),g=c.getContext('2d'),r=(...a)=>rect(g,...a)
+ r(0,0,w,h,n.paper);r(0,0,w-1,h-1,'#fbe9c0');r(1,h-9,w-2,8,'#f4d9a6')
+ r(0,0,w,3,n.ink);r(0,4,w,1,n.ink)
+ const u=min(w-17,h-18)
+ r(2,7,u+2,u+2,umber)
+ g.drawImage(SceneRaster.prepare(Records.cover(id),u,u),3,8)
+ // A pressing in its label's color, beside the picture.
+ const x=u+5
+ // The lean moves whole rows sideways. Seat the disc between two steps.
+ const lean=y=>round(edge+n.angle*(h-y-.5))
+ const y=[9,10,8,11,12,7].find(y=>lean(y)===lean(y+7))??9
+ for(const [i,k] of [[2,4],[1,6],[0,8],[0,8],[0,8],[0,8],[1,6],[2,4]].entries())r(x+k[0],y+i,k[1],1,n.ink)
+ r(x+3,y+3,2,2,'#ef9a4a');r(x+2,y+1,2,1,'#ffffff4d')
+ for(let i=0;i<3;i++)r(x,y+11+i*3,7-i*2,1,n.ink+'a8')
+ for(let i=0;i<2;i++)r(3,h-6+i*3,round(w*.56)-i*6,1,n.ink)
+ for(let i=0;i<6;i++){r(w-6+i,h-1-i,6-i,1,'#ab8151');r(w-6+i,h-6,1,6-i,i?'#ffe8a3':'#ab8151')}
+ return c
+}
 function satchel(g){
  // Cable car operator's canvas ticket pouch on a peg by the breaker.
  const r=(...p)=>rect(g,...p),p=(c,a,w)=>path(g,c,a,w)
@@ -503,7 +524,8 @@ function sceneJacket(g,id,slip,empty,night,dawn,s){
  // Keep the printed ink on the same grid as the sleeve, including old
  // saves where only a folded insert is left to pick up.
  const key=slip?'insert'+id:id
- const art=jacketArt[key]??=SceneRaster.prepare(face(id,slip),round(w*SceneRaster.scale),round(h*SceneRaster.scale))
+ const W=round(w*SceneRaster.scale),H=round(h*SceneRaster.scale)
+ const art=jacketArt[key]??=slip?standing(id,W,H,g.getTransform().e+x*SceneRaster.scale):SceneRaster.prepare(face(id),W,H)
  g.imageSmoothingEnabled=false
  g.drawImage(art,x,-h,w,h)
  // Reflected light across uncoated paper and a narrow split on the spine.
@@ -522,7 +544,8 @@ function sceneJacket(g,id,slip,empty,night,dawn,s){
  if(dim||night&&!['rings','nightbus'].includes(id)){
   // Multiply, so the paper goes dim without turning grey.
   g.globalCompositeOperation='multiply'
-  rect(g,x-1,-h-1,w+3,h+2,shaded(dim?id==='marmalade'?'#2a1a3a78':'#12162cbe':id==='switchback'?'#071634b8':id==='marmalade'?'#6b201439':'#26142d64'))
+  // The two left outdoors take the blue of the moon.
+  rect(g,x-1,-h-1,w+3,h+2,night&&['firline','switchback'].includes(id)?'#6a86e0':shaded(dim?id==='marmalade'?'#2a1a3a78':'#12162cbe':id==='marmalade'?'#6b201439':'#26142d64'))
   g.globalCompositeOperation='source-over'
  }else if(dawn)rect(g,x,-h,w,h,'#ed79302d')
  // Lamplight spills across one edge, with a tight highlight on the fold.
@@ -644,7 +667,7 @@ function under(g,s,v,t,night,dawn){
    const c=canvas(92,124),p=c.getContext('2d')
    p.setTransform(scale,0,0,scale,-l*scale,-top*scale)
    sceneJacket(p,id,insertOnly(s,id),found(s,id),night,dawn,s)
-   patches[key]=SceneRaster.settle(c,.26)
+   patches[key]=c
   }
   g.imageSmoothingEnabled=false
   g.drawImage(patches[key],l,top,92/scale,124/scale)
