@@ -523,16 +523,24 @@
   c.putImageData(data,0,0)
   return c.canvas
  }
+ function homeBank(img,lamps,dark){
+  const key=dark?1+(lamps.music!==false)*2+(lamps.kitchen!==false)*4+(lamps.bed!==false)*8:0
+  if(key===bankKey)return
+  bankTile=PeakView.homestead(img,lamps,dark)
+  reflection=dark&&reflectedLight(Discover.art('summit-stars'),lamps)
+  bankKey=key
+ }
+ // The view is the slow part of a first arrival. Two pieces of it can be
+ // painted while the cabin still waits below.
+ function ahead(s,dark){
+  return [()=>{if(!dark)sunlit(Discover.art('summit-stars'))},
+   ()=>homeBank(Discover.art('valley'),s.lamps||{},dark)]
+ }
  function hillside(g,s,t,dark,pulse){
   const img=Discover.art('valley')
   if(!img?.ok)return
   const lamps=s.lamps||{}
-  const key=dark?1+(lamps.music!==false)*2+(lamps.kitchen!==false)*4+(lamps.bed!==false)*8:0
-  if(key!==bankKey){
-   bankTile=PeakView.homestead(img,lamps,dark)
-   reflection=dark&&reflectedLight(Discover.art('summit-stars'),lamps)
-   bankKey=key
-  }
+  homeBank(img,lamps,dark)
   g.save()
   g.imageSmoothingEnabled=true
   if(reflection)g.drawImage(reflection,220,469,122,61.5)
@@ -1495,7 +1503,7 @@
   }
   return true
  }
- window.Summit={title,onAir,guest,transcribe,horizon,home,reply,clock,remote}
+ window.Summit={ahead,title,onAir,guest,transcribe,horizon,home,reply,clock,remote}
  Discover.add({
   rooms:{summit:{title:'Summit observatory',art:'summit',lights:['summit','summit','summit-night'],
    needs:['summit','summit-night','summit-stars','valley','station','inlet-sky','deck'],outside:false,
