@@ -115,6 +115,7 @@ window.KitchenCounter=(()=>{
   }
   if(topOnly==='fridge')return fridge()
   if(topOnly)return stove()
+  window.HouseEnds?.paint(g,key)
   // Narrow cedar boards continue through from the bedroom. The round
   // pools of light belong to the sconces, not to individual boards.
   g.save()
@@ -291,9 +292,7 @@ window.KitchenCounter=(()=>{
    r(x,236,w,10,ink);r(x,237,w,6,bands(0,237,0,6,c('#fbdbb4','#cc9883'),c('#efbd82','#b46740'),c('#bf8154','#91472f')))
    r(x+1,237,w-2,1,c(cream,'#efa355'))
   }
-  // The worktop dies straight into the post at the bedroom end.
   r(1194,171,2,166,ink)
-  g.drawImage(g.canvas,1202,210,6,113,1196,210,6,113)
   g.save()
   g.beginPath();g.rect(401,210,793,27);g.clip()
   slab()
