@@ -115,7 +115,7 @@ window.KitchenCounter=(()=>{
   }
   if(topOnly==='fridge')return fridge()
   if(topOnly)return stove()
-  window.HouseEnds?.paint(g,key)
+  window.HouseEnds?.paint(g,night)
   // Narrow cedar boards continue through from the bedroom. The round
   // pools of light belong to the sconces, not to individual boards.
   g.save()
