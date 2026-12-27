@@ -158,7 +158,15 @@
   sunless(g,s)
   // Cool the wood away from the fire, retaining the original grain.
   g.globalAlpha=shade(s,heat)
-  g.fillStyle='#091633';g.fill(indoors,'evenodd')
+  g.fillStyle='#091633'
+  if(heat){
+   // The fire keeps the night off the paint around it, so the stove and the
+   // boards near it show their own colors instead of a colored haze.
+   const night=g.createRadialGradient(203,290,12,203,300,215)
+   for(const [at,keep] of [[0,.86],[.3,.68],[.62,.3],[1,0]])night.addColorStop(at,'rgba(9,22,51,'+(1-keep*heat*flicker)+')')
+   g.fillStyle=night
+  }
+  g.fill(indoors,'evenodd')
   g.globalAlpha=1
   air(g,s,t)
   g.save();g.clip(fireglass)
@@ -174,14 +182,17 @@
   g.restore()
   box(g,187,256,29,1.6,'#281b19b9')
   if(active){
-   g.save();g.globalCompositeOperation='screen'
-   g.globalAlpha=(.34+heat*.65)*flicker
+   // Dodging lights the wood and copper but leaves black iron black, where
+   // adding the light would lay a pale haze over the stove.
+   g.save();g.globalCompositeOperation='color-dodge'
+   g.globalAlpha=(.34+heat*.65)*flicker*(.3+.3*clamp(1-ValleyDay.at(s).daylight))
    glow(g,201,262,54,'#ff701173')
    glow(g,203,293,184,'#ff691d50')
    if(s.refugeArt==='refined'){
     // Each short reflection belongs to a particular varnished seam.
     // The stone beneath the two iron feet interrupts the nearest one.
-    g.save();g.resetTransform()
+    g.save();g.resetTransform();g.globalCompositeOperation='screen'
+    g.globalAlpha=(.34+heat*.65)*flicker
     const {box}=SceneRaster.pens(g)
     for(const [x,y,w] of [[248,431,29],[212,431,8],[287,431,12],
      [237,451,51],[264,451,26],[226,463,36],[273,463,23],[264,476,42],

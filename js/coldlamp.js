@@ -9,11 +9,11 @@ window.ColdLamp=(()=>{
  const at={
   music:[1000,280],bed:[0,120],hybrid:[0,120],kitchen:[60,340],
   paint:[960,110],album:[960,430],floor:[960,60],
-  fern:[268,112],boat:[230,178]
+  fern:[268,112],boat:[230,178],coals:[1628,331]
  }
- // Lantern glass that was painted alight all the way through. These are whole
- // pictures of the cold glass, laid in before the room takes on its evening.
- const glass={fern:true,boat:true}
+ // Lantern glass and embers that were painted alight all the way through. These
+ // are whole pictures of the cold glass and the ash, laid in before the room takes on its evening.
+ const glass={fern:true,boat:true,coals:true}
  const maps={}
  function load(name,hour){
   const file='unlit-'+name+(glass[name]?'':'-'+hour)+'.png'
@@ -32,7 +32,7 @@ window.ColdLamp=(()=>{
  function prepare(s,room){
   const night=s.minute>=1110||s.minute<325,d=s.discover||{}
   const off=room==='basement'?[s.lamps.album===false&&'album',d.floorDark&&'floor']:
-   room==='sauna'?[s.lamps.fern===false&&'fern']:
+   room==='sauna'?[s.lamps.fern===false&&'fern',!(d.stoveEnd>s.elapsed)&&'coals']:
    room==='boathouse'?[d.shedDark&&'boat']:
    room==='gameroom'?[s.lamps.paint===false&&'paint']:
    ['bed','kitchen','music'].includes(room)?[s.lamps[room]===false&&(room==='bed'&&s.bedroomArt==='hybrid'?'hybrid':room)]:[]

@@ -1087,11 +1087,16 @@
     // two faint reflections in the dark receiver glass.
     const glass=ctx.createLinearGradient(716,214,722,226)
     glass.addColorStop(0,'#27191d');glass.addColorStop(.54,'#322025');glass.addColorStop(1,'#17121a')
-    rect(715.5,213,57.75,13.5,'#221118')
-    rect(716.25,213.75,56.25,12,glass)
+    if(InteriorArt.active(s)){
+     rect(714.75,213,59.25,9.75,'#221118')
+     rect(715.5,213.75,57.75,8.25,glass)
+    }else{
+     rect(715.5,213,57.75,13.5,'#221118')
+     rect(716.25,213.75,56.25,12,glass)
+    }
     rect(717,220.5,54,.75,'#78504385')
     for(let j=0;j<17;j++)rect(718.5+j*3,218,.75,j%4?1.5:3,'#794d3266')
-    rect(741,214,.75,11,'#94624c77')
+    rect(741,214,.75,InteriorArt.active(s)?8:11,'#94624c77')
     rect(719,214.5,11.25,.75,'#b482573f')
     rect(733,214.5,3,.75,'#be894b46')
    }

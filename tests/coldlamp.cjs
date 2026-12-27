@@ -28,7 +28,7 @@ test('a room entered in the dark waits for its own unlit lamp art',async()=>{
 
 test('the two lanterns with their own cold glass use one picture at every hour',async()=>{
  const {ColdLamp,asked}=lamps()
- await ColdLamp.prepare(state({lamps:{fern:false}}),'sauna')
+ await ColdLamp.prepare(state({elapsed:5,lamps:{fern:false},discover:{stoveEnd:9}}),'sauna')
  await ColdLamp.prepare(state({minute:700,discover:{shedDark:true}}),'boathouse')
  assert.deepEqual(asked,['unlit-fern.png','unlit-boat.png'])
  const g={save(){},restore(){},drawImage(){}}
@@ -37,7 +37,7 @@ test('the two lanterns with their own cold glass use one picture at every hour',
 
 test('nothing is fetched for lamps that are on, or rooms without one',async()=>{
  const {ColdLamp,asked}=lamps()
- for(const room of ['bed','kitchen','music','gameroom','basement','sauna','boathouse','lake'])await ColdLamp.prepare(state(),room)
+ for(const room of ['bed','kitchen','music','gameroom','basement','sauna','boathouse','lake'])await ColdLamp.prepare(state({elapsed:5,discover:{stoveEnd:9}}),room)
  assert.deepEqual(asked,[])
 })
 
