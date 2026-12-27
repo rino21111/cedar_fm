@@ -357,7 +357,7 @@ function works(s,api){
   for(let i=0;i<4;i++)column(base,i)
   patina(base,28,93,455,300)
   let current=a.slice(),aim=wheelAngles(d.undo),spin=aim.slice(),red=-1,clear=0,pull=-10,message=''
-  let held=null,focus=-1
+  let held=null,focus=-1,arrows=false,typing=false
   const state=()=>say('Levels '+a.join(', ')+'. Brass marks '+target.join(', ')+'. '+message)
   state()
   function blocked(i,t,why){
@@ -415,9 +415,9 @@ function works(s,api){
    return -1
   }
   return {
-   description:'Bring the four water levels to the brass markers. Wheels 1 to 4 transfer 2, 3, 2 and 1 marks to the next column. Shift turns backwards. Z undoes. Space sounds the pipes.',
+   description:'Bring the four water levels to the brass markers. Wheels 1 to 4 transfer 2, 3, 2 and 1 marks to the next column. Shift turns backwards. Z undoes. Space sounds the pipes. Or pick with the left and right arrows and turn with up and down.',
    touch(x,y,phase,t){
-    focus=-1
+    focus=-1;arrows=typing=false
     if(phase==='start')held={x,y,id:hit(x,y)}
     if(phase==='end'&&held&&held.id>=0&&abs(y-held.y)<55){
      if(held.id<4||held.id===hit(x,y))control(held.id,t,x<held.x-22?-1:1)
@@ -425,9 +425,28 @@ function works(s,api){
     }
    },
    key(k,t,e){
+    typing=true
+    if(k==='arrowleft'||k==='arrowright'){
+     focus=focus<0?0:(focus+(k==='arrowleft'?5:1))%6
+     arrows=true
+     if(!e.repeat)api.fx('click',.3)
+     return true
+    }
+    if(k==='arrowup'||k==='arrowdown'){
+     if(focus<0||focus>3)focus=0
+     arrows=true
+     if(!e.repeat)control(focus,t,k==='arrowup'?1:-1)
+     return true
+    }
+    // Space works the wheel or plaque that the arrows picked.
+    if(arrows&&focus>=0&&(k===' '||k==='enter')){
+     if(!e.repeat)control(focus,t,e.shiftKey?-1:1)
+     return true
+    }
     if(e.shiftKey&&/^Digit[1-4]$/.test(e.code))k=e.code[5]
     const i=/^[1-4]$/.test(k)?+k-1:k==='z'?4:k===' '||k==='enter'?5:-1
     if(i<0)return false
+    arrows=false
     if(!e.repeat)control(focus=i,t,e.shiftKey?-1:1)
     return true
    },
@@ -447,7 +466,13 @@ function works(s,api){
     }
     plaque(g,133,431,150,live?'Weather glass':'Undo')
     plaque(g,334,431,244,live?'Water organ':'Sound the pipes',t-pull<.26)
-    const text=live?message:t<clear?message:l===4?'Four in tune. Sound the pipes.':'Match the brass marks. Pull a wheel left to reverse.'
+    if(arrows&&focus>3){
+     const [x,w]=focus===4?[133,150]:[334,244]
+     g.save();g.strokeStyle='#fdca72';g.lineWidth=2
+     g.strokeRect(x-w/2-4,409,w+8,48);g.restore()
+    }
+    const text=live?message:t<clear?message:l===4?'Four in tune. Sound the pipes.':
+     typing?'Match the brass marks. Arrows pick a wheel and turn it.':'Match the brass marks. Pull a wheel left to reverse.'
     label(g,260,466,text,16,ivory,'bold',396)
    }
   }

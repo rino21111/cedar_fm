@@ -1365,6 +1365,7 @@ function updateDog(dt,walking,pace,velocity){
  }
 }
 const playingDoors=new Set(['go','side','out','shut','brass','upstairs','westHall','westRug','eastHall','eastRug'])
+const beachDoors=new Set(['go','path','boatpath'])
 function request(o){
  // Ignore a second press before it can turn the actor away from the
  // toaster, reverse the clothing change or restart the reach.
@@ -1374,7 +1375,8 @@ function request(o){
  looking=false
  interrupt()
  if(v.crossing?.enter)v.crossing=null
- if(shore.active()&&o.id!=='path'){
+ // Doors still work while the dog swims. Everything else waits for him.
+ if(shore.active()&&o.id!=='path'&&!(beachDoors.has(o.id)&&!shore.aiming())){
   if(shore.dogBusy())return
   shore.cancel()
  }
@@ -2339,7 +2341,7 @@ canvas.addEventListener('touchend',e=>{
  if(modal.open&&e.cancelable)e.preventDefault()
 },{passive:false})
 canvas.onpointerdown=e=>{
- if(!ready||busy||e.button!==0||shore.dogBusy()&&!shore.aiming())return
+ if(!ready||busy||e.button!==0)return
  canvas.setPointerCapture(e.pointerId)
  const pt=at(e),item=hit(pt.x,pt.y)
  const pick=s.room==='lake'&&(item?.id==='ball'||item?.id==='stone')?item:null
@@ -2350,7 +2352,6 @@ canvas.onpointermove=e=>{
  byKeys=false
  hovering=e.pointerType==='mouse'&&!e.buttons?{clientX:e.clientX,clientY:e.clientY}:null
  if(!ready||busy||modal.open)return
- if(shore.dogBusy()&&!shore.aiming()){tap=null;return}
  const pt=at(e)
  Discover.rooms[s.room]?.feel?.(pt,s,v)
  if(tap&&e.pointerId===tap.id){
@@ -2386,8 +2387,15 @@ canvas.onpointerleave=()=>Discover.rooms[s.room]?.feel?.(null,s,v)
 canvas.onpointercancel=()=>{if(tap?.linen)Linen.release(s,false);tap=null;canvas.onpointerleave()}
 canvas.onpointerup=e=>{
  if(!tap||tap.id!==e.pointerId)return
- if(shore.dogBusy()&&!shore.aiming()){tap=null;return}
  const pt=at(e),o=hit(pt.x,pt.y)
+ if(shore.dogBusy()&&!shore.aiming()){
+  // Wander the beach while the dog fetches. Only doors take a tap.
+  if(!tap.drag){
+   const door=beachDoors.has(o?.id)?o:exitAt(pt)
+   if(door)request(door);else walkTo(pt)
+  }
+  tap=null;return
+ }
  if(!tap.drag&&s.discover.binoculars&&Alpine.watchAt(s,v,tap.point)){
   tap=null;looking=false;actions.binoculars();return
  }

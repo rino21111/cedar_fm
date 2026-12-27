@@ -1101,7 +1101,7 @@ window.Pancakes=(()=>{
    until=0
    if(id==='egg'){crack();return}
    if(id==='whisk'&&(!q.milk||!q.egg||!q.flour)){
-    explain('Flour, milk and an egg go in the bowl.');refresh();return
+    explain(keys?'Flour, milk and an egg first. Hold F, hold M, then E.':'Flour, milk and an egg go in the bowl.');refresh();return
    }
    if(id==='pour'){
     if(!canPour(q)){

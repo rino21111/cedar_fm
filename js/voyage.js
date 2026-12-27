@@ -2076,8 +2076,10 @@ window.Voyage=(()=>{
     }
     b.v=mix(b.v,throttle*polar*gust*158,1-exp(-dt*(throttle?3.1:7.7)))
     const lee=2.6*(1-fill)*throttle
-    b.x=clip(b.x+dt*(b.v*cos(b.a)+lee*cos(wind)),6,714)
     b.y=clip(b.y+dt*(b.v*sin(b.a)+lee*sin(wind)),5,515)
+    // The near water is wider than the picture. Keep the whole hull in it.
+    const reach=min(354,(W/2-48*k)/sx/depth(b.y))
+    b.x=clip(b.x+dt*(b.v*cos(b.a)+lee*cos(wind)),360-reach,360+reach)
     if(!calm&&b.v>20&&age-(trails.at(-1)?.at||0)>.036)trails.push({x:b.x,y:b.y,a:b.a,age:0,at:age})
     const [x,y]=route.marks[r.next]
     if(hypot(x-b.x,y-b.y)<44){

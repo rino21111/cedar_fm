@@ -12,9 +12,11 @@ window.Shore=(()=>{
   const tracks=[]
   const refinedSand=()=>s.room==='island'?s.islandArt==='refined':s.beachArt==='refined'
   let pawSide=1,footSide=1
+  let stood=null,meet=null
   let item='',phase='',age=0,clock=0,aimAt,queued,launch,goal,body,grasp,dx=0,dy=-1,
       splashT=0,wet=0,flight,pet,drips=[],marks=[],aimVisible=false,foot=0,shorePath=[]
   const aiming=()=>phase==='aim'
+  const roamed=()=>!!stood&&dist(stood,p)>5
   const dogBusy=()=>item==='ball'&&!!phase
   const active=()=>!!phase&&s.room==='lake'
   const label=()=>'Throw the ball'
@@ -56,7 +58,7 @@ window.Shore=(()=>{
    const dir=aimAt.x<p.x?-1:1
    p.dir=dir<0?'left':'right'
    goal={...aimAt}
-   launch={x:p.x+dir*31,y:p.y-81}
+   launch={x:p.x+dir*31,y:p.y-81};stood={x:p.x,y:p.y}
    const range=Math.hypot(goal.x-p.x,(p.y-goal.y)*1.6)
    flight={...launch,ground:p.y,span:.48+range/901}
    step('throw');holdAction('throw',.58);sound('toss',.85)
@@ -82,7 +84,6 @@ window.Shore=(()=>{
    }
    if(['a','d','w','s',s.keys.up,s.keys.down,s.keys.left,s.keys.right].includes(k)||k.startsWith('arrow')){
     if(aiming()||phase==='pick')end()
-    else return true
    }
    return false
   }
@@ -188,29 +189,38 @@ window.Shore=(()=>{
      }
     }else{
      carrying=true
-     if(move({x:p.x-57,y:shoreHeight(p.x-57)+1},134,dt,true)){
-      p.dir='left';step('beach')
+     // Come ashore near the thrower, clear of the dock and the boathouse.
+     const x=clamp(p.x-57,365,780)
+     if(move({x,y:shoreHeight(x)+1},134,dt,true)){
+      if(!roamed())p.dir='left'
+      step('beach');shorePath=[];meet=null
       wet={x:d.x,y:d.y,flip:-1,next:0,end:clock+23}
      }
     }
    }else if(phase==='beach'){
     pose='carry';carrying=true
-    if(move({x:p.x-52,y:p.y+1},155,dt)){
+    // The thrower may have wandered off, so keep heading for them.
+    if(!meet||dist(meet,p)>9){
+     meet={x:p.x,y:p.y}
+     const side=d.x<p.x?-52:52,to={x:p.x+side,y:p.y+1}
+     shorePath=roamed()?House.route('lake',d,House.nearest('lake',to.x,to.y)):[to]
+    }
+    if(along(dt,roamed()?234:155)||age>9){
      s.throws++;save()
      if(s.throws%3===2)step('play')
      else finish()
     }
    }else if(phase==='play'){
-    pose='ready';carrying=true;dx=1
+    pose='ready';carrying=true;dx=d.x<p.x?1:-1
     if(age>1.42)finish()
    }else if(phase==='shake'){
-    pose='shake';dx=1
+    pose='shake';dx=d.x<p.x?1:-1
     if(age>1.21){end();return}
    }
    pet={phase:pose,x:d.x,y:d.y,dx,dy,age:anim,t:clock,ball:carrying,calm:s.calm}
   }
   function focus(anchor){
-   if(!phase)return anchor
+   if(!phase||!aiming()&&phase!=='pick'&&roamed())return anchor
    if(phase==='aim'&&aimVisible)return mix(anchor,aimAt.x,.45)
    if(phase==='throw')return mix(anchor,flight.x,.8)
    if(phase==='out'||phase==='back'||phase==='leap')return d.x

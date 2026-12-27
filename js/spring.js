@@ -329,7 +329,7 @@
   function takeBall(){
    hasBall=true
    canvas.setAttribute('aria-label','Swimming hole. Swim with the arrows. Space throws the ball or releases the swing. R catches the rope.')
-   hint('Flick across the pool to throw. Tap to swim.',5)
+   hint(touch()?'Flick across the pool to throw. Tap to swim.':'Space throws the ball. Swim with the arrows.',5)
   }
   const p={x:hasBall?518:439,y:355,dx:0,dy:-1,speed:0}
   const dog={x:p.x+43,y:363,dx:0,dy:-1,speed:0}
@@ -338,6 +338,7 @@
   const params={}
   const padX=()=>[528,468,416,493][(history.lilyJumps||0)%4]
   let target=padX()
+  const touch=()=>matchMedia('(pointer:coarse)').matches
   function hint(words,duration=4){
    tip.textContent=words;tipEnd=t+duration
   }
@@ -347,13 +348,13 @@
    if(viewW<540)camX=follow(bob().x)
    target=padX()
    api.fx('cloth',.56)
-   hint((matchMedia('(pointer:coarse)').matches?'Tap':'Click or press Space')+' to let go over the lilies.',5)
+   hint((touch()?'Tap':'Click or press Space')+' to let go over the lilies.',5)
   }
   if(entry==='ropeSwing')catchRope()
   else{
    api.fx('splash',.7)
    if(hasBall)takeBall()
-   else hint('Tap to swim.',4)
+   else hint(touch()?'Tap to swim.':'Swim with the arrows or a click.',4)
   }
   // One arc drives the man and the free end of the rope. At release,
   // conserve tangential velocity and intersect the parabola with the pool.
@@ -417,7 +418,7 @@
    }else p.speed=0
    if(again&&t>tipEnd&&tip.textContent){
     again=false
-    hint('Tap to swim. Grab the rope again with R or a tap.',4)
+    hint(touch()?'Tap to swim. Tap the rope to go again.':hasBall?'Swim with the arrows. R takes the rope again.':'Swim with the arrows. Space takes the rope again.',4)
    }
    if(!hasBall&&api.canThrow()&&abs(p.x-bank.x)<28&&p.y>=bank.y-7){
     takeBall()
@@ -569,6 +570,8 @@
     if(k==='r')catchRope()
     if(k===' '||k==='enter'){
      if(mode==='swing')letGo()
+     // A short wait keeps an eager second press from skipping the landing.
+     else if(!hasBall&&landing){if(t-landing.t>1.2)catchRope()}
      else throwBall(p.x+(abs(p.dx)>.4?p.dx:p.x>446?-1:1)*193,p.y+p.dy*81)
     }
    }

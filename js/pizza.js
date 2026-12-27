@@ -626,6 +626,7 @@
    fx('wheel');flash=null
    rolled={at:time,angle:path.angle}
    honeyMode=false;ui()
+   return true
   }
   function judge(){
    p.result=T.evaluate(p)
@@ -820,7 +821,10 @@
     else if(k.startsWith('arrow')){
      const sign=k==='arrowleft'||k==='arrowup'?-1:1
      aim+=sign*Math.PI/(e.shiftKey?180:36)
-    }else if(use)cut(T.tip(p,aim+Math.PI),T.tip(p,aim))
+    }else if(use&&cut(T.tip(p,aim+Math.PI),T.tip(p,aim))&&p.cuts.length<3){
+     // Turn the wheel to the next even slice, ready to cut again.
+     aim+=Math.PI/3
+    }
    }else if(p.phase==='result'){
     if(k==='r')again()
     else if(k==='enter')actions.done()
