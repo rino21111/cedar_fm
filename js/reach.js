@@ -20,7 +20,7 @@ window.Reach=(()=>{
  }
  // The tag must not cover the face of whoever is asking.
  function clear(place,p){
-  if(p&&Math.abs(place.x-p.x)<104&&place.y>p.y-117&&place.y<p.y+4)place.y=Math.max(54,p.y-118)
+  if(p&&Math.abs(place.x-p.x)<104&&place.y>p.y-126&&place.y<p.y+4)place.y=Math.max(54,p.y-127)
   return place
  }
  // Wait a beat beside something while walking. Passing a shelf should

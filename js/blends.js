@@ -161,7 +161,7 @@ window.Blends=(()=>{
    const i=garden(s.room)
    if(i<0||!Discover.art('blendgarden'))return
    const {name,at:[x,y,w,h,px,py]}=herbs[i]
-   A(idFor(i),'Pick '+name,x-w/2,y-h,w,h,px,py,'up')
+   A(idFor(i),'Pick '+(name==='Blackberry'?'blackberries':name.toLowerCase()),x-w/2,y-h,w,h,px,py,'up')
   },
   use(id,s,api){
    const i=garden(s.room)
