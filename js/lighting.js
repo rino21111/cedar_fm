@@ -55,7 +55,7 @@ const bulbs={
  bed:[[114,133,225,'bed'],[52,86,154],[901,83,210],[300,181,80]],
  kitchen:[[157,326,219,'kitchen'],[65,125,140],[899,110,177],[399,162,150]],
  music:[[831,295,224,'music'],[134,160,209],[731,208,173]],
- deck:[[40,125,293],[831,235,144],[1277,232,171,'porch'],[1880,125,296]]
+ deck:[[40,125,293],[831,235,144,'oven'],[1277,232,232,'porch'],[1880,125,296]]
 }
 const scaleAt=(u,y,[base,slope,spread])=>u+(slope+(u-350)*spread)*(y-base)
 const unproject=(x,y,[base,slope,spread])=>(x-(slope-350*spread)*(y-base))/(1+spread*(y-base))
@@ -93,6 +93,8 @@ function lampOn(s,x,name){
  const r=s.room
  if(r==='basement'&&(x===217&&s.discover.dial||x===908&&s.discover.floorDark))return false
  if(name==='refugeFire')return !!window.Refuge?.lit(s)
+ // The oven gives light only while its fire is burning.
+ if(name==='oven')return s.pizza?.fire?.flame>.08
  // The open carriage door lights the boards, once there is a train.
  if(name==='nightLine')return !!s.discover.nightLine
  if(name==='porch'&&s.lamps.porch==null&&s.minute>=348&&s.minute<1050)return false
