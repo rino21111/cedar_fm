@@ -167,8 +167,8 @@ window.InteriorFloor=(()=>{
   if(cook){
    g.moveTo(108,331);g.lineTo(229,331);g.lineTo(229,398)
    g.lineTo(193,398);g.lineTo(193,403);g.lineTo(88,403);g.closePath()
-   g.moveTo(256,339);g.lineTo(1178,339);g.lineTo(1240,412);g.lineTo(1240,650)
-   g.lineTo(1137,650);g.lineTo(1107,437);g.lineTo(1040,437);g.lineTo(1040,399)
+   g.moveTo(256,339);g.lineTo(1178,339);g.lineTo(1240,412);g.lineTo(1240,600)
+   g.lineTo(1129,600);g.lineTo(1107,437);g.lineTo(1040,437);g.lineTo(1040,399)
    g.lineTo(943,399);g.lineTo(943,437);g.lineTo(885,437);g.lineTo(885,720)
    g.lineTo(357,720);g.lineTo(357,442);g.lineTo(276,368);g.closePath()
   }else{
@@ -208,6 +208,14 @@ window.InteriorFloor=(()=>{
     g.globalAlpha=power
     rect(g,x+1,y,1,1,'#fff7b251')
     if((y+a)%23===0)rect(g,x+3,y,min(w-5,12+(y%13)),1,'#fff1aa5f')
+   }
+  }
+  // The booth and the crokinole table hold the light back on either side.
+  if(cook)for(let i=0;i<32;i++){
+   g.globalAlpha=1-i/32
+   for(const x of [357+i,884-i]){
+    g.save();g.globalCompositeOperation='destination-out'
+    rect(g,x,604,1,116,'#000');g.restore()
    }
   }
   // The music room has only a few boughs at the top of the panes.

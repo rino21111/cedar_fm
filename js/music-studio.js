@@ -76,9 +76,9 @@ window.MusicStudio=(()=>{
    g.clip(new Path2D('M0 0H1280V720H0Z M240 147H375V192H240Z'),'evenodd')
   }
   g.save()
-  g.clip(new Path2D('M90 31H265V185H212V225H207V263H141L121 294V305H133V350H90Z M1023 31H1195V168H1092V198H1023Z'))
+  g.clip(new Path2D('M90 31H265V185H212V225H207V263H141L121 294V305H133V350H90Z M1023 31H1195V168H1092V270H1026V244L1023 238Z'))
   panels(90,31,175,320)
-  panels(1023,31,172,203)
+  panels(1023,31,172,240)
   const base=g.createLinearGradient(0,250,0,347)
   base.addColorStop(0,'#130e2400');base.addColorStop(1,'#170d1d96')
   r(90,250,100,100,base)
@@ -87,7 +87,11 @@ window.MusicStudio=(()=>{
   glow(77,102,110,night?'7e':'59')
   glow(1206,102,133,night?'9e':'69')
   glow(189,219,82,'89')
+  // The bookcase and tall speaker shade the corner between them.
+  r(1087,168,5,102,'#170d1d4d');r(1080,209,7,61,'#170d1d4d')
   g.restore()
+  // The window post, seen through the clear lid of the turntable.
+  r(1006,207,12,18,'#4a1d1c73');r(1005,200,14,4,'#4a1d1c59')
   r(0,0,1280,8,night?'#201624':'#3a2324')
   for(const [x,w] of [[-3,64],[87,1111],[1219,65]]){
    rail(x,8,w,24)
@@ -261,7 +265,7 @@ window.MusicStudio=(()=>{
   // Paper woofers with a foam surround and concentric brass trims.
   for(const x of [906,1061]){
    const u=x-17
-   patch(ink,u-1,199,u+13,198,u+32,199,u+36,209,u+36,265,u-1,265)
+   patch(ink,u-1,199,u+32,199,u+36,209,u+36,265,u-1,265)
    patch(light,u,200,u+30,200,u+34,209,u,209)
    r(u,200,31,1,shine);r(u,209,34,54,wood)
    r(u+1,210,32,52,cedar);r(u+1,210,32,1,edge)
