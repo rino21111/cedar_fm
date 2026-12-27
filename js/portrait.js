@@ -109,19 +109,28 @@ window.SpringPortrait=(()=>{
  const clamp=u=>Math.max(0,Math.min(1,u))
  const ease=u=>(u=clamp(u),u*u*(3-2*u))
  // The enamel below the hanging vine has to move with the door.
- function cabinet(art,ice){
+ function cabinet(art,ice,refined){
   let pair=cache.get(art)
   if(!pair){pair={};cache.set(art,pair)}
-  if(pair[ice])return pair[ice]
+  const slot=(ice?'ice':'fruit')+refined
+  if(pair[slot])return pair[slot]
   const night=art.key==='kitchen-night'
   const X=371,Y=ice?141:283,W=145,H=ice?138:146
   const x=Math.round(X*1280/art.width),y=Math.round(Y*720/art.height)
   const w=Math.round(W*1280/art.width),h=Math.round(H*720/art.height)
   const c=document.createElement('canvas'),p=c.getContext('2d')
-  c.width=W;c.height=H
-  p.translate(-X,-Y)
-  p.drawImage(art,0,0)
-  if(ice){
+  if(refined){
+   // The same drawing as the closed door, with the photo hung on it.
+   c.width=w;c.height=h
+   p.translate(-x,-y);KitchenCounter.fridge(p,art.key)
+   const photo=ice&&Scene.art('spring-portrait')
+   if(photo){p.scale(1280/art.width,720/art.height);hang(p,photo,night)}
+  }else{
+   c.width=W;c.height=H
+   p.translate(-X,-Y)
+   p.drawImage(art,0,0)
+  }
+  if(refined);else if(ice){
    p.drawImage(art,410,161,19,9,371,155,36,78)
    p.drawImage(art,462,141,32,15,371,141,89,15)
    p.drawImage(art,371,234,17,15,371,156,17,78)
@@ -206,10 +215,11 @@ window.SpringPortrait=(()=>{
   bulb.addColorStop(0,ice?'#fffbeac9':'#fff1a9c9');bulb.addColorStop(1,'#fff1b600')
   box(7,7,w-14,h-14,bulb);box(30,8,20,3,cream)
   if(night)box(0,0,w,h,'#75200424')
-  const clip=new Path2D(ice?
+  // The vine and the monstera hang in front of the painted doors only.
+  const clip=new Path2D(refined?`M${X} ${Y}h${W}v${H}h-${W}Z`:ice?
    'M371 233L377 225L378 206L384 214L397 209L398 196L394 193L394 187L400 187L401 163L409 161L412 154L421 155L422 151L436 155L438 149L463 149L464 141H502Q516 141 516 156V279H371Z':
    'M371 283H516V417Q516 429 504 429H379Q371 429 371 418Z')
-  return pair[ice]={x,y,w,h,door,inside:c,clip}
+  return pair[slot]={x,y,w,h,door,inside:c,clip}
  }
  function furnishings(g,s,v,t,night){
   const item=v.fx.snack
@@ -220,7 +230,7 @@ window.SpringPortrait=(()=>{
   if(!q)return
   const art=Scene.art(night?'kitchen-night':'kitchen')
   if(!art)return
-  const {x,y,w,h,door,inside,clip}=cabinet(art,item.ice)
+  const {x,y,w,h,door,inside,clip}=cabinet(art,item.ice,s.kitchenArt==='refined')
   g.scale(960/art.width,540/art.height);g.clip(clip)
   g.resetTransform();g.imageSmoothingEnabled=false
   g.drawImage(inside,x,y)
