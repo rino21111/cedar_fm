@@ -487,12 +487,13 @@
     g.save();g.globalAlpha=hour.low;rect(g,0,0,960,540,'#f06a1a22');g.restore()
    }
    if(s.rain){
-    // The whole slip goes grey. The boards indoors only lose the sun.
+    // The whole slip goes grey. The boards indoors only lose the sun,
+    // and by dusk the lanterns are all that lights them.
     g.save()
     if(refined){g.resetTransform();g.clip(BoathouseBay.aperture)}else bay(g)
     WeatherArt.overcast(g,0,0,g.canvas.width,g.canvas.height,s.rain*.8)
     g.restore()
-    WeatherArt.overcast(g,0,0,960,540,s.rain*.5)
+    WeatherArt.overcast(g,0,0,960,540,s.rain*.5*(1-hour.night))
    }
   }
   if(refined){

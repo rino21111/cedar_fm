@@ -116,14 +116,14 @@ function lamps(s,x,y,elevation,dark){
 }
 const alpine=new Set(['ravine','fork','timberline','saddle','highwire','crag','crest'])
 const home=new Set(['bed','kitchen','music','deck','gameroom','summit'])
-// The open slip loses most of its light before the lamps take over.
-const slip=m=>.75*clamp(Math.max((m-1064)/46,(373-m)/48))
+// How much of the night has reached each room by the time its lamps take over.
+const share={boathouse:.75,deck:.52,basement:0}
+const dusk=(r,m)=>(share[r]??.45)*clamp(Math.max((m-1064)/46,(373-m)/48))
 function darkness(s,v,air){
  const r=s.room,m=s.minute
  // Carry both actors through the same dissolve as the room.
  if(v.turn&&(home.has(r)||r==='boathouse'||r==='basement')){
-  const night=Number(m>=1110||m<325),dusk=r==='boathouse'?slip(m):0
-  const level=dark=>dark?1:dusk
+  const night=m>=1110||m<325,level=dark=>dark?1:dusk(r,m)
   return level(night)+(level(v.turn.from===2)-level(night))*clamp(v.turn.fade)
  }
  if(r==='glasshouse'||r==='carriage')return 1
@@ -131,14 +131,12 @@ function darkness(s,v,air){
  if(alpine.has(r))return 1-clamp((m-296)/94)*clamp((1164-m)/96)
  if(r==='lodge')return v.projecting?1:Math.max(clamp((m-1010)/100),clamp((455-m)/130),s.rain*.48)
  if(home.has(r)){
-  const night=Number(m>=1110||m<325)
-  const prev=v.fade>0&&v.under?Number(v.under.key===Scene.lights[r][2]):night
-  return night+(prev-night)*clamp(v.fade)
+  const night=m>=1110||m<325,level=dark=>dark?1:dusk(r,m)
+  const prev=v.fade>0&&v.under?v.under.key===Scene.lights[r][2]:night
+  return level(night)+(level(prev)-level(night))*clamp(v.fade)
  }
  // These two change with the hour, without a second painted plate.
- if(m>=1110||m<325){if(r==='boathouse'||r==='basement')return 1}
- else if(r==='boathouse')return slip(m)
- else if(r==='basement')return 0
+ if(r==='boathouse'||r==='basement')return m>=1110||m<325?1:dusk(r,m)
  if(House.outdoors(r)||r==='sauna')return clamp(Math.max((m-1064)/46,(373-m)/48))
  return 1-air.daylight
 }
