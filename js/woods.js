@@ -364,7 +364,9 @@ window.Woods=(()=>{
     g.save();g.resetTransform();g.putImageData(frame,0,0);g.restore()
    }catch{fill(g,0,0,w,540,'#041332be')}
    if(r==='yard'){
-    glow(g,892,141,95,'#ffa52e88')
+    // Overlay lights the cedar and leaves the lantern's ink dark.
+    g.save();g.globalCompositeOperation='overlay';glow(g,892,141,95,'#ffb545e0');g.restore()
+    glow(g,892,141,95,'#ffa52e38')
     fill(g,887,132,10,17,'#fff7b2')
     glow(g,829,240,99,'#fd762a56')
     fill(g,806,129,42,126,'#ffa84388')

@@ -995,7 +995,10 @@ function lightAndWater(g,s,v,t,night,dawn){
  }
  g.restore()
  // The old service bulb keeps a small island of tungsten light.
- glow(g,491,111,94,night?'#ff9a1c6f':'#ffa50635')
+ // Overlay warms the wall behind the cage without lifting its ink.
+ g.save();g.globalCompositeOperation='overlay'
+ glow(g,491,111,94,night?'#ffa632b8':'#ffa50660');g.restore()
+ glow(g,491,111,94,night?'#ff9a1c2c':'#ffa50616')
  glow(g,490,402,103,night?'#f38a1133':'#ff881a20')
  glow(g,494,306,110,'#b55d1214')
  if(s.calm)return

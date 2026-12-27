@@ -545,8 +545,12 @@
    g.lineTo(820,194);g.lineTo(846,222);g.lineTo(848,369);g.lineTo(840,375);g.lineTo(590,375);g.closePath()
    g.clip();g.globalAlpha=power?.29:.13;g.drawImage(st,0,0,960,540);g.restore()
    halo(g,413,205,111,'#ff8c2d7a');halo(g,413,205,26,'#ffb338d0')
-   rect(g,409,195,9,22,'#ffe7a0');rect(g,410,196,6,18,'#fffbda')
-   for(const y of [199,207,214])rect(g,405,y,16,1.5,'#793821')
+   // The red hood and its cage are painted. Bring them back in the light of
+   // their own bulb, then let the glass burn a little hotter.
+   g.save();g.beginPath()
+   for(const [x,y] of [[411,182],[418,182],[423,187],[426,194],[426,196],[425,197],[425,216],[421,220],[414,222],[407,220],[403.5,216],[403.5,197],[402,196],[402,194],[405,187]])g.lineTo(x,y)
+   g.clip();g.globalAlpha=.92;g.drawImage(st,0,0,960,540);g.restore()
+   halo(g,414,205,13,'#fff0a8b0')
    halo(g,309,288,98,'#ff9e323b');halo(g,656,377,96,power?'#ff822552':'#d8431d14')
    if(power){
     for(const x of [640,800]){

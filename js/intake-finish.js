@@ -280,7 +280,7 @@ window.IntakeFinish=(()=>{
    run(510,103,89,7,bronze,true)
    band(510,103,14,10,bronze,true)
    for(const y of [73,84,107])band(653,y,16,10)
-   glow(654,149,136,'#ff8d1ccc')
+   glow(654,149,136,'#ff8d1c9c')
    o(654,144,25,34,'#481f22')
    o(654,144,22,31,'#db6e17')
    o(654,145,20,27,'#ffbf21')
