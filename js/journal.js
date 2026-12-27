@@ -633,7 +633,7 @@ window.Journal=(()=>{
     }
     el(top,'small','',metaText(key,e))
     if(section==='index'){
-     el(top,'small','fj-aside',key==='saved'?'From my scrapbook':key==='places'?'Places':'In my journal')
+     el(top,'small','fj-aside',key==='saved'?'From my scrapbook':'In my journal')
     }else{
      const arrows=el(top,'div','fj-arrows')
      for(const delta of [-1,1]){

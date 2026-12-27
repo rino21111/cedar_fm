@@ -899,7 +899,7 @@ function loadRoom(r){
  if(r==='yard')Scene.load(s.minute>=1110||s.minute<325?'music':'music-day')
  const choices=Scene.lights[r]
  const base=Scene.load(choices[s.minute>=1110||s.minute<325?2:s.minute<510?0:1])
- const room=Promise.all([base,...(roomArt[r]||[]).map(Scene.load)]).then(images=>images.every(Boolean)&&images[0])
+ const room=Promise.all([base,...(roomArt[r]||[]).map(Scene.load),ColdLamp.prepare(s,r)]).then(images=>images.every(Boolean)&&images[0])
  if(r==='bed'){
   // Clean uses the original paintings. Fetch alternate art only when
   // it is selected for comparison or the player opens Settings.

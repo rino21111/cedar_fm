@@ -105,6 +105,7 @@
 .fj-shade{opacity:.21}
 .fj-mini .fj-shade{opacity:.56}
 .fj-mini:not(:has(img,canvas)){color:#8d613d99;font-size:.92em}
+.fj-contents .fj-row .fj-mini:not(:has(img,canvas)){width:2.391em;height:2em}
 .fj-slot .fj-sleeve{transform:rotate(-4deg)}
 .fj-name,.fj-sample-label span{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .fj-day,.fj-type,.fj-number,.fj-serial{white-space:nowrap}

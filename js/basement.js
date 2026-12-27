@@ -569,29 +569,10 @@
   soft(g,953,374,111,'#eb873035')
   if(!off)soft(g,1548,236,94,'#ffca6482')
   g.restore()
-  if(s.lamps.album===false){
-   // Keep the smaller amber votive alight when the reading lamp is off.
-   // Only the lit paint comes down, so the carpet around it stays put.
-   g.save();g.globalCompositeOperation='darken'
-   soft(g,1432,712,late?250:200,late?'#643f2cf0':'#7d543ed8')
-   g.globalCompositeOperation='multiply'
-   soft(g,1432,712,late?230:190,late?'#9c96b4e0':'#c4bccbc0')
-   g.restore()
-   g.save();g.translate(1441,691);g.rotate(.45)
-   oval(g,0,0,30,8,'#793b1c')
-   oval(g,0,0,27,6,'#251923')
-   oval(g,-2,-2,9,4,'#996043')
-   g.restore()
-  }
-  if(off){
-   soft(g,1546,245,257,'#100e29ea')
-   soft(g,1588,489,131,'#10102891')
-   g.save();g.translate(1549,239);g.rotate(.22)
-   oval(g,0,0,43,9,'#663727')
-   oval(g,1,0,40,7,'#251824')
-   oval(g,-1,-3,14,6,'#78503a')
-   g.restore()
-  }else{
+  // The candle beside the reading lamp stays alight.
+  const hour=late?'night':'day',lit={album:s.lamps.album!==false,floor:!off}
+  for(const lamp in lit)ColdLamp[lit[lamp]?'ready':'draw'](g,lamp,hour,1671/1280,941/720)
+  if(!off){
    soft(g,1542,253,136,'#ffaf3940')
    g.save();g.translate(1501,517);g.scale(1,.28)
    soft(g,0,0,205,'#ffbc452e');g.restore()

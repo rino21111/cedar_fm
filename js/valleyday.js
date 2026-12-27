@@ -64,7 +64,7 @@ window.ValleyDay=(()=>{
  const low=(s,ahead=0)=>dry(s,ahead)>=2
  function gauge(s){
   if(low(s))return low(s,1)?'Low water':'Low water · rising overnight'
-  if(low(s,1))return 'Falling · low by dawn'
+  if(low(s,1))return 'Lake low by dawn'
   return dry(s)===1?'Lake falling':forecast(s).mm?'Lake rising':'Lake steady'
  }
  function nextDay(s){
