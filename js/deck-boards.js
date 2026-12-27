@@ -139,6 +139,7 @@ window.DeckBoards=(()=>{
    }
   }
   g.globalAlpha=1
+  if(!night)screens(g)
   // The center pier and deep objects screen the sun. The oven, chairs
   // and pots supply their own contact patches at the feet.
   if(!night)for(const [x,w,y,h] of [
@@ -152,6 +153,33 @@ window.DeckBoards=(()=>{
    }
   }
   g.globalAlpha=1
+ }
+ // The oven and the picnic table stand in the sun. Take the light out of
+ // the layer behind them and lay the shade there once, with a stepped
+ // edge that softens as it leaves the feet.
+ const solids=[
+  // The oven: its stand, the dome above that and a short chimney.
+  [1108,394,122,j=>j<54?79:j<100?79*Math.sqrt(1-((j-54)/48)**2):14],
+  [1475,398,34,()=>33],[1628,396,48,()=>100]
+ ]
+ function screens(g){
+  const r=(x,y,w,c)=>{g.fillStyle=c;g.fillRect(round(x/2)*2,y,round(w/2)*2,2)}
+  for(const [x,top,h,half] of solids){
+   for(let j=0;j<h;j+=2){
+    const y=top+j,w=half(j),u=ray(x,y),soft=2+round(j/22)*2
+    // Cut first. The shade below is the same tone as the pier's.
+    g.globalCompositeOperation='destination-out'
+    for(const [d,a] of [[soft,.5],[0,.94]]){g.globalAlpha=a;r(u-w-d,y,2*(w+d),'#000')}
+    g.globalCompositeOperation='source-over'
+    const a=.4*(1-j/h*.55)
+    for(const [d,k] of [[soft,.4],[0,.6]]){g.globalAlpha=a*k;r(u-w-d,y,2*(w+d),'#170b2e')}
+   }
+  }
+  g.globalAlpha=1
+  for(let i=flecks.length-1;i>=0;i--){
+   const [u,y]=flecks[i]
+   if(solids.some(([x,top,h,half])=>y>=top&&y<top+h&&Math.abs(u-ray(x,y))<half(y-top)+6))flecks.splice(i,1)
+  }
  }
  function layer(night){
   const floor=document.createElement('canvas')
