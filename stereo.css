@@ -132,3 +132,44 @@
 @container (width < 550px){
   .cr-refined .cr-track strong{font-size:max(17px,5cqw)}
 }
+
+/* The refined hi-fi in the small square pixels of the tape deck. Every edge
+   is a hard step; the painted parts come from stereo.js. */
+.cr-refined.cr-stereo{--ink:#2b1c20;--e:max(2px,round(.2cqw,1px));color:#392027}
+.cr-refined.cr-stereo .cr-wood{border-radius:0;image-rendering:pixelated;background:var(--walnut) 0 0/calc(180*var(--e)) calc(56*var(--e));
+  box-shadow:inset 0 var(--e) #d5894f,inset 0 calc(-2*var(--e)) #3c1710,inset var(--e) 0 #a85a30,inset calc(-1*var(--e)) 0 #4a1e13,0 0 0 var(--e) var(--ink),0 calc(4*var(--e)) 0 #1b0d12a6}
+.cr-refined.cr-stereo .cr-face{border:var(--e) solid var(--ink);border-radius:0;image-rendering:pixelated;
+  background:var(--brushed) 0 0/calc(160*var(--e)) calc(60*var(--e)),linear-gradient(#fff1cb,#ecd3a9 62%,#dcb98b);
+  box-shadow:inset var(--e) var(--e) #fffae0,inset calc(-1*var(--e)) calc(-2*var(--e)) #a9744a,0 var(--e) 0 #3c1710}
+.cr-refined.cr-stereo .cr-face:before,.cr-refined.cr-stereo .cr-face:after{width:calc(9*var(--e));left:calc(4*var(--e));top:calc(4*var(--e));border-radius:0;box-shadow:none;background:var(--screw) 0 0/100% 100%}
+.cr-refined.cr-stereo .cr-face:after{inset:auto calc(4*var(--e)) calc(5*var(--e)) auto}
+.cr-refined.cr-stereo .cr-glass{border:var(--e) solid var(--ink);border-radius:0;
+  background:linear-gradient(115deg,#fff3b30b 21%,transparent 21% 28%,#fff9bb0a 28% 29%,transparent 29%),linear-gradient(100deg,#1b1c2c,#103444 67%,#172031);
+  box-shadow:0 0 0 var(--e) #6b4631,0 calc(2*var(--e)) 0 0 #fff6d4}
+.cr-refined.cr-stereo .cr-glass::before{box-shadow:inset 0 calc(2*var(--e)) #0b0f1a,inset var(--e) 0 #0b0f1a,inset 0 calc(-1*var(--e)) #45606a}
+.cr-refined.cr-stereo .cr-track i,.cr-refined.cr-stereo .cr-buttons i{border-radius:0;width:calc(4*var(--e));box-shadow:inset var(--e) var(--e) #ffffff40,0 0 0 var(--e) #1b131c}
+.cr-refined.cr-stereo .cr-buttons [aria-pressed=true] i{box-shadow:inset var(--e) var(--e) #ffe19b,0 0 0 var(--e) #1b131c}
+.cr-refined.cr-stereo .cr-patch{border-radius:0;background:linear-gradient(#ffd27d 0 8%,#ff9e51 8% 88%,#ec662c 88%);box-shadow:0 0 0 var(--e) #150d19,0 calc(2*var(--e)) 0 var(--e) #78251d}
+.cr-refined.cr-stereo .cr-meter{border:calc(2*var(--e)) solid #35232a;border-radius:0;box-shadow:0 0 0 var(--e) var(--ink),0 calc(2*var(--e)) 0 0 #fff6d4}
+.cr-refined.cr-stereo .cr-meter:after{box-shadow:inset 0 calc(2*var(--e)) #8a3a1c70,inset var(--e) 0 #8a3a1c50}
+.cr-refined.cr-stereo .cr-power,.cr-refined.cr-stereo.cr-idle .cr-power{image-rendering:pixelated;background:var(--power-on) 0 0/100% 100%;border-radius:0;box-shadow:none;translate:0}
+.cr-refined.cr-stereo.cr-idle .cr-power{background-image:var(--power-off)}
+.cr-refined .cr-power svg{display:none}
+.cr-refined .cr-dial,.cr-refined .cr-meter svg{image-rendering:auto}
+.cr-refined.cr-stereo .cr-buttons{gap:var(--e);background:var(--ink);border:var(--e) solid var(--ink);border-radius:0;box-shadow:0 var(--e) 0 #fff6d4}
+.cr-refined.cr-stereo .cr-buttons button{border-radius:0;color:#392027;background:linear-gradient(#fff6d4,#edcca0);box-shadow:inset var(--e) var(--e) #fffbe6,inset calc(-1*var(--e)) calc(-2*var(--e)) #b98966}
+.cr-refined.cr-stereo .cr-buttons button[aria-pressed=true],.cr-refined.cr-stereo .cr-buttons button:active{color:#fff0bc;background:linear-gradient(#46292a,#5c3631);box-shadow:inset 0 calc(2*var(--e)) #2a171b}
+.cr-refined.cr-stereo .cr-control{border-radius:0;image-rendering:pixelated;background:var(--scale) 0 0/100% 100%}
+.cr-refined.cr-stereo .cr-control:before{display:none}
+.cr-refined.cr-stereo .cr-knob,.cr-refined.cr-stereo .cr-knob>div{background:none;box-shadow:none}
+.cr-refined.cr-stereo .cr-knob>div{width:100%}
+.cr-refined .cr-knob canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.cr-refined.cr-stereo .cr-level button,.cr-refined.cr-stereo .cr-level button:active{image-rendering:pixelated;background:var(--round) 0 0/100% 100%;border-radius:0;box-shadow:none}
+@container (width < 550px){
+  .cr-refined.cr-stereo .cr-face:before,.cr-refined.cr-stereo .cr-face:after{width:9px;left:4px;top:4px}
+  .cr-refined.cr-stereo .cr-face:after{inset:auto 4px 6px auto}
+}
+@media(max-height:575px){
+  .cr-refined.cr-stereo .cr-face:before,.cr-refined.cr-stereo .cr-face:after{width:9px;left:4px;top:4px}
+  .cr-refined.cr-stereo .cr-face:after{inset:auto 4px 6px auto}
+}

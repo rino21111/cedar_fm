@@ -55,14 +55,15 @@
   // Leave the red line and both moving needles on their original SVG
   // pivots. No re-rasterization as the signal or the audio mix changes.
   function dials(root){
-    function print(svg,w,h,draw){
+    function print(svg,w,h,draw,pad=0){
       const plate=document.createElement('canvas')
-      plate.width=w;plate.height=h
+      plate.width=w+2*pad;plate.height=h
       const g=plate.getContext('2d')
+      g.translate(pad,0)
       g.textAlign='center';g.textBaseline='middle'
       draw(g,SceneRaster.pens(g),SceneRaster.shape(g)(0,0))
       const image=document.createElementNS(svg.namespaceURI,'image')
-      image.setAttribute('width',w);image.setAttribute('height',h)
+      image.setAttribute('x',-pad);image.setAttribute('width',w+2*pad);image.setAttribute('height',h)
       image.setAttribute('href',plate.toDataURL())
       svg.replaceChildren(image,svg.lastElementChild)
     }
@@ -93,7 +94,8 @@
     root.querySelectorAll('.cr-meter svg').forEach((svg,i)=>print(svg,280,119,(g,{line,box,dot},p)=>{
       const paper=g.createRadialGradient(128,101,22,148,75,155)
       paper.addColorStop(0,'#fff3bd');paper.addColorStop(.64,'#ffca76');paper.addColorStop(1,'#db7d3e')
-      box(0,0,280,119,paper)
+      // Low, wide phone screens show some paper on either side of the scale.
+      box(-60,0,400,119,paper)
       const ink='#412021',red='#b72514'
       const polar=(a,r)=>[140+r*Math.sin(a*Math.PI/180),170-r*Math.cos(a*Math.PI/180)]
       for(let a=-50;a<50;a++){
@@ -113,9 +115,87 @@
       g.fillStyle='#70412c';PanelType.draw(g,i?'RIGHT':'LEFT',140,97,16)
       dot(81,97,'#9b5a30',22);dot(176,97,'#9b5a30',22)
       for(const x of [77,201])p('#924327',x,93,x+4,97,x,101,x-4,97)
-      p('#fff6c925',0,0,101,0,39,119,0,119)
+      p('#fff6c925',-60,0,101,0,39,119,-60,119)
       p('#fff6c931',111,0,119,0,57,119,49,119)
-    }))
+    },60))
+  }
+  // Walnut, plate, knob and buttons in the same small pixels as the tape
+  // deck and turntable. The layout and the controls stay ordinary elements.
+  let parts
+  function paintParts(){
+    const url=(w,h,draw)=>{
+      const c=document.createElement('canvas');c.width=w;c.height=h
+      const g=c.getContext('2d');draw(g,SceneRaster.pens(g));return 'url('+c.toDataURL()+')'
+    }
+    const noise=SceneRaster.pens(null).noise
+    const lit=(box,cx,cy,r,ramp,ax=-.6,ay=-.8)=>{
+      // A round part shaded in flat steps, light from the upper left.
+      for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){
+        const d=Math.hypot(x,y)
+        if(d>r+.35)continue
+        const v=(x*ax+y*ay)/r*.5+.5+((x+y)%2?.03:-.03)
+        box(cx+x,cy+y,1,1,ramp[clamp(Math.floor(v*ramp.length),0,ramp.length-1)])
+      }
+    }
+    return parts={
+      '--walnut':url(180,56,(g,{box})=>{
+        box(0,0,180,56,'#7e3d20')
+        for(let y=0;y<56;y++)box(0,y,180,1,['#7a3a1f','#84421f','#743419','#8b4825'][Math.floor(noise(y)*4)])
+        for(let i=0;i<420;i++){
+          const x=noise(i*3)*180,y=Math.floor(noise(i*3+1)*56),w=4+noise(i*3+2)*26,k=i%3?'#54221550':'#c8713a48'
+          box(x,y,w,1,k);if(x+w>180)box(0,y,x+w-180,1,k)
+        }
+      }),
+      '--brushed':url(160,60,(g,{box})=>{
+        for(let y=0;y<60;y+=3)box(0,y,160,1,'#95532312')
+        for(let i=0;i<150;i++){
+          const x=noise(i*3+900)*160,y=Math.floor(noise(i*3+901)*60),w=2+noise(i*3+902)*7,k=i%2?'#8a512a0f':'#fffbe01c'
+          box(x,y,w,1,k);if(x+w>160)box(0,y,x+w-160,1,k)
+        }
+      }),
+      '--screw':url(9,9,(g,{oval,line})=>{
+        oval(4,4,4,4,'#4a3228');oval(4,4,3,3,'#a98d70');oval(3,3,1,1,'#f3dfb8');line(2,6,6,2,'#4a3228')
+      }),
+      '--scale':url(86,86,(g,{line})=>{
+        for(let i=0;i<=20;i++){
+          const a=(-137+13.7*i)*Math.PI/180,x=Math.sin(a),y=-Math.cos(a),long=i%5===0
+          line(42.5+x*(long?37:39),42.5+y*(long?37:39),42.5+x*41.5,42.5+y*41.5,i>16?'#b7402a':'#4a3228',long?2:1)
+        }
+      }),
+      '--power-on':url(32,32,(g,p)=>powerCap(p,lit,true)),
+      '--power-off':url(32,32,(g,p)=>powerCap(p,lit,false)),
+      '--round':url(18,19,(g,{box,oval})=>{
+        oval(8,10,8,8,'#1b131c');lit(box,8,8,8,['#241f2a','#332c36','#443b42','#5b4f51','#7d6d64'])
+        oval(8,8,6,6,'#37303a')
+      })
+    }
+    function powerCap({box,oval,line},lit,on){
+      const y=on?16:14,col=on?'#ffbe68':'#c9b9a0'
+      oval(15,16,15,15,'#1b131c');lit(box,15,y,13,['#1c1a28','#262c3a','#31404c','#41545c','#6d8180'])
+      oval(15,y,11,11,'#25303c')
+      for(let a=40;a<=320;a+=4)box(15+Math.round(6*Math.sin(a*Math.PI/180)),y-Math.round(6*Math.cos(a*Math.PI/180)),1,1,col)
+      for(let a=40;a<=320;a+=4)box(15+Math.round(5*Math.sin(a*Math.PI/180)),y-Math.round(5*Math.cos(a*Math.PI/180)),1,1,col)
+      box(15,y-7,1,7,col);box(14,y-7,1,7,col)
+    }
+  }
+  // The knob is redrawn at each setting, so its mark never blurs as it turns.
+  function drawKnob(c,turn){
+    const g=c.getContext('2d'),{box,oval}=SceneRaster.pens(g),ink='#2b1c20'
+    g.clearRect(0,0,72,72)
+    oval(36,38,34,33,'#6a452e70');oval(35,36,34,34,ink)
+    const ramp=['#6b5142','#8a6b54','#ab8a6b','#ccab84','#e6cba0','#fae7c1']
+    for(let y=-32;y<=32;y++)for(let x=-32;x<=32;x++){
+      const d=Math.hypot(x,y)
+      if(d>32.3)continue
+      // Turned metal catches the lamp in two fans across its face.
+      let v=d>28?(-x*.6-y*.8)/64+.5:.56+.3*Math.cos(2*(Math.atan2(y,x)+.93))+(Math.round(d)%4===0?-.09:0)
+      if(d>27&&d<=28.3)v=.02
+      v+=((x&1)^(y&1))?.03:-.03
+      box(35+x,35+y,1,1,ramp[clamp(Math.floor(v*6),0,5)])
+    }
+    const t=turn*Math.PI/180
+    for(let r=12;r<=25;r+=.5)box(34+r*Math.sin(t),34-r*Math.cos(t),3,3,ink)
+    for(let r=18;r<=24;r+=.5)box(35+r*Math.sin(t),35-r*Math.cos(t),1,1,'#f47b38')
   }
   // Listen in parallel. The analyser has no output connection, so opening this
   // panel cannot add gain to the speakers or to the cassette recorder.
@@ -155,9 +235,15 @@
       '<div class="cr-level"><button type="button" class="cr-minus" aria-label="Quieter">−</button><output></output><button type="button" class="cr-plus" aria-label="Louder">+</button></div></div>'+
       '</div></div>';
     host.appendChild(root);
+    let dome;
     if(state.musicArt==='refined'){
       root.classList.add('cr-refined')
       dials(root)
+      const skin=parts||paintParts()
+      for(const name in skin)root.style.setProperty(name,skin[name])
+      dome=document.createElement('canvas')
+      dome.width=dome.height=72
+      root.querySelector('.cr-knob>div').replaceChildren(dome)
     }
     const $=s=>root.querySelector(s),all=s=>Array.from(root.querySelectorAll(s));
     const knob=$('.cr-knob'),read=$('.cr-level output'),power=$('.cr-power'),jack=$('.cr-patch'),choices=all('[data-input]'),needles=all('.cr-pointer');
@@ -197,6 +283,7 @@
     function showVolume(){
       const v=grade();
       knob.style.setProperty('--turn',(-137+2.74*v)+'deg');
+      if(dome)drawKnob(dome,-137+2.74*v);
       knob.setAttribute('aria-valuenow',v);
       knob.setAttribute('aria-valuetext',v+' percent');
       read.value=v+'%';
