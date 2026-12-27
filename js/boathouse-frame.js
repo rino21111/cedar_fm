@@ -336,13 +336,11 @@ window.BoathouseFrame=(()=>{
   function sunlight(){
    // Broken streaks of sun running across several courses of wood.
    const canopy=SceneRaster.dapple(noise)
-   for(const [left,top,w,h] of [[0,22,256,99],[266,46,896,32],[273,119,20,328],[1130,117,21,336],[43,372,186,102],[1160,184,111,10],[1160,265,120,10]]){
+   for(const [left,top,w,h] of [[0,22,256,99],[266,46,896,32],[273,119,20,328],[1130,117,21,336],[1160,184,111,10],[1160,265,120,10]]){
     for(let y=top;y<top+h;y++)for(let x=left;x<left+w;x++){
      if(left===0&&Math.abs(y-.32*x-32)>11)continue
-     if(top===372&&y>481-x*.106)continue
      const u=x+y*1.52
-     const fade=top===372?Math.min(1,(x-left)/20,(y-top)/20,(w+left-x)/15):1
-     const f=fade*(canopy(u/37,y/29)+.54*canopy(u/11,y/8)+.24*canopy(x/4,y/4))
+     const f=canopy(u/37,y/29)+.54*canopy(u/11,y/8)+.24*canopy(x/4,y/4)
      if(f>.1)r(x,y,1,1,f>.36?'#ffd75b70':f>.21?'#ff9e314e':'#ff8f222d')
     }
    }

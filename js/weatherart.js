@@ -219,7 +219,8 @@ window.WeatherArt=(()=>{
      const len=min(30,r-y-d*.61)
      if(len>0)wash(g,a,r-len,1.5,len,'#f2fbff00','#e9fbff73')
     }
-    g.fillStyle='#071e38ac';g.fillRect(a-.75,r-.75,large?3:1.5,large?3.75:2.25)
+    // By day a drop holds the sky. A dark body reads as a speck of dirt.
+    g.fillStyle=night?'#071e38ac':'#2c6fa87a';g.fillRect(a-.75,r-.75,large?3:1.5,large?3.75:2.25)
     if(large){
      g.fillStyle='#86cee4bf';g.fillRect(a,r,1.5,2.25)
      g.fillStyle='#e2fcffcf';g.fillRect(a,r+2.25,1.5,.75)
