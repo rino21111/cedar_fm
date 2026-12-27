@@ -324,7 +324,7 @@ window.TeaLife=(()=>{
   if(dusk||s.rain>.01){
    wood.rect(543,242,636,4)
    g.save();g.clip(wood)
-   if(s.rain>.01)rect(g,543,83,636,164,'rgba(29,44,89,'+s.rain*.33+')')
+   if(s.rain>.01)tint(g,'#c0c9de',s.rain)
    shadow(g,s,dusk)
    g.restore()
   }
@@ -373,6 +373,11 @@ window.TeaLife=(()=>{
  // Subtract real pools of light from the night shadow so wood grain, glaze
  // and the planes of the furniture retain their own color under each lamp.
  let matte,lightingKey=''
+ // Multiplied, so the light changes the paint and leaves black alone.
+ function tint(g,ink,a){
+  g.save();g.globalCompositeOperation='multiply';g.globalAlpha=min(1,a)
+  rect(g,0,0,1620,540,ink);g.restore()
+ }
  function shadow(g,s,dusk){
   if(!dusk)return
   const key=[s.lamps.fern,s.lamps.fernBar,!!s.lamps.pottery,!!s.lamps.coals].join('/')
@@ -380,9 +385,11 @@ window.TeaLife=(()=>{
    if(!matte)matte=document.createElement('canvas')
    matte.width=1620;matte.height=540
    const m=matte.getContext('2d')
-   rect(m,0,0,1620,540,'#080d2bcb')
-   rect(m,0,0,1620,46,'#0e1c40a0')
-   rect(m,381,118,70,127,'#151d4191')
+   // Opaque where the night is full. It is multiplied over the room, so
+   // black iron and the seams of the wood stay black under it.
+   rect(m,0,0,1620,540,'#414b74')
+   rect(m,0,0,1620,46,'#26304f')
+   rect(m,381,118,70,127,'#1c3670')
    m.globalCompositeOperation='destination-out'
    if(s.lamps.fern){
     glow(m,219,106,219,177,'#ffffff',.96)
@@ -405,7 +412,7 @@ window.TeaLife=(()=>{
    glow(m,842,267,341,192,'#ffffff',.21)
    lightingKey=key
   }
-  g.save();g.globalAlpha=dusk;g.drawImage(matte,0,0);g.restore()
+  g.save();g.globalCompositeOperation='multiply';g.globalAlpha=dusk;g.drawImage(matte,0,0);g.restore()
  }
  // Lift the actual iron handle out of the painting. Reuse the grain
  // immediately above and below it, keeping the brass pivot stationary.
@@ -686,9 +693,9 @@ window.TeaLife=(()=>{
    }
   }
   Daylight.floor(g,s,night,dawn)
-  if(dawn||s.minute>=1005&&!night)rect(g,0,0,1620,540,'#f85c2320')
+  if(dawn||s.minute>=1005&&!night)tint(g,'#ffe2cc',1)
   // Cloud takes away daylight. After dark the room has only its lamps.
-  if(s.rain>.01&&dusk<1)rect(g,0,0,1620,540,'rgba(29,44,89,'+s.rain*.33*(1-dusk)+')')
+  if(s.rain>.01&&dusk<1)tint(g,'#c0c9de',s.rain*(1-dusk))
   shadow(g,s,dusk)
   // The door has panes of its own, above and below its rail.
   if(!night)for(const [y,h] of [[117,51],[173,71]])WeatherArt.overcast(g,384,y,66,h,s.rain*.85)

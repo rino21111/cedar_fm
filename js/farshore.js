@@ -1077,9 +1077,10 @@
   // diagonal patches across the floor and door subside at dusk.
   if(darkness||on){
    const shade=g.createLinearGradient(0,0,0,540)
-   shade.addColorStop(0,'#140d27be');shade.addColorStop(.59,'#10142bac');shade.addColorStop(1,'#151226b1')
-   g.save();g.globalAlpha=on?1:darkness*.76;rect(g,0,0,960,540,shade)
-   g.globalAlpha=1
+   shade.addColorStop(0,'#281f42be');shade.addColorStop(.59,'#242846ac');shade.addColorStop(1,'#282541b1')
+   g.save();g.globalCompositeOperation='multiply'
+   g.globalAlpha=on?1:darkness*.76;rect(g,0,0,960,540,shade)
+   g.globalCompositeOperation='source-over';g.globalAlpha=1
    for(const [x,y] of [[128,106],[926,106],[817,186]]){
     const piano=x===817
     const strength=on?.35:darkness*.75

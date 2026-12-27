@@ -140,7 +140,8 @@
   return clamp(.04+.09*(1-heat)+.64*(1-ValleyDay.at(s).daylight)+.11*s.rain)
  }
  function sunless(g,s){
-  const dim=clamp(1-ValleyDay.at(s).daylight+s.rain),boards=dim&&Discover.art('refuge-shade.webp')
+  // The sun is off the boards before the first stars are out.
+  const dim=clamp(max(1-ValleyDay.at(s).daylight,2*WeatherArt.hour(s).night)+s.rain),boards=dim&&Discover.art('refuge-shade.webp')
   if(!boards)return
   g.save();g.globalAlpha*=dim
   g.drawImage(boards,0,0,960,540)
@@ -157,17 +158,19 @@
   // Morning sun is painted on the boards. Shade them as it goes.
   sunless(g,s)
   // Cool the wood away from the fire, retaining the original grain.
+  // Multiplied, so the iron stove stays black.
+  g.save();g.globalCompositeOperation='multiply'
   g.globalAlpha=shade(s,heat)
-  g.fillStyle='#091633'
+  g.fillStyle='#294076'
   if(heat){
    // The fire keeps the night off the paint around it, so the stove and the
    // boards near it show their own colors instead of a colored haze.
    const night=g.createRadialGradient(203,290,12,203,300,215)
-   for(const [at,keep] of [[0,.86],[.3,.68],[.62,.3],[1,0]])night.addColorStop(at,'rgba(9,22,51,'+(1-keep*heat*flicker)+')')
+   for(const [at,keep] of [[0,.86],[.3,.68],[.62,.3],[1,0]])night.addColorStop(at,'rgba(41,64,118,'+(1-keep*heat*flicker)+')')
    g.fillStyle=night
   }
   g.fill(indoors,'evenodd')
-  g.globalAlpha=1
+  g.restore()
   air(g,s,t)
   g.save();g.clip(fireglass)
   if(!active){

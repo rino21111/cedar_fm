@@ -551,7 +551,7 @@
    roomShade=canvas(1114,627)
    const a=roomShade.getContext('2d')
    a.scale(2/3,2/3)
-   px(a,0,0,1671,942,'#10112d')
+   px(a,0,0,1671,942,'#1e2042')
    a.globalCompositeOperation='destination-out'
    // Tungsten pools overlap at the stairs. The top of the recessed
    // sofa catches quite a bit more light than the carpet in the aisle.
@@ -559,6 +559,7 @@
   }
   const day=dawn?.21:.08
   g.save();g.globalAlpha=(late?.48:day+(.48-day)*WeatherArt.hour(s).night)+s.rain*.07
+  g.globalCompositeOperation='multiply'
   g.drawImage(roomShade,0,0,1671,941);g.restore()
   g.save()
   g.globalCompositeOperation='screen'

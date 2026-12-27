@@ -676,12 +676,14 @@
   const now=s.calm?1:t,playing=s.discover.broadcast
   g.save()
   if(dawn||!isNight&&s.minute>=1020){
-   rect(g,0,0,960,540,grad(g,0,0,0,540,'#ce4d251f','#ff883320','#ec5a141c'))
+   g.globalCompositeOperation='multiply'
+   rect(g,0,0,960,540,'#ffe2cc')
+   g.globalCompositeOperation='source-over'
   }
   if(s.rain>.04){
-   g.globalAlpha=s.rain
-   rect(g,0,0,960,540,isNight?'#070e1918':'#1d345746')
-   g.globalAlpha=1
+   g.globalCompositeOperation='multiply';g.globalAlpha=s.rain
+   rect(g,0,0,960,540,isNight?'#e8e9ea':'#c1c7d2')
+   g.globalCompositeOperation='source-over';g.globalAlpha=1
    halo(g,478,24,80,'#ffab5048')
    halo(g,910,89,58,'#ffb7555b')
   }

@@ -935,18 +935,21 @@ function lightAndWater(g,s,v,t,night,dawn){
  const late=night?1:WeatherArt.hour(s).night,shade=day+(.70-day)*late
  const wind=s.calm?0:t
  const low=night?0:(dawn?1:clamp((s.minute-1010)/40))*(1-late)
- if(low>.01){g.save();g.globalAlpha=low;fill(g,0,0,960,540,'#cf542322');g.restore()}
+ // Everything the hour and the weather take away is multiplied, so the
+ // iron and the wet joints in the stone stay black.
+ g.save();g.globalCompositeOperation='multiply'
+ if(low>.01){g.globalAlpha=low;fill(g,0,0,960,540,'#ffe2d2')}
  if(s.rain+sky.fog+sky.cold>0){
-  g.save();g.globalAlpha=.31*s.rain+.12*sky.fog+.12*sky.cold
-  fill(g,0,0,960,540,'#1c3152');g.restore()
+  g.globalAlpha=.31*s.rain+.12*sky.fog+.12*sky.cold
+  fill(g,0,0,960,540,'#2c4266')
  }
  if(shade>.01){
   const mask=g.createRadialGradient(492,141,46,482,211,454)
-  mask.addColorStop(0,'#200e1900');mask.addColorStop(.44,'#181534a8');mask.addColorStop(1,'#050d2b')
-  g.save();g.globalAlpha=shade;fill(g,0,0,960,540,mask)
+  mask.addColorStop(0,'#2c1a3000');mask.addColorStop(.44,'#2a284ca8');mask.addColorStop(1,'#1a2648')
+  g.globalAlpha=shade;fill(g,0,0,960,540,mask)
   fill(g,0,0,960,540,'#110b2426')
-  g.restore()
  }
+ g.restore()
  g.save();g.clip(views)
  if(night){
   g.globalCompositeOperation='multiply';fill(g,0,0,400,360,'#2c4da2')

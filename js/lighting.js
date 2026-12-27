@@ -228,25 +228,31 @@ function shade(L,s,height){
  function glow(paint,amount){
   if(amount<.002)return
   wash(paint,amount*.3)
-  // Blending would also paint the empty pixels around him. Cut the light
-  // to his outline first.
+  blend('overlay',paint,amount*1.15)
+ }
+ // Blending would also paint the empty pixels around him. Cut the light
+ // to his outline first.
+ function blend(mode,paint,amount){
+  if(amount<.002)return
   gel.globalCompositeOperation='copy'
   gel.drawImage(mask.canvas,0,0,W,H)
   gel.globalCompositeOperation='source-in'
   gel.fillStyle=paint;gel.fillRect(0,0,W,H)
-  c.globalCompositeOperation='overlay'
-  c.globalAlpha=clamp(amount*1.15)
+  c.globalCompositeOperation=mode
+  c.globalAlpha=clamp(amount)
   c.drawImage(gel.canvas,0,0,W,H)
   c.globalCompositeOperation='source-atop'
  }
  // Unlit surfaces pick up skylight. Keep the base pigments of the
  // clothing and fur, then add the local key light on the lit side.
- wash(exterior||r==='refuge'?'#07183d':'#1a142f',fill*(1-.69*warm))
+ // Indoors it is multiplied, as the rooms are, so his outline stays dark.
+ if(exterior)wash('#07183d',fill*(1-.69*warm))
+ else blend('multiply',r==='refuge'?'#2a4a88':'#4b4378',fill*(1-.69*warm))
  if(dark>.01&&(exterior||r==='refuge')){
   const moon=c.createLinearGradient(0,top,0,Y)
   moon.addColorStop(0,'#9fbfff')
   moon.addColorStop(.69,'#7caeff00')
-  wash(moon,dark*(1-warm)*.11)
+  wash(moon,dark*(1-warm)*(exterior?.11:.05))
  }
  if(warm>.005){
   const lamp=c.createLinearGradient(X-dir*28,top+height*.3,X+dir*25,Y)
