@@ -492,8 +492,11 @@ function focusView(which){
  const [x,y,z]=place,rect=canvas.getBoundingClientRect()
  const sx=x*rect.width/roomWidth(),sy=y*rect.height/540
  const scale=Math.min(z,window.innerWidth/(.18*rect.width*960/roomWidth()))
- const dx=window.innerWidth/2-rect.left-sx*scale
- const dy=window.innerHeight/2-rect.top-sy*scale
+ // Stop at the walls. Something by the edge of a room ends up off center
+ // rather than pulling in the empty page beside the picture.
+ const hold=(at,size,view)=>size<view?(view-size)/2:limit(at,view-size,0)
+ const dx=hold(window.innerWidth/2-sx*scale,rect.width*scale,window.innerWidth)-rect.left
+ const dy=hold(window.innerHeight/2-sy*scale,rect.height*scale,window.innerHeight)-rect.top
  const focus='translate('+dx+'px,'+dy+'px) scale('+scale+')'
  canvas.style.transformOrigin='0 0'
  const motion=[{transform:'none'},{transform:focus}]
