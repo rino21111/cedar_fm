@@ -36,11 +36,16 @@
  const hems={
   1:new Path2D('M-8 -40H11L14 -31H76V9H-76V-31H-10Z'),
   2:new Path2D('M-9 -38H6.8L11 -27L76 -24V9H-76V-31H-9Z'),
-  16:new Path2D('M-8 -40H36V-31H76V9H-76V-31H-9Z'),
+  16:new Path2D('M-7.6 -40.2L6 -42.6H14L36 -38V-31H76V9H-76V-31H-9V-38.4H-7.6Z'),
   17:new Path2D('M-9 -40H36V-31H76V9H-76V-31H-15Z'),
   18:new Path2D('M-9 -40H2V-32H9L11 -26L76 -24V9H-76V-31H-9Z'),
   19:new Path2D('M-9 -40H12V-31H76V9H-76V-31H-13Z')
  }
+ // The lower edge of the open coat, a little longer over the pocket.
+ const coatHem='M-76 -140H76V-38.6H9L3 -36.6H-3L-10 -38.4H-76Z'
+ const shirtHem='M-76 -140H76V-39H-76Z'
+ const freeHand='M-3.6 -40H5.4V-35.4L3.6 -33H-1.6L-3.6 -34.8Z'
+ const longShirt='M-76 -140H76V-36H-76Z'
  // Contact, settling and passing cels have different planted-foot
  // offsets. Let the passing leg travel before the next heel lands.
  const gait=[19,1,18,17,2,16]
@@ -137,17 +142,20 @@
    if(flip)ctx.scale(-1,1)
    if(part){
     ctx.beginPath()
-    // Keep each moving hem attached to the leg. The upper edge of
-    // each cut tracks the shorts below the swinging hands.
+    // Join the two drawings along the clothes. From the front or back the
+    // shorts belong to the body and the legs come out from under them.
+    // From the side each leg moves its own hem, below the shirt or coat.
     if(!side){
-     if(part<0)ctx.rect(-76,-140,152,110)
-     else{ctx.rect(-76,-28,152,37);ctx.rect(-13,-31,43,4)}
+     if(part<0)ctx.rect(-76,-140,152,jacket?114.2:113.4)
+     else ctx.rect(-76,-27.2,152,36.2)
      ctx.clip()
     }else if(part<0){
-     const seam=legs===2||legs===17?-36:-39
-     ctx.rect(-76,-140,152,140+seam)
-     if(legs===18)ctx.rect(-2,-40,23,10)
-     ctx.clip()
+     let body=jacket?coatHem:legs===2||legs===17?longShirt:shirtHem
+     // This leg drawing has a hand over the front of the shorts.
+     if(legs===18)body+='M-2 -40H21V-30H-2Z'
+     // The free hand hangs over the shorts while the other holds a plate.
+     if(index===13)body+=freeHand
+     ctx.clip(new Path2D(body))
     }else ctx.clip(hems[legs])
    }
    let cel=frames[sheet][index]
