@@ -164,13 +164,13 @@ window.MountainMoving=(()=>{
    }
    if(G.slides.some(z=>z.kind==='snow')){
     const side=x=>.24+.62*abs(x)**2.6,round=(x,y)=>.2+.5*(x*x+y*y)**1.5
-    puffs={back:powder(116,264,3,1.4,side),front:powder(92,264,7,3.1,side),head:[11,12,13].map(n=>powder(142,96,n,3,round))}
+    puffs={back:powder(116,264,3,1.4,side),front:powder(92,264,7,3.1,side),head:[11,12,13].map(n=>powder(142,96,n,3,round)),tail:tile(208,TAIL,()=>{}),shreds:[0,1,2,3,4,5].map(shred)}
    }
   }
   function drop(){
    for(const s of sprites.values())s.c.width=0
    for(const f of falls.values())f.art.width=f.rock.width=0
-   if(puffs)for(const c of [puffs.back,puffs.front,...puffs.head])c.width=0
+   if(puffs)for(const c of [puffs.back,puffs.front,puffs.tail,...puffs.head,...puffs.shreds])c.width=0
    sprites.clear();falls.clear();rocks.clear();spikes.clear();puffs=null;ready=false;streaks=[]
   }
   const near=(t,b,cam)=>b>cam-90&&t<cam+630
@@ -247,29 +247,52 @@ window.MountainMoving=(()=>{
    }
    g.globalAlpha=1
   }
+  // Nothing below the gully catches it. Past the shelves it shreds in the
+  // wind, first into clumps and then into powder.
+  const TAIL=190
+  function shred(n){
+   return tile(208,TAIL,g=>{
+    const {oval,noise}=SceneRaster.pens(g)
+    // Round lumps on their way down, each one smaller the further it falls.
+    for(let i=0;i<330;i++){
+     const y=(noise(i*3+1)+n/6)%1,left=1-y,r=(4+13*noise(i*7+2))*left**1.7+noise(i)*1.6
+     oval(104+(noise(i*5+4)-.5)*(118+34*y),y*TAIL-4,r,r*(1.05+.35*noise(i*11)),'#fff')
+    }
+   })
+  }
   function snow(g,z,t,clock){
-   const f=MountainGround.pour(z,clock),{noise,box}=SceneRaster.pens(g)
+   const f=MountainGround.pour({...z,b:z.b+TAIL},clock),{noise,box}=SceneRaster.pens(g)
    if(!f.on&&f.left<.7||f.on)for(let i=0;i<14;i++){
     const u=(t*1.3+noise(i*5))%1
     box(z.x+(noise(i)-.5)*z.w*.9,z.t+u*u*190,2+noise(i*3)*3,2,i%2?'#eaffff':'#9fd6ee')
    }
    if(f.front<=f.top)return
-   const {back,front,head}=puffs,frame=floor(t*11),landed=f.front>=z.b
-   g.save();g.beginPath()
-   for(let x=-80;x<80;x+=4){const y=f.top>z.t?f.top+4+14*noise(floor(x/8)*3+floor(t*9))+abs(x)*.5:f.top-20+9*noise(floor(x/6)*5);g.rect(round(z.x+x),y,4,max(0,f.front-10-y))}
-   g.clip()
-   for(const [c,speed] of [[back,560],[front,790]]){
-    const h=c.height,x=round(z.x-c.width/2+3*sin(t*3+speed))
-    for(let y=f.top-h+(t*speed)%h;y<f.front;y+=h)g.drawImage(c,x,round(y))
+   const {back,front,head,tail,shreds}=puffs,frame=floor(t*11)
+   const body=(g,end)=>{
+    g.save();g.beginPath()
+    for(let x=-80;x<80;x+=4){const y=f.top>z.t?f.top+4+14*noise(floor(x/8)*3+floor(t*9))+abs(x)*.5:f.top-20+9*noise(floor(x/6)*5);g.rect(round(z.x+x),y,4,max(0,min(end,f.front-10)-y))}
+    g.clip()
+    for(const [c,speed] of [[back,560],[front,790]]){
+     const h=c.height,x=round(z.x-c.width/2+3*sin(t*3+speed))
+     for(let y=f.top-h+(t*speed)%h;y<min(end,f.front);y+=h)g.drawImage(c,x,round(y))
+    }
+    g.restore()
+    // It boils at the front, and where the last of it comes away.
+    const boil=(y,i,k=1)=>{const c=head[(frame+i)%3],w=round(c.width*k),h=round(c.height*k);g.drawImage(c,round(z.x-w/2),round(y-h/2),w,h)}
+    if(f.top>z.t)boil(f.top+16,1,.92)
+    boil(f.front-24,0)
    }
-   g.restore()
-   // It boils at the front, and wherever it breaks on the ground.
-   const boil=(y,i,k=1)=>{const c=head[(frame+i)%3],w=round(c.width*k),h=round(c.height*k);g.drawImage(c,round(z.x-w/2),round(y-h/2),w,h)}
-   if(f.top>z.t)boil(f.top+16,1,.92)
-   boil(f.front-24,0);if(landed){g.drawImage(head[(frame+1)%3],round(z.x-104),round(z.b-62));g.drawImage(head[(frame+2)%3],round(z.x-38),round(z.b-58))}
+   g.save();g.beginPath();g.rect(z.x-110,z.t-90,220,z.b-z.t+90);g.clip();body(g,z.b);g.restore()
+   if(f.front>z.b){
+    const c=tail.getContext('2d'),x=round(z.x-104)
+    c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.clearRect(0,0,208,TAIL)
+    c.translate(-x,-z.b);body(c,z.b+TAIL)
+    c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='destination-in';c.drawImage(shreds[frame%6],0,0)
+    g.drawImage(tail,x,z.b)
+   }
    for(let i=0;i<22;i++){
     const u=(t*1.7+noise(i*7))%1,d=noise(i*3)-.5
-    box(z.x+d*(90+u*(landed?190:70)),f.front-20-(landed?70*u*(1.4-u):u*60),2+2*noise(i),2,i%3?'#f4ffff':'#a9d9ee')
+    box(z.x+d*(90+u*70),f.front-20-u*60,2+2*noise(i),2,i%3?'#f4ffff':'#a9d9ee')
    }
   }
   // Everything with a place in the rock. He is drawn over this.

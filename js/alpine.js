@@ -287,9 +287,7 @@ window.Alpine=(()=>{
    sky(g,'saddle',dx,t,s,blue)
    g.restore()
   }
-  if(blue>.01){
-   g.save();g.globalAlpha=blue*(.1-.03*s.rain);waymarks(g,s,t);g.restore()
-  }
+  if(blue>.01)moonlit(g,s,blue)
   GondolaStops.lamps(g,s,t,blue)
  }
  const blueKey=(r,g,b)=>Math.min(clamp((b-84)/40),clamp((b-g+12)/20),clamp((b-r+9)/16))
@@ -506,13 +504,7 @@ window.Alpine=(()=>{
    g.drawImage(c,0,0,W,165)
    g.restore()
   }
-  // Catch a little reflected light on the pale blazes and brass.
-  if(blue>.01){
-   g.save()
-   g.globalAlpha=blue*(.1-.03*s.rain)
-   waymarks(g,s,t)
-   g.restore()
-  }
+  if(blue>.01)moonlit(g,s,blue)
   GondolaStops.lamps(g,s,t,blue,line)
   if(r==='crest'){
    // Re-light the window and door of the snow shelter after the night wash.
@@ -657,6 +649,18 @@ window.Alpine=(()=>{
    }
    box(g,end-2,19,7,5,'#84251d');box(g,end-2,19,5,2,'#ff8044')
   }
+  g.restore()
+ }
+ // The night wash dulls the paint. Moonlight picks the lettering out again,
+ // with the boards still solid over their posts.
+ function moonlit(g,s,blue){
+  const r=s.room,put=(text,x,y,room)=>letter(g,text,x,y,room,'#0c1220','#a9bfd6')
+  g.save();g.globalAlpha=blue*(.9-.25*s.rain)
+  if(r!=='crest'){
+   const x=W-74,[h,w]=rooms[r].trail.cross(x)
+   put('PEAK',x,snap(h-w-4)-62,48)
+  }
+  if(bells[r]){const [x,y,alt]=bells[r];put(alt+' M',x+13.5,y-45,41)}
   g.restore()
  }
  function under(g,s,v,t,night){

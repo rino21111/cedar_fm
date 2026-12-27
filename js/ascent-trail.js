@@ -850,6 +850,20 @@
   const {box}=SceneRaster.pens(g)
   p('#0c303b',0,417,345,457,602,400,760,376,838,419,934,448,958,485,897,543,940,622,846,663,782,687,728,720,0,720)
   p('#0a313e',1174,495,1278,445,1372,344,1474,254,1836,315,2160,226,2160,720,1386,720,1320,694,1289,649,1241,603)
+  // The shade of the banks lies on moving water, so it ends in runs.
+  for(const [side,c,k,...edge] of [
+   [1,'#0f3a55',1.7,[935,630],[895,652],[881,669],[830,679],[839,691],[733,718]],
+   [1,'#0c303b',1,[940,622],[846,663],[782,687],[728,720]],
+   [-1,'#0c4a63',.8,[1306,669],[1279,685],[1391,716]],
+   [-1,'#0a313e',1,[1303,669],[1320,694],[1386,722]]
+  ])for(let i=1;i<edge.length;i++){
+   const [x,y]=edge[i-1],[u,v]=edge[i],n=Math.ceil(abs(v-y)/2)
+   for(let j=0;j<n;j++){
+    const e=seed(i*37+j*5+y),f=j/n,w=8+34*k*e*e+9*seed(j+x),a=x+(u-x)*f,b=y+(v-y)*f
+    box(side>0?a-9:a+9-w,b,w,2,c)
+    if(e>.72)box(side>0?a+w-13:a+5-w,b+2,8+13*seed(j+u),1,'#4fc4c0')
+   }
+  }
   // The shorter trees fall away downhill. The dark pocket at the
   // bell keeps its rope and the player's reaching hand legible.
   for(const [x,y,w,h,lit] of [
@@ -898,8 +912,11 @@
     const a=x+21*cos(11*z+x),b=round(base+63+53*z+29*seed(x-z))
     if(b>784||b>565&&(a>914-(b-561)*.96&&a<1130+(b-561)*1.34))continue
     const lit=sin(x*.02+b*.01)>.5
-    if(seed(x+z*4)>.68)boulder(pen,a,b,102+27*seed(b),44+29*seed(x+5),lit)
-    else shrub(pen,a,b,109,54+23*cos(a),lit?4:3,lit?sun:cedar)
+    // By the pool they stay up the bank, clear of the water.
+    const rocky=seed(x+z*4)>.68,wide=rocky?102+27*seed(b):109
+    const at=left||b<650?a:min(a,1500-b-wide)
+    if(rocky)boulder(pen,at,b,wide,44+29*seed(x+5),lit)
+    else shrub(pen,at,b,wide,54+23*cos(a),lit?4:3,lit?sun:cedar)
    }
   }
   for(const [x,y,w,h,lit] of [[769,674,117,83,1],[817,636,85,55],[887,628,78,41],[876,591,45,36],[733,700,77,63],[648,727,114,79],[1217,610,69,41],[1251,620,115,62,1],[1287,670,130,83],[1345,707,77,62,1],[1392,725,161,120]]){
