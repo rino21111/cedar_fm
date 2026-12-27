@@ -12,20 +12,23 @@ const brass='#e5b065', ivory='#ffebba'
 const stopAt=CedarRoad.stops
 const targets=[5,7,4]
 function canvas(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;return c}
-function rect(g,x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
-function box(g,x,y,w,h,r,c){g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=c;g.fill()}
-function line(g,x,y,u,v,w,c){g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.lineWidth=w;g.strokeStyle=c;g.stroke()}
-function poly(g,c,...p){g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath();g.fillStyle=c;g.fill()}
-function oval(g,x,y,w,h,c){g.beginPath();g.ellipse(x,y,w,h,0,0,tau);g.fillStyle=c;g.fill()}
-function ring(g,x,y,r,w,c,a=0,b=tau){g.beginPath();g.arc(x,y,r,a,b);g.lineWidth=w;g.strokeStyle=c;g.stroke()}
-function glow(g,x,y,r,c){let a=g.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,c);a.addColorStop(1,c.slice(0,7)+'00');rect(g,x-r,y-r,r*2,r*2,a)}
-function text(g,s,x,y,size,col=ivory,align='center'){g.font='bold '+size+'px Cedar, monospace';g.textAlign=align;g.fillStyle=col;PanelType.legend(g,s,x,y,size)}
+// The signal frame and the bell boxes are painted in whole pixels. Their
+// canvases are marked, and everything drawn on one lands on its grid.
+const crisp=()=>CedarLift.kit.crisp
+function rect(g,x,y,w,h,c){if(g.whole)return crisp().rect(g,x,y,w,h,c);g.fillStyle=c;g.fillRect(x,y,w,h)}
+function box(g,x,y,w,h,r,c){if(g.whole)return crisp().box(g,x,y,w,h,r,c);g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=c;g.fill()}
+function line(g,x,y,u,v,w,c){if(g.whole)return crisp().line(g,x,y,u,v,w,c);g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.lineWidth=w;g.strokeStyle=c;g.stroke()}
+function poly(g,c,...p){if(g.whole)return crisp().poly(g,c,...p);g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath();g.fillStyle=c;g.fill()}
+function oval(g,x,y,w,h,c){if(g.whole)return crisp().oval(g,x,y,w,h,c);g.beginPath();g.ellipse(x,y,w,h,0,0,tau);g.fillStyle=c;g.fill()}
+function ring(g,x,y,r,w,c,a=0,b=tau){if(g.whole)return crisp().arc(g,x,y,r,a+PI/2,b+PI/2,w,c);g.beginPath();g.arc(x,y,r,a,b);g.lineWidth=w;g.strokeStyle=c;g.stroke()}
+function glow(g,x,y,r,c){let a=g.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,c);a.addColorStop(1,c.slice(0,7)+'00');g.fillStyle=a;g.fillRect(x-r,y-r,r*2,r*2)}
+function text(g,s,x,y,size,col=ivory,align='center'){if(g.whole&&align==='center')return crisp().label(g,s,x,y,size,col);g.font='bold '+size+'px Cedar, monospace';g.textAlign=align;g.fillStyle=col;PanelType.legend(g,s,x,y,size)}
 // Plain words over the picture, with a dark edge on every side.
 function caption(g,s,x,y,size){
  for(const [dx,dy] of [[-2,0],[2,0],[0,-2],[0,2],[-1.5,-1.5],[1.5,-1.5],[-1.5,1.5],[1.5,1.5],[0,4]])text(g,s,x+dx,y+dy,size,'#1b1424')
  text(g,s,x,y,size,'#fff4d7')
 }
-function grad(g,y,h,...cs){let t=g.createLinearGradient(0,y,0,y+h);cs.forEach((c,i)=>t.addColorStop(i/(cs.length-1),c));return t}
+function grad(g,y,h,...cs){if(g.whole)return crisp().grad(g,y,h,...cs);let t=g.createLinearGradient(0,y,0,y+h);cs.forEach((c,i)=>t.addColorStop(i/(cs.length-1),c));return t}
 function grit(g,w,h,n){for(let i=0;i<n;i++)rect(g,floor(pr(i+3)*w),floor(pr(i+88)*h),1+floor(pr(i)*3),1,i%3?'#ffeca11e':'#25162439')}
 function rivet(g,x,y,r=3){oval(g,x,y+1,r+1,r,ink);oval(g,x,y,r,r,'#9c7541');oval(g,x,y-1,r-1,r-1,brass);line(g,x-r+1,y+1,x+r-1,y-1,1,'#56381f')}
 function stage(host,aria){
@@ -65,9 +68,19 @@ function stage(host,aria){
  function reset(){for(const key of held.keys())press(key,null,false)}
  listen(window,'blur',reset)
  listen(document,'visibilitychange',reset)
- function resize(w,h){
+ function resize(w,h,whole=false){
   const W=root.clientWidth||innerWidth,H=root.clientHeight||innerHeight
   const scale=min(W/w,H/h)
+  if(whole){
+   // Every dot covers the same whole number of the screen's own.
+   const dpr=window.devicePixelRatio||1,n=max(1,floor(scale*dpr/1.2+.35))
+   cv.width=round(w*scale*dpr/n);cv.height=round(h*scale*dpr/n)
+   cv.style.width=cv.width*n/dpr+'px';cv.style.height=cv.height*n/dpr+'px'
+   panel.k=scale*dpr/n;g.whole=true
+   g.setTransform(panel.k,0,0,panel.k,0,0);g.imageSmoothingEnabled=false
+   panel.w=w;panel.h=h
+   return
+  }
   cv.style.width=round(w*scale)+'px';cv.style.height=round(h*scale)+'px'
   cv.width=round(w*4/3);cv.height=round(h*4/3)
   g.setTransform(cv.width/w,0,0,cv.height/h,0,0);g.imageSmoothingEnabled=false
@@ -1558,7 +1571,7 @@ function slip(g,x,y,count,number,nightMode=false,errors=null,note=null){
   const xx=(j-1)*60
   if(j<2)for(let k=0;k<5;k++)rect(g,xx+29,k*8+6,1,4,'#a66c40')
   text(g,'ABC'[j],xx-13,31,18,'#77482b')
-  g.save();g.translate(xx+9,25);g.rotate((j-1)*.071)
+  g.save();g.translate(xx+9,25);if(!g.whole)g.rotate((j-1)*.071)
   if(count>j){
    ring(g,0,0,15,2,'#9c372b');text(g,String(number[j]),0,7,20,'#91372a')
   }else{line(g,-6,6,7,6,1.5,'#8b502f')}
@@ -1745,8 +1758,8 @@ const gaugeX=i=>127+168*i
 const handleX=i=>89+103*i
 const detentY=i=>370-i*45
 const turnNames=['Go  →','←  Go','Cross','Mill','Quay']
-function cabinet(service=false){
- const cv=canvas(1180,956),g=cv.getContext('2d');g.scale(2,2)
+function cabinet(k,service=false){
+ const cv=canvas(round(590*k),round(478*k)),g=cv.getContext('2d');g.scale(k,k);g.whole=true
  box(g,4,9,582,465,22,'#241719')
  box(g,4,4,582,458,22,grad(g,0,467,'#f3cc80','#3d2722','#7a482c','#3c271e'))
  box(g,8,7,574,447,19,grad(g,6,455,'#83a17a','#395642','#0a2f2c','#57705d'))
@@ -1816,8 +1829,8 @@ function switchbox(s,api){
  api.show('Points and signals',host=>{
   const P=stage(host,'Set five levers to match the inspection slip. Each notch adds the values engraved on its brass plate. Press keys 1 to 5 to cycle or drag a handle.')
   const {cv,g}=P,disc=s.discover
-  const board=cabinet()
-  const resize=()=>P.resize(594,478)
+  let board
+  const resize=()=>{P.resize(594,478,true);board=cabinet(P.k)}
   resize();P.listen(window,'resize',resize)
   signalWorks(P,s,'shed',489,443)
   let detents=disc.pointLevers??=[0,0,0,0,0]
@@ -1876,18 +1889,17 @@ function switchbox(s,api){
   function draw(dt){
    time+=dt
    g.clearRect(0,0,594,478)
-   g.drawImage(board,0,0,590,478)
+   g.drawImage(board,0,0,board.width/P.k,board.height/P.k)
    const smooth=s.calm?1:min(1,dt*15)
    for(let i=0;i<3;i++){
     const x=gaugeX(i),y=101,n=reading(detents,i)
     needles[i]+=(n-needles[i])*smooth
     const a=angle(needles[i])+(!s.calm&&time-changed<.27&&focus>=0&&ratio[focus][i] ? sin((time-changed)*65)*.016:0)
-    g.save();g.translate(x,y);g.rotate(a)
-    poly(g,'#6a2e1c66',0,-52,-3,13,5,13)
-    poly(g,'#832014',0,-55,-3,-14,-3,10,3,10,3,-14)
-    line(g,0,-49,-1,-13,1,'#f75326')
-    oval(g,0,0,6,6,ink);rivet(g,0,0)
-    g.restore()
+    const turn=(...p)=>p.map((v,j)=>j%2?y+p[j-1]*sin(a)+v*cos(a):x+v*cos(a)-p[j+1]*sin(a))
+    poly(g,'#6a2e1c66',...turn(3,-50,0,15,8,15))
+    poly(g,'#832014',...turn(-.6,-55,-3,-14,-3,10,3,10,3,-14,.6,-55))
+    line(g,...turn(0,-49,-1,-13),1,'#f75326')
+    oval(g,x,y,6,6,ink);rivet(g,x,y)
     const color=count>i?n===targets[i]?'#75f8a0':'#ec532b':'#4b382b'
     oval(g,x,169,7.5,7.5,color);rect(g,x-4,164,5,2.5,'#ffda98a6')
     if(count>i)glow(g,x,169,solved?26:15,color+'88')
@@ -1939,8 +1951,9 @@ function signalTurn(s,api){
  FieldActivities.start(s,'signals')
  api.show('Signal box',host=>{
   const P=stage(host,'Work the junction. Red levers clear the signals. Orange, cream and blue set the points. Press 1 to 5 to throw a lever.')
-  const {cv,g}=P,board=cabinet(true)
-  const resize=()=>P.resize(594,478)
+  const {cv,g}=P
+  let board
+  const resize=()=>{P.resize(594,478,true);board=cabinet(P.k,true)}
   resize();P.listen(window,'resize',resize);signalWorks(P,s,'shed',489,443)
   let q=Junction.sound(d.signalTurn)?d.signalTurn:Junction.begin(d.signalTurns||0,s.day||1)
   if(q.done)q=Junction.begin(d.signalTurns||0,s.day||1)
@@ -2047,13 +2060,15 @@ function signalTurn(s,api){
    for(let i=chimes.length-1;i>=0;i--)if(t>=chimes[i][0]){
     const [,n,dir]=chimes.splice(i,1)[0];strike(api,n,.5,dir===1?'shed':'halt')
    }
-   g.clearRect(0,0,594,478);g.drawImage(board,0,0,590,478)
+   g.clearRect(0,0,594,478);g.drawImage(board,0,0,board.width/P.k,board.height/P.k)
    const smooth=s.calm?1:min(1,dt*15)
    for(let i=0;i<5;i++)shown[i]+=(q.levers[i]-shown[i])*smooth
    const lit=t-flashAt<1.8&&(s.calm||sin((t-flashAt)*11)>-.2)?flash:-1
    const y=!s.calm&&t-hop<.5?200-abs(sin((t-hop)*12.6))*5:200
    g.save();g.translate(18,16)
+   g.whole=false
    junctionView.draw(g,s,q,{t,dark:night(s),gold:s.minute<510||s.minute>1020,arms:shown,flash:lit,dog:{x:512,y,dir:look}})
+   g.whole=true
    g.restore()
    for(let i=0;i<5;i++){
     const x=handleX(i),age=t-jolt[i]
@@ -3039,7 +3054,9 @@ function bellBox(s,api){
   const {g,cv}=P
   if(halt)signalWorks(P,s,'halt',668,458)
   else signalWorks(P,s,'shed',780,470)
-  const resize=()=>P.resize(574,514)
+  const gx=i=>58+65*i
+  let base
+  const resize=()=>{P.resize(574,514,true);base=chassis(P.k)}
   resize();P.listen(window,'resize',resize)
   // The box fills a wide window, so a pop-up would land on its buttons.
   // Upright, there is open ground below it and room for larger letters.
@@ -3048,7 +3065,6 @@ function bellBox(s,api){
    if(innerHeight>innerWidth){api.toast(words,ms);return}
    told=words;tellTo=time+ms/1000;P.say(words)
   }
-  const gx=i=>58+65*i
   function play(n,volume=1){
    if(!n)return
    pressed[n]=time;strike(api,n,.78*volume,room)
@@ -3128,9 +3144,9 @@ function bellBox(s,api){
   }
   // Dark varnished oak and worn enamel. Bake the wood, cloth impressions
   // and perforations once; moving the levers never changes their grain.
-  function chassis(){
-   const c=canvas(1148,1028),b=c.getContext('2d')
-   b.scale(2,2)
+  function chassis(k){
+   const c=canvas(round(574*k),round(514*k)),b=c.getContext('2d')
+   b.scale(k,k);b.whole=true
    const rim=(x,y,w,h,col)=>box(b,x,y,w,h,8,col)
    rim(3,9,568,503,'#231519')
    rim(4,3,566,500,grad(b,3,500,'#f3c275','#854227','#442623','#9e5729'))
@@ -3167,18 +3183,15 @@ function bellBox(s,api){
    b.save();b.beginPath();b.roundRect(6,5,560,494,12);b.clip();grit(b,573,504,3200);b.restore()
    return c
   }
-  const base=chassis()
   function gong(j){
    let dt=time-pressed[j],hot=dt<.29
    const x=287+(2-j)*175,r=42+3*j
    const wobble=!s.calm&&hot?sin(80*dt)*2*(1-dt/.3):0
    g.save();g.translate(x+wobble,70)
    oval(g,1,7,r+7,r+6,'#1e1118aa')
-   const metal=g.createRadialGradient(-15,-22,5,-3,-1,r)
-   for(const [v,c] of [[0,'#fff4b7'],[.26,'#d79948'],[.58,'#986027'],[.75,'#72442a'],[1,'#291a1a']])metal.addColorStop(v,c)
    oval(g,0,0,r+5,r+5,ink)
    oval(g,0,0,r+3,r+3,grad(g,-r,r*2,'#fff2a0','#996635','#3e2519','#e29b48'))
-   oval(g,0,0,r,r,metal)
+   crisp().dome(g,0,0,r,['#fff4b7','#e0a552','#b87a38','#8a5529','#5e3726','#291a1a'])
    ring(g,0,0,r-4,2,'#ffc56782',3.96,5.69)
    ring(g,0,0,r-9,2,'#69321740')
    ring(g,0,0,r-13,1,'#ffc86741')
@@ -3199,7 +3212,7 @@ function bellBox(s,api){
     run.n++;run.at+=.28
    }
    if(run&&time>run.end)run=null
-   g.drawImage(base,0,0,574,514)
+   g.drawImage(base,0,0,base.width/P.k,base.height/P.k)
    for(let i=1;i<=3;i++)gong(i)
    text(g,(halt?'HOLLOW HALT':'SIGNAL WORKS')+'   /   '+(free?'CLUTCH FREE':'MATCH THE ROLL'),287,164,18)
    for(let i=0;i<8;i++){

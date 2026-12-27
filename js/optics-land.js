@@ -36,12 +36,37 @@ window.OpticsLand=(()=>{
   top(dark,-4,18,-9,13,-4,14,-6,9,-2,10,0,-1,3,4,3,9,7,6,6,13,10,15)
   top(moss,0,-1,3,4,2,9,7,6,6,13,10,15,2,13,-2,9)
  }
- function rocks(g,x,y,r){
+ // Lake boulders, sunlit from the upper left. A low slab, a round one and a
+ // cracked block, so that a run of them never looks stamped.
+ function rocks(g,x,y,r,kind=0){
   const p=SceneRaster.shape(g)(x,y,r/50,r/50)
-  p('#20304b',-31,1,-25,-11,-19,-13,-6,-24,7,-22,11,-18,21,-15,30,-1,15,2)
-  p('#62596a',-27,-1,-17,-10,-11,-18,-4,-21,10,-19,20,-14,28,-1,17,-4,14,0,4,-5,-1,0)
-  p('#be956e',-21,-8,-10,-20,2,-23,11,-17,17,-14,22,-7,9,-12,5,-6,-4,-11,-8,-7)
-  p('#ffe3a1',-13,-16,-4,-23,8,-22,18,-13,6,-17,1,-14,-4,-18)
+  const {box,noise}=SceneRaster.pens(g),ink='#3b3f5c',shade='#62596a',mid='#8d7371',warm='#be956e',sun='#ffe3a1'
+  if(kind===1){
+   p(ink,-42,1,-40,-6,-32,-13,-17,-18,4,-17,24,-12,38,-5,43,1)
+   p(shade,-41,0,-39,-6,-31,-12,-17,-17,4,-16,23,-11,37,-5,42,0)
+   p(mid,-39,-4,-31,-12,-17,-17,-4,-17,-9,-9,-20,-4)
+   p(warm,-31,-12,-17,-17,4,-16,23,-11,31,-7,14,-9,-2,-9,-20,-7,-34,-7)
+   p(sun,-29,-13,-17,-17,3,-16,17,-13,2,-13,-16,-11)
+  }else if(kind===2){
+   p(ink,-27,1,-29,-13,-23,-26,-9,-32,6,-31,18,-24,25,-11,27,1)
+   p(shade,-26,0,-28,-13,-22,-25,-9,-31,6,-30,17,-23,24,-11,26,0)
+   p(mid,-26,0,-28,-13,-22,-25,-9,-31,-5,-20,-9,-9,-7,0)
+   p(warm,-26,-9,-22,-25,-9,-31,5,-30,0,-22,-9,-18,-14,-8)
+   p(sun,-20,-24,-9,-31,5,-30,12,-26,0,-25,-10,-22,-17,-17)
+   p(ink,4,-29,7,-19,3,-10,6,0,3,0,0,-10,4,-19,1,-29)
+  }else{
+   p(ink,-33,1,-34,-9,-27,-20,-12,-26,5,-25,20,-19,30,-7,32,1)
+   p(shade,-32,0,-33,-9,-26,-19,-12,-25,5,-24,19,-18,29,-7,31,0)
+   p(mid,-32,-3,-33,-9,-26,-19,-12,-25,2,-24,-6,-13,-17,-6)
+   p(warm,-29,-12,-24,-19,-12,-25,5,-24,17,-18,9,-16,-3,-15,-13,-10)
+   p(sun,-22,-19,-12,-25,4,-24,11,-21,0,-20,-11,-17)
+  }
+  // Lichen and small breaks in the face, following the lie of the stone.
+  const tall=[21,14,28][kind]*r/50,wide=[27,36,22][kind]*r/50
+  for(let i=0;i<r*.8;i++){
+   const v=noise(x+i*7),half=wide*(1-v*v*.75),u=(noise(x*3+i)-.5)*2*half
+   box(x+u,y-1-v*(tall-2),1+floor(noise(i+x)*4),1,u<half*.1?(i%3?'#d9ae7c':'#a07f72'):i%3?'#544c62':'#80706f')
+  }
  }
  // Carry the exact profile down into the water. Rows form small steps
  // along the shore and lengthen toward the near edge of the reflection.
@@ -87,12 +112,19 @@ window.OpticsLand=(()=>{
    const x=308+i*30
    pine(bank,x,210,(117-(x-321)*.22)*(.74+noise(i)*.6),27-i*.8,true)
   }
-  for(let i=0;i<31;i++){
-   const x=318+i*13+noise(i)*7
-   rocks(bank,x,211+round(sin(i)*2),17+noise(i+60)*24)
-   if(i%4<2)moss(bank,x-9,199+sin(i)*4,22+noise(i+8)*19,10)
-   if(i%2)rocks(bank,x+9,214,6+noise(i+34)*14)
+  // Big stones stand at the back. They shrink toward the end of the point,
+  // where the last ones sit apart in the shallows.
+  const tail=x=>clamp((742-x)/150)
+  for(let i=0;i<15;i++){
+   const x=round(306+i*28+noise(i+3)*14),size=(38+noise(i+60)*22)*(.34+.66*tail(x))
+   rocks(bank,x,213,size,floor(noise(i*5+2)*3))
+   if(noise(i+17)<.8*tail(x)+.1)moss(bank,x-size*.42,212-size*(.4+noise(i+8)*.12),size*.8,10)
   }
+  for(let i=0;i<20;i++){
+   const x=round(300+i*21+noise(i+31)*16)
+   if(noise(i+44)>.27)rocks(bank,x,215-floor(noise(i+9)*2),(13+noise(i+34)*17)*(.45+.55*tail(x)),floor(noise(i*7+5)*3))
+  }
+  rocks(bank,729,214,13,1)
   g.drawImage(bank.canvas,0,0)
   reflect(g,bank.canvas,302,214,437,128)
   return g.canvas
