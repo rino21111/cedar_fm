@@ -76,12 +76,14 @@ window.MusicStudio=(()=>{
    g.clip(new Path2D('M0 0H1280V720H0Z M240 147H375V192H240Z'),'evenodd')
   }
   g.save()
-  g.clip(new Path2D('M90 31H265V185H212V225H207V263H141L121 294V303H114V289H103V350H90Z M1023 31H1195V168H1092V198H1023Z'))
+  g.clip(new Path2D('M90 31H265V185H212V225H207V263H141L121 294V305H133V350H90Z M1023 31H1195V168H1092V198H1023Z'))
   panels(90,31,175,320)
   panels(1023,31,172,203)
   const base=g.createLinearGradient(0,250,0,347)
   base.addColorStop(0,'#130e2400');base.addColorStop(1,'#170d1d96')
   r(90,250,100,100,base)
+  // The worktop shades the boards between the wall and its front leg.
+  r(122,305,12,45,'#140c1a8c')
   glow(77,102,110,night?'7e':'59')
   glow(1206,102,133,night?'9e':'69')
   glow(189,219,82,'89')
