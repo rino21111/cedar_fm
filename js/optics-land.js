@@ -256,91 +256,14 @@ window.OpticsLand=(()=>{
    if(light&&dy<0)a('#ffe268',21,-2,26,-6,31,1,26,-2)
   }
  }
- function peg(g,x,y,r=5){
-  const {oval,dot}=SceneRaster.pens(g)
-  oval(x,y+1,r+1,r+1,'#251926');oval(x,y,r,r,'#714039')
-  oval(x,y-1,r-1,r-1,'#b07548');dot(x-2,y-r+1,'#ffde8a',r)
-  dot(x-r+1,y,'#40252a',2*r-2)
- }
- function copper(g,x,y,w,dy=0,steel=false){
-  const {line,dot,noise}=SceneRaster.pens(g)
-  const colors=steel?['#172339','#536470','#8a8c7a','#394451']:['#3c1927','#9e422d','#d46d3c','#7b2924']
-  for(let i=0;i<w;i++){
-   const n=i/w,b=y+dy*n,h=i%87
-   line(x+i,b,x+i,b+22,colors[0])
-   line(x+i,b+2,x+i,b+17,h<4?colors[1]:colors[2])
-   line(x+i,b+7,x+i,b+17,h<3?colors[0]:colors[1])
-   line(x+i,b+13,x+i,b+17,h<8?colors[1]:colors[3])
-   if(h===3)line(x+i,b+2,x+i,b+19,'#dc9c6d')
-   if(sin(i*.049)+sin(i*.21)>-.33)dot(x+i,b+2,'#ffdc91')
-   if(noise(i)>.94)dot(x+i,b+9,'#542d30',4)
-   if(h===73)peg(g,x+i-5,b+11,3)
-  }
- }
- // The high light on a snow cap falls away into lilac along its lip.
- function crag(g,x,y,w,h,snow=false){
-  const p=SceneRaster.shape(g)(x,y,w/94,h/44)
-  p('#22233e',-51,31,-37,12,-19,3,-5,0,13,0,38,10,50,25,45,36,23,40,-4,45,-36,39)
-  p('#44405c',-48,30,-31,12,-5,2,10,1,35,11,47,27,35,33,17,26,13,35,-5,40,-19,33,-33,35)
-  p('#82707a',-37,21,-20,6,2,1,27,8,41,20,28,16,20,22,11,16,3,26,-7,20,-12,29,-25,23,-40,30)
-  p(snow?'#728cca':'#bc986b',-36,19,-20,5,-9,2,7,1,23,7,34,17,12,12,-1,21,-6,15,-19,22,-13,14)
-  p(snow?'#cadcff':'#f2c67c',-34,18,-24,6,-4,0,10,0,30,6,39,15,24,11,20,17,1,12,-7,17,-13,11)
-  p(snow?'#fffceb':'#ffeca3',-31,12,-16,2,1,0,12,0,22,5,10,6,-2,4,-8,9,-15,8)
-  p('#332b43',-16,38,-6,32,-3,22,8,18,5,24,-2,26,-1,34)
-  p('#68687a',30,21,23,29,29,38,29,30,37,27)
- }
  function foreground(id,patch){
-  // Branches, signs and cut wood in the source are registered to
+  // Branches, roofs and cut stone in the source are registered to
   // each bird's feet. Leave their weathered edges visible through
   // the lens. Add support only where a new layer changes the perch.
   if(id==='island'){
    patch(1011,105,241,127,g=>{
     limb(g,[[1027,151,6],[1072,158,11],[1103,152,14],[1121,148,15],[1184,129,12],[1232,121,7]])
     fan(g,1086,161,-65,53)
-   })
-  }else if(id==='halt'||id==='haltline'){
-   patch(1340,161,301,238,g=>{
-    const {box,dot,noise}=SceneRaster.pens(g)
-    for(let u=-65;u<=66;u++){
-     const x=1478+u,y=203+round(71-Math.sqrt(71*71-u*u))
-     box(x,y,1,16,'#182131')
-     box(x,y+2,1,11,'#1e504b');box(x,y+3,1,3,'#408068')
-     if(noise(u)>.18)dot(x,y+2,u<32?'#fff297':'#a79651')
-    }
-    for(const x of [1436,1521]){
-     copper(g,x-5,210,10,3,true)
-     peg(g,x-1,222)
-    }
-   })
-  }else if(id==='station'){
-   patch(0,310,370,103,g=>copper(g,0,342,364,-1,true))
-   patch(919,107,621,152,g=>{
-    copper(g,919,143,608,0,true)
-    for(const x of [1083,1402])peg(g,x,174,9)
-   })
-   patch(1551,550,276,127,g=>{copper(g,1580,577,235,0,true);peg(g,1608,610,12)})
-  }else if(id==='crest'){
-   patch(2450,564,274,182,g=>{
-    crag(g,2583,636,175,99,true)
-    crag(g,2605,592,125,68,true)
-   })
-   patch(846,299,389,143,g=>{
-    copper(g,884,334,164,-1)
-    const p=SceneRaster.shape(g)(969,334,.81,1)
-    p('#aebeff',-116,16,-109,-8,-85,-16,-15,-9,35,-17,96,-5,103,22,89,10,82,15,66,4,5,1,-29,8,-77,2,-80,9)
-    p('#fff5d5',-108,5,-95,-11,-25,-9,39,-17,76,-9,93,0,38,-5,3,1,-63,-4)
-   })
-   patch(1257,775,402,175,g=>{
-    const p=SceneRaster.shape(g)(1427,848)
-    p('#9db5eb',-139,43,-53,21,-14,4,34,-2,86,1,54,8,92,11,-38,25,-19,28)
-    p('#fff8dc',-122,25,-36,4,15,4,-3,11,-42,13)
-    crag(g,1535,814,97,48,true)
-   })
-  }else if(id==='saddle'){
-   patch(1311,634,526,223,g=>{
-    crag(g,1418,699,129,57,true)
-    crag(g,1641,708,168,62,true)
-    crag(g,1731,740,97,54)
    })
   }
  }
