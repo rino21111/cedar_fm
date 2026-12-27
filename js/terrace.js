@@ -293,7 +293,7 @@ window.Terrace=(()=>{
   ctx.drawImage(art.feeder??=feeder(img),-31.5,0,63,116.25)
   ctx.restore()
   window.Perch?.tubes(ctx,s,v,t,img)
-  Hearth.patio(ctx,t,night,s.rain,s.pizza?.fire||PizzaFire.cold(),s.deckArt==='refined')
+  Hearth.patio(ctx,t,night,s.pizza?.fire||PizzaFire.cold(),s.deckArt==='refined')
  }
  const front=(ctx,img,s,v,t,night)=>porch(ctx,img,layers(img,null,s.deckArt==='refined'),s,v,t,night)
  const floor=img=>layers(img,null,true).floor

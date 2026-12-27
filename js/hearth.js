@@ -638,20 +638,12 @@ window.Hearth=(()=>{
   c.drawImage(splitWood,45,58.5,24.75,15.75)
   c.restore()
  }
- function patio(c,t,night,rain,fire,refined=false){
+ function patio(c,t,night,fire,refined=false){
   const size=Math.round(side*SceneRaster.scale),image=fire?kiln(night,true,refined):plate(size,night)
   if(!image)return
   c.save();c.translate(831,base)
-  // Each leg meets a contact shadow. Sun from the valley falls down-left.
-  if(!night){
-   c.save();c.globalAlpha=.35*(1-rain*.8);c.fillStyle='#1b1023'
-   c.beginPath();c.moveTo(-59,-16);c.lineTo(59,-16);c.lineTo(-21,47)
-   c.lineTo(-30,47);c.quadraticCurveTo(-69,78,-122,70)
-   c.lineTo(-126,64);c.lineTo(-137,64);c.lineTo(-128,56)
-   c.lineTo(-117,56);c.lineTo(-127,45);c.lineTo(-139,45)
-   c.closePath();c.fill()
-   c.restore()
-  }
+  // Each leg meets a contact shadow. DeckBoards takes the sun off the
+  // boards behind the oven, so the two never overlap.
   glow(c,0,-3,101,18,'#140819ea')
   for(const x of [-53,45])glow(c,x,-1,16,4,'#0a0618ef')
   if(night){
