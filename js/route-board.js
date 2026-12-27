@@ -117,7 +117,8 @@ window.RouteBoard=(()=>{
   box(g,6,5,W-12,H-17,10,grad(g,0,H,'#537b72','#32504c','#1b3337'))
   for(let i=0;i<1500;i++)rect(g,8+floor((W-16)*noise(i*27)),7+floor((H-22)*noise(i+673)),1+floor(2*noise(i+2)),1,i%3?'#dceab21a':'#20141b38')
   chips(g,8,7,W-18,34,60,5);chips(g,8,H-24,W-18,10,40,90)
-  for(const u of [17,W-17])for(const v of [16,H-22])screw(g,u,v,u*v)
+  // The close button has the fourth corner.
+  for(const [u,v] of [[17,16],[17,H-22],[W-17,H-22]])screw(g,u,v,u*v)
   box(g,x-3,y-3,w+6,h-12,6,'#1a1118');box(g,x-1.5,y-1.5,w+3,h-15,5,'#d9ab6c')
   box(g,30,11,W-(p===tall?84:60),28,5,'#17282b')
   return c
@@ -167,6 +168,11 @@ window.RouteBoard=(()=>{
    const [u,v,pw,ph]=p.pic
    b.save();b.beginPath();b.roundRect(u,v,pw,ph-18,4);b.clip();b.imageSmoothingEnabled=false;b.drawImage(pic,u,v,pw,ph)
    ways(b);b.restore()
+   // Set the close button into the corner plate, beside the title strip.
+   const shut=document.getElementById('back')?.offsetHeight||38,k=r.width/w
+   const inset=max(18*a*k,8*a*k+shut/2)
+   root.closest?.('#modal')?.style.setProperty('--shut-x',round(r.width-(x+p.W*a)*k+inset-shut/2)+'px')
+   root.closest?.('#modal')?.style.setProperty('--shut-y',round(max(4,(y+25*a)*k-shut/2))+'px')
    // Glass over the enamel
    b.save();b.beginPath();b.rect(u,v,pw,ph-18);b.clip();b.globalAlpha=.07;b.fillStyle='#fff';b.beginPath();b.moveTo(u+pw*.42,v);b.lineTo(u+pw*.62,v);b.lineTo(u+pw*.18,v+ph);b.lineTo(u-pw*.02,v+ph);b.fill();b.restore()
    for(const id of places){

@@ -109,7 +109,8 @@
 .fj-name,.fj-sample-label span{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .fj-day,.fj-type,.fj-number,.fj-serial{white-space:nowrap}
 .fj-list{position:relative}
-.fj-list-days .fj-number{width:3.1em;flex:none}
+.fj-number{min-width:1.55em;flex:none}
+.fj-list-days .fj-number{width:3.1em}
 .fj-list .fj-signature{height:21%;width:42%;image-rendering:pixelated;position:absolute;bottom:1%;right:3%;pointer-events:none}
 .fj-mini .fj-signature{max-width:130%;max-height:115%;width:130%;height:115%;left:-18%}
 .fj-sub:has([data-section=days]){justify-content:flex-start;gap:1.6em}
