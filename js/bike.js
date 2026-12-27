@@ -1524,7 +1524,7 @@ function trolley(g,x,y,t,angle,s){
  grip(g,s,dx-2+28*lean,dy-78,-34*cos(angle*.27),-117-34*sin(angle*.27),14)
  g.restore()
 }
-function slip(g,x,y,count,number,nightMode=false,errors=null){
+function slip(g,x,y,count,number,nightMode=false,errors=null,note=null){
  // On the return loop, the inspector pencils the stopping error onto
  // the same punched card. The original ABC readings remain intact.
  if(errors){
@@ -1538,7 +1538,8 @@ function slip(g,x,y,count,number,nightMode=false,errors=null){
  g.save();g.translate(x,y)
  box(g,-99,-3,198,57,6,'#24181ee3');box(g,-96,0,192,50,4,nightMode?'#d9ad73':'#f5d698')
  rect(g,-93,3,186,2,'#b3784a');rect(g,-93,44,186,2,'#b3784a')
- for(let j=0;j<3;j++){
+ if(note)note.forEach((words,i)=>text(g,words,0,21+i*18,16,'#513023'))
+ else for(let j=0;j<3;j++){
   const xx=(j-1)*60
   if(j<2)for(let k=0;k<5;k++)rect(g,xx+29,k*8+6,1,4,'#a66c40')
   text(g,'ABC'[j],xx-13,31,18,'#77482b')
@@ -1875,7 +1876,7 @@ function switchbox(s,api){
     oval(g,x,169,7.5,7.5,color);rect(g,x-4,164,5,2.5,'#ffda98a6')
     if(count>i)glow(g,x,169,solved?26:15,color+'88')
    }
-   slip(g,295,185,count,targets)
+   slip(g,295,185,count,targets,false,null,!count&&['Take the handcar','for dial readings'])
    for(let i=0;i<5;i++){
     const x=handleX(i)
     shown[i]+=(detents[i]-shown[i])*smooth
@@ -1890,10 +1891,6 @@ function switchbox(s,api){
     box(g,55,185,483,51,5,grad(g,185,51,'#38645a','#1c432e'))
     text(g,disc.railSignal?'Line clear':'Unbolted   ·   Open the shed doors',295,218,20,'#ffedb0')
     g.restore()
-   }else if(!count){
-    box(g,185,186,221,48,4,'#eaca8b')
-    text(g,'Take the handcar',295,206,16,'#513023')
-    text(g,'for dial readings',295,224,15,'#513023')
    }
   }
   check();P.run(draw)
