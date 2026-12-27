@@ -226,7 +226,7 @@ window.FernGrove=(()=>{
  // The old tree tilts towards the pool, widening at the buttress and
  // opening into the fork at the top. Keep the deep furrows continuous
  // even where a band of sun reaches across several flutes at once.
- function trunk(g,p){
+ function trunk(g,p,shaded){
   const {box}=SceneRaster.pens(g)
   for(let y=0;y<395;y++){
    const rise=y/395
@@ -243,7 +243,7 @@ window.FernGrove=(()=>{
     if(end<=edge)continue
     const w=end-edge
     const streak=y+edge*.71+6*curve
-    const beam=streak>242&&streak<266||streak>279&&streak<291||streak>345&&streak<351
+    const beam=!shaded&&(streak>242&&streak<266||streak>279&&streak<291||streak>345&&streak<351)
     const k=round(1.5+u*4.2+sin(j*13.7)*1.3+curve*.56-(y<86&&j>6?1.3:0)-(rise>.83?1:0)+(beam&&u>.38?3.2:0))
     const tone=n=>bark[min(10,max(0,k+n))]
     box(edge,y,w,1,tone(-2))
@@ -308,11 +308,11 @@ window.FernGrove=(()=>{
   a('#364928',-12,75,-1,68,-5,81,10,72,25,81,34,96,6,86,-8,90,-23,95)
   a('#818d2c',-7,87,-3,81,7,76,14,77,21,83,10,81,9,85,4,82)
  }
- function giant(g,pen,p){
+ function giant(g,pen,p,shaded){
   p('#13212d',0,331,138,315,169,422,202,443,234,457,266,494,285,507,255,517,191,515,110,520,0,526)
   p('#102338',0,40,109,12,61,252,0,247)
   for(let j=0;j<7;j++)tassel(pen,j*14-9,47+8*sin(j*4),-33,57,cedar,j%2?3:4)
-  trunk(g,p)
+  trunk(g,p,shaded)
   branch(pen,p)
   root(pen(149,366,.91,.85),true)
   root(pen(29,371,-.76,.9),false)
@@ -398,8 +398,8 @@ window.FernGrove=(()=>{
    spray(pen(x,y,w,w),sun,5,true)
   }
  }
- function paint(g){
-  tips.length=0
+ function paint(g,shaded){for(const _ of steps(g,shaded));}
+ function*steps(g,shaded){
   const source=document.createElement('canvas')
   source.width=1280;source.height=524
   source.getContext('2d').drawImage(g.canvas,0,0)
@@ -407,12 +407,19 @@ window.FernGrove=(()=>{
   g.save()
   g.clip(new Path2D('M0 0H1280V118L870 236L872 243L979 240V332L927 334L752 325H485L410 331L258 337L145 342H0Z'))
   valleyView(g,pen,p)
+  yield
   trunks(pen,p)
+  yield
   ledges(pen,p)
+  yield
   bank(pen,p)
-  shafts(g,p)
+  yield
+  if(!shaded)shafts(g,p)
   g.restore()
-  giant(g,pen,p)
+  giant(g,pen,p,shaded)
+  yield
+  // Both plates hang the same shoots, so the last crown names them all.
+  tips.length=0
   crown(g,pen,p)
   // A sword fern growing out of the gap between the buttresses.
   const {plants}=LakeFerns.stand([
@@ -458,5 +465,5 @@ window.FernGrove=(()=>{
   shrub(pen,x,y,w,h,4,brushSun)
   tassel(pen,x+w*.43,y-h*.5,w*.23,h*.93,cedar,4)
  }
- return {paint,animate,moss,pine,shrub,boulder,spray,tassel,cedar,shade,valley,mist,sun}
+ return {paint,steps,animate,moss,pine,shrub,boulder,spray,tassel,cedar,shade,valley,mist,sun}
 })()

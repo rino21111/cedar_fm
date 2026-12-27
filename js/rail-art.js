@@ -11,14 +11,16 @@ window.RailStops=(()=>{
  }
  // A shallow cut through the gravel. The high, rough shoulder at the
  // sleepers runs out into fine dust where the handcar is wheeled away.
- function ballast(g){
+ function ballast(g,shaded){
   const {box,oval,dot,line,noise}=SceneRaster.pens(g),shade=SceneRaster.dapple(noise)
   const tones=['#51425b','#6a515c','#96635b','#bf805d','#dd9862','#f4b269','#ffcb78']
   const sun=(x,y)=>{
    const a=x*.012+y*.032,b=y*.046-x*.003
-   return .29+.19*sin(.0068*x-2.3)+.12*cos(.011*x+.018*y)
+   const light=.29+.19*sin(.0068*x-2.3)+.12*cos(.011*x+.018*y)
     +.11*cos(x*.013+y*.049)+.10*sin(x*.002-y*.048)
     +.85*shade(a,b)+.37*shade(a*3.4,b*2.6)+.17*shade(a*11,b*6)
+   // Under cloud the dust is nearly one colour.
+   return shaded?.25+.1*light:light
   }
   for(let x=0;x<1280;x+=2){
    const top=529+floor(noise(x)*6)
@@ -63,8 +65,8 @@ window.RailStops=(()=>{
    }
   }
  }
- function works(g){
-  ballast(g)
+ function works(g,s,key,shaded,night){
+  ballast(g,shaded)
   const p=SceneRaster.pens(g),{box,oval,dot,noise,line}=p,shape=SceneRaster.shape(g)(0,0)
   // Radiused signal hood, riveted to the bracket behind the glass.
   const x=1077,y=151
@@ -133,15 +135,17 @@ window.RailStops=(()=>{
    }
    for(const y of [265,449])peg(p,x+7,y)
   }
-  shape('#ffb23668',639,250,704,250,707,275,677,289,685,291,658,314,554,379,576,352,548,361,590,321,606,320,600,315,641,276,615,280)
-  shape('#ffcf6b3e',574,307,593,301,563,329,532,344)
-  shape('#ffbc4859',703,341,703,388,643,442,667,404,615,431,654,383)
-  shape('#f98c2152',550,420,567,416,517,460,488,460)
-  for(const [x,y] of [[577,309],[639,286],[668,389],[522,404],[681,422],[595,351]]){
-   for(let j=0;j<25;j++){
-    const u=x+34*noise(j+x),v=y-(u-x)*.74+19*noise(j+y)
-    if(u>703)continue
-    box(u,v,1+j%5,1+j%3,j%3?'#ffbe4e55':'#ffda854d')
+  if(!shaded&&!night){
+   shape('#ffb23668',639,250,704,250,707,275,677,289,685,291,658,314,554,379,576,352,548,361,590,321,606,320,600,315,641,276,615,280)
+   shape('#ffcf6b3e',574,307,593,301,563,329,532,344)
+   shape('#ffbc4859',703,341,703,388,643,442,667,404,615,431,654,383)
+   shape('#f98c2152',550,420,567,416,517,460,488,460)
+   for(const [x,y] of [[577,309],[639,286],[668,389],[522,404],[681,422],[595,351]]){
+    for(let j=0;j<25;j++){
+     const u=x+34*noise(j+x),v=y-(u-x)*.74+19*noise(j+y)
+     if(u>703)continue
+     box(u,v,1+j%5,1+j%3,j%3?'#ffbe4e55':'#ffda854d')
+    }
    }
   }
   box(493,249,216,12,'#1a0c257a');box(493,249,216,4,'#26112493')

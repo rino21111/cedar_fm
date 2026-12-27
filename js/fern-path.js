@@ -10,7 +10,7 @@ window.FernPath=(()=>{
  // cast their own shadows after the stones have been set.
  const bank=[[0,524],[84,523],[153,515],[237,514],[275,511],[339,520],
   [540,524],[730,518],[830,516],[936,525],[971,530],[1105,530],[1279,555]]
- function ground(g,rand){
+ function ground(g,rand,shaded){
   const light=SceneRaster.dapple(rand),edge=new Uint16Array(1280)
   // Light and grain share a two-pixel grid for the bottom 210 rows.
   const shade=new Uint8Array(640*105)
@@ -22,7 +22,7 @@ window.FernPath=(()=>{
    k.addColorStop(.64,c+'ca');k.addColorStop(.75,c)
    return k
   })
-  flecks.length=0
+  if(!shaded)flecks.length=0
   for(let i=1;i<bank.length;i++){
    const [a,y]=bank[i-1],[b,v]=bank[i]
    for(let x=a;x<=b;x++)edge[x]=round(y+(v-y)*(x-a)/(b-a)+1.3*sin(x*.19))
@@ -45,10 +45,10 @@ window.FernPath=(()=>{
       .31*pool(u,945+(y-594)*.83,37)-.19*pool(u,658,90)+.19*pool(u,1264,94)
      const margin=max(0,(y-647)/76,(14-z)/20)
      const sun=crown+leaf+gap-.26-margin*.25
-     const value=4.45+1.5*crown-1.92*margin+min(1,max(-.24,sun+.22))*1.38+
+     const value=shaded?4.3+1.3*crown-1.92*margin+.5*leaf:4.45+1.5*crown-1.92*margin+min(1,max(-.24,sun+.22))*1.38+
       (sun>.24?4.78:sun>.1?4.12:sun>.015?3.14:sun>-.1?1.53:0)
      tone=min(11,max(0,round(value)))
-     if(tone>=7&&tone<=9&&z>20&&x>138&&x<950&&noise(x+y*1280)<.006)flecks.push([x,y])
+     if(!shaded&&tone>=7&&tone<=9&&z>20&&x>138&&x<950&&noise(x+y*1280)<.006)flecks.push([x,y])
      shade[row+(x>>1)]=tone
     }
     if(last!==tone){
@@ -185,11 +185,11 @@ window.FernPath=(()=>{
    }
   }
  }
- function paint(g){
+ function paint(g,shaded){
   let n=36172
   const rand=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296)
   g.save()
-  ground(g,rand)
+  ground(g,rand,shaded)
   openings(g)
   scree(g,rand)
   sorrel(g)
