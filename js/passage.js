@@ -977,7 +977,10 @@ function lightAndWater(g,s,v,t,night,dawn){
   }
  }
  if(sky.fog>0){
-  g.globalAlpha=sky.fog*.68;fill(g,0,0,400,380,ramp(g,0,136,0,380,['#edf1e3','#d3e1e3','#b3cdbf66']))
+  // Fog is pale only while there is light on it. By night it is a thin
+  // blue veil, and the trees still show through.
+  g.globalAlpha=sky.fog*.68*(1-late);fill(g,0,0,400,380,ramp(g,0,136,0,380,['#edf1e3','#d3e1e3','#b3cdbf66']))
+  g.globalAlpha=sky.fog*.5*late;fill(g,0,0,400,380,ramp(g,0,136,0,380,['#2c4377','#3b568c','#22386a66']))
   g.globalAlpha=1
  }
  if(s.rain>.02&&!s.calm){

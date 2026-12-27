@@ -607,6 +607,8 @@ window.Woods=(()=>{
    const shaded=plate(r,img,false,s,true)
    g.globalAlpha=shade;g.drawImage(shaded,0,0,w,540);g.globalAlpha=1
   }
+  // The dock was painted in sunshine. Only its boards need the change.
+  if(r==='lake'&&day&&s.rain>.02&&['clean','balanced','refined'].includes(s.beachArt))beachWood.cloudy(g,clamp(1.6*s.rain-.03))
   const m=s.minute,sun=Math.max(clamp((505-m)/132),clamp((m-971)/112))
   if(dark){
    g.globalAlpha=dusk;g.drawImage(dark,0,0,w,540);g.globalAlpha=1

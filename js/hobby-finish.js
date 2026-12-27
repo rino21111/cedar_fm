@@ -40,7 +40,9 @@ window.HallArt=(()=>{
    }
    if(y%3===0)dot(8,y+387,'#34112736',edge-7)
   }
-  box(8,387,129,66,wash(g,8,0,137,0,'#210f22cf','#40182850',night?'#160e2851':'#4b181500'))
+  // The shade follows the slanted end of the mat and stays off the floor.
+  const shade=wash(g,8,0,137,0,'#210f22cf','#40182850',night?'#160e2851':'#4b181500')
+  for(let y=0;y<=62;y++)box(8,387+y,118-Math.round(.35*y),1,shade)
   box(0,start,8,end-start,'#240f17')
   box(1,start,5,end-start-9,wash(g,0,start,0,end,'#36151a','#783116','#481d17'))
   box(5,start+7,1,end-start-18,'#cb6425a3')

@@ -172,7 +172,7 @@
   Woods.sign(g,57,385,true,'TRAIL',night)
   rope(g,angle,night)
   if(!hasBall){
-   oval(g,538,416,10,3,'#481d1c76')
+   oval(g,538,416,10,3,night?'#0a103076':'#481d1c76')
    Swimmer.ball(g,541,408,8,night)
   }
   if(night||s.minute>1000){

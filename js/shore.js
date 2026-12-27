@@ -261,7 +261,7 @@ window.Shore=(()=>{
    }
    g.globalAlpha=1
    if(!dogBusy()||phase==='pick'||phase==='shake'){
-    oval(500,424,9,3,'#4621248a');Swimmer.ball(g,500,418,7.6,night)
+    oval(500,424,9,3,night?'#0a10308a':'#4621248a');Swimmer.ball(g,500,418,7.6,night)
    }
    if(aimVisible&&aiming()){
     oval(aimAt.x,aimAt.y,10,4,'#fff6c8',false);oval(aimAt.x,aimAt.y,3,1.3,'#fff6c8')
