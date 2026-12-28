@@ -69,16 +69,10 @@ window.InteriorFloor=(()=>{
   }
   rect(g,0,327,1280,393,wash(g,330,720,night?['#1a10387c','#200f324b','#34192b2f','#17112c69']:['#62233145','#f6943514','#f9a44212','#76332446']))
   if(night){
-   for(const x of [472,512,646,688,806,844]){
-    pool(g,x,374,36,95,'#477fff69')
-    for(let y=345;y<436;y++){
-     const u=x-10+round(2*sin(y*.73))+round((x-610)*(y-335)/1090)
-     g.globalAlpha=clamp((435-y)/90)*(.19+.07*sin(y*.9))
-     rect(g,u,y,18+round(sin(y*.27)*3),1,'#448eff')
-     if(y%11===0)rect(g,u+6,y,11,1,'#9df7fc')
-    }
-    g.globalAlpha=1
-   }
+   // Glazed tile gives back each pane in broken runs, and none in the grout.
+   const grout=new Set();for(let j=0;row(j*27)<720;j++)grout.add(row(j*27))
+   for(const x of [492,667,825])for(const d of [-20,20])
+    SceneRaster.shine(g,x+d,340,446,17,['#33509f','#3f68c4','#5c92ea','#9ccdf2'],{level:.8,rise:9,lean:(x+d-627)/1090,skip:v=>grout.has(v)})
    pool(g,150,339,146,76,'#ff9037ac')
    pool(g,1164,350,145,248,'#ff8b3385')
    pool(g,258,556,225,215,'#ff7a1e88')

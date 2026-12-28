@@ -44,7 +44,7 @@ window.RailGlass=(()=>{
   box(0,430,1280,290,'#20071c38')
   for(const x of [161,366,555,745,930,1126]){
    pool(x,470,70,88,'#f776166d')
-   pool(x,466,31,54,'#ffa22680')
+   SceneRaster.shine(g,x,436,496,23,['#e0701f','#f59330','#ffbd55','#ffe28c'],{level:.8,rise:20})
   }
   for(const x of pendants){
    const u=x+(x-640)*.05

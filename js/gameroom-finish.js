@@ -3,46 +3,26 @@
 ;(()=>{
  'use strict'
  const {pool,wash}=HallArt
- const {round,min,sin,cos}=Math
+ const {round,sin,cos}=Math
  const bays=[[348,455],[468,619],[632,808],[823,949]]
  // Sill, cabinet feet, stool, and the strip of cedar beyond the hall.
  const floor=new Path2D(`
  M0 439L62 354H100V355H105V362H115L118 355H316L318 362H329V351H335V342H969V345H974V365H986V344H1046L1044 362H1055L1058 338H1062L1058 374H1068L1071 345H1091L1093 359H1102L1101 343H1105L1108 372H1118L1114 343H1181V365H1194V355L1225 383H1270L1280 475V720H0Z`)
  const project=(x,y)=>round(640+(x-640)*(1+(y-341)/1030))
  const row=z=>round(341+z/(1-z/1030))
- // A bulb in rubbed satin: short broken runs, bright and narrow at the
- // middle, that fray with distance and stop at the seams of the boards.
- function shine(g,x,y,end,half,night){
-  const {dot,noise}=SceneRaster.pens(g)
-  const seams=new Set();for(let j=0;row(j*16)<720;j++)seams.add(row(j*16))
-  g.save()
-  for(let v=y;v<end;v++){
-   if(seams.has(v))continue
-   const k=(v-y)/(end-y),rise=min(1,(v-y)/26),a=rise*(1-k)**.8
-   const f=round(sin(v*.47+x)*3+sin(v*1.86)*2),grain=.72+.28*noise(v*7+x)
-   for(const [c,w,on] of [['#e06a24',1,.34],['#f58a30',.58,.42],['#ffb75c',.27,.5]]){
-    // Pull rows in and out in twos, the size of the painted grain.
-    const l=round(half*w*(.62+.5*noise((v>>1)*13+x+w*50)))
-    g.globalAlpha=a*on*grain*(night?1:.3)
-    dot(x-l+f,v,c,l*2)
-   }
-   if(noise(v*3+x)<.16){
-    g.globalAlpha=a*(night?.62:.3)
-    dot(x+f-round(half*.7*noise(v)),v,'#ffd98f',round(5+half*.4))
-   }
-  }
-  g.restore()
- }
+ const seams=new Set();for(let j=0;row(j*16)<720;j++)seams.add(row(j*16))
+ const amber=['#e06a24','#f58a30','#ffb75c','#ffd98f']
+ const shine=(g,x,y,end,half,night)=>SceneRaster.shine(g,x,y,end,half,amber,{level:night?1:.3,skip:v=>seams.has(v)})
  function boards(g,night){
   const {box,dot,noise}=SceneRaster.pens(g),p=SceneRaster.shape(g)(0,0)
   g.save();g.clip(floor)
   const tones=night?['#241529','#421a1c','#492023','#2c1318']:['#814122','#c26836','#b75f30','#8c4026']
   box(0,330,1280,390,wash(g,0,336,0,720,...tones))
-  const seams=[-30,71,169,30,131,220,106,16,104,196,78,146,31,117,207,42,181,104,33]
+  const joints=[-30,71,169,30,131,220,106,16,104,196,78,146,31,117,207,42,181,104,33]
   for(let j=0;row(j*16)<720;j++){
    const y=row(16*j),b=row(16*j+16)
    for(let i=-2;i<7;i++){
-    const k=i+j*11,a=i*241+seams[j],x=project(a,y),u=project(a+241,y)
+    const k=i+j*11,a=i*241+joints[j],x=project(a,y),u=project(a+241,y)
     if(u<0||x>=1280)continue
     const ink=['#43172421','#f7844410','#f28f380e','#65152122','#d0834e25'][round(4*noise(k))]
     p(ink,x,y,u,y,project(a+241,b),b,project(a,b),b)

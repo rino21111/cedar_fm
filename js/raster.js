@@ -424,6 +424,30 @@ window.SceneRaster=(()=>{
   const noise=i=>abs(Math.sin(i*121.723+68.11)*25712.597)%1
   return {box,dot,line,oval,noise}
  }
+ // A bulb or a pane in a rubbed floor: short broken runs, bright and narrow
+ // at the middle, that fray with distance. Joints between boards stay dark.
+ // Inks run from the wide outer light to the core, then a glint.
+ function shine(g,x,y,end,half,inks,{level=1,skip,rise=26,lean=0}={}){
+  const {round,min,sin}=Math,{dot,noise}=pens(g)
+  g.save()
+  const base=g.globalAlpha*level
+  for(let v=y;v<end;v++){
+   if(skip?.(v))continue
+   const k=(v-y)/(end-y),a=base*min(1,(v-y+1)/rise)*(1-k)**.8
+   const f=round(sin(v*.47+x)*3+sin(v*1.86)*2+lean*(v-y)),grain=.72+.28*noise(v*7+x)
+   for(const [n,w,on] of [[0,1,.34],[1,.58,.42],[2,.27,.5]]){
+    // Pull rows in and out in twos, the size of the painted grain.
+    const l=round(half*w*(.62+.5*noise((v>>1)*13+x+w*50)))
+    g.globalAlpha=a*on*grain
+    dot(x-l+f,v,inks[n],l*2)
+   }
+   if(noise(v*3+x)<.16){
+    g.globalAlpha=a*.62
+    dot(x+f-round(half*.7*noise(v)),v,inks[3],round(5+half*.4))
+   }
+  }
+  g.restore()
+ }
  // Shrink painted details only once, with the same sampling and local
  // contrast as a room. Width and height are in world units. Always draw
  // the resulting cel at integer pixel coordinates, even on flipped plates.
@@ -569,5 +593,5 @@ window.SceneRaster=(()=>{
   }
   g.restore()
  }
- return {vapor,dusk,loadImage,air,sweep,release,stageRaster,bedroom,cel,nativeCel,prepare,fernPool,pens,shape,dapple,stamp,illustration,width,height,snap,hard,slope,thicket,scale}
+ return {vapor,dusk,loadImage,air,sweep,release,stageRaster,bedroom,cel,nativeCel,prepare,fernPool,pens,shine,shape,dapple,stamp,illustration,width,height,snap,hard,slope,thicket,scale}
 })()

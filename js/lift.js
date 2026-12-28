@@ -527,6 +527,14 @@
    rect(g,u,v,j%3?1:2,1,j%3?'#9f462d3a':night?'#10173848':'#fffabe63')
   }
  }
+ let planks
+ function dampPlanks(){
+  const c=document.createElement('canvas');c.width=356;c.height=108
+  const g=c.getContext('2d');g.translate(-780,-515)
+  for(const [x,w] of [[848,31],[957,27],[1064,31]])
+   SceneRaster.shine(g,x,515,622,w,['#a4542f','#d47d38','#f3ac55','#ffd98f'],{level:.6,rise:12})
+  return c
+ }
  const running=s=>window.Upperline?.live(s)??!!s.discover.liftPower
  function platform(g,s,v,t,night){
   const power=running(s)
@@ -551,10 +559,12 @@
    for(const [x,y] of [[411,182],[418,182],[423,187],[426,194],[426,196],[425,197],[425,216],[421,220],[414,222],[407,220],[403.5,216],[403.5,197],[402,196],[402,194],[405,187]])g.lineTo(x,y)
    g.clip();g.globalAlpha=.92;g.drawImage(st,0,0,960,540);g.restore()
    halo(g,414,205,13,'#fff0a8b0')
-   halo(g,309,288,98,'#ff9e323b');halo(g,656,377,96,power?'#ff822552':'#d8431d14')
+   halo(g,309,288,98,'#ff9e323b')
    nightGlass(g,st,power)
    if(power){
     for(const x of [640,800])halo(g,x,264,65,'#ffab3d5e')
+    // The cabin's panes in the damp planks, beyond the painted edge.
+    g.drawImage(planks??=dampPlanks(),585,386.25,267,81)
    }
   }
   if(finish?.relay){
