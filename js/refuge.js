@@ -289,7 +289,9 @@
   const fresh=pages.at(-1)?.day!==s.day
   const last=pages.length-1+Number(fresh)
   let index=last
-  const draft={name:q.name||'',note:''}
+  // An unstamped line is still on the page after a walk around the room.
+  const draft=q.draft||{name:q.name||'',note:''}
+  const jot=(key,text)=>{draft[key]=text;q.draft=draft}
   function turn(j){
    if(j<0||j>last)return
    index=j;api.fx('page',.64);draw()
@@ -312,7 +314,7 @@
    note.maxLength=124;note.rows=3;note.placeholder='A line from the summit…'
    note.setAttribute('aria-label','Leave a note in the register')
    note.value=p?p.note:draft.note
-   note.oninput=()=>{draft.note=note.value}
+   note.oninput=()=>jot('note',note.value)
    UI.grow(note,right.closest('.bh-bench'))
    const foot=node(form,'div','bh-foot')
    const nav=node(foot,'div','bh-nav')
@@ -330,13 +332,13 @@
    }else{
     const press=button(foot,'bh-impress','Stamp page')
     press.type='submit';press.disabled=!name.value.trim()
-    name.oninput=()=>{draft.name=name.value;press.disabled=!draft.name.trim()}
+    name.oninput=()=>{jot('name',name.value);press.disabled=!draft.name.trim()}
     form.onsubmit=e=>{
      e.preventDefault()
      if(!name.value.trim()||pages[index])return
      q.name=name.value.trim()
      const row={name:q.name,note:note.value.trim(),day:s.day,minute:floor(s.minute),night:sky(s)==='Night',weather:weather(s)}
-     pages.push(row)
+     pages.push(row);delete q.draft
      if(pages.length===1)Journal.remember(s,'summitSeal','I pressed the summit stamp into my journal.')
      api.save();api.fx('peg',.89);draw(true)
     }

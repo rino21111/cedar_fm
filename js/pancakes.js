@@ -984,6 +984,8 @@ window.Pancakes=(()=>{
    if(q.phase==='mix'){
     find('[data-portion]').textContent=round(q.flour)+' g   /   '+round(q.milk)+' ml   /   '+Number(q.egg)+' egg'
     find('[data-batch="next"]').disabled=!ready(q)
+    // An empty bowl has nothing to clear.
+    find('[data-batch="reset"]').disabled=!confirm&&!q.flour&&!q.milk&&!q.egg
    }else if(q.phase==='pan'){
     find('[data-plated]').textContent=q.stack.length+' plated  ·  '+(canPour(q)?round(100*q.left/batterVolume(q))+'% batter':q.pan.length+' in pan')
     find('[data-heat]').textContent=q.heat||'Off'
@@ -1134,7 +1136,9 @@ window.Pancakes=(()=>{
    return q.phase==='pan'?[(x-panLeft)/panScale,y/panScale]:[x,y]
   }
   function down(e){
-   if(e.button!==0||hand||confirm||!['mix','pan'].includes(q.phase))return
+   if(e.button!==0||hand||!['mix','pan'].includes(q.phase))return
+   // Going back to the bowl answers the question.
+   if(confirm){confirm=false;card()}
    e.preventDefault();keys=false;focus();refresh()
    const [x,y]=point(e)
    if(q.phase==='mix'){

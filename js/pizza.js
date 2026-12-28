@@ -236,7 +236,9 @@
   const onDough=(q,margin=0)=>distance(q)<=rimAt(q)+margin
   const reading=()=>Math.round(fire.stone/5)*5+'°C'
   function showHeat(){
-   stove.hidden=!prepPhase()&&!(p.phase==='fire'&&p.returnTo)
+   // Once the logs are lit, the large button goes back to the board itself.
+   const back=p.phase==='fire'&&p.returnTo&&(!fire.fuel||A.dressing(p.returnTo))
+   stove.hidden=!prepPhase()&&!back
    if(stove.hidden)return
    const returning=p.phase==='fire'
    const label=returning?'‹ Prep':reading()

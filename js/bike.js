@@ -3412,6 +3412,8 @@ function arrange(g,posy,dark=false,s=null){
 }
 window.Bluebell={flower,arrange}
 
+// Stems picked in the meadow stay in the mug until they are taken home.
+let picking=null
 function bouquet(s,api){
  const field=s.room==='meadow',d=s.discover
  const vase=!field&&window.Ceramics?.fitted?.(s,'vase')
@@ -3419,7 +3421,8 @@ function bouquet(s,api){
  const limit=vase?window.PotteryHome?.at(s,'vase')?.stems??9:9
  const stems=[...(d.posy||[]),...(d.posyLoose||[])].slice(0,9).map(f=>({...f}))
  const count=vase&&d.posyLoose?.length?min(limit,d.posy?.length||0):limit
- const flowers=stems.slice(0,count),loose=stems.slice(count)
+ const flowers=field&&picking?.d===d?picking.flowers:stems.slice(0,count),loose=stems.slice(count)
+ if(field)picking={d,flowers}
  const spots=[[0,-210],[-51,-184],[53,-181],[10,-146],[-94,-139],[102,-138],[-34,-124],[56,-131],[62,-205]]
  api.show(field?'Bluebell meadow':'The breakfast table',host=>{
   const P=stage(host,field?'Pick, place and move stems. Number keys pick flowers, arrows move the chosen stem, Backspace returns it to the cloth. Enter keeps the arrangement.':'Rearrange the stems by hand. Arrows move a stem, Backspace lays it on the cloth. Enter keeps the arrangement.')
@@ -3480,7 +3483,7 @@ function bouquet(s,api){
    focus=null;changed=t
   }
   function keep(){
-   d.posy=flowers.slice()
+   d.posy=flowers.slice();picking=null
    if(vase&&flowers.length&&loose.length)d.posyLoose=loose.slice()
    else delete d.posyLoose
    if(field||!d.posyDay)d.posyDay=s.day
