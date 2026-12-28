@@ -228,7 +228,8 @@ window.SkiScene=(()=>{
  function gorge(g,q,L,x0,top,tall){
   const {l,r}=q,a=H.ground(l),b=H.ground(r),w=r-l,foot=max(a,b)+430
   const wall=(s,k)=>s<0?l+10+14*rand(k,l)+k*4:r-10-14*rand(k,r)-k*4
-  g.save();g.beginPath();for(let k=0;k<14;k++)g.lineTo(wall(-1,k),a-20+k*34);g.lineTo(wall(-1,13),top+tall);g.lineTo(wall(1,13),top+tall);for(let k=13;k>=0;k--)g.lineTo(wall(1,k),b-20+k*34);g.closePath();g.clip()
+  g.save();g.beginPath();// Its roof is the hill itself, just under the ice.
+  for(let x=r-10;x>l+10;x-=12)g.lineTo(x,H.ground(x)+5);for(let k=0;k<14;k++)g.lineTo(wall(-1,k),a-20+k*34);g.lineTo(wall(-1,13),top+tall);g.lineTo(wall(1,13),top+tall);for(let k=13;k>=0;k--)g.lineTo(wall(1,k),b-20+k*34);g.closePath();g.clip()
   const f=g.createLinearGradient(0,min(a,b),0,foot);f.addColorStop(0,L.void[0]);f.addColorStop(.7,L.void[1]);f.addColorStop(1,L.void[1]);g.fillStyle=f;g.fillRect(l,top,w,tall)
   for(let i=0;i<w/38;i++){
    const x=l+i*38+rand(i,l)*20,z=12+rand(i,l+1)*24,y=H.ground(x)+70+rand(i,l+2)*190,h=foot+200-y,o=.25+.5*rand(i,l+3)
@@ -236,7 +237,11 @@ window.SkiScene=(()=>{
   }
   g.globalAlpha=1;const d=g.createLinearGradient(0,min(a,b)+90,0,foot);d.addColorStop(0,L.void[1]+'00');d.addColorStop(1,L.void[1]);g.fillStyle=d;g.fillRect(l,top,w,tall);g.restore()
   // The lit lip on both sides
-  for(const [s,y] of [[-1,a],[1,b]])for(let k=0;k<10;k++){const x=wall(s,k);g.fillStyle=k<4?L.ice[1]:L.ice[2];g.globalAlpha=1-k/11;g.fillRect(s<0?x-5:x,y+k*34-20,5,34)}
+  for(const [s,y] of [[-1,a],[1,b]])for(let k=0;k<10;k++){
+   const x=wall(s,k),x2=wall(s,k+1),y1=y+k*34-20,d=s<0?-1:1
+   g.fillStyle=k<4?L.ice[1]:L.ice[2];g.globalAlpha=1-k/11
+   g.beginPath();g.moveTo(x,y1);g.lineTo(x2,y1+34.5);g.lineTo(x2+d*(5-.4*k),y1+34.5);g.lineTo(x+d*(5.4-.4*k),y1);g.fill()
+  }
   g.globalAlpha=1
  }
  function deck(s){
@@ -341,7 +346,10 @@ window.SkiScene=(()=>{
   g.globalAlpha=al;g.drawImage(img,-mix(150,1584-w-150>150?620:300,u)*(1584-w)/800,-mix(20,250-low,clamp(u))-off*26*(low?.4:1))
   for(const k of [0,1]){
    const s=strips[p.id+k],r=k?.34:.14,o=-(((cam.x*r)%1600)+1600)%1600,y=(k?92:4)+low*.7-off*(k?110:44)
-   for(let x=o;x<w;x+=1600){g.drawImage(s,x,y);if(y+639<V/K)g.drawImage(s,0,638,1600,1,x,y+638,1600,V/K-y-638)}
+   for(let x=o;x<w;x+=1600){
+    // Between pixels both ends of the row are half see-through. Back the join.
+    if(x>o)g.drawImage(s,0,0,2,s.height,x-1,y,2,s.height)
+    g.drawImage(s,x,y);if(y+639<V/K)g.drawImage(s,0,638,1600,1,x,y+638,1600,V/K-y-638)}
   }
   g.restore();g.globalAlpha=1
  }
@@ -446,8 +454,10 @@ window.SkiScene=(()=>{
   const id=H.place(s.l).id,L=look(id),w=s.r-s.l,q=g.createPattern(tile(id),'repeat')
   for(const [u,wide] of [[.3,.2],[.72,.15]]){
    const x=s.l+w*u,z=w*wide,y=H.shelf(s,x)+44,b=H.ground(x)+(s.kind==='slab'?4:120)
-   g.beginPath();g.moveTo(x-z,y);for(let i=1;i<=6;i++){const k=i/6;g.lineTo(x-z*(1-.62*sin(k*PI*.62))+9*(rand(i,x|0)-.5),mix(y,b,k))}
-   for(let i=6;i>=0;i--){const k=i/6;g.lineTo(x+z*(1-.6*sin(k*PI*.62))+9*(rand(i,(x|0)+4)-.5),mix(y,b,k))}
+   // The ledge slopes, so the top does as well. Cut level, it stood out
+   // beside the high end and came up through the snow at the low one.
+   g.beginPath();for(let i=8;i>=0;i--){const at=x-z+2*z*i/8;g.lineTo(at,H.shelf(s,at)+30)}for(let i=1;i<=6;i++){const k=i/6;g.lineTo(x-z*(1-.62*sin(k*PI*.62))+9*(rand(i,x|0)-.5),mix(y,b,k))}
+   for(let i=6;i>=1;i--){const k=i/6;g.lineTo(x+z*(1-.6*sin(k*PI*.62))+9*(rand(i,(x|0)+4)-.5),mix(y,b,k))}
    g.closePath();g.fillStyle=q;g.fill();g.fillStyle=L.deep+'a8';g.fill()
   }
  }

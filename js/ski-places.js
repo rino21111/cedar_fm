@@ -69,19 +69,33 @@ window.SkiPlaces=(()=>{
    g.putImageData(d,0,0);return c
   })
  }
- // One stand of trees out of the row, with the neighbours' branches let go softly
+ // One stand of trees out of the row. It ends with a whole tree at each side,
+ // and the edge comes down the slope of that tree, so the branches of the next
+ // one are let go softly and none is cut in half.
  const clump=(id,i)=>once('clump'+id+i,()=>{
   const s=grove(id);if(!s)return null
-  const [x,y,w,h]=CLUMPS[i],c=canvas(w,h),g=c.getContext('2d');g.drawImage(s,-x,-y);g.globalCompositeOperation='destination-in'
-  const q=g.createLinearGradient(0,0,w,0);q.addColorStop(0,'#0000');q.addColorStop(30/w,'#000');q.addColorStop(1-30/w,'#000');q.addColorStop(1,'#0000');g.fillStyle=q;g.fillRect(0,0,w,h);return c
+  const {box:[x,y,w,h],left,right}=CLUMPS[i],c=canvas(w,h),g=c.getContext('2d');g.drawImage(s,-x,-y)
+  const at=(line,v)=>{let k=1;while(k<line.length-1&&line[k][1]<v)k++;const [a,b]=[line[k-1],line[k]];return mix(a[0],b[0],clamp((v-b[1])/(b[1]-a[1])+1))-x}
+  g.globalCompositeOperation='destination-out'
+  for(let j=0;j<h;j++)for(const [line,d] of [[left,-1],[right,1]]){
+   if(!line)continue
+   const e=at(line,y+j)+3*sin(j*.9)*sin(j*.23),q=g.createLinearGradient(e,0,e+12*d,0);q.addColorStop(0,'#0000');q.addColorStop(1,'#000');g.fillStyle=q;g.fillRect(d<0?0:e,j,d<0?max(0,e):w,1)
+  }
+  return c
  })
- const CLUMPS=[[0,65,350,341],[336,130,500,276],[62,65,178,341],[570,180,150,226]]
+ // Each stand's place in the row, and where its outer trees slope to
+ const CLUMPS=[
+  {box:[0,65,330,341],right:[[303,284],[316,325],[326,400]]},
+  {box:[306,130,530,276],left:[[342,338],[326,366],[310,400]]},
+  {box:[56,65,192,341],left:[[126,70],[82,150],[74,215],[62,300],[60,406]],right:[[196,126],[218,178],[230,230],[240,320],[244,406]]},
+  {box:[628,160,208,246],left:[[684,172],[661,206],[652,244],[650,320],[638,406]]}
+ ]
  function trees(g,l,r,back){
   for(let i=floor((l-400)/150);i<=ceil((r+400)/150);i++){
    const x=i*150+80*rand(i,61),p=H.place(x),each={lanternwood:1,weepingstair:.26,sleepingstones:.42}[p.id]
    if(!each||rand(i,62)>each||x>H.LENGTH-300&&x<H.LEAP.to+200||H.lakes.some(q=>x>q.l-160&&x<q.r+160)||H.pads.some(q=>abs(q.x-x)<700)||abs(H.slope(x))>1)continue
    const n=floor(rand(i,63)*4),s=clump(p.id,n);if(!s)return
-   const [,,w,h]=CLUMPS[n],tall=(260+260*rand(i,64))*(h/341),wide=tall*w/h,y=max(H.ground(x-wide*.3),H.ground(x+wide*.3))+16
+   const [,,w,h]=CLUMPS[n].box,tall=(260+260*rand(i,64))*(h/341),wide=tall*w/h,y=max(H.ground(x-wide*.3),H.ground(x+wide*.3))+16
    if(x+wide/2<l||x-wide/2>r)continue
    g.drawImage(s,x-wide/2,y-tall,wide,tall)
   }
@@ -297,20 +311,45 @@ window.SkiPlaces=(()=>{
    g.restore()
   }
  }
- // A cedar wide enough to ski through
+ // A cedar wide enough to ski through. The slope runs on inside it, so the
+ // foot of the trunk and the floor of the opening both follow the hill.
  function tunnel(g,q,front,L){
-  const x=q.x,y=H.ground(x)+22,w=250,top=y-1500
+  const x=q.x,y=H.ground(x)+22,top=y-1500,deep=front?15:3
   if(!art.boughs)return
+  const foot=(l,r)=>{for(let i=l;i<=r;i+=6)g.lineTo(x+i,H.ground(x+i)+deep)}
+  // The near side of it goes by in front of him
+  g.save();g.beginPath()
+  for(const [l,r] of front?[[-160,-86],[86,160]]:[[-160,160]]){
+   g.moveTo(x+l,top);foot(l,r);g.lineTo(x+r,top);g.closePath()
+  }
+  g.clip()
+  // Roots spread at the foot
+  for(const d of [-1,1]){
+   const b=H.ground(x+d*140)+20
+   for(const [c,o,h] of d<0?[['#1d1019',0,96],['#2f1820',9,74]]:[['#3b1d21',0,96],['#6b3426',9,82],['#a35a34',16,60]]){
+    g.fillStyle=c;g.beginPath();g.moveTo(x+d*104,b-h-40);g.quadraticCurveTo(x+d*(124-o*.3),b-h*.45,x+d*(158-o),b-16);g.lineTo(x+d*(158-o),b+20);g.lineTo(x+d*104,b+20);g.fill()
+   }
+  }
+  bark(g,x,y+60,250,1900)
+  const s=g.createLinearGradient(x-125,0,x+125,0);s.addColorStop(0,'#ffcf8a18');s.addColorStop(.4,'#0000');s.addColorStop(1,'#0b0a2070');g.fillStyle=s;g.fillRect(x-125,top,250,1700)
   if(!front){
-   bark(g,x,y,250,1900)
-   g.fillStyle='#1a0f18';g.beginPath();g.moveTo(x-92,y+30);g.quadraticCurveTo(x-96,y-210,x,y-252);g.quadraticCurveTo(x+96,y-210,x+92,y+30);g.fill()
-   g.fillStyle='#3a1f22';g.beginPath();g.moveTo(x-92,y+30);g.quadraticCurveTo(x-96,y-210,x,y-252);g.quadraticCurveTo(x-70,y-190,x-64,y+30);g.fill()
-   const s=g.createLinearGradient(x-130,0,x+130,0);s.addColorStop(0,'#ffcf8a30');s.addColorStop(.4,'#0000');s.addColorStop(1,'#0b0a20b0');g.fillStyle=s;g.fillRect(x-124,top-300,248,1550)
+   const arch=(l,c,r)=>{g.beginPath();g.moveTo(x-92,y+90);g.quadraticCurveTo(x-96,y-210,x,y-252);g.quadraticCurveTo(x+l,y-r,x+c,y+90);g.fill()}
+   g.fillStyle='#1a0f18';arch(96,92,210);g.fillStyle='#3a1f22';arch(-70,-64,190)
+  }
+  g.restore()
+  if(!front){
+   // It is dim in there, and the snow is too.
+   g.save();g.globalAlpha=.42;g.fillStyle=L.deep;g.beginPath();for(let i=-92;i<=92;i+=4)g.lineTo(x+i,H.ground(x+i)-2);for(let i=92;i>=-92;i-=4)g.lineTo(x+i,H.ground(x+i)+24);g.fill();g.restore()
    return
   }
-  // The near side of it goes by in front of him
-  g.save();g.beginPath();g.rect(x-128,top,42,1560);g.rect(x+86,top,44,1560);g.clip();bark(g,x,y,250,200);g.restore()
-  g.fillStyle=L.shade;g.beginPath();g.ellipse(x-112,y-4,54,15,0,0,7);g.ellipse(x+112,y-4,54,15,0,0,7);g.fill();g.fillStyle=L.lit;g.beginPath();g.ellipse(x-114,y-9,50,11,0,0,7);g.ellipse(x+110,y-9,50,11,0,0,7);g.fill()
+  // Snow has blown up against it on both sides
+  for(const m of [-124,124]){
+   const w=62,rise=u=>H.ground(x+m+u*w)+6-19*(1-u*u)**1.4*(1+.18*sin(u*9+m))
+   for(const [c,o] of [[L.shade,9],[L.mid,5],[L.snow,2],[L.lit,-1]]){
+    g.fillStyle=c;g.beginPath();for(let u=-1;u<=1.01;u+=.1)g.lineTo(x+m+u*w,rise(u)+o)
+    for(let u=1;u>=-1.01;u-=.1)g.lineTo(x+m+u*w,o<0?rise(u)+4:H.ground(x+m+u*w)+8+o*(1-u*u));g.fill()
+   }
+  }
  }
  // The fallen cedar he ran up on the first day
  function log(g,s,L){

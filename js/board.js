@@ -663,7 +663,7 @@
       again.hidden=!done;placeResult();
       again.textContent=over?'New game':'Next round';
       const standing='Game to '+TARGET+'. You '+totals[1]+', pup '+totals[0]+'.';
-      live.textContent='Round '+round+'. You '+board[1]+', pup '+board[0]+'. '+hint+'. '+standing+' '+
+      live.textContent='Round '+round+'. You '+board[1]+', pup '+board[0]+'. '+hint+(/!$/.test(hint)?' ':'. ')+standing+' '+
         (done?'Press Enter for '+(over?'a new game.':'the next round.'):left[1]+' red shots left.')
     }
     // Draw on a stationary continuation of the board grid. Fire only
