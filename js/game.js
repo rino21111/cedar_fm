@@ -286,7 +286,9 @@ function unlock(){
   else sound('alarm',.28)
  }
 }
-document.addEventListener('pointerdown',unlock,{capture:true})
+// A mouse can start sound as it goes down. On an iPhone or iPad every browser
+// waits for the finger to lift, so ask again on the way up.
+for(const type of ['pointerdown','pointerup','touchend','click'])document.addEventListener(type,unlock,{capture:true})
 function stopAlarm(){
  if(!s.alarm)return
  s.alarm=false

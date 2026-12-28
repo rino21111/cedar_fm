@@ -2077,6 +2077,9 @@
     if (!c) {
       const Context = window.AudioContext || window.webkitAudioContext;
       if (!Context) return Promise.resolve(false);
+      // iOS otherwise treats Web Audio as ringer sound and drops it in silent mode.
+      try { if (window.navigator?.audioSession) window.navigator.audioSession.type = 'playback'; }
+      catch (_) {}
       try { c = new Context({latencyHint:'interactive'}); }
       catch (_) { return Promise.resolve(false); }
       build();
