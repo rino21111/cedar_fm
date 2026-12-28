@@ -979,7 +979,7 @@ function change(r,from,landing){
  Promise.all([lit,new Promise(done=>runTimer(done,s.calm?40:wake?650:from==='side'?440:crossing?405:180))]).then(([art])=>{
   clearTimeout(slow);curtain.classList.remove('slow')
   if(!art){
-   busy=false;v.crossing=null;fx.openSide=null
+   busy=false;early=null;v.crossing=null;fx.openSide=null
    curtain.classList.remove('drawn');toast('Couldn’t load the view. Try again in a moment.')
    return
   }
@@ -1024,6 +1024,7 @@ function change(r,from,landing){
   arrive(was)
   updateMix()
   busy=false
+  lateTap()
   if(wake)caption('Good morning')
  }).catch(stopDrawing)
 }
@@ -2292,6 +2293,21 @@ function toggleMenu(visible){
  if(visible)resetInput()
 }
 bindTap(more,()=>toggleMenu(menu.hidden))
+// The dark between two rooms covers the corner buttons for a moment. A
+// tap on the menu or the journal there waits until he is through.
+let early=null
+$('#curtain').onclick=e=>{
+ early=[more,$('[data-act="journal"]')].find(btn=>{
+  const b=btn?.getBoundingClientRect()
+  return b?.width&&e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom
+ })||early
+ if(!busy)lateTap()
+}
+function lateTap(){
+ const btn=early
+ early=null
+ if(btn&&!modal.open)btn.click()
+}
 document.addEventListener('pointerdown',e=>{
  lastInput=v.t
  if(!menu.hidden&&!menu.contains(e.target)&&!more.contains(e.target)){

@@ -1586,6 +1586,7 @@ function pumpRide(s,api){
   const P=stage(host,'Inspection loop. Alternate left for push and right for pull. Brake with Space to collect each signal reading.')
   P.root.classList.add('railing')
   resizeRoad(P)
+  const touch=window.matchMedia?.('(pointer:coarse)').matches
   const {g,button,cv}=P,d=s.discover
   const next=()=>835*(q.stamps+1),practice=!!d.railTrack,errors=practice?[]:null
   const q={pos:practice?0:835*(d.haltStamps||0),slope:0,stamps:practice?0:(d.haltStamps||0)}
@@ -1598,7 +1599,7 @@ function pumpRide(s,api){
    moving=1
    if(n!==side){
     api.fx('clack',.31)
-    say(n<0?'Lift the handle first':'Press the handle first',1)
+    say(n<0?'Pull first':'Push first',1)
     return
    }
    const pace=t-previous
@@ -1707,7 +1708,7 @@ function pumpRide(s,api){
    // The slip and its hint hang from the top of a tall screen.
    const high=-q.upper*.8
    slip(g,w*.5,26+high,q.stamps,targets,night(s),errors)
-   let str=t<noticeTill?notice:won?(practice?'Inspection complete':'New track for the railway at home.'):abs(q.pos-next())<=97?'Brake over the yellow block':!moving?'Pump the handle. Stop at each post.':''
+   let str=t<noticeTill?notice:won?(practice?'Inspection complete':'New track for the railway at home.'):abs(q.pos-next())<=97?'Brake over the yellow block':!moving?(touch?'Pump the handle':'Pump with ← and →')+'. Stop at each post.':''
    if(practice){
     if(won)str='Total off center  '+errors.reduce((sum,n)=>sum+abs(n),0)+'cm  ·  Best  '+d.loopBest+'cm'
     else if(t>noticeTill&&(!moving||abs(q.pos-next())<=97))str='Stop the pin on the red stripe.'
@@ -1743,9 +1744,10 @@ function pumpRide(s,api){
    if(![' ','enter','a','d','arrowleft','arrowright','arrowdown','arrowup','w','s'].includes(k))return false
    if(e.repeat)return true
    if(won)leave()
-   else if(k===' '||k==='s'||k==='arrowdown')brake()
-   else if(k==='a'||k==='arrowleft')push(-1)
-   else if(k==='d'||k==='arrowright')push(1)
+   else if(k===' ')brake()
+   // Down and up work the beam too, the way its handle moves.
+   else if(['a','arrowleft','s','arrowdown'].includes(k))push(-1)
+   else if(['d','arrowright','w','arrowup'].includes(k))push(1)
    else push()
    return true
   }}

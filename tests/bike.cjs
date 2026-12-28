@@ -117,6 +117,12 @@ test('the handcar waits for a stroke and either end of the beam can drive it',()
  }
  assert.equal(car.s.discover.haltStamps,3)
  assert.equal(car.s.discover.railTrack,true)
+ // Down and up work the beam as well as left and right.
+ const other=setup('shed')
+ other.key('ArrowDown');other.tick(20)
+ assert.ok(other.q.pos>0&&other.angle<-.9)
+ other.key('ArrowUp');other.tick(20)
+ assert.ok(other.angle>.9)
 })
 
 test('a serviced bicycle gets off the mark quicker, rolls longer and brakes sooner at the same top speed',()=>{
