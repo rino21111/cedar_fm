@@ -674,7 +674,7 @@ function under(g,s,v,t,night,dawn){
   }
   jacket(night)
   // These rooms dim around the jacket before their night begins.
-  const late=['lodge','summit','boathouse'].includes(s.room)?WeatherArt.gloom(s):0
+  const late=['lodge','summit','boathouse','sauna'].includes(s.room)?WeatherArt.gloom(s):0
   if(!night&&late){
    g.save();g.globalAlpha*=late;jacket(true);g.restore()
   }

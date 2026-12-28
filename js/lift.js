@@ -1095,8 +1095,9 @@
  // One deep bank of cloud with a torn top and underside, cut from the
  // painting of the view off the summit. He rides up through it and it stays
  // behind him as the floor.
- function cloudbank(night){
+ function cloudbank(night,day){
   const w=2100,h=1430,c=tile(w,h),g=c.getContext('2d'),art=Discover.art('bluepeaks')
+  if(day){g.drawImage(day,0,0);if(night)SceneRaster.dusk(g,'#0b1a4cc4');return c}
   if(!art)return c
   // Only the open cloud, below the last of the hills.
   const k=w/art.width,from=478,deep=round((art.height-from)*k),torn=112
@@ -1173,7 +1174,7 @@
   if(night)SceneRaster.dusk(g,'#0b1a4cc4')
   return c
  }
- function ridge(st,night,from=0,to=from){
+ function ridge(st,night,from=0,to=from,clouds=null){
   // A truss built from the same riveted uprights as the lower station.
   const beam=tile(28,409),b=beam.getContext('2d')
   b.drawImage(st,820,105,26,409,0,0,28,409)
@@ -1181,7 +1182,25 @@
   const car=cabinSprite(st,night),high=from===2||to===2,views={}
   for(const k of [from,to])views[k]??=outside(k,night)
   return {beam,...rig(st,night),car,capped:high&&window.GondolaStops?.capped?.(car,night)||car,views,from,to,
-   bank:from!==to||high?cloudbank(night):null}
+   bank:from!==to||high?cloudbank(night,clouds):null}
+ }
+ // In the last and the first light the ride is painted partway between its
+ // day and its night, as far as the platform is when he leaves it.
+ function between(day,night,u){
+  const mixed=new Map()
+  const mix=(a,b)=>{
+   if(!a||!b||a===b)return a
+   if(!(a instanceof HTMLCanvasElement))return Array.isArray(a)?a.map((v,i)=>mix(v,b[i])):
+    typeof a==='object'?Object.fromEntries(Object.keys(a).map(k=>[k,mix(a[k],b[k])])):a
+   if(!mixed.has(a)){
+    const c=tile(a.width,a.height),g=c.getContext('2d')
+    g.globalAlpha=1-u;g.drawImage(a,0,0)
+    g.globalCompositeOperation='lighter';g.globalAlpha=u;g.drawImage(b,0,0)
+    mixed.set(a,c)
+   }
+   return mixed.get(a)
+  }
+  return mix(day,night)
  }
  function brace(g,d,x,y,end,bottom,night){
   const h=Math.hypot(end-x,bottom-y)
@@ -1308,13 +1327,7 @@
    const deep=clamp((min(bank+d.bank.height,540)-max(bank,0))/420)*clamp(1-(bank-60)/300)
    if(deep>0){g.save();g.globalAlpha=.5*deep;g.drawImage(d.bank,round((w-2100)/2+190*(m-.5)-90),round(bank+70));g.restore()}
   }
-  if(!night&&(s.minute<510||s.minute>=1020)){
-   const sun=clamp(max((510-s.minute)/185,(s.minute-1020)/90))
-   g.save();g.globalAlpha=.45+sun*.55
-   rect(g,0,0,w,h,grad(g,0,h,'#88204933','#ff74255d','#ffb0532e','#31234654'))
-   halo(g,s.minute<510?w*.81:w*.17,117,336,'#fff6a666')
-   g.restore()
-  }
+  if(d.low)WeatherArt.lowSun(g,0,0,w,h,d.low,s.minute<720)
   if(s.rain>.1){
    g.save();g.globalAlpha=s.rain
    rect(g,0,0,w,h,grad(g,0,h,'#0c1e42c4','#25446766','#14345171'))
@@ -1354,7 +1367,9 @@
   }
  }
  function ride(s,api,trip={}){
-  const up=trip.up??s.room!=='summit',night=s.minute<325||s.minute>=1110
+  const up=trip.up??s.room!=='summit',light=WeatherArt.hour(s),dark=s.minute<325||s.minute>=1110?1:light.night
+  // The lamps come on halfway through the dusk, as they do at the platforms.
+  const night=dark>.5
   // Old callers only know the lower line.
   const from=trip.from??(up?1040:1560),to=trip.to??(up?1560:1040)
   const room=trip.room??(trip.arrive?null:up?'summit':'station')
@@ -1368,7 +1383,14 @@
    let hush=null
    // Dark until the view is in. Then get the far end ready while there is
    // something to look at.
-   const begin=()=>{if(d||closed)return;d=ridge(api.art('station'),night,...kinds);if(room)api.prepare?.(room)}
+   const begin=()=>{
+    if(d||closed)return
+    const paint=(night,clouds)=>ridge(api.art('station'),night,...kinds,clouds)
+    d=paint(dark>.98)
+    if(dark>=.02&&dark<=.98)d=between(d,paint(true,d.bank),dark)
+    d.low=dark<1?light.low:0
+    if(room)api.prepare?.(room)
+   }
    views(kinds).then(begin,begin);const late=setTimeout(begin,6000)
    function arrive(){
     if(closed||landed)return
@@ -1492,7 +1514,11 @@
     }
    }
    // Planted in the fern bank in front of the last walkable row.
-   if(s.room==='yard')WeatherArt.settle(g,s,night,to=>marker(to,night),[860,370,100,60])
+   if(s.room==='yard'){
+    WeatherArt.settle(g,s,night,to=>marker(to,night),[860,370,100,60])
+    const late=night?0:WeatherArt.hour(s).night
+    if(late){g.save();g.globalAlpha=late;marker(g,true);g.restore()}
+   }
   }
  })
 })()

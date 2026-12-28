@@ -2758,17 +2758,34 @@ function butterfly(g,x,y,t,blue){
  line(g,0,-2.6,0,3.2,1.4,ink)
  g.restore()
 }
+// The face, the name and the line box as they glow after dark, laid over the
+// dim ones while the sky changes. Only the minute hand moves on it.
+let lampPlate,lampKey
+function litSigns(s,open){
+ const key=[floor(s.minute),open,!!s.discover.calls?.halt].join()
+ if(key!==lampKey){
+  const c=lampPlate??=canvas(1280,720),g=c.getContext('2d')
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,1280,720);g.imageSmoothingEnabled=false
+  g.save();g.scale(4/3,4/3);linePost(g,s,true);g.restore()
+  RailStops.clock(g,s.minute,true,open)
+  lampKey=key
+ }
+ return lampPlate
+}
 function platform(g,s,v,t,dark,dawn){
  const open=!!s.discover.nightLine
+ // The lamps come up while the light goes, not all at once after it.
+ const lamp=dark?1:window.WeatherArt?.hour?.(s).night||0
  if(open){
   const img=Discover.art('haltline')
   // A second full painting keeps the platform, shelter and carriage
   // registered. The cache key must differ from the abandoned platform.
   if(img){
    Woods.background(g,img,{...s,room:'haltline'},v,t,dark,dawn)
-   if(dark){
+   if(lamp){
+    g.save();g.globalAlpha=lamp
     glow(g,673,248,270,'#f8972a21')
-    g.save();g.globalAlpha=.89;g.beginPath()
+    g.save();g.globalAlpha=.89*lamp;g.beginPath()
     for(const [x,w] of [[412,57],[478,64],[550,58],[738,59],[807,63],[881,33],[940,20]])g.rect(x,211,w,60)
     g.rect(638,200,69,110);g.rect(631,310,82,42);g.rect(616,218,13,14);g.rect(717,217,13,14)
     g.clip();g.drawImage(img,0,0,960,540);g.restore()
@@ -2786,7 +2803,9 @@ function platform(g,s,v,t,dark,dawn){
      const x=round(642+(y-362)*.15+pr(39+j)*52)
      rect(g,x,y,round(5+pr(71+j)*18),.75,y<406?'#ffba541b':'#ffb44810')
     }
-   }else glow(g,668,205,50,'#ffc13a39')
+    g.restore()
+   }
+   if(lamp<1){g.save();g.globalAlpha=1-lamp;glow(g,668,205,50,'#ffc13a39');g.restore()}
    vent(g,s,t,dark,true)
   }
  }
@@ -2800,6 +2819,9 @@ function platform(g,s,v,t,dark,dawn){
   RailStops.clock(to,s.minute,dark,open)
   to.restore()
  })
+ if(refined&&!dark&&lamp){
+  g.save();g.globalAlpha=lamp;g.drawImage(litSigns(s,open),0,0,960,540);g.restore()
+ }
  glow(g,868,dark?146:140,42,dark?'#ffae3778':'#ffcc576f')
  oval(g,868,140,4,5,'#fff3b8')
  if(refined)return

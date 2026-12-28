@@ -871,6 +871,23 @@
   v.turn={fade:1,from:last.light}
   v.fade=0;v.under=null
  }
+ // The dusk dims a painting made for the day. The things standing in it are
+ // painted again as they look after dark, lamps lit, and come up over the dim
+ // ones while the light goes. Otherwise they would all jump on at nightfall.
+ const lampSheet=document.createElement('canvas').getContext('2d')
+ function lampsUp(s,v,t,from,to){
+  const u=WeatherArt.hour(s).night,c=lampSheet.canvas
+  if(u<.02){if(c.width>1)SceneRaster.release(c);return}
+  const m=ctx.getTransform(),x=Math.max(0,Math.floor(from*m.a+m.e)),w=Math.min(canvas.width,Math.ceil(to*m.a+m.e))-x,h=canvas.height
+  if(w<=0)return
+  if(c.width<w||c.height!==h){c.width=Math.max(c.width,w);c.height=h}
+  const g=lampSheet
+  g.save();g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,h)
+  g.setTransform(m.a,m.b,m.c,m.d,m.e-x,m.f);g.imageSmoothingEnabled=ctx.imageSmoothingEnabled
+  window.Discover?.paint('under',g,s,{...v,dt:0},t,true,false)
+  g.restore()
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=u;ctx.drawImage(c,0,0,w,h,x,0,w,h);ctx.restore()
+ }
  // Called with the whole room painted, just before anyone walks onto it.
  function dissolve(s,v,width){
   if(v.turn){
@@ -1168,6 +1185,8 @@
   const props=g=>window.Discover?.paint('under',g,s,v,t,night,dawn)
   if(openAir&&!place?.landscape&&r!=='halt')WeatherArt.settle(ctx,s,night,props,whole?null:[from,0,to-from,540])
   else props(ctx)
+  // The halt sees to its own lamps, and nothing here stands in the yard.
+  if(openAir&&!place?.landscape&&!['halt','yard'].includes(r)&&!night)lampsUp(s,v,t,from,to)
   // Lit glass goes on after the dusk, but behind whoever stands in front.
   if(openAir&&!place?.landscape)window.Discover?.paint('lit',ctx,s,v,t,night,dawn)
   // On the island the panning panorama is laid in just above the beach.

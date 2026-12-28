@@ -493,9 +493,13 @@ window.Woods=(()=>{
    g.restore()
   }
  }
- let leaf
+ let leaf,asked
  function eastDoor(g,s,v,night){
-  const img=Scene.art(night?'music':'music-day'),f=openFraction(v)
+  // Whoever waits out here through dusk or dawn has only the last view of
+  // the room. Keep it up until the other one is in.
+  const [now,last]=night?['music','music-day']:['music-day','music'],f=openFraction(v)
+  const img=Scene.art(now)||Scene.art(last)
+  if(asked!==now){asked=now;Scene.load?.(now)}
   // Sample one view through the whole doorway. The window is a crop
   // of that view, right down to the player's patches on the desk.
   if(!img&&!f)return
@@ -737,7 +741,7 @@ window.Woods=(()=>{
   // The lamp by the music room brightens with its own night painting. The
   // others would go dull in the last light and then jump on.
   const last=r==='yard'?0:dusk
-  if(!night&&day&&(s.rain>.01||last))lamplit(g,r==='halt'&&s.discover.nightLine?'haltline':r,day,Math.max(s.rain*(1-dusk*.35),last))
+  if(!night&&(s.rain>.01||last))lamplit(g,r==='halt'&&s.discover.nightLine?'haltline':r,day||plate(r,img,false,s),Math.max(s.rain*(1-dusk*.35),last))
   if(r==='lake'){
    const x=691,y=43
    if(sin(t*3)>.15){glow(g,x,y,7,'#ff3118ba');fill(g,x-1,y-1,2,2,'#ff6645')}

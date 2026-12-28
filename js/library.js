@@ -1018,18 +1018,24 @@ function world(g,s,v,t,night,dawn){
  g.save();g.translate(p.x,p.y);g.rotate(p.tilt)
  circle(g,1,0,w*.64,'#210e1e6a',0,2.1)
  circle(g,0,-.6,w*.53,'#1a0d17a7',0,1.75)
+ const volume=night=>{
   rect(g,-w*.5-1,-h+.75,w+2,h,'#231926')
   rect(g,w*.5-.75,-h+1,1.75,h-2,night?'#514858':'#b37b51')
- g.imageSmoothingEnabled=false
- g.drawImage(plate,-w*.5,-h,w,h)
- rect(g,-w*.5,-h,w,.75,night?'#857767':'#eeaf5d')
- rect(g,-w*.5,-h,.75,h,night?'#67545a':'#9c5d32')
- if(night){
-  rect(g,-w*.5-1,-h,w+2,h+1,'#071535a5')
- }else{
-  rect(g,-w*.5,-h,w,h,grad(g,-w*.5,-h,w*.5,0,['#ffbd633f','#f19c450d','#3f1a2372']))
-  if(dawn||s.rain>.15)rect(g,-w*.5,-h,w,h,dawn?'#df521d21':'#2b345138')
+  g.imageSmoothingEnabled=false
+  g.drawImage(plate,-w*.5,-h,w,h)
+  rect(g,-w*.5,-h,w,.75,night?'#857767':'#eeaf5d')
+  rect(g,-w*.5,-h,.75,h,night?'#67545a':'#9c5d32')
+  if(night){
+   rect(g,-w*.5-1,-h,w+2,h+1,'#071535a5')
+  }else{
+   rect(g,-w*.5,-h,w,h,grad(g,-w*.5,-h,w*.5,0,['#ffbd633f','#f19c450d','#3f1a2372']))
+   if(dawn||s.rain>.15)rect(g,-w*.5,-h,w,h,dawn?'#df521d21':'#2b345138')
+  }
  }
+ volume(night)
+ // The platform goes dark around it before the night begins.
+ const late=night?0:WeatherArt.hour(s).night
+ if(late){g.globalAlpha=late;volume(true)}
  g.restore()
 }
 let waiting=false
