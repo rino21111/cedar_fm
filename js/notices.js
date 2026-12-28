@@ -64,7 +64,8 @@ window.FieldNotices=(()=>{
   if(v.crossing||v.fade>.05)return
   pending.ready??=v.t+.55
   if(v.t<pending.ready)return
-  line.style.top=height(s,v)
+  // Heights are measured on the picture, which can be shorter than the screen.
+  line.style.top='calc(var(--top,0px) + var(--pic,100%)*'+parseFloat(height(s,v))/100+')'
   line.innerHTML=icon('journal')
   line.append(pending.label+' discovered')
   pending=null

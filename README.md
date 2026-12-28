@@ -44,7 +44,7 @@ Tap the small clock to wait or check the forecast. When you’re away from home,
 
 The small row at the bottom changes as you explore. Hover or hold a button to see its name. Tap the binoculars on the low bedroom shelf by the window seat to pocket them. Pick up the recorder and headphones from the bedroom dresser. Once collected, the binoculars appear at viewpoints and the recorder travels with you. A drink or toy in your hand has its own button. With a record in hand, step up to the player. You can always tap a visible object directly to walk over to it.
 
-On a phone, swipe sideways in portrait to look around. Turn the phone sideways to see more of the room at once. Tap an open passage to walk through it. The bedroom has a picture window. Step onto the covered deck from the kitchen or the music room by tapping the door once to open it and again to walk through. The handle closes it.
+On a phone, swipe sideways in portrait to look around. The clock and buttons sit in bands above and below the picture, colored by the room. Turn the phone sideways to see more of the room at once. Tap an open passage to walk through it. The bedroom has a picture window. Step onto the covered deck from the kitchen or the music room by tapping the door once to open it and again to walk through. The handle closes it.
 
 The deck spans both rooms. Walk to either end, swipe in portrait, or scroll with a trackpad or mouse wheel. Tap a doormat or walk down over it to step back inside. The rust mat leads to the kitchen and the blue mat to the music room.
 
