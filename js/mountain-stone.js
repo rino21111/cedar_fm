@@ -254,9 +254,9 @@ window.MountainStone=(()=>{
   }
   MountainMoving.supports(g,W,ledge,visible,d.trunks,{face:c,water:d.water,horns:d.horns})
   if(cedar&&visible(2850,3130))log(g,{...W.paths.find(l=>l.kind==='log'),green:true},field)
-  // Blocks that stand on a bank go in before the bank does.
-  const standing=l=>d.stand?.[l.name]?1:0
-  for(const l of [...fixed].sort((a,b)=>standing(b)-standing(a))){
+  // Blocks that stand on a bank go in before the bank does, farthest first.
+  const standing=l=>d.stand?.[l.name]??1e6
+  for(const l of [...fixed].sort((a,b)=>standing(a)-standing(b))){
    const x=l.l,y=at(l,x),w=l.r-x
    if(!visible(y-80,y+265)||l.kind==='snow'||l.kind==='log')continue
    const flower=d.gardens?.includes(l.name)

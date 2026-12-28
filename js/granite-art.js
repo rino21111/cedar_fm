@@ -211,20 +211,22 @@ window.GraniteArt=(()=>{
   const {box,noise,dot}=SceneRaster.pens(g)
   const c=opt.palette??(highWall?high:stone)
   if(!opt.depth&&(name==='root'||name==='split'||name==='launch'))return slabSurface(g,l,field,c,sand,shallow)
-  const cut=shallow?(opt.water||4043):0
+  // A block that stands in the water wears the same broken reflection.
+  const wet=opt.stand&&opt.water&&abs(opt.stand+8-opt.water)<9
+  const cut=shallow?(opt.water||4043):0,line=cut||(wet?opt.water:0)
   const front=path.flat(),toe=cut||y+depth
   // The water at the foot of each boulder reflects its dark, wet skirt.
-  if(cut){
+  if(line){
    for(let j=0;j<51;j++){
     const dx=sin(j*2.48)*7+noise(j)*7
-    box(x+4+dx,cut+j,w-17-j*.46,1,j%4?'#092c4d4a':'#1a506959')
-    if(j%4===0)box(x+w*.25+cos(j)*8,cut+j,w*.5,1,'#347584a8')
+    box(x+4+dx,line+j,w-17-j*.46,1,j%4?'#092c4d4a':'#1a506959')
+    if(j%4===0)box(x+w*.25+cos(j)*8,line+j,w*.5,1,'#347584a8')
    }
   }
   const lower=sand?[end+1,4050,end-56,4071,end-216,4120,582,4200,x,4200]:shallow?[end-4,cut-12,end-16,cut-1,x+w*.28,cut+1,x+9,cut-7,x,cut-18]:
    opt.stand?[end+4,y+depth*.51,end+9,opt.stand+9,x-10,opt.stand+9,x-5,y+depth*.35]:
    [end+4,y+depth*.51,end-w*.08,at(l,end)+depth*.67,x+w*.51,toe-depth*.02,x+.24*w,toe+depth*.12,x+w*.09,toe-6,x-3,y+depth*.35]
-  if(!shallow&&!sand){
+  if(!shallow&&!sand&&!(opt.water&&opt.stand>opt.water-9)){
    // Up on the mountain there is only sky behind most of them.
    g.save();g.translate(11,13);if(opt.palette)g.globalCompositeOperation='source-atop'
    p('#0b1f3b65',...front,...lower);g.restore()
@@ -254,9 +256,9 @@ window.GraniteArt=(()=>{
    if(span>15&&a-top>26)weather(pen,i+2,top+10,span*.47,(a-top)*.59,j,c,k-1)
    i=z
   }
-  if(cut){
-   for(let i=0;i<44;i++){
-    const u=noise(i+21),sy=cut+noise(i+12)*8-10*Math.pow(abs(2*u-1),5)
+  if(line){
+   for(let i=0;i<max(44,w*.3);i++){
+    const u=noise(i+21),sy=line+noise(i+12)*8-10*Math.pow(abs(2*u-1),5)
     dot(x+w*u-6,sy,i%4?'#a7eee183':'#d6ffff',2+noise(i+41)*16)
    }
   }

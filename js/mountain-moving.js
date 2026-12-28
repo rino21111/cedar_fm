@@ -3,7 +3,7 @@
 // slide up and down on the pixel grid, so a tilted slab keeps its grain.
 window.MountainMoving=(()=>{
  'use strict'
- const {sin,cos,min,max,round,abs,floor,PI}=Math
+ const {sin,cos,min,max,round,ceil,abs,floor,PI}=Math
  const {at,clamp}=Climb
  const colors=s=>s.split(' ').map(c=>'#'+c)
  const bark=colors('17161f 2a1d25 472a2a 65382d 874a30 a8623a c9804a e6a75f ffd48c')
@@ -192,12 +192,17 @@ window.MountainMoving=(()=>{
    const {art,x0,c,rock}=falls.get(z),f=MountainGround.pour(z,clock),{noise,box}=SceneRaster.pens(g)
    if(!z.open||painted)g.drawImage(rock,round(z.x-rock.width/2),z.t-34)
    // What is left when it runs dry is a thread, and it thickens first.
-   const soon=f.on?0:clamp(1-f.left/.6),thin=round(3+soon*9),sx=round(60+z.w/2-thin/2)
-   g.save();g.globalAlpha=.5+.35*soon
-   for(let y=0,i=0;y<z.b-z.t;y+=13,i++){
-    // It wanders, and breaks up on the way down.
-    const w=min(thin,2+round(2*noise(i*3+z.x)))+round(soon*7),h=min(13,z.b-z.t-y)-(noise(i*5+floor(t*9))>.72?5:0)
-    g.drawImage(art,sx,20+y,min(thin,w),h,round(z.x-w/2+1.4*sin(i*.6+z.x)),z.t+y,w,h)
+   // Loose strings of water, each breaking into runs that fall with it.
+   const soon=f.on?0:clamp(1-f.left/.6),strings=1+round(soon*5),deep=z.b-z.t
+   g.save();g.globalAlpha=.55+.35*soon
+   for(let k=0;k<strings;k++){
+    const side=(k%2?1:-1)*ceil(k/2)*2.1,fall=t*(430+70*(k%3))
+    for(let y=0;y<deep;y+=6){
+     const run=floor((y-fall)/24),n=noise(run*7+k*31+z.x)
+     if(n>.9-.16*(y/deep))continue
+     const x=z.x+side*(1+.35*(y/deep))+1.7*sin(y*.021+k*1.9+z.x)
+     box(x,z.t+y,k<2?2.25:1.5,min(6,deep-y),n<.2?'#eefdff':n<.5?'#a5e2f3':'#5fb2d4')
+    }
    }
    for(let i=0;i<5;i++){const u=(t*.9+i*.2+noise(i))%1;box(z.x+noise(i*3)*4-2,z.t+u*u*(z.b-z.t),2,6+9*u,'#dff9ff')}
    g.restore()
@@ -436,7 +441,15 @@ window.MountainMoving=(()=>{
  // slab rocks on the stone. The foot goes back into the face it grew from.
  function pivot(g,m,y,k,c,face,water){
   const pen=SceneRaster.shape(g),p=pen(m,y,k,1),{box,noise}=SceneRaster.pens(g)
-  g.save();g.beginPath()
+  // In the tarn it stands on something out of sight. The surface gives back
+  // a dark, broken copy of it, as it does under the boulders.
+  if(water)for(let j=0;j<54;j++){
+   const u=j/54,w=(62+9*sin(j*.35))*k*(1-.45*u*u),dx=sin(j*2.48)*(3+4*u)+noise(j)*5
+   box(m-w/2+dx,water+j,w,1,j%4?'#092c4d'+(u<.6?'5a':'38'):'#1a506959')
+   if(j%5===0)box(m-w*.3+cos(j)*9,water+j,w*.55,1,'#347584a8')
+  }
+  g.save();if(water){g.beginPath();g.rect(m-60*k,y-20,120*k,water-y+20);g.clip()}
+  g.beginPath()
   const pts=[-23,49,-12,42,14,43,26,50,31,81,45,117,38,158,10,181,-20,173,-44,141,-36,94,-29,70]
   for(let i=0;i<pts.length;i+=2)g.lineTo(round(m+pts[i]*k),round(y+pts[i+1]))
   g.closePath();g.fillStyle=c[0];g.fill();g.clip()
@@ -444,8 +457,12 @@ window.MountainMoving=(()=>{
   const f=g.createLinearGradient(0,y+70,0,y+178)
   f.addColorStop(0,face[1]+'00');f.addColorStop(.85,face[1]+'e8');f.addColorStop(1,face[1])
   g.fillStyle=f;g.fillRect(m-50*k,y+40,100*k,150)
-  if(water){g.fillStyle='#14738dc8';g.fillRect(m-50*k,water,100*k,250)}
   g.restore()
+  // Wet stone at the line, and the light that catches there.
+  if(water)for(let i=0;i<9;i++){
+   const w=(9+15*noise(i*3+m))*k
+   box(m+(noise(i*7+m)-.5)*78*k-w/2,water-2+floor(noise(i*5)*4),w,1,i%3?'#8fe3df':'#e2fff6')
+  }
   for(let i=-22;i<25;i++)box(m+i*k,y+43+(i<-12?(-12-i)*.6:i>14?(i-14)*.6:0),k+1,noise(i+m)>.4?2:1,c[6])
   p(c[0],-16,34,-12,25,-3,21,9,22,16,29,17,38,9,45,-7,45,-14,41)
   p(c[2],-13,34,-10,27,-3,23,8,24,13,30,14,37,8,42,-6,42)
