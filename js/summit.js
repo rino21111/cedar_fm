@@ -624,6 +624,32 @@
   return [()=>{if(!dark)sunlit(Discover.art('summit-stars'))},
    ()=>homeBank(Discover.art('valley'),s.lamps||{},dark)]
  }
+ // The night's hills and lake without their sky, to stand in front of rain
+ // cloud, and without the moon on the water.
+ let overcast
+ function moonless(sky){
+  if(overcast)return overcast
+  const w=1280,h=720,c=make(w,h)
+  c.drawImage(sky,0,0,w,h)
+  let pixels
+  try{pixels=c.getImageData(0,0,w,h)}
+  catch(e){
+   if(e.name!=='SecurityError')throw e
+   return null
+  }
+  const v=pixels.data
+  for(let b=400*w*4;b<v.length;b+=4){
+   const r=v[b],a=v[b+1],d=v[b+2]
+   // Only cool light is the moon's. The lamps keep their own.
+   if(d<r*1.35||a<30)continue
+   const k=30+(a-30)*.3
+   v[b]=r*k/a;v[b+1]=k;v[b+2]=d*(.2+.8*k/a)
+  }
+  c.putImageData(pixels,0,0)
+  c.globalCompositeOperation='destination-in'
+  c.drawImage(sunlit(sky),0,0,w,h)
+  return overcast=c.canvas
+ }
  function hillside(g,s,t,dark,pulse){
   const img=Discover.art('valley')
   if(!img?.ok)return
@@ -662,16 +688,25 @@
  function horizon(g,s,t,dark,eye=0,pulse=0){
   const sky=Discover.art('summit-stars'),cloud=Discover.art('inlet-sky')
   if(!sky?.ok||!cloud?.ok)return
+  const air=ValleyDay.at(s),now=s.calm?1:t
+  // Rain cloud goes behind the peaks, over whatever the sky was doing.
+  const storm=()=>{
+   if(s.rain<.02)return
+   WeatherArt.pall(g,air,225,.9,dark)
+   WeatherArt.high(g,air,now,dark,false,0,960,470,205,-25)
+  }
   if(!dark){
    g.drawImage(cloud,round(-310+119*sin(t*.016)+eye*.31),0,1600,588)
+   storm()
    g.drawImage(sunlit(sky),0,0,960,540)
-   // Over the peaks first, so the ridges in front stay clear of it.
-   if(s.rain>.02){
-    g.save();g.globalAlpha=(1-WeatherArt.hour(s).night)
-    WeatherArt.high(g,ValleyDay.at(s),s.calm?1:t,false,false,0,960,470,262,-60)
-    g.restore()
+  }else{
+   g.drawImage(sky,0,0,960,540)
+   const land=s.rain>.02&&moonless(sky)
+   if(land){
+    storm()
+    g.save();g.globalAlpha=1-WeatherArt.moonshine(s);g.drawImage(land,0,0,960,540);g.restore()
    }
-  }else g.drawImage(sky,0,0,960,540)
+  }
   const lights=dark&&lit(s)
   if(lights){
    const power=1-.5*s.rain
@@ -689,9 +724,10 @@
    g.restore()
   }
   // Each ripple is anchored in the narrow channel below the bridge.
-  const rand=random(182)
+  const rand=random(182),moon=WeatherArt.moonshine(s)
   for(let i=0;i<72;i++){
    const x=round(600+105*(rand()-rand())),y=round(431+109*rand())
+   if(dark&&i>=72*moon)break
    const twinkle=sin(i*8.38+t*2.4)
    if(x<y*.8+121||twinkle<.34)continue
    rect(g,x,y,round(7*twinkle),1,dark?'#8ac8f997':'#fffbcdc2')
@@ -1524,7 +1560,7 @@
     train=horizon(g,s,t,dark,off,max(replyLevel(s),s.calm?0:pulse))
     if(dark){
      // Rain cloud hides the sky. The nine stars to ring still show through it.
-     g.globalAlpha=1-.42*s.rain
+     g.globalAlpha=1-.6*s.rain
      notes.forEach((v,i)=>{
      const x=50+i*78,y=round(93+32*sin(i*1.65))
      halo(g,x,y,8,'#81d1ff5c')

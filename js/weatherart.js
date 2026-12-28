@@ -828,5 +828,5 @@ window.WeatherArt=(()=>{
   radial(g,x,103,width*.96,578,night?'#cfe9ff':'#e1edff')
   g.restore()
  }
- return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,front,sight,outline,wetGround,overcast,moonlight,lowSun,hour,moonshine,late,gloom,grade,wall,settle,airlight,breath,flash}
+ return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,front,sight,outline,wetGround,overcast,moonlight,lowSun,hour,moonshine,pall,late,gloom,grade,wall,settle,airlight,breath,flash}
 })()

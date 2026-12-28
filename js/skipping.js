@@ -458,8 +458,11 @@ window.openSkipping=function(host,s,api,direct){
   const rain=round(api.sky().rain*4)/4
   // This is one strip of the shore. Light it where it falls in the view.
   const top=-height*1.4,tall=height*2.4
-  if(light==='Night')WeatherArt.moonlight(c,0,top,width,tall)
-  else{
+  if(light==='Night'){
+   // Even out the patches of light first. There is no moon in the rain.
+   WeatherArt.overcast(c,0,top,width,tall,rain)
+   WeatherArt.moonlight(c,0,top,width,tall)
+  }else{
    if(light!=='Day')WeatherArt.lowSun(c,0,top,width,tall,1-rain,light==='Dawn')
    WeatherArt.overcast(c,0,top,width,tall,rain)
    WeatherArt.moonlight(c,0,top,width,tall,WeatherArt.late(api.sky())*.12)

@@ -258,8 +258,9 @@ window.BeachShore=(()=>{
    g.fillRect(left,a,right-left,1)
   }
  }
- function sand(g,refined){
-  const base=wash(g,468,720,[[0,'#f2aa66'],[.34,'#ffc777'],[.63,'#ffb862'],[1,'#c87949']])
+ // `shaded` is the same sand under cloud, all in one even light.
+ function sand(g,refined,shaded){
+  const base=wash(g,468,720,shaded?[[0,'#cd8466'],[.34,'#d18c6b'],[.63,'#c27d62'],[1,'#94564b']]:[[0,'#f2aa66'],[.34,'#ffc777'],[.63,'#ffb862'],[1,'#c87949']])
   rect(g,0,465,1280,255,base)
   // A wet band of sand follows the same contour as the wave.
   for(let x=0;x<1280;x++){
@@ -270,7 +271,7 @@ window.BeachShore=(()=>{
   }
   const shade=wash(g,500,720,[[0,'#cc8365'],[.53,'#b26e58'],[1,'#8a544c']])
   const penumbra=wash(g,490,720,[[0,'#ee9654'],[.6,'#da8250'],[1,'#a45943']])
-  const branches=[
+  const branches=shaded?[]:[
    [31,530,115,34,1.9],[105,575,147,38,2.1],[96,630,164,99,1.74],
    [244,568,98,30,2.2],[198,670,97,46,1.8],[319,688,68,53,1.7],
    [743,550,104,36,1.82],[639,598,99,49,2.1],[513,645,168,41,1.9],
@@ -293,7 +294,7 @@ window.BeachShore=(()=>{
    }
   }
   // Small breaks in the canopy carry the light down to the fern beds.
-  if(refined)for(const [x,y,w,h] of [[15,604,15,5],[75,630,35,8],[120,614,17,3],
+  if(refined&&!shaded)for(const [x,y,w,h] of [[15,604,15,5],[75,630,35,8],[120,614,17,3],
     [186,674,18,6],[45,661,19,4],[1132,695,14,4],[1233,621,29,6],[1184,651,26,5]]){
    patch(g,'#67344749',x+15,y+3,w+9,h+3,1.85)
    patch(g,'#ef9a5170',x,y,w,h,1.85)
@@ -301,7 +302,7 @@ window.BeachShore=(()=>{
    rect(g,x+4,y-3,7,1,'#ffcd849e')
   }
   // A short shadow under each piling continues the diagonal of the trees.
-  g.fillStyle='#57284291'
+  g.fillStyle=shaded?'#57284248':'#57284291'
   g.fill(new Path2D('M301 507H454L441 522H298L275 531L277 523Z M445 512H457V524L428 534H412Z'))
   // Lines of drift and a few shells leave most of the walk clear.
   for(let i=0;i<159;i++){
@@ -322,7 +323,7 @@ window.BeachShore=(()=>{
   M321 257Q330 248 342 256L343 276H430V256Q439 247 450 255L449 322
   L439 323L444 461Q462 461 457 477V522Q446 530 431 523L430 517H317
   V522Q303 529 291 521V471Q291 463 307 462L318 356L324 321H321Z`)
- function paint(g,refined=false){
+ function paint(g,refined=false,shaded=false){
   const under=document.createElement('canvas')
   under.width=1280;under.height=720
   under.getContext('2d').drawImage(g.canvas,0,0)
@@ -336,7 +337,7 @@ window.BeachShore=(()=>{
   g.save()
   g.imageSmoothingEnabled=false
   g.clip(pier,'evenodd')
-  sand(g,refined)
+  sand(g,refined,shaded)
   water(g,under,refined)
   // Keep the original underpainting visible through the open water.
   // Let more of the light pattern on the lake bed through in the shallows.

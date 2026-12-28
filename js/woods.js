@@ -200,11 +200,11 @@ window.Woods=(()=>{
   const variant=Number(furnished)+'/'+Number(damp)+'/'+Pantry.variant(r,s)+'/'+Expansion.variant(r,s)+(r==='lake'?'/'+window.LowWater?.variant(s):'')
   return {key,variant,night,shaded,beach,yard,trail,falls,island,pass,damp}
  }
- const dappled=new Set(['yard','station','trail','camp','halt','haltline','shed','meadow','spring','island'])
+ const dappled=new Set(['yard','station','trail','camp','halt','haltline','shed','meadow','spring','island','lake'])
  const moonshine=s=>window.WeatherArt?.moonshine?.(s)??1
  // On these the moon leaves a bright path, which goes with it.
  const moonlit=new Set(['lake','island'])
- const shadeAt=(r,s,night)=>night&&moonlit.has(r)?1-moonshine(s):dappled.has(r)&&(['yard','trail','island'].includes(r)?s[r+'Art']==='refined':RoomArt.refined(s,r))?clamp(1.6*s.rain-.03):0
+ const shadeAt=(r,s,night)=>night&&moonlit.has(r)?1-moonshine(s):dappled.has(r)&&(['yard','trail','island'].includes(r)?s[r+'Art']==='refined':r==='lake'?s.beachArt==='clean'||s.beachArt==='refined':RoomArt.refined(s,r))?clamp(1.6*s.rain-.03):0
  const duskAt=({minute:m},night)=>night?1:clamp(Math.max((m-1064)/46,(373-m)/48))
  // A plate begun ahead of time, one stage for each step.
  let begun=null
@@ -248,7 +248,7 @@ window.Woods=(()=>{
    if(beach==='refined')LakePines.paint(g)
    yield
    if(beach==='balanced')BeachShore.sandTones(g)
-   else BeachShore.paint(g,beach==='refined')
+   else BeachShore.paint(g,beach==='refined',shaded)
    beachWood(g)
   }
   if(shaded)for(const part of {station:['stationwall','stationfloor'],shed:['shedroof'],meadow:['oak']}[r]||[]){
