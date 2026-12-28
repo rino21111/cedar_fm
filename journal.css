@@ -180,7 +180,7 @@
 .fj-pie strong{flex:none;font:600 .9em/1 var(--pixel);padding:.27em .38em .18em;transform:rotate(-3deg);color:#973823;border:1.5px solid currentColor;border-radius:.14em}
 .fj-pie-form{display:flex;gap:.38em;align-items:center}
 .fj-pie-form:not(:empty){margin:.2em 0 .34em}
-.fj-pie-form input{flex:1;min-width:0;border:0;border-bottom:1px solid #935332;background:#e7be7529;border-radius:0;padding:.47em .3em .3em;color:#552b18;font:italic max(16px,1.1em)/1.3 Georgia,serif;outline-color:var(--teal)}
+.fj-pie-form input{flex:1;min-width:0;border:0;border-bottom:1px solid #935332;background:#e7be7529;border-radius:0;padding:.47em .3em .3em;color:#552b18;font:italic max(16px,1.1em)/1.3 Georgia,serif;outline-color:var(--teal);outline-offset:-2px}
 .fj-pie-form input::placeholder{color:#805b42;opacity:1}
 .fj-pie-form button{min-height:2.4em}
 .fj-pie-form .fj-keep{background:#30594e;color:#fff2d3;border-radius:.2em;padding:0 .65em;box-shadow:0 2px 0 #1c3b38}

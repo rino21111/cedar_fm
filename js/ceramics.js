@@ -1277,7 +1277,7 @@ window.Ceramics=(()=>{
     field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)field.blur()}
     swatches.append(field)
    }
-   const hints=[cup.coatNames||glazes[cup.glaze],cup.firing||kilns[cup.fire]].filter(Boolean)
+   const hints=[inspect&&cup.name,cup.coatNames||glazes[cup.glaze],cup.firing||kilns[cup.fire]].filter(Boolean)
    const details=[hints.join(' · '),...new Set(cup.notes||[]),notes(cup)]
    let info=0
    if(!inspect){fx('chime',.45);fx('mug',.38);say('Turn the piece to choose the front.',2.5)}

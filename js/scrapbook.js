@@ -103,7 +103,7 @@ window.Scrapbook=(()=>{
   for(const frame of s.discover.frames?.length?CedarFilm.prints(s):[]){
    if(!frame.url.startsWith('data:image/'))continue
    const details=[frame.lens&&frame.lens+' mm',frame.edition,frame.self&&'Self-timer']
-   result.push({id:'print-'+frame.id,kind:'Darkroom print',title:CedarFilm.roomName(frame),
+   result.push({id:'print-'+frame.id,kind:'Darkroom print',title:frame.caption?.trim()||CedarFilm.roomName(frame),
     src:frame.url,room:frame.room,day:frame.day,minute:minute(frame.time),note:details.filter(Boolean).join(' · ')})
   }
   for(const item of Tape.shelf()){

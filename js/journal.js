@@ -562,7 +562,7 @@ window.Journal=(()=>{
      }
     }
     if(e===draft)edit()
-    el(page,'div','fj-fact fj-ingredients',PizzaPrint.ingredients(e).join(' · '))
+    el(page,'div','fj-fact fj-ingredients',PizzaPrint.ingredients(e).join('\u00a0· '))
     if(e.stone)el(page,"div","fj-fact",e.stone+"°C on the stone · "+e.turns+(e.turns===1?" turn":" turns"))
     if(e===draft)return
     const actions=el(page,'div','fj-actions')
