@@ -1174,7 +1174,24 @@
     }
     if(path.enter&&q===1)v.crossing=null
    }
-   if(!place)behind(r,x,y,p.seat,s.discover)
+   let seat=p.seat
+   const move=!path&&v.settle?.room===r&&v.settle
+   if(move){
+    const q=(v.t-move.at)/move.lasts
+    if(q>=1||q<0)v.settle=null
+    else{
+     const u=q*q*(3-2*q)
+     x=move.x+(x-move.x)*u;y=move.y+(y-move.y)*u-sin(pi*u)*5
+     // Slide along the booth, behind its table. Anywhere else, take a step.
+     const booth=move.seat==='kitchen'
+     if(booth&&x<249){pose={...pose,pose:'sit'};seat='kitchen'}
+     else if(booth||!p.seat||q<.55){
+      pose={...pose,pose:'walk',stride:(player.stride+q*.7)%1,dir:Math.abs(p.x-move.x)<9?pose.dir:p.x>move.x?'right':'left'}
+      seat=null
+     }
+    }
+   }
+   if(!place)behind(r,x,y,seat,s.discover)
    window.Discover?.each('clip',ctx,s,x,y,false)
    if(pose.supper&&pose.pose==='sit')seatedBite(x,y,pose,night)
    if(pose.playing?.machine){
@@ -1183,7 +1200,7 @@
     ctx.quadraticCurveTo(682,426,644,450);ctx.closePath();ctx.clip()
     y+=12
    }
-   Daylight.actor(ctx,s,x,y,pose,false,p.seat,v)
+   Daylight.actor(ctx,s,x,y,pose,false,seat,v)
    if(!place?.landscape&&(openAir||r==='deck')&&!path)WeatherArt.breath(ctx,s,pose,x,y,t)
    if(r==='lake')v.shore.hand(ctx,night)
    if(pose.plate&&pose.pose==='sit'){

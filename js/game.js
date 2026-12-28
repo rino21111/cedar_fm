@@ -1134,6 +1134,16 @@ function hop(x,y){
  d.dir=d.x>x?'left':'right';d.x=x;d.y=y
  sound('cloth',.34)
 }
+// He steps up to a seat, or away from it, over a few frames. The save, the
+// menus and the dog use his new place at once. Only the drawing catches up.
+let rested=null
+function settle(){
+ const was=rested
+ rested={x:p.x,y:p.y,seat:p.seat,room:s.room}
+ if(!was||was.room!==s.room||was.seat===p.seat||was.seat==='bed'||p.seat==='bed'||s.calm||v.crossing)return
+ const far=Math.hypot(p.x-was.x,p.y-was.y)
+ if(far>12)v.settle={x:was.x,y:was.y,at:v.t,lasts:Math.min(.44,.17+far/700),seat:p.seat||was.seat,room:s.room}
+}
 function leaveSofa(){
  d.couch=false
  if(d.room==='deck')hop(d.x<160?141:193,330)
@@ -1247,7 +1257,8 @@ function updateDog(dt,walking,pace,velocity){
   followAt=v.t+(walking&&!fetching?.12:.37-.25*pace)
   if(fetching){
    if(s.duck.room==='dog'){
-    const back=p.seat?nearest(s.room,p.x,p.y):p
+    // The nearest floor to the booth is behind it, out of sight.
+    const back=p.seat==='kitchen'?point(296,419):p.seat?nearest(s.room,p.x,p.y):p
     if(dist(d,back)<65){
      s.duck=dropToy();fetching=false;dogRoute=[]
      sound('duck',.55);fx.heart=v.t+1.6;react('pet')
@@ -1287,7 +1298,7 @@ function updateDog(dt,walking,pace,velocity){
      }
      dogMood='sleep';moodEnd=v.t+1
     }
-   }else if(p.seat!=='lake'&&distance>(following?(s.room==='trail'?0:38):hiking?69:113-43*pace)&&(walking||v.t-lastWalk<2.5)){
+   }else if(p.seat!=='lake'&&p.seat!=='kitchen'&&distance>(following?(s.room==='trail'?0:38):hiking?69:113-43*pace)&&(walking||v.t-lastWalk<2.5)){
     // Use a smaller release radius than the one that gets him moving.
     // The destination advances with the walker, even on a slow stroll.
     following=walking
@@ -2597,6 +2608,7 @@ function advance(ts){
   updatePlayer(dt)
   window.Discover?.each('tick',s,v,field,dt)
  }
+ settle()
  camera(dt)
  saveDelta+=dt;soundDelta+=dt
  // Writing the whole house down takes long enough to see at speed.
