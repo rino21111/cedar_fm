@@ -152,13 +152,15 @@ for(const type of ['pointerup','click'])modal.addEventListener(type,e=>{
  if(type==='click'?!e.detail:e.pointerType!=='touch')return
  const button=e.target.closest?.('button'),{at,x,y,button:last}=pressed
  const name=button?.textContent.trim()||button?.getAttribute('aria-label'),job=button&&JSON.stringify(button.dataset)
- // The next button on a recipe card keeps its place and changes its meaning.
+ // The next button on a recipe card keeps its place and changes its meaning,
+ // and so does one that turns into a question, such as Sure?
+ const step=button?.closest('.v60-card nav')||/.\?$/.test(name)
  // Elsewhere one button may turn through choices as fast as anyone likes, even
- // redrawn each time, and where the last one still shows, as piano keys do,
+ // redrawn each time. Where the last one is still in reach, as piano keys are,
  // its neighbor was pressed on purpose.
- const step=button?.closest('.v60-card nav'),same=button===last||!last?.isConnected&&job!=='{}'&&job===pressed.job
+ const same=button===last||!last?.isConnected&&job!=='{}'&&job===pressed.job
  const other=button&&last&&(step&&name!==pressed.name||
-  !same&&!last.getClientRects().length&&(last.isConnected||name!==pressed.name))
+  !same&&!last.contains(document.elementFromPoint(x,y))&&(last.isConnected||name!==pressed.name))
  if(other&&e.timeStamp-at<350&&Math.hypot(e.clientX-x,e.clientY-y)<14){
   e.stopImmediatePropagation();e.preventDefault();return
  }
