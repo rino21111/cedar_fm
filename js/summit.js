@@ -577,6 +577,12 @@
   if(!dark){
    g.drawImage(cloud,round(-310+119*sin(t*.016)+eye*.31),0,1600,588)
    g.drawImage(sunlit(sky),0,0,960,540)
+   // Over the peaks first, so the ridges in front stay clear of it.
+   if(s.rain>.02){
+    g.save();g.globalAlpha=(1-WeatherArt.hour(s).night)
+    WeatherArt.high(g,ValleyDay.at(s),s.calm?1:t,false,false,0,960,470,262,-60)
+    g.restore()
+   }
   }else g.drawImage(sky,0,0,960,540)
   const lights=dark&&lit(s)
   if(lights){
@@ -651,7 +657,7 @@
  function porthole(g,s){
   g.save();g.beginPath();g.roundRect(32.5,99.5,51,88,5);g.clip()
   WeatherArt.lowSun(g,32,99,52,89,WeatherArt.hour(s).low,s.minute<720)
-  WeatherArt.overcast(g,32,99,52,89,s.rain*.65)
+  WeatherArt.overcast(g,32,99,52,89,s.rain)
   g.restore()
  }
  function panes(g,s,v,t,dark){

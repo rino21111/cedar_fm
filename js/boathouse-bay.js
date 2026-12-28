@@ -307,6 +307,7 @@ window.BoathouseBay=(()=>{
   g.translate(x0,80)
   BeachShore.shimmer(g,view,0,160,s,t,night)
   g.restore()
+  WeatherArt.front(g,view,'boathouse',s,t,false,[520,112,128],1,x0,80,1)
   if(a.fog){
    const mist=g.createLinearGradient(0,147,0,285)
    mist.addColorStop(0,'#b0e2ff00');mist.addColorStop(.6,'#c4e4fd');mist.addColorStop(1,'#abe7ff00')

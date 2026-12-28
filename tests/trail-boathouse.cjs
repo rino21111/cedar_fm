@@ -448,7 +448,7 @@ test('the launch moves with the water, while the relay light follows the far sho
  const {BoathouseBay,SceneRaster}=load({
   Scene:{art:id=>{sources.push(id);return {}}},
   document,Path2D:class {},ValleyDay:{at:()=>({wind:.6,still:0})},
-  RidgeArt:()=>({wash:noop}),beachHills:noop,LakePines:{paint:noop}
+  RidgeArt:()=>({wash:noop}),beachHills:noop,LakePines:{paint:noop},WeatherArt:{front:noop}
  },'raster','beach-shore','boathouse-bay')
  SceneRaster.prepare=()=>({})
  function view(t,viewCenter,calm=false){

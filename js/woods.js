@@ -708,6 +708,13 @@ window.Woods=(()=>{
   }
   if(r==='spring'&&s.springArt==='refined')FernFalls.exterior(g,dusk>.45?dark:day,s,t,night,dawn)
   window.RoomArt?.animate(g,s,v,t,night,dawn)
+  // Which parts are sky is read off the day painting, even after dark.
+  const reach={haltline:[690,150,196],yard:[330,96,128]}[r]
+  if(reach&&s.rain>.02){
+   const open=day||plate(r,img,false,s),now=s.calm?1:t
+   if(dusk<1)WeatherArt.front(g,open,r,s,now,false,reach,1-dusk)
+   if(dusk)WeatherArt.front(g,open,r,s,now,true,reach,dusk)
+  }
   if(r==='yard')wagon(g,s,v,t,night)
   if(!night&&sun){
    WeatherArt.lowSun(g,0,0,w,540,sun*(1-s.rain)*(1-dusk),s.minute<720)

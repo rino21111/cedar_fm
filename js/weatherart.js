@@ -98,14 +98,17 @@ window.WeatherArt=(()=>{
   }
   g.restore()
  }
+ // Steady rain falls from a cloud too, only a thinner one than a storm's.
+ const cover=w=>max(w.storm||0,clamp(((w.rain||0)-.35)*1.15))
  // True sky between the mountain and the relay. All proportions are
  // relative to the horizon, never to the position of the player.
  function high(g,w,t,night,gold,left,width,center,horizon,high){
   if(!w)return
   g.save()
-  if(w.storm>.01){
+  const cloud=cover(w)
+  if(cloud>.01){
    const a=night?.75:.98
-   g.globalAlpha=w.storm*a
+   g.globalAlpha=cloud*a
    wash(g,left,high,width,horizon-high,night?'#070928':'#152148',night?'#13184800':'#4c659800')
    g.save();g.translate(0,high+horizon);g.scale(1,-1)
    bank(g,night?'thunder':'cloud',left,width,high-(horizon-high)*.025,(horizon-high)*1.56,center+t*(8+11*w.wind),1)
@@ -317,7 +320,7 @@ window.WeatherArt=(()=>{
   const gold=!night&&(s.minute<510||s.minute>1020)
   g.save()
   if(w.still)mirrorLake(g,base,w,t)
-  if(w.fog||w.cold||w.dew||w.storm||w.heat){
+  if(w.fog||w.cold||w.dew||cover(w)||w.heat){
    const matte=shore(),a=weatherLayer
    a.clearRect(0,0,1280,196)
    a.save();a.scale(4/3,4/3)
@@ -418,7 +421,9 @@ window.WeatherArt=(()=>{
     // The hills behind the camp and the falls are new, and what stands
     // in front of them is cut out below.
     const gap=room==='island'?smooth((x-105)/48)*smooth((372-x)/34):(room==='camp'||room==='spring')&&front?1:ridge?ridge[k+3]/255:0
-    p[k+3]=round(255*max(gap,blue,cloud)*gate)
+    // The strip of sky over the lodge roof is only known by its color.
+    const over=room==='camp'?max(blue*smooth((b-142)/38),cloud)*smooth((78-y)/14):0
+    p[k+3]=round(255*max(max(gap,blue,cloud)*gate,over))
    }
   }
   plate.putImageData(pixels,0,0)
@@ -431,7 +436,7 @@ window.WeatherArt=(()=>{
  }
  function vista(img,s,w,t,night){
   const r=s.room
-  if(!openings[r]||!(w.fog||w.heat||w.storm||w.cold||w.dew))return
+  if(!openings[r]||!(w.fog||w.heat||cover(w)||w.cold||w.dew))return
   if(r==='halt'&&s.discover?.nightLine)return
   matte(img,s)
   if(!depth)return
@@ -439,6 +444,7 @@ window.WeatherArt=(()=>{
   const gold=!night&&(s.minute<510||s.minute>1020)
   a.clearRect(0,0,1280,424)
   a.save();a.scale(4/3,4/3)
+  if(!night)pall(a,w,h,.6*(1-hour(s).night))
   high(a,w,t,night,gold,0,960,cx,h,-15)
   a.globalAlpha=r==='spring'?.43:.68
   low(a,w,t,night,gold,0,960,cx,h,span)
@@ -451,6 +457,61 @@ window.WeatherArt=(()=>{
  function overlook(g,img,s,t,night){
   const w=air(s),view=w&&vista(img,s,w,t,night)
   if(view)g.drawImage(view,0,0,960,318)
+ }
+ // Places with a view of their own: the halt with its train in, the yard
+ // over the eaves and the mouth of the boathouse. Storm cloud goes behind
+ // whatever is painted against their sky, on the same 1280-wide grid.
+ // `at` is [middle of the storm, horizon, lowest it reaches], in stage units.
+ const fronts=new Map()
+ // Fair-weather heaps would shine through under the dark deck.
+ function pall(a,w,horizon,amount,night){
+  const cloud=cover(w)
+  if(cloud<.01)return
+  a.globalAlpha=cloud*amount
+  wash(a,0,-15,960,horizon+40,night?'#0d1436':'#33425f',night?'#1d2c63':'#7d8fa8')
+  a.globalAlpha=1
+ }
+ let squall
+ function front(g,plate,key,s,t,night,at,fade=1,x=0,y=0,k=.75){
+  const w=air(s)
+  if(!w||cover(w)*fade<.02)return
+  const [cx,horizon,end]=at,E=round(end*4/3)
+  let cut=fronts.get(key)
+  if(cut?.plate!==plate){
+   const c=sheet(1280,E)
+   c.drawImage(plate,0,0)
+   try{
+    const pixels=c.getImageData(0,0,1280,E),p=pixels.data
+    for(let j=0;j<E;j++){
+     const v=j*.75,vertical=smooth((end-v)/49),sky=smooth((horizon+19-v)/65)
+     for(let i=0;i<1280;i++){
+      const o=(j*1280+i)*4,r=p[o],a=p[o+1],b=p[o+2]
+      // Shaded needles are blue too, but never as bright as the sky.
+      const blue=smooth((b-r-6)/51)*smooth((b-a+13)/28)*smooth((b-142)/38),cloud=sky*smooth((min(r,a,b)-151)/49)
+      p[o+3]=round(p[o+3]*max(blue,cloud)*vertical)
+     }
+    }
+    c.putImageData(pixels,0,0)
+    cut={plate,matte:c.canvas}
+   }catch(err){
+    if(err.name!=='SecurityError')throw err
+    cut={plate}
+   }
+   fronts.set(key,cut)
+  }
+  if(!cut.matte)return
+  squall??=sheet(1280,424)
+  const a=squall
+  a.clearRect(0,0,1280,424)
+  a.save();a.scale(4/3,4/3)
+  pall(a,w,horizon,.85,night)
+  high(a,w,t,night,false,0,960,cx,horizon,-15)
+  a.restore()
+  a.globalCompositeOperation='destination-in';a.drawImage(cut.matte,0,0)
+  // drawImage leaves the rows below a short matte alone.
+  a.clearRect(0,E,1280,424);a.globalCompositeOperation='source-over'
+  g.save();g.globalAlpha*=fade;g.imageSmoothingEnabled=false
+  g.drawImage(a.canvas,0,0,1280,E,x,y,1280*k,E*k);g.restore()
  }
  // The same weather through the binoculars, on the grid of the painting.
  // The shutter's own weather and minute decide it, not today's.
@@ -736,5 +797,5 @@ window.WeatherArt=(()=>{
   radial(g,x,103,width*.96,578,night?'#cfe9ff':'#e1edff')
   g.restore()
  }
- return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,sight,outline,wetGround,overcast,moonlight,lowSun,hour,late,gloom,grade,wall,settle,airlight,breath,flash}
+ return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,front,sight,outline,wetGround,overcast,moonlight,lowSun,hour,late,gloom,grade,wall,settle,airlight,breath,flash}
 })()

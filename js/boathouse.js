@@ -307,6 +307,7 @@
   g.save();g.beginPath();g.ellipse(48.7,160.3,17.5,26.5,0,0,Math.PI*2);g.clip()
   WeatherArt.lowSun(g,30,133,38,54,hour.low,hour.dawn)
   WeatherArt.moonlight(g,30,133,38,54,hour.night)
+  if(hour.rain)WeatherArt.overcast(g,30,133,38,54,hour.rain)
   g.restore()
  }
  function nightfall(g,lamp,refined,dusk=0){
@@ -470,7 +471,10 @@
    nightfall(g,lamp,refined)
    porthole(g,{low:0,night:1})
    g.save();bay(g);g.translate(shift,0)
+   // No stars through rain cloud.
+   g.globalAlpha=max(0,1-3*(s.rain||0))
    for(let j=0;j<60;j++)rect(g,232+noise(j)*567,67+noise(j+52)*43,1.2,1.2,'#cfeeff99')
+   g.globalAlpha=1
    if(Aurora.active(s,true)){
     Aurora.sky(g,244,59,580,65,t,1-.5*s.rain)
     Aurora.water(g,252,179,555,46,t,1-.5*s.rain)
@@ -481,6 +485,7 @@
   }else{
    ColdLamp[lamp?'ready':'draw'](g,'boat')
    const hour=WeatherArt.hour(s)
+   if(s.rain&&!hour.low&&!hour.night)porthole(g,hour)
    if(hour.low||hour.night){
     g.save()
     if(refined){g.resetTransform();g.clip(BoathouseBay.aperture)}else bay(g)

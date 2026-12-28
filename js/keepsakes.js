@@ -622,6 +622,8 @@
   })
  }
  const twilight=s=>s.minute>=1040||s.minute<325
+ // They sit out the rain in the grass.
+ const flying=s=>max(0,min(1,(.35-(s.rain||0))/.2))
  const lit=s=>s.discover.jarUntil>s.elapsed&&twilight(s)
  function items(s,A){
   const d=s.discover
@@ -630,7 +632,7 @@
    A('pupCache','Look behind the cushion',616,335,61,62,594,398,'right')
   }
   if(s.room==='deck')A('rainTub','Look in the barrel',1648,225,72,85,1635,320,'right')
-  if(s.room==='meadow'&&twilight(s))A('fireflies','Catch fireflies',675,170,262,220,813,415,'up')
+  if(s.room==='meadow'&&twilight(s)&&flying(s)>.3)A('fireflies','Catch fireflies',675,170,262,220,813,415,'up')
   if(s.room==='bed'&&lit(s))A('openJar','Let the fireflies out',161,378,35,54,184,386,'down')
  }
  function use(id,s,api){
@@ -687,8 +689,10 @@
     }
    }
   }
-  if(s.room==='meadow'&&twilight(s)){
+  if(s.room==='meadow'&&twilight(s)&&flying(s)){
+   g.save();g.globalAlpha*=flying(s)
    for(let i=0;i<17;i++)fire(g,797+90*cos(i*4+t*.47),286+70*sin(i*2+t*.68),t,i,1.43)
+   g.restore()
   }
   if(s.room==='bed'){
    if(lit(s)){
