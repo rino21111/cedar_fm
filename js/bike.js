@@ -3227,9 +3227,13 @@ function bellBox(s,api){
    for(let i=0;i<8;i++){
     const x=gx(i),hot=run&&run.n-1===i,lit=!free&&old[i]===pins[i],age=time-changed[i]
     const y=320+(2-pins[i])*43
-    if(hot||!run&&focus===i){
-     box(g,x-28,247,56,148,9,hot?'#fff18948':'#ffc14b23')
-     if(hot)rect(g,x-26,177,52,61,'#ffcb38ad')
+    if(hot){
+     box(g,x-28,247,56,148,9,'#fff18948')
+     rect(g,x-26,177,52,61,'#ffcb38ad')
+    }else if(!run&&focus===i){
+     // A frame on the drum's surround. A wash over the brass made the chosen drum look switched off.
+     for(const [k,c] of [[2,ink],[0,'#ffe2a0']])for(const [l,t,w,h] of
+      [[-24,-1,48,3],[-24,146,48,3],[-29,4,3,140],[26,4,3,140],[-27,1,3,3],[24,1,3,3],[-27,144,3,3],[24,144,3,3]])rect(g,x+l,247+t+k,w,h,c)
     }
     if(pins[i]){
      g.save()

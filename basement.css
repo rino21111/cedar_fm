@@ -28,6 +28,7 @@
 .bas-note nav{display:flex;align-items:center;justify-content:center;margin-top:2cqw;font-size:2.6cqw;gap:2.5cqw}
 .bas-note button{background:none;padding:0;width:max(36px,5.5cqw);height:max(36px,5.5cqw);font:700 4.5cqw/1 var(--pixel);color:#782616}
 .bas-note button:active{color:#cc5b17}
+.bas-album button:focus-visible{outline-color:#2a6566;outline-offset:0}
 @media(max-aspect-ratio:1/1){
  .bas-album{width:min(81vw,63dvh)}
  .bas-album article{grid-template-columns:1fr;gap:4cqw;padding:5cqw 8cqw 4cqw;background:linear-gradient(90deg,#ce9d69,#ffe8bd 8%,#f7ddb5)}
