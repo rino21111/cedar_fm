@@ -111,10 +111,33 @@
  // A picture with more than plain boards at its top and bottom can `carry` its
  // own paint on instead. It draws away from y=0 and returns
  // how far to let that show, 1 being the usual depth, or 0 if it drew nothing.
- function beyond(root,picture,band,side=band,carry){
+ // A picture lying on boards can name a `table` to lie on. Its edges fade into
+ // that instead of into the dark.
+ function beyond(root,picture,band,side=band,carry,table){
   const c=document.createElement('canvas'),g=c.getContext('2d')
   if(!g)return
   c.className='room-behind';c.setAttribute('aria-hidden','true');root.prepend(c)
+  if(table)load(table)
+  const slip=table&&document.createElement('canvas'),laid=slip?.getContext('2d')
+  // Bare wood from the middle of the bench, clear of the tools along its sides.
+  function boards(img,w,h){
+   const W=img.width*.58,H=img.height*.84,k=Math.max(w/W,h/H),sw=w/k,sh=h/k
+   g.drawImage(img,img.width*.29+(W-sw)/2,img.height*.06+(H-sh)/2,sw,sh,0,0,w,h)
+   g.fillStyle='#1a0f1370';g.fillRect(0,0,w,h)
+  }
+  // One turn of the picture's edge, thinning out over the boards.
+  function lay(end,gap,w,h,left,top){
+   const n=Math.min(gap,Math.round(h*(left?side:band)/540))
+   slip.width=left?n:w;slip.height=left?h:n
+   laid.save()
+   if(left){laid.translate(n,0);laid.scale(-1,1);laid.drawImage(picture,end?w-n:0,0,n,h,0,0,n,h)}
+   else{laid.translate(0,n);laid.scale(1,-1);laid.drawImage(picture,0,end?h-n:0,w,n,0,0,w,n)}
+   laid.restore()
+   const near=end?0:n,far=n-near,fade=left?laid.createLinearGradient(near,0,far,0):laid.createLinearGradient(0,near,0,far)
+   fade.addColorStop(0,'#000');fade.addColorStop(1,'#0000')
+   laid.globalCompositeOperation='destination-in';laid.fillStyle=fade;laid.fillRect(0,0,slip.width,slip.height)
+   if(left)g.drawImage(slip,end?left+w:left-n,0);else g.drawImage(slip,0,end?top+h:top-n)
+  }
   // Fold back and forth along one edge. In here the picture's near edge is x=0
   // and the margin runs away from it to the left.
   function fold(gap,deep,far,wide,from,dark,strip){
@@ -144,12 +167,16 @@
    const size=left?w:h
    // Whatever stands at the sides turns up again in the margin, so that goes dark
    // sooner than bare boards do. An open view has no frame, so it starts unshaded.
-   const open=picture.dataset.open!=null
+   const open=picture.dataset.open!=null,wood=table&&art[table]?.ok&&art[table]
+   if(wood)boards(wood,wide,tall)
    for(const end of [0,1]){
     const gap=left||(end?foot:top)
     if(!gap)continue
-    const bare=left?side:end?picture.dataset.foot??band:band,deep=Math.max(4,Math.round(h*bare/540))
-    const far=left?size*(deep>h*.05?.105:deep>h*.02?.05:.035):Math.min(Math.max(gap,size*.09),Math.max(size*.17,deep*2.2))
+    if(wood){lay(end,gap,w,h,left,top);continue}
+    const bare=left?side:end?picture.dataset.foot??band:band,edge=Math.max(4,Math.round(h*bare/540))
+    const far=left?size*(edge>h*.05?.105:edge>h*.02?.05:.022):Math.min(Math.max(gap,size*.09),Math.max(size*.17,edge*2.2))
+    // At the sides one turn reaches the dark. Shorter turns made a paper chain.
+    const deep=left?Math.max(edge,Math.ceil(far)):edge
     if(!left&&carry){
      g.save();g.translate(0,end?top+h:top)
      g.beginPath();g.rect(0,end?0:-gap,w,gap);g.clip()
@@ -165,7 +192,7 @@
     g.save()
     if(left){g.translate(end?left+w:left,0);if(end)g.scale(-1,1)}
     else{g.transform(0,1,1,0,0,end?top+h:top);if(end)g.scale(-1,1)}
-    fold(gap,deep,far,left?h:w,left||open?'#1a0f1300':'#1a0f1340',left?'#1a0f13f6':'#1a0f13e8',(near,n)=>{
+    fold(gap,deep,far,left?h:w,left||open?'#1a0f1300':'#1a0f1340',left?'#1a0f13':'#1a0f13e8',(near,n)=>{
      const from=end?size-near-n:near
      // Turn the far edge round, so both ends read outward from the picture.
      if(end){g.translate(n,0);g.scale(-1,1)}

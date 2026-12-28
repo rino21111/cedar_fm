@@ -304,7 +304,7 @@
   const el=host.querySelector('.spring-play'),canvas=el.querySelector('canvas'),tip=el.querySelector('p')
   // One long reflection reads as more boughs above and more sand below.
   canvas.dataset.open=''
-  window.Scene?.beyond?.(el,canvas,96,14)
+  window.Scene?.beyond?.(el,canvas,96,8)
   const g=canvas.getContext('2d')
   g.setTransform(scale,0,0,scale,0,0);g.imageSmoothingEnabled=false
   canvas.focus({preventScroll:true})
