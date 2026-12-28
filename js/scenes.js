@@ -693,15 +693,19 @@
   }
   g.restore()
  }
+ let crossing=null
  function highSky(s,t,night,origin=0){
   const deck=s.room==='deck'
   const width=deck?1200:House.width(s.room)
   const x=deck?origin-120:0
   const sky=ValleyDay.at(s)
   ctx.save();ctx.globalAlpha*=1-.7*sky.fog
-  if(!night&&s.rain<.6&&BirdVisits.now('home',s)?.visit.i===6){
-   CedarBirds.paintBird(ctx,6,{x:x+width-28-(t*34%(width+300)),y:68+sin(t*.7)*9,face:-1,size:.26,air:true,pose:'flight',flap:Math.floor(t*18)%6},CedarBirds.skyAt(s.minute,s.rain))
-  }
+  // A swallow comes in from past the edge of the view and always finishes
+  // its crossing, however short the visit.
+  const gone=crossing&&(crossing.room!==s.room||t<crossing.from||(t-crossing.from)*34>width+100)
+  if(night||gone)crossing=null
+  if(!night&&!crossing&&s.rain<.6&&BirdVisits.now('home',s)?.visit.i===6)crossing={room:s.room,from:t}
+  if(crossing)CedarBirds.paintBird(ctx,6,{x:x+width+40-(t-crossing.from)*34,y:68+sin(t*.7)*9,face:-1,size:.26,air:true,pose:'flight',flap:Math.floor(t*18)%6},CedarBirds.skyAt(s.minute,s.rain))
   if(deck&&night&&s.rain<.34){
    for(let j=0;j<44;j++)rect(x+60+seed(j)*(width-120),29+seed(j+60)*58,1.45,1.45,'rgba(255,245,199,'+(.4+.4*sin(j+t))+')')
   }

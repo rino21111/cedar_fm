@@ -541,6 +541,41 @@ window.Woods=(()=>{
    glow(g,0,0,66,'#ffab4687');g.restore()
   }
  }
+ // The mail plane, on the lake's own pixel grid. It is over the far water,
+ // so the pines on both banks stand in front of it.
+ let plane
+ function floatplane(g,s,x,y,t,night){
+  const W=48,H=26
+  if(!plane){
+   plane=['body','seen'].map(()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c.getContext('2d')})
+   const c=plane[0],ink='#2b2440',cream='#f6d58a',light='#fff1bd',red='#b23a2a',dark='#7d2530',shade='#c08a55'
+   // Each row is its height, then where it starts and stops.
+   const rows=(ink,list)=>{for(const [y,a,b] of list)fill(c,a,y,b-a,1,ink)}
+   rows(ink,[[1,3,8],[2,3,9],[3,3,10],[4,4,11],[5,4,13],[6,4,15],[7,5,24],[8,1,42],[9,1,44],[10,4,45],[11,7,45],[12,11,44],[13,17,42],[14,22,39]])
+   rows(red,[[2,4,7],[3,4,8],[4,5,9],[5,5,10],[6,5,11]]);rows(dark,[[6,5,8],[5,9,10]])
+   rows(cream,[[8,9,42],[9,6,43],[10,8,44],[11,12,43]]);rows(light,[[8,24,41],[9,38,42]])
+   rows(red,[[10,6,44]]);rows(dark,[[10,6,17]]);rows(shade,[[11,10,20],[12,14,43],[13,21,40]])
+   rows(ink,[[9,2,6]]);rows(red,[[8,2,8]])
+   // Cabin glass under the high wing, with a strut down to the belly.
+   rows(ink,[[4,24,38],[5,24,39],[6,24,39],[7,23,40]])
+   rows('#8fd0e4',[[5,26,29],[6,26,29],[7,26,29],[5,31,34],[6,31,34],[7,31,34],[5,36,37],[6,36,38],[7,36,39]])
+   rows('#d9f6f2',[[5,27,29],[5,32,34]])
+   rows(ink,[[1,21,41],[2,20,42],[3,20,42]]);rows(cream,[[2,21,41]]);rows(light,[[1,22,40]]);rows(red,[[2,37,41],[1,37,40]])
+   for(const [a,b] of [[26,24],[36,37]])for(let i=0;i<5;i++)fill(c,Math.round(a+(b-a)*i/4),14+i,1,1,ink)
+   rows(ink,[[18,17,43],[19,15,45],[20,17,45],[21,21,42]]);rows('#dfe3d6',[[19,18,44]]);rows('#8f9db0',[[20,20,43]])
+  }
+  const c=plane[1]
+  c.globalCompositeOperation='source-over';c.clearRect(0,0,W,H)
+  c.drawImage(plane[0].canvas,0,0)
+  const turn=[7,4,2,5][Math.floor(t*20)%4]
+  fill(c,45,11-turn,1,turn*2,'#dfe9f08c')
+  if(s.beachArt==='refined'){
+   c.globalCompositeOperation='destination-out'
+   c.save();c.translate(-x,-y);LakePines.paint(c);c.restore()
+  }
+  const draw=q=>{q.save();q.imageSmoothingEnabled=false;q.drawImage(c.canvas,x*.75,y*.75,W*.75,H*.75);q.restore()}
+  window.WeatherArt?.settle?WeatherArt.settle(g,s,night,draw,[x*.75,y*.75,W*.75,H*.75]):draw(g)
+ }
  // Ripples on the water use the same texture as the still image. Move
  // isolated horizontal bands only, leaving the pilings and shore anchored.
  function lake(g,base,s,v,t,night,dusk){
@@ -590,12 +625,7 @@ window.Woods=(()=>{
   }
   if(v.fx.plane!=null&&v.t-v.fx.plane<7&&!s.calm){
    const a=(v.t-v.fx.plane)/7,x=a*1100-70,y=52-19*a+3*sin(a*6)
-   g.save();g.translate(Math.floor(x),Math.floor(y))
-   stroke(g,[-13,-5,-9,0,8,1,12,0],'#242741',3)
-   stroke(g,[-10,-1,8,0,10,-1],'#f9ce75',1.5)
-   stroke(g,[-5,-2,8,-2],'#a13126',2)
-   stroke(g,[1,2,2,5,-6,5,9,5],'#243853',1.5)
-   fill(g,12,-5,1,10,'#3b485f66');g.restore()
+   floatplane(g,s,Math.round(x*4/3),Math.round(y*4/3),t,night)
   }
   g.restore()
  }

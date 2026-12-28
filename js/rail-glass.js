@@ -174,7 +174,8 @@ window.RailGlass=(()=>{
   const {box,dot}=SceneRaster.pens(g)
   for(let i=0;i<6;i++){
    const x=round((4095+i*240-z)*4/3)
-   if(x<90||x>1190)continue
+   // The light slides in and out past the ends of the coach.
+   if(x<-120||x>1400)continue
    for(const [a,b,y] of [[483,809,417],[891,1054,406],[260,412,358],[180,1113,191]]){
     const start=max(a,x-28),end=min(b,x+28)
     if(end<=start)continue
