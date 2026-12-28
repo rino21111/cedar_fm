@@ -314,8 +314,10 @@
       line(c,x,t+5,x+2,t+2,rim);line(c,x,t+5,x-2,t+3,leaf);
     }
   }
-  function lookout(c,p) {
-    const beam=p[11],lit=mix(p[5],p[13],.56),shade=mix(p[11],'#673526',.68),iron=mix(p[8],p[11],.4);
+  function lookout(c,p,dark) {
+    // By night the shingles keep only a little of their red.
+    const wood=dark?'#2c2944':'#673526',roof=dark?'#4a3a58':'#cd5434';
+    const beam=p[11],lit=mix(p[5],p[13],.56),shade=mix(p[11],wood,.68),iron=mix(p[8],p[11],.4);
     for(const d of [-1,1]){
       line(c,11*d,0,17*d,60,beam,3);
       line(c,11*d+.5,0,17*d+.5,60,shade,1.5);
@@ -339,7 +341,7 @@
     for(let j=0;j<20;j++){
       const y=j*.5;
       box(c,-4-y*1.55,y-30,8+y*3.1,.5,shade);
-      box(c,-3-y*.37,y-30,6+y*1.85,.5,mix(p[12],'#cd5434',.73));
+      box(c,-3-y*.37,y-30,6+y*1.85,.5,mix(p[12],roof,.73));
       for(let i=0;i<4;i++)box(c,i*2-3+y*(i*.64-.4),y-30,.5,.5,i===3?lit:shade);
     }
     box(c,-19,-20,39,2,beam);box(c,-21,-21,42,1,lit);
@@ -821,7 +823,7 @@
     if(!outposts.has(key)){
       const tile=surface(96,208);
       tile.grid=2;tile.translate(48,80);tile.scale(2,2);
-      lookout(tile,light(night?1230:gold?390:720,0).pal);
+      lookout(tile,light(night?1230:gold?390:720,0).pal,night);
       // The window lights only come on in response to the relay.
       for(let x=-12;x<12;x+=5){
         tile.fillStyle=night?'#193263':'#6589a8';tile.fillRect(x,-17,4,9);

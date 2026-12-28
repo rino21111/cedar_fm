@@ -204,3 +204,5 @@
 @media(prefers-reduced-motion:reduce){.lp-insert{transition:none}}
 /* The sleeves nearly reach the bottom of a wide window. Keep words below them. */
 @media (min-aspect-ratio:1/1){#modal:has(.lp-choice) #flash.over:not(:empty){bottom:1dvh}}
+/* On an upright phone the headphone plug lies along the bottom. */
+@media (max-aspect-ratio:1/1){#modal:has(.lp-empty) #flash.over:not(:empty){bottom:17dvh}}

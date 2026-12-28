@@ -434,8 +434,8 @@ window.OpenReel=(()=>{
   if(width===W&&message.length>40){
    const pair=message.indexOf(' ',floor(message.length/2)-4)
    const split=pair<0?floor(message.length/2):pair
-   label(g,message.slice(0,split),width/2,y+14,9,col,width-72)
-   label(g,message.slice(split).trim(),width/2,y+27,9,col,width-72)
+   label(g,message.slice(0,split),width/2,y+13,9,col,width-72)
+   label(g,message.slice(split).trim(),width/2,y+29,9,col,width-72)
   }else label(g,message,width/2,y+21,11,col,width-73)
  }
  // The library is a folded cue sheet. Spread it across the machine on
