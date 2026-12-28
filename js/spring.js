@@ -121,7 +121,7 @@
  function rope(g,a,night){
   const x=anchor.x,y=anchor.y
   g.save()
-  const dark=night?'#0d152e':'#351917',brown=night?'#605b64':'#b37539',light=night?'#bdb7ab':'#ffda8a'
+  const dark=night?'#0d152e':'#351917',brown=night?'#404a68':'#b37539',light=night?'#6f7fa1':'#ffda8a'
   g.translate(x,y)
   // Two half hitches around the bow, and a short frayed tail.
   for(let i=0;i<3;i++){

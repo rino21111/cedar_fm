@@ -219,8 +219,12 @@ window.Voyage=(()=>{
   }
   if(night){
    g.globalCompositeOperation='source-atop'
-   SceneRaster.dusk(g,'#0b1d427b',.15)
-   glow(g,...p(-13,0,53),50,'#ffa5463b')
+   // Under way the cabin light warms her decks. Tied up with nobody aboard
+   // she takes the moonlight like the canoe and the stones beside her.
+   if(s){
+    SceneRaster.dusk(g,'#0b1d427b',.15)
+    glow(g,...p(-13,0,53),50,'#ffa5463b')
+   }else SceneRaster.dusk(g,'#0c1c49b8',.6)
    g.globalCompositeOperation='source-over'
    const [x,y]=p(138,0,43)
    glow(g,x,y,19,'#ffe390cf');box(g,x-2,y-1,5,3,'#fffadb')
@@ -280,18 +284,18 @@ window.Voyage=(()=>{
   const u=x+width*.335,v=y-width*.116+1.4*sin(t*1.7)
   oval(g,101,364,19,5,'#17243975')
   box(g,95,327,14,36,'#361d24')
-  box(g,96,328,12,35,wash(g,95,0,109,0,'#532928',night?'#77565b':'#c37638','#351725'))
-  for(let i=0;i<24;i++)box(g,96+hash(i)*11,328+hash(i+37)*30,1,2+i%5,i%3?'#33152a78':'#ffbe704b')
+  box(g,96,328,12,35,night?wash(g,95,0,109,0,'#20233a','#424c6b','#171a2e'):wash(g,95,0,109,0,'#532928','#c37638','#351725'))
+  for(let i=0;i<24;i++)box(g,96+hash(i)*11,328+hash(i+37)*30,1,2+i%5,i%3?'#33152a78':night?'#8fb0d83b':'#ffbe704b')
   box(g,96,354,12,9,night?'#0816339c':'#15394e80')
-  oval(g,102,328,7,2.7,'#311d24');oval(g,102,327,6,2,night?'#897068':'#ffbc6a')
-  oval(g,102,327,4,1,night?'#453348':'#bb6832')
-  box(g,100,326,3,1,night?'#81666e':'#ffdd80')
-  for(const [color,weight] of [['#231423',3.9],[night?'#967967':'#f5bb71',1.85]]){
+  oval(g,102,328,7,2.7,'#311d24');oval(g,102,327,6,2,night?'#5f6d8c':'#ffbc6a')
+  oval(g,102,327,4,1,night?'#2b3350':'#bb6832')
+  box(g,100,326,3,1,night?'#7788a6':'#ffdd80')
+  for(const [color,weight] of [['#231423',3.9],[night?'#72809c':'#f5bb71',1.85]]){
    line(g,color,weight,[u-4,v-2],[u,v-3],[u+5,v+9],[98,326],[100,337],[103,338],[109,336])
    line(g,color,weight,[95,340],[101,342],[109,340])
   }
-  for(let i=0;i<6;i++)box(g,91+hash(i)*9,362+i*1.6,10+hash(i)*9,1,'#ffe39e75')
-  box(g,u-4,v-4,9,2,night?'#8f978f':'#ffe1a6')
+  for(let i=0;i<6;i++)box(g,91+hash(i)*9,362+i*1.6,10+hash(i)*9,1,night?'#a9c8e86b':'#ffe39e75')
+  box(g,u-4,v-4,9,2,night?'#94a3bb':'#ffe1a6')
  }
  // Throttle and hull speed fall at different rates. The wash lingers
  // briefly after the outboard has gone quiet.
