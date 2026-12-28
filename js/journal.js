@@ -683,6 +683,7 @@ window.Journal=(()=>{
     input.setAttribute('aria-label',input.placeholder)
     input.maxLength=240;input.rows=2;input.value=b.notes[id]||''
     input.oninput=()=>{if(input.value)b.notes[id]=input.value;else delete b.notes[id]}
+    UI.grow(input,page)
     input.onchange=()=>api.save()
    }
    function activityPage(page,e){

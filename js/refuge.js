@@ -313,6 +313,7 @@
    note.setAttribute('aria-label','Leave a note in the register')
    note.value=p?p.note:draft.note
    note.oninput=()=>{draft.note=note.value}
+   UI.grow(note,right.closest('.bh-bench'))
    const foot=node(form,'div','bh-foot')
    const nav=node(foot,'div','bh-nav')
    const prev=button(nav,'','‹',()=>turn(index-1))

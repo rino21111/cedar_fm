@@ -152,5 +152,19 @@ modal.addEventListener('click',e=>{
 })
 $('#back').onclick=close
 function indicator(e,k){if(e.dataset.i!==k){e.dataset.i=k;e.innerHTML=glyph(k)}}
-window.UI={settled,dissolve,icon,indicator,$,modal,host,toast,clock,close,show,page,set onclose(cb){quit=cb},get current(){return current}}
+// Handwriting keeps every line in view. The page around it does the scrolling.
+function grow(field,page){
+ let width=0
+ function fit(){
+  const at=page?.scrollTop
+  field.style.minHeight=''
+  field.style.minHeight=field.scrollHeight+'px'
+  if(page)page.scrollTop=at
+ }
+ field.addEventListener('input',fit)
+ // Lines wrap differently once the page is laid out, or the phone turned.
+ new ResizeObserver(()=>{if(field.clientWidth!==width){width=field.clientWidth;fit()}}).observe(field)
+ return fit
+}
+window.UI={grow,settled,dissolve,icon,indicator,$,modal,host,toast,clock,close,show,page,set onclose(cb){quit=cb},get current(){return current}}
 })()
