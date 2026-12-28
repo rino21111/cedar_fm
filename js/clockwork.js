@@ -293,7 +293,7 @@ window.Clockwork=(()=>{
     if(seen){
      const r=seen.rate
      return !r?'It hasn’t lost a minute. The bob is just right.':
-      'It '+(r<0?'loses ':'gains ')+abs(r)+' minutes a day. '+(r<0?'Raise':'Lower')+' the bob a little.'
+      'It '+(r<0?'loses ':'gains ')+abs(r)+(abs(r)===1?' minute':' minutes')+' a day. '+(r<0?'Raise':'Lower')+' the bob a little.'
     }
     return 'Slide the bob up for faster, down for slower. Morning will tell.'
    }

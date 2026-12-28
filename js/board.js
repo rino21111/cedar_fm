@@ -664,7 +664,7 @@
       again.textContent=over?'New game':'Next round';
       const standing='Game to '+TARGET+'. You '+totals[1]+', pup '+totals[0]+'.';
       live.textContent='Round '+round+'. You '+board[1]+', pup '+board[0]+'. '+hint+(/!$/.test(hint)?' ':'. ')+standing+' '+
-        (done?'Press Enter for '+(over?'a new game.':'the next round.'):left[1]+' red shots left.')
+        (done?'Press Enter for '+(over?'a new game.':'the next round.'):left[1]+(left[1]===1?' red shot left.':' red shots left.'))
     }
     // Draw on a stationary continuation of the board grid. Fire only
     // after the contact pose has been drawn, including on a slow frame.
