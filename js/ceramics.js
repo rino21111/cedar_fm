@@ -1551,6 +1551,14 @@ window.Ceramics=(()=>{
    if(range.tall){
     g.drawImage(shelf,0,0,960,540)
     g.drawImage(shelf,0,240*4/3,1280,300*4/3,0,420,960,300)
+    // The painted ends and their brackets are out past the edges. Bring them
+    // in, both from the shaded end, so the boards still rest on something.
+    const l=range.x,r=l+range.width,end=[[-93,2.6],[-93,13.6],[-112.5,13.6],[-112.5,27.4],[-101.1,27.4],[-101.1,46.9],[-119.4,51],[-105.6,57.3],[-96.5,68.8],[-92.4,83.7],[-92.4,125],[10.3,125],[10.3,2.6]]
+    for(const [from,y] of [[262,196.5],[506,379.5],[506,559.5]])for(const q of [1,-1]){
+     g.save();g.translate(q>0?r:l,y);g.scale(q,1)
+     g.beginPath();for(const at of end)g.lineTo(...at);g.clip()
+     g.drawImage(shelf,1116,from,164,166,-123,0,123,124.5);g.restore()
+    }
    }else g.drawImage(shelf,0,0,960,540)
    slots().forEach(([x,y],i)=>{
     const c=rack()[i]
