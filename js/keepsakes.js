@@ -487,8 +487,7 @@
  }
  function fire(g,x,y,t,i,scale){
   const f=.4+.6*(.5+.5*sin(t*2+i*4))
-  g.save();g.globalAlpha*=f;glow(g,x,y,12*scale,'#baff538e')
-  box(g,x-scale,y-scale,2*scale,2*scale,'#ffffac');g.restore()
+  g.save();g.globalAlpha*=f;SceneRaster.spark(g,x,y,8*scale,'#a5e84a','#ffffac',2*scale);g.restore()
  }
  // The same glass and lid as the meadow, with a second drawing at the
  // physical size of the little ledge between the field book and glasses.

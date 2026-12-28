@@ -886,7 +886,7 @@ window.Woods=(()=>{
     const x=seed(i)*w+sin(t*.81+i)*25,y=240+seed(i+32)*206+sin(t*1.2+i)*17
     const a=clamp(sin(i*5+t*1.6))
     g.globalAlpha=a*dusk
-    if(a>.05){glow(g,x,y,10,'#e6ff386b');fill(g,x,y,1.75,2,'#fcff90')}
+    if(a>.05){SceneRaster.spark(g,x,y,8,'#b9cf35','#fcff90',2)}
    }
   }else if(!s.calm&&s.room!=='lake'){
    for(let i=0;i<16;i++){

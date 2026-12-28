@@ -1149,7 +1149,7 @@
    if(!s.calm&&s.rain<.2&&!air.cold&&s.minute>=(air.heat?1020:1090))
    for(let j=1;j<=fireflies;j++) {
     const x=120+seed(j)*1705+sin(t*.72+j*3)*23,y=157+seed(j+19)*124+sin(t*.98+j)*11
-    if(sin(j*3+t*1.1)>.32){glow(x,y,9,'#fdef5f77');rect(SceneRaster.snap(x),SceneRaster.snap(y),2.25,2.25,'#feffae')}
+    if(sin(j*3+t*1.1)>.32){SceneRaster.spark(ctx,x,y,8,'#d9c648','#feffae',2.25)}
    }
   }
   pour(s,v.t,fx,player,night)

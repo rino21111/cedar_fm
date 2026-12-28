@@ -593,5 +593,37 @@ window.SceneRaster=(()=>{
   }
   g.restore()
  }
- return {vapor,dusk,loadImage,air,sweep,release,stageRaster,bedroom,cel,nativeCel,prepare,fernPool,pens,shine,shape,dapple,stamp,illustration,width,height,snap,hard,slope,thicket,scale}
+ // A small light in the dark, such as a firefly or a buoy's lamp. Its glow
+ // steps down in whole pixels and brightens the paint under it, where a
+ // smooth disc would lie over the scene like fog.
+ const sparks=new Map()
+ function spark(g,x,y,r,ink,core,size=2){
+  const m=g.getTransform(),unit=Math.max(1,Math.round(g.canvas.width/width))
+  const n=Math.max(2,Math.round(r*Math.abs(m.a)/unit)),name=n+ink
+  let tile=sparks.get(name)
+  if(!tile){
+   if(sparks.size>90)sparks.clear()
+   tile=document.createElement('canvas');tile.width=tile.height=n*2+1
+   const c=tile.getContext('2d');c.fillStyle=ink
+   for(let v=-n;v<=n;v++)for(let u=-n;u<=n;u++){
+    const f=1-Math.hypot(u,v)/(n+.5),odd=(u+v)&1
+    // The last of the light breaks up into scattered pixels. A whole
+    // outer step would show as the rim of a coin.
+    if(f<=0||f<.3&&(odd||f<.16&&(u^v)&2))continue
+    c.globalAlpha=f<.3?.07:[.06,.13,.28,.52,.8][Math.min(4,Math.floor(f*f*5+odd*.4))]
+    c.fillRect(u+n,v+n,1,1)
+   }
+   sparks.set(name,tile)
+  }
+  const px=Math.round(m.a*x+m.c*y+m.e),py=Math.round(m.b*x+m.d*y+m.f),w=tile.width*unit
+  g.save();g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false
+  g.globalCompositeOperation='screen'
+  g.drawImage(tile,px-n*unit,py-n*unit,w,w)
+  if(core){
+   const k=Math.max(1,Math.round(size*Math.abs(m.a)/unit))*unit,h=Math.floor(k/unit/2)*unit
+   g.globalCompositeOperation='source-over';g.fillStyle=core;g.fillRect(px-h,py-h,k,k)
+  }
+  g.restore()
+ }
+ return {vapor,spark,dusk,loadImage,air,sweep,release,stageRaster,bedroom,cel,nativeCel,prepare,fernPool,pens,shine,shape,dapple,stamp,illustration,width,height,snap,hard,slope,thicket,scale}
 })()

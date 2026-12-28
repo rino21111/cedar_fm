@@ -932,7 +932,8 @@ window.Voyage=(()=>{
   line(g,'#82502e',1,[5,-33],[4,-31],[5,-28])
   for(const u of [-3,0,2])box(g,u,-32+u%2,1,1,'#875738')
   if(sin(t*3)>.56||!t){
-   glow(g,0,-46,night?38:14,'#ff8d3097')
+   if(night)SceneRaster.spark(g,0,-46,22,'#ff8d30')
+   else glow(g,0,-46,14,'#ff8d3097')
    box(g,-3,-48,6,6,'#fff6ae')
   }
   g.restore()
@@ -1954,7 +1955,8 @@ window.Voyage=(()=>{
   oval(g,0,-4,11,7,ink);oval(g,0,-5,10,6,main)
   box(g,-9,-6,18,3,linen);box(g,-5,-10,5,2,'#fff3d4')
   if(active){
-   glow(g,0,tip,night?28:16,'#ffbc367b')
+   if(night)SceneRaster.spark(g,0,tip,17,'#ffa524')
+   else glow(g,0,tip,16,'#ffbc367b')
    oval(g,0,tip,3.7,2.5,ink);oval(g,0,tip,3,2,'#ffdf6d')
   }
   g.restore()

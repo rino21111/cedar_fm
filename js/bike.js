@@ -2713,8 +2713,9 @@ function bellTree(g,s,v,t,dark){
     const a=t*.84+i*2.19
     const x=495+(v.swing?.x||0)*.63+91*sin(a)+17*cos(a*2.7),y=258+55*sin(a*1.42)
     const light=.5+.5*sin(a*2.6)
-    glow(g,x,y,6+11*light,'#bdd43e38')
-    if(light>.38)rect(g,x,y,1.6,1.6,'#ffef91')
+    g.save();g.globalAlpha*=.3+.7*light
+    SceneRaster.spark(g,x,y,9,'#a5b83a',light>.38&&'#ffef91',1.6)
+    g.restore()
    }
   }
   return

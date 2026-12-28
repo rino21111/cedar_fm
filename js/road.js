@@ -706,7 +706,7 @@ function scenery(g,q,s,t,w,hand,extras){
    if(a<=0||crossing(p))continue
    const x=snap(X(p,.91)+11*sin(t+j)),y=snap(278+pr(j*4)*74+13*cos(t+j)+drop(x))
    g.save();g.globalAlpha=a*(1-s.rain/.24)
-   halo(g,x,y,12,'#ffdb5bb4');rect(g,x,y,3,2,'#fff7ab')
+   SceneRaster.spark(g,x,y,10,'#e0bd45','#fff7ab',2.5)
    g.restore()
   }
  }
