@@ -124,6 +124,7 @@ window.RailStops=(()=>{
   for(const u of [490,709]){
    box(u,236,5,13,ink);box(u+1,236,3,11,'#59504a');peg(p,u+2,242)
   }
+  const dapples=!shaded&&!night?sunOnDoors(g):[]
   box(493,249,216,223,'#27151a')
   for(let j=0;j<12;j++){
    const x=495+j*18
@@ -136,17 +137,11 @@ window.RailStops=(()=>{
    for(const y of [265,449])peg(p,x+7,y)
   }
   if(!shaded&&!night){
-   shape('#ffb23668',639,250,704,250,707,275,677,289,685,291,658,314,554,379,576,352,548,361,590,321,606,320,600,315,641,276,615,280)
-   shape('#ffcf6b3e',574,307,593,301,563,329,532,344)
-   shape('#ffbc4859',703,341,703,388,643,442,667,404,615,431,654,383)
-   shape('#f98c2152',550,420,567,416,517,460,488,460)
-   for(const [x,y] of [[577,309],[639,286],[668,389],[522,404],[681,422],[595,351]]){
-    for(let j=0;j<25;j++){
-     const u=x+34*noise(j+x),v=y-(u-x)*.74+19*noise(j+y)
-     if(u>703)continue
-     box(u,v,1+j%5,1+j%3,j%3?'#ffbe4e55':'#ffda854d')
-    }
-   }
+   // The leaf shade the painting has on these doors. Dodge brightens the
+   // face of each board and leaves the gaps between them dark.
+   g.save();g.globalCompositeOperation='color-dodge'
+   for(const [x,y,w,level] of dapples)box(x,y,w,1,level?'#5a7a5a':'#334a36')
+   g.restore()
   }
   box(493,249,216,12,'#1a0c257a');box(493,249,216,4,'#26112493')
   box(599,249,5,222,ink);box(603,253,2,214,'#ffac52')
@@ -161,6 +156,32 @@ window.RailStops=(()=>{
   box(485,476,233,8,ink);box(488,477,226,5,'#935133')
   dot(488,477,'#e39d56',226);dot(511,480,'#56251d',69);dot(650,479,'#cd8b49',43)
   for(const x of [495,572,629,708])peg(p,x,480)
+ }
+ // Runs of sun in the painted doors, read before the new boards cover them:
+ // [x, y, width, how bright].
+ function sunOnDoors(g){
+  const X=493,Y=249,W=216,H=223,runs=[]
+  let d
+  try{d=g.getImageData(X,Y,W,H).data}catch(e){
+   if(e.name!=='SecurityError')throw e
+   return runs
+  }
+  // Warm bright pixels, not the moss along the foot of the boards.
+  const lit=(x,y,least)=>{
+   let n=0
+   for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){
+    const u=x+i,v=y+j,k=(v*W+u)*4
+    if(u>=0&&v>=0&&u<W&&v<H&&d[k]>200&&d[k+1]>least&&d[k]-d[k+1]>55)n++
+   }
+   return n>3
+  }
+  for(let y=0;y<H;y++)for(let x=0,start=0,was=0;x<=W;x++){
+   const now=x<W&&lit(x,y,104)?lit(x,y,132)?2:1:0
+   if(now===was)continue
+   if(was)runs.push([X+start,Y+y,x-start,was-1])
+   start=x;was=now
+  }
+  return runs
  }
  // The top roller runs out along its channel as each leaf folds back.
  // Sample the lit door face before the open workshop covers its centre.

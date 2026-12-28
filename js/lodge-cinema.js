@@ -129,11 +129,17 @@ window.LodgeCinema=(()=>{
   }
  }
  function screen(g){
-  const {box,dot,oval}=pens(g)
+  const {box,dot,oval,noise}=pens(g)
   box(413,112,473,283,ink)
   const tone=g.createLinearGradient(419,115,880,392)
   for(const [k,c] of [[0,'#b58a71'],[.12,'#e2b591'],[.35,'#f0cfa7'],[.66,'#f7d8b1'],[.87,'#eac19e'],[1,'#bb9074']])tone.addColorStop(k,c)
   box(418,114,463,277,tone)
+  // The weave of the cloth, in short level threads.
+  for(let y=120;y<390;y++)for(let x=418+floor(noise(y)*13),i=0;x<881;i++){
+   const n=noise(x*3+y*17),w=min(3+floor(noise(i+y*5)*12),881-x)
+   if(n<.3)dot(x,y,'#b9805f24',w);else if(n>.72)dot(x,y,'#fff6dc30',w)
+   x+=w+floor(n*9)
+  }
   box(418,114,463,6,'#57272e36');dot(418,390,'#fff0ca',463)
   for(const y of [97,394]){
    const h=y===97?17:10

@@ -45,11 +45,14 @@ window.BoathouseFrame=(()=>{
     }
    }
    // Raking light through the gap at the left corner.
-   for(let i=79;i<239;i++){
+   // Dodge it on, so the gaps between the boards stay dark.
+   g.globalCompositeOperation='color-dodge'
+   if(sunny)for(let i=79;i<239;i++){
     const y=round(548-i*.98)
-    if(y<451)r(i,y,1,Math.min(19,451-y),'#ffaf3d47')
-    if(y<399)r(i,y+53,1,6,'#ffbf464d')
+    if(y<451)r(i,y,1,Math.min(19,451-y),'#4a6a4c')
+    if(y<399)r(i,y+53,1,6,'#4a6a4c')
    }
+   g.globalCompositeOperation='source-over'
    g.restore()
   }
   function roof(){
@@ -111,7 +114,9 @@ window.BoathouseFrame=(()=>{
    // A few slashes of light across the bottom of the tie beam.
    if(sunny)for(const x of [351,374,513,676,701,816,840,1034]){
     const w=round(9+noise(x)*32)
-    for(let y=47;y<78;y++)r(x+78-y,y,w+(y%9<3?3:0),1,'#ffab3e58')
+    g.globalCompositeOperation='color-dodge'
+    for(let y=47;y<78;y++)r(x+78-y,y,w+(y%9<3?3:0),1,'#4a6a4c')
+    g.globalCompositeOperation='source-over'
     r(x,75,w+5,2,gold);r(x+5,76,w-8,1,sun)
    }
    for(const x of [261,466,761,978,1130]){
@@ -143,8 +148,10 @@ window.BoathouseFrame=(()=>{
      }
     }
     r(x,y,1,14,'#111a2382')
-    if(x>31)r(x,508-x*.95,1,14,'#fdd45221')
-    if(x>59)r(x,528-x*.95,1,6,'#fdd45222')
+    g.globalCompositeOperation='color-dodge'
+    if(sunny&&x>31)r(x,508-x*.95,1,14,'#4a4a30')
+    if(sunny&&x>59)r(x,528-x*.95,1,6,'#4a4a30')
+    g.globalCompositeOperation='source-over'
    }
    // Tangible grain interrupted at the rails. Worn edges catch light.
    for(const y of [315,357,455])for(let j=0;j<8;j++){

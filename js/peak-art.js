@@ -450,19 +450,19 @@
   g.translate(0,-449)
   const {box,dot,noise}=SceneRaster.pens(g)
   const p=SceneRaster.shape(g)(0,0)
-  p('#ffe0a249',341,450,440,450,194,533,108,544,0,589,0,563)
-  p('#ffbd6857',358,451,392,451,221,514,183,521,53,569,122,533)
-  p('#ffb04a35',437,450,494,452,206,585,154,590,17,661,0,635)
-  p('#febe6d52',533,451,703,451,505,509,412,524,344,562,214,574,326,532)
-  p('#ffe68633',641,451,678,451,474,510,447,507,342,556,285,556)
-  p('#f8bf8231',726,451,883,449,739,490,720,488,441,601,302,604)
-  p('#fbc05d42',864,450,949,449,793,513,732,514,674,542,610,536)
+  p('#5a6448',341,450,440,450,194,533,108,544,0,589,0,563)
+  p('#667050',358,451,392,451,221,514,183,521,53,569,122,533)
+  p('#4a5240',437,450,494,452,206,585,154,590,17,661,0,635)
+  p('#667050',533,451,703,451,505,509,412,524,344,562,214,574,326,532)
+  p('#707a56',641,451,678,451,474,510,447,507,342,556,285,556)
+  p('#4a5240',726,451,883,449,739,490,720,488,441,601,302,604)
+  p('#586046',864,450,949,449,793,513,732,514,674,542,610,536)
   for(let i=0;i<139;i++){
    const y=seams[i%9+1],x=386+noise(i)*516-(y-443)*2.62
    if(x<91||x>1010)continue
    const w=round((4+noise(i+2)*24)*(i%3===0?2:1))
-   if(i%4)box(x,y+2,w,i%3?1:2,'#ffd77596')
-   else dot(x,y+6+noise(i+14)*7,'#ffe39788',w)
+   if(i%4)box(x,y+2,w,i%3?1:2,'#7a6c4c')
+   else dot(x,y+6+noise(i+14)*7,'#70664a',w)
   }
   return sheet
  }
@@ -470,7 +470,10 @@
   const day=ValleyDay.at(s).daylight
   if(day<.01)return
   g.globalAlpha=day*(1-.84*s.rain)
+  // Dodged on, so the sun warms the boards and their seams stay dark.
+  g.globalCompositeOperation='color-dodge'
   g.drawImage(windowLight??=sunlight(),0,449)
+  g.globalCompositeOperation='source-over'
  }
  function mat(g){
   // A low runner in front of the bunks. A double-point weave crosses
