@@ -7,7 +7,7 @@ const {runInNewContext}=require('node:vm')
 const climbs=['lanternwood','weepingstair','sleepingstones','starhollow','windward','crown']
 function mountain(discover={}){
  const noop=()=>{},trips=[],boards=[],toasts=[]
- const w={Path2D:class{moveTo(){}lineTo(){}closePath(){}},SceneRaster:{snap:Math.round,scale:4/3},Scene:{load:async()=>null},
+ const w={Path2D:class{moveTo(){}lineTo(){}closePath(){}},SceneRaster:{snap:Math.round,scale:4/3},Scene:{load:async()=>null,warm:async()=>null},
   Journal:{remember:noop},document:{hidden:false},matchMedia:()=>({matches:false}),setTimeout:()=>0,clearTimeout:noop,
   CedarLift:{kit:{crisp:{}},ring:noop,ride:(s,api,trip)=>trips.push(trip)}}
  w.window=w

@@ -9,7 +9,7 @@ const climbs=['lanternwood','weepingstair','sleepingstones','starhollow','windwa
 const route=['lanternwood','ravine','weepingstair','timberline','sleepingstones','starhollow','saddle','windward','crown','crest']
 function mountain(discover={}){
  const noop=()=>{},loaded=[]
- const w={Path2D:class{moveTo(){}lineTo(){}closePath(){}},SceneRaster:{snap:Math.round,scale:4/3},Scene:{load:id=>loaded.push(id)},
+ const w={Path2D:class{moveTo(){}lineTo(){}closePath(){}},SceneRaster:{snap:Math.round,scale:4/3},Scene:{load:id=>loaded.push(id),warm:id=>loaded.push(id)},
   Journal:{remember:noop},document:{hidden:false},matchMedia:()=>({matches:false})}
  w.window=w
  for(const name of ['discover','alpine','mountain-pad','climb','mountain-ground',...climbs,'upperline'])

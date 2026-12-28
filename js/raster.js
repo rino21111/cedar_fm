@@ -8,24 +8,44 @@ window.SceneRaster=(()=>{
  // A loaded PNG can be drawn on canvas even on browsers where the
  // optional decode() promise rejects. Listen before assigning src, and
  // retry a dropped transfer once without reusing its cached response.
- function loadImage(image,file){
+ // On a slow line, twenty paintings at once all arrive last and none of them
+ // in time. Four at a time each come through whole, and the latest one asked
+ // for goes next: it's the one somebody is waiting to see.
+ const waiting=[],progress={done:0,asked:0,tell:null}
+ let loading=0
+ function nextImage(){
+  // Things for later go two at a time, so they leave room on the line.
+  while(waiting.length&&loading<(waiting.at(-1).spare?2:4)){loading++;waiting.pop().start()}
+ }
+ // Asked for again while it waits in line: somebody needs it now.
+ function hurry(image){
+  const i=waiting.findIndex(w=>w.image===image)
+  if(i<0)return
+  const [w]=waiting.splice(i,1)
+  w.spare=false;waiting.push(w);nextImage()
+ }
+ function loadImage(image,file,spare=false){
+  progress.asked++
   const src=asset(file)
   return new Promise((resolve,reject)=>{
    let timer,attempt=0
    function finish(ok){
     clearTimeout(timer)
     image.onload=image.onerror=null
-    if(ok){resolve(image);return}
-    if(!attempt++&&!src.startsWith('data:')){start();return}
-    reject(new Error('Could not load '+file))
+    if(!ok&&!attempt++&&!src.startsWith('data:')){start();return}
+    loading--;progress.done++
+    progress.tell?.(progress.done,progress.asked)
+    if(ok)resolve(image)
+    else reject(new Error('Could not load '+file))
+    nextImage()
    }
    function start(){
     image.onload=()=>finish(image.naturalWidth>0)
     image.onerror=()=>finish(false)
-    timer=setTimeout(()=>finish(false),30000)
+    timer=setTimeout(()=>finish(false),90000)
     image.src=attempt?src+(src.includes('?')?'&':'?')+'retry='+Date.now():src
    }
-   start()
+   waiting[spare?'unshift':'push']({image,start,spare});nextImage()
   })
  }
  // Recover a little contrast on the ink edges after sampling the painting.
@@ -625,5 +645,5 @@ window.SceneRaster=(()=>{
   }
   g.restore()
  }
- return {vapor,spark,dusk,loadImage,air,sweep,release,stageRaster,bedroom,cel,nativeCel,prepare,fernPool,pens,shine,shape,dapple,stamp,illustration,width,height,snap,hard,slope,thicket,scale}
+ return {vapor,spark,dusk,loadImage,hurry,progress,air,sweep,release,stageRaster,bedroom,cel,nativeCel,prepare,fernPool,pens,shine,shape,dapple,stamp,illustration,width,height,snap,hard,slope,thicket,scale}
 })()

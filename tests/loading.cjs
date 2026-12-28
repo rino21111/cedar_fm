@@ -92,3 +92,23 @@ test('retired downhill rooms reopen at the lookout with the dog and original cli
   assert.equal(s.discover.windFeather.day,12)
  }
 })
+
+test('a slow line gets four paintings at a time, and the one somebody is waiting for goes next',async()=>{
+ const w={}
+ runInNewContext(readFileSync(join(__dirname,'../js/raster.js'),'utf8'),{window:w,asset:name=>name,setTimeout,clearTimeout})
+ const {loadImage,hurry,progress}=w.SceneRaster
+ const names=['a','b','c','d','e','f','g','h'],images={}
+ const all=names.map(n=>loadImage(images[n]={naturalWidth:9},n,n==='g'||n==='h'))
+ const started=()=>names.filter(n=>images[n].src).join('')
+ const arrive=n=>images[n].onload()
+ assert.equal(started(),'abcd')
+ arrive('a');assert.equal(started(),'abcdf','the latest one first')
+ hurry(images.h)
+ arrive('b');assert.equal(started(),'abcdfh','one for later is needed after all')
+ arrive('c');assert.equal(started(),'abcdefh')
+ arrive('d');assert.equal(started(),'abcdefh','the last one is for later, and three are still coming')
+ arrive('e');arrive('f');assert.equal(started(),names.join(''))
+ arrive('g');arrive('h')
+ await Promise.all(all)
+ assert.deepEqual([progress.done,progress.asked],[8,8])
+})

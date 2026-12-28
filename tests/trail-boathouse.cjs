@@ -30,7 +30,7 @@ async function boot(store,search=''){
   Pressing:{restore:async()=>{},ready:Promise.resolve(),list:()=>[]},Records:{refresh:noop,reshelve:noop},
   FieldCollections:{sync:noop},FieldNotices:{arrive:noop},QuickTools:{refresh:noop},Sprites:{},
   CedarRoad:{assets:[]},Expansion:{installed:()=>[]},CedarLibrary:{hasBooks:noop},
-  Scene:{load:()=>true,render:s=>state=s,lights:new Proxy({},{get:(_,room)=>[room,room,room]})}
+  Scene:{load:()=>true,warm:()=>true,render:s=>state=s,lights:new Proxy({},{get:(_,room)=>[room,room,room]})}
  }
  await new Promise((finish,reject)=>{
   world.CedarStart={stage:noop,finish,fail:(msg,err)=>reject(err||Error(msg))}

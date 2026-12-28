@@ -156,11 +156,18 @@ window.CedarStart=(()=>{
  }
  addEventListener('error',problem,true)
  const slow=setTimeout(show,2800)
- const stalled=setTimeout(()=>{button.hidden=false;if(!fault&&!returning)home.hidden=false},12000)
+ const offer=()=>{button.hidden=false;if(!fault&&!returning)home.hidden=false}
+ let stalled=setTimeout(offer,20000)
  return {
   returning,
   get failed(){return fault},
-  stage(text){if(!fault){message=text;if(!help.hidden)show()}},
+  stage(text){
+   if(fault||text===message)return
+   message=text;if(!help.hidden)show()
+   // Something arrived, so a slow line is still getting there.
+   clearTimeout(stalled);stalled=setTimeout(offer,20000)
+   button.hidden=home.hidden=true
+  },
   fail,
   interrupted(error){
    screen.hidden=false
@@ -209,7 +216,7 @@ window.CedarStart=(()=>{
 <script src="js/voice.js?route=131"></script>
 <script src="js/book.js?route=236"></script>
 <script src="js/rack.js?route=131"></script>
-<script src="js/instruments.js?route=223"></script>
+<script src="js/instruments.js?route=236"></script>
 <script src="js/parlor.js?route=236"></script>
 <script src="js/stereo.js?route=226"></script>
 <script src="js/records.js?route=226"></script>
@@ -388,7 +395,7 @@ window.CedarStart=(()=>{
 <script src="js/intake-room.js?route=226"></script>
 <script src="js/intake-finish.js?route=232"></script>
 <script src="js/passage.js?route=236"></script>
-<script src="js/alpine.js?route=234"></script>
+<script src="js/alpine.js?route=236"></script>
 <script src="js/alpineair.js?route=48"></script>
 <script src="js/peakview.js?route=233"></script>
 <script src="js/refuge.js?route=236"></script>

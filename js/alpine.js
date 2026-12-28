@@ -140,10 +140,10 @@ window.Alpine=(()=>{
   // Only warm actual scene assets. The tall levels stream their own art.
   const next=s.room==='station'?Climb.trailhead(s):Climb.next(s.room)
   if(rooms[next]){
-   Scene.load(next)
-   for(const asset of rooms[next].needs)Scene.load(asset)
+   Scene.warm(next)
+   for(const asset of rooms[next].needs)Scene.warm(asset)
   }
-  if(s.room==='crest')Scene.load('refuge')
+  if(s.room==='crest')Scene.warm('refuge')
  }
  // Compose at the same sampling density as the other rooms. The ground,
  // bridge, the near crag, and hut are fixed to the walkers. Separate the

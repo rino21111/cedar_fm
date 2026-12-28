@@ -44,7 +44,14 @@
   D.byId=Object.fromEntries(D.hits.map(o=>[o.id,o]))
   return D
  }
- const deskImages=['desk.png','desk-tall.png'].map(name=>{const img=new Image();img.src=asset(name);return img})
+ const deskImages=[new Image(),new Image()]
+ // Two large paintings. They wait until the first room is up.
+ let asked=false
+ function fetchDesk(now){
+  if(asked){if(now===true)deskImages.forEach(SceneRaster.hurry);return}
+  asked=true
+  Promise.all(['desk.png','desk-tall.png'].map((name,i)=>SceneRaster.loadImage(deskImages[i],name,now!==true))).catch(()=>{asked=false})
+ }
  let wide=make(false),tall=make(true)
  const pianoTest=document.createElement('canvas').getContext('2d')
  function locate(D,x,y,wire=false){
@@ -531,6 +538,7 @@ function viewOutside(c,D,sky,t){
   g.drawImage(caps[index],push.x-41,push.y-57)
  }
  window.openSynth=function(host,state,api){
+  fetchDesk(true)
   const addons=window.Expansion?.installed(api.state?.discover)||[]
   const refined=api.state?.musicArt==='refined'
   if(wide.addons.join()!==addons.join()||refined!==wide.refined){
@@ -752,7 +760,7 @@ function viewOutside(c,D,sky,t){
    const fw=frame.offsetWidth,fh=frame.offsetHeight
    wall.hidden=fw>=w&&fh>=h
    if(wall.hidden)return
-   if(!D.image.complete)D.image.addEventListener('load',resize,{once:true})
+   if(!D.image.naturalWidth)D.image.addEventListener('load',resize,{once:true})
    if(!D.tall&&fh>=h-1&&D.image.naturalWidth){
     const k=fh/D.h,gap=Math.ceil(Math.max(left,w-left-fw)/k)+2,dp=devicePixelRatio
     wall.width=Math.round(w*dp);wall.height=Math.round(h*dp)
@@ -1152,4 +1160,5 @@ function viewOutside(c,D,sky,t){
    box.remove()
   }}
  }
+ window.openSynth.warm=fetchDesk
 })()

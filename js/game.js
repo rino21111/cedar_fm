@@ -898,7 +898,7 @@ const roomArt={
  music:['cuckoo'],kitchen:['planters','spring-portrait','peel'],deck:['planters','harvest']
 }
 function loadRoom(r){
- if(r==='yard')Scene.load(s.minute>=1110||s.minute<325?'music':'music-day')
+ if(r==='yard')Scene.warm(s.minute>=1110||s.minute<325?'music':'music-day')
  const choices=Scene.lights[r]
  const base=Scene.load(choices[s.minute>=1110||s.minute<325?2:s.minute<510?0:1])
  // These two look out on the deck's own valley. Have it here before he is.
@@ -920,7 +920,7 @@ function loadRoom(r){
   return Promise.all([room,place.prepare?.(s)??true,...(place.needs||[]).map(Scene.load)]).then(art=>art.every(Boolean)&&art[0])
  }
  const next={kitchen:['yard'],music:['cuckoo','basement','yard','props','cove','inlet-sky'],yard:['trail','canopy',...CedarRoad.assets],trail:['fishwater','yard'],lake:['trail','cove','canopy','inlet-sky']}
- next[r]?.forEach(Scene.load)
+ next[r]?.forEach(Scene.warm)
  if(House.outdoors(r)){
   const needed=r==='lake'?['fishwater','boathouse']:r==='trail'?['fernway','canopy','cove','deck','inlet-sky']:['cove','deck','inlet-sky']
   return Promise.all([room,Scene.load('props'),...needed.map(Scene.load)]).then(art=>art.every(Boolean)&&art[0])
@@ -967,6 +967,8 @@ function change(r,from,landing){
  if(crossing)cross(was,r,false)
  const curtain=$('#curtain')
  const hide=()=>curtain.classList.add('drawn')
+ // A slow line can take a while over the next place. Say so in the dark.
+ const slow=setTimeout(()=>curtain.classList.add('slow'),1800)
  if(from==='side'&&!s.calm){
   fx.openSide=v.t
   runTimer(hide,260)
@@ -975,6 +977,7 @@ function change(r,from,landing){
  // A climb paints its whole mountain at once. Do that in the dark.
  const lit=Discover.rooms[r]?.climb?new Promise(done=>runTimer(done,s.calm?40:crossing?405:200)).then(()=>loadRoom(r)):loadRoom(r)
  Promise.all([lit,new Promise(done=>runTimer(done,s.calm?40:wake?650:from==='side'?440:crossing?405:180))]).then(([art])=>{
+  clearTimeout(slow);curtain.classList.remove('slow')
   if(!art){
    busy=false;v.crossing=null;fx.openSide=null
    curtain.classList.remove('drawn');toast('Couldn’t load the view. Try again in a moment.')
@@ -1027,9 +1030,13 @@ function change(r,from,landing){
 const homeRooms=['bed','kitchen','music','deck']
 const homeProperty=new Set([...homeRooms,'yard','basement','gameroom'])
 function warmHouse(){
- for(const room of homeRooms)Scene.lights[room].forEach(Scene.load)
- Scene.load('oven');Scene.load('spring-portrait')
- if(Expansion.installed(s.discover).length)Scene.load('fieldkits')
+ // First what each room needs as it is now, nearest to the bedroom first.
+ const hour=s.minute>=1110||s.minute<325?2:s.minute<510?0:1
+ for(const room of homeRooms)[Scene.lights[room][hour],...roomArt[room]||[]].forEach(Scene.warm)
+ for(const room of homeRooms)Scene.lights[room].forEach(Scene.warm)
+ Scene.warm('oven');Scene.warm('spring-portrait')
+ if(Expansion.installed(s.discover).length)Scene.warm('fieldkits')
+ openSynth.warm()
 }
 // A place is painted on the first visit, and that used to hold the door
 // shut in the dark. Paint the next one a piece at a time, while he stands.
@@ -1070,7 +1077,7 @@ function paintAhead(wait=900){
   const night=s.minute>=1110||s.minute<325
   let late=false
   for(const [art,paint] of [...turnSoon()&&valleyRooms.includes(here)?[turnJob]:[],...nextDoor[here]||[]]){
-   art.forEach(Scene.load)
+   art.forEach(Scene.warm)
    if(!art.every(Scene.art))late=true
    else if(paint(night)){paintAhead(70);return}
   }
@@ -2643,12 +2650,14 @@ async function boot(){
  if(CedarStart.failed)return
  preferences()
  CedarStart.stage('Loading the room…')
+ SceneRaster.progress.tell=(done,asked)=>CedarStart.stage('Loading the room… '+done+' of '+asked)
  Pressing.restore(s).catch(error=>console.warn('Studio audio',error))
  Pressing.ready.then(()=>{
   // If the labels arrived first, the initial sync below already sees them.
   if(ready){syncRecords();updateUI();updateMix()}
  }).catch(error=>console.warn('Record shelf',error))
  const [first]=await Promise.all([loadRoom(s.room),Sprites.ready,window.poodleReady])
+ SceneRaster.progress.tell=null
  if(CedarStart.failed)return
  if(!first){CedarStart.fail('The room couldn’t load. Check your connection.',null,opening);return}
  opening='records'
