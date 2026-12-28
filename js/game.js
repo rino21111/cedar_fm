@@ -1049,7 +1049,7 @@ const woodland=night=>s.trailArt==='refined'&&(Inlet.ahead()||TrailView.stand()|
 const indoors=(r,...art)=>[[Scene.lights[r][1],Scene.lights[r][2],...art,...Discover.rooms[r]?.needs||[]],night=>s[r+'Art']==='refined'&&Scene.ahead(r,s,night)]
 const loungeJob=indoors('music'),shedJob=indoors('boathouse'),hideawayJob=indoors('sauna'),summitJob=indoors('summit')
 // The driveway looks in at the lounge, and past the car to the inlet.
-const yardJobs=[[['yard','props',...roomArt.yard],outside('yard')],[['cove','inlet-sky'],()=>Inlet.beside()],loungeJob]
+const yardJobs=[[['yard','props',...roomArt.yard],outside('yard')],[['cove','inlet-sky','deck'],()=>Inlet.beside()],loungeJob]
 const lookoutJob=[['deck','deck-night'],night=>s.deckArt==='refined'&&DeckValley.ahead(Scene.art(night?'deck-night':'deck'))]
 const shoreJob=[['lake','props'],night=>s.beachArt==='refined'&&(LakeFerns.ahead()||outside('lake')(night))]
 const boatJob=[['voyage','offshore','inlet-sky'],()=>Voyage.ahead(s)]
