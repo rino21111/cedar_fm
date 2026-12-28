@@ -493,19 +493,33 @@ window.KiteSky=(()=>{
   if(!s.calm)scene.breeze+=dt*(87*wind*drift)
   g.save();g.imageSmoothingEnabled=false
   g.drawImage(sky,0,0)
+  const pale=ValleyDay.at(s).fog*(light==='night'?.12:.34)
   banks.forEach(({image,pad,top},i)=>{
    const shift=round(sin(scene.breeze*.021)*pad*(.18+.25*i))
    g.drawImage(image,shift-pad,top)
   })
+  if(pale>.01){
+   // High mist whitens the sky and its clouds, most of all near the hills.
+   g.save();g.globalAlpha=pale
+   g.fillStyle=wash(g,0,ground.apex,light==='night'?['#6683b466','#6683b4']:time<510?['#e8dcd566','#efdccf']:['#dfe8f066','#e6edf2'])
+   g.fillRect(0,0,w,h);g.restore()
+  }
   g.drawImage(ground.tile,0,ground.offset)
   if(!s.calm)glints(g,s,w,t,z,scene)
-  const mist=min(.6,(s.rain||0)*.18+ValleyDay.at(s).fog*.31)
+  const {fog}=ValleyDay.at(s),mist=(s.rain||0)*.18
   if(mist>.015){
    const haze=light==='night'?'#6683b4':'#afcae4'
    g.save()
    g.globalAlpha=mist
    g.fillStyle=wash(g,h*.26,h*.89,[haze+'00',haze+'7a',haze,haze+'00'])
    g.fillRect(0,h*.26,w,h*.64)
+   g.restore()
+  }
+  if(fog>.02){
+   // The same banks that lie in the valley behind the oak.
+   const u=h/540,gold=light!=='night'&&(time<510||time>1020)
+   g.save();g.scale(u,u);g.globalAlpha=.8
+   WeatherArt.low(g,{fog},s.calm?0:t,light==='night',gold,0,w/u,w/u/2,(ground.apex+46*ground.dy)/u,118*ground.dy/u)
    g.restore()
   }
   sway(g,scene.stems,w,t,s.calm?0:wind,drift)
