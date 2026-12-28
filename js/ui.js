@@ -144,18 +144,25 @@ function show(title,i,fn,size='',type='panel'){
  host.scrollTop=0
 }
 modal.addEventListener('cancel',e=>{e.preventDefault();close()})
-// The last button of one step sits where the first of the next one appears.
-// A double click on a recipe card should finish one step, not two.
+// A press can put another button where the last one was. A double click should
+// finish one step or ask one question, never answer what it just brought up.
 let pressed={at:-1e4}
 for(const type of ['pointerup','click'])modal.addEventListener(type,e=>{
  // Keys click too, and never by accident. A finger acts on its release.
  if(type==='click'?!e.detail:e.pointerType!=='touch')return
- const button=e.target.closest?.('.v60-card nav button'),label=button?.textContent
- const {at,x,y}=pressed
- if(button&&pressed.label&&pressed.label!==label&&e.timeStamp-at<350&&Math.hypot(e.clientX-x,e.clientY-y)<14){
+ const button=e.target.closest?.('button'),{at,x,y,button:last}=pressed
+ const name=button?.textContent.trim()||button?.getAttribute('aria-label'),job=button&&JSON.stringify(button.dataset)
+ // The next button on a recipe card keeps its place and changes its meaning.
+ // Elsewhere one button may turn through choices as fast as anyone likes, even
+ // redrawn each time, and where the last one still shows, as piano keys do,
+ // its neighbor was pressed on purpose.
+ const step=button?.closest('.v60-card nav'),same=button===last||!last?.isConnected&&job!=='{}'&&job===pressed.job
+ const other=button&&last&&(step&&name!==pressed.name||
+  !same&&!last.getClientRects().length&&(last.isConnected||name!==pressed.name))
+ if(other&&e.timeStamp-at<350&&Math.hypot(e.clientX-x,e.clientY-y)<14){
   e.stopImmediatePropagation();e.preventDefault();return
  }
- pressed={at:e.timeStamp,x:e.clientX,y:e.clientY,label}
+ pressed={at:e.timeStamp,x:e.clientX,y:e.clientY,button,job,name}
 },true)
 modal.addEventListener('click',e=>{
  if(e.target===modal){

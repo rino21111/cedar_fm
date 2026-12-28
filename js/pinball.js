@@ -68,7 +68,7 @@ window.Meteor=(()=>{
    m.balls=[];m.phase='ready';m.pull=null;m.power=0
    m.skill=(m.ball+1)%3;m.heat=0;m.tilt=0
    m.until=0;m.saver=0
-   if(rescue){m.rescued=true;light('BALL SAVED',1.9,3);audio('rescue')}
+   if(rescue){m.rescued=true;m.fed=m.time;light('BALL SAVED',1.9,3);audio('rescue')}
    else {m.rescued=false;m.mult=1;m.sky.fill(false);m.lit.fill(false);m.eclipse=0;audio('feed')}
   }
   function arm(){
@@ -979,6 +979,8 @@ window.Meteor=(()=>{
    if(paused){pauseGame(false);return}
    const rect=field.getBoundingClientRect()
    const side=e.clientX<rect.left+rect.width*.46?0:1
+   // A saved ball is back at once, often under a thumb still on the flippers.
+   if(m.phase==='ready'&&m.time-m.fed<.6)return
    const launch=sim.arm()
    if(!launch&&m.phase!=='play')return
    if(launch)m.drag=false
