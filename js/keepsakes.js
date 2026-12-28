@@ -170,6 +170,9 @@
  // A screen rarely has the plate's shape. Run the same boards on past its
  // edges, butting a fresh length onto each one the clock hangs in front of.
  const seams=[34,141,292,441,533,640,768,896,993,1129,1285,1419,1545]
+ // Rows of bare wood above and below the clock on the boards behind it. Four
+ // of the ends have the finial or a pine cone right at the edge.
+ const bare=[[190,135,66,0,66,100,150],[140,140,0,140,0,0,140]]
  let further
  function wall(img,ex,ey){
   const key=ex+'/'+ey
@@ -210,13 +213,17 @@
     for(let i=3;i<10;i++){
      const from=seams[i],to=seams[i+1],[u,v]=i%2?[1419,1545]:[1285,1419],deep=i%2?H:360
      for(const low of [false,true]){
+      const clear=bare[+low][i-3]
       const aim=edge(from,to,low)
       const strip=c.createImageData(to-from,ey),p=strip.data
       for(let y=0;y<ey;y++){
        const k=low?y:ey-1-y,row=low?H-1-fold(k,deep):fold(k,deep),own=tone(u,v,row),gain=aim.map((n,j)=>n/own[j])
+       const same=low?H-1-k:k,w=clear?max(0,min(1,(clear-k)/30)):0,shade=w&&tone(from,to,same).map((n,j)=>aim[j]/n)
        for(let x=0;x<to-from;x++){
         const near=round(x*(v-u-1)/(to-from-1)),n=(row*W+(i%4<2?u+near:v-1-near))*4,o=(y*(to-from)+x)*4
-        for(let j=0;j<3;j++)p[o+j]=q[n+j]*gain[j]
+        // The board runs on by itself first, then eases into the fresh length.
+        const m=(same*W+from+x)*4
+        for(let j=0;j<3;j++)p[o+j]=(w&&q[m+j]*shade[j]*w)+q[n+j]*gain[j]*(1-w)
         p[o+3]=255
        }
       }
