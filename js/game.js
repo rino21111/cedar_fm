@@ -1161,7 +1161,8 @@ function takeDogOff(){
 function dogDestination(x,y){
  if(d.room!==s.room)return
  takeDogOff()
- dogRoute=route(d.room,d,nearest(d.room,x,y))
+ // A thrown toy can roll anywhere. Otherwise he stops in the open.
+ dogRoute=route(d.room,d,(fetching?nearest:House.dogSpot)(d.room,x,y))
 }
 function react(kind){
  if(s.room!==d.room||fetching)return
@@ -1178,7 +1179,7 @@ function react(kind){
 }
 function enterDog(){
  rejoin=0
- const targetSpot=p.seat==='lake'?besideChair:nearest(s.room,p.x+(p.x>roomWidth()/2?72:-72),p.y+42)
+ const targetSpot=p.seat==='lake'?besideChair:House.dogSpot(s.room,p.x+(p.x>roomWidth()/2?72:-72),p.y+42)
  Object.assign(d,arrival||targetSpot,{room:s.room,bed:false,couch:false,dir:p.x>roomWidth()/2?'left':'right'})
  dogRoute=arrival?route(s.room,d,targetSpot):[];arrival=null;nextDog=v.t+6;sound('tag',.36);dogDelay=0
 }
@@ -1432,7 +1433,9 @@ function request(o){
  }
  const hand=FieldHands.plan(o,s)
  const point=FieldHands.approach(o,hand,s.room)
- const goal=nearest(s.room,point.x,point.y)
+ let goal=nearest(s.room,point.x,point.y)
+ // Kneel on his open side, not behind whatever he is sitting next to.
+ if(o.id==='pet'&&!d.bed&&!d.couch&&dist(House.dogSpot(s.room,goal.x,goal.y),goal)>1)goal=House.dogSpot(s.room,2*d.x-goal.x,goal.y)
  if(dist(goal,p)<(['lamp','out','shut','go','side','path','fridge','freezer','bowl','sink','kettle','teaSink','toast','brew','stone','ball','fishing','grill','birding','pet','drape','flask','stormLight','supper','summerTable','seat','seatLeft','mug','feeder','chime','peakBell','pantry-basil'].includes(o.id)?2:12)){use(o);return}
  travel=route(s.room,p,goal)
  target=o

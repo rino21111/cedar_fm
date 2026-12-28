@@ -82,8 +82,19 @@ const toyCover={
  deck:[],
  basement:[[0,339,147,540],[800,351,960,540]],
  gameroom:[[268,333,692,460]],
+ lodge:[[350,395,560,540]],
  lake:[[212,347,242,389],[319,347,345,389],[643,344,748,451],[773,349,877,442]],
  sauna:[[108,335,179,389]]
+}
+// Floor where a tall piece of furniture covers most of a small dog. He can
+// trot through, but he waits where he can be seen.
+const dogCover={
+ bed:[[672,305,738,366],[30,395,78,412]],kitchen:[[30,262,150,342]],
+ music:[[795,275,868,340],[128,376,228,402]],
+ lake:[[795,376,855,403]],lodge:[[348,380,548,466]],sauna:[[130,355,170,382]]
+}
+function dogSpot(r,x,y){
+ return nearest(r,x,y,(room,u,v)=>coords(room,u,v)&&!dogCover[room]?.some(([l,t,b,d])=>u>=l&&u<=b&&v>=t&&v<=d))
 }
 function toyClear(r,x,y){
  if(!coords(r,x,y))return false
@@ -312,5 +323,5 @@ function passage(dest,dir,x){
  const right=dir==='right'
  return {id:'go',dest,dir,x:dir==='down'?x:right?896:64,y:dir==='down'?494:right?299:304}
 }
-window.House={bowl,quiltEdge,homecoming,saxStand,toyClear,toySpot,beachChair,chairFront,skippingStones,mugSpots,outdoors,width,passage,coords,nearest,dist,route,items,pickupAt,nearbyThrow,names,exits,yardPath}
+window.House={bowl,quiltEdge,homecoming,saxStand,toyClear,toySpot,dogSpot,beachChair,chairFront,skippingStones,mugSpots,outdoors,width,passage,coords,nearest,dist,route,items,pickupAt,nearbyThrow,names,exits,yardPath}
 })()
