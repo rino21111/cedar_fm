@@ -340,7 +340,7 @@
   // Reach in from the outside so the wick and the flask remain visible.
   A('stormLight',light(s)?'Blow out lantern':'Light lantern',1255,195,49,75,1315,311,'left')
   A('flask',hot(s)?'Pour coffee':'Coffee flask',1224,206,32,56,1205,318,'right')
-  if(fish(s))A('supper','Eat '+fish(s).name,pizza(s)?1182:1138,226,pizza(s)?42:86,50,1103,321,'right')
+  if(fish(s))A('supper','Eat the '+fish(s).name.toLowerCase(),pizza(s)?1182:1138,226,pizza(s)?42:86,50,1103,321,'right')
   if(pizza(s))A('pizzaSlice','Take a slice',1138,226,fish(s)?44:86,50,1103,321,'right')
  }
  function use(id,s,api,o){

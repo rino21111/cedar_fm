@@ -2311,7 +2311,7 @@ function lateTap(){
  if(btn&&!modal.open)btn.click()
 }
 document.addEventListener('pointerdown',e=>{
- lastInput=v.t
+ lastInput=v.t;byKeys=false
  if(!menu.hidden&&!menu.contains(e.target)&&!more.contains(e.target)){
   toggleMenu(false)
   if(e.target===canvas)e.stopPropagation()

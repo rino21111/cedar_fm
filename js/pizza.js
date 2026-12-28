@@ -517,6 +517,26 @@
    if(drag||keyStroke||!dressing())return
    A.choose(p,kind);fx('cloth',.45);flash=null;ui()
   }
+  // The bowls sit on the table while he shapes the dough. Reaching for one
+  // moves on to the toppings, or says what the dough still needs.
+  function bowlAt(e){
+   positionBowls();bowls.hidden=false
+   const held=[...bowls.children].map(b=>[b,b.hidden])
+   for(const [b] of held)b.hidden=false
+   const b=held.map(h=>h[0]).find(b=>{
+    const {left,top,width,height}=b.getBoundingClientRect()
+    return Math.hypot((e.clientX-left)/width-.5,(e.clientY-top)/height-.5)<=.5
+   })
+   for(const [b,hide] of held)b.hidden=hide
+   bowls.hidden=true
+   return b?.dataset.food
+  }
+  function skipAhead(kind){
+   const ready=D.report(p).ready
+   if(kind&&ready){next();choose(kind);return}
+   help(p.dough.holes.length?'Pinch the dough shut first':kind&&p.dough.pulls?'Stretch the dough a little more':
+    ready?'Pick a bowl to add toppings':'Start on the dough',1.3)
+  }
   function nearest(q){
    let best=16,at=-1
    p.toppings.forEach((o,i)=>{
@@ -744,7 +764,7 @@
     else if(a.x>352&&a.x<896&&a.y>490&&a.y<642)flourTest(a)
    }else if(p.phase==='dough'||brush()){
     if(d.tool){moveTool(d,q);finishTool(d)}
-    else if(p.phase==='dough')help('Start on the dough')
+    else if(p.phase==='dough')skipAhead(bowlAt(e))
    }else if(p.phase==='top'){
     if(d.shift&&d.moved){
      if(onDough(q,7))place(p.toppings[d.index].kind,{x:q.x+d.shift.x,y:q.y+d.shift.y},d.index)
@@ -782,7 +802,9 @@
     else if(k==='enter')A.dressing(p.returnTo)?bake():toBoard()
    }else if(p.phase==='dough'&&(k==='z'||k==='backspace'))undoPrep()
    else if(p.phase==='dough'){
+    const pick=dishes.find(d=>d[2].toLowerCase()===k)
     if(k==='enter')next()
+    else if(pick)skipAhead(pick[0])
     else if(k==='arrowright'||k==='arrowleft')aim+=(k==='arrowleft'?-1:1)*Math.PI/(e.shiftKey?16:4)
     else if(k===' '||k==='arrowup'||k==='arrowdown'){
      const hole=p.dough.holes[0],r=D.radius(p,aim)-3
