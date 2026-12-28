@@ -1975,7 +1975,7 @@ window.Voyage=(()=>{
    host.append(c);c.focus({preventScroll:true})
    let W,H,mid,sx,sy,art,controls,k,frame,last=0,age=0,held=null,alive=true
    const calm=!!s.calm
-   let night,low,rain,late
+   let night,low,rain,late,cove
    let race,boat,aim,route
    const keys=new Set(),trails=[]
    let byKey=false,taught=false
@@ -2003,7 +2003,7 @@ window.Voyage=(()=>{
     k=clip(min(W/564,H/398),.72,1.15)
     const bg=layer(W,H)
     const src=Scene.art('island')
-    const cove=window.RoomArt?.refined(s)?LakeSports.course(src):src
+    cove=window.RoomArt?.refined(s)?LakeSports.course(src):src
     const scale=cove.width/src.width
     bg.drawImage(cove,round(510-W/2)*scale,(411-mid)*scale,W*scale,H*scale,0,0,W,H)
     if(night)WeatherArt.moonlight(bg,0,0,W,H)
@@ -2169,6 +2169,8 @@ window.Voyage=(()=>{
     if(night!==(s.minute<325||s.minute>=1110)||low!==(s.minute<510?1:s.minute>=1000?2:0)||rain!==round(s.rain*8)||late!==WeatherArt.late(s)){UI.dissolve(c,calm);resize()}
     const t=calm?0:age,r=race,b=boat,w=route.breeze(r.elapsed)
     g.drawImage(art,0,0)
+    // The island's own fog and storm cloud, over the same far shore.
+    if(cove.width===1280)WeatherArt.front(g,cove,'yacht',s,t,night,[277,119,216,148],1,W/2-510,mid-411,1672/1280)
     if(!calm)for(let i=0;i<150;i++){
      const x=hash(i)*W,y=mid-144+hash(i+80)*271
      const l=sin(t*2.7+i*3.5)

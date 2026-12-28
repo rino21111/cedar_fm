@@ -3483,14 +3483,17 @@ function bouquet(s,api){
    api.fx('click',.7);api.fx('cloth',.6)
    focus=null;changed=t
   }
-  function keep(){
-   d.posy=flowers.slice();picking=null
+  function settle(){
+   d.posy=flowers.slice()
    if(vase&&flowers.length&&loose.length)d.posyLoose=loose.slice()
    else delete d.posyLoose
+  }
+  function keep(){
+   settle();picking=null
    if(field||!d.posyDay)d.posyDay=s.day
    if(field&&flowers.length)d.posyPacked=true
    else delete d.posyPacked
-   api.fx('mug',.73);api.save();api.close()
+   changed=0;api.fx('mug',.73);api.save();api.close()
   }
   function onCloth(j){return field?start(j):loose[j]}
   function begin(x,y){
@@ -3553,7 +3556,7 @@ function bouquet(s,api){
    else if(k===' ')focus=flowers[(flowers.indexOf(focus)+1)%flowers.length]
    else if(k.startsWith('arrow')){
     focus=focus||flowers.at(-1)
-    if(focus)move(focus,focus.x+(k==='arrowleft'?-6:k==='arrowright'?6:0),focus.y+(k==='arrowup'?-6:k==='arrowdown'?6:0))
+    if(focus)changed=t,move(focus,focus.x+(k==='arrowleft'?-6:k==='arrowright'?6:0),focus.y+(k==='arrowup'?-6:k==='arrowdown'?6:0))
    }else return false
    return true
   }
@@ -3718,7 +3721,16 @@ function bouquet(s,api){
    g.restore()
   }
   P.run(draw)
-  return {key,destroy:P.destroy}
+  return {key,destroy(){
+   // Closing the table isn't throwing the flowers out. Stems still lying on
+   // the cloth go back in the jug, or stay beside a vase too narrow for them.
+   if(!field&&changed){
+    if(!vase)for(const f of loose.slice(0,limit-flowers.length))flowers.push(f)
+    settle()
+    api.save()
+   }
+   P.destroy()
+  }}
  })
 }
 
