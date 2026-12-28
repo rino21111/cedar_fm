@@ -2268,6 +2268,10 @@ function camera(dt,snap=false){
    anchor=ball*.59+p.x*.41
   }
   if(shore.active())anchor=shore.focus(anchor)
+  // Bring a doorway into view as he heads for it on a portrait phone.
+  if(!p.seat)for(const [,x,,side] of exits[s.room]){
+   if(side===p.dir)anchor+=Math.sign(x-p.x)*limit(extent*.95-Math.abs(x-p.x),0,64)
+  }
   // Leave a sliver of the next bend visible on a portrait phone.
   if(s.room==='lake'&&!target&&p.x>690)anchor+=Math.min(73,(p.x-690)*.6)
   const goal=limit(anchor-extent*.5,0,width-extent)
@@ -2383,6 +2387,9 @@ canvas.addEventListener('wheel',e=>{
 canvas.addEventListener('touchend',e=>{
  if(modal.open&&e.cancelable)e.preventDefault()
 },{passive:false})
+// Safari reports every pixel a fingertip rolls during a tap. Allow for that
+// before calling it a drag, or a tap on a doorway only nudges the view.
+const tapSlop=e=>e.pointerType==='touch'?14:6
 canvas.onpointerdown=e=>{
  if(!ready||busy||e.button!==0)return
  canvas.setPointerCapture(e.pointerId)
@@ -2418,11 +2425,16 @@ canvas.onpointermove=e=>{
    // A swipe up the track can drift sideways a little on a phone.
    // Keep intentional horizontal pans separate from following the path.
    const upTrail=s.room==='yard'&&pt.x>=House.yardPath.left&&tap.point.y-pt.y>Math.abs(pt.x-tap.point.x)
-   if(!upTrail&&Math.abs(e.clientX-tap.client)>6)tap.drag=true
+   const slide=e.clientX-tap.client
+   if(!tap.drag&&!upTrail&&Math.abs(slide)>tapSlop(e)){
+    tap.drag=true
+    // Pan from here, so the room does not jump by the slack.
+    tap.client=e.clientX;tap.camera=cameraX
+   }
    if(tap.drag)panTo(tap.camera+(tap.client-e.clientX)*roomWidth()/stage.clientWidth)
    return
   }
-  if(dist(tap.point,pt)>9)tap.drag=true
+  if(dist(tap.point,pt)>9&&Math.hypot(e.clientX-tap.client,e.clientY-tap.clientY)>tapSlop(e))tap.drag=true
   if(tap.drag&&v.t>tap.last+.046){walkTo(pt);tap.last=v.t}
  }
 }
@@ -2587,6 +2599,7 @@ function paint(){
   CedarFilm.afterPaint(Math.min(.1,v.t-lastFilmPaint))
   lastFilmPaint=v.t
  }
+ window.Surround?.draw(game,stage,canvas,s.room,performance.now())
  if(pendingEntry){pendingEntry=false;entered=true;save()}
 }
 // The first picture of a room is its slowest. Lift the curtain a frame
