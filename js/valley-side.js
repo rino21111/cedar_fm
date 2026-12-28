@@ -499,16 +499,37 @@ window.ValleySide=(()=>{
    b.scale(4/3,4/3);b.imageSmoothingEnabled=false
   }
   GlideSky.draw(b,art.sky,{w,base:base-tall,top:tall,drift,t:clock,night,rain:s.rain,dusk:q.dusk,calm:s.calm})
+  const air=ValleyDay.at(s),gold=!night&&(s.minute<510||s.minute>1020)
+  skies(b,air,s,{w,base,clock,night,gold})
   g.drawImage(b.canvas,0,0,w,b.canvas.height*.75)
   FlightLake.draw(g,art.lake,{w,H,left:cx,mid:w*.4,night,base,horizon,level:sea,clock,sky:b.canvas})
   const mid=w*.4
   flat(g,v,base,sea)
+  // Mist lies on the water and drifts in over the shore.
+  if(air.fog>.02)WeatherArt.low(g,{fog:air.fog*.62},clock,night,gold,0,w,w/2-cx*.2,base+24,96)
   for(const p of art.strips){
    const x=p.x-cx*p.r+mid*(1-p.r),y=horizon*(1-p.r)+p.y-cy*p.r
    const ww=p.c.width*.75,hh=p.c.height*.75
    if(x>w||x+ww<0||y>H||y+hh<0||p.r===1)continue
    g.drawImage(p.c,snap(x),snap(y),ww,hh)
   }
+ }
+ // The porch looks out on the same sky. Storm cloud and valley fog go in
+ // before the lake is drawn, so the water holds them too.
+ function skies(b,air,s,{w,base,clock,night,gold}){
+  // This is a much taller sky than a window's. Grow the cloud both ways, or
+  // it hangs in long curtains.
+  const u=max(1,base/150)
+  b.save();b.scale(u,u)
+  WeatherArt.high(b,air,clock,night,gold,0,w/u,w/u/2,base/u,0)
+  b.restore()
+  if(air.fog>.02){
+   const pale=b.createLinearGradient(0,0,0,base),ink=night?'#6683b4':gold?'#efdccf':'#e6edf2'
+   pale.addColorStop(0,ink+'55');pale.addColorStop(1,ink)
+   b.save();b.globalAlpha*=air.fog*(night?.16:.42)
+   b.fillStyle=pale;b.fillRect(0,0,w,base+2);b.restore()
+  }
+  WeatherArt.low(b,air,clock,night,gold,0,w,w/2,base,150)
  }
  // Level ground at the edge of the lake, row by row from the far shore to
  // the glass. It meets the water in one long curve of sand.

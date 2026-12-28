@@ -524,10 +524,12 @@ window.ClayTrim=(()=>{
     item('Bisque',fire,'fire')
    }
    cursor=m.tool==='handle'?seams()[c.grip&&m.joins?.[0]>.7?1:0]:{x:X,y:Y}
+   // The arrows need to show where the tool is before it moves.
+   if(handWords.keys&&m.phase==='foot')hover=cursor
    canvas.setAttribute('aria-label',prompt()+' Arrow keys move the tool. Hold Space to work. L for loop, M for mark, H for handle or P to pierce. Enter for bisque.')
   }
   function prompt(){
-   if(m.phase==='wire')return m.travel?'Keep pulling down until the wire clears the base.':'Pull either wooden handle straight down to cut the pot free.'
+   if(m.phase==='wire')return m.travel?'Keep pulling down until the wire clears the base.':handWords('Pull either wooden handle straight down to cut the pot free.','Hold ↓ to pull the wire and cut the pot free.')
    if(m.phase==='dry')return phase<.4?'The wire slips free.':'A few hours later, the clay firms up.'
    if(confirm){
     if(c.pierced)return 'The floor is pierced. Fire it as it is?'
@@ -539,21 +541,21 @@ window.ClayTrim=(()=>{
     return 'Fire the clay and move on to glazing?'
    }
    if(m.tool==='handle'){
-    if(c.grip)return !m.joins||c.grip.bond>=.7?'The joins feel smooth.':m.joins[0]<.75?'Rub the upper join to press it into the wall.':m.joins[1]<.75?'Rub the lower join into the wall.':'The stretched clay strains at the joins.'
-    return m.loose?'Draw the loose end back into the lower join.':'Pull from the top notch. Curve back to the lower one.'
+    if(c.grip)return !m.joins||c.grip.bond>=.7?'The joins feel smooth.':m.joins[0]<.75?handWords('Rub the upper join to press it into the wall.','Hold Space and rub the upper join with the arrows.'):m.joins[1]<.75?handWords('Rub the lower join into the wall.','Hold Space and rub the lower join with the arrows.'):'The stretched clay strains at the joins.'
+    return m.loose?'Draw the loose end back into the lower join.':handWords('Pull from the top notch. Curve back to the lower one.','Hold Space at the top notch. Curve to the lower one with the arrows.')
    }
    if(m.tool==='pierce')return c.kind==='dripper'?
     (holes(c).length?'A single opening for the filter.':'Pierce the base for coffee to flow through.'):
     (holes(c).length?'Leave clay between the drains.':'Pierce the base so the roots can drain.')
-   if(m.tool==='carve')return 'Draw your mark. The seal stays here for future pots.'
+   if(m.tool==='carve')return handWords('Draw your mark. The seal stays here for future pots.','Hold Space and the arrows to draw your mark. Enter keeps it.')
    if(m.tool==='stamp'&&c.stamp?.fade>=1)return 'The loop has cut away the mark.'
-   if(m.tool==='stamp')return c.stamp?'Your mark is pressed into the foot.':'Position the seal and lift to stamp. Hold for a deeper mark.'
+   if(m.tool==='stamp')return c.stamp?'Your mark is pressed into the foot.':handWords('Position the seal and lift to stamp. Hold for a deeper mark.','Arrows place the seal. Space stamps. Hold for a deeper mark.')
    if(c.pierced)return 'There’s a hole in the floor.'
    if(c.floor<=4)return 'The base feels paper thin. A deeper cut could go through.'
    if(c.footR<ring(c)*.64)return 'The pot balances on a narrow foot.'
    if(m.stock-(m.mean||0)-c.wall[9]>14)return 'The base feels heavy. Skim it with the loop to help it dry evenly.'
    if(c.cutDepth>1.5)return 'The loop pares a little deeper with every turn.'
-   return 'Hold the loop against the base. Leave an outer ring to stand on.'
+   return handWords('Hold the loop against the base. Leave an outer ring to stand on.','Arrows aim the loop. Hold Space to cut. Leave a ring to stand on.')
   }
   function toPot(p){
    const scale=footRadius(c)/ring(c)
@@ -650,7 +652,7 @@ window.ClayTrim=(()=>{
    }
   }
   function up(p){
-   move(p);hover=null
+   move(p);hover=keyboard?p:null
    if(!drag)return
    if(drag.mode==='pull'){
     const l=m.loose,[start,end]=seams(),miss=dist(l,end)

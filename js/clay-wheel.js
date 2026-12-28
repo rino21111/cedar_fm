@@ -411,7 +411,7 @@ window.ClayWheel=(()=>{
   }
   function prompt(){
    if(panel==='body')return 'Gritty terracotta, forgiving stoneware or soft porcelain.'
-   if(panel==='purpose')return 'What will you use it for?'
+   if(panel==='purpose')return handWords('What will you use it for?','What will you use it for? 1 to 7 to choose.')
    if(panel==='reclaim')return 'Wedge this clay back into the pile? This shape will be lost.'
    if(twist)return 'Drag sideways to turn, up or down to tilt.'
    if(!goal&&!sponge&&!a)return handWords('Drag to inspect the clay. Press Spin to shape it.','Press P to spin the wheel.')

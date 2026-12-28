@@ -749,21 +749,21 @@ window.ClayFinish=(()=>{
   }
   function prompt(){
    if(c.loaded){
-    if(dirtyFoot(c))return handWords('Glaze on the foot may stick. Tap a time to fire.')
-    return 'Choose a time to fire the piece.'
+    if(dirtyFoot(c))return handWords('Glaze on the foot may stick. Tap a time to fire.','Glaze on the foot may stick. 1 to 3 pick a time to fire.')
+    return handWords('Choose a time to fire the piece.','1 to 3 pick a time to fire the piece.')
    }
    if(drag?.kind==='turn')return 'Turn the piece by hand.'
    if(tool==='Wipe'&&drag?.last?.face===5&&dirtyFoot(c))return 'The glaze lifts as the foot turns.'
-   if(tool==='Wipe')return dirtyFoot(c)?'Hold the sponge at the foot as it turns.':'Wipe the wet coat. The foot is clean.'
-   if(tool==='Dip')return dirtyFoot(c)&&!drag?'Glaze on the foot · Wipe before firing.':'Pull down into the bath. Move sideways to tilt.'
+   if(tool==='Wipe')return dirtyFoot(c)?handWords('Hold the sponge at the foot as it turns.','Hold Space to sponge the foot as it turns.'):'Wipe the wet coat. The foot is clean.'
+   if(tool==='Dip')return dirtyFoot(c)&&!drag?'Glaze on the foot · Wipe before firing.':handWords('Pull down into the bath. Move sideways to tilt.','Hold Space and ↓ to dip. ← → tilt it.')
    if(tool==='Pour'){
-    if(pierced(c))return drag?.kind==='Pour'?'The glaze runs through the hole.':dirtyFoot(c)?'Check the foot before firing.':'Hold inside to coat the pierced walls.'
+    if(pierced(c))return drag?.kind==='Pour'?'The glaze runs through the hole.':dirtyFoot(c)?'Check the foot before firing.':handWords('Hold inside to coat the pierced walls.','Hold Space to coat the pierced walls.')
     if(drag?.kind==='Pour')return drag.time*rate>1.33?'Over the lip.':drag.time*rate>.88?'Nearly full.':'The glaze climbs the walls.'
-    return 'Hold inside to pour. Release before it spills.'
+    return handWords('Hold inside to pour. Release before it spills.','Hold Space to pour. Release before it spills.')
    }
-   if(tool==='Trail')return 'Trail a fine line. A thick bead can run.'
-   if(spinning)return 'Hold the brush still for a band.'
-   return names[id]+' · Brush on thin coats. Drag the wheel to turn.'
+   if(tool==='Trail')return handWords('Trail a fine line. A thick bead can run.','Hold Space and the arrows to trail. A thick bead can run.')
+   if(spinning)return handWords('Hold the brush still for a band.','Arrows aim. Hold Space for a band.')
+   return names[id]+handWords(' · Brush on thin coats. Drag the wheel to turn.',' · Hold Space and the arrows to brush. S spins the wheel.')
   }
   function local(p){
    return {x:round((p.x-480)/view.k+C),y:round((p.y-view.y)/view.k+B)}
@@ -990,9 +990,11 @@ window.ClayFinish=(()=>{
      toolArt(g,'Pour',{x:clamp(p.x,480-b.rr*k*.7,480+b.rr*k*.7),y:round(y+(b.box.top-B+b.rr*b.box.angle*(pierced(c)?.55:clamp((1.25-drag.time*rate)*2,0,.55)))*k)},id)
     }else toolArt(g,drag.kind,p,id)
    }
-   if(keys&&cursor){
-    env.oval(g,cursor.x,cursor.y,6,6,'#331c18',3)
-    env.oval(g,cursor.x,cursor.y,6,6,'#ffffbe',1.2)
+   // With the keys, show where the next touch will land before it does.
+   const at=keys&&cursor||handWords.keys&&!drag&&!dunk&&pen()
+   if(at){
+    env.oval(g,at.x,at.y,6,6,'#331c18',3)
+    env.oval(g,at.x,at.y,6,6,'#ffffbe',1.2)
    }
   }
   function fillInterior(){

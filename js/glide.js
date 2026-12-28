@@ -495,11 +495,11 @@ window.Glide=(()=>{
    if(valley){
     const seen=book.spots?.length||0,all=Object.keys(window.ValleyFlight.places).length
     return [book.valleyBest?'Best · '+meters(book.valleyBest):'Valley',
-     seen>1?'Landed in '+seen+' of '+all+' places. Flick right to launch.':'Flick right to launch off the deck. Angle up or down to aim.']
+     seen>1?'Landed in '+seen+' of '+all+' places. '+handWords('Flick right to launch.','Space to throw.'):handWords('Flick right to launch off the deck. Angle up or down to aim.','↑ ↓ aim off the deck. ← → set strength. Space to throw.')]
    }
    const target=p.best?'Best · '+meters(p.best):window.PaperFold.model.plans[p.design].name
    if(phase==='look')return ['Basket · '+goal+' m','Land inside it, or fly right over.']
-   return [target,stunt?'Flick right fast. Curl up at the end to roll.':'Basket at '+goal+' m. Flick right, up or down to aim.']
+   return [target,stunt?handWords('Flick right fast. Curl up at the end to roll.','Set full strength. Q or E curls the wrist to roll.'):'Basket at '+goal+' m. '+handWords('Flick right, up or down to aim.','↑ ↓ aim. ← → set strength. Space to throw.')]
   }
   function refresh(){
    const done=phase==='result'

@@ -4,7 +4,7 @@ const {readFileSync}=require('node:fs')
 const {join}=require('node:path')
 const {runInNewContext}=require('node:vm')
 const window={}
-runInNewContext(readFileSync(join(__dirname,'../js/clay-trim.js'),'utf8'),{window,SceneRaster:{pens:()=>({})}})
+runInNewContext(readFileSync(join(__dirname,'../js/clay-trim.js'),'utf8'),{window,handWords:t=>t,SceneRaster:{pens:()=>({})}})
 const {wire,dry,shave,bore,attach,weld,bisque,drawMark}=window.ClayTrim.model
 const save=c=>JSON.parse(JSON.stringify(c))
 function leather(kind='mug',floor=16,skew=0){
