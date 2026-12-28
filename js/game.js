@@ -2578,6 +2578,7 @@ function paint(){
   CedarFilm.afterPaint(Math.min(.1,v.t-lastFilmPaint))
   lastFilmPaint=v.t
  }
+ window.Surround?.draw(game,stage,canvas,s.room,performance.now())
  if(pendingEntry){pendingEntry=false;entered=true;save()}
 }
 // The first picture of a room is its slowest. Lift the curtain a frame
