@@ -2152,7 +2152,13 @@ function use(id,s,api){
   case 'rideBike':case 'rideExit':
    if(!CedarRoad.ready()){
     const pending=++roadRequest,origin=s.room
-    const loading=setTimeout(()=>{if(roadRequest===pending&&origin===s.room&&!UI.modal.open)api.toast('Loading the forest road…',2600)},450)
+    let loading=0
+    // The words stay up for as long as he waits here.
+    const say=()=>{
+     if(roadRequest!==pending||origin!==s.room||UI.modal.open)return
+     api.toast('Loading the forest road…',2600);loading=setTimeout(say,2400)
+    }
+    loading=setTimeout(say,450)
     CedarRoad.load().then(art=>{
      clearTimeout(loading)
      if(roadRequest!==pending||origin!==s.room||UI.modal.open)return

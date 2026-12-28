@@ -33,6 +33,10 @@ i[data-i] svg{width:1em;height:1em;fill:currentColor;display:block}
 #curtain{position:absolute;inset:0;z-index:30;background:#191525;opacity:0;pointer-events:none;transition:opacity .18s ease-out}
 #curtain.drawn{pointer-events:auto;opacity:1}
 #curtain.slow::after{content:'Loading the view…';position:absolute;inset:0;display:grid;place-items:center;color:#e1d7c5;font:14px/1.45 system-ui,sans-serif}
+/* A close-up still waiting for its pictures says so. */
+.view-wait::after{content:'Loading the view…';position:absolute;inset:0;display:grid;place-items:center;color:#e1d7c5;font:14px/1.45 system-ui,sans-serif;pointer-events:none;animation:view-wait .01s .7s both}
+#host.view-wait button{visibility:hidden}
+@keyframes view-wait{from{opacity:0}}
 #hud{position:absolute;top:max(4px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));display:flex;align-items:center;pointer-events:none;z-index:8}
 #game::after{content:"";position:absolute;pointer-events:none;inset:0 0 auto 0;height:80px;background:linear-gradient(#0f0c1a65,transparent)}
 :is(#hud,#quick) button{color:#fff3d5;font:500 clamp(15px,1.28cqw,max(21px,2.33dvh))/1 var(--pixel);text-shadow:0 1px 1px #160e11,0 1px 4px #160d12;display:flex;align-items:center;justify-content:center;gap:.38em;pointer-events:auto;transition:opacity .26s;white-space:nowrap}

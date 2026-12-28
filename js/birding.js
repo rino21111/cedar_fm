@@ -704,11 +704,10 @@
   const prefs=look||((state.glass??={})[id]??={})
   const home=look?CedarOverlook.create():null
   let ready=false,sky=skyNow()
-  CedarHabitat.preload({site:id,sky}).then(()=>{ready=true})
   const unit=home?2:1,horizon=home?103:0,still=!!api.reduced
   const scene={id,home,still}
   const root=document.createElement('div')
-  root.className='bd-trail'
+  root.className='bd-trail view-wait'
   root.innerHTML=`
    <canvas class="bd-view" role="application" tabindex="0" aria-label="Drag or use arrows to pan. Tap a detail or pinch to zoom. Hold a bird or press Space for a photograph. B opens the journal."></canvas>
    <div class="bd-mark" role="status"></div>
@@ -873,7 +872,7 @@
    capture=f.key;goal=frame(f)
   }
   function shoot(){
-   if(timer-lastShot>=.44)steady(closest({x:0,y:0},53,true))
+   if(ready&&timer-lastShot>=.44)steady(closest({x:0,y:0},53,true))
   }
   function adjust(action){
    abort()
@@ -912,7 +911,7 @@
    drag={pt,f,seen,moved,d:f?.d||seen?.d||1,cam,z}
   }
   view.onpointerdown=e=>{
-   if(e.button!==0||contacts.size>=2)return
+   if(!ready||e.button!==0||contacts.size>=2)return
    view.focus({preventScroll:true});view.setPointerCapture(e.pointerId)
    followUntil=0
    contacts.set(e.pointerId,point(e))
@@ -1059,15 +1058,23 @@
    if(!root.isConnected||!W||!H||document.hidden){last=0;cancel();return}
    if(last&&ms-last<24)return
    const dt=last?min(.075,(ms-last)/1000):0
-   timer+=dt;last=ms
+   last=ms
+   if(!ready){draw();return}
+   timer+=dt
    update(dt);draw()
   }
   document.addEventListener('keyup',release)
   window.addEventListener('blur',cancel)
   view.focus({preventScroll:true})
   resize();observer.observe(root);buttons()
-  if(!Object.keys(all).length&&!state.raised){state.raised=true;cueFor('Drag to look  ·  Hold a bird to photograph',4)}
   tick(performance.now())
+  CedarHabitat.preload({site:id,sky}).then(art=>{
+   if(stopped)return
+   if(art.some(a=>!a)){api.close();api.toast('Couldn’t load the view. Try again in a moment.');return}
+   ready=true;root.classList.remove('view-wait')
+   // The hint waits for something to look at.
+   if(!Object.keys(all).length&&!state.raised){state.raised=true;cueFor('Drag to look  ·  Hold a bird to photograph',4)}
+  })
   return {key,destroy(){
    stopped=true;cancelAnimationFrame(raf);observer.disconnect()
    document.removeEventListener('keyup',release);window.removeEventListener('blur',cancel)

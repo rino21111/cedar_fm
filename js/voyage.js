@@ -1166,6 +1166,7 @@ window.Voyage=(()=>{
    canvas.tabIndex=0
    canvas.style.cssText='display:block;width:100%;height:100%;touch-action:none;image-rendering:pixelated;cursor:crosshair;outline:none'
    host.append(canvas);canvas.focus({preventScroll:true})
+   host.classList.add('view-wait')
    const reduced=!!s.calm,keys=new Set(),engine=outboard()
    // A surfacing fish is a real opportunity. Its sound, tap area and
    // animation all follow the same feeding window as the offshore rod.
@@ -1726,14 +1727,14 @@ window.Voyage=(()=>{
    preload().then(([bg,sea])=>{
     if(!alive)return
     if(!bg||!sea){api.close();api.toast('Couldn’t load the lake. Give it another try.');return}
-    ready=true
+    ready=true;host.classList.remove('view-wait')
     if(destination==='deep')cast(buoy.x-76,buoy.y+25)
     else if(areas[destination])land(destination)
     paint()
     frame=requestAnimationFrame(tick)
    })
    return {key,destroy(){
-    alive=false;stop()
+    alive=false;stop();host.classList.remove('view-wait')
     observer.disconnect();cancelAnimationFrame(frame)
     window.removeEventListener('keyup',keyup)
     window.removeEventListener('blur',pause)
