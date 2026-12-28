@@ -481,7 +481,8 @@
  // Fog in the valley is a floor of cloud from up here. The near firs, the
  // house and the deck of the bridge stand clear of it. Each fir hides all
  // that is behind it, so follow the tops down each column of the painting.
- let clear,floorTile,floorKey
+ let clear
+ const floors=[{},{}]
  function standing(sky){
   if(clear)return clear
   const w=1280,h=720,c=make(w,h)
@@ -532,13 +533,13 @@
  function undercast(g,sky,s,fog,t,dark){
   const front=standing(sky)
   if(!front)return
-  const c=floorTile??=make(1280,720),late=dark?0:WeatherArt.hour(s).night
+  const mist=floors[+dark],c=mist.tile??=make(1280,720),late=dark?0:WeatherArt.hour(s).night
   // It sinks as it thins, and the lower ridges come out first.
   const sink=(1-fog)*34,ink=dark?'violet':s.minute<510||s.minute>1020?'morning':'blue'
   // The quickest bank takes a fifth of a second to cross one pixel.
   const now=floor(t*6)/6,key=[now,fog.toFixed(3),ink].join()
-  if(key!==floorKey){
-   floorKey=key
+  if(key!==mist.key){
+   mist.key=key
    c.clearRect(0,0,1280,720)
    c.save();c.scale(4/3,4/3)
    // Nearer banks are taller and slide faster. Dark hilltops show between
@@ -585,7 +586,7 @@
  const reply=panesAtHome.music
  // Cool the old warm patch on the water, keeping the broken shapes
  // of its ripples. Light from each room falls across a different strip.
- let bankTile,bankKey,reflection
+ const banks=[{},{}]
  function reflectedLight(sky,lamps){
   const c=make(244,123)
   c.drawImage(sky,-220*2,-469*2,1920,1080)
@@ -613,10 +614,14 @@
  }
  function homeBank(img,lamps,dark){
   const key=dark?1+(lamps.music!==false)*2+(lamps.kitchen!==false)*4+(lamps.bed!==false)*8:0
-  if(key===bankKey)return
-  bankTile=PeakView.homestead(img,lamps,dark)
-  reflection=dark&&reflectedLight(Discover.art('summit-stars'),lamps)
-  bankKey=key
+  // At dusk both are up at once.
+  const bank=banks[+dark]
+  if(key!==bank.key){
+   bank.tile=PeakView.homestead(img,lamps,dark)
+   bank.reflection=dark&&reflectedLight(Discover.art('summit-stars'),lamps)
+   bank.key=key
+  }
+  return bank
  }
  // The view is the slow part of a first arrival. Two pieces of it can be
  // painted while the cabin still waits below.
@@ -654,11 +659,11 @@
   const img=Discover.art('valley')
   if(!img?.ok)return
   const lamps=s.lamps||{}
-  homeBank(img,lamps,dark)
+  const {tile,reflection}=homeBank(img,lamps,dark)
   g.save()
   g.imageSmoothingEnabled=true
   if(reflection)g.drawImage(reflection,220,469,122,61.5)
-  g.drawImage(bankTile,ridge.x,ridge.y,bankTile.width*ridge.k,bankTile.height*ridge.k)
+  g.drawImage(tile,ridge.x,ridge.y,tile.width*ridge.k,tile.height*ridge.k)
   if(dark){
    g.globalCompositeOperation='screen'
    for(const [room,p] of Object.entries(panesAtHome)){
@@ -685,7 +690,14 @@
   }
   g.restore()
  }
+ // The night view comes up over the day's while the light goes, with the
+ // windows at home and the lamps along the bridge.
  function horizon(g,s,t,dark,eye=0,pulse=0){
+  const train=outlook(g,s,t,dark,eye,pulse)
+  if(!dark)WeatherArt.rise(g,WeatherArt.hour(s).night**1.4,to=>outlook(to,s,t,true,eye,pulse))
+  return train
+ }
+ function outlook(g,s,t,dark,eye,pulse){
   const sky=Discover.art('summit-stars'),cloud=Discover.art('inlet-sky')
   if(!sky?.ok||!cloud?.ok)return
   const air=ValleyDay.at(s),now=s.calm?1:t
@@ -763,7 +775,6 @@
    }
    g.restore()
   }
-  if(!dark)WeatherArt.moonlight(g,0,0,960,540,WeatherArt.hour(s).night*.7)
   return train
  }
  // Mask each physical pane, then exclude the telescope and the tripod.
@@ -784,6 +795,7 @@
   g.save();g.beginPath();g.roundRect(32.5,99.5,51,88,5);g.clip()
   WeatherArt.lowSun(g,32,99,52,89,WeatherArt.hour(s).low,s.minute<720)
   WeatherArt.overcast(g,32,99,52,89,s.rain)
+  WeatherArt.moonlight(g,32,99,52,89,WeatherArt.hour(s).night*.9)
   g.restore()
  }
  function panes(g,s,v,t,dark){
@@ -1558,9 +1570,10 @@
      if(age>=0)pulse=max(pulse,1-age/(note.mark==='-'?.29:.13))
     }
     train=horizon(g,s,t,dark,off,max(replyLevel(s),s.calm?0:pulse))
-    if(dark){
+    const starlight=dark?1:WeatherArt.hour(s).night**1.4
+    if(starlight>.02){
      // Rain cloud hides the sky. The nine stars to ring still show through it.
-     g.globalAlpha=1-.6*s.rain
+     g.globalAlpha=(1-.6*s.rain)*starlight
      notes.forEach((v,i)=>{
      const x=50+i*78,y=round(93+32*sin(i*1.65))
      halo(g,x,y,8,'#81d1ff5c')

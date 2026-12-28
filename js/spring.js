@@ -468,10 +468,12 @@
    const a=mode==='swing'?b.a:sway+.025*sin(u*1.7)
    Woods.background(g,api.art('fernpool'),s,params,u,night,s.minute<510)
    // The same rain and dusk fall on these as when you see them from the bank.
-   WeatherArt.settle(g,s,night,to=>{
-    pool(to,s,u,night,a,hasBall)
-    lilies(to,target,344,u,night,got)
-   })
+   const props=dark=>to=>{
+    pool(to,s,u,dark,a,hasBall)
+    lilies(to,target,344,u,dark,got)
+   }
+   WeatherArt.settle(g,s,night,props(night))
+   if(!night)WeatherArt.rise(g,WeatherArt.hour(s).night,props(true))
    function pup(){
     Swimmer.draw(g,{...dog,t:dog.speed?t:t*.17,phase:'swim',age:1+t,ball:!!cast?.carried,night,calm,minute:s.minute,rain:s.rain})
    }

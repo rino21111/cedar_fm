@@ -753,6 +753,18 @@ window.WeatherArt=(()=>{
  // sheets of its own: a small one, and one for most of a room.
  const sheets={}
  let level=0
+ // The night's own version of something, coming up over the day's one while
+ // the light goes. `late` is how far along it is.
+ let duskSheet
+ function rise(g,late,draw){
+  if(late<.02)return
+  const {width,height}=g.canvas,to=duskSheet??=document.createElement('canvas').getContext('2d'),c=to.canvas
+  if(c.width!==width||c.height!==height){c.width=width;c.height=height}
+  to.setTransform(1,0,0,1,0,0);to.clearRect(0,0,width,height)
+  to.save();to.setTransform(g.getTransform());to.imageSmoothingEnabled=g.imageSmoothingEnabled
+  draw(to);to.restore()
+  g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha*=min(1,late);g.drawImage(c,0,0);g.restore()
+ }
  function settle(g,s,night,draw,box){
   const u=hour(s)
   if(night||u.night<.02&&u.rain<.02){draw(g);return}
@@ -828,5 +840,5 @@ window.WeatherArt=(()=>{
   radial(g,x,103,width*.96,578,night?'#cfe9ff':'#e1edff')
   g.restore()
  }
- return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,front,sight,outline,wetGround,overcast,moonlight,lowSun,hour,moonshine,pall,late,gloom,grade,wall,settle,airlight,breath,flash}
+ return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,front,sight,outline,wetGround,overcast,moonlight,lowSun,hour,moonshine,pall,late,gloom,grade,wall,settle,rise,airlight,breath,flash}
 })()
