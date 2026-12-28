@@ -308,6 +308,7 @@ function actor(ctx,s,x,y,o,pet=false,seat=null,v={}){
   else if(o.dance)CedarDance.person(body,X,Y,o)
   else if(o.pose!=='reach'||!Discover.rooms[s.room]?.reach?.(body,s,X,Y,o))Sprites.person(body,X,Y,o)
  }
+ if(o.arm)Sprites.farArm(body,X,Y,{...o.arm,left:o.dir==='left',jacket:o.jacket})
  const height=pet?(o.pose==='sleep'?28:46)+(o.lift||0):seat?94:Sprites.height
  const L=getLight(s,x,y,height*.74*z,v)
  mask.clearRect(0,0,W,H)

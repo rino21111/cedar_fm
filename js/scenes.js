@@ -3,7 +3,7 @@
  const canvas=document.querySelector('#stage canvas')
  // Sun on the painted day bed, in the painting's own pixels.
  const cushionSun=new Path2D('M39 608L52 601L70 599L59 611L52 612L48 637L38 631Z M72 616L89 601L111 612L124 617L135 628L118 631L102 627L72 645L59 647Z')
- const ctx=canvas.getContext('2d',{alpha:false})
+ let ctx=canvas.getContext('2d',{alpha:false})
  const raster=SceneRaster.stageRaster(ctx)
  // Keep the room's actual furnished plate intact for in-place comparisons.
  const furnished=new WeakMap()
@@ -553,95 +553,75 @@
   }
   ctx.drawImage(rotor,730.5,154.5,51,51)
  }
+ // What he holds while he sits goes on the same sheet as his figure, so it
+ // takes the same light. Draw it there with the pens for the room.
+ const inHand=draw=>g=>{const stage=ctx;ctx=g;try{draw()}finally{ctx=stage}}
  // The far arm passes behind the torso. Leave the near hand planted
  // on the stool, and arc the food over the knee into the seated profile.
- function seatedBite(x,y,pose,night){
+ function seatedBite(pose,night){
   const left=pose.sipLeft,bit=left<.84
   const t=clamp(Math.min(1.45-left,left)*2.5)
   const q=t*t*(3-2*t),reach=sin(pi*q)
-  const wrist=24+Math.round(12*reach),height=-40-Math.round(33*q+6*reach)
-  const elbow=16+Math.round(14*q+4*reach),bend=-38-Math.round(9*q)
-  const ink=night?'#16152a':'#371c1c',shadow=night?'#403346':'#915039'
-  const skin=night?'#61484c':'#cf8050',lit=night?'#775d59':'#e69e68'
-  ctx.save();ctx.translate(x,y)
-  if(pose.dir==='left')ctx.scale(-1,1)
-  for(const [width,col,dx,dy] of [[10,ink,0,0],[8,shadow,0,0],[6,skin,0,-1],[3,lit,-1,-2]]){
-   ctx.beginPath()
-   ctx.moveTo(8,-55+dy)
-   ctx.quadraticCurveTo(elbow-7,bend+dy,elbow+dx,bend+dy)
-   ctx.quadraticCurveTo(elbow+dx+1,bend-8,wrist+dx,height+dy)
-   ctx.lineWidth=width;ctx.lineJoin='round';ctx.strokeStyle=col;ctx.stroke()
-  }
-  const jacket=pose.jacket
-  block(5,-60,[
-   ' aaaa',' abbbba',' bbbbbba',' bbbcbbba',' bbbccbbba',' bbbbbbaa',
-   ' bbbbaabb',' bbaabbba','  abbbaa','   aaa'
-  ],{a:ink,b:night?'#24263c':jacket?'#484529':'#353447',c:night?'#31314a':jacket?'#595435':'#464456'},1.5)
-  ctx.translate(wrist,height)
-  if(pose.supper==='pizza'){
-   block(-10,-7,[
-    '       aaa','    aafffba',bit?'    cfedcba':' aaccfedcba',
-    bit?'    eccdba':'afeeccedba',bit?'    bbbaa':' abbbbbaa','       a'
-   ],night?{a:ink,b:'#693935',c:'#996043',d:'#743023',e:'#af8962',f:'#875532'}:
-    {a:'#56251f',b:'#c06827',c:'#f9cf61',d:'#bd471d',e:'#ffedb0',f:'#ef9940'},1.5)
-  }else{
-   rect(-8,-4,14,2,ink);rect(-8,-4,14,1,night?'#8e8085':'#fff1d3')
-   if(!bit)block(-10,-7,['  aaaa',' abccba','abbbcba',' aaaaa'],{a:ink,b:night?'#8b5041':'#df884a',c:night?'#ab7f65':'#ffcd94'},1.5)
-  }
-  block(-6,-4,['    aa',' aaaca','accdcba','accccba',' abcccc','  bbbcc'],{a:ink,b:shadow,c:skin,d:lit},1.5)
-  ctx.restore()
+  const x=24+Math.round(12*reach),y=-40-Math.round(33*q+6*reach)
+  const ink=night?'#16152a':'#371c1c'
+  return {hx:x/.75+3,hy:y/.75,hold:inHand(()=>{
+   ctx.save();ctx.translate(x,y)
+   if(pose.supper==='pizza'){
+    block(-10,-7,[
+     '       aaa','    aafffba',bit?'    cfedcba':' aaccfedcba',
+     bit?'    eccdba':'afeeccedba',bit?'    bbbaa':' abbbbbaa','       a'
+    ],night?{a:ink,b:'#693935',c:'#996043',d:'#743023',e:'#af8962',f:'#875532'}:
+     {a:'#56251f',b:'#c06827',c:'#f9cf61',d:'#bd471d',e:'#ffedb0',f:'#ef9940'},1.5)
+   }else{
+    rect(-8,-4,14,2,ink);rect(-8,-4,14,1,night?'#8e8085':'#fff1d3')
+    if(!bit)block(-10,-7,['  aaaa',' abccba','abbbcba',' aaaaa'],{a:ink,b:night?'#8b5041':'#df884a',c:night?'#ab7f65':'#ffcd94'},1.5)
+   }
+   ctx.restore()
+  })}
  }
+ // The far arm brings a mug or breakfast up while the nearer hand braces
+ // on the seat. `steam` is where the air above the mug belongs.
  function seatedCoffee(x,y,pose,t,night,s){
   const q=clamp(Math.min(1.45-pose.sipLeft,pose.sipLeft)*2.58)
   // Passing one over is a flick of the fork toward the far bench.
   const share=pose.breakfast==='share'
-  const lift=Math.round((share?11:24)*q*q*(3-2*q))
-  const a=night?'#372236':'#391d22',b=night?'#7c5244':'#af6340',c=night?'#ab7661':'#eba96b'
-  ctx.save()
-  ctx.translate(x,y);if(pose.dir==='left')ctx.scale(-1,1)
-  let cx=23+Math.round(q*(share?13:-2)),cy=-42-lift
+  const lift=Math.round((share?11:24)*q*q*(3-2*q)),side=pose.dir==='left'?-1:1
+  const a=night?'#372236':'#391d22'
+  let cx=26+Math.round(q*(share?13:-3)),cy=-42-lift
   if(pose.handoff){
    const [u,v]=House.mugSpots[s.room],part=pose.handoff.reach
    // Reach toward the table only as far as the seated arm permits.
-   cx+=Math.round((clamp((u-x)*(pose.dir==='left'?-1:1),21,43)-cx)*part)
+   cx+=Math.round((clamp((u-x)*side,21,43)-cx)*part)
    cy+=Math.round((clamp(v-y,-48,-27)-cy)*part)
   }
-  // The back arm reaches over the knee while the nearer hand braces on the seat.
-  const elbow=17+Math.round(q*5),ey=-40-Math.round(q*7)
-  ctx.lineCap='round'
-  for(const [width,col,dy] of [[10,a,0],[8,b,0],[4,c,-1]]){
-   ctx.beginPath();ctx.moveTo(9,-54+dy);ctx.lineTo(elbow,ey+dy);ctx.lineTo(cx-2,cy-4+dy)
-   ctx.strokeStyle=col;ctx.lineWidth=width;ctx.lineJoin='round';ctx.stroke()
-  }
-  const cuff=s.jacket?(night?'#302e32':'#535135'):(night?'#2c2833':'#383548')
-  rect(7,-57,7,9,cuff);rect(9,-52,8,5,cuff)
-  rect(9,-48,8,1.5,night?'#171621':'#292135')
-  ctx.translate(cx,cy)
-  if(pose.handoff&&!pose.handoff.holding){
-   oval(-2,-4,5,4,a);oval(-2,-5,4,3,c);ctx.restore();return
-  }
-  ctx.rotate(q*(share?.7:-.21))
-  if(pose.breakfast==='pancake'||share){
-   // The fork goes back to the plate empty.
-   rect(-3,-12,2,14,'#41211f');rect(-3,-11,.9,13,'#f5dfb2')
-   for(let i=0;i<3;i++)rect(-5+i*2,-15,1,5,'#ecd4b5')
-   if(pose.sipLeft>.69&&!share){
-    oval(-3,-14,6,3.8,'#51241a');oval(-3,-14,5,3,'#ffc374')
-    oval(-3,-15.5,5,2,'#be561f');rect(-5,-16,3,1.5,'#ffde7c')
-   }
-  }else if(pose.breakfast==='toast'){
-   const bit=pose.sipLeft<.69
-   block(-7,-13,[bit?'     aaaa':'  aaaaaaa',bit?'    abbba':' abbbbbba',bit?'  abcccba':'abccccccba','abccddccba','abccddccba','abccccccba',' abbbbbba','  aaaaaa'],{a:'#63291c',b:'#d0752f',c:'#ffd478',d:'#fff2ad'},1.5)
-  }else if(pose.breakfast==='juice'){
-   rect(-5,-14,10,14,a);rect(-4,-13,8,12,'#efa035')
-   rect(-3,-13,6,pose.sipLeft<.7?9:4,'#9a654c');rect(-3,-13,1,11,'#ffe7c5')
-   rect(-1,-14,5,1,'#fddb9b')
-  }else{
-   ctx.save();ctx.scale(-.88,.88);mug(0,0,t,pose.cupState||s,true);ctx.restore()
-  }
-  rect(-9,-8,6,6,a);rect(-9,-7,5,4,c);rect(-8,-5,5,1,b)
-  if(!pose.breakfast&&lift<15)steam(0,-11,t)
-  ctx.restore()
+  const empty=pose.handoff&&!pose.handoff.holding
+  // A mug is held by its handle. Fingers wrap around anything else.
+  const grip=empty?0:pose.breakfast==='juice'?-5:pose.breakfast==='toast'?-6:pose.breakfast?-3:-10
+  return {hx:(cx+grip)/.75,hy:(cy-(pose.breakfast==='juice'?6:pose.breakfast?3:7))/.75,
+   steam:!pose.breakfast&&!empty&&lift<15?[x+side*cx,y+cy-11]:null,
+   hold:empty?null:inHand(()=>{
+    ctx.save();ctx.translate(cx,cy)
+    ctx.rotate(q*(share?.7:-.21))
+    if(pose.breakfast==='pancake'||share){
+     // The fork goes back to the plate empty.
+     rect(-3,-12,2,14,'#41211f');rect(-3,-11,.9,13,'#f5dfb2')
+     for(let i=0;i<3;i++)rect(-5+i*2,-15,1,5,'#ecd4b5')
+     if(pose.sipLeft>.69&&!share){
+      oval(-3,-14,6,3.8,'#51241a');oval(-3,-14,5,3,'#ffc374')
+      oval(-3,-15.5,5,2,'#be561f');rect(-5,-16,3,1.5,'#ffde7c')
+     }
+    }else if(pose.breakfast==='toast'){
+     const bit=pose.sipLeft<.69
+     block(-7,-13,[bit?'     aaaa':'  aaaaaaa',bit?'    abbba':' abbbbbba',bit?'  abcccba':'abccccccba','abccddccba','abccddccba','abccccccba',' abbbbbba','  aaaaaa'],{a:'#63291c',b:'#d0752f',c:'#ffd478',d:'#fff2ad'},1.5)
+    }else if(pose.breakfast==='juice'){
+     rect(-5,-14,10,14,a);rect(-4,-13,8,12,'#efa035')
+     rect(-3,-13,6,pose.sipLeft<.7?9:4,'#9a654c');rect(-3,-13,1,11,'#ffe7c5')
+     rect(-1,-14,5,1,'#fddb9b')
+    }else{
+     ctx.scale(-.88,.88);mug(0,0,t,pose.cupState||s,true)
+    }
+    ctx.restore()
+   })}
  }
  // Small panes painted into the rooms: the mirror and the window by the day
  // bed, and the windows seen through the doorways at each end. They show a
@@ -1251,21 +1231,21 @@
    }
    if(!place)behind(r,x,y,seat,s.discover)
    window.Discover?.each('clip',ctx,s,x,y,false)
-   if(pose.supper&&pose.pose==='sit')seatedBite(x,y,pose,night)
+   let arm=null
+   if(pose.pose!=='sit');
+   else if(pose.supper)arm=seatedBite(pose,night)
+   else if(pose.plate?pose.sipLeft>0:pose.breakfast||p.seat&&!pose.playing&&(openAir||r==='deck'||r==='sauna'||p.seat==='window'||p.seat==='music'||p.seat==='kitchen')&&(s.cup==='hand'||pose.handoff||pose.sipLeft>.43))arm=seatedCoffee(x,y,pose,t,night,s)
    if(pose.playing?.machine){
     // The shins disappear behind the curved back rim of the table.
     ctx.beginPath();ctx.moveTo(644,165);ctx.lineTo(769,165);ctx.lineTo(769,426)
     ctx.quadraticCurveTo(682,426,644,450);ctx.closePath();ctx.clip()
     y+=12
    }
-   Daylight.actor(ctx,s,x,y,pose,false,seat,v)
+   Daylight.actor(ctx,s,x,y,arm?{...pose,arm}:pose,false,seat,v)
    if(!place?.landscape&&(openAir||r==='deck')&&!path)WeatherArt.breath(ctx,s,pose,x,y,t)
    if(r==='lake')v.shore.hand(ctx,night)
-   if(pose.plate&&pose.pose==='sit'){
-    ShoreMeal.draw(ctx,pose.plate,x-20,y-44,night)
-    if(!pose.supper&&pose.sipLeft>0)seatedCoffee(x,y,pose,t,night,s)
-   }else if(pose.breakfast&&pose.pose==='sit')seatedCoffee(x,y,pose,t,night,s)
-   else if(p.seat&&!pose.playing&&!pose.supper&&(openAir||r==='deck'||r==='sauna'||p.seat==='window'||p.seat==='music'||p.seat==='kitchen')&&(s.cup==='hand'||pose.handoff||pose.sipLeft>.43)&&pose.pose==='sit')seatedCoffee(x,y,pose,t,night,s)
+   if(pose.plate&&pose.pose==='sit')ShoreMeal.draw(ctx,pose.plate,x-20,y-44,night)
+   if(arm?.steam)steam(...arm.steam,t)
    ctx.restore()
   }
   const pup=()=>{

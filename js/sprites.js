@@ -371,5 +371,78 @@
   }
   ctx.restore()
  }
- window.Sprites={person,ready,walkFrame,height:100*scale,dog(ctx,x,y,opts){window.paintPoodle(ctx,x,y,opts)}}
+ // The far arm of somebody sitting, holding something up. It is painted on
+ // the sprites' own pixels, in their colours, and passes behind the chest.
+ // Distances here are sprite pixels from the feet, facing right.
+ const fists={
+  // The forearm comes in level from the left.
+  level:['   ooooo    ','  olmmmdo   ',' ollmmddo   ','olllmmdoooo ','llmmmmmmmmdo','lmmmmmmmmmro','mmmmmmmmrroo','mmmmmmmmmmdo','mmmmmmmmrrdo',
+   'mmmmmmmmmmmo','mmmmmmmmrrmo','dmmmmmmmmdo ','odmmmmmddoo ',' oddddddoo  ','  ooooooo   '],
+  // Or up from below.
+  raised:['   ooooo    ','  olmmmdo   ',' ollmmddo   ',' ollmmdoooo ',' olmmmmmmmdo',' olmmmmmmmro',' olmmmmmrroo',' olmmmmmmmdo',' odmmmmmrrdo',
+   ' odmmmmmmmmo',' oddmmmmrrmo','  odmmmmmmo ','  oddmmmmdo ','   dmmmmdo  ','   dmmmmdo  ']
+ }
+ const skin={o:[24,11,9],l:[243,176,122],m:[230,155,104],d:[190,114,72],r:[139,69,40]}
+ const cloth=[[[72,70,88],[57,56,75],[40,39,55]],[[84,88,54],[70,74,45],[45,48,31]]]
+ const arms=new Map()
+ // Shoulder to elbow to wrist. A long reach straightens the arm.
+ function bend(hx,hy,coat){
+  const sx=coat?10:6,sy=-77,dx=hx-sx,dy=hy-sy,d=Math.max(1,Math.hypot(dx,dy)),k=Math.max(1,d/44.5),a=19*k,b=26*k
+  const turn=Math.acos(Math.max(-1,Math.min(1,(a*a+d*d-b*b)/(2*a*d))))+Math.atan2(dy,dx)
+  return [sx,sy,sx+a*Math.cos(turn),sy+a*Math.sin(turn)]
+ }
+ function armCel(hx,hy,coat){
+  const key=[hx,hy,coat].join()
+  if(arms.has(key))return arms.get(key)
+  const w=100,h=80,ox=20,oy=118,cel=document.createElement('canvas');cel.width=w;cel.height=h
+  const g=cel.getContext('2d'),data=g.createImageData(w,h),px=data.data
+  const [sx,sy,ex,ey]=bend(hx,hy,coat),raised=Math.abs(hy-ey)>Math.abs(hx-ex)
+  const wx=raised?hx:hx-3,wy=raised?hy+5:hy+1
+  const near=(x,y,ax,ay,bx,by)=>{
+   const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)))
+   return [Math.hypot(x-ax-t*dx,y-ay-t*dy),t,x-ax-t*dx,y-ay-t*dy]
+  }
+  const grain=(x,y)=>{const n=Math.sin(x*12.9898+y*78.233)*43758.5453;return n-Math.floor(n)}
+  const hem=coat?.8:.66
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+   const x=i-ox+.5,y=j-oy+.5,k=(j*w+i)*4
+   const u=near(x,y,sx,sy,ex,ey),f=near(x,y,ex,ey,wx,wy)
+   const sleeve=u[1]<hem,ur=sleeve?7:5.9,fr=5.9-f[1]*.7
+   let c
+   const inSleeve=sleeve&&u[0]<ur
+   if(inSleeve||u[0]<ur||f[0]<fr){
+    const upper=inSleeve||u[0]-ur<f[0]-fr
+    const [d,t,vx,vy]=upper?u:f,r=upper?ur:fr
+    // Round, and lit from above and behind like the painted cels.
+    const lit=.5-1.15*(d/r)**2-(vx*.35+vy*.5)/r+(grain(x,y)-.5)*.34
+    const edge=inSleeve?d>r-1.25:Math.min(u[0]-ur,f[0]-fr)>-1.25
+    if(edge||inSleeve&&t>hem-.055)c=skin.o
+    else if(inSleeve)c=cloth[+coat][lit>.3?0:lit>-.35?1:2]
+    else c=lit>.42?skin.l:lit>-.3?skin.m:skin.d
+    if(coat&&inSleeve&&!edge&&Math.abs(t-.5)<.03)c=cloth[1][2]
+   }
+   if(c){px[k]=c[0];px[k+1]=c[1];px[k+2]=c[2];px[k+3]=255}
+  }
+  g.putImageData(data,0,0)
+  const fist=document.createElement('canvas');fist.width=12;fist.height=15
+  const q=fist.getContext('2d')
+  fists[raised?'raised':'level'].forEach((row,j)=>[...row].forEach((v,i)=>{if(v!==' '){q.fillStyle='rgb('+skin[v]+')';q.fillRect(i,j,1,1)}}))
+  if(arms.size>80)arms.clear()
+  const made={cel,fist,ox,oy};arms.set(key,made)
+  return made
+ }
+ // `hold` paints what is in the hand, between the arm and the fingers.
+ function farArm(g,x,y,{hx,hy,left,jacket,hold}){
+  const unit=1/SceneRaster.scale
+  hx=Math.round(hx);hy=Math.round(hy)
+  const {cel,fist,ox,oy}=armCel(hx,hy,!!jacket)
+  g.save();g.translate(x,y);g.scale(left?-unit:unit,unit);g.imageSmoothingEnabled=false
+  // The seated cel has this arm hanging beside the knee.
+  if(!jacket)g.clearRect(12,-82,6,25)
+  g.globalCompositeOperation='destination-over';g.drawImage(cel,-ox,-oy);g.restore()
+  g.save();g.translate(x,y);if(left)g.scale(-1,1);hold?.(g);g.restore()
+  g.save();g.translate(x,y);g.scale(left?-unit:unit,unit);g.imageSmoothingEnabled=false
+  g.drawImage(fist,hx-6,hy-7);g.restore()
+ }
+ window.Sprites={person,farArm,ready,walkFrame,height:100*scale,dog(ctx,x,y,opts){window.paintPoodle(ctx,x,y,opts)}}
 })()
