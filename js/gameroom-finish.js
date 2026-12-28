@@ -3,13 +3,36 @@
 ;(()=>{
  'use strict'
  const {pool,wash}=HallArt
- const {round,sin,cos}=Math
+ const {round,min,sin,cos}=Math
  const bays=[[348,455],[468,619],[632,808],[823,949]]
  // Sill, cabinet feet, stool, and the strip of cedar beyond the hall.
  const floor=new Path2D(`
  M0 439L62 354H100V355H105V362H115L118 355H316L318 362H329V351H335V342H969V345H974V365H986V344H1046L1044 362H1055L1058 338H1062L1058 374H1068L1071 345H1091L1093 359H1102L1101 343H1105L1108 372H1118L1114 343H1181V365H1194V355L1225 383H1270L1280 475V720H0Z`)
  const project=(x,y)=>round(640+(x-640)*(1+(y-341)/1030))
  const row=z=>round(341+z/(1-z/1030))
+ // A bulb in rubbed satin: short broken runs, bright and narrow at the
+ // middle, that fray with distance and stop at the seams of the boards.
+ function shine(g,x,y,end,half,night){
+  const {dot,noise}=SceneRaster.pens(g)
+  const seams=new Set();for(let j=0;row(j*16)<720;j++)seams.add(row(j*16))
+  g.save()
+  for(let v=y;v<end;v++){
+   if(seams.has(v))continue
+   const k=(v-y)/(end-y),rise=min(1,(v-y)/26),a=rise*(1-k)**.8
+   const f=round(sin(v*.47+x)*3+sin(v*1.86)*2),grain=.72+.28*noise(v*7+x)
+   for(const [c,w,on] of [['#e06a24',1,.34],['#f58a30',.58,.42],['#ffb75c',.27,.5]]){
+    // Pull rows in and out in twos, the size of the painted grain.
+    const l=round(half*w*(.62+.5*noise((v>>1)*13+x+w*50)))
+    g.globalAlpha=a*on*grain*(night?1:.3)
+    dot(x-l+f,v,c,l*2)
+   }
+   if(noise(v*3+x)<.16){
+    g.globalAlpha=a*(night?.62:.3)
+    dot(x+f-round(half*.7*noise(v)),v,'#ffd98f',round(5+half*.4))
+   }
+  }
+  g.restore()
+ }
  function boards(g,night){
   const {box,dot,noise}=SceneRaster.pens(g),p=SceneRaster.shape(g)(0,0)
   g.save();g.clip(floor)
@@ -69,7 +92,7 @@
   // contact lines well inside the area occupied by each support.
   for(const x of [73,1203]){
    pool(g,x,474,148,292,night?'#fa7625b4':'#ff90394b')
-   pool(g,x,453,42,219,night?'#ff9e32b6':'#ffb75445')
+   shine(g,x,x<640?372:420,x<640?684:704,27,night)
    for(let j=1;j<=15;j++){
     const y=row(j*16),dx=(j*81+x)%19-10
     dot(x+dx-16,y+4,'#ffb5634c',24+dx);dot(x-2-dx,y+6,'#ff993d4d',18)
@@ -230,11 +253,18 @@
   joinery(g,night)
   supplies(g,night)
  }
+ // The stool's share goes out with the painting lamp, so it's kept apart.
+ const stool={}
  function animate(g,s,v,t,night,dawn){
   daylight(g,s,t,night,dawn)
   if(s.lamps.paint!==false){
    pool(g,1097,412,100,72,night?'#ff922062':'#ffb4411b')
-   pool(g,1097,427,32,62,night?'#ffba3b68':'#ffb44123')
+   const c=stool[night]??=document.createElement('canvas')
+   if(!c.done){
+    c.width=80;c.height=108;c.done=true
+    const h=c.getContext('2d');h.translate(-1052,-378);shine(h,1092,378,486,17,night)
+   }
+   g.drawImage(c,1052,378)
    if(night&&!s.calm){
     // A moth visits the painting light, then settles on the shade.
     const {dot}=SceneRaster.pens(g),phase=t%20
