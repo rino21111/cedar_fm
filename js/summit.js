@@ -1058,8 +1058,16 @@
     path(g,Array.from({length:236},(_,i)=>[i-118,round(38+swing*sin(i*.21+sweep*9)*sin(i/235*PI))]),'#ffc06a',2)
    }
    const title=chart?.title||'Relay'
-   const n=Array.from(title)
-   label(g,0,90,n.length>21?n.slice(0,20).join('')+'…':title,mint,n.length>15?14:n.length>11?19:26)
+   // A long title from the lathe breaks in two near its middle.
+   const lines=[title]
+   if(title.length>18){
+    const gaps=[...title.matchAll(/ /g)].map(m=>m.index),half=title.length/2
+    const at=gaps.sort((a,b)=>abs(a-half)-abs(b-half))[0]
+    if(at)lines.splice(0,1,title.slice(0,at),title.slice(at+1))
+   }
+   const wide=max(...lines.map(l=>Array.from(l).length))
+   const size=wide>21?13:wide>11||lines[1]?19:26
+   lines.forEach((l,i)=>label(g,0,(lines[1]?79:90)+i*23,l,mint,size))
    for(let j=0;j<76;j++)rect(g,-132,-30+2*j,264,1,'#010b0521')
    rect(g,-123,-31,244,2,'#d9f4ce19')
    rect(g,-138,-13,2,93,'#cee8c114')

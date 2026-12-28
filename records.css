@@ -37,7 +37,7 @@
 .lp-divider button:after{content:"";position:absolute;inset:-5px 0}
 .lp-divider button:is(:hover,:active){color:#af401b}
 .lp-divider span{padding:3px 13px;border-inline:1px dashed #a86e50}
-.lp-choice span{position:absolute;background:#ffedbe;color:#321a20;padding:.34em .7em;top:56%;left:50%;font-size:clamp(12px,7cqw,19px);transform:translateX(-50%) rotate(-3deg);white-space:nowrap;box-shadow:0 3px #2d1a2b91}
+.lp-choice span{position:absolute;background:#ffedbe;color:#321a20;padding:.34em .7em;top:36%;left:50%;font-size:clamp(12px,7cqw,19px);transform:translateX(-50%) rotate(-3deg);white-space:nowrap;box-shadow:0 3px #2d1a2b91}
 .lp-choice .lp-disc,.lp-sleeve .lp-disc{z-index:-1;position:absolute;width:97%;left:1.5%;top:-14%;transition:top .23s,opacity .15s;filter:drop-shadow(0 5px 5px #25162b80)}
 .lp-choice:focus-visible{transform:translateY(-5%) scale(1.05)}
 .lp-choice:focus-visible .lp-disc{top:-22%}
