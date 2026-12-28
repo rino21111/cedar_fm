@@ -432,9 +432,9 @@ function chart(g,dark){
     const fade=Math.min(1,d/18,(653-y)/156)
     for(const [a,b] of bays){
      const x=left(a),end=left(b)
-     c.globalAlpha=fade*.33;dot(x,y,'#ffca60',end-x)
-     c.globalAlpha=fade*.24;dot(x+3,y,'#ffeb9f',end-x-7)
-     c.globalAlpha=fade*.19;dot(x+8,y,'#fff4bf',end-x-17)
+     c.globalAlpha=fade*.4;dot(x,y,'#55634c',end-x)
+     c.globalAlpha=fade*.5;dot(x+3,y,'#55634c',end-x-7)
+     c.globalAlpha=fade;dot(x+8,y,'#55634c',end-x-17)
     }
    }
    // All three bronze feet touch the floor inside the brass circle.
@@ -457,8 +457,12 @@ function chart(g,dark){
   // The shafts are off the boards well before the windows go dark.
   const last=1-1.6*WeatherArt.hour(s).night
   if(last<=0)return
-  g.globalAlpha=(dawn?.68:.82)*(1-1.14*s.rain)*last
+  // Dodged on, so the boards warm up and their seams and nails stay dark.
+  g.save()
+  g.globalCompositeOperation='color-dodge'
+  g.globalAlpha=(dawn?.8:.95)*Math.max(0,1-1.14*s.rain)*last
   g.drawImage(sun,0,0)
+  g.restore()
  }
  function observatory(g,s,key){
   const dark=key==='summit-night'

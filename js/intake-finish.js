@@ -28,7 +28,7 @@ window.IntakeFinish=(()=>{
   }
   return {r,l,o,noise,label,screw}
  }
- function paint(g){
+ function paint(g,sunny=true){
   const {r,l,o,noise,label,screw}=tools(g)
   const shape=SceneRaster.shape(g),p=shape(0,0)
   function glow(x,y,rad,c){
@@ -62,8 +62,10 @@ window.IntakeFinish=(()=>{
     }
    }
    // A broad edge of reflected skylight on the window reveals.
-   p('#e99e4b55',226,247,246,228,246,268,226,284)
-   p('#f7c86955',235,302,255,280,255,290,235,315)
+   if(sunny){
+    p('#e99e4b55',226,247,246,228,246,268,226,284)
+    p('#f7c86955',235,302,255,280,255,290,235,315)
+   }
    r(257,291,2,102,'#e59949')
    r(494,232,2,74,'#d7984b')
    for(const x of [240,510,775,1264]){
@@ -93,9 +95,11 @@ window.IntakeFinish=(()=>{
     casting(x-22,19,44,37)
     for(const xx of [x-13,x+13])for(const yy of [28,46])screw(xx,yy)
    }
-   for(const x of [224,276,295,334,411,580,612]){
+   if(sunny)for(const x of [224,276,295,334,411,580,612]){
     const w=round(noise(x)*36)+7
-    p('#ffad4466',x,49,x+26,24,x+26+w,24,x+w,49)
+    g.globalCompositeOperation='color-dodge'
+    p('#8c7a5c',x,49,x+26,24,x+26+w,24,x+w,49)
+    g.globalCompositeOperation='source-over'
     r(x,47,w,2,'#ffb049c5');r(x+26,24,w,1,'#ffee9dab')
    }
   }

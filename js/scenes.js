@@ -22,6 +22,13 @@
    }else if(s.room==='passage'){
     IntakeRoom.paint(g)
     IntakeStone.paint(g)
+    // The same steel without the sun on it, for rain and nightfall.
+    const dull=document.createElement('canvas')
+    dull.width=plate.width;dull.height=plate.height
+    const late=dull.getContext('2d')
+    late.drawImage(plate,0,0)
+    IntakeFinish.paint(late,false);IntakeStone.ivy(late)
+    plate.dull=dull
     IntakeFinish.paint(g)
     IntakeStone.ivy(g)
    }else{

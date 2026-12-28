@@ -159,17 +159,19 @@
     for(let y=341;y<b;y++){
      const l=edge(x,y),r=edge(u,y),k=1-(y-341)/(b-341)
      h.globalAlpha=k
-     dot(l-7,y,'#ff9a221c',r-l+13)
-     dot(l-3,y,'#ffd0402a',r-l+6)
-     dot(l,y,'#ffc05a63',r-l)
-     dot(l,y,'#ffdc7b69',2);dot(r-4,y,'#ffae3f80',4)
-     if(noise(y*31+u)<.13)dot(l+5,y,'#ffeb9369',round((r-l)*.68))
+     dot(l-7,y,'#5c56321c',r-l+13)
+     dot(l-3,y,'#5c56323a',r-l+6)
+     dot(l,y,'#5c5636',r-l)
+     if(noise(y*31+u)<.13)dot(l+5,y,'#6c6644',round((r-l)*.68))
     }
    }
   }
   g.save()
   g.globalAlpha=(1-s.rain)*(1-WeatherArt.hour(s).night)*(dawn?.76:1)
+  // Dodged on, so the rug keeps its blue and the boards their seams.
+  g.globalCompositeOperation='color-dodge'
   g.drawImage(sun,0,341)
+  g.globalCompositeOperation='source-over'
   if(!s.calm){
    const {dot}=SceneRaster.pens(g)
    for(let i=0;i<21;i++){

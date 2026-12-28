@@ -173,7 +173,7 @@ window.InteriorFloor=(()=>{
   g.clip()
   const [base,slope,spread,panes]=aperture[room]
   const project=(u,y)=>round(u*4/3+(slope+(u-350)*spread)*(y-base*4/3))
-  const color=wash(g,335,720,cook?['#fff6ad','#ffdc78','#ffb953']:['#fff1b4','#ffbf67','#ef8637'])
+  const color=wash(g,335,720,cook?['#fff6ad','#ffdc78','#ffb953']:['#5e6a50','#5a6048','#4a4c38'])
   const canopy=cook&&SceneRaster.dapple(SceneRaster.pens(g).noise)
   for(const [a,b] of panes){
    const distance=cook?(a===376?515:a===583?499:752):(a===419?512:a===355?425:a===537?744:622)
@@ -182,9 +182,9 @@ window.InteriorFloor=(()=>{
     const d=y-base*4/3
     const power=clamp((distance-y)/112)*clamp((d-2)/14)
     g.globalAlpha=power
-    rect(g,x-6,y,w+12,1,'#ffb64514')
-    rect(g,x-2,y,w+4,1,'#ffd65e28')
-    g.globalAlpha=power*(cook?.32:.32*clamp(d/170))
+    rect(g,x-6,y,w+12,1,cook?'#ffb64514':'#5a604814')
+    rect(g,x-2,y,w+4,1,cook?'#ffd65e28':'#5a60483c')
+    g.globalAlpha=power*(cook?.32:.35+.65*clamp(d/170))
     rect(g,x,y,w,1,color)
     if(cook&&!(y%2)&&d<229){
      // Project gaps in the cedar boughs through each actual pane. A
@@ -200,8 +200,8 @@ window.InteriorFloor=(()=>{
      }
     }
     g.globalAlpha=power
-    rect(g,x+1,y,1,1,'#fff7b251')
-    if((y+a)%23===0)rect(g,x+3,y,min(w-5,12+(y%13)),1,'#fff1aa5f')
+    if(cook)rect(g,x+1,y,1,1,'#fff7b251')
+    if(cook&&(y+a)%23===0)rect(g,x+3,y,min(w-5,12+(y%13)),1,'#fff1aa5f')
    }
   }
   // The booth and the crokinole table hold the light back on either side.
@@ -241,7 +241,10 @@ window.InteriorFloor=(()=>{
   const warmth=(1-s.rain*.96)*(1-WeatherArt.hour(s).night)
   if(!night){
    g.globalAlpha=warmth
+   // Dodged onto the boards, so they warm up and their seams stay dark.
+   if(!cook)g.globalCompositeOperation='color-dodge'
    g.drawImage(sun.get(s.room),0,0)
+   g.globalCompositeOperation='source-over'
    // Small pools of sun shift under the needles as the boughs move.
    // Confine them to the angle and width of their own window opening.
    const [base,slope,spread,panes]=aperture[s.room]
