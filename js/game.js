@@ -1028,6 +1028,8 @@ function change(r,from,landing){
   if(wake)caption('Good morning')
  }).catch(stopDrawing)
 }
+// Wet boards and stone. He leaves his boots on here, as he does outside.
+const workRooms=new Set(['boathouse','passage','glasshouse'])
 const homeRooms=['bed','kitchen','music','deck']
 const homeProperty=new Set([...homeRooms,'yard','basement','gameroom'])
 function warmHouse(){
@@ -2082,7 +2084,7 @@ function updatePlayer(dt){
  resolveContact()
  const hike=!!Discover.rooms[s.room]?.trail||s.room==='refuge'
  const alpine=hike&&s.room!=='ravine'
- v.player={dir:p.dir,playing,alpine,patTime:motion==='pet'&&motionTo>v.t&&v.t-fx.pat<1.48?v.t-fx.pat:null,jacket:s.jacket||alpine,boots:outdoors&&s.boots||hike,calm:s.calm,bed:p.seat==='bed',
+ v.player={dir:p.dir,playing,alpine,patTime:motion==='pet'&&motionTo>v.t&&v.t-fx.pat<1.48?v.t-fx.pat:null,jacket:s.jacket||alpine,boots:(outdoors||workRooms.has(s.room))&&s.boots||hike,calm:s.calm,bed:p.seat==='bed',
   pouring:s.room==='kitchen'&&fx.waterObject==='bowl'&&fx.water>v.t&&motion==='reach',
   listening:!playing&&s.room==='music'&&s.source!=='off'&&(s.source!=='desk'||s.patch.step)&&v.t-lastWalk>11,
   pose:p.seat?(sipLeft&&!atCupSeat()&&!outdoors&&s.room!=='sauna'&&s.room!=='deck'?'drink':'sit'):walk&&!action?'walk':motionTo>v.t?motion:'stand',
@@ -2506,8 +2508,19 @@ canvas.onpointerup=e=>{
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey)return
  unlock()
- if(!ready||busy)return
+ if(!ready)return
  const key=e.key.toLowerCase()
+ if(busy){
+  // Between rooms. A key pressed in the dark still counts on the far side,
+  // without waiting for the keyboard to repeat it.
+  if(e.repeat||modal.open)return
+  if(key==='j')early=$('[data-act="journal"]')
+  else if(key==='m')actions.sound()
+  else if(['arrowup','arrowleft','arrowright','arrowdown',s.keys.left,s.keys.right,s.keys.up,s.keys.down].includes(key))held.add(key)
+  else return
+  e.preventDefault()
+  return
+ }
  lastInput=v.t;byKeys=true;hovering=null
  if(!menu.hidden){
   if(key==='escape'){toggleMenu(false);e.preventDefault();return}
