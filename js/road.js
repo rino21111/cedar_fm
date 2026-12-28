@@ -651,6 +651,21 @@ function water(g,w,c,t,top,light){
   rect(g,bx-7,by+3,17,1,'#d7fff7');rect(g,bx-2,by+6,9,1,'#94dfee')
  }
 }
+// The far shore keeps the same weather as the rooms along the way. Fog lies
+// over the lake and the foot of the hills, and a storm lowers the sky.
+function haze(g,w,c,s,t,top){
+ const air=ValleyDay.at(s)
+ if(max(air.fog,air.storm,air.heat,air.cold,air.dew)<.01)return
+ const night=s.minute>=1110||s.minute<325,gold=!night&&(s.minute<510||s.minute>1020)
+ const shift=-c*.035
+ WeatherArt.high(g,air,t,night,gold,0,w,w/2+shift,148,-68-top)
+ WeatherArt.low(g,air,t,night,gold,0,w,w/2+shift,240,158)
+ if(air.fog<.02)return
+ const ink=night?'#7793c4':'#fff0d0',veil=g.createLinearGradient(0,196,0,262)
+ veil.addColorStop(0,ink+'00');veil.addColorStop(1,ink)
+ g.save();g.globalAlpha=air.fog*.34;rect(g,0,196,w,178,veil);g.restore()
+ WeatherArt.bank(g,night?'violet':gold?'morning':'blue',0,w,228,118,shift*1.3+t*4,.5*air.fog,731)
+}
 function scenery(g,q,s,t,w,hand,extras){
  if(!art)art=build()
  const c=hand?q.pos+3580+(w/2-q.x):q.cam
@@ -668,6 +683,7 @@ function scenery(g,q,s,t,w,hand,extras){
  g.drawImage(art.lake,snap(w/2-703-c*.035),-68-top,1788,443+top*1.54)
  rect(g,0,374,w,bottom-374,'#182d28')
  water(g,w,c,s.calm?0:t,top,s.minute>=1110||s.minute<325?0:clamp(1-1.6*s.rain))
+ haze(g,w,c,s,s.calm?0:t,top)
  extras.trestle?.(c)
  g.restore()
  if(!hand)hillside(g,w,c,drop,bottom)
@@ -758,7 +774,7 @@ function road(g,q,s,t,w,o,X,drop){
  b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,W,H)
  b.setTransform(k,0,0,k,0,-344*k);b.imageSmoothingEnabled=false
  for(let i=floor(o/837);i*837<o+w;i++)stamp(b,art.dirt,i*837+418.5-o,540,837,196,i%2!==0)
- const dark=s.minute>=1110||s.minute<325
+ const dark=s.minute>=1110||s.minute<325,soft=1-.62*ValleyDay.at(s).fog
  b.save();b.globalCompositeOperation='source-atop'
  for(const [p] of tall){
   const x=X(p)
@@ -767,7 +783,7 @@ function road(g,q,s,t,w,o,X,drop){
   // to road speed, keeping the far end rooted as the camera pans.
   const root=X(p,.81)
   b.save()
-  b.globalAlpha=(dark?.14:.52)*(1-.78*s.rain)
+  b.globalAlpha=(dark?.14:.52)*(1-.78*s.rain)*soft
   b.transform(1,0,(x-root)/182,1,root-202,353)
   b.drawImage(art.shadow,0,0,404,182)
   b.restore()
