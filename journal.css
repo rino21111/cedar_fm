@@ -290,7 +290,8 @@
 .fj-name{line-height:1.12}
 .fj-actions button{overflow-wrap:anywhere}
 @media(max-aspect-ratio:11/10){
- .fj-no-scraps{display:block;margin-top:1em;color:var(--quiet);font:italic 1.07em Georgia,serif}
+ .fj-no-scraps{height:78%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em;color:var(--quiet);font:italic 1.07em Georgia,serif}
+ .fj-list .fj-no-scraps .fj-signature{position:static;width:50%;height:auto}
  .fj-leaf:has(.fj-variants) .fj-card{width:93%;margin:1.4em auto 1em}
  .fj-leaf:has(.fj-variants) .fj-card canvas{height:13.3em}
  .fj-leaf:has(.fj-variants) .fj-lines{font-size:1.11em}

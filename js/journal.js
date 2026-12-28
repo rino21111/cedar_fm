@@ -478,7 +478,11 @@ window.Journal=(()=>{
      el(row,'span')
     }
     if(!numbered&&entries.length&&entries.length<=3)signature(list)
-    if(!numbered&&!entries.length)el(list,'p','fj-no-scraps','No keepsakes yet.')
+    if(!numbered&&!entries.length){
+     // One page at a time, there is no facing page to say so.
+     const none=el(list,'div','fj-no-scraps')
+     signature(none);el(none,'p','','No keepsakes yet.')
+    }
     list.scrollTop=scrolls[section]||0
    }
    function draw(){

@@ -527,7 +527,7 @@ window.Blends=(()=>{
       }
      }
     }
-    status.textContent=[hits.find(o=>o.id===focus)?.label,kind.name,description(bits),details||e?.memo||kind.hint].filter(Boolean).join('. ')
+    status.textContent=[hits.find(o=>o.id===focus)?.label,kind.name,description(bits),details||e?.memo||kind.hint].filter((w,i,all)=>w&&all.indexOf(w)===i).join('. ')
    }
    function draw(){
     const narrow=root.clientWidth/root.clientHeight<1.03
