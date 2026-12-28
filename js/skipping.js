@@ -451,6 +451,18 @@ window.openSkipping=function(host,s,api,direct){
  function dot(x,y,w,h,c){
   g.fillStyle=c;g.fillRect(round(x),round(y),max(1,round(w)),max(1,round(h)))
  }
+ // The leaf shadows go when the sun does. Bring the sand to one tone and
+ // leave its grain.
+ function even(c,width,height,amount){
+  const frame=c.getImageData(0,0,width,height),a=frame.data
+  for(let i=0;i<a.length;i+=4){
+   const r=a[i],green=a[i+1],b=a[i+2],warm=clamp((r-b-14)/18)*clamp((r-green+4)/14)
+   if(!warm)continue
+   const l=(r*.3+green*.59+b*.11-150)*.08,k=.97*warm*min(1,amount*1.6)
+   a[i]+=(172+l-r)*k;a[i+1]+=(121+l-green)*k;a[i+2]+=(97+l-b)*k
+  }
+  c.putImageData(frame,0,0)
+ }
  function strip(width,height,x,y,w,h){
   const a=Scene.art('lake')
   const tile=SceneRaster.prepare(a,width,height,[a.width*x,a.height*y,a.width*w,a.height*h])
@@ -458,6 +470,7 @@ window.openSkipping=function(host,s,api,direct){
   const rain=round(api.sky().rain*4)/4
   // This is one strip of the shore. Light it where it falls in the view.
   const top=-height*1.4,tall=height*2.4
+  if(rain)even(c,width,height,rain)
   if(light==='Night'){
    // Even out the patches of light first. There is no moon in the rain.
    WeatherArt.overcast(c,0,top,width,tall,rain)

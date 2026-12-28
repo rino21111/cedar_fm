@@ -34,7 +34,7 @@ window.KiteSky=(()=>{
    day:['#075bcc','#1889eb','#37abfa','#85d9ff','#cdf7ff'],
    dusk:['#253e93','#496cd4','#8d97ed','#ffa588','#ffdf86'],
    night:['#040f30','#0b2053','#1b377b','#3560a9','#659ad2'],
-   rain:['#253960','#475981','#6385ab','#87a6c1','#abccdb']
+   rain:['#2b3448','#465369','#667990','#8799ab','#a9b7c3']
   }
   g.fillStyle=wash(g,0,h,wet&&light==='night'?['#0b1129','#141d3c','#233253','#3a4f72','#556d8e']:colors[light]);g.fillRect(0,0,w,h)
   const night=light==='night',dusk=light==='dusk'
@@ -78,7 +78,8 @@ window.KiteSky=(()=>{
    night:'132459 14285b 18326a 203d79 294e8a 365b93 426ca3 6393bd',
    dusk:'855fa8 996ba8 b473ab ce89ac fba693 ffc585 ffe491 fff4af',
    storm:'141a2c 182034 1d2840 25324c 2d3c59 384967 465876 576a8b',
-   rain:'374666 415276 526286 637b9c 7792ad 92acc3 b5c6d5 c7dce8'
+   rain:'323c4f 3c485d 4a586e 5a6a81 6c7d93 8192a6 98a8b9 afbdca',
+   deck:'232b3b 2a3345 323d51 3c485e 47546b 526078 5f6e86 6d7d95'
   }[light])
   const profile=[[-1.5,.27,.26],[-1.1,.55,.4],[1.37,.41,.34],[.96,.64,.46],
    [.45,.93,.46],[-.35,.77,.58],[-.74,.51,.4],[.25,.54,.49],
@@ -134,10 +135,12 @@ window.KiteSky=(()=>{
    [[-.03,.54,74],[.054,.594,58],[.14,.61,46],[.25,.593,24],[.175,.6,29],
     [.645,.618,18],[.82,.595,88],[.93,.57,50],[.846,.61,41],[1.021,.621,62],
     [.697,.575,36],[.612,.569,18],[.561,.573,9]],
+   // In the rain a dark deck comes in overhead. Only its underside shows.
+   wet?[[-.02,.16,92],[.13,.1,84],[.27,.17,72],[.41,.08,88],[.55,.14,76],[.7,.09,90],[.84,.19,70],[1,.13,96]]:
    [[.023,.268,17],[.061,.265,12],[.105,.27,6],[.977,.198,25],[.93,.21,17]]
   ].entries()){
    const clouds=banks.map(([x,y,r],j)=>{
-    const img=cloud(q*r,51*j+i*291,light)
+    const img=cloud(q*r,51*j+i*291,i===2&&light==='rain'?'deck':light)
     return {img,x:round(x*w-img.width/2),y:round(y*h-img.height)}
    })
    const pad=round(192*q)
@@ -158,7 +161,7 @@ window.KiteSky=(()=>{
   }
   const g=layer(w+248,round(h*.69)),{dot}=SceneRaster.pens(g)
   // Little detached slivers of cirrus along a shared wind shear.
-  const edge=light==='rain'?'#d2dae6':light==='night'?'#7593ce':light==='storm'?'#46557a':light==='dusk'?'#ffcf9a':'#eaf8ff'
+  const edge=light==='rain'?'#94a3b6':light==='night'?'#7593ce':light==='storm'?'#46557a':light==='dusk'?'#ffcf9a':'#eaf8ff'
   for(const [a,b,l] of [[.2,.18,120],[.07,.22,136],[.83,.21,114],[.32,.4,42],[.58,.49,118],[.44,.515,57],[.07,.465,73],[.16,.619,148],[.35,.625,70],[.77,.61,161]]){
    const len=l*q
    for(let i=0;i<len;i++){
