@@ -414,16 +414,16 @@ window.ClayWheel=(()=>{
    if(panel==='purpose')return 'What will you use it for?'
    if(panel==='reclaim')return 'Wedge this clay back into the pile? This shape will be lost.'
    if(twist)return 'Drag sideways to turn, up or down to tilt.'
-   if(!goal&&!sponge&&!a)return 'Drag to inspect the clay. Press Spin to shape it.'
+   if(!goal&&!sponge&&!a)return handWords('Drag to inspect the clay. Press Spin to shape it.','Press P to spin the wheel.')
    if(sponge)return 'Hold over the lip to soak up water, or ease a ridge as it turns.'
    if(c.water<.23)return 'The clay is dragging. Time to wet my fingers.'
    if(c.pool>.35)return 'A puddle inside. The wall is soft.'
    if(a?.kind==='center')return offset(c)<2.25?'The clay runs true.':abs(a.x-480)>c.form[6]*.63?'Brace the front, just above the wheel.':'Hold steady as the wobble settles.'
-   if(!c.open)return offset(c)<2.25?'Drag down from the top center to open a well.':'Brace the lower front and press toward the center.'
+   if(!c.open)return offset(c)<2.25?handWords('Drag down from the top center to open a well.','Aim at the top center. Hold Space and ↓ to open a well.'):handWords('Brace the lower front and press toward the center.','Aim at the lower front with the arrows. Hold Space to press.')
    if(!c.pulled&&(a?.kind==='open'||c.depth<c.h*.47||c.open<39)){
     if(c.h-c.depth<9)return c.pierced?'My thumb went through. It could still drain a plant.':'The floor feels paper thin.'
-    if(c.depth<c.h*.47)return 'Drag down from the center to deepen the well.'
-    if(c.open<39)return 'Drag sideways from the well to widen it.'
+    if(c.depth<c.h*.47)return handWords('Drag down from the center to deepen the well.','Hold Space and ↓ in the center to deepen the well.')
+    if(c.open<39)return handWords('Drag sideways from the well to widen it.','Hold Space and → in the well to widen it.')
    }
    if(a?.kind==='floor')return c.h-c.depth<8?'The floor is almost gone.':'The pad of my thumb is on the floor.'
    if(a?.resisted)return 'The wall won’t stretch any further here.'
@@ -522,6 +522,7 @@ window.ClayWheel=(()=>{
     const v=dt*(a?87:210)
     keyPoint.x=clamp(keyPoint.x+axis('arrowright','arrowleft')*v,288,672)
     keyPoint.y=clamp(keyPoint.y+axis('arrowdown','arrowup')*v,35,405)
+    nearby()
     move(keyPoint)
    }
    // Dampen pointer sampling jitter without detaching the clay from a
@@ -554,6 +555,12 @@ window.ClayWheel=(()=>{
    const wire=tray.querySelector('button.fire')
    if(wire)wire.disabled=!ready()
   }
+  // Between strokes the ring waits beside the clay, never out in the room.
+  function nearby(){
+   if(a||twist)return
+   const {cx,top,base}=xy(),wide=max(...c.form)+26
+   keyPoint.x=clamp(keyPoint.x,cx-wide,cx+wide);keyPoint.y=clamp(keyPoint.y,top-30,base+16)
+  }
   function key(e){
    const k=e.key.toLowerCase()
    if(k==='escape'&&panel){menu('');return true}
@@ -569,7 +576,7 @@ window.ClayWheel=(()=>{
     const {base}=xy()
     keyPoint??={x:480,y:base-13}
     if(k===' '){if(!a)down(keyPoint)}
-    else{held.add(k);keyPoint.x+=(k==='arrowright'?4:k==='arrowleft'?-4:0);keyPoint.y+=k==='arrowup'?-4:k==='arrowdown'?4:0}
+    else{held.add(k);keyPoint.x+=(k==='arrowright'?4:k==='arrowleft'?-4:0);keyPoint.y+=k==='arrowup'?-4:k==='arrowdown'?4:0;nearby()}
    }else return false
    return true
   }

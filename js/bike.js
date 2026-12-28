@@ -3248,7 +3248,7 @@ function bellBox(s,api){
      g.restore()
     }
    }
-   const words=time<tellTo?told:free?handWords('Tap a slot to set a note or lift a pin'):halt?'Two drums follow to the left':'One drum follows to the right'
+   const words=time<tellTo?told:free?handWords('Tap a slot to set a note or lift a pin','← → pick a slot · ↑ ↓ set its note'):halt?'Two drums follow to the left':'One drum follows to the right'
    text(g,words,287,418,words.length>50?15:18)
    const names=['Roll','Play',free?'Original':'Reset','Duet']
    names.forEach((name,i)=>{
@@ -3709,8 +3709,8 @@ function bouquet(s,api){
    // Said on the card itself, where a pop-up would land on these words.
    if(t<full&&flowers.length>=limit)instruction=packed
    else if(!field&&!loose.length)instruction=vase?'Drag a stem down to the cloth':'Snip the tie or drag a stem down'
-   else if(flowers.length)instruction='Drag back to the cloth to remove'
-   else if(field)instruction=handWords('Tap a stem or place it by hand')
+   else if(flowers.length)instruction=handWords('Drag back to the cloth to remove','Arrows move it · Backspace removes')
+   else if(field)instruction=handWords('Tap a stem or place it by hand','1 to 5 pick a stem')
    else instruction=vase?'Put the stems back in the vase':'Put the stems back in the jug'
    text(g,instruction,55,496,14,'#804525','left')
    box(g,337,459,151,44,5,'#3d231c');box(g,339,460,147,39,4,grad(g,460,39,'#628670','#234338'))

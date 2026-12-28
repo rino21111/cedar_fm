@@ -952,7 +952,7 @@ window.Pancakes=(()=>{
   const focus=()=>board.focus({preventScroll:true})
   let hand,flip,frame,t=0,last=0,sizzled=0,saved=0,confirm=false
   const moving=new Map()
-  let keys=false,msg='',until=0
+  let keys=!!handWords.keys,msg='',until=0
   const explain=(text,delay=2.4)=>{msg=text;until=t+delay}
   function button(id,text,label=text){
    return '<button data-batch="'+id+'" aria-label="'+label+'">'+text+'</button>'

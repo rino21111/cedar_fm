@@ -303,7 +303,7 @@
     g.restore()
     carcase(g,night,left,top,w,h)
     const display=hand?.next||rows
-    paint(g,night,games,display,hand?.move?rows[index].id:null)
+    paint(g,night,games,display,hand?.move||!inspect&&handWords.keys?rows[index].id:null)
     const pot=plant(night);g.drawImage(pot,-pot.ox,-pot.oy)
     if(inspect){
      g.fillStyle='#190e15c7';g.fillRect(-left,-top,w,h)
@@ -313,7 +313,7 @@
     g.restore()
     turn.textContent=inspect?'Put back':'Turn box'
     play.textContent='Play '+games[index].title
-    hint.textContent=inspect?'':hand?.move?hand.next?'Release to place':'No room here':handWords('Drag to move · Tap the spine to inspect')
+    hint.textContent=inspect?'':hand?.move?hand.next?'Release to place':'No room here':handWords('Drag to move · Tap the spine to inspect','Arrows move it · Enter to inspect')
    }
    function resize(){
     const w=root.clientWidth,h=root.clientHeight

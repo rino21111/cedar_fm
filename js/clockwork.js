@@ -298,10 +298,10 @@ window.Clockwork=(()=>{
     return 'Slide the bob up for faster, down for slower. Morning will tell.'
    }
    const n=c.slots.filter(v=>v!=null).length
-   if(n<3)return n?'The teeth should just reach the next post’s gear.':'Drag a wheel from the drawer onto each empty post.'
+   if(n<3)return n?'The teeth should just reach the next post’s gear.':handWords('Drag a wheel from the drawer onto each empty post.','← → pick a wheel. 1 to 3 put it on a post.')
    if(!d.clockKey)return 'The key is gone. Red curls on the chain. He’s been nosing around the sofa again.'
-   if(!c.wound)return 'Turn the key.'
-   return 'Give the pendulum a push.'
+   if(!c.wound)return handWords('Turn the key.','Press W to turn the key.')
+   return handWords('Give the pendulum a push.','Space gives the pendulum a push.')
   }
   function words(){
    const text=guide()

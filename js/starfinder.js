@@ -132,8 +132,9 @@ window.StarFinder=(()=>{
    const visible=active.stars.filter(p=>contains(p,9))
    if(!visible.length||(!model.anchor&&visible.length<active.stars.length&&z===1&&visible.length<2)){
     const dx=delta(active.x,view.x)
-    if(abs(dx)*view.k<glass.width*.32&&z>1)return 'Drag '+(view.y>active.y?'down':'up')+' to tilt the view'
-    return dx<0?'Drag right toward '+direction(active.x)+'  ›':'‹  Drag left toward '+direction(active.x)
+    if(abs(dx)*view.k<glass.width*.32&&z>1)return handWords('Drag '+(view.y>active.y?'down':'up')+' to tilt the view',(view.y>active.y?'↑':'↓')+' to tilt the view')
+    const to=direction(active.x)
+    return dx<0?handWords('Drag right toward '+to+'  ›','← toward '+to):handWords('‹  Drag left toward '+to,'→ toward '+to)
    }
    if(done()){
     if(unlocked)return 'New chart · Northlight'
@@ -141,11 +142,11 @@ window.StarFinder=(()=>{
      const star=visible.find(p=>p.companion)
      return star.name+' and '+star.companion
     }
-    return model.played?'':handWords('Tap a star to play it')
+    return model.played?'':handWords('Tap a star to play it','Space plays the nearest star')
    }
    if(model.lead)return 'Look for the ring'
-   if(!model.bits)return model.anchor?handWords('Tap another star in the pattern'):handWords('Pan the sky · Tap two matching stars')
-   if(!visible.some(p=>!(model.bits>>p.index&1)))return z>1?'Zoom out to see more':'Drag to see the rest of the shape'
+   if(!model.bits)return model.anchor?handWords('Tap another star in the pattern','Arrows to the next star · Space to pick it'):handWords('Pan the sky · Tap two matching stars','Arrows pan the sky · Space picks a star')
+   if(!visible.some(p=>!(model.bits>>p.index&1)))return z>1?'Zoom out to see more':handWords('Drag to see the rest of the shape','Arrows show the rest of the shape')
    return ''
   }
   function refresh(){

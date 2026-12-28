@@ -1,7 +1,22 @@
-/* A mouse clicks where a finger taps. Hints are written for the finger. */
+/* A mouse clicks where a finger taps. Hints are written for the finger.
+   Someone playing from the keyboard gets the second wording, if there is one. */
 window.handWords=(()=>{
  const finger=typeof matchMedia==='function'?matchMedia('(pointer:coarse)'):null
- return text=>!finger||finger.matches?text:text.replace(/\b([Tt])ap\b/g,(_,t)=>t==='T'?'Click':'click')
+ const say=(text,keyed)=>say.keys&&keyed?keyed:
+  !finger||finger.matches?text:text.replace(/\b([Tt])ap\b/g,(_,t)=>t==='T'?'Click':'click')
+ say.keys=false
+ if(typeof document==='object'&&document?.addEventListener){
+  const pointed=()=>{say.keys=false}
+  document.addEventListener('keydown',e=>{
+   if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key!=='Shift')say.keys=true
+  },true)
+  document.addEventListener('pointerdown',pointed,true)
+  // A nudge of the desk isn't a hand on the mouse.
+  document.addEventListener('pointermove',e=>{
+   if(say.keys&&Math.abs(e.movementX)+Math.abs(e.movementY)>3)pointed()
+  },true)
+ }
+ return say
 })()
 /* Ink on the equipment. A column is a bitmask, top row first. These
    grew out of the lettering on the synth. The open C, flat-backed D,

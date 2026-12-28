@@ -269,7 +269,7 @@
   function tip(){
    switch(p.phase){
     case 'fire':
-     if(!fire.fuel)return keyboard?'Space to strike a match':handWords('Tap the kindling to light it')
+     if(!fire.fuel)return keyboard?'Space to strike a match':handWords('Tap the kindling to light it','Space to strike a match')
      if(!p.returnTo)return keyboard?'Enter for dough':''
      return keyboard?'Space for fire · F for flour · Enter to continue':test?'':handWords('Tap the stone to test with flour')
     case 'dough':

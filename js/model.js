@@ -1306,7 +1306,7 @@ window.ModelRail=(()=>{
      if(!active||dist<16||dest===3){dist=0;active=false}
      speed=cruising=3;d.railPoints=n=4
      if(!active)dest=target();else coast=true
-     notify(handWords('Tap the ticket below'),3.6);chime()
+     notify(handWords('Tap the ticket below','H to read the ticket'),3.6);chime()
     }else notify(['Fresh rail on the spur','The span seats in stone','The crossing bell rings','On the station board','Hollow Halt · due north'][i])
    }
    save()
@@ -1523,7 +1523,7 @@ window.ModelRail=(()=>{
    if(dispatch()){
     title=times[step]+'  /  '+place
     msg=!clearLine?target()===3&&step<3?'Last call goes north':'B and C must be opposite':
-     !active?(step||moved?'Set points, then Send':handWords('Tap the ticket below')):platform||coast?'Returning to the yard':'No. 8 on the line'
+     !active?(step||moved?'Set points, then Send':handWords('Tap the ticket below','H to read the ticket')):platform||coast?'Returning to the yard':'No. 8 on the line'
     if(!active)key='SEND'
    }else if(d.nightLine){
     title='HOLLOW HALT  /  OPEN'
@@ -1537,7 +1537,7 @@ window.ModelRail=(()=>{
    else if(waiting()>=0)msg='Fit the '+parts[waiting()][2].toLowerCase()
    else msg='Missing parts · see photos'
    if(t<until)msg=notice
-   else if(!speed&&active)msg=handWords('Stopped · tap Run')
+   else if(!speed&&active)msg=handWords('Stopped · tap Run','Stopped · Space to run')
    const live=title+' · '+msg
    const busy=String(!!pending||dispatch()&&active)
    if(casework.getAttribute('aria-busy')!==busy)casework.setAttribute('aria-busy',busy)
