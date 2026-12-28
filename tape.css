@@ -112,6 +112,9 @@
   letter-spacing:-.035em;color:#30281e;flex:1;text-align:center;
   user-select:text;-webkit-user-select:text;cursor:text;height:100%;text-overflow:ellipsis;
 }
+/* A full 24-letter name fits when it isn't being edited. While it is, 16px
+   stops an iPhone from zooming in on it. */
+.ct-recorder .ct-label input:not(:focus) {font-size:clamp(12px,5cqw,max(25px,2.78dvh));}
 .ct-recorder .ct-label .ct-num {
   background:var(--current);color:#292520;border:1px solid;font-weight:700;
   width:10%;text-align:center;line-height:1.5;border-radius:1px;
@@ -302,8 +305,8 @@
   .ct-recorder .ct-extra button,.ct-recorder .ct-save button{font-size:max(11px,.9em);padding:0;letter-spacing:0}
   .ct-recorder .ct-extra button[data-action=case]{font-size:max(10px,.79em)}
   .ct-recorder .ct-save{grid-area:keys;grid-template-columns:1fr 1.25fr 1fr}
-  .ct-recorder.ct-splicing .ct-save{grid-row:4 / 6;align-items:center}
-  .ct-recorder.ct-splicing .ct-save button{height:75%}
+  .ct-recorder.ct-splicing .ct-cues{grid-row:3 / 5;align-self:center;height:72%}
+  .ct-recorder.ct-splicing .ct-save{grid-area:more}
   .ct-recorder .ct-wheel{font-size:max(11px,.86em)}
   .ct-recorder .ct-case{width:min(480px,90%);font-size:max(14px,1em)}
 }

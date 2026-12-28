@@ -55,14 +55,22 @@
       stamp:[place, 'Day '+n2(day), hour, rain>.65 ? 'Rain' : rain>.22 ? 'Drizzle' : 'Clear'].join(' · ')
     };
   }
+  // A label holds 24 letters. Lose "the" before the place, then whole
+  // words, and never leave a name hanging on "in" or "by".
+  function fit(name,room=24) {
+    if(name.length>room)name = name.replace(/ (in|on|at|by|above|under) the /g,' $1 ');
+    if(name.length<=room)return name;
+    const at = name.lastIndexOf(' ',room);
+    return at<1 ? name.slice(0,room).trimEnd() : name.slice(0,at).replace(/( (in|on|at|by|above|under|the))+$/,'').trimEnd();
+  }
   // Names follow the take, not the cassette. Distinguish successive
   // visits to the same spot without asking anyone to label them first.
   function freshName(base) {
     const used = new Set([...slots,...CedarSampler.list()].map(t=>t?.name));
-    let name = base.slice(0,24);
+    let name = fit(base);
     for(let i=2;used.has(name);i++){
       const suffix = ' '+i;
-      name = base.slice(0,24-suffix.length).trimEnd()+suffix;
+      name = fit(base,24-suffix.length)+suffix;
     }
     return name;
   }
@@ -794,7 +802,7 @@
       silence()
       button('edit').disabled=false
       try{
-        const name=freshName(t.name.slice(0,20).trimEnd()+' cut')
+        const name=freshName(fit(t.name,20)+' cut')
         sampler=CedarSplice(root,t,cursor,{name,keep:file,exit:leave,paint})
       }catch{
         root.classList.remove('ct-splicing')

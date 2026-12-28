@@ -77,3 +77,13 @@ test('a sample needs a cut, and clearing its marks prevents another full copy',a
  await click('whole')
  assert.equal(key('file').disabled,true)
 })
+
+test('a place with a long name fits the label without losing letters',async()=>{
+ for(const [room,name] of [['fork','Morning on switchbacks'],['carriage','Morning on night train'],['music','Morning in the studio']]){
+  const {click,finish,tape,hooks}=await recorder()
+  await click('record');await finish()
+  hooks.sky=()=>({room,minute:540})
+  await click('record');await click('blank');await finish()
+  assert.equal(tape.reel(1).name,name)
+ }
+})
