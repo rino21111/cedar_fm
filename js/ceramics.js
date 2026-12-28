@@ -1289,7 +1289,8 @@ window.Ceramics=(()=>{
     fx('cloth',.47);foot=!foot;spin=0
     canvas.setAttribute('aria-label',foot?'Underside. Turn to read the seal.':'Fired piece. Drag to turn it.')
    })
-   if(!inspect||cup.kind!=='studio')button(tray,inspect?(drink(cup)?'Brew tea':'Use at home'):'Keep on shelf',keep,'fire')
+   const there=inspect&&!drink(cup)&&fitted(s,slot(cup))===cup
+   if(!inspect||cup.kind!=='studio'&&!there)button(tray,inspect?(drink(cup)?'Brew tea':'Use at home'):'Keep on shelf',keep,'fire')
    const rotate=d=>{cup.angle=mod(cup.angle+d,tau)}
    return {
     prompt:()=>details[info],
@@ -1354,7 +1355,8 @@ window.Ceramics=(()=>{
     }
     if(currentSlot()&&!away(highlight)){
      button(tray,'Look',()=>{inspect=true;cup=currentSlot();go('done')})
-     if(currentSlot().kind!=='studio')button(tray,homeShelf?'Use at home':'Brew tea',()=>use(currentSlot()),'fire')
+     const there=!drink(currentSlot())&&fitted(s,slot(currentSlot()))===currentSlot()
+     if(currentSlot().kind!=='studio'&&!there)button(tray,homeShelf?'Use at home':'Brew tea',()=>use(currentSlot()),'fire')
     }
    }
    controls()
@@ -1576,7 +1578,8 @@ window.Ceramics=(()=>{
      glow(g,x,y-45,126,'#ffd46935')
     }
     if(!away(i)){
-     const h=155,w=190,b=still(c)
+     // Low enough to stand clear of the shelf above.
+     const h=137,w=190,b=still(c)
      shadow(g,x+18,y-5,w*.53,.12)
      place(g,b,x,y,w,h)
     }
