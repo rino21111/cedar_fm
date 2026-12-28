@@ -374,7 +374,7 @@ window.WeatherArt=(()=>{
   if(work)yield*work
   outlines.set(s.room,front.canvas)
  }
- let lastVista,depth,skylight
+ let lastVista,vistaAt,depth,skylight
  function matte(img,s){
   const room=s.room
   // The falls and the camp are repainted through the binoculars too. The
@@ -440,6 +440,11 @@ window.WeatherArt=(()=>{
   if(r==='halt'&&s.discover?.nightLine)return
   matte(img,s)
   if(!depth)return
+  // Cloud and mist creep a few pixels a second. Ten looks a second are
+  // enough, and leave a phone more of every frame for the rest of the view.
+  const now=[lastVista,Math.floor(t*10),night,Math.floor(s.minute),w.flash,...[s.rain||0,w.storm,w.rain,w.fog,w.heat,w.cold,w.dew].map(v=>round(v*100))].join()
+  if(vistaAt===now)return skylight.canvas
+  vistaAt=now
   const [cx,h,span]=openings[r],a=skylight
   const gold=!night&&(s.minute<510||s.minute>1020)
   a.clearRect(0,0,1280,424)

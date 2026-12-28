@@ -1401,7 +1401,7 @@ window.Voyage=(()=>{
    function hint(){
     if(hinted||!target?.close)return
     hinted=true
-    if((Drift.book(s).glides||0)<2)api.toast((byKey?'Press Space':'Tap')+' to cut the motor and glide in.',3000)
+    if((Drift.book(s).glides||0)<2)api.toast((byKey?'Press Space':handWords('Tap'))+' to cut the motor and glide in.',3000)
    }
    // The first time out, say how to steer if nothing has been tried yet.
    let waited=0
@@ -2123,7 +2123,7 @@ window.Voyage=(()=>{
       }
       c.setAttribute('aria-description',route.name+' in '+stamp(r.finished)+'. '+(r.best?'Personal best. ':'')+'Enter for the next course.')
       const after=runs[r.index+1]
-      api.toast(route.name+' in '+stamp(r.finished)+(r.best?', my best. ':'. ')+(byKey?'Press Space':'Tap')+(after?' for the '+after.name+' course.':' to go back to the first.'),4600)
+      api.toast(route.name+' in '+stamp(r.finished)+(r.best?', my best. ':'. ')+(byKey?'Press Space':handWords('Tap'))+(after?' for the '+after.name+' course.':' to go back to the first.'),4600)
       api.fx('bell',.73);clear()
      }else api.fx('bikeBell',.33)
     }

@@ -1046,7 +1046,11 @@
      lakeLight(g,s,t)
     }
     Voyage.cradle(g,s,s.calm?0:t,night)
-   }else if(s.room==='camp')lakeLight(g,s,t)
+   }else if(s.room==='camp'){
+    // The newer painting has waves of its own. Sliding these strips over
+    // them only tore the edge of the rocks.
+    if(s.campArt!=='refined')lakeLight(g,s,t)
+   }
    else if(s.room==='boathouse')dock(g,s,v,t,night,dawn)
    else if(s.room==='lake'){
     facade(g,s,t,night,dawn)
