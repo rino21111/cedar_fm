@@ -90,38 +90,20 @@ window.PlayerMusic=(()=>{
   return c
  }
 
- // Upper arm in local coordinates, shoulder to rolled hem.
+ // Shoulder to rolled hem, in the same cloth as the figure's own sleeve.
  function sleeve(g,x,y,u,v,jacket){
-  const {path,ramp,line}=paint(g)
-  g.save()
-  g.translate(x,y);g.rotate(Math.atan2(x-u,v-y))
-  const h=Math.hypot(u-x,v-y)*(jacket?.92:.76)
-  g.scale(1,h/23)
-  const cloth=jacket?['#242219','#555632','#484723','#27241f']:['#242330','#4e4e69','#42415b','#282639']
-  path(ramp(-8,0,7,0,...cloth),'M-6 1Q-6 -8 0 -8Q7 -7 7 3L8 20Q1 23 -7 20L-6 15L-7 11Z',ink,1.4)
-  path('#120f2947','M6 2L3 13L-3 16L6 15L7 19L3 20Z')
-  path('#ede6a71a','M-5 4Q-5 -2 -2 -5L1 -6L-3 3L-4 11Z')
-  line('#20142955',1,-5,12,1,13)
-  if(jacket){
-   path(ramp(-8,0,7,0,...cloth),'M-8 14Q0 16 8 14L9 22Q0 25 -9 22Z',ink)
-   path(null,'M-6 16Q-1 18 6 16','#796e3d',1)
-   line('#23161e',1,-5,21,4,20)
-  }else path(null,'M-7 19Q0 21 7 19','#676487',.88)
-  g.restore()
+  const k=jacket?.92:.76
+  Sprites.limb(g,[[x,y],[x+(u-x)*k,y+(v-y)*k]],6.6,7.4,jacket?'coat':'tee')
  }
- function arm(g,x,y,u,v){
-  const {path,ramp}=paint(g)
-  const w=Math.hypot(u-x,v-y)
-  g.save()
-  g.translate(x,y);g.rotate(Math.atan2(v-y,u-x))
-  path(ramp(0,-5,0,5,light,skin,'#ed9a65',burn),
-   'M0 -5Q'+(w*.48)+' -5.5 '+w+' -3.5V3Q'+(w*.55)+' 5.5 0 5Q-5 5 -5 0Q-5 -5 0 -5Z',ink,1.45)
-  path('#ffc38366','M-3 -1Q-2 -4 2 -4L7 -3L3 -2Z')
-  g.restore()
+ // A bare arm through any number of joints, with no seam at the elbow.
+ function arm(g,...p){
+  const points=[]
+  for(let i=0;i<p.length;i+=2)points.push([p[i],p[i+1]])
+  Sprites.limb(g,points,5.7,4.6)
  }
  // Cover the end of the wrist and clasp the strings. A press shifts
  // only the curled fingertips, not the whole hand.
- function hand(g,x,y,angle,flip,n){
+ function fingers(g,x,y,angle,flip,n){
   const {path,line}=paint(g)
   g.save();g.translate(x,y);g.rotate(angle);g.scale(1,flip)
   path(skin,'M-6 3Q-6 -4 -1 -6L5 -5L6 3L1 6Z',ink,1.3)
@@ -134,6 +116,12 @@ window.PlayerMusic=(()=>{
   }
   g.restore()
  }
+ const hands=new Map()
+ function hand(g,x,y,angle,flip,n){
+  const key=[angle,flip,n].join()
+  if(!hands.has(key))hands.set(key,Sprites.crisp(32,32,q=>{q.lineCap=q.lineJoin='round';fingers(q,16,16,angle,flip,n)}))
+  g.drawImage(hands.get(key),round(x)-16,round(y)-16)
+ }
  function strings(g,m,jacket){
   const {line,path,dot}=paint(g)
   const {chord=0,attack=0,note=-1}=m
@@ -142,11 +130,10 @@ window.PlayerMusic=(()=>{
   // Leather sling over the left shoulder. The thumb curls behind the neck.
   path('#683420','M12 -116L19 -114L9 -79L3 -81Z',ink)
   line('#bb8c5c',1,14,-113,6,-85)
-  arm(g,22,-90,26,-71)
-  arm(g,26,-71,x,y+7)
+  arm(g,18,-100,26,-71,x,y+7)
   sleeve(g,17,-106,26,-74,jacket)
   path(skin,'M'+(x-4)+' '+(y+5)+'v-9q0 -6 5 -3l4 13Z',ink)
-  arm(g,-29,-98,-38,-90)
+  arm(g,-18,-102,-38,-91)
   sleeve(g,-16,-106,-38,-91,jacket)
   g.drawImage(parlor??=guitar(),-62,-129)
   hand(g,x,y+6,slant,1,[6,3,5,4,7,6][chord])
@@ -156,7 +143,6 @@ window.PlayerMusic=(()=>{
   const rx=-14-round(pick*.36),ry=-74+pick
   line('#37102261',10,-38,-87,rx,ry+3)
   arm(g,-38,-91,rx,ry)
-  path('#e89e69','M-41 -92L-35 -96L-32 -93L-36 -88L-40 -88Z')
   g.save();g.translate(rx,ry)
   path(skin,'M-3 2Q-4 -2 0 -4L6 -4L9 1L5 6L1 5Z',ink)
   path('#be653a','M1 3L6 5L9 0L5 -1Z')
@@ -176,13 +162,10 @@ window.PlayerMusic=(()=>{
   const [a,b]=point(7,20),[c,d]=point(-6,51)
   path(null,'M-10 -118Q-8 -104 5 -93Q12 -101 13 -116',ink,3.5)
   path(null,'M-10 -118Q-8 -104 5 -93Q12 -101 13 -116','#78462c',1.35)
-  arm(g,22,-94,29,-82)
-  arm(g,-21,-94,-27,-78)
+  arm(g,18,-100,29,-82,a,b)
+  arm(g,-18,-100,-27,-78,c,d)
   sleeve(g,18,-106,29,-81,jacket)
   sleeve(g,-18,-106,-27,-78,jacket)
-  arm(g,29,-82,a,b)
-  arm(g,-27,-78,c,d)
-  path(skin,'M-32 -80L-24 -78L-23 -75L-29 -76Z')
   g.save();g.translate(0,drop)
   path(null,'M7 -108Q11 -117 4 -122',ink,6.5)
   path(null,'M7 -108Q11 -117 4 -122','#cb6b1e',4)
@@ -210,6 +193,17 @@ window.PlayerMusic=(()=>{
   g.scale(1.3*SceneRaster.scale,1.3*SceneRaster.scale)
   cel(20)
   g.restore()
+ }
+ const chests=[]
+ function chest(g,jacket){
+  const cloth=jacket?['#2d301f','#545836','#464a2d','#2d301f']:['#282737','#484658','#39384b','#282737']
+  chests[+!!jacket]??=Sprites.crisp(34,48,q=>{
+   const {path,ramp}=paint(q)
+   q.translate(17,110)
+   path(ramp(-15,0,14,0,...cloth),'M-14 -101Q-12 -107 -3 -107L11 -100L13 -68Q0 -65 -14 -68Z',ink,1.5)
+   path('#1711213c','M-11 -84L3 -73L12 -76L12 -69L-11 -69Z')
+  },jacket?'coat':'tee')
+  g.drawImage(chests[+!!jacket],-17,-110)
  }
  function walkingArms(g,m,opt,side,cel){
   const {line,dot,path,ramp}=paint(g)
@@ -241,13 +235,10 @@ window.PlayerMusic=(()=>{
      dot('#fff3b6',-k,3*i-1,.8)
     }
     g.restore()
-    arm(g,-27,-72,x,-81)
+    arm(g,-20,-97,-27,-72,x,-81)
     hand(g,x,-81,-slant,1,grip)
-    arm(g,-27,-72,-20,-97)
     const elbow=-88+round(pick*.21)
-    arm(g,36,elbow,30,elbow-6)
-    arm(g,36,elbow,19,-97)
-    dot(skin,36,elbow,4.5,4)
+    arm(g,19,-97,36,elbow,30,elbow-6)
     path('#714020','M-18 -109L-13 -113L17 -71L12 -65Z',ink)
     line('#c08b54',1,-13,-109,13,-73)
     sleeve(g,-17,-106,-28,-73,jacket)
@@ -262,9 +253,7 @@ window.PlayerMusic=(()=>{
     g.restore()
     for(const i of [-1,1]){
      const x=i*(27+round(breath*2)),y=i===1?-78:-83
-     arm(g,x,y,i*16,y-3)
-     arm(g,x,y,i*17,-99)
-     dot(skin,x,y,4,4)
+     arm(g,i*17,-99,x,y,i*16,y-3)
      sleeve(g,i*17,-106,x,y,jacket)
     }
    }
@@ -272,16 +261,13 @@ window.PlayerMusic=(()=>{
   }
   // Cover the relaxed forearm in the original side cel with the fold
   // of the shirt beneath it. Keep the painted hood and trouser hems.
-  const cloth=jacket?['#272119','#50512a','#393b1e']:['#212034','#494962','#373749']
   shorts(g,cel,opt.pose==='walk')
-  path(ramp(-15,0,14,0,...cloth),'M-14 -101Q-12 -107 -3 -107L11 -100L13 -68Q0 -65 -14 -68Z',ink,1.5)
-  path('#17112142','M-11 -88L3 -73L12 -76L12 -69L-11 -69Z')
+  chest(g,jacket)
   if(strings){
    path('#673822','M4 -114L9 -112L19 -80L14 -75Z',ink)
    line('#ce9962',1,7,-111,16,-83)
    const fret=60+round(([3,1,0,-1,2,0][chord]||0)*.6)
-   arm(g,13,-96,35,-77)
-   arm(g,35,-77,fret,-85)
+   arm(g,13,-96,35,-77,fret,-85)
    sleeve(g,11,-104,35,-77,jacket)
    // An oblique view exposes the rosewood side and compresses the
    // spruce face. The back projects just past the bridge end.
@@ -295,8 +281,7 @@ window.PlayerMusic=(()=>{
    hand(g,fret,-85,-.49,1,grip)
    const x=29-round(pick*.26),y=-78+pick
    line('#3c151b63',11,0,-86,x,y+3)
-   arm(g,-7,-101,1,-83)
-   arm(g,1,-83,x,y)
+   arm(g,-7,-101,1,-83,x,y)
    sleeve(g,-6,-106,1,-83,jacket)
    hand(g,x+3,y,1.27,1,3)
    dot('#fcd18c',x+10,y,1.3)
@@ -307,8 +292,7 @@ window.PlayerMusic=(()=>{
    const [a,b]=point(4,20),[c,d]=point(-3,51)
    line(ink,3,5,-115,34,-84)
    line('#985427',1,6,-114,34,-84)
-   arm(g,12,-92,26,-79)
-   arm(g,26,-79,a,b)
+   arm(g,12,-92,26,-79,a,b)
    sleeve(g,11,-105,26,-79,jacket)
    g.save();g.translate(0,drop)
    path(null,'M19 -130Q30 -128 30 -109',ink,6.4)
@@ -322,8 +306,7 @@ window.PlayerMusic=(()=>{
    g.restore()
    g.restore()
    hand(g,a,b,1.58,1,note<0?3:[7,7,7,7,6,4,4,0][note])
-   arm(g,-3,-98,6,-76)
-   arm(g,6,-76,c,d)
+   arm(g,-3,-98,6,-76,c,d)
    sleeve(g,-5,-105,6,-76,jacket)
    hand(g,c,d,1.35,1,note<0?1:[7,6,4,0,0,0,0,0][note])
   }
@@ -335,7 +318,6 @@ window.PlayerMusic=(()=>{
  function stationed(g,m,jacket,cel){
   const {kind}=m
   const pad=kind==='beat',organ=kind==='organ',piano=kind==='piano'
-  const {path,line,ramp}=paint(g)
   const now=performance.now()
   if(!wrists.has(m))wrists.set(m,[-1,1].map(()=>({x:.5,target:.5,last:0,time:now-80})))
   g.save()
@@ -360,41 +342,32 @@ window.PlayerMusic=(()=>{
    const reach=round((h.x-.5)*12)
    // The upright is centered on the bench. The desk keys lie a little
    // left of center. The right hand rests closer to the upper keys.
-   const x=(organ?32:pad?27:piano?31:30)+reach+(kind==='keys'?-2:1)*side
+   const x=(organ?28:pad?27:piano?31:30)+reach+(kind==='keys'?-2:1)*side
    const y=(pad?-47:organ?-82:piano?-106:-98)+(side>0?1:0)+dip
    g.save();g.scale(side,1)
-   const outer=ramp(16,-86,29,-91,'#804027','#c77342',skin,'#db8858')
-   if(pad){
-    path(outer,'M16 -97Q16 -85 19 -77Q19 -67 '+(x-4)+' '+y+'h8Q31 -70 28 -78L25 -97Z',ink)
-    path('#8439237a','M23 -77L27 -76L24 -73Z')
-    path('#fdb067','M27 -76L28 -70L28 -66L26 -71Z')
-   }else{
-    // Curve the outline continuously around the point of the elbow.
-    const d=organ?6:0,elbow=25+round(reach*.24)
-    path(ramp(elbow,-78,x,y,'#973e23','#d3814c',skin,'#ffa768'),
-     'M16 -97Q17 -86 20 '+(-81+d)+'Q'+elbow+' '+(-75+d)+' '+(elbow+5)+' '+(-81+d)+
-     'Q'+(x+5)+' '+(-88+d)+' '+(x+4)+' '+y+'h-8L'+elbow+' '+(-89+d)+'L23 -98Z',ink)
-    path(outer,'M16 -97Q17 -86 20 '+(-81+d)+'Q'+(elbow-1)+' '+(-77+d)+' '+(elbow+4)+' '+(-82+d)+
-     'Q'+(elbow+1)+' '+(-85+d)+' 23 -98Z')
-    path(null,'M24 -92Q'+(elbow+1)+' '+(-85+d)+' '+(elbow+4)+' '+(-82+d),'#8f482f',1.1)
-    line('#f9a568',1.25,21,-85,23,-82+d)
+   const d=organ?11:0
+   if(pad)arm(g,20,-97,24,-75,x,y)
+   else{
+    const elbow=26+round(reach*.24)
+    arm(g,elbow,-83+d,x,y);arm(g,19,-98,elbow-2,-82+d)
    }
    // Thumb toward the middle, three fingers curved over the naturals.
    // Only the striking finger straightens through the key travel.
-   g.translate(x,y)
-   if(pad)g.scale(1,-1)
-   const curl=organ?3:round(reach*.3)-(pad?0:1)
-   const tone=ramp(-6,0,6,0,'#a65132','#e6945f',light,'#cd764d')
-   path(tone,'M-3.5 2Q-5 0 '+(curl-6)+' -3q-1 -3 2 -3q6 -5 9 0L4 1',ink,1.4)
-   line('#ef9b60',2.25,-3,0,3,0)
-   for(let i=-1;i<=1;i++){
-    const finger=curl+i*2.8
-    const depth=active&&i===round(h.target*2)-1?2:0
-    const top=-7+Math.abs(i)-depth
-    line('#6f331f',3.2,finger,-5,finger,top)
-    line(i?skin:light,2,finger,-4,finger,top)
-   }
-   line('#ffc688',1,-1,-1,curl-1,-4)
+   const curl=organ?3:round(reach*.3)-(pad?0:1),strike=active?round(h.target*2)-1:9
+   const key=['over',pad,curl,strike].join()
+   if(!hands.has(key))hands.set(key,Sprites.crisp(32,32,q=>{
+    const {path,line}=paint(q)
+    q.lineCap=q.lineJoin='round'
+    q.translate(16,16);if(pad)q.scale(1,-1)
+    path(skin,'M-3.5 2Q-5 0 '+(curl-6)+' -3q-1 -3 2 -3q6 -5 9 0L4 1',ink,1.4)
+    for(let i=-1;i<=1;i++){
+     const finger=curl+i*2.8,top=-7+Math.abs(i)-(i===strike?2:0)
+     line('#6f331f',3.2,finger,-5,finger,top)
+     line(i?skin:light,2,finger,-4,finger,top)
+    }
+    line('#ffc688',1,-1,-1,curl-1,-4)
+   }))
+   g.drawImage(hands.get(key),x-16,y-16)
    g.restore()
   }
   // Borrow the player's own shirt hems or turned-up cuffs. Their upper
@@ -407,25 +380,33 @@ window.PlayerMusic=(()=>{
   cel(8)
   g.restore()
  }
- function bench(g){
-  const {path,ramp,line,dot}=paint(g)
+ let shaded
+ function bench(g,cel){
+  const {path,ramp,dot}=paint(g)
   // The top of the cushion takes the weight. Leave its entire front
   // rail visible in front of the legs, with heels beneath the bench.
   dot('#39152999',0,-82,27,4)
   path(ramp(0,-91,0,-78,'#423023','#624526','#291e1c'),
    'M-16 -94Q-23 -83 -17 -81Q0 -76 17 -81Q23 -83 16 -94Z',ink)
   path(null,'M0 -88V-80','#33211e',1)
-  for(const i of [-1,1]){
-   g.save()
-   g.scale(i,1)
-   dot('#150e21bb',13,-23,13,3)
-   path(ramp(0,-60,0,-24,'#482521','#81452e','#b06c48'),
-    'M6 -58H21Q20 -48 18 -43L17 -33L22 -29Q25 -24 19 -24H9Q5 -25 7 -31L9 -35L7 -46Z',ink)
-   path('#602c2090','M7 -57H15L12 -36L8 -28L10 -36Z')
-   line('#db8653',1,16,-35,17,-30)
-   line('#7b3c30',1,14,-28,20,-28)
-   g.restore()
-  }
+  // His own legs and feet, darker toward the seat above them.
+  g.save()
+  g.beginPath();g.rect(-40,-58,80,40);g.clip()
+  g.save()
+  g.translate(0,-22);g.scale(1.3*SceneRaster.scale,1.3*SceneRaster.scale);cel(8)
+  g.restore()
+  // The actor has a canvas to itself, so only the legs are here to dim.
+  shaded??=Object.assign(document.createElement('canvas'),{width:80,height:40})
+  const q=shaded.getContext('2d'),{e,f}=g.getTransform(),from=[g.canvas,round(e)-40,round(f)-58,80,40,0,0,80,40]
+  q.globalCompositeOperation='copy';q.drawImage(...from)
+  const dim=q.createLinearGradient(0,0,0,38)
+  dim.addColorStop(0,'#553a40');dim.addColorStop(1,'#a87e74')
+  q.globalCompositeOperation='multiply';q.fillStyle=dim;q.fillRect(0,0,80,40)
+  q.globalCompositeOperation='destination-in';q.drawImage(...from)
+  g.drawImage(shaded,-40,-58)
+  g.globalCompositeOperation='destination-over'
+  for(const i of [-1,1])dot('#150e21bb',13*i,-23,13,3)
+  g.restore()
  }
  // Feet tucked under the low table. The drum machine rests on both
  // thighs with the strip of step buttons nearest the player.
@@ -461,24 +442,22 @@ window.PlayerMusic=(()=>{
    const h=m.hands[sign===1?0:1]
    const x=round(h.x),down=h.press,y=-53+round(3*down)
    const ex=26+round((x-21)*.28),ey=-68+round(down)
-   // One contour around the bent elbow. The sleeve overlaps the
-   // upper arm and the open wrist disappears under the palm.
    line('#28131d66',10,ex,ey+6,x,y+6)
-   path(ramp(ex-6,ey,ex+5,ey-2,burn,'#da8353',skin,light),
-    'M15 -84Q'+(ex-5)+' '+(ey-6)+' '+(ex-5)+' '+ey+
-    'Q'+(ex-5)+' '+(ey+5)+' '+(x-3.5)+' '+y+
-    'h7Q'+(ex+5)+' '+(ey+4)+' '+(ex+5)+' '+ey+
-    'Q'+(ex+5)+' '+(ey-4)+' 24 -87Z',ink,1.45)
-   path('#ffd18a6b','M'+ex+' '+ey+'l2 -4l2 4l-1 4Z')
+   arm(g,16,-90,ex,ey,x,y)
    sleeve(g,16,-92,ex,ey,jacket)
    // The palm rests behind the index, the other fingers stay curled.
-   g.translate(x,y)
-   path(ramp(-5,0,5,0,burn,skin,light,skin),'M-4 -5Q1 -8 5 -4L6 1L3 5L-3 4L-7 1Z',ink,1.4)
-   for(let i=1;i>=-1;i--){
-    const y=i<0?3+round(3*down):4-i*1.5
-    line('#693123',4,i*3,0,i*3-1,y)
-    line(i<1?light:skin,2.5,i*3,-1,i*3-1,y)
-   }
+   const press=round(3*down),key='pads'+press
+   if(!hands.has(key))hands.set(key,Sprites.crisp(24,24,q=>{
+    const {path,line}=paint(q)
+    q.lineCap=q.lineJoin='round';q.translate(12,12)
+    path(skin,'M-4 -5Q1 -8 5 -4L6 1L3 5L-3 4L-7 1Z',ink,1.4)
+    for(let i=1;i>=-1;i--){
+     const y=i<0?3+press:4-i*1.5
+     line('#693123',4,i*3,0,i*3-1,y)
+     line(i<1?light:skin,2.5,i*3,-1,i*3-1,y)
+    }
+   }))
+   g.drawImage(hands.get(key),x-12,y-12)
    g.restore()
   }
  }
@@ -489,8 +468,7 @@ window.PlayerMusic=(()=>{
   const y=-78+round(11*(m.pack||0)),box=m.box()
   if(side){
    shorts(g,cel,opt.pose==='walk')
-   path(ramp(-12,0,13,0,...(jacket?['#322617','#555632','#34351d']:['#232334','#494962','#373749'])),
-    'M-14 -101L-3 -107L11 -100L12 -67H-14Z',ink)
+   chest(g,jacket)
    arm(g,9,-95,24,y+6)
    g.drawImage(box,10,y-17,53,37)
    arm(g,-7,-101,7,y-2)
@@ -530,7 +508,7 @@ window.PlayerMusic=(()=>{
    g.restore()
    return
   }
-  if(piano)bench(g)
+  if(piano)bench(g,cel)
   if(!front){
    g.lineCap=g.lineJoin='round'
    stationed(g,m,opt.jacket,cel)

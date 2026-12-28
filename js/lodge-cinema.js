@@ -13,6 +13,13 @@ window.LodgeCinema=(()=>{
   const c=document.createElement('canvas');c.width=1280;c.height=254
   sunlight=c
   const b=pens(c.getContext('2d'))
+  // The feet of the piano and its bench, kept from the painting before the
+  // new boards go down over them.
+  const feet=[[965,476,19],[1035,482,11],[1160,482,11],[1219,476,18]].map(([x,end,w])=>{
+   const cel=document.createElement('canvas');cel.width=w;cel.height=end-466
+   cel.getContext('2d').drawImage(g.canvas,x,466,w,end-466,0,0,w,end-466)
+   return [cel,x,end,w]
+  })
   const planks=['#914324','#a14c28','#974b2b','#a55127','#894025','#9f4d29']
   for(let j=0,y=466;y<720;j++){
    const h=round(10+j*.79)
@@ -62,11 +69,9 @@ window.LodgeCinema=(()=>{
   const sunlightInk=c.getContext('2d')
   sunlightInk.globalCompositeOperation='destination-out'
   for(const [x,y,r] of spindles)b.oval(x,y-466,r+1,r+1,ink)
-  for(const x of [976,1038,1165,1227]){
-   const bottom=(x===976||x===1227)?474:482
-   oval(x,bottom,17,4,'#2e122294');box(x-7,464,14,bottom-463,ink)
-   box(x-5,464,9,bottom-465,'#823d22');box(x-4,464,2,bottom-466,brass)
-   dot(x-7,bottom-3,'#b26834',13)
+  for(const [cel,x,end,w] of feet){
+   oval(x+(w>>1),end,17,4,'#2e122294')
+   g.drawImage(cel,x,466);dot(x,end,ink,w)
   }
  }
  function paddles(g){

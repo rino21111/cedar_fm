@@ -431,6 +431,56 @@
   const made={cel,fist,ox,oy};arms.set(key,made)
   return made
  }
+ // One bare arm or sleeve along a few points, for the hands that play an
+ // instrument. The same skin and cloth as the painted figure, on its grid.
+ const limbs=new Map()
+ function limb(g,points,r0,r1,tone='skin'){
+  const key=[points,r0,r1,tone].join('|')
+  let made=limbs.get(key)
+  if(!made){
+   const cut=tone!=='skin',coat=tone==='coat',xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),m=Math.ceil(Math.max(r0,r1))+3
+   const ox=Math.floor(Math.min(...xs))-m,oy=Math.floor(Math.min(...ys))-m
+   const w=Math.ceil(Math.max(...xs))+m-ox,h=Math.ceil(Math.max(...ys))+m-oy
+   const lengths=points.slice(1).map((p,i)=>Math.hypot(p[0]-points[i][0],p[1]-points[i][1])||1),total=lengths.reduce((a,b)=>a+b)
+   const cel=document.createElement('canvas');cel.width=w;cel.height=h
+   const q=cel.getContext('2d'),data=q.createImageData(w,h),px=data.data
+   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const x=i+ox+.5,y=j+oy+.5
+    let best=null,along=0
+    lengths.forEach((n,k)=>{
+     const [ax,ay]=points[k],dx=(points[k+1][0]-ax)/n,dy=(points[k+1][1]-ay)/n,s=(x-ax)*dx+(y-ay)*dy
+     const c=Math.max(0,Math.min(n,s)),vx=x-ax-c*dx,vy=y-ay-c*dy,t=(along+c)/total,d=Math.hypot(vx,vy),r=r0+(r1-r0)*t
+     if(!(cut&&k===lengths.length-1&&s>n)&&(!best||d-r<best.d-best.r))best={d,r,vx,vy,left:total-along-s,t}
+     along+=n
+    })
+    if(!best||best.d>=best.r+(coat&&best.left<7?1:0))continue
+    const {d,vx,vy,left}=best,r=best.r+(coat&&left<7?1:0)
+    const n=Math.sin(x*12.9898+y*78.233)*43758.5453,lit=.5-1.15*(d/r)**2-(vx*.35+vy*.5)/r+(n-Math.floor(n)-.5)*.34
+    const c=d>r-1.25||cut&&left<1.2||coat&&left>=6&&left<7?skin.o
+     :cut?cloth[+coat][lit>.3?0:lit>-.35?1:2]:lit>.42?skin.l:lit>-.3?skin.m:skin.d
+    const k=(j*w+i)*4;px[k]=c[0];px[k+1]=c[1];px[k+2]=c[2];px[k+3]=255
+   }
+   q.putImageData(data,0,0)
+   if(limbs.size>160)limbs.clear()
+   limbs.set(key,made={cel,ox,oy})
+  }
+  g.drawImage(made.cel,made.ox,made.oy)
+ }
+ // Settle a small smooth drawing onto whole pixels of skin or cloth.
+ function crisp(w,h,draw,tone='skin'){
+  const c=document.createElement('canvas');c.width=w;c.height=h
+  const g=c.getContext('2d',{willReadFrequently:true});draw(g)
+  const data=g.getImageData(0,0,w,h),p=data.data,cut=tone!=='skin',tones=cut?[skin.o,...cloth[+(tone==='coat')]]:Object.values(skin)
+  for(let i=0;i<p.length;i+=4){
+   if(p[i+3]<128){p[i+3]=0;continue}
+   const n=Math.sin((i/4%w)*12.9898+(i/4/w|0)*78.233)*43758.5453,k=cut?(n-Math.floor(n)-.5)*16:0
+   let best=1e9,to
+   for(const q of tones){const d=(p[i]+k-q[0])**2+(p[i+1]+k-q[1])**2+(p[i+2]+k-q[2])**2;if(d<best){best=d;to=q}}
+   p[i]=to[0];p[i+1]=to[1];p[i+2]=to[2];p[i+3]=255
+  }
+  g.putImageData(data,0,0)
+  return c
+ }
  // `hold` paints what is in the hand, between the arm and the fingers.
  function farArm(g,x,y,{hx,hy,left,jacket,hold}){
   const unit=1/SceneRaster.scale
@@ -444,5 +494,5 @@
   g.save();g.translate(x,y);g.scale(left?-unit:unit,unit);g.imageSmoothingEnabled=false
   g.drawImage(fist,hx-6,hy-7);g.restore()
  }
- window.Sprites={person,farArm,ready,walkFrame,height:100*scale,dog(ctx,x,y,opts){window.paintPoodle(ctx,x,y,opts)}}
+ window.Sprites={person,farArm,limb,crisp,ready,walkFrame,height:100*scale,dog(ctx,x,y,opts){window.paintPoodle(ctx,x,y,opts)}}
 })()
