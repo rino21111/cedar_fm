@@ -217,8 +217,11 @@ window.GondolaStops=(()=>{
    g.drawImage(c.paint,0,0)
   })
   g.restore()
-  // Lamplight mixed halfway into blue glass is grey, so it clicks on.
-  g.save();g.globalAlpha=min(1,max(0,dark*12-2.7))*(.8+.15*dark)
+  // Lamplight mixed halfway into blue glass is grey, so it clicks on, at the
+  // same minutes as in the car down in the valley.
+  const lamp=8*max((s.minute-1064)/46,(373-s.minute)/48)-4
+  if(lamp<=0)return
+  g.save();g.globalAlpha=min(1,lamp)*(.8+.15*dark)
   hang(g,stop,t,true,s.calm,g=>{
    const {x,y,w,h}=DOOR
    g.save();if(here.open){g.beginPath();g.rect(0,0,300,320);g.rect(x,y,w,h);g.clip('evenodd')}
