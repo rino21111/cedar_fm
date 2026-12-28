@@ -37,6 +37,11 @@
  .cedarCycle.riding .cc-stop {bottom:max(69px,calc(env(safe-area-inset-bottom) + 60px))}
  .cedarCycle.riding .cycleHand button{min-width:47px;padding-inline:10px}
 }
+@media(max-width:330px){
+ .cedarCycle.riding .cycleHand{gap:6px}
+ .cedarCycle.riding .cycleHand button{padding-inline:7px}
+ .cedarCycle.riding .cycleHand:last-of-type button{padding-inline:12px}
+}
 @media(max-height:495px) and (min-width:560px){
  .cedarCycle.riding .cc-stop {bottom:max(12px,env(safe-area-inset-bottom));font-size:15px;padding:6px 10px}
  /* The pump handles are put away by now, so the foot of the screen is free. */

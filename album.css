@@ -36,3 +36,9 @@
  .cedar-page footer .cl-insert{order:1}
  #host .cedar-page footer .rub{font-size:2.9cqw}
 }
+/* A folded phone has a very narrow page, where the small print needs a floor. */
+@media(max-width:380px) and (max-aspect-ratio:1/1){
+ .cedar-page .issue{font-size:max(10.5px,3.45cqw);white-space:nowrap}
+ .cedar-page .rules{font-size:max(12px,3.9cqw)}
+ #host .cedar-page footer .rub,.cedar-page footer{font-size:max(12px,4.3cqw)}
+}

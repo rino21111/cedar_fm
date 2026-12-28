@@ -81,6 +81,14 @@
  .cr-stereo .cr-level button {width:8cqw;flex-shrink:0}
  .cr-stereo .cr-level output {width:4.3ch;font-size:max(12px,3.5cqw)}
 }
+@media (max-width:330px) and (max-aspect-ratio:4/5) {
+ /* The whole song name fits beside the button. */
+ .cr-stereo .cr-patch {padding:0 .6em}
+ .cr-stereo .cr-patch span {display:none}
+}
+/* The volume buttons stay small. A finger can land around them. */
+.cr-stereo .cr-level button {position:relative}
+.cr-stereo .cr-level button::after {content:'';position:absolute;inset:-5px -7px -9px}
 @media (max-height:470px), (min-width:585px) and (max-height:575px), (max-width:587px) and (min-aspect-ratio:4/5) {
  .cr-stereo .cr-wood {padding-block:1.2dvh 1.8dvh}
  .cr-stereo .cr-face {padding:3dvh 3.5cqw;gap:2dvh 3cqw}

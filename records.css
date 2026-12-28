@@ -104,6 +104,9 @@
  .lp-switch{top:66.2%}
  .lp-eject{top:76.9%}
 }
+@container (max-width:275px){
+ .lp-switch,.lp-eject{left:71.5%;width:24.5%;font-size:11px;white-space:nowrap}
+}
 
 /* Window bars travel across the sleeves and the wood on the same plane. */
 .bench-light{--lamp-x:88%;--lamp-y:22%;--slant:116deg}

@@ -321,3 +321,22 @@ body.calm *,body.calm *:after{transition:none!important;animation:none!important
  .small .h-panel p{font-size:13px;margin:7px 0 0}
  .small .h-panel .help p{font-size:calc(16*var(--px));margin:0}
 }
+@media(max-height:520px) and (orientation:landscape) and (max-width:760px){
+ /* Half a small phone is too narrow for four times in a row, or two notes. */
+ .small .h-panel .clock-face+section .h-line{display:grid;grid-template-columns:1fr 1fr}
+ .small .h-panel .h-line+.h-row{margin-top:8px}
+ .small .h-panel .wx-brief{display:grid;grid-template-columns:1fr}
+ .wx-brief span:nth-child(2n){text-align:left}
+}
+/* A folded phone: one line for each name, time and slider. */
+@media(max-width:330px){
+ #modal:has(.h-panel) #modalTitle{white-space:nowrap;font-size:20px}
+ #modal:has(.wx-brief) #modalTitle{font-size:18px}
+ .h-panel .clock-face{gap:10px;padding-inline:12px}
+ .clock-face small{white-space:nowrap}
+ .h-panel .h-row:has(input[type=range]),.h-panel label:has(input[type=range]){flex-wrap:nowrap}
+ .h-panel input[type=range]{width:45%;min-width:0}
+ .h-panel .helpgrid{grid-template-columns:1fr;gap:3px}
+ .h-panel .h-opts{column-gap:12px}
+ .helpgrid span:not(:last-child){margin-bottom:9px}
+}
