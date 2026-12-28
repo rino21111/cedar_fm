@@ -9,7 +9,7 @@ const paper='#f1e0b7',ink='#39312b',lead='#334866',red='#95352b',green='#235847'
 const books=[
  {id:'points',name:'The Signalman’s Handbook',cover:['The Signalman’s','Handbook'],cloth:'#265157',code:'CVR',
   titles:['Local service','The north siding','Double slip','Baggage cars','Early departures','Morning freight','The branch line','On the viaduct','A crowded platform','The last connection'],
-  note:'Tap a pair of tracks to cross them or send them straight. Each train must reach its own platform number.',
+  note:handWords('Tap a pair of tracks to cross them or send them straight. Each train must reach its own platform number.'),
   lesson:'Follow one line from its platform on the right. Which points could bring it there?',
   find:'A railway handbook from the station bench.',final:'I got the last train in with a minute to spare.'},
  {id:'garden',name:'Paper Gardens',cover:['Paper','Gardens'],cloth:'#4d6545',code:'葉',

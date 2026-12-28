@@ -151,8 +151,8 @@ window.Spools=(()=>{
  function play(){
   if(busy)return
   if(transport){pause();return}
-  if(!occupied())return say('Press Record or tap + Track to add music.')
-  if(!ctx())return say('Sound is unavailable. Tap the game and try again.',true)
+  if(!occupied())return say(handWords('Press Record or tap + Track to add music.'))
+  if(!ctx())return say(handWords('Sound is unavailable. Tap the game and try again.'),true)
   ctx().resume()
   transport=chain(ctx(),false)
  }

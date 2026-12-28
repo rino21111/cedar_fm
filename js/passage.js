@@ -878,7 +878,7 @@ function glass(s,api){
 // states the conservation rule. The operator still has to plan the route.
 function logbook(s,api){
  openPanel(api,'West steps',(g,say)=>{
-  const note='The gate rises under water pressure. Each stroke sends the number on the pump to the next pipe. D feeds A. Fill each tube to the brass notch and sound all four.'+(s.discover.sluiceOpen?' Tap the panes. The notes climb when the pressure is set to rise.':'')
+  const note='The gate rises under water pressure. Each stroke sends the number on the pump to the next pipe. D feeds A. Fill each tube to the brass notch and sound all four.'+(s.discover.sluiceOpen?handWords(' Tap the panes. The notes climb when the pressure is set to rise.'):'')
   say(note)
   g.paper=true
   plate(g,52,24,416,474,['#285452','#103837','#151b21'],copper)
@@ -911,7 +911,7 @@ function logbook(s,api){
    }
   }
   words(363,['Bring the water to the four brass marks.','Sound the pipes and the gates rise.'])
-  if(s.discover.sluiceOpen)words(430,['Tap the panes. The notes climb','when the pressure is set to rise.'])
+  if(s.discover.sluiceOpen)words(430,[handWords('Tap the panes. The notes climb'),'when the pressure is set to rise.'])
   else label(g,268,444,'PUMP HOUSE   /   No. 4',15,'#832f1b','engrave')
   function close(){api.close()}
   return {static:true,description:note,touch(x,y,phase){if(phase==='end')close()},

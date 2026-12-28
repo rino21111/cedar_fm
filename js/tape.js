@@ -322,7 +322,7 @@
     detach(run); refresh(); api.fx('tape');
     try {
       if (run.cursor < run.rate*.3) {
-        notify('Tap Record again for a longer take.');
+        notify(handWords('Tap Record again for a longer take.'));
         return;
       }
       const t = take(run);

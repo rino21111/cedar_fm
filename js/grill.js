@@ -300,7 +300,7 @@
    if(phase==='empty')hint('Keep a catch to grill it here.')
    if(phase==='paused')hint('The coals can wait.')
    if(phase==='ready')hint('Choose a seasoning to start.')
-   if(cooking)hint('Tap to flip. Drag between hot coals and the cooler rim.',5)
+   if(cooking)hint(handWords('Tap to flip. Drag between hot coals and the cooler rim.'),5)
    if(served)hint(GrillHeat.taste(fish))
   }
   function save(){api.save()}

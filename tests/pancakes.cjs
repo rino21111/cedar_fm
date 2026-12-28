@@ -86,7 +86,7 @@ test('a tap plates the cake intact, while a swipe, reversal or canceled lift lea
  const root={...events,style:{setProperty:noop},dataset:{},
   querySelector:k=>nodes[k]??={getContext:noop,setAttribute:noop,focus:noop,setPointerCapture:noop,
    getBoundingClientRect:()=>({x:0,y:0,width:480,height:400})}}
- const ctx={window:{...events},document:{...events,createElement:()=>root},asset:noop,
+ const ctx={window:{...events},handWords:t=>t,document:{...events,createElement:()=>root},asset:noop,
   requestAnimationFrame:noop,cancelAnimationFrame:noop,Pantry:{has:()=>false}}
  runInNewContext(readFileSync(join(__dirname,'../js/pancakes.js'),'utf8'),ctx)
  const q=bake()

@@ -5,7 +5,7 @@ const {readFileSync}=require('node:fs')
 const {join}=require('node:path')
 const clip='cut-mxxfysqj-28gzbhbh'
 function load(){
- const game={Discover:{add(){}},CedarSounds:{list:()=>[{id:clip}]}}
+ const game={handWords:t=>t,Discover:{add(){}},CedarSounds:{list:()=>[{id:clip}]}}
  game.window=game
  for(const f of ['scores','patches','expansion','voice'])runInNewContext(
   readFileSync(join(__dirname,'../js/'+f+'.js'),'utf8'),game,{filename:f+'.js'})

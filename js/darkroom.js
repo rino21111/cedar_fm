@@ -436,7 +436,7 @@ window.Darkroom=(()=>{
    focus(c);last=0
   }
   function manual(){
-   if(testing())return 'Five prints of one detail. Find the time that holds both light and shade. Tap it to set the timer for a full sheet. Changing paper or contrast changes the result.'
+   if(testing())return handWords('Five prints of one detail. Find the time that holds both light and shade. Tap it to set the timer for a full sheet. Changing paper or contrast changes the result.')
    if(viewing())return 'This is the final print. Hold it up to inspect the grain. Take another photograph to try a different exposure.'
    switch(r.stage){
     case 'setup':case 'select':
@@ -450,7 +450,7 @@ window.Darkroom=(()=>{
    }
   }
   function advice(){
-   const pick='Tap the exposure you like to set the timer for your sheet.'
+   const pick=handWords('Tap the exposure you like to set the timer for your sheet.')
    const fault=mistake()
    if(testing())return fault?fault+' '+pick:pick
    return fault||'Hold the print for a closer look at the grain.'

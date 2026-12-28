@@ -9,7 +9,7 @@ window.Pantry=(()=>{
   garlic:['Wild garlic','Under the cedars, a patch of wild garlic in bloom.','Thin slices turn nutty in the oven. Tuck them toward the middle for a gentler roast.'],
   chili:['Red chilies','I brought home a packet of dried chilies from the glasshouse.','The little red peppers make hot rings for pizza. A little honey softens the bite.'],
   rosemary:['Rosemary','I picked a few sprigs of rosemary by the spring.','The tips crisp quickly. Leave a little room between the rosemary and the flame.'],
-  honey:['Meadow honey','A jar of wildflower honey from the meadow stand.','Tap the pot after baking and draw the honey over the pie before cutting it.'],
+  honey:['Meadow honey','A jar of wildflower honey from the meadow stand.',handWords('Tap the pot after baking and draw the honey over the pie before cutting it.')],
   trout:['Smoked trout','I saved a few flakes of alder-smoked trout for the oven at home.','Moist flakes slow the browning beneath them. Give that side a little longer by the fire.'],
   tomato:['Heirloom tomatoes','I put up a batch of golden tomato sauce.','Choose the gold bowl before spreading the sauce. The extra juice needs more time in the oven.']
  }

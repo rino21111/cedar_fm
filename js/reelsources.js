@@ -366,7 +366,7 @@ window.ReelSources=(()=>{
  }
  async function side(id,s){
   const ctx=Sound.ctx
-  if(!ctx)throw Error('Tap the game to start sound.')
+  if(!ctx)throw Error(handWords('Tap the game to start sound.'))
   if(id==='jam')return performance(CedarLoops.sources(),s)
   const item=sides(s).find(x=>x.id===id)
   if(!item)throw Error('That tape is missing. Select another.')

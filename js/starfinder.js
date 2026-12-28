@@ -141,10 +141,10 @@ window.StarFinder=(()=>{
      const star=visible.find(p=>p.companion)
      return star.name+' and '+star.companion
     }
-    return model.played?'':'Tap a star to play it'
+    return model.played?'':handWords('Tap a star to play it')
    }
    if(model.lead)return 'Look for the ring'
-   if(!model.bits)return model.anchor?'Tap another star in the pattern':'Pan the sky · Tap two matching stars'
+   if(!model.bits)return model.anchor?handWords('Tap another star in the pattern'):handWords('Pan the sky · Tap two matching stars')
    if(!visible.some(p=>!(model.bits>>p.index&1)))return z>1?'Zoom out to see more':'Drag to see the rest of the shape'
    return ''
   }

@@ -964,17 +964,17 @@ window.Pancakes=(()=>{
    if(q.phase==='mix'){
     if(keys)return 'Hold F for flour or M for milk. E cracks the egg. Hold Space to whisk.'
     return q.egg&&q.milk&&q.flour?'Whisk in circles in the bowl. Leave a few small lumps.':
-     'Hold the bag or jug to measure. Tap the egg and whisk in circles.'
+     handWords('Hold the bag or jug to measure. Tap the egg and whisk in circles.')
    }
    if(q.phase==='pan'){
-    if(hand?.cake)return hand.cake.turned?'Underside. Release, then tap to plate.':'Underside. Swipe up to flip or let go to keep cooking.'
+    if(hand?.cake)return hand.cake.turned?handWords('Underside. Release, then tap to plate.'):'Underside. Swipe up to flip or let go to keep cooking.'
     if(keys)return '± heat · B butter · Hold Space to pour. F adds fruit. 1–3 to flip or plate. Hold to peek.'
     if(hand?.id==='line')return 'Draw with the batter. It comes out mirrored.'
     if(!q.pan.length&&q.marks?.length&&canPour(q))return 'The lines brown first. Hold to pour over them.'
     if(!q.pan.length)return canPour(q)?(q.stack.length?'Hold an open spot to pour the next one.':'Hold an open spot to pour. Or drag to draw something first.'):'Choose Finish stack to add toppings.'
-    return q.pan.every(c=>c.turned)?'Hold to peek underneath. Tap a flipped pancake to plate.':
-     q.pan.some(c=>!c.turned&&c.heat<.45&&!c.fruit)?'Tap the wet top to drop fruit in. Swipe up to flip once the bubbles open.':
-     'Hold to peek. Swipe up to flip, then tap to plate. Watch for open bubbles.'
+    return q.pan.every(c=>c.turned)?handWords('Hold to peek underneath. Tap a flipped pancake to plate.'):
+     q.pan.some(c=>!c.turned&&c.heat<.45&&!c.fruit)?handWords('Tap the wet top to drop fruit in. Swipe up to flip once the bubbles open.'):
+     handWords('Hold to peek. Swipe up to flip, then tap to plate. Watch for open bubbles.')
    }
    if(q.phase==='dress')return keys?'Use 1–'+(honey?4:3)+' for toppings. Enter takes your stack to the table.':'Add any finishing touches, then take the plate to the breakfast nook.'
    if(q.phase==='served')return 'Your stack is waiting at the breakfast nook.'
@@ -1213,7 +1213,7 @@ window.Pancakes=(()=>{
       if(age<.36)handleCake(cake,1)
      }else if(cake.turned){
       if(age<.36&&!moved&&hypot(e.clientX-px,e.clientY-py)<12)handleCake(cake,1)
-      else explain('Tap briefly to plate this one.')
+      else explain(handWords('Tap briefly to plate this one.'))
      }else{
       const rise=y-point(e)[1]
       if(rise>14)handleCake(cake,rise/(cake.r*.85))
@@ -1223,7 +1223,7 @@ window.Pancakes=(()=>{
     }else if(id==='berry'){
      const c=q.pan.find(c=>hypot(c.x-x,c.y-y)<c.r)
      if(c)addFruit(c,x,y)
-     else explain(q.pan.length?'Tap a wet pancake to drop one in.':'These go in once there’s a pancake on the heat.')
+     else explain(q.pan.length?handWords('Tap a wet pancake to drop one in.'):'These go in once there’s a pancake on the heat.')
     }
    }
    if(id==='line')tidy()

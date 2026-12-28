@@ -3059,7 +3059,7 @@ function bellBox(s,api){
  else pins=draft[room]??=fresh()
  greeting=null
  api.show(halt?'Hollow Halt · line bells':'Signal works · line bells',host=>{
-  const P=stage(host,'Wind the drums to match the printed strip. Tap a drum or use 1 to 8. Space plays the pins. Press R to play the strip, ? for a clue.')
+  const P=stage(host,handWords('Wind the drums to match the printed strip. Tap a drum or use 1 to 8. Space plays the pins. Press R to play the strip, ? for a clue.'))
   const {g,cv}=P
   if(halt)signalWorks(P,s,'halt',668,458)
   else signalWorks(P,s,'shed',780,470)
@@ -3247,7 +3247,7 @@ function bellBox(s,api){
      g.restore()
     }
    }
-   const words=time<tellTo?told:free?'Tap a slot to set a note or lift a pin':halt?'Two drums follow to the left':'One drum follows to the right'
+   const words=time<tellTo?told:free?handWords('Tap a slot to set a note or lift a pin'):halt?'Two drums follow to the left':'One drum follows to the right'
    text(g,words,287,418,words.length>50?15:18)
    const names=['Roll','Play',free?'Original':'Reset','Duet']
    names.forEach((name,i)=>{
@@ -3709,7 +3709,7 @@ function bouquet(s,api){
    if(t<full&&flowers.length>=limit)instruction=packed
    else if(!field&&!loose.length)instruction=vase?'Drag a stem down to the cloth':'Snip the tie or drag a stem down'
    else if(flowers.length)instruction='Drag back to the cloth to remove'
-   else if(field)instruction='Tap a stem or place it by hand'
+   else if(field)instruction=handWords('Tap a stem or place it by hand')
    else instruction=vase?'Put the stems back in the vase':'Put the stems back in the jug'
    text(g,instruction,55,496,14,'#804525','left')
    box(g,337,459,151,44,5,'#3d231c');box(g,339,460,147,39,4,grad(g,460,39,'#628670','#234338'))

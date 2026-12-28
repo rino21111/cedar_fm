@@ -171,8 +171,8 @@
   const chapters=['Songs','My patches','Manual']
   const guide=[
     ['First notes', 'Hold a piano key or play on your keyboard. Use − and + to shift octaves.'],
-    ['Change the tone', 'Drag a knob up or down. Double-tap to reset it. Press Z to undo.'],
-    ['Write a loop', 'Tap Edit, pick a step and play a key. Rest clears a step. The arrows change bars. Space plays or pauses.'],
+    ['Change the tone', handWords('Drag a knob up or down. Double-tap to reset it. Press Z to undo.')],
+    ['Write a loop', handWords('Tap Edit, pick a step and play a key. Rest clears a step. The arrows change bars. Space plays or pauses.')],
     ['Patch cables', 'Left-click two jacks or drag to patch. Right-click a wire to unplug. On touch, tap its input twice. Delete unplugs a focused input.'],
     ['Follow the sound', 'VCO A and B feed the mixer. The VCF filters the sound. The VCA sets the volume, then Echo feeds Output.'],
     ['Shape a note', 'Gate starts the envelope. ENV controls VCA volume. For a slow sweep, connect LFO Out to VCF CV and turn Rate down.']

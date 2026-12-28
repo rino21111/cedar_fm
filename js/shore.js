@@ -157,7 +157,7 @@ window.Shore=(()=>{
     step('aim')
     if(queued){
      const {pt,from}=queued;queued=null;cast(pt,from)
-    }else if(!s.throws)toast('Swipe or tap the water to throw',2900)
+    }else if(!s.throws)toast(handWords('Swipe or tap the water to throw'),2900)
    }
    if(phase==='throw')tickThrow()
    let pose='ready',carrying=false,anim=age

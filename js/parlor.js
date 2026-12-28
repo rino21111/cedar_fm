@@ -324,7 +324,7 @@
       voice[i]={force,start:force?performance.now()+delay*1000:-Infinity};
       repaint();
     }});
-    canvas.title='Brush toward the neck for warmth or the bridge for brightness. Tap the bridge to mute.';
+    canvas.title=handWords('Brush toward the neck for warmth or the bridge for brightness. Tap the bridge to mute.');
     const release=guitar.brush(canvas,{point,highlight});
     const observer=new ResizeObserver(layout);
     observer.observe(root);layout();

@@ -606,7 +606,7 @@ window.OpenReel=(()=>{
    }else if(id==='RECORD'){
     const tracks=state().tracks
     const index=current>=0&&!tracks[current].source?current:tracks.findIndex(t=>!t.source)
-    if(index===-1)return feedback('All four tracks are full. Tap a track name to replace it.',4200)
+    if(index===-1)return feedback(handWords('All four tracks are full. Tap a track name to replace it.'),4200)
     run(()=>deck.record(index))
    }
   }
@@ -767,12 +767,12 @@ window.OpenReel=(()=>{
   }
   function legend(q,t){
    if(q.busy||q.recording)return q.message||'Threading the tape…'
-   if(shown>=0)return sheet.querySelector('[data-action=listen]')?'Listen on the left. Tap a name to load it.':'Record a new part or clear this track.'
+   if(shown>=0)return sheet.querySelector('[data-action=listen]')?handWords('Listen on the left. Tap a name to load it.'):'Record a new part or clear this track.'
    if(notice&&t<noticeUntil)return notice
    if(q.error)return typeof q.error==='string'?q.error:q.message||'Check the tape.'
    if(q.message)return q.message
    if(q.master&&!q.dirty)return 'Saved mix is ready at the lathe.'
-   if(!state().tracks.some(t=>t.source))return 'Press Record to play live or tap + Track to add music.'
+   if(!state().tracks.some(t=>t.source))return handWords('Press Record to play live or tap + Track to add music.')
    if(hover?.field==='seek')return 'Drag the reels to wind the tape.'
    if(hover?.field==='saturation')return 'Tape saturation  ·  '+round(state().saturation*100)+'%'
    if(hover?.id.startsWith('source')){

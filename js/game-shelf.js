@@ -313,7 +313,7 @@
     g.restore()
     turn.textContent=inspect?'Put back':'Turn box'
     play.textContent='Play '+games[index].title
-    hint.textContent=inspect?'':hand?.move?hand.next?'Release to place':'No room here':'Drag to move · Tap the spine to inspect'
+    hint.textContent=inspect?'':hand?.move?hand.next?'Release to place':'No room here':handWords('Drag to move · Tap the spine to inspect')
    }
    function resize(){
     const w=root.clientWidth,h=root.clientHeight

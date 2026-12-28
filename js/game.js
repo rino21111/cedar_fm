@@ -751,7 +751,7 @@ function controls(){
  }[s.room]
  const lines=list=>list.map(([name,text])=>'<kbd>'+name+'</kbd><span>'+text+'</span>').join('')
  const grid=html=>'<div class="helpgrid">'+html+'</div>'
- panel('Controls','book','<div class="help">'+
+ panel('Controls','book',handWords('<div class="help">'+
   (here?block(names[s.room],Array.isArray(here)?grid(lines(here)):'<p>'+here+'</p>'):'')+
   block('Anywhere',grid(
   (Discover.rooms[s.room]?.traverse?
@@ -771,7 +771,7 @@ function controls(){
   (s.cup==='hand'?'<kbd>V</kbd><span>Take a sip</span>':'')+
   (s.discover.recorder?'<kbd>R</kbd><span>Recorder</span>':'')+
   (s.duck.room==='hand'?'<kbd>'+s.keys.call.toUpperCase()+'</kbd><span>Throw the duck</span>':'')+
-  '<kbd>F / M</kbd><span>Fullscreen or mute</span>')))+'</div>'+
+  '<kbd>F / M</kbd><span>Fullscreen or mute</span>')))+'</div>')+
   row(touch?'':button('bind','Rebind keys'),button('settings','Settings')),{bind:rebind,settings})
 }
 function settings(){

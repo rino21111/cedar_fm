@@ -8,9 +8,9 @@ window.Expansion=(()=>{
    room:'trail',x:657,y:279,stand:[648,357],title:'Field sampler',tune:'Under the cedars',
    case:'#2c5752',face:'#336158',edge:'#ecc581',lamp:'#96ecc5',
    note:'A sampler from the trail bench. I can play the call of each bird I photograph and cut pieces from my tapes.',
-   sheet:'Tap the display for a kept sample, tape or bird call. Use ‹ › to step through them. To Keys patches a silent sampler to the keyboard. Start and Length trim the sound. Tap Fwd to reverse it.',
+   sheet:handWords('Tap the display for a kept sample, tape or bird call. Use ‹ › to step through them. To Keys patches a silent sampler to the keyboard. Start and Length trim the sound. Tap Fwd to reverse it.'),
    wire:'Gate → Gate   ·   Pitch → V/Oct   ·   Out → Mix 2',
-   hints:'Load this page to play the whistle. Tap the display for other sounds.'
+   hints:handWords('Load this page to play the whistle. Tap the display for other sounds.')
   },
   spring:{
    room:'lodge',x:371,y:526,stand:[360,458],title:'Spring reverb',tune:'Empty hall',

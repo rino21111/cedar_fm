@@ -657,7 +657,7 @@
     choose:'Choose dark, cinnamon or orange with 1, 2 or 3. Or drag the spoon from the tin into the mug.',
     cold:'Light the stove at the left of the room.',warming:'Waiting for hot water.',
     pour:'Hold Space or press the mug to pour.',stir:'Circle the spoon in the mug. Hold Space to stir.',
-    sip:'Tap the mug or press Enter for a sip.'
+    sip:handWords('Tap the mug or press Enter for a sip.')
    }
    c.setAttribute('aria-label',labels[tip])
    if(tip==='choose')flavors.forEach((text,i)=>button(deck,'',text,()=>blend(i)))

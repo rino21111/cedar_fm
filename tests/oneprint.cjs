@@ -35,7 +35,7 @@ function gallery(frame,stage,strip=false){
   }
  }
  const window={...listeners,WetBench:{draw:noop,ripple:noop}}
- const context={window,document:{...listeners,createElement:tag},UI:{icon:()=>''},asset:()=>'',performance,
+ const context={window,handWords:t=>t,document:{...listeners,createElement:tag},UI:{icon:()=>''},asset:()=>'',performance,
   ResizeObserver:class{observe(){} disconnect(){}},Image:class{set src(v){image=this}},
   setTimeout:noop,clearTimeout:noop,requestAnimationFrame:noop,cancelAnimationFrame:noop}
  for(const file of ['photopaper','darkroom']){

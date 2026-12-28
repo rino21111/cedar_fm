@@ -573,7 +573,7 @@ window.BikeStand=(()=>{
     q.tool==='free'?'Turn the pedal backwards to inspect. Look for golden rollers and wipe away drips.':
     'Turn the pedal backwards. Wipe the grit, oil each roller, then wipe the excess.'
    return keys?'Space spins or stops. ↑ ↓ step through spokes. ← → pull the rim toward the wider gap.':
-    'Drag to spin. Tap to stop at a rub. Pull the rim toward the wider gap with the brass wheels.'
+    handWords('Drag to spin. Tap to stop at a rub. Pull the rim toward the wider gap with the brass wheels.')
   }
   function update(){
    if(q.result)return

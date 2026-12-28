@@ -427,7 +427,7 @@
   function next(){
    if(sent){sent=false;word='';announce();return}
    if(!target()&&((word&&!marks)||word.length===2&&unit())){commit();return}
-   if(!unit()){fail(marks?'No letter matches. Erase one.':'Tap for dot, hold for dash.');return}
+   if(!unit()){fail(marks?'No letter matches. Erase one.':handWords('Tap for dot, hold for dash.'));return}
    if(target()&&unit()!==prefix()){fail('Try '+prefix()+' again.');marks='';announce();return}
    word+=unit();marks='';warning=''
    api.fx('click',.72)
@@ -505,7 +505,7 @@
     oval(g,xx-68,430,7,7,'#13161d')
     oval(g,xx-68,430,5,5,m===status?'#ffdf68':'#773a25')
     if(m===status)halo(g,xx-68,430,21,'#ffa328aa')
-    label(g,i?'Hold for dash':'Tap for dot',xx,435,15)
+    label(g,i?'Hold for dash':handWords('Tap for dot'),xx,435,15)
    }
    if(flash&&now-flash<500&&!s.calm)halo(g,223,270,187,'#ffa2532d')
    g.restore();frame=requestAnimationFrame(draw)

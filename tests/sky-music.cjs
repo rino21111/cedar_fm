@@ -8,7 +8,7 @@ const originals={cass:84,dipper:96,lyra:76,northlight:72}
 const additions={orion:'Winter Belt',cygnus:'Swan Flight',crown:'Northern Crown',dolphin:'Little Dolphin'}
 const charts=[...Object.keys(originals),...Object.keys(additions)]
 function load(){
- const game={Path2D:class{rect(){}},Pressing:{find(){}},Discover:{add(room){
+ const game={handWords:t=>t,Path2D:class{rect(){}},Pressing:{find(){}},Discover:{add(room){
   if(room.rooms?.summit)game.transmit=room.tick
   if(room.enter)game.visit=room.enter
  }}}

@@ -1327,7 +1327,7 @@
    if(d.railBridge)return
    if(!served())show('Three empty bowls. I’ll brew some tea at the kettle and save a little water.')
    else if(!all())show('A little spring water in each bowl should catch the light.')
-   else if(m.turns<2)show(hand.keys?'Shift + arrows to swap. Enter to turn.':'Slide bowls to swap. Tap a rim to turn it.')
+   else if(m.turns<2)show(hand.keys?'Shift + arrows to swap. Enter to turn.':handWords('Slide bowls to swap. Tap a rim to turn it.'))
    else if(m.turns<6)show('A picture in the water. The rims turn against each other.')
    else if(m.turns<13||m.order.some((id,n)=>id!==n))show('Slide the tree to the left bank. The falls run down the middle.')
    else if(m.turns<20)show('Turning two neighbors once each leaves their pictures still.')

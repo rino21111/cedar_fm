@@ -1,3 +1,8 @@
+/* A mouse clicks where a finger taps. Hints are written for the finger. */
+window.handWords=(()=>{
+ const finger=typeof matchMedia==='function'?matchMedia('(pointer:coarse)'):null
+ return text=>!finger||finger.matches?text:text.replace(/\b([Tt])ap\b/g,(_,t)=>t==='T'?'Click':'click')
+})()
 /* Ink on the equipment. A column is a bitmask, top row first. These
    grew out of the lettering on the synth. The open C, flat-backed D,
    dotted zero, foot on the 1 and diagonal of the 2 matter in clues. */

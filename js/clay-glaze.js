@@ -749,7 +749,7 @@ window.ClayFinish=(()=>{
   }
   function prompt(){
    if(c.loaded){
-    if(dirtyFoot(c))return 'Glaze on the foot may stick. Tap a time to fire.'
+    if(dirtyFoot(c))return handWords('Glaze on the foot may stick. Tap a time to fire.')
     return 'Choose a time to fire the piece.'
    }
    if(drag?.kind==='turn')return 'Turn the piece by hand.'

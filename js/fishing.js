@@ -836,18 +836,18 @@
    if(until>time){text(flash);return}
    if(phase==='ready'){
     // Anyone who has remembered the cork came here for it, not for a fish.
-    if(keyInWater()&&discover.corkMemory)text(keys?'Aim for the red cork · hold Space for distance':'Tap the red cork to cast to it')
-    else if(!seen)text(keys?'Aim ahead of a fish · hold Space for distance':'Tap the water just ahead of a fish')
+    if(keyInWater()&&discover.corkMemory)text(keys?'Aim for the red cork · hold Space for distance':handWords('Tap the red cork to cast to it'))
+    else if(!seen)text(keys?'Aim ahead of a fish · hold Space for distance':handWords('Tap the water just ahead of a fish'))
     else text('')
    }else if(phase==='snag')text(held?'':keys?'Hold Space to wind in':'Hold to wind in')
    else if(phase==='key')text('Boathouse key · No. 07')
    else if(phase==='aim')text(seen?'':'Release to cast')
    else if(phase==='wait'){
     const a=suitor()
-    if(a?.mood==='doubt')text((book.total||0)<4?keys?'It’s wary · Space to twitch':'It’s wary · tap the float to twitch it':'')
+    if(a?.mood==='doubt')text((book.total||0)<4?keys?'It’s wary · Space to twitch':handWords('It’s wary · tap the float to twitch it'):'')
     else if(a||selected)text(seen?'':'Here it comes · wait for the float to sink')
-    else text(seen||age()<1.6?'':keys?'Space to twitch · R to wind in':'Tap the float to twitch it, or cast again')
-   }else if(phase==='bite')text(seen?'':keys?'Space to strike':'Tap to strike',true)
+    else text(seen||age()<1.6?'':keys?'Space to twitch · R to wind in':handWords('Tap the float to twitch it, or cast again'))
+   }else if(phase==='bite')text(seen?'':keys?'Space to strike':handWords('Tap to strike'),true)
    else if(phase==='fight'){
     const f=fighting
     // Always name the side. The fish is quick and the reason is visible.

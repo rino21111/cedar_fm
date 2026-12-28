@@ -6,7 +6,7 @@ const {join}=require('node:path')
 
 function game(){
  const systems=[]
- const world={CedarLibrary:{hasBooks:()=>false},Discover:{rooms:{},add:entry=>systems.push(entry),each:(k,...args)=>systems.forEach(e=>e[k]?.(...args))}}
+ const world={handWords:t=>t,CedarLibrary:{hasBooks:()=>false},Discover:{rooms:{},add:entry=>systems.push(entry),each:(k,...args)=>systems.forEach(e=>e[k]?.(...args))}}
  world.window=world
  for(const name of ['home','pantry','mise'])
   runInNewContext(readFileSync(join(__dirname,'../js/'+name+'.js'),'utf8'),world,{filename:name+'.js'})

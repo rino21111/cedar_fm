@@ -330,7 +330,7 @@ window.CedarSounds=(()=>{
    function fill(){
     guide=group==='Tapes'&&items.some(t=>t.id.startsWith('tape'))?'A live slot changes when you record over it.':
      group==='Samples'&&!items.some(t=>!t.whole&&t.id.startsWith('cut-'))?'Keep a cut on the pocket recorder to add it here.':
-     'Listen on the left. Tap a name to use it.'
+     handWords('Listen on the left. Tap a name to use it.')
     if(selected&&reset&&(!active||active.missing))guide='Missing recording. Pick a sound or restore the drum.'
     stop()
     for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.textContent===group))
@@ -345,7 +345,7 @@ window.CedarSounds=(()=>{
      use.dataset.sound=item.id
      use.setAttribute('aria-pressed',String(selected===item.id))
      el(use,'strong',null,item.name)
-     el(use,'small',null,item.missing?'Unavailable · Tap to retry':item.detail)
+     el(use,'small',null,item.missing?handWords('Unavailable · Tap to retry'):item.detail)
      if(selected===item.id)row.dataset.selected='yes'
     }
     const sel=rows.querySelector('[data-selected]')

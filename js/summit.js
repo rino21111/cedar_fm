@@ -1245,7 +1245,7 @@
     const lines=single?'Find a constellation at the telescope to make a song for the valley.':
      !chart?relayLog(s):company()?company().label+' '+company().doing+'.':onAir()?'Playing on 94.7 FM at home.':chart?.id==='northlight'?'Broadcast the northern lights across the valley.':'Send this song to the receiver at home.'
     if(edit){
-     paragraph(g,0,-47,'Tap or draw a melody. Tap a star again to lift it.',29,'#f3dcb8')
+     paragraph(g,0,-47,handWords('Tap or draw a melody. Tap a star again to lift it.'),29,'#f3dcb8')
      button(-71,11,126,'Bar '+(edit.bar+1)+' of 2',changeBar)
      button(71,11,126,edit.playing?'Stop':'Preview',preview)
      button(-71,66,126,'Original',original)

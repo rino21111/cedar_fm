@@ -118,7 +118,7 @@ function grill(plated=false){
  const tag=()=>({getContext:()=>pen,getBoundingClientRect:view,setPointerCapture:noop,focus:noop,setAttribute:noop})
  const nodes={},el=key=>nodes[key]??=tag()
  const listeners={addEventListener:noop,removeEventListener:noop}
- const ctx={window:{...listeners},document:{...listeners,createElement:tag},GrillHeat:window.GrillHeat,
+ const ctx={window:{...listeners},handWords:t=>t,document:{...listeners,createElement:tag},GrillHeat:window.GrillHeat,
   Coals:{closeup:noop},WeatherArt:{grade:noop,hour:()=>({night:0}),settle:(g,s,night,draw)=>draw(g)},Scene:{art:()=>({width:960,height:540})},SceneRaster:{prepare:noop},
   CookFish:{cut:()=>'',span:()=>200,deep:()=>false,draw:noop},
   ResizeObserver:class{observe(){} disconnect(){}},requestAnimationFrame:noop,cancelAnimationFrame:noop}

@@ -1275,7 +1275,7 @@
     if(!d.glassFlow)return 'Follow the dry copper feed to the red wheel.'
     if(!ready())return 'Grow '+field[page].name.toLowerCase()+' at the potting bench.'
     if(arranged())return 'One ripple writes a tune for the train radio.'
-    return 'Tap the pond. One ripple must play this tune.'
+    return handWords('Tap the pond. One ripple must play this tune.')
    }
    function announce(){
     const where=reeds[page].map((p,i)=>{

@@ -269,21 +269,21 @@
   function tip(){
    switch(p.phase){
     case 'fire':
-     if(!fire.fuel)return keyboard?'Space to strike a match':'Tap the kindling to light it'
+     if(!fire.fuel)return keyboard?'Space to strike a match':handWords('Tap the kindling to light it')
      if(!p.returnTo)return keyboard?'Enter for dough':''
-     return keyboard?'Space for fire · F for flour · Enter to continue':test?'':'Tap the stone to test with flour'
+     return keyboard?'Space for fire · F for flour · Enter to continue':test?'':handWords('Tap the stone to test with flour')
     case 'dough':
      if(keyboard)return p.dough.holes.length?'Space to pinch':'← → move · Space pull · ↓ tuck'
-     return p.dough.holes.length?'Tap to pinch':p.dough.pulls?'':'Drag to stretch'
+     return p.dough.holes.length?handWords('Tap to pinch'):p.dough.pulls?'':'Drag to stretch'
     case 'sauce':case 'cheese':case 'top':case 'glaze':
      return dishes.find(([kind])=>kind===p.tool)?.[1]||(keyboard?'Pick a bowl by its letter':'Pick a bowl')
     case 'bake':
      if(checking)return ''
      if(keyboard)return 'Space turns · Shift + ← → slides · ↑ lifts'
-     return time-fromTime<4?'Tap to turn · drag to slide · hold to lift':''
+     return time-fromTime<4?handWords('Tap to turn · drag to slide · hold to lift'):''
     case 'cut':
      if(honeyMode)return keyboard?'Arrows to aim · Space to drizzle · Enter to cut':'Wildflower honey'
-     if(canDrizzle())return keyboard?'H for honey · arrows to aim · Space to cut':'Swipe to cut · tap honey to drizzle'
+     if(canDrizzle())return keyboard?'H for honey · arrows to aim · Space to cut':handWords('Swipe to cut · tap honey to drizzle')
      return (keyboard?'Arrows to aim · Space to cut':'Swipe to cut')+' · '+p.cuts.length+'/3'
    }
   }

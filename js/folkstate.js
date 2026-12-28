@@ -72,7 +72,7 @@ window.CedarFolkState=function CedarFolkState(connection){
    const name=document.querySelector('#sizeBtn b'),detail=document.querySelector('#sizeBtn span')
    const names=['Normal','Big','Huge','Vast']
    if(name)name.textContent='Field: '+names[index]
-   if(detail)detail.textContent=w.TC+' × '+w.TR+' tiles. Tap for '+(names[index+1]?'a bigger field':'the usual size')
+   if(detail)detail.textContent=w.TC+' × '+w.TR+handWords(' tiles. Tap for ')+(names[index+1]?'a bigger field':'the usual size')
   }
   return true
  }
