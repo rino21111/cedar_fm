@@ -382,6 +382,9 @@ function works(s,api){
   }
   function control(i,t,dir=1){
    if(s.discover.sluiceOpen){
+    // The plaque that opened the gates is the organ's now. A second press
+    // straight after the first shouldn't skip the news.
+    if(t-pull<2)return
     if(i===5)instrument(s,api)
     if(i===4)glass(s,api)
     return

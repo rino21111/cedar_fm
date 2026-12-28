@@ -962,8 +962,8 @@ window.Pancakes=(()=>{
    if(confirm)return 'Start over with a clean bowl?'
    if(t<until)return msg
    if(q.phase==='mix'){
-    if(keys)return 'Hold F for flour or M for milk. E cracks the egg. Hold Space to whisk.'
-    return q.egg&&q.milk&&q.flour?'Whisk in circles in the bowl. Leave a few small lumps.':
+    if(q.egg&&q.milk&&q.flour)return (keys?'Hold Space to whisk.':'Whisk in circles in the bowl.')+' Leave a few small lumps.'
+    return keys?'Hold F for flour or M for milk. E cracks the egg.':
      handWords('Hold the bag or jug to measure. Tap the egg and whisk in circles.')
    }
    if(q.phase==='pan'){

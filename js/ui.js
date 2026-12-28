@@ -144,6 +144,19 @@ function show(title,i,fn,size='',type='panel'){
  host.scrollTop=0
 }
 modal.addEventListener('cancel',e=>{e.preventDefault();close()})
+// The last button of one step sits where the first of the next one appears.
+// A double click on a recipe card should finish one step, not two.
+let pressed={at:-1e4}
+for(const type of ['pointerup','click'])modal.addEventListener(type,e=>{
+ // Keys click too, and never by accident. A finger acts on its release.
+ if(type==='click'?!e.detail:e.pointerType!=='touch')return
+ const button=e.target.closest?.('.v60-card nav button'),label=button?.textContent
+ const {at,x,y}=pressed
+ if(button&&pressed.label&&pressed.label!==label&&e.timeStamp-at<350&&Math.hypot(e.clientX-x,e.clientY-y)<14){
+  e.stopImmediatePropagation();e.preventDefault();return
+ }
+ pressed={at:e.timeStamp,x:e.clientX,y:e.clientY,label}
+},true)
 modal.addEventListener('click',e=>{
  if(e.target===modal){
   const r=modal.getBoundingClientRect()
