@@ -453,10 +453,11 @@ function chart(g,dark){
    p('#000',788,527,791,522,830,532,826,538)
    p('#000',425,371,439,371,421,406,306,478,271,465)
   }
+  // Fog stays in the valley below, so it never dims them.
   // The shafts are off the boards well before the windows go dark.
   const last=1-1.6*WeatherArt.hour(s).night
   if(last<=0)return
-  g.globalAlpha=(dawn?.68:.82)*(1-1.14*s.rain)*(1-.88*ValleyDay.at(s).fog)*last
+  g.globalAlpha=(dawn?.68:.82)*(1-1.14*s.rain)*last
   g.drawImage(sun,0,0)
  }
  function observatory(g,s,key){

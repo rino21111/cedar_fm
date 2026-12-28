@@ -461,7 +461,8 @@ window.WeatherArt=(()=>{
  // Places with a view of their own: the halt with its train in, the yard
  // over the eaves and the mouth of the boathouse. Storm cloud goes behind
  // whatever is painted against their sky, on the same 1280-wide grid.
- // `at` is [middle of the storm, horizon, lowest it reaches], in stage units.
+ // `at` is [middle of the storm, horizon, lowest it reaches, depth of any
+ // valley fog], in stage units.
  const fronts=new Map()
  // Fair-weather heaps would shine through under the dark deck.
  function pall(a,w,horizon,amount,night){
@@ -473,9 +474,9 @@ window.WeatherArt=(()=>{
  }
  let squall
  function front(g,plate,key,s,t,night,at,fade=1,x=0,y=0,k=.75){
-  const w=air(s)
-  if(!w||cover(w)*fade<.02)return
-  const [cx,horizon,end]=at,E=round(end*4/3)
+  const w=air(s),[cx,horizon,end,span]=at
+  if(!w||max(cover(w),span?w.fog:0)*fade<.02)return
+  const E=round(end*4/3)
   let cut=fronts.get(key)
   if(cut?.plate!==plate){
    const c=sheet(1280,E)
@@ -505,7 +506,9 @@ window.WeatherArt=(()=>{
   a.clearRect(0,0,1280,424)
   a.save();a.scale(4/3,4/3)
   pall(a,w,horizon,.85,night)
-  high(a,w,t,night,false,0,960,cx,horizon,-15)
+  const gold=!night&&(s.minute<510||s.minute>1020)
+  high(a,w,t,night,gold,0,960,cx,horizon,-15)
+  if(span&&w.fog)low(a,w,t,night,gold,0,960,cx,horizon,span)
   a.restore()
   a.globalCompositeOperation='destination-in';a.drawImage(cut.matte,0,0)
   // drawImage leaves the rows below a short matte alone.

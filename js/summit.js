@@ -385,18 +385,31 @@
    return [l+(l2-l)*q,r+(r2-r)*q]
   }
   const bands=Array.from({length:h},(_,j)=>edge(j*.75,1))
+  const skyline=[]
   let peak=1
   for(let i=0;i<w;i++){
    const x=i*.75
    if(x>peaks[peak][0])peak++
    const [l,ly]=peaks[peak-1],[r,ry]=peaks[peak]
    const crest=ly+(ry-ly)*(x-l)/(r-l)
-   // Find the first snow or dark rock inside the narrow skyline band.
-   let roof=crest
-   for(let y=crest-4;y<=crest+5;y+=.75){
-    const p=4*(i+floor(y/.75)*w)
-    if(v[p]>8||v[p+2]<119+(y-194)*1.7){roof=y;break}
+   // The night sky brightens evenly toward the ridge. The mountain begins
+   // where that stops. A star breaks it too, but only for a pixel or two.
+   const rock=j=>{
+    const p=4*(i+j*w)
+    return v[p]>27||abs(v[p+2]-119-(j-253)*1.55)>19
    }
+   let top=round((crest-6)/.75)
+   for(const end=top+32;top<end;top++){
+    let solid=0
+    for(let n=0;n<6;n++)solid+=rock(top+n)
+    if(rock(top)&&solid>3)break
+   }
+   skyline.push(top)
+  }
+  for(let i=0;i<w;i++){
+   // One stray column in the ridge follows its neighbors.
+   const x=i*.75,near=skyline.slice(max(0,i-4),i+5).sort((a,b)=>a-b),usual=near[near.length>>1]
+   const roof=(abs(skyline[i]-usual)>2?usual:skyline[i])*.75
    for(let j=0;j<h;j++){
     const y=j*.75,b=(j*w+i)*4
     if(y<roof){v[b+3]=0;continue}
@@ -430,7 +443,9 @@
      bg+=(107+sun*120-bg)*lake
      d+=(162+sun*91-d)*lake
      if(x>384&&x<875&&y>383&&y<424&&(blue<2*g+9||y<388||red>28&&blue<98)){
-      a=48+red*.89;bg=48+g*.59;d=58+blue*.38
+      // The last few feet run in among the firs.
+      const span=clamp((875-x)/21)
+      a+=(48+red*.89-a)*span;bg+=(48+g*.59-bg)*span;d+=(58+blue*.38-d)*span
      }
      if(y>442&&y<475&&x>211&&x<348){
       const land=clamp((471-y)/12)*clamp((red-blue*.57)/13)
@@ -462,6 +477,79 @@
   }
   daylight=c.canvas
   return daylight
+ }
+ // Fog in the valley is a floor of cloud from up here. The near firs, the
+ // house and the deck of the bridge stand clear of it. Each fir hides all
+ // that is behind it, so follow the tops down each column of the painting.
+ let clear,floorTile,floorKey
+ function standing(sky){
+  if(clear)return clear
+  const w=1280,h=720,c=make(w,h)
+  c.drawImage(sunlit(sky),0,0,w,h)
+  let pixels
+  try{pixels=c.getImageData(0,0,w,h)}
+  catch(e){
+   if(e.name!=='SecurityError')throw e
+   return
+  }
+  const v=pixels.data
+  const fir=k=>v[k+1]>v[k+2]*1.12&&v[k]>v[k+2]*.62
+  // Where the nearest trees could begin along each part of the shoreline,
+  // and the water's edge below them.
+  function crowns(from,to,start,end){
+   const top=[]
+   for(let i=from;i<to;i++){
+    let j=round(start(i)),run=0
+    for(;j<end;j++){
+     run=fir((j*w+i)*4)?run+1:0
+     if(run>2){j-=2;break}
+    }
+    top.push(j)
+   }
+   // Follow each crown down at the slope of a fir, so that the gaps in
+   // its branches close up and a lone lit twig behind it adds nothing.
+   const wide=top.map((_,i)=>max(...top.slice(max(0,i-1),i+2))),solid=[]
+   for(let i=0;i<top.length;i++){
+    let y=h
+    for(let d=-14;d<=14;d++)if(wide[i+d]!==undefined)y=min(y,wide[i+d]+abs(d)*2.6)
+    solid[i]=y
+   }
+   return (i,j)=>j<end&&j>=solid[i-from]+(fir((j*w+i)*4)?0:3)
+  }
+  const left=crowns(0,560,x=>x<90?385:x<215?425+(x-90)*.1:x<300?437+(x-215)*1.7:582,h)
+  const middle=crowns(560,770,x=>588+(x-560)*.68,h)
+  const right=crowns(1090,w,x=>x<1166?575-(x-1090)*1.45:412,574)
+  const corner=crowns(1100,w,()=>632,h)
+  for(let i=0;i<w;i++)for(let j=0;j<h;j++){
+   const k=(j*w+i)*4,deck=i>556&&i<1166&&j>496&&j<520&&(j>509||v[k]>v[k+2]*.8)
+   // Mist laps at the foot of the far bank.
+   const foot=clamp((574-j)/15)*clamp((i-1096)/22)
+   v[k+3]=deck||(i<560?left(i,j):i<770?middle(i,j):i>=1100&&corner(i,j))?255:i>=1090&&right(i,j)?255*foot:0
+  }
+  c.putImageData(pixels,0,0)
+  return clear=c.canvas
+ }
+ function undercast(g,sky,s,fog,t,dark){
+  const front=standing(sky)
+  if(!front)return
+  const c=floorTile??=make(1280,720),late=dark?0:WeatherArt.hour(s).night
+  // It sinks as it thins, and the lower ridges come out first.
+  const sink=(1-fog)*34,ink=dark?'violet':s.minute<510||s.minute>1020?'morning':'blue'
+  // The quickest bank takes a fifth of a second to cross one pixel.
+  const now=floor(t*6)/6,key=[now,fog.toFixed(3),ink].join()
+  if(key!==floorKey){
+   floorKey=key
+   c.clearRect(0,0,1280,720)
+   c.save();c.scale(4/3,4/3)
+   // Nearer banks are taller and slide faster. Dark hilltops show between
+   // the far ones, and the lake is hidden under the near ones.
+   for(const [y,h,speed,start,period,thick] of [[252,42,.6,60,390,.8],[270,76,1,300,528,.85],[306,106,1.6,95,576,1],[338,106,2.1,390,576,1],[378,130,2.8,190,768,1],[436,150,3.8,560,768,1]])
+    WeatherArt.bank(c,ink,0,960,y+sink,h,start+now*speed,min(1,fog*1.25)*thick,period)
+   c.restore()
+   c.globalCompositeOperation='destination-out';c.drawImage(front,0,0)
+   c.globalCompositeOperation='source-over'
+  }
+  g.save();g.globalAlpha*=1-.5*late;g.drawImage(c.canvas,0,0,960,540);g.restore()
  }
  // Looking back across the valley reverses the train's travel. Its
  // service clock and the long stop every third crossing match the deck.
@@ -608,6 +696,8 @@
    if(x<y*.8+121||twinkle<.34)continue
    rect(g,x,y,round(7*twinkle),1,dark?'#8ac8f997':'#fffbcdc2')
   }
+  const weather=s.air||ValleyDay.at(s)
+  if(weather.fog>.02)undercast(g,sky,s,weather.fog,s.calm?1:t,dark)
   const train=crossing(g,s,t,dark)
   Neighbors.lamps(g,s,dark,'summit')
   hillside(g,s,t,dark,pulse)
