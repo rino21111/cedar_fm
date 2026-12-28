@@ -949,9 +949,13 @@
    place.landscape(ctx,terrain,s,v,t,night,dawn)
    ctx.restore()
   }else if(openAir){
-   Woods.background(ctx,a,s,v,t,night,dawn)
-   if(r!=='island')WeatherArt.overlook(ctx,a,s,t,night)
-   WeatherArt.wetGround(ctx,s,t,night)
+   // With its train in, the halt is a second whole painting, laid over
+   // this one with the platform. Don't paint both.
+   if(!(r==='halt'&&s.discover?.nightLine&&window.Discover?.art('haltline'))){
+    Woods.background(ctx,a,s,v,t,night,dawn)
+    if(r!=='island')WeatherArt.overlook(ctx,a,s,t,night)
+    WeatherArt.wetGround(ctx,s,t,night)
+   }
    if(r==='lake'||r==='island'&&s.islandArt==='refined')v.shore.ground(ctx,night)
   }else if(place&&!place.houseWindows){
    const original=raster.plate(a,null,width,place.furnishFor?.(s)??place.furnish)
@@ -1162,7 +1166,7 @@
   Daylight.floor(ctx,s,night,dawn)
   }
   const props=g=>window.Discover?.paint('under',g,s,v,t,night,dawn)
-  if(openAir&&!place?.landscape&&r!=='halt')WeatherArt.settle(ctx,s,night,props)
+  if(openAir&&!place?.landscape&&r!=='halt')WeatherArt.settle(ctx,s,night,props,whole?null:[from,0,to-from,540])
   else props(ctx)
   // Lit glass goes on after the dusk, but behind whoever stands in front.
   if(openAir&&!place?.landscape)window.Discover?.paint('lit',ctx,s,v,t,night,dawn)

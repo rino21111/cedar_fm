@@ -481,7 +481,9 @@ window.WeatherArt=(()=>{
   wash(a,0,horizon,960,58,low,low+'00')
   a.globalAlpha=1
  }
- let squall
+ // One sky for the day and one for the night, as dusk shows both. Like
+ // the views above, ten looks a second are enough.
+ const squalls=[]
  function front(g,plate,key,s,t,night,at,fade=1,x=0,y=0,k=.75){
   const w=air(s),[cx,horizon,end,span]=at
   if(!w||max(cover(w),span?w.fog:0)*fade<.02)return
@@ -510,18 +512,21 @@ window.WeatherArt=(()=>{
    fronts.set(key,cut)
   }
   if(!cut.matte)return
-  squall??=sheet(1280,424)
-  const a=squall
-  a.clearRect(0,0,1280,424)
-  a.save();a.scale(4/3,4/3)
-  pall(a,w,horizon,.85,night)
-  const gold=!night&&(s.minute<510||s.minute>1020)
-  high(a,w,t,night,gold,0,960,cx,horizon,-15)
-  if(span&&w.fog)low(a,w,t,night,gold,0,960,cx,horizon,span)
-  a.restore()
-  a.globalCompositeOperation='destination-in';a.drawImage(cut.matte,0,0)
-  // drawImage leaves the rows below a short matte alone.
-  a.clearRect(0,E,1280,424);a.globalCompositeOperation='source-over'
+  const sky=squalls[+!!night]??={a:sheet(1280,424)},a=sky.a
+  const now=[key,at,Math.floor(t*10),Math.floor(s.minute),w.flash,...[s.rain||0,w.storm,w.rain,w.fog,w.heat,w.cold,w.dew].map(v=>round(v*100))].join()
+  if(sky.cut!==cut||sky.now!==now){
+   sky.cut=cut;sky.now=now
+   a.clearRect(0,0,1280,424)
+   a.save();a.scale(4/3,4/3)
+   pall(a,w,horizon,.85,night)
+   const gold=!night&&(s.minute<510||s.minute>1020)
+   high(a,w,t,night,gold,0,960,cx,horizon,-15)
+   if(span&&w.fog)low(a,w,t,night,gold,0,960,cx,horizon,span)
+   a.restore()
+   a.globalCompositeOperation='destination-in';a.drawImage(cut.matte,0,0)
+   // drawImage leaves the rows below a short matte alone.
+   a.clearRect(0,E,1280,424);a.globalCompositeOperation='source-over'
+  }
   g.save();g.globalAlpha*=fade;g.imageSmoothingEnabled=false
   g.drawImage(a.canvas,0,0,1280,E,x,y,1280*k,E*k);g.restore()
  }
@@ -545,7 +550,7 @@ window.WeatherArt=(()=>{
   station:[[275,445,101,3,359],[249,451,48,2,359],[602,418,43,2,341]]
  }
  const poolMask=new Map(),depthOf=h=>Math.ceil(h*1.6*8/3)*.75
- let mirror
+ let mirror,mirrored,mirrorAt=0
  function pool(g,s,x,y,w,h,mirror,row,wet,t,night){
   const key=s.room+x
   let shore=poolMask.get(key)
@@ -604,13 +609,20 @@ window.WeatherArt=(()=>{
    if(!list.length)return
    // Painting a canvas onto itself copies all of it, every time. Take the
    // few rows each pool mirrors in one go, before the first is painted.
+   // Reading the view back is slow, and trees and cloud hardly stir, so
+   // ten looks a second are enough. The ripples still move every frame.
    mirror??=sheet(368,320)
-   mirror.setTransform(1,0,0,1,0,0);mirror.clearRect(0,0,368,320)
+   const now=performance.now(),place=[s.room,night,g.canvas.width].join()
+   const look=place!==mirrored||now-mirrorAt>95||now<mirrorAt
+   if(look){
+    mirrored=place;mirrorAt=now
+    mirror.setTransform(1,0,0,1,0,0);mirror.clearRect(0,0,368,320)
+   }
    let row=0
    const at=list.map(([x,y,w,h,anchor])=>{
     const rows=depthOf(h),sy=max(1,snap(2*anchor-y-rows/2)),from=row
     const wide=round(w*8/3),tall=round(rows*4/3)
-    mirror.drawImage(g.canvas,round((x-w)*4/3),round(sy*4/3),wide,tall,0,from,wide,tall)
+    if(look)mirror.drawImage(g.canvas,round((x-w)*4/3),round(sy*4/3),wide,tall,0,from,wide,tall)
     row+=tall+1
     return from
    })
@@ -734,7 +746,10 @@ window.WeatherArt=(()=>{
  // nightfall, so they don't shine against a dimmed view. The tint stays
  // on the paint itself, never on the ground around it.
  // A box, in the scene's own units, keeps the work to a corner of it.
- let layer,patch
+ // Something settled may settle a part of itself, so each level down has
+ // sheets of its own: a small one, and one for most of a room.
+ const sheets={}
+ let level=0
  function settle(g,s,night,draw,box){
   const u=hour(s)
   if(night||u.night<.02&&u.rain<.02){draw(g);return}
@@ -746,16 +761,17 @@ window.WeatherArt=(()=>{
    if(w<=0||h<=0)return
   }
   // The corner gets a sheet of its own size, not one as wide as the room.
-  const to=box?patch??=document.createElement('canvas').getContext('2d'):layer??=document.createElement('canvas').getContext('2d')
-  const c=to.canvas
-  if(box?c.width<w||c.height<h:c.width!==w||c.height!==h){c.width=box?max(c.width,w):w;c.height=box?max(c.height,h):h}
+  const name=level+(w*h>width*height/3?'room':'corner')
+  const to=sheets[name]??=document.createElement('canvas').getContext('2d'),c=to.canvas
+  if(c.width<w||c.height<h){c.width=max(c.width,w);c.height=max(c.height,h)}
   to.setTransform(1,0,0,1,0,0)
   to.save()
-  if(box){to.beginPath();to.rect(0,0,w,h);to.clip()}
+  to.beginPath();to.rect(0,0,w,h);to.clip()
   to.clearRect(0,0,w,h)
   to.save()
   to.setTransform(m.a,m.b,m.c,m.d,m.e-x,m.f-y);to.imageSmoothingEnabled=g.imageSmoothingEnabled
-  draw(to)
+  level++
+  try{draw(to)}finally{level--}
   to.restore()
   to.globalCompositeOperation='source-atop'
   // Rain takes the color out of the view, so mute these by as much. A wet
