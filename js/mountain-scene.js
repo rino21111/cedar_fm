@@ -91,7 +91,9 @@ window.MountainScene=(()=>{
     if(W.id==='sleepingstones'&&e.type==='land'&&a.on?.kind==='boulder'&&e.force>.35)Climb.encounter(s,e.x)
     if(s.calm)continue
     if(e.type==='burst')burst={...e,age:0}
-    const broken=e.type==='break',splash=a.wet||e.type==='spray'||d.water&&e.y>d.water-71
+    // The banks are dry. Only what floats on the water throws it about.
+    const afloat=d.water&&(e.y>d.water-12||a.on?.kind==='drift')
+    const broken=e.type==='break',splash=a.wet||e.type==='spray'||afloat
     const ice=e.type==='shatter',leaves=e.type==='spring',wide=e.p?e.p.r-e.p.l:ice?20:16
     const cold=e.p?e.p.kind==='snow':ice||splash||sky&&e.type!=='slip'
     const count=broken?28:ice?18:leaves||e.type==='hit'?14:splash?13:e.type==='wedge'||e.type==='slip'?11:e.type==='land'?5+6*e.force:4

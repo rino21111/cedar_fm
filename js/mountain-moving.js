@@ -348,10 +348,23 @@ window.MountainMoving=(()=>{
    }
   }
   function flag(g,x,y,t,clock){
-   let v=0;for(const z of G.winds)if(x>z.l-60&&x<z.r+60&&y>z.t-60&&y<z.b+60)v=MountainGround.gust(z,clock)
-   const f=clamp(abs(v)/150),d=v<0?-1:1
+   let v=0,d=1;for(const z of G.winds)if(x>z.l-60&&x<z.r+60&&y>z.t-60&&y<z.b+60){v=MountainGround.gust(z,clock);d=(v||z.v)<0?-1:1}
+   const f=clamp(abs(v)/150)
    g.fillStyle='#3a2c46';g.fillRect(x,y-66,5,66);g.fillStyle='#ffc07e';g.fillRect(x,y-65,2,65)
-   // Slack it hangs down the pole. A gust lifts it out straight.
+   if(f<.09){
+    // Slack, the free end drops and the cloth gathers in folds by the pole.
+    const kick=f*46,sway=.9*sin(t*1.3+x)
+    for(let k=0;k<38;k++){
+     const u=k/38,w=round(2+7*min(1,k/17)**.8+.7*sin(k*.3)*u),from=k<21?0:round((k-21)*.36),off=round((sway+kick)*u*u)
+     for(let i=from;i<w;i++){
+      const fold=3+floor(k*.06),low=k>35||i===from&&k>21
+      g.fillStyle=low?'#8c2c43':i===w-1?'#ffca69':i===fold?'#a93238':i>fold?'#ff6f33':'#e9472b'
+      g.fillRect(d>0?x+5+off+i:x-1-off-i,y-64+k,1,1)
+     }
+    }
+    return
+   }
+   // A gust lifts it out straight.
    let px=x+(d>0?5:-1),py=y-64
    for(let j=0;j<34;j++){
     const lift=clamp(f*1.25-(j/34)*.18),wave=sin(j*.3-t*(5+9*f))*(1+2.6*f)*j/34
