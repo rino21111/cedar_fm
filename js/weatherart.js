@@ -444,7 +444,7 @@ window.WeatherArt=(()=>{
   const gold=!night&&(s.minute<510||s.minute>1020)
   a.clearRect(0,0,1280,424)
   a.save();a.scale(4/3,4/3)
-  if(!night)pall(a,w,h,.6*(1-hour(s).night))
+  if(!night)pall(a,w,h,.85*(1-hour(s).night))
   high(a,w,t,night,gold,0,960,cx,h,-15)
   a.globalAlpha=r==='spring'?.43:.68
   low(a,w,t,night,gold,0,960,cx,h,span)
@@ -469,7 +469,11 @@ window.WeatherArt=(()=>{
   const cloud=cover(w)
   if(cloud<.01)return
   a.globalAlpha=cloud*amount
-  wash(a,0,-15,960,horizon+40,night?'#0d1436':'#33425f',night?'#1d2c63':'#7d8fa8')
+  // Let it go gently below the horizon. Cut off square, it ruled a line
+  // across the hills.
+  const low=night?'#1d2c63':'#7d8fa8'
+  wash(a,0,-15,960,horizon+15,night?'#0d1436':'#33425f',low)
+  wash(a,0,horizon,960,58,low,low+'00')
   a.globalAlpha=1
  }
  let squall

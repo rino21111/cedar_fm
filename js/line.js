@@ -330,6 +330,14 @@ function view(g,s){
   rect(g,snap(v),snap(h),2+j%4,.75,day?'#fff6dd':'#ffd890')
  }
  g.globalAlpha=1
+ // The fog on the platform runs on down the valley. It slides past slower
+ // than the firs, and lies thickest where the water is.
+ const air=ValleyDay.at(s),gold=day&&(s.minute<510||s.minute>1020)
+ if(air.fog>.02){
+  g.save();g.globalAlpha=air.fog*(day?.4:.16)
+  rect(g,0,145,960,100,day?gold?'#efdccf':'#e6edf2':'#6683b4');g.restore()
+ }
+ WeatherArt.low(g,air,t,!day,gold,0,960,480-z*.42,222,84)
  trees(g,z,firs)
  if(day){
   WeatherArt.grade(g,0,145,960,100,s)
