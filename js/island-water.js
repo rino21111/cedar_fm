@@ -176,7 +176,7 @@ window.IslandWater=(()=>{
    const x=round((1-light)*454+light*772+(noise(i*53)-.5)*(221+v*720))
    const flash=max(0,sin(t*(1.3+noise(i+27))+i*2.37)-.54)
    if(!flash)continue
-   a.globalAlpha=flash*wind*(1.4-s.rain)
+   a.globalAlpha=min(1,flash*wind*(night?1.4*WeatherArt.moonshine(s):1.4-s.rain))
    dot(x,y,night?'#a8ddff':'#fffdd2',4+noise(i)*23)
    if(i%3===0)dot(x+11,y-2,night?'#72b2f0':'#c9ffff',4)
   }

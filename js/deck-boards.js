@@ -17,7 +17,7 @@ window.DeckBoards=(()=>{
  ]
  const aperture=[280,-.84,.00012,gaps.map(([u,v])=>[u*.75,v*.75])]
  const flecks=[]
- let sunlight
+ let sunlight,moonlight
  // Project a point on the handrail onto the floor in painting pixels.
  const ray=(x,y)=>round(x+(aperture[1]+(x*.75-350)*aperture[2])*(y-374))
  function paint(g,night){
@@ -186,22 +186,25 @@ window.DeckBoards=(()=>{
   floor.width=2560;floor.height=346
   const g=floor.getContext('2d')
   g.translate(0,-374);paint(g,night)
-  if(night)beams(g,true)
-  else{
-   sunlight=document.createElement('canvas')
-   sunlight.width=2560;sunlight.height=346
-   const light=sunlight.getContext('2d')
-   light.translate(0,-374);beams(light,false)
-  }
+  const sheet=document.createElement('canvas')
+  sheet.width=2560;sheet.height=346
+  const light=sheet.getContext('2d')
+  light.translate(0,-374);beams(light,night)
+  if(night)moonlight=sheet
+  else sunlight=sheet
   return floor
  }
- // No sun reaches the boards once the rain has settled in, or once the
- // valley is dark.
+ // Neither light reaches the boards through rain cloud, nor the sun once
+ // the valley is dark.
  const reach=s=>max(0,1-1.6*s.rain)*(1-WeatherArt.hour(s).night)
  function draw(g,floor,s,t,night){
   g.save();g.scale(.75,.75)
   g.drawImage(floor,0,374)
-  if(!night){
+  if(night){
+   const moon=WeatherArt.moonshine(s)
+   g.globalAlpha*=moon
+   if(moon)g.drawImage(moonlight,0,374)
+  }else{
    const sun=reach(s)
    g.globalAlpha*=sun
    if(sun)g.drawImage(sunlight,0,374)

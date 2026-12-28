@@ -200,8 +200,11 @@ window.Woods=(()=>{
   const variant=Number(furnished)+'/'+Number(damp)+'/'+Pantry.variant(r,s)+'/'+Expansion.variant(r,s)+(r==='lake'?'/'+window.LowWater?.variant(s):'')
   return {key,variant,night,shaded,beach,yard,trail,falls,island,pass,damp}
  }
- const dappled=new Set(['yard','station','trail','camp','halt','haltline','shed','meadow','spring'])
- const shadeAt=(r,s)=>dappled.has(r)&&(r==='yard'||r==='trail'?s[r+'Art']==='refined':RoomArt.refined(s,r))?clamp(1.6*s.rain-.03):0
+ const dappled=new Set(['yard','station','trail','camp','halt','haltline','shed','meadow','spring','island'])
+ const moonshine=s=>window.WeatherArt?.moonshine?.(s)??1
+ // On these the moon leaves a bright path, which goes with it.
+ const moonlit=new Set(['lake','island'])
+ const shadeAt=(r,s,night)=>night&&moonlit.has(r)?1-moonshine(s):dappled.has(r)&&(['yard','trail','island'].includes(r)?s[r+'Art']==='refined':RoomArt.refined(s,r))?clamp(1.6*s.rain-.03):0
  const duskAt=({minute:m},night)=>night?1:clamp(Math.max((m-1064)/46,(373-m)/48))
  // A plate begun ahead of time, one stage for each step.
  let begun=null
@@ -219,7 +222,7 @@ window.Woods=(()=>{
  function ahead(r,img,night,s){
   // Dusk crosses from one painting to the other, so it needs both.
   const k=duskAt(s,night)
-  const now=[k<1&&look(r,false,s),k<1&&shadeAt(r,s)&&look(r,false,s,true),k&&look(r,true,s)].find(it=>it&&cache.get(it.key)?.variant!==it.variant)
+  const now=[k<1&&look(r,false,s),k<1&&shadeAt(r,s)&&look(r,false,s,true),k&&look(r,true,s),k&&shadeAt(r,s,true)&&look(r,true,s,true)].find(it=>it&&cache.get(it.key)?.variant!==it.variant)
   if(!now)return false
   const {key,variant}=now
   if(begun?.key!==key||begun.variant!==variant)begun={key,variant,work:stages(now,r,img,now.night,s)}
@@ -262,7 +265,7 @@ window.Woods=(()=>{
   if(island){
    IslandWater.paint(g)
    yield
-   IslandSand.paint(g)
+   IslandSand.paint(g,shaded)
    yield
    IslandPine.paint(g)
   }
@@ -320,6 +323,7 @@ window.Woods=(()=>{
    for(const [u,v] of [[-19,-17],[-9,8],[30,-5]])glow(g,u,v,10,'#301527ba')
    g.restore()
    props(g,0,x-35,y-83,72,89)
+   if(shaded&&['clean','balanced','refined'].includes(beach))beachWood.cloudy(g,1)
   }
   // Place finds in the painting before the sun, rain, and the conversion
   // to moonlight. The driveway alone uses a reflected background.
@@ -348,7 +352,8 @@ window.Woods=(()=>{
      if(r==='camp'){lake=clamp((y-211)/67)*clamp((299-x)/130)*clamp((432-y)/95);glint=58}
      if(r==='island'){lake=clamp((y-97)/70)*clamp((743-x)/212)*clamp((428-y)/70);glint=338}
      const dx=(x-glint)/(80+Math.max(0,y-150)*.36)
-     const moon=.282+blue*lake*(.148+.265/(1+dx*dx*2))
+     // Under rain cloud the water is only a little paler than the banks.
+     const moon=.282+blue*lake*(shaded?.17:.148+.265/(1+dx*dx*2))
      const sky=clamp((161-y)/88)*clamp((B-R+24)/103)
      let lamp=r==='yard'?clamp(1-Math.hypot(x-892,(y-139)*.78)/169):0
      if(r==='spring')lamp=clamp(1-Math.hypot(x-857,(y-307)*.82)/138)
@@ -579,6 +584,7 @@ window.Woods=(()=>{
  // Ripples on the water use the same texture as the still image. Move
  // isolated horizontal bands only, leaving the pilings and shore anchored.
  function lake(g,base,s,v,t,night,dusk){
+  const moon=moonshine(s)
   g.save();g.imageSmoothingEnabled=false
   if(s.beachArt==='refined')LakePines.sway(g,s,t,night)
   window.WeatherArt?.lake(g,base,s,v,t,night)
@@ -606,14 +612,13 @@ window.Woods=(()=>{
    const x=405+seed(i)*325,y=127+seed(i+3)*208
    const a=clamp(4*sin(t*(2.5+seed(i))+i*12)-3.14)
    if(a>0){
-    g.globalAlpha=a*(1-.85*s.rain)*wave
+    g.globalAlpha=a*(night?moon:1-.85*s.rain)*wave
     fill(g,x-4,y,9,1.4,'#f7ffff');fill(g,x,y-3,1,7,'#fffbd5')
    }
   }
   g.globalAlpha=1
-  const clear=clamp(1.2-s.rain*2)
-  if(night&&clear){
-   g.globalAlpha=clear
+  if(night&&moon){
+   g.globalAlpha=moon
    glow(g,568,25,45,'#93bcff5a');oval(g,568,25,10,10,'#ffeec8');oval(g,564,23,8.6,9,'#385589')
    g.globalAlpha=1
   }
@@ -667,9 +672,10 @@ window.Woods=(()=>{
   if(r==='trail'||r==='yard')Inlet.draw(g,s,v,t,night)
   if(r==='yard'){g.translate(960,0);g.scale(-1,1)}
   if(day)g.drawImage(day,0,0,w,540)
-  const shade=day&&shadeAt(r,s)
+  const shade=shadeAt(r,s),gloom=shadeAt(r,s,true)
   // The first drops fall while it is still being painted, a stage a frame.
-  if(shade&&(shade>.2||!ahead(r,img,false,s))){
+  const begin=(day&&shade||dark&&gloom)&&ahead(r,img,night,s)
+  if(day&&shade&&(shade>.2||!begin)){
    const shaded=plate(r,img,false,s,true)
    g.globalAlpha=shade;g.drawImage(shaded,0,0,w,540);g.globalAlpha=1
   }
@@ -679,8 +685,13 @@ window.Woods=(()=>{
   if(dark){
    g.globalAlpha=dusk;g.drawImage(dark,0,0,w,540);g.globalAlpha=1
   }
+  // Rain cloud hides the moon too, and the patches it leaves on the ground.
+  const wet=dark&&gloom&&(gloom>.2||!begin)&&plate(r,img,true,s,true)
+  if(wet){
+   g.globalAlpha=dusk*gloom;g.drawImage(wet,0,0,w,540);g.globalAlpha=1
+  }
   if(r==='lake'){
-   lake(g,dusk>.45?dark:day,s,v,t,night,dusk)
+   lake(g,dusk>.45?gloom>.5&&wet||dark:day,s,v,t,night,dusk)
    // A handful of stones can change between visits to the same bank.
    // Paint them before the shared light, without rebuilding the lake.
    window.Discover?.paint('terrain',g,s,v,t,night)

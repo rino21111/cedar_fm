@@ -247,12 +247,14 @@ window.BoathouseBay=(()=>{
     dot(x+3*f+noise(i)*18-9,425+i*2,'#ffad4b67',7+6*f)
    }
   }
-  if(s.rain<.6){
+  const moon=WeatherArt.moonshine(s)
+  if(moon){
+   g.globalAlpha=moon
    const x=838+round((s.calm?0:((v.viewCenter??480)-480)*.084))
    oval(x,117,9,9,'#ffeebc');oval(x-3,114,8,8,'#172a5f')
    for(let i=0;i<57;i++){
     const y=244+noise(i)*49
-    g.globalAlpha=.28+.22*sin(t*2.3+i)
+    g.globalAlpha=moon*(.28+.22*sin(t*2.3+i))
     dot(x+(noise(i+84)-.5)*(38+(y-243)*1.21),y,'#d3eaff',4+12*noise(i+395))
    }
    g.globalAlpha=1

@@ -47,23 +47,24 @@ window.IslandSand=(()=>{
   }
   return light/16
  }
- function bank(g){
+ // `shaded` is the same beach under cloud, with no light between the needles.
+ function bank(g,shaded){
   const {box,dot,noise,oval}=SceneRaster.pens(g)
   cloud??=SceneRaster.dapple(noise)
   const tones=['#8a534b','#a16052','#b87058','#c47758','#d6895b','#e99858',
    '#f1a562','#ffb85f','#ffbf70','#ffc778','#ffd581']
-  spots.length=0
+  if(!shaded)spots.length=0
   for(let y=494;y<720;y++){
    const z=y-500
    let start=0,last=-1
    for(let x=0;x<=1280;x+=2){
     let k=-1
     if(x<1280&&y>=shore(x)){
-     const light=shade(x,z)
+     const light=shaded?.045:shade(x,z)
      const depth=abs(z-82)/123
      const warmth=1.32*cloud(x/45,y/14)+.85*cloud(x/12,y/5)
      k=max(0,min(10,round(6.09-2.71*depth+warmth-2.95*max(-1,min(1,light*13)))))
-     if(k===4&&y>546&&(x*17+y*67)%113===0)spots.push([x,y])
+     if(!shaded&&k===4&&y>546&&(x*17+y*67)%113===0)spots.push([x,y])
     }
     if(k===last)continue
     if(last>=0)box(start,y,x-start,1,tones[last])
@@ -84,7 +85,7 @@ window.IslandSand=(()=>{
   }
   // Slivers of sky between the needles let in a few small pools of
   // warm sunlight. These stay tied to the large shadow underneath.
-  for(const [x,y,w] of [[105,649,32],[134,625,18],[144,612,34],[215,595,21],
+  if(!shaded)for(const [x,y,w] of [[105,649,32],[134,625,18],[144,612,34],[215,595,21],
    [252,568,32],[479,691,25],[393,705,21],[568,629,28],[646,616,23],[623,661,36],
    [751,561,32],[785,539,25],[808,552,17],[891,689,35],[958,646,28],[990,683,26],
    [1042,635,18],[1107,620,22],[1124,581,28],[1186,556,20],[1181,647,41]]){
@@ -247,8 +248,8 @@ window.IslandSand=(()=>{
    }
   }
  }
- function paint(g){
-  bank(g)
+ function paint(g,shaded){
+  bank(g,shaded)
   canoe(g)
  }
  // Once the key is out, three little claw marks remain where the dog

@@ -711,6 +711,9 @@ window.WeatherArt=(()=>{
   g.restore()
  }
  // How far the evening has gone, on the clock every place shares.
+ // How much of the moon gets through. Rain cloud shuts it out well before
+ // the rain is at its heaviest.
+ const moonshine=s=>clamp(1.15-2.3*(s.rain||0))
  function hour(s){
   const m=s.minute,wet=s.rain||0
   const night=clamp(max((m-1064)/46,(373-m)/48))
@@ -825,5 +828,5 @@ window.WeatherArt=(()=>{
   radial(g,x,103,width*.96,578,night?'#cfe9ff':'#e1edff')
   g.restore()
  }
- return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,front,sight,outline,wetGround,overcast,moonlight,lowSun,hour,late,gloom,grade,wall,settle,airlight,breath,flash}
+ return {bank,high,low,inside,deck,inlet,glass,eaves,lake,overlook,front,sight,outline,wetGround,overcast,moonlight,lowSun,hour,moonshine,late,gloom,grade,wall,settle,airlight,breath,flash}
 })()
